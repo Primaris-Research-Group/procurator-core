@@ -31,6 +31,8 @@ jobs:
         # The runner loads Playwright from the gateway image's /app/node_modules unless told otherwise.
         run: |
           export PROCURATOR_PLAYWRIGHT_PATH="$(npm root -g)/playwright-core"
+          # The browser workers drive real Google Chrome; the runner image has it. Tests that open new tabs depend on it.
+          export PROCURATOR_TEST_CHROME="$(command -v google-chrome || command -v google-chrome-stable || true)"
           cd integrations/${{ matrix.plugin }} && node --test
   derived-files:
     runs-on: ubuntu-24.04
@@ -41,9 +43,14 @@ jobs:
           python3 integrations/web/connectors.py policy /tmp/policy.json
           for p in web-plugin mail-plugin voice-plugin; do diff -q /tmp/policy.json integrations/$p/connector-policy.json; done
       - name: installer bundles are fresh
+        # The vault archive inside the browser installers is gzip: its bytes depend on the machine's zlib (zlib-ng compresses
+        # differently), so that one block is compared by content in the browser-worker tests; everything else byte for byte.
         run: |
           cp -r integrations /tmp/before
-          python3 integrations/browser-worker/bundle.py && diff -r /tmp/before/browser-worker/dist integrations/browser-worker/dist
+          python3 integrations/browser-worker/bundle.py
+          for f in integrations/browser-worker/dist/*.sh; do
+            diff <(sed '/<<.VAULT_B64. /,/^VAULT_B64$/d' "/tmp/before/${f#integrations/}") <(sed '/<<.VAULT_B64. /,/^VAULT_B64$/d' "$f")
+          done
           if [ -f integrations/builder/bundle.py ]; then python3 integrations/builder/bundle.py && diff -r /tmp/before/builder/dist integrations/builder/dist; fi
       - name: versions agree with RELEASE.json
         run: python3 bin/release.py check

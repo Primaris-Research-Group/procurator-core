@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/procurator-banner.png" alt="PROCURATOR: a local, autonomous, and auditable open-source AI agent" width="900">
+</p>
+
 # PROCURATOR
 
 **Your admin, done. Nothing sent without you.**
@@ -10,13 +14,23 @@ It runs on **your own server** (a $12–24/month Ubuntu box) with **your own mod
 
 ## What it looks like
 
-Captured on a fresh test server right after a first install (names changed).
+<p align="center">
+  <img src="docs/images/procurator-in-chat.png" alt="Three phone screens in a chat app. 01: the owner sends an invoice photo and asks for a claim; PROCURATOR reads the invoice back for checking. 02: the owner approves the vault sign-in with Face ID and gives the site's verification code. 03: the browser task is done and the final Submit card waits for the owner's approval." width="900">
+</p>
 
-| Setup: one page, three steps | Dashboard overview |
-|---|---|
-| <img src="docs/images/setup-done.jpg" alt="Setup page with all three steps done" width="380"> | <img src="docs/images/overview.jpg" alt="Dashboard overview: model, cost, approvals, packets" width="460"> |
-| **Accounts: one app password each** | **Setup checklist** |
-| <img src="docs/images/accounts.jpg" alt="Accounts tab with step-by-step Apple instructions" width="460"> | <img src="docs/images/setup-checklist.jpg" alt="Setup checklist in the dashboard" width="460"> |
+Illustrations with demo data in a generic chat app, modeled on a live run of Dec 3, 2026: an insurance claim filed end to end on the owner's own Mac, with the owner approving the sign-in, the declarations and the final submit.
+
+<p align="center">
+  <img src="docs/images/how-approval-works.png" alt="How approval works. Runs on its own: routine steps such as reading pages, closing pop-ups and typing the values you gave it. Waits for your card: anything final, such as sending, submitting, booking or a vault sign-in. Never, by design: solving CAPTCHAs, showing a password to the model, typing card numbers, applying for credit, browsing your bank." width="900">
+</p>
+
+<p align="center">
+  <img src="docs/images/local-by-design.png" alt="Local by design. Inside your hardware: your phone, your PROCURATOR server, your Mac and Windows PC with Chrome already signed in, and more computers next. Outside, your choice: the model provider on your own key, an optional cloud browser never used for health portals, and websites reached from your home connection. Lists of what stays on your hardware and what leaves it." width="900">
+</p>
+
+<p align="center">
+  <img src="docs/images/dashboard.png" alt="The dashboard, illustrated with demo data: what needs your attention, today's cost against a daily budget, browser machines and their versions, cost by source over 14 days, the twelve built-in agents, and task-log export to CSV or Excel." width="900">
+</p>
 
 ## PROCURATOR and the PROCURATOR-X add-on
 
