@@ -1,0 +1,35 @@
+---
+title: Releasing
+product: core
+release: 0.56.1
+status: tested
+audience: engineer
+---
+# Releasing
+
+## Two repositories
+| Repository | Holds | Tag |
+|---|---|---|
+| `procurator-core` | The assistant: brokers, plugins, dashboard, workers, installer, guides | `vX.Y.Z` |
+| `procurator-x` | The PROCURATOR-X add-on: its files, `install-x.sh`, its tests | `vX.Y.Z`, with the core range it works with |
+
+## Versions
+The product version is the web plugin's. `bin/release.py write` writes `RELEASE.json` from the tree (plugin versions, worker and driver constants, the layer interface); `bin/release.py check` fails when `RELEASE.json` disagrees with the tree. Nothing in it is typed by hand except the channel and the date.
+
+## The gates a release passes
+1. **Every suite** (chapter 5), on the tree that is released.
+2. **No owner values:** the maintainers keep a private list of their own names, addresses, hosts and accounts; the release tree must contain none of them.
+3. **No personal literals:** `python3 bin/release.py literals` finds public IP addresses outside the documentation ranges, consumer mailboxes outside example domains, home-folder paths and chat ids in runtime code.
+4. **No secrets:** gitleaks over the whole history, with `.gitleaks.toml` allowing only the obviously fake keys in tests and published sample data.
+5. **Fresh derived files:** the connector policy, the installers and `RELEASE.json`.
+
+CI runs 1, 3, 4 and 5 on every push.
+
+## How the first releases were made
+The first commits of both repositories were exported from the maintainers' working tree behind those gates (`bin/export_release.py`: an allow-list of paths, reviewed rewrites of owner values, the denylist as the last gate, one edition at a time). The source clean-up continues behind it; when it is done, releases are cut from the repositories directly and the export step is retired.
+
+## The guides
+`python3 bin/build_guides.py` builds the user, setup and engineering guides as branded HTML and, where Chrome is installed, PDF, from the manual and `docs/`. `--check` fails on a page without a title, product or status, a broken link or a missing image.
+
+## Not in this release
+Signed release archives, a release pipeline from the tag, and `procurator upgrade`.

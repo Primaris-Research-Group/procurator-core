@@ -1,0 +1,45 @@
+---
+title: Add a Windows PC
+product: core
+release: 0.56.1
+status: proven
+audience: owner
+---
+# Add a Windows PC
+
+On Windows the browser worker runs inside **Ubuntu on WSL2**, in **your own Windows account**. Its Chrome windows appear on your Windows desktop (Windows 11 shows Linux windows directly), and that is where you sign in to a site once.
+
+## Before you start
+- Windows 11 with **WSL2 and Ubuntu**, in the Windows account the worker will belong to. In PowerShell, as that account: `wsl --install -d Ubuntu` (turning WSL on for the first time on a PC needs an administrator once).
+- Your server's address, as `root@YOUR_SERVER`.
+- The installer file `install-procurator-browser-wsl.sh` from `integrations/browser-worker/dist/` of the release.
+
+## 1. Run the installer (inside Ubuntu, as your normal Ubuntu user)
+Open the **Ubuntu** app, copy the file into your Ubuntu home folder, and run:
+
+```bash
+bash install-procurator-browser-wsl.sh
+```
+
+It asks for **your server** the first time. Then it installs Google Chrome, Node.js 22 and the driver library inside Ubuntu, makes this PC's own key, installs `~/Procurator/browser`, and adds a Windows scheduled task, **PROCURATOR browser**, that starts the worker when you sign in to Windows. It also asks Windows not to sleep while plugged in.
+
+## 2. Register it
+Run the `--enroll-browser home '…'` line it prints, as in [Add a Mac](add-a-mac.md), step 2.
+
+## 3. Sign in to your sites, 4. pair the vault
+As on the Mac, with `pc` in place of `mac`: `/homesignin SITE pc`, then `/homeready SITE pc`; and `python3 ~/Procurator/browser/browser_worker.py vault-pair` inside Ubuntu.
+
+## Check it
+`python3 ~/Procurator/browser/browser_worker.py check` inside Ubuntu ends with **READY**; Machines shows the PC *online*.
+
+## Good to know
+- The worker runs **while you are signed in to Windows**. Locking the screen or switching to another account is fine; signing out stops it until you sign in again.
+- A PC that several people use is set up once per person, each in their own Windows account: see [A shared Windows PC](shared-windows-pc.md).
+
+## If something goes wrong
+| You see | Meaning | What to do |
+|---|---|---|
+| "Run this inside Ubuntu on WSL" | The installer was started in PowerShell or Command Prompt | Open the Ubuntu app and run it there |
+| "Task Scheduler refused" | Windows did not accept the scheduled task | Start the worker by hand for now (the installer prints the command); ask your admin to check the task |
+| No Chrome window appears for `/homesignin` | WSL cannot show Linux windows (Windows 10, or WSL out of date) | Update WSL (`wsl --update` in PowerShell); Windows 11 is recommended |
+| Machines shows *update needed* | The worker is older than the server | Run the installer again inside Ubuntu |

@@ -1,0 +1,47 @@
+---
+title: Security model
+product: core
+release: 0.56.1
+status: tested
+audience: engineer
+---
+# Security model
+
+**PROCURATOR is not independently audited.** This chapter states the design and what the release's checks verify; `SECURITY.md` says how to report a vulnerability.
+
+## Trust boundaries
+| Trusted | Not trusted |
+|---|---|
+| The owner, through their own chat account and passkey | Web pages, emails, documents, transcripts, calendar text |
+| The brokers and the plugins' gates (code) | The model's decisions about what to do next |
+| The owner's computers, each with its own key | Other people's assistants, even on the same PC |
+
+## One approval path
+- Every model tool is declared in a connector manifest (`integrations/web/connectors/*.json`) with a risk class: `read`, `draft`, `own_write`, `owner`, `external`, `public`. An undeclared tool refuses.
+- Anything that sends, posts, calls, submits or pays is `external` and needs an approval bound to the full SHA-256 fingerprint of the exact action. Cards expire (10 minutes for browser and call cards, 30 for email and calendar).
+- Approvals arrive only on `approval.sock`. The broker checks who is asking (the peer's process): it answers the gateway process and root on the server, and refuses any other process, including others inside the gateway's container.
+- The model has no shell, process or file-writing tool.
+- The dashboard shows and explains; it approves only vault sign-ins, and only with the owner's passkey.
+
+## Untrusted text
+Page text, mail bodies and documents are wrapped as untrusted data before the model sees them and screened for instructions aimed at the assistant (a heuristic, plus a small model on browser tasks). They are never treated as instructions, whatever they say.
+
+## Websites
+- **Never-list:** banks and payment apps are refused before any browser starts. Some sites are read-only; on others the final button is always the owner's.
+- **Health portals** open only on the owner's own computers, never in the cloud browser. Health values are labeled at the source and checked at every exit.
+- **Bot checks and CAPTCHAs are never solved** by PROCURATOR, and input is not disguised as human. The owner clears them in a window on their own computer and can take over at any time.
+
+## The vault
+Saved logins are sealed for one machine and typed by that machine. The model never sees a password. Each sign-in needs the owner's approval with their passkey (Face ID). A site's second step (a code, a choice of where to send it) is handled only inside an approved vault sign-in.
+
+## Computers
+Each computer has its own SSH key, pinned to one mode on the server (browser jobs or build jobs, never both). A browser key cannot fetch build work, and the reverse.
+
+## Secrets and data
+Keys and tokens live in the server's `.env` (mode 0600) and the brokers' state folders, never in the model's context. Memory keeps chat turns and task records for 400 days; health-labeled text is not indexed.
+
+## Release gates
+Every release passes a scan for owner values (a private denylist), a scan for personal literals (`bin/release.py literals`), a secret scan (gitleaks, over the whole history) and every test suite. Chapter 6 lists them.
+
+## What the deploy test checks on a live box
+The maintainers' deploy test runs these on the server after each deploy: the owner socket refuses a process inside the gateway's container; the model has no shell; owner-only actions are refused to the assistant; banks are refused; relay keys cannot cross modes; cloud CAPTCHA solving is off; health portals are refused in the cloud browser; a sign-in's second step is refused outside an approved sign-in.

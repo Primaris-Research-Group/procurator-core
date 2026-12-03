@@ -52,6 +52,8 @@ jobs:
             diff <(sed '/<<.VAULT_B64. /,/^VAULT_B64$/d' "/tmp/before/${f#integrations/}") <(sed '/<<.VAULT_B64. /,/^VAULT_B64$/d' "$f")
           done
           if [ -f integrations/builder/bundle.py ]; then python3 integrations/builder/bundle.py && diff -r /tmp/before/builder/dist integrations/builder/dist; fi
+      - name: guides build (pages, headers, links, images)
+        run: python3 bin/build_guides.py --check
       - name: versions agree with RELEASE.json
         run: python3 bin/release.py check
       - name: shell syntax

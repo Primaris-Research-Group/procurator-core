@@ -38,3 +38,4 @@ vendor/browserbase-private/
 *.pyc
 # the Salesforce lab's built pages (node build.mjs)
 integrations/browser-worker/salesforce_lab/dist/
+/dist/

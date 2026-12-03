@@ -64,12 +64,20 @@ Three things, about 20 minutes, no terminal skills needed:
    ```
    While the repositories are private, copy a release archive to the server instead and run `sudo bash bin/install.sh --local`
    from it ([docs/install.md](docs/install.md)). PROCURATOR-X goes on afterwards with its own `install-x.sh`.
-   ```
-   ```
    It installs everything, turns on HTTPS (on your domain with `--domain`, or a free `<ip>.sslip.io` name), and prints a **one-time setup link**.
 3. **Open the link.** Paste your Anthropic key, paste the token @BotFather gives you, then tap **Open my bot** on your phone and press **Start**. That's the pairing: no codes, no user ids. The page then hands you to the dashboard's **Accounts** tab, where iCloud and Gmail connect with one app password each, with step-by-step guidance.
 
 Prefer a terminal? `sudo python3 bin/connect-accounts.py` does the same three steps with hidden input. Full guide: [docs/install.md](docs/install.md). A Mac app that also rents the server for you is in development ([docs/roadmap.md](docs/roadmap.md)).
+
+## Guides
+
+| Guide | For | Start at |
+|---|---|---|
+| **Setup guide** | Installing a server, adding your Mac and PC, several computers, a household with one server per person | [docs/setup/README.md](docs/setup/README.md) |
+| **User guide** | Using the assistant: approvals, browsing, sign-ins, email, calls, tasks, the dashboard | [docs/guide/README.md](docs/guide/README.md) |
+| **Engineering guide** | Architecture, security model, computers, add-ons, testing, releasing, code map | [docs/engineering/README.md](docs/engineering/README.md) |
+
+Every page states how proven it is: Proven, Partly proven, Tested or Not proven. `python3 bin/build_guides.py` builds the three as branded HTML and PDF in `dist/guides/`.
 
 ## Layout
 
@@ -87,7 +95,7 @@ compose.yaml    entry point: includes compose.upstream.yaml (OpenClaw's own file
                 compose.private.yaml (this project's local overrides: loopback ports, memory limits, health check)
                 and compose.google.yaml; compose.web/mail/voice.yaml add the broker sockets for each module
 site/           the project website
-docs/           install, editions, security model, API and manifest specs
+docs/           setup, user and engineering guides; install, editions, API and manifest specs
 ```
 
 ## Safety model in five lines

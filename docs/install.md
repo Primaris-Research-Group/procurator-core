@@ -1,3 +1,10 @@
+---
+title: Install on a server
+product: core
+release: 0.56.1
+status: partly proven
+audience: owner
+---
 # Install PROCURATOR
 
 About 20 minutes, most of it waiting. You need a credit card, a phone with Telegram, and a computer with a browser.
@@ -18,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-
 
 Add `--domain box.yourdomain.com` if you have your own domain. **PROCURATOR-X** (code builds) is added afterwards from its own repository with `sudo bash install-x.sh` ([editions](editions.md)).
 
-**While the repositories are private** the one-line form cannot download them. Copy the release archive you were given to the server (`scp procurator-core-0.56.1.tar.gz root@YOUR_IP:`), then on the server:
+**While the repositories are private** the one-line form cannot download them. Copy the release archive you were given to the server (`scp procurator-core-0.56.1.tar.gz root@YOUR_IP:`), then on the server (to make the archive from a checkout: `git archive --format=tar.gz -o procurator-core-0.56.1.tar.gz v0.56.1`):
 
 ```bash
 mkdir -p /root/procurator-core && tar xzf procurator-core-0.56.1.tar.gz -C /root/procurator-core && cd /root/procurator-core && sudo bash bin/install.sh --local
@@ -71,6 +78,12 @@ The dashboard's **Setup** tab shows what's done and the one next step for anythi
 The assistant browses on your own computers first: your sign-ins stay on them, and you can step in at the screen. On each computer, run its installer (`integrations/browser-worker/dist/install-procurator-browser-mac.sh` on a Mac; `install-procurator-browser-wsl.sh` inside Ubuntu on WSL2 on a Windows PC). It asks for **your server** (`root@YOUR_IP`) the first time and remembers it for updates, then prints one `--enroll-browser` command. Whoever manages the server (you, or your household admin) runs that command once, in their PROCURATOR folder, to register the computer.
 
 A shared Windows PC works per Windows account: each person installs inside their own Windows account, so their browser profiles and sign-ins stay closed to the others, and their worker runs while they are signed in to Windows.
+
+Step by step: [Add a Mac](setup/add-a-mac.md), [Add a Windows PC](setup/add-a-windows-pc.md), [Several computers](setup/several-computers.md), [A shared Windows PC](setup/shared-windows-pc.md).
+
+## Status
+
+**Partly proven.** The installer ran end to end on a fresh server at an earlier release (Nov 8) and is being run again on 0.56.1; this page will be corrected from that run. Everything after the setup link is the same software that runs the maintainers' own boxes.
 
 ## If something goes wrong
 

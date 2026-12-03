@@ -1,0 +1,29 @@
+---
+title: Setup guide
+product: core
+release: 0.56.1
+status: reference
+audience: owner
+---
+# Setup guide
+
+This guide takes you from nothing to a working assistant, then adds your own computers and, if you want, a household where each person has their own assistant.
+
+![The household network: each person has their own server and computer; a shared Windows PC has one Windows account per person](../images/guides/household-network.png)
+
+| Step | Page | Who | Status |
+|---|---|---|---|
+| 1 | [Requirements](requirements.md): a server, a model key, a phone | Owner | Reference |
+| 2 | [Install on a server](../install.md): one command, then the setup link | Owner | Partly proven |
+| 3 | [Check your install](check-your-install.md) | Owner | Tested |
+| 4 | [Add a Mac](add-a-mac.md) | Owner | Proven |
+| 5 | [Add a Windows PC](add-a-windows-pc.md) | Owner | Proven |
+| 6 | [Several computers](several-computers.md): which one opens a site | Owner | Proven |
+| 7 | [The household network](household-network.md): one server per person | Admin | Not proven |
+| 8 | [Add a family member](add-a-family-member.md): the admin's runbook | Admin | Not proven |
+| 9 | [A shared Windows PC](shared-windows-pc.md): one Windows account per person | Admin | Not proven |
+| 10 | [For the family member](member-guide.md) | Member | Not proven |
+
+**Status words.** *Proven*: ran on real sites, accounts and machines. *Partly proven*: parts ran live, parts are tested only. *Tested*: passes automated tests, not yet run live. *Not proven*: written before the first real run; expect corrections. Pages 7 to 10 describe the household network, whose first real member is being set up now; they will be corrected from that run.
+
+**Illustrations** in these guides show a generic chat app with demo data. PROCURATOR talks to you through a chat bot (Telegram today); the screens are not pictures of any one app.
