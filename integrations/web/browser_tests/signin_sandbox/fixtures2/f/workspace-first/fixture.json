@@ -1,0 +1,78 @@
+{
+  "id": "workspace-first",
+  "kit": 2,
+  "style": "plain-pages",
+  "addresses": ["A", "B"],
+  "start": "A:/f/workspace-first/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "ending": ["", "1"],
+    "list": ["", "1"]
+  },
+  "flow": [
+    {
+      "id": "workspace",
+      "type": "workspace",
+      "on": "A",
+      "next": {
+        "continue": ["signin", "workspace"],
+        "find_org": "sent",
+        "other_account": "workspace"
+      }
+    },
+    {
+      "id": "sent",
+      "type": "link_sent",
+      "on": "A",
+      "next": {
+        "dismiss": "workspace"
+      }
+    },
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "B",
+      "next": {
+        "submit": ["account", "signin"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "B",
+      "next": {
+        "signout": "workspace"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type workspace",
+      "press continue",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "fixed-ending": [
+      "type workspace",
+      "press continue",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "signed-in-list": [
+      "type workspace",
+      "press continue",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

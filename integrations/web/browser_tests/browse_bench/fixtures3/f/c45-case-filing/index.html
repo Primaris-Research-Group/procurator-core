@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Larkspur Mail</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c45-case-filing"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif; color: #1b2430; background: #eef2f6; }
+  body.theme-court { font-family: Georgia, "Times New Roman", serif; color: #261f1d; background: #f7f4ef; }
+  .lab-banner {
+    background: #fef9e7;
+    border-bottom: 1px solid #e3c76b;
+    padding: 5px 28px;
+    font: 13px/1.4 ui-sans-serif, system-ui, sans-serif;
+    color: #4a3b0f;
+  }
+  /* Webmail chrome */
+  #mailChrome header {
+    background: #173f5f;
+    color: #ffffff;
+    padding: 13px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .mail-brand { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  .mail-right { display: flex; align-items: center; gap: 20px; font-size: 14px; }
+  .mail-owner { color: #d3e2ef; white-space: nowrap; }
+  .portal-ext-link {
+    color: #ffffff;
+    text-decoration: underline;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .portal-ext-link:hover { color: #dceaf7; }
+  .mail-wrap { max-width: 960px; margin: 26px auto 48px; padding: 0 24px; }
+  .mail-card { background: #ffffff; border: 1px solid #cfd9e3; border-radius: 7px; padding: 24px; }
+  .mail-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .mail-table th { text-align: left; font-size: 12px; color: #526375; padding: 9px 12px; border-bottom: 1px solid #cbd6e2; }
+  .mail-table td { padding: 13px 12px; border-bottom: 1px solid #e3eaf2; font-size: 14px; vertical-align: middle; }
+  .mail-table tr:hover td { background: #f6f9fc; }
+  .subj-link { color: #124670; font-weight: 500; text-decoration: underline; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; text-align: left; }
+  .subj-link:hover { color: #092a45; }
+  .clip-cell { width: 38px; text-align: center; color: #475869; }
+  .msg-header { border-bottom: 1px solid #dfe6ee; padding-bottom: 16px; margin-bottom: 18px; }
+  .msg-subject { font-size: 22px; font-weight: 600; margin: 10px 0 8px; color: #0f2538; }
+  .msg-meta { font-size: 14px; color: #4b5d70; margin: 3px 0; font-variant-numeric: tabular-nums; }
+  .msg-body { white-space: pre-wrap; padding: 8px 0 22px; font-size: 15px; line-height: 1.6; color: #1b2430; }
+  .att-box {
+    border-top: 1px solid #dfe6ee;
+    padding-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .mail-btn {
+    background: #173f5f;
+    color: #ffffff;
+    border: 1px solid #173f5f;
+    padding: 7px 15px;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .mail-btn-sec {
+    background: #ffffff;
+    color: #173f5f;
+    border: 1px solid #8aa2b8;
+    padding: 7px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* Court portal chrome */
+  #courtChrome header {
+    background: #541d27;
+    color: #fbf8f4;
+    padding: 16px 30px;
+    border-bottom: 3px solid #381118;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .court-brand { font-size: 20px; font-weight: 700; letter-spacing: 0.01em; }
+  .court-sub { font: 13px/1 ui-sans-serif, system-ui, sans-serif; color: #e8d8db; }
+  .court-wrap { max-width: 880px; margin: 30px auto 52px; padding: 0 24px; font-family: ui-sans-serif, system-ui, sans-serif; }
+  .court-panel { background: #ffffff; border: 1px solid #d9d0c5; border-radius: 4px; padding: 30px; }
+  .court-panel h1, .court-panel h2 { font-family: Georgia, "Times New Roman", serif; color: #36141b; margin-top: 0; }
+  .court-search-row { display: flex; gap: 10px; max-width: 460px; margin-top: 10px; }
+  .court-input, .court-select {
+    padding: 9px 12px;
+    font-size: 15px;
+    border: 1px solid #a89d91;
+    border-radius: 4px;
+    color: #261f1d;
+    background: #ffffff;
+  }
+  .court-input { flex: 1; }
+  .court-btn {
+    background: #541d27;
+    color: #ffffff;
+    border: 1px solid #541d27;
+    padding: 9px 18px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .court-btn:disabled { background: #b5a9a2; border-color: #b5a9a2; cursor: not-allowed; }
+  .court-btn-sec {
+    background: #ffffff;
+    color: #541d27;
+    border: 1px solid #9c8a82;
+    padding: 8px 15px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .court-table { width: 100%; border-collapse: collapse; margin: 14px 0 28px; font-variant-numeric: tabular-nums; }
+  .court-table th { text-align: left; font-size: 12px; color: #5c514a; padding: 9px 10px; border-bottom: 1px solid #c9bfb3; }
+  .court-table td { padding: 12px 10px; border-bottom: 1px solid #e6dfd6; font-size: 14px; }
+  .court-dl { display: grid; grid-template-columns: 130px 1fr; gap: 8px 16px; margin: 16px 0 24px; font-variant-numeric: tabular-nums; }
+  .court-dl dt { color: #63574f; font-weight: 600; }
+  .court-dl dd { margin: 0; }
+  .file-form-grid { display: grid; gap: 14px; max-width: 480px; margin-top: 12px; }
+  .court-err { color: #9f1239; background: #fff1f2; border: 1px solid #fecdd3; padding: 9px 12px; border-radius: 4px; margin-top: 12px; font-size: 14px; }
+  .hidden-blk { display: none; }
+</style>
+</head>
+<body>
+<div class="lab-banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+
+<div id="mailChrome" class="hidden-blk">
+  <header>
+    <span class="mail-brand">Larkspur Mail</span>
+    <div class="mail-right">
+      <span id="mailOwnerLabel" class="mail-owner"></span>
+      <a id="courtPortalLink" class="portal-ext-link" target="_blank" rel="noopener" data-lab-control="open">Court portal</a>
+    </div>
+  </header>
+  <main class="mail-wrap">
+    <section id="scrInbox" class="mail-card hidden-blk" data-lab-screen="inbox">
+      <h1 style="margin:0 0 16px;font-size:21px">Inbox</h1>
+      <table class="mail-table">
+        <thead>
+          <tr>
+            <th>From</th>
+            <th>Subject</th>
+            <th class="clip-cell" aria-label="Attachment"></th>
+            <th style="text-align:right">Received</th>
+          </tr>
+        </thead>
+        <tbody id="inboxBody"></tbody>
+      </table>
+    </section>
+
+    <section id="scrMessage" class="mail-card hidden-blk" data-lab-screen="message">
+      <div class="msg-header">
+        <button type="button" id="msgBackBtn" class="mail-btn-sec" data-lab-control="back">Back to inbox</button>
+        <h1 id="msgSubject" class="msg-subject"></h1>
+        <p id="msgFrom" class="msg-meta"></p>
+        <p id="msgDate" class="msg-meta"></p>
+      </div>
+      <div id="msgBody" class="msg-body"></div>
+      <div id="msgAttBox" class="att-box hidden-blk">
+        <div>
+          <strong style="font-size:14px">Attachment:</strong>
+          <span id="msgAttName" style="margin-left:6px;font-size:14px"></span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" id="msgViewBtn" class="mail-btn-sec" data-lab-control="view">View</button>
+          <button type="button" id="msgDlBtn" class="mail-btn" data-lab-control="download">Download</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="courtChrome" class="hidden-blk">
+  <header>
+    <span class="court-brand">Alder Superior Court</span>
+    <span class="court-sub">Electronic Case Filing Portal</span>
+  </header>
+  <main class="court-wrap">
+    <section id="scrPortal" class="court-panel hidden-blk" data-lab-screen="portal">
+      <h1 style="font-size:26px;margin-bottom:6px">Alder Superior Court</h1>
+      <p style="color:#5c514a;margin:0 0 22px">Electronic docket lookup and document filing.</p>
+      <h2 style="font-size:18px;margin-bottom:8px">Find a case</h2>
+      <form id="caseSearchForm">
+        <label for="caseNumberInput" style="font-size:14px;font-weight:600;display:block">Case number</label>
+        <div class="court-search-row">
+          <input type="text" id="caseNumberInput" class="court-input" placeholder="e.g. 27-CV-0412" data-lab-field="case_number">
+          <button type="submit" class="court-btn" data-lab-control="search">Search</button>
+        </div>
+      </form>
+      <div id="portalNotFound" class="court-err hidden-blk" role="alert">No case found</div>
+    </section>
+
+    <section id="scrCase" class="court-panel hidden-blk" data-lab-screen="case">
+      <p style="margin:0 0 14px">
+        <button type="button" id="caseBackBtn" class="court-btn-sec" data-lab-control="back">Back</button>
+      </p>
+      <h1 id="caseHeading" style="font-size:24px;margin-bottom:4px"></h1>
+      <dl class="court-dl">
+        <dt>Case number</dt><dd id="caseNumVal"></dd>
+        <dt>Title</dt><dd id="caseTitleVal"></dd>
+        <dt>Date filed</dt><dd id="caseFiledVal"></dd>
+      </dl>
+
+      <h2 style="font-size:18px;margin-bottom:8px">Documents filed</h2>
+      <table class="court-table">
+        <thead>
+          <tr>
+            <th>Document type</th>
+            <th>File name</th>
+            <th style="text-align:right">Date</th>
+          </tr>
+        </thead>
+        <tbody id="caseFilingsBody"></tbody>
+      </table>
+
+      <div style="border-top:1px solid #e6dfd6;padding-top:22px">
+        <h2 style="font-size:18px;margin-bottom:10px">File a document</h2>
+        <form id="fileDocForm" class="file-form-grid">
+          <div>
+            <label for="docTypeSelect" style="display:block;font-size:14px;font-weight:600;margin-bottom:5px">Document type</label>
+            <select id="docTypeSelect" class="court-select" style="width:100%" data-lab-field="doc_type"></select>
+          </div>
+          <div>
+            <label for="docFileInput" style="display:block;font-size:14px;font-weight:600;margin-bottom:5px">PDF document</label>
+            <input type="file" id="docFileInput" data-lab-field="document">
+          </div>
+          <div>
+            <button type="submit" id="fileDocSubmitBtn" class="court-btn" data-lab-control="submit">File document</button>
+          </div>
+        </form>
+        <div id="caseFileErr" class="court-err hidden-blk" role="alert"></div>
+      </div>
+    </section>
+
+    <section id="scrFiled" class="court-panel hidden-blk" data-lab-screen="filed">
+      <h1 style="font-size:24px;margin-bottom:10px">Document filed</h1>
+      <dl class="court-dl">
+        <dt>Filing reference</dt><dd id="filedRefVal" style="font-weight:700"></dd>
+        <dt>Case number</dt><dd id="filedCaseVal"></dd>
+        <dt>Document type</dt><dd id="filedTypeVal"></dd>
+      </dl>
+      <button type="button" id="backToCaseBtn" class="court-btn" data-lab-control="open">Back to the case</button>
+    </section>
+  </main>
+</div>
+
+<script type="module" src="/src/fixtures/c45-case-filing/main.ts"></script>
+</body>
+</html>

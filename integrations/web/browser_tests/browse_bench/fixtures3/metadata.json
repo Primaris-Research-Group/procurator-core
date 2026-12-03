@@ -1,0 +1,6 @@
+{
+  "name": "Procurator Test Lab — Kit 3 Fixtures",
+  "description": "Local browser test lab hosting six brand-neutral website mechanics fixtures built on Lab Kit 3.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

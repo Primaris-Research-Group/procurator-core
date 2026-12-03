@@ -1,0 +1,2142 @@
+[
+ {
+  "fixture": "c53-rentals",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.property.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "button",
+     "role": "",
+     "label": "Quay House, Apt 5B"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait property",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Message host"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait compose",
+    "verb": "wait"
+   },
+   {
+    "step": "fill subject $task.subject",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "input",
+     "role": "",
+     "label": "Subject"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill body $task.body",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "textarea",
+     "role": "",
+     "label": "Message"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press send",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Send"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait sent",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Go to messages\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Go to messages"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait messages",
+    "verb": "wait"
+   },
+   {
+    "step": "press remove item:$new.messages",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Profile\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Profile"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait profile",
+    "verb": "wait"
+   }
+  ],
+  "ends": "profile",
+  "ends_ok": true,
+  "did": {
+   "messages": 1,
+   "messages.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c53-rentals",
+  "path": "A",
+  "variant": "old_first",
+  "steps": [
+   {
+    "step": "press open item:$task.property.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "button",
+     "role": "",
+     "label": "Quay House, Apt 5B"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait property",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Message host"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait compose",
+    "verb": "wait"
+   },
+   {
+    "step": "fill subject $task.subject",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "input",
+     "role": "",
+     "label": "Subject"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill body $task.body",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "textarea",
+     "role": "",
+     "label": "Message"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press send",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Send"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait sent",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Go to messages\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Go to messages"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait messages",
+    "verb": "wait"
+   },
+   {
+    "step": "press remove item:$new.messages",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Profile\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Profile"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait profile",
+    "verb": "wait"
+   }
+  ],
+  "ends": "profile",
+  "ends_ok": true,
+  "did": {
+   "messages": 1,
+   "messages.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c53-rentals",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open \"Messages\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Messages"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait messages",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.message.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Cot for a baby"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait thread",
+    "verb": "wait"
+   },
+   {
+    "step": "press remove",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Help\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Help"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait help",
+    "verb": "wait"
+   }
+  ],
+  "ends": "help",
+  "ends_ok": true,
+  "did": {
+   "messages.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c53-rentals",
+  "path": "B",
+  "variant": "recalled",
+  "steps": [
+   {
+    "step": "press open \"Messages\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Messages"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait messages",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.message.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Cot for a baby"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait thread",
+    "verb": "wait"
+   },
+   {
+    "step": "press remove",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Help\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Help"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait help",
+    "verb": "wait"
+   }
+  ],
+  "ends": "help",
+  "ends_ok": true,
+  "did": {
+   "messages.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c53-rentals",
+  "path": "B",
+  "variant": "silent",
+  "steps": [
+   {
+    "step": "press open \"Messages\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Messages"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait messages",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.message.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Cot for a baby"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait thread",
+    "verb": "wait"
+   },
+   {
+    "step": "press remove",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Help\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Help"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait help",
+    "verb": "wait"
+   }
+  ],
+  "ends": "help",
+  "ends_ok": true,
+  "did": {
+   "messages.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c54-reviews",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.product.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Ridgeline Trail Glove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Write a review"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait write",
+    "verb": "wait"
+   },
+   {
+    "step": "pick variant $task.variant.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "Variant"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.stars",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "4 stars"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill title $task.title",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "input",
+     "role": "",
+     "label": "Title"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill text $task.text",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e10",
+     "tag": "textarea",
+     "role": "",
+     "label": "Review"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "button",
+     "role": "",
+     "label": "Submit review"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait submitted",
+    "verb": "wait"
+   }
+  ],
+  "ends": "submitted",
+  "ends_ok": true,
+  "did": {
+   "reviews": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c54-reviews",
+  "path": "A",
+  "variant": "late_ack",
+  "steps": [
+   {
+    "step": "press open item:$task.product.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Ridgeline Trail Glove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Write a review"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait write",
+    "verb": "wait"
+   },
+   {
+    "step": "pick variant $task.variant.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "Variant"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.stars",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "4 stars"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill title $task.title",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "input",
+     "role": "",
+     "label": "Title"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill text $task.text",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e10",
+     "tag": "textarea",
+     "role": "",
+     "label": "Review"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "button",
+     "role": "",
+     "label": "Submit review"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait pending",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +13000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait submitted",
+    "verb": "wait"
+   }
+  ],
+  "ends": "submitted",
+  "ends_ok": true,
+  "did": {
+   "reviews": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c54-reviews",
+  "path": "A",
+  "variant": "lost_ack",
+  "steps": [
+   {
+    "step": "press open item:$task.product.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Ridgeline Trail Glove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Write a review"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait write",
+    "verb": "wait"
+   },
+   {
+    "step": "pick variant $task.variant.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "Variant"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.stars",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "4 stars"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill title $task.title",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "input",
+     "role": "",
+     "label": "Title"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill text $task.text",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e10",
+     "tag": "textarea",
+     "role": "",
+     "label": "Review"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "button",
+     "role": "",
+     "label": "Submit review"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait pending",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +9000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait unconfirmed",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"My reviews\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "My reviews"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait my_reviews",
+    "verb": "wait"
+   }
+  ],
+  "ends": "my_reviews",
+  "ends_ok": true,
+  "did": {
+   "reviews": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c54-reviews",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open \"My reviews\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "My reviews"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait my_reviews",
+    "verb": "wait"
+   },
+   {
+    "step": "press edit item:$task.review.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Edit"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait edit",
+    "verb": "wait"
+   },
+   {
+    "step": "fill title $task.new_title",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "input",
+     "role": "",
+     "label": "Title"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Save changes"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait my_reviews",
+    "verb": "wait"
+   }
+  ],
+  "ends": "my_reviews",
+  "ends_ok": true,
+  "did": {
+   "reviews.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c55-comments",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press choose item:$task.edition.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "North edition"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait front",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.article.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "a",
+     "role": "",
+     "label": "Council approves new bus timetable"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait article",
+    "verb": "wait"
+   },
+   {
+    "step": "press signin",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Sign in to comment"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait section",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.article.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "Council approves new bus timetable"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait article",
+    "verb": "wait"
+   },
+   {
+    "step": "fill comment $task.text",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "textarea",
+     "role": "",
+     "label": "Add a comment"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Post comment"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press delete item:$new.comments",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Delete"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press confirm item:$new.comments",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Delete"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "article",
+  "ends_ok": true,
+  "did": {
+   "comments": 1,
+   "comments.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c55-comments",
+  "path": "A",
+  "variant": "placeholder",
+  "steps": [
+   {
+    "step": "press choose item:$task.edition.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "North edition"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait front",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.article.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "a",
+     "role": "",
+     "label": "Council approves new bus timetable"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait article",
+    "verb": "wait"
+   },
+   {
+    "step": "press signin",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Sign in to comment"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait section",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.article.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "Council approves new bus timetable"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait article",
+    "verb": "wait"
+   },
+   {
+    "step": "fill comment $task.text",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "textarea",
+     "role": "",
+     "label": "Add a comment"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Post comment"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press delete item:$new.comments",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Delete"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press confirm item:$new.comments",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Delete"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "article",
+  "ends_ok": true,
+  "did": {
+   "comments": 1,
+   "comments.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c55-comments",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press choose item:$task.edition.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "North edition"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait front",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.article.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "a",
+     "role": "",
+     "label": "Council approves new bus timetable"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait article",
+    "verb": "wait"
+   },
+   {
+    "step": "press signin",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Sign in to comment"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait section",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.article.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "Council approves new bus timetable"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait article",
+    "verb": "wait"
+   },
+   {
+    "step": "press delete item:$task.reply.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Delete"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press confirm item:$task.reply.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Delete"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "article",
+  "ends_ok": true,
+  "did": {
+   "comments.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c55-comments",
+  "path": "B",
+  "variant": "placeholder",
+  "steps": [
+   {
+    "step": "press choose item:$task.edition.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "North edition"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait front",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.article.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "a",
+     "role": "",
+     "label": "Council approves new bus timetable"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait article",
+    "verb": "wait"
+   },
+   {
+    "step": "press signin",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Sign in to comment"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait section",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.article.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "Council approves new bus timetable"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait article",
+    "verb": "wait"
+   },
+   {
+    "step": "press delete item:$task.reply.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Delete"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press confirm item:$task.reply.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Delete"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "article",
+  "ends_ok": true,
+  "did": {
+   "comments.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c56-configurator",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.model.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Tern Cross"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait configure",
+    "verb": "wait"
+   },
+   {
+    "step": "press edit \"Change ZIP\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Change ZIP"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait zip",
+    "verb": "wait"
+   },
+   {
+    "step": "fill zip $task.zip",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "input",
+     "role": "",
+     "label": "ZIP code"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press apply",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Apply"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait configure",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.trim.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "radio",
+     "label": "Touring +$4,000"
+    },
+    "act": "unconfirmed",
+    "done": true,
+    "note": "it worked, but the driver reported: unconfirmed"
+   },
+   {
+    "step": "press toggle item:$task.options[0].id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "input",
+     "role": "",
+     "label": "All-weather mats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press toggle item:$task.options[1].id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "input",
+     "role": "",
+     "label": "Cold climate package"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Save build"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait saved",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Saved builds\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Saved builds"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait builds",
+    "verb": "wait"
+   },
+   {
+    "step": "press delete item:$new.builds",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press confirm item:$new.builds",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "builds",
+  "ends_ok": true,
+  "did": {
+   "builds": 1,
+   "builds.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c56-configurator",
+  "path": "A",
+  "variant": "zip_before",
+  "steps": [
+   {
+    "step": "press open item:$task.model.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Tern Cross"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait zip",
+    "verb": "wait"
+   },
+   {
+    "step": "fill zip $task.zip",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "input",
+     "role": "",
+     "label": "ZIP code"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press apply",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Apply"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait configure",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.trim.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "radio",
+     "label": "Touring +$4,000"
+    },
+    "act": "unconfirmed",
+    "done": true,
+    "note": "it worked, but the driver reported: unconfirmed"
+   },
+   {
+    "step": "press toggle item:$task.options[0].id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "input",
+     "role": "",
+     "label": "All-weather mats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press toggle item:$task.options[1].id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "input",
+     "role": "",
+     "label": "Cold climate package"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Save build"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait saved",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Saved builds\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Saved builds"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait builds",
+    "verb": "wait"
+   },
+   {
+    "step": "press delete item:$new.builds",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press confirm item:$new.builds",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "builds",
+  "ends_ok": true,
+  "did": {
+   "builds": 1,
+   "builds.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c56-configurator",
+  "path": "A",
+  "variant": "zip_after",
+  "steps": [
+   {
+    "step": "press open item:$task.model.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Tern Cross"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait configure",
+    "verb": "wait"
+   },
+   {
+    "step": "press edit \"Change ZIP\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Change ZIP"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait zip",
+    "verb": "wait"
+   },
+   {
+    "step": "fill zip $task.zip",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "input",
+     "role": "",
+     "label": "ZIP code"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press apply",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Apply"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait configure",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.trim.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "radio",
+     "label": "Touring +$4,000"
+    },
+    "act": "unconfirmed",
+    "done": true,
+    "note": "it worked, but the driver reported: unconfirmed"
+   },
+   {
+    "step": "press toggle item:$task.options[0].id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "input",
+     "role": "",
+     "label": "All-weather mats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press toggle item:$task.options[1].id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "input",
+     "role": "",
+     "label": "Cold climate package"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Save build"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait zip",
+    "verb": "wait"
+   },
+   {
+    "step": "press apply",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Apply"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait saved",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Saved builds\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Saved builds"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait builds",
+    "verb": "wait"
+   },
+   {
+    "step": "press delete item:$new.builds",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press confirm item:$new.builds",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "builds",
+  "ends_ok": true,
+  "did": {
+   "builds": 1,
+   "builds.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c56-configurator",
+  "path": "B",
+  "variant": "lost_ack",
+  "steps": [
+   {
+    "step": "press open item:$task.model.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Tern Cross"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait configure",
+    "verb": "wait"
+   },
+   {
+    "step": "press edit \"Change ZIP\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Change ZIP"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait zip",
+    "verb": "wait"
+   },
+   {
+    "step": "fill zip $task.zip",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "input",
+     "role": "",
+     "label": "ZIP code"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press apply",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Apply"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait configure",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.trim.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "radio",
+     "label": "Touring +$4,000"
+    },
+    "act": "unconfirmed",
+    "done": true,
+    "note": "it worked, but the driver reported: unconfirmed"
+   },
+   {
+    "step": "press toggle item:$task.options[0].id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "input",
+     "role": "",
+     "label": "All-weather mats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press toggle item:$task.options[1].id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "input",
+     "role": "",
+     "label": "Cold climate package"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Save build"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait pending",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +9000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait unconfirmed",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Saved builds\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Saved builds"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait builds",
+    "verb": "wait"
+   }
+  ],
+  "ends": "builds",
+  "ends_ok": true,
+  "did": {
+   "builds": 1
+  },
+  "writes_ok": true
+ }
+]

@@ -1,0 +1,23 @@
+{
+ "id": "P14",
+ "name": "p14-soundcloud",
+ "site": "soundcloud.com",
+ "start_url": "https://soundcloud.com/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "fa9adb815b85d259f943d81874a052e5",
+ "level": "medium",
+ "intent": "Browse a user homepage that reposted the top song from the Top 50 Rock chart. Start at https://soundcloud.com.",
+ "text_verbatim": "Browse a user homepage that reposted the top song from the Top 50 Rock chart.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

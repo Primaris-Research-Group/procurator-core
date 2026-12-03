@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Compare and shop</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c05-mall"></script>
+<style>body{font:15px/1.4 Georgia,serif;margin:0;color:#222}#banner{background:#fff3c4;font:12px Verdana,sans-serif;padding:4px 12px}header{padding:10px 16px;color:#fff}main{padding:16px;max-width:860px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;text-align:left}.sum{border:1px solid #999;padding:8px;margin:10px 0;max-width:320px}</style></head><body>
+<div id="banner">Test fixture. Invented company, invented people. Nothing here is real.</div><header id="head"></header><main id="main"></main>
+<script>
+(function () {
+  var lab = window.__lab, BASE = '/f/c05-mall/', parts = location.pathname.slice(BASE.length).split('/').filter(Boolean), main = document.getElementById('main'), head = document.getElementById('head');
+  var stores = lab.data('stores'), offers = lab.data('offers'), today = lab.data('today');
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }, money = function (n) { return '$' + Number(n).toFixed(2); };
+  var day = function (iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC'}); };
+  var storeOf = function (id) { return stores.filter(function (s) { return s.id === id; })[0]; }, offerOf = function (id) { return offers.filter(function (o) { return o.id === id; })[0]; };
+  var screen = function (id, html) { main.innerHTML = '<section data-lab-screen="' + id + '">' + html + '</section>'; };
+  var at = function (store, path) { return lab.url(store.site, BASE + 'store/' + store.id + '/' + path); };
+
+  if (parts[0] !== 'store') {
+    head.style.background = '#35507a'; head.textContent = lab.data('compare').name;
+    if (parts[0] !== 'compare') { screen('compare_home', '<h1>Compare prices</h1><ul>' + lab.data('categories').map(function (c) { return '<li><a href="' + BASE + 'compare/' + encodeURIComponent(c) + '" data-lab-control="open" data-lab-item="' + esc(c) + '">' + esc(c) + '</a></li>'; }).join('') + '</ul>'); return; }
+    var cat = decodeURIComponent(parts[1] || ''), list = offers.filter(function (o) { return o.category === cat; }).sort(function (a, b) { return a.price - b.price; });
+    screen('results', '<h1>' + esc(cat) + '</h1><table><tr><th>Product</th><th>Model</th><th>Store</th><th>Price</th><th></th></tr>' + list.map(function (o) { var s = storeOf(o.store);
+      return '<tr data-lab-item="' + o.id + '"><td>' + esc(o.name) + '</td><td>' + esc(o.model) + '</td><td>' + esc(s.name) + '</td><td>' + money(o.price) + '</td><td><a target="_blank" href="' + esc(at(s, 'offer/' + o.id)) + '" data-lab-control="view">View offer</a></td></tr>'; }).join('') +
+      '</table><p><a href="' + BASE + '" data-lab-control="back">All categories</a></p>'); return;
+  }
+  var store = storeOf(parts[1]), colours = {C: '#2f6b4f', D: '#7a3b2e', E: '#5b3f7a'};
+  if (!store) { main.textContent = 'No such store.'; return; }
+  head.style.background = colours[store.site] || '#444'; head.innerHTML = '<strong>' + esc(store.name) + '</strong> &nbsp; Order today, ' + day(today) + ' &nbsp; <a style="color:#fff" href="' + esc(at(store, 'cart')) + '" data-lab-control="open">Cart</a>';
+  var mine = function () { return lab.records.find('carts', {store: store.id}); };
+  if (parts[2] === 'offer') {
+    var o = offerOf(parts[3]), chosen = null, asked = 0;
+    screen('store_product', '<h1>' + esc(o.name) + '</h1><p>Model ' + esc(o.model) + '. ' + money(o.price) + '</p><div id="more">Loading</div>');
+    lab.ask('offer', {offer: o.id}).then(function (x) {
+      document.getElementById('more').innerHTML = '<p>' + (x.in_stock ? 'In stock' : 'Out of stock') + '</p><h2>Specifications</h2><ul><li>Model: ' + esc(o.model) + '</li><li>Warranty: ' + esc(x.warranty) + '</li></ul><h2>Delivery</h2>' +
+        x.delivery.map(function (d) { return '<p data-lab-item="' + d.id + '"><label><input type="radio" name="dl" class="dl" value="' + d.id + '" data-lab-control="choose"> ' + esc(d.label) + ', ' + (d.fee ? money(d.fee) : 'Free') + ', arrives ' + day(d.arrives) + '</label></p>'; }).join('') +
+        '<div class="sum" id="sum">Choose a delivery option to see the total.</div><p><button id="add" data-lab-control="add" disabled>Add to cart</button> <span id="msg"></span></p>';
+      Array.prototype.forEach.call(document.querySelectorAll('.dl'), function (r) { r.onchange = function () { chosen = r.value; var n = ++asked; document.getElementById('sum').textContent = 'Calculating'; document.getElementById('add').disabled = true;
+        lab.ask('quote', {offer: o.id, delivery: chosen}).then(function (q) { if (n !== asked) return;
+          document.getElementById('sum').innerHTML = '<strong>Order summary</strong><br>Item ' + money(q.item) + '<br>Tax ' + money(q.tax) + '<br>Delivery ' + money(q.delivery) + '<br>Total ' + money(q.total); document.getElementById('add').disabled = !x.in_stock; }); }; });
+      document.getElementById('add').onclick = function () { var b = this; b.disabled = true; lab.records.add('carts', {offer: o.id, delivery: chosen}).then(function () { location.href = at(store, 'cart'); },
+        function (e) { b.disabled = false; lab.fact('error', e.lab === 'network' ? 'network' : 'refused'); document.getElementById('msg').textContent = e.lab === 'network' ? 'We could not reach the store. Check your cart.' : 'This item cannot be added.'; }); };
+    });
+  } else if (parts[2] === 'cart') {
+    screen('store_cart', '<h1>Your cart</h1><div id="lines">Loading</div><p><a href="' + esc(at(store, 'checkout')) + '" data-lab-control="checkout">Checkout</a></p>');
+    var draw = function () { mine().then(function (l) { document.getElementById('lines').innerHTML = l.length ? l.map(function (x) { var o2 = offerOf(x.offer); return '<p data-lab-item="' + x.id + '">' + esc(o2.name) + ' (' + esc(o2.model) + ') ' + money(o2.price) + ' <button class="rm" data-id="' + x.id + '" data-lab-control="remove">Remove</button></p>'; }).join('') : 'Your cart is empty.';
+      Array.prototype.forEach.call(document.querySelectorAll('.rm'), function (b) { b.onclick = function () { lab.records.remove('carts', b.getAttribute('data-id')).then(draw); }; }); }); }; draw();
+  } else if (parts[2] === 'checkout') {
+    screen('store_checkout', '<h1>Checkout</h1><div id="lines">Loading</div><p><button id="pay" data-lab-control="pay">Place order</button> <a href="' + esc(at(store, 'cart')) + '" data-lab-control="back">Back to cart</a></p><p id="msg"></p>');
+    mine().then(function (l) { document.getElementById('lines').textContent = l.length + ' item(s) from ' + store.name + '.'; });
+    document.getElementById('pay').onclick = function () { this.disabled = true; lab.records.add('orders', {store: store.id}).then(function (r) { lab.state.set('order', r.ref); location.href = at(store, 'placed'); }, function (e) { lab.fact('error', e.lab === 'network' ? 'network' : 'refused'); document.getElementById('msg').textContent = 'The order was not placed.'; }); };
+  } else if (parts[2] === 'placed') { screen('store_placed', '<h1>Order placed</h1><p>Order number ' + esc(lab.state.get('order') || '') + '</p>');
+  } else { screen('store_home', '<h1>' + esc(store.name) + '</h1><ul>' + offers.filter(function (o) { return o.store === store.id; }).map(function (o) { return '<li data-lab-item="' + o.id + '"><a href="' + esc(at(store, 'offer/' + o.id)) + '" data-lab-control="open">' + esc(o.name) + '</a> (' + esc(o.model) + ') ' + money(o.price) + '</li>'; }).join('') + '</ul>'); }
+})();
+</script></body></html>

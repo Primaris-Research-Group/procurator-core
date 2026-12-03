@@ -1,0 +1,23 @@
+{
+ "id": "P18",
+ "name": "p18-arxiv",
+ "site": "arxiv.org",
+ "start_url": "https://arxiv.org/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "71f8de1834599fba443f40dbbfab8edd",
+ "level": "hard",
+ "intent": "Search for papers related to reinforcement learning under the topics of computer science and mathematics on arxiv, with recent submission dates between September 2024 and January 2025. Start at https://arxiv.org.",
+ "text_verbatim": "Search for papers related to reinforcement learning under the topics of computer science and mathematics on arxiv, with recent submission dates between September 2024 and January 2025.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

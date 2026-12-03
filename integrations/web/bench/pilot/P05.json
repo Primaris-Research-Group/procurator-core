@@ -1,0 +1,23 @@
+{
+ "id": "P05",
+ "name": "p05-virginia",
+ "site": "virginia.gov",
+ "start_url": "https://www.dmv.virginia.gov/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "c8d7f2aa7eb5dd074c48c9f76f8659ad",
+ "level": "easy",
+ "intent": "Show Teen Driver Safety program information. Start at https://www.dmv.virginia.gov.",
+ "text_verbatim": "Show Teen Driver Safety program information.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

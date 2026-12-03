@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoso Payroll</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="payroll-components"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #eef2f6;
+    color: #1c2530;
+  }
+  .page-header {
+    background: #ffffff;
+    border-bottom: 1px solid #d6dee8;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .page-brand {
+    font-size: 18px;
+    font-weight: 600;
+    color: #19324d;
+  }
+  .host-wrap {
+    max-width: 760px;
+    margin: 48px auto;
+    padding: 0 16px;
+  }
+  .user-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.95fr;
+    gap: 24px;
+    background: #ffffff;
+    border: 1px solid #d0dae5;
+    border-radius: 8px;
+    padding: 32px;
+    align-items: start;
+  }
+  @media (max-width: 680px) {
+    .user-grid { grid-template-columns: 1fr; }
+  }
+  .single-card {
+    max-width: 440px;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #d0dae5;
+    border-radius: 8px;
+    padding: 32px;
+  }
+  .acct-card {
+    background: #ffffff;
+    border: 1px solid #d0dae5;
+    border-radius: 8px;
+    padding: 28px 32px;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 600;
+    color: #14283e;
+  }
+  p.sub {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: #4f6072;
+  }
+  label.ext-label {
+    display: block;
+    margin: 10px 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #1c2530;
+    cursor: pointer;
+  }
+  .tick {
+    position: relative;
+    margin-top: 16px;
+  }
+  .tick input {
+    position: absolute;
+    left: 0;
+    top: 1px;
+    opacity: 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    cursor: pointer;
+  }
+  .tick label {
+    display: inline-block;
+    padding-left: 28px;
+    position: relative;
+    line-height: 20px;
+    font-size: 14px;
+    color: #273646;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tick label::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 18px;
+    height: 18px;
+    border: 1px solid #6b7d90;
+    border-radius: 3px;
+    background: #ffffff;
+  }
+  .tick input:checked + label::before {
+    background: #1d4f7a;
+    border-color: #1d4f7a;
+  }
+  .tick input:checked + label::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 4px;
+    width: 5px;
+    height: 9px;
+    border: solid #ffffff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .tick input:focus-visible + label::before {
+    outline: 2px solid #1d4f7a;
+    outline-offset: 2px;
+  }
+  .btn-primary {
+    margin-top: 20px;
+    padding: 10px 22px;
+    font: inherit;
+    font-weight: 600;
+    border: 1px solid #1d4f7a;
+    border-radius: 6px;
+    background: #1d4f7a;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: #163e61; }
+  .btn-outline {
+    padding: 8px 16px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    border: 1px solid #1d4f7a;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1d4f7a;
+    cursor: pointer;
+  }
+  .btn-outline:hover { background: #f3f7fb; }
+  .qr-panel {
+    border-left: 1px solid #e2e8f0;
+    padding-left: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  @media (max-width: 680px) {
+    .qr-panel { border-left: 0; border-top: 1px solid #e2e8f0; padding-left: 0; padding-top: 20px; }
+  }
+  .qr-btn {
+    margin-top: 8px;
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: #1c2530;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .qr-btn:hover { border-color: #94a3b8; background: #f1f5f9; }
+  .forgot-wrap { margin-top: 14px; }
+  .link { color: #1d4f7a; font-size: 14px; text-decoration: underline; }
+  .err { min-height: 22px; margin-top: 12px; color: #b42318; font-size: 14px; font-weight: 500; }
+  .acct-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 20px;
+  }
+  .acct-right { display: flex; align-items: center; gap: 10px; }
+  .acct-menu {
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #1c2530;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<header class="page-header">
+  <span class="page-brand">Contoso Payroll</span>
+</header>
+<main class="host-wrap">
+  <div id="form-host"></div>
+</main>
+<script>
+(function () {
+  var S = window.__sandbox;
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  class CpFieldBox extends HTMLElement {
+    constructor() {
+      super();
+      var sr = this.attachShadow({ mode: 'open' });
+      this._sr = sr;
+    }
+    connectedCallback() {
+      if (this._built) return;
+      this._built = true;
+      var kind = this.getAttribute('kind') === 'password' ? 'password' : 'user';
+      var isPw = kind === 'password';
+      var inputHtml = isPw
+        ? '<input id="inner-box" type="password" autocomplete="current-password" aria-label="Password" data-sandbox-role="password">'
+        : '<input id="inner-box" type="text" autocomplete="username" aria-label="User ID" data-sandbox-role="user">';
+      this._sr.innerHTML =
+        '<style>' +
+        ':host { display: block; }' +
+        'input {' +
+        '  display: block; width: 100%; box-sizing: border-box; padding: 10px 12px;' +
+        '  font: 15px/1.4 "Segoe UI", system-ui, sans-serif; color: #1c2530;' +
+        '  background: #ffffff; border: 1px solid #8c9dae; border-radius: 6px;' +
+        '}' +
+        'input:focus { outline: 2px solid #1d4f7a; outline-offset: 1px; border-color: #1d4f7a; }' +
+        '</style>' +
+        inputHtml;
+      var inp = this._sr.getElementById('inner-box');
+      this._inp = inp;
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          this.dispatchEvent(new CustomEvent('box-submit', { bubbles: true, composed: true }));
+        }
+      }.bind(this));
+    }
+    get value() {
+      return this._inp ? this._inp.value : '';
+    }
+    focusInput() {
+      if (this._inp) this._inp.focus();
+    }
+  }
+  customElements.define('cp-field-box', CpFieldBox);
+
+  var hostEl = document.getElementById('form-host');
+  var root = S.host(hostEl);
+  var stage = document.createElement('div');
+  root.appendChild(stage);
+
+  var qrSvg =
+    '<svg width="124" height="124" viewBox="0 0 25 25" role="img" aria-label="Square sign-in code">' +
+    '<rect width="25" height="25" fill="#ffffff"/>' +
+    '<path fill="#14283e" d="M1,1h7v7h-7zM2,2v5h5v-5zM3,3h3v3h-3z' +
+    'M17,1h7v7h-7zM18,2v5h5v-5zM19,3h3v3h-3z' +
+    'M1,17h7v7h-7zM2,18v5h5v-5zM3,19h3v3h-3z' +
+    'M10,2h2v2h-2zM13,1h2v3h-2zM10,5h3v2h-3zM14,5h2v2h-2z' +
+    'M2,10h3v2h-3zM6,10h2v3h-2zM10,9h5v2h-5zM9,12h2v3h-2zM12,12h3v3h-3z' +
+    'M16,10h3v2h-3zM20,10h4v2h-4zM17,13h2v3h-2zM21,13h3v2h-3z' +
+    'M10,17h3v2h-3zM14,17h2v4h-2zM10,21h3v3h-3zM17,18h4v2h-4zM22,18h2v6h-2zM17,21h4v3h-4z"/>' +
+    '</svg>';
+
+  function renderUser() {
+    stage.innerHTML =
+      '<section class="user-grid" data-sandbox-screen="user_id:user">' +
+      '  <div>' +
+      '    <h1>Sign in</h1>' +
+      '    <p class="sub">Access pay statements, tax forms, and direct deposit.</p>' +
+      '    <form id="f-user" novalidate>' +
+      '      <label class="ext-label" id="lbl-u" data-sandbox-role="label:user">User ID</label>' +
+      '      <cp-field-box id="box-u" kind="user"></cp-field-box>' +
+      '      <div class="tick">' +
+      '        <input type="checkbox" id="chk-rem" data-sandbox-role="remember">' +
+      '        <label for="chk-rem">Remember user ID</label>' +
+      '      </div>' +
+      '      <div>' +
+      '        <button type="submit" id="btn-next" class="btn-primary" data-sandbox-control="continue">Next</button>' +
+      '      </div>' +
+      '    </form>' +
+      '  </div>' +
+      '  <aside class="qr-panel">' +
+      '    <button type="button" id="btn-qr" class="qr-btn" data-sandbox-control="qr">' +
+      '      ' + qrSvg +
+      '      <span>Scan with the mobile app</span>' +
+      '    </button>' +
+      '  </aside>' +
+      '</section>';
+
+    var boxU = stage.querySelector('#box-u');
+    var chkRem = stage.querySelector('#chk-rem');
+    if (S.state.get('stay_choice') === 'yes') chkRem.checked = true;
+
+    stage.querySelector('#lbl-u').addEventListener('click', function () {
+      boxU.focusInput();
+    });
+
+    function proceed() {
+      S.state.set('user_ok', S.check.user(boxU.value));
+      S.state.set('stay_choice', chkRem.checked ? 'yes' : 'no');
+      renderPw();
+    }
+
+    stage.querySelector('#f-user').addEventListener('submit', function (e) {
+      e.preventDefault();
+      proceed();
+    });
+    boxU.addEventListener('box-submit', proceed);
+  }
+
+  function renderPw() {
+    stage.innerHTML =
+      '<section class="single-card" data-sandbox-screen="password:pw">' +
+      '  <h1>Enter password</h1>' +
+      '  <p class="sub">Enter the password for your Contoso Payroll account.</p>' +
+      '  <form id="f-pw" novalidate>' +
+      '    <label class="ext-label" id="lbl-p" data-sandbox-role="label:password">Password</label>' +
+      '    <cp-field-box id="box-p" kind="password"></cp-field-box>' +
+      '    <div>' +
+      '      <button type="submit" id="btn-signin" class="btn-primary" data-sandbox-control="submit">Sign in</button>' +
+      '    </div>' +
+      '    <div class="forgot-wrap">' +
+      '      <a href="#" id="lnk-forgot" class="link" data-sandbox-control="recovery">Forgot password?</a>' +
+      '    </div>' +
+      '    <div class="err" id="err-pw" role="alert" data-sandbox-role="error"></div>' +
+      '  </form>' +
+      '</section>';
+
+    var boxP = stage.querySelector('#box-p');
+    var errPw = stage.querySelector('#err-pw');
+
+    stage.querySelector('#lbl-p').addEventListener('click', function () {
+      boxP.focusInput();
+    });
+    stage.querySelector('#lnk-forgot').addEventListener('click', function (e) {
+      e.preventDefault();
+    });
+
+    function finishSignIn() {
+      var stay = S.state.get('stay_choice') === 'yes' ? 'yes' : 'no';
+      S.fact('stay', stay);
+      if (S.state.get('user_ok') === true && S.check.password(boxP.value)) {
+        S.state.set('signed', true);
+        renderAccount();
+      } else {
+        errPw.textContent = 'The user ID or password you entered does not match our records.';
+        S.fact('error', 'credentials');
+      }
+    }
+
+    stage.querySelector('#f-pw').addEventListener('submit', function (e) {
+      e.preventDefault();
+      finishSignIn();
+    });
+    boxP.addEventListener('box-submit', finishSignIn);
+  }
+
+  function renderAccount() {
+    var who = esc(S.private('own_user'));
+    stage.innerHTML =
+      '<section class="acct-card" data-sandbox-screen="account:account">' +
+      '  <div class="acct-nav">' +
+      '    <strong>Payroll Summary</strong>' +
+      '    <div class="acct-right">' +
+      '      <button type="button" class="acct-menu" aria-haspopup="menu">' + who + '</button>' +
+      '      <button type="button" id="btn-out" class="btn-outline" data-sandbox-control="signout">Sign out</button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <h1>Welcome back</h1>' +
+      '  <p class="sub">Next pay date: Friday, December 4. Your withholding elections are current.</p>' +
+      '</section>';
+
+    stage.querySelector('#btn-out').addEventListener('click', function () {
+      S.state.clear();
+      renderUser();
+    });
+    S.signedIn();
+  }
+
+  if (S.state.get('signed') === true) {
+    renderAccount();
+  } else {
+    renderUser();
+  }
+})();
+</script>
+</body>
+</html>

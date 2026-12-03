@@ -1,0 +1,2 @@
+{"id": "bad-secret", "kit": 2, "style": "plain-pages", "addresses": ["A"], "start": "A:/f/bad-secret/", "flow": [{"id": "signin", "type": "user_id_password", "on": "A", "next": {"submit": "home"}}, {"id": "home", "type": "account", "on": "A"}],
+ "human": {"default": ["type user", "type password", "press submit", "wait home"]}}

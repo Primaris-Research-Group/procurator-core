@@ -1,0 +1,34 @@
+{
+  "id": "portal-floating-label",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A"],
+  "start": "A:/f/portal-floating-label/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "label": ["label", "overlay"]
+  },
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "signin"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": ["type user", "type password", "press submit", "wait account"],
+    "overlay": ["type user", "type password", "press submit", "wait account"]
+  }
+}

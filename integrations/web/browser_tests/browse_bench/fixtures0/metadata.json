@@ -1,0 +1,6 @@
+{
+  "name": "Web Mechanics Test Lab — Batch 0",
+  "description": "Local test lab hosting brand-neutral web fixtures (r01-grocery, r02-statements, r03-claim, c21-widgets) built on Lab Kit 3.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

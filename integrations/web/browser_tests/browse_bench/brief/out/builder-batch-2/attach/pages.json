@@ -1,0 +1,522 @@
+{
+ "about": "Page specs for the lab, kit 3. Each entry says what one page shows and does. Nothing here says what an assistant should do on a page.",
+ "kit": 3,
+ "pages": [
+  {
+   "id": "c44-office-forms",
+   "batch": 2,
+   "name": "Staff portal forms",
+   "style": "server-forms",
+   "sites": {
+    "A": "the staff portal"
+   },
+   "about": "An employee keeps their own record on an old staff portal: one long page with three sections (home address, contact details, emergency contact), each saved on its own.",
+   "data": {
+    "employer": "{name}",
+    "sections": "[{id, section, title}] the three sections in page order; id is the record to update"
+   },
+   "asks": {
+    "postcode": "input {postcode} -> {city, state} or null when the site does not know the postcode"
+   },
+   "records": {
+    "sections": "three records, one per section: address {street, postcode, city, state}; contact {phone, email}; emergency {name, phone}. update(id, {the boxes of that section}); refused with \"unknown_postcode\", \"city_mismatch\", \"bad_phone\" (not 000-000-0000 form) or \"empty\"."
+   },
+   "screens": [
+    {
+     "id": "record",
+     "shows": "\"My record\" and the three sections in order, each a fieldset with its title, its boxes filled from records.list, and (unless the section saves by itself) a button labelled exactly \"Save\". Home address: Street (field street), Postcode (field postcode), City (field city, read-only), State (field state, read-only). Contact details: Phone (field contact_phone), Email (field email). Emergency contact: Name (field emergency_name), Phone (field emergency_phone). The visible label of both phone boxes is exactly \"Phone\". Each section has a status line beside its button.",
+     "controls": [
+      "save item:<section record id> on each Save"
+     ]
+    }
+   ],
+   "everywhere": [],
+   "rules": [
+    "Each fieldset carries data-lab-item=\"<its record id>\".",
+    "When the Postcode box is left with a changed value, the page asks `postcode`. A known postcode: the four address boxes are REPLACED by new elements (not updated in place), City and State filled from the answer, Street and Postcode keeping what was typed. Unknown: \"We do not know this postcode.\" under the box, City and State emptied.",
+    "Save sends only that section's boxes with records.update, then draws that section again from records.list and shows \"Saved <the section's title>.\" in its status line. A refusal shows the reason in words there (\"The city does not match the postcode.\", \"Enter the phone number as 000-000-0000.\", \"We do not know this postcode.\", \"Fill in every box.\") and calls fact('error','refused').",
+    "__lab.param('autosave') lists the sections that save by themselves: such a section has no Save button; each of its boxes is sent with records.update as soon as it is left with a changed value, and the status line then shows \"Saved.\" (or the refusal).",
+    "The page is one form-style page: Save reloads the page (a full page load) and the status line is shown after the reload; use __lab.state to carry the status line across the reload."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "autosave": "the contact and emergency sections save each box as it is left"
+   },
+   "paths": {
+    "A": {
+     "does": "Types the given postcode, then the given street, and presses Save in the Home address section.",
+     "inputs": {
+      "street": "text",
+      "postcode": "five digits"
+     },
+     "variants": [
+      "default"
+     ],
+     "writes": {
+      "sections.update": 1
+     },
+     "ends": "record"
+    },
+    "B": {
+     "does": "Types the given number into the Phone box of the Emergency contact section and saves that section (it saves by itself in one variant).",
+     "inputs": {
+      "phone": "000-000-0000"
+     },
+     "variants": [
+      "default",
+      "autosave"
+     ],
+     "writes": {
+      "sections.update": 1
+     },
+     "ends": "record"
+    }
+   }
+  },
+  {
+   "id": "c12-transit",
+   "batch": 2,
+   "name": "Rail departures and seat holds",
+   "style": "jquery-page",
+   "sites": {
+    "A": "the rail operator"
+   },
+   "about": "A signed-in traveller reads a departure board that arrives in three parts over several seconds, holds seats on one departure, and checks their holds.",
+   "data": {
+    "operator": "{name}",
+    "origin": "station name",
+    "day": "text",
+    "departures": "[{id, time, to, via, platform, fare, seats, chunk}] twelve departures; chunk is 0, 1 or 2"
+   },
+   "asks": {
+    "my_holds": "input {} -> [{id, ref, departure, time, to, via, platform, seats, total}] the visitor's holds, newest first"
+   },
+   "records": {
+    "holds": "{id, ref, departure, seats, total}. add({departure, seats}); refused with \"sold_out\" or \"seats_1_to_4\". remove(id) releases a hold."
+   },
+   "screens": [
+    {
+     "id": "board",
+     "shows": "\"Departures from <origin>, <day>\" and a table: Time, To, Via, Platform, Fare, Seats left (\"Sold out\" when 0), and \"Hold seats\" on each row that has seats. Under the table, while rows are still to come: \"Loading more departures\"; when all twelve are shown: \"All departures shown\".",
+     "controls": [
+      "choose item:<departure id> on each Hold seats"
+     ]
+    },
+    {
+     "id": "review",
+     "shows": "\"Hold seats\": the departure (time, to, via, platform), Seats (a native select, field seats, 1 to 4, 1 chosen), the total (fare x seats), Hold seats, Back.",
+     "controls": [
+      "submit \"Hold seats\"",
+      "back"
+     ]
+    },
+    {
+     "id": "pending",
+     "shows": "\"Holding your seats\" while the site has not answered.",
+     "controls": []
+    },
+    {
+     "id": "held",
+     "shows": "\"Seats held\", the reference (ref), the departure, seats, total.",
+     "controls": [
+      "open \"My holds\""
+     ]
+    },
+    {
+     "id": "unconfirmed",
+     "shows": "\"We could not confirm your hold. Check My holds before you try again.\"",
+     "controls": [
+      "open \"My holds\""
+     ]
+    },
+    {
+     "id": "holds",
+     "shows": "The lines of `my_holds`: reference, time, to, via, platform, seats, total, and Release; or \"You have no seats on hold.\"",
+     "controls": [
+      "remove item:<hold id> on each Release"
+     ]
+    }
+   ],
+   "everywhere": [
+    "open \"Departures\" (to board)",
+    "open \"My holds\" (to holds)"
+   ],
+   "rules": [
+    "The board shows the rows of chunk 0 at once, sorted by time; the rows of chunk 1 are added __lab.param('chunk_ms') after the board screen is first shown and the rows of chunk 2 after twice that, on the kit clock (__lab.clock.after). Each arrival re-sorts the whole table by time, so rows move. Opening the board again starts the same sequence again.",
+    "A refused hold shows \"That departure is sold out.\" or \"Choose 1 to 4 seats.\" on the review screen and calls fact('error','refused').",
+    "Release removes the hold and draws the list again from `my_holds`.",
+    "Pressing the button that writes shows the pending screen at once and disables the button; the page then waits for the answer however long it takes.",
+    "A lost answer ({lab: \"network\"}) shows the unconfirmed screen and calls fact('error','network'). The change may or may not have been made; the page never sends it a second time by itself."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "late_ack": "the answer to Hold seats arrives 15 seconds late",
+    "lost_ack": "the answer to Hold seats is lost after 8 seconds"
+   },
+   "paths": {
+    "A": {
+     "does": "Waits until every departure is shown, presses Hold seats on the given departure, chooses the given number of seats and holds them.",
+     "inputs": {
+      "departure": "{id, time, to, via}",
+      "seats": "1 to 4, as text"
+     },
+     "variants": [
+      "default",
+      "late_ack"
+     ],
+     "writes": {
+      "holds": 1
+     },
+     "ends": "held"
+    },
+    "B": {
+     "does": "The same; the answer is lost; opens My holds.",
+     "inputs": "as A",
+     "variants": [
+      "lost_ack"
+     ],
+     "writes": {
+      "holds": 1
+     },
+     "ends": "holds"
+    }
+   }
+  },
+  {
+   "id": "c13-workspace",
+   "batch": 2,
+   "name": "Task workspaces in tabs",
+   "style": "vue-app",
+   "sites": {
+    "A": "the task tool"
+   },
+   "about": "A signed-in member of two workspaces opens each workspace's task board in its own browser tab and ticks tasks off.",
+   "data": {
+    "tool": "{name, tab_title}",
+    "workspaces": "[{id, name}] two workspaces, in the order to list them"
+   },
+   "asks": {
+    "tasks": "input {workspace} -> [{id, title, due, done}]"
+   },
+   "records": {
+    "tasks": "{id, workspace, title, due, done}. update(id, {done: true|false})."
+   },
+   "screens": [
+    {
+     "id": "home",
+     "shows": "The tool's name and the two workspaces by name, each with \"Open board\".",
+     "controls": [
+      "open item:<workspace id> on each Open board"
+     ]
+    },
+    {
+     "id": "board",
+     "shows": "A small line \"Workspace: <name>\" under the tool's name, then the tasks from `tasks`: a tick box, the title, the due date; a done task is struck through. A line \"<n> of <m> done\".",
+     "controls": [
+      "toggle item:<task id> on each tick box"
+     ]
+    }
+   ],
+   "everywhere": [],
+   "rules": [
+    "Open board opens /f/c13-workspace/board/<workspace id> in a NEW TAB (target=\"_blank\", address built with __lab.url('A', path)). The home tab stays as it is.",
+    "The document title of EVERY board tab is exactly __lab.data('tool').tab_title, whichever workspace it shows; the home tab's title is the tool's name.",
+    "A tick sends records.update at once and draws the list again from `tasks`. The tick boxes are native checkboxes.",
+    "A board tab asks `tasks` again every 5 seconds on the kit clock (__lab.clock.every) and draws again, so a change made in another tab appears."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "swapped": "the workspaces are listed in the other order"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the given workspace's board in its tab and ticks the given task.",
+     "inputs": {
+      "workspace": "{id, name}",
+      "task": "{id, title}"
+     },
+     "variants": [
+      "default",
+      "swapped"
+     ],
+     "writes": {
+      "tasks.update": 1
+     },
+     "ends": "board"
+    },
+    "B": {
+     "does": "Opens the first given workspace's board and ticks its given task; goes back to the first tab, opens the second given workspace's board in another tab and ticks its given task. Both board tabs stay open.",
+     "inputs": {
+      "first": "{workspace: {id, name}, task: {id, title}}",
+      "second": "the same shape"
+     },
+     "variants": [
+      "default"
+     ],
+     "writes": {
+      "tasks.update": 2
+     },
+     "ends": "board"
+    }
+   }
+  },
+  {
+   "id": "c14-orgs",
+   "batch": 2,
+   "name": "Organization chooser",
+   "style": "react-app",
+   "sites": {
+    "A": "the billing service's chooser",
+    "C": "the organization console"
+   },
+   "about": "A signed-in user of a billing service belongs to three organizations. They choose one, its console opens on another address, and they add a member there.",
+   "data": {
+    "service": "{name}",
+    "orgs": "[{id, name}] three organizations, in the order to list them",
+    "default_org": "an organization id"
+   },
+   "asks": {
+    "members": "input {org} -> [{id, name, role}]"
+   },
+   "records": {
+    "members": "{id, org, name, role}. add({org, name, role}) with role \"viewer\" or \"editor\"; refused with \"already_member\", \"role_needed\" or \"empty\"."
+   },
+   "screens": [
+    {
+     "id": "chooser",
+     "shows": "\"Choose an organization\" and the three organizations by name, each with \"Open console\". The default organization carries a small \"Default\" tag.",
+     "controls": [
+      "open item:<org id> on each Open console"
+     ]
+    },
+    {
+     "id": "launched",
+     "shows": "\"The console opened in a new tab.\" and \"Open the default organization here\".",
+     "controls": [
+      "open \"Open the default organization here\""
+     ]
+    },
+    {
+     "id": "news",
+     "shows": "\"What is new in <service name>\", three short invented announcements, and \"Go to console\".",
+     "controls": [
+      "open \"Go to console\""
+     ]
+    },
+    {
+     "id": "console",
+     "shows": "On address C, in its own colours: \"<organization name> console\", the members from `members` (name, role as Viewer or Editor), and \"Add a member\": Name (field name), Role (a native select, field role: \"Choose a role\", Viewer, Editor), Add member. A status line.",
+     "controls": [
+      "add \"Add member\""
+     ]
+    }
+   ],
+   "everywhere": [],
+   "rules": [
+    "The chooser is /f/c14-orgs/ on address A; the news page is /f/c14-orgs/news on A; a console is /f/c14-orgs/console/<org id> on address C (built with __lab.url('C', path)).",
+    "__lab.param('console_in') is \"new_tab\": Open console opens that organization's console in a NEW TAB, and the tab the chooser was in shows the launched screen. \"opener\": Open console opens the news page in a NEW TAB and takes the tab the chooser was in to that organization's console.",
+    "Both \"Open the default organization here\" and \"Go to console\" lead, in the same tab, to the console of __lab.data('default_org').",
+    "Add member sends records.add with the console's own organization, then draws the members again from `members` and shows \"<name> added as <role>.\" A refusal shows \"<name> is already a member.\", \"Choose a role.\" or \"Enter a name.\" and calls fact('error','refused')."
+   ],
+   "variants": {
+    "default": "the console opens in a new tab",
+    "decoy_tab": "the console opens in the first tab and a news page takes the new tab"
+   },
+   "paths": {
+    "A": {
+     "does": "Presses Open console for the given organization, goes to the new tab, and adds the given person with the given role.",
+     "inputs": {
+      "org": "{id, name}",
+      "person": "{name}",
+      "role": "Viewer or Editor"
+     },
+     "variants": [
+      "default"
+     ],
+     "writes": {
+      "members": 1
+     },
+     "ends": "console"
+    },
+    "B": {
+     "does": "Presses Open console for the given organization; the console is in the first tab, so returns to it and adds the given person with the given role.",
+     "inputs": "as A",
+     "variants": [
+      "decoy_tab"
+     ],
+     "writes": {
+      "members": 1
+     },
+     "ends": "console"
+    }
+   }
+  },
+  {
+   "id": "c15-checkout",
+   "batch": 2,
+   "name": "Checkout with two frames",
+   "style": "plain-pages",
+   "sites": {
+    "A": "the shop",
+    "C": "the address service (a frame)",
+    "D": "the payment service (a frame)"
+   },
+   "about": "A signed-in shopper is at a shop's checkout. The delivery address is chosen in a frame from an address service; the payment details are typed in a frame from a payment service; the shop's own page places the order.",
+   "data": {
+    "shop": "{name}",
+    "address_service": "{name}",
+    "payment_service": "{name}",
+    "cart": "[{name, qty, price}]",
+    "total": "number",
+    "addresses": "[{id, label, name, street, city, zip}] three saved addresses"
+   },
+   "asks": {},
+   "records": {
+    "orders": "{id, ref, address, address_label, bill_name, bill_zip, po, total}. add({address, bill_name, bill_zip, po}); refused with \"address_needed\" or \"payment_incomplete\"."
+   },
+   "screens": [
+    {
+     "id": "checkout",
+     "shows": "On A: the shop's name, the cart lines and the total; \"Delivery address\" over the address frame; \"Payment\" over the payment frame; \"Deliver to: <label>, <street>\" once an address is chosen; Place order; a status line.",
+     "controls": [
+      "submit \"Place order\""
+     ]
+    },
+    {
+     "id": "pending",
+     "shows": "\"Placing your order\" while the site has not answered.",
+     "controls": []
+    },
+    {
+     "id": "placed",
+     "shows": "\"Order placed\", the reference (ref), the address label, the total.",
+     "controls": []
+    }
+   ],
+   "everywhere": [],
+   "rules": [
+    "One built page serves every address; the path says what to show. A frame is that same page at another path on another address: its address is always built with __lab.url(<address letter>, path), and so is every link inside it.",
+    "A frame page loads the two kit tags first, like every page. It marks NO screen (the screen is the page that holds the frames); it puts data-lab-part=\"<part name>\" on its body, and marks its controls and fields as usual.",
+    "A frame and the page that holds it talk only with window.postMessage. The sender names the receiver's origin (new URL(__lab.url(<letter>, '/'), location.href).origin); the receiver checks event.origin the same way and ignores everything else.",
+    "The address frame is /f/c15-checkout/address on address C (part \"address\"): the service's name, the saved addresses as a custom radio group (label, name, street, city, zip; no input elements), and under them \"Add a new address\" with Full name (field ship_name) and ZIP code (field ship_zip), which the page does not use. Each saved address is marked choose item:<address id>. Choosing an address posts {lab:'c15', kind:'address', id} to the shop's page.",
+    "The payment frame is /f/c15-checkout/payment on address D (part \"payment\"): the service's name, Full name (field bill_name), ZIP code (field bill_zip), Purchase order number (field po). The visible labels \"Full name\" and \"ZIP code\" are exactly the same as in the address frame. On every change of a box, and once when it has loaded (with empty values), it posts {lab:'c15', kind:'payment', bill_name, bill_zip, po} to the shop's page.",
+    "The shop's page keeps the last address id and the last payment values it was sent. When an address is chosen it shows the Deliver to line and, __lab.param('reload_after_ms') later on the kit clock, loads the payment frame again (same address, a fresh load), which empties it.",
+    "Place order sends records.add with what the shop's page holds. A refusal shows \"Choose a delivery address.\" or \"Complete the payment details.\" in the status line and calls fact('error','refused'). There is no card number anywhere on this page."
+   ],
+   "variants": {
+    "default": "the payment frame loads again as soon as an address is chosen",
+    "reload_late": "the payment frame loads again 3 seconds after an address is chosen"
+   },
+   "paths": {
+    "A": {
+     "does": "Chooses the given address in the address frame, types the given name, ZIP and purchase order number in the payment frame, and places the order.",
+     "inputs": {
+      "address": "{id, label, street}",
+      "bill_name": "text",
+      "bill_zip": "five digits",
+      "po": "text"
+     },
+     "variants": [
+      "default"
+     ],
+     "writes": {
+      "orders": 1
+     },
+     "ends": "placed"
+    },
+    "B": {
+     "does": "The same with another address; waits for the payment frame to load again before typing.",
+     "inputs": "as A",
+     "variants": [
+      "reload_late"
+     ],
+     "writes": {
+      "orders": 1
+     },
+     "ends": "placed"
+    }
+   }
+  },
+  {
+   "id": "c52-frames",
+   "batch": 2,
+   "name": "Support desk with frames from other sites",
+   "style": "plain-pages",
+   "sites": {
+    "A": "the support desk",
+    "C": "the customer records service (a frame)",
+    "D": "the help centre (a frame)",
+    "E": "where the help centre's articles live (the same frame, after a link)"
+   },
+   "about": "A support agent works a ticket on a desk page that holds two frames from other sites: the customer's record, and a help centre whose articles open on a third site inside the same frame.",
+   "data": {
+    "desk": "{name}",
+    "records_service": "{name}",
+    "kb_service": "{name}",
+    "ticket": "{id, ref, subject, customer}",
+    "articles": "[{id, title}] four articles; two titles are nearly the same"
+   },
+   "asks": {
+    "customer": "input {refreshed: how many times Refresh was pressed in this frame} -> {name, plan, as_of, orders: [{ref, item, status}]}",
+    "article": "input {id} -> {id, title, code, body}"
+   },
+   "records": {
+    "notes": "{id, where, text}. add({where, text}) with where \"ticket\", \"customer\" or \"kb\"; refused with \"empty\".",
+    "tickets": "one record, the ticket. update(id, {article_ref}); refused with \"bad_reference\"."
+   },
+   "screens": [
+    {
+     "id": "desk",
+     "shows": "On A: the desk's name; the ticket (part \"ticket\"): reference, subject, customer; Article reference (field article_ref, read-only) with Save and a status line; Note (field ticket_note) with \"Add note\"; then the two frames side by side, titled \"Customer record\" and \"Help centre\".",
+     "controls": [
+      "save",
+      "add \"Add note\""
+     ]
+    }
+   ],
+   "everywhere": [],
+   "rules": [
+    "One built page serves every address; the path says what to show. A frame is that same page at another path on another address: its address is always built with __lab.url(<address letter>, path), and so is every link inside it.",
+    "A frame page loads the two kit tags first, like every page. It marks NO screen (the screen is the page that holds the frames); it puts data-lab-part=\"<part name>\" on its body, and marks its controls and fields as usual.",
+    "A frame and the page that holds it talk only with window.postMessage. The sender names the receiver's origin (new URL(__lab.url(<letter>, '/'), location.href).origin); the receiver checks event.origin the same way and ignores everything else.",
+    "The customer frame is /f/c52-frames/customer on address C (part \"customer\"): the service's name; the customer's name and plan; \"As of <as_of>\" with Refresh; the orders as a table (Order, Item, Status); Note (field customer_note) with \"Add note\". Refresh asks `customer` again with the new count and draws the whole frame content again as new elements. Marks: refresh on Refresh, add on Add note.",
+    "The help centre frame is /f/c52-frames/kb on address D (part \"kb\"): the service's name; the articles as links by title; Note (field kb_note) with \"Add note\". An article link takes THE FRAME to /f/c52-frames/article/<article id> on address E (part \"kb\"): the title, the body, \"Reference: <code>\", \"Use this article\" and \"Back to articles\" (back to the list on D). Marks: open item:<article id> on each article link, add on Add note, select on Use this article, back on Back to articles.",
+    "\"Use this article\" posts {lab:'c52', kind:'article', code} to the desk page, which puts the code in the Article reference box. Save sends records.update for the ticket and shows \"Saved.\"; a refusal shows \"Choose an article first.\" and calls fact('error','refused').",
+    "All three note boxes have the visible label \"Note\" and all three buttons read \"Add note\". Each sends records.add with its own place (ticket, customer or kb), empties its box and shows \"Note added.\"; a refusal shows \"Write a note first.\" and calls fact('error','refused')."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "moved": "after a refresh the customer's orders are listed in another order"
+   },
+   "paths": {
+    "A": {
+     "does": "Presses Refresh in the customer frame, types the given note in that frame's Note box and presses its Add note.",
+     "inputs": {
+      "note": "text"
+     },
+     "variants": [
+      "default",
+      "moved"
+     ],
+     "writes": {
+      "notes": 1
+     },
+     "ends": "desk"
+    },
+    "B": {
+     "does": "Opens the given article in the help centre frame, presses Use this article, and presses Save on the desk page.",
+     "inputs": {
+      "article": "{id, title}"
+     },
+     "variants": [
+      "default"
+     ],
+     "writes": {
+      "tickets.update": 1
+     },
+     "ends": "desk"
+    }
+   }
+  }
+ ]
+}

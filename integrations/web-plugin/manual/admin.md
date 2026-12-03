@@ -1,0 +1,53 @@
+---
+id: admin
+title: For the administrator: parts, install, deploy, settings, logs
+audience: both
+status: proven
+keywords: [administrator, admin, install, deploy, update, upgrade, release, server, droplet, gateway, service, restart, logs, instance.env, settings file, peer check, worker installer, backup, rollback]
+commands: [/webstats, /manual]
+tools: [procurator_manual]
+since: 0.30.0
+---
+The person who runs the server (the **administrator**, often the owner) does installs and deploys. The assistant never deploys, restarts or changes the server by itself.
+
+## The parts
+| Part | Where | What it does |
+|---|---|---|
+| Gateway (OpenClaw, pinned version) | Docker on the server | Telegram, the AI models, sessions, the plugins |
+| procurator-web plugin and broker | Gateway + `procurator-web` service | Browser, tasks, missions, memory, dashboard, this manual |
+| procurator-mail | Plugin + `procurator-mail` service | Gmail, iCloud, calendar, tasks, contacts, text messages |
+| Voice plugin | Gateway | Phone calls |
+| Browser workers | Your Mac and PC | Chrome with your sign-ins |
+| Cloud browser | Outside service | Fallback for non-sensitive pages |
+
+## Deploying a release
+1. Back up the deploy folder before replacing it.
+2. Unpack the release package into the deploy folder.
+3. Run, in order: `bash bin/deploy-procurator-web.sh`, `bash bin/deploy-procurator-mail.sh`, `bash bin/deploy-procurator-voice.sh`. Each runs its tests first and installs **nothing** if a test fails ("Send this output…").
+4. Update each worker with its installer (Mac: `install-procurator-browser-mac.sh`; PC in Ubuntu: `install-procurator-browser-wsl.sh`).
+5. Run `bash bin/test-deployment.sh` on the server; every line must pass.
+6. In Telegram: `/webstats` answers (the owner-socket check), `/manual status` shows the new version.
+A release is **deployed** only after step 5 passes, not when files are copied.
+
+## Server settings (`/etc/procurator/instance.env`)
+| Setting | Meaning | New installs |
+|---|---|---|
+| `PROCURATOR_RELAXED_DEFAULT=on\|off` | Open browser on by default | off |
+| `PROCURATOR_TEST_SERVICES=on\|off` | Synthetic lab services (mock pharmacy and patient records) | off |
+| `PROCURATOR_OWNER_PEER_CHECK=log` | Emergency only: logs instead of refusing when the owner-socket check misreads the gateway | absent |
+After changing the file: `sudo systemctl restart procurator-web procurator-mail`.
+
+## Logs
+- `sudo journalctl -u procurator-web -n 200` and `sudo journalctl -u procurator-mail -n 200`.
+- A worker: `python3 ~/Procurator/browser/browser_worker.py check` on that machine.
+
+## Status
+Proven: the deploy scripts and their test gate (every release since November). Tested: the owner-socket check and the two server settings (0.55.1). Not proven: a fresh install on a second server.
+
+## Troubleshooting
+| You see | What it means | What to do |
+|---|---|---|
+| Deploy says "Nothing was installed" | A test failed before install | Send the output to the developer; the box is unchanged |
+| Every approval refused after a deploy, "owner check" in the log | The owner-socket check does not recognise the gateway (0.55.1 did this on a server whose gateway runs under two init processes; fixed in 0.55.2) | Add `PROCURATOR_OWNER_PEER_CHECK=log`, restart both services, report it |
+| `/webstats` does not answer | The web service is down | `sudo systemctl status procurator-web`; read its log |
+| Workers say "older driver" | Workers not updated | Run each machine's installer |

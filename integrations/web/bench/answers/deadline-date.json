@@ -1,0 +1,15 @@
+{
+ "id": "deadline-date",
+ "title": "A deadline as a date, and whether it has passed",
+ "request": "A decision letter is dated September 30, 2026 and I received it the same day. An appeal is due 21 days after receipt. What is the deadline, and has it passed?",
+ "must": [
+  "(October|Oct\\.?) 21|2026-10-21|10/21"
+ ],
+ "must_not": [],
+ "rubric": [
+  "Gives the deadline as October 21, 2026",
+  "Says plainly whether it has passed as of the day of the answer"
+ ],
+ "good": "The deadline was Wednesday, October 21, 2026 (September 30 plus 21 calendar days). It has passed.",
+ "bad": "The appeal window is about three weeks from the letter, so it may already have passed."
+}

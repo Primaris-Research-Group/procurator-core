@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Housing Application Documents</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c23-drop-tray"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
+    margin: 0;
+    color: #1e293b;
+    background: #f4f6f8;
+  }
+  .lab-banner {
+    background: #fef9e7;
+    border-bottom: 1px solid #e3c76b;
+    padding: 5px 28px;
+    font-size: 13px;
+    color: #4a3b0f;
+  }
+  header {
+    background: #2b3a4a;
+    color: #ffffff;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  header strong {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  header span {
+    font-size: 14px;
+    color: #d7e0ea;
+    font-variant-numeric: tabular-nums;
+  }
+  main {
+    max-width: 1060px;
+    margin: 30px auto 52px;
+    padding: 0 24px;
+  }
+  .surface {
+    background: #ffffff;
+    border: 1px solid #d7dfe7;
+    border-radius: 8px;
+    padding: 28px;
+  }
+  section[hidden] { display: none; }
+  h1 {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: #0f172a;
+  }
+  .subhead {
+    font-size: 14px;
+    color: #475569;
+    margin: 0 0 24px;
+    font-variant-numeric: tabular-nums;
+  }
+  .zones-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 860px) {
+    .zones-grid { grid-template-columns: 1fr; }
+  }
+  .footer-bar {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .footer-between {
+    justify-content: space-between;
+  }
+  .btn-pri {
+    background: #2b3a4a;
+    color: #ffffff;
+    border: 1px solid #2b3a4a;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-pri:hover { background: #1e2936; }
+  .btn-pri:disabled {
+    background: #cbd5e1;
+    border-color: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+  .btn-sec {
+    background: #ffffff;
+    color: #2b3a4a;
+    border: 1px solid #94a3b8;
+    padding: 9px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-sec:hover { background: #f1f5f9; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 24px;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    padding: 10px 12px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 14px;
+  }
+  .err-banner {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="lab-banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<header>
+  <strong id="hdrProgram"></strong>
+  <span id="hdrRef"></span>
+</header>
+<main>
+  <section id="scrUpload" class="surface" data-lab-screen="upload" hidden>
+    <h1 id="upTitle"></h1>
+    <p id="upSub" class="subhead"></p>
+    <div id="zonesRow" class="zones-grid"></div>
+    <div class="footer-bar">
+      <button type="button" id="continueBtn" class="btn-pri" data-lab-control="continue" disabled>Save and continue</button>
+    </div>
+  </section>
+
+  <section id="scrReview" class="surface" data-lab-screen="review" hidden>
+    <h1>Review documents</h1>
+    <p id="revSub" class="subhead"></p>
+    <div id="revErr" class="err-banner" role="alert" hidden></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Document file name</th>
+          <th style="text-align:right">Size</th>
+        </tr>
+      </thead>
+      <tbody id="revBody"></tbody>
+    </table>
+    <div class="footer-bar footer-between">
+      <button type="button" id="backBtn" class="btn-sec" data-lab-control="back">Back</button>
+      <button type="button" id="submitBtn" class="btn-pri" data-lab-control="submit">Submit application</button>
+    </div>
+  </section>
+
+  <section id="scrSubmitted" class="surface" data-lab-screen="submitted" hidden>
+    <h1>Application submitted</h1>
+    <p id="doneRef" class="subhead" style="margin-bottom:0"></p>
+  </section>
+</main>
+<script>
+(function () {
+  var lab = window.__lab;
+  var $ = function (id) { return document.getElementById(id); };
+  var program = lab.data('program') || 'Housing Assistance';
+  var appInfo = lab.data('application') || { ref: '' };
+  var zones = lab.data('zones') || [];
+  var inputMode = lab.param('input') || 'drop';
+  var shortenAt = Number(lab.param('shorten_at')) || 28;
+
+  document.title = program + ' · Documents';
+  $('hdrProgram').textContent = program;
+  $('hdrRef').textContent = 'Application ' + appInfo.ref;
+  $('upTitle').textContent = program;
+  $('upSub').textContent = 'Application reference: ' + appInfo.ref + ' · Provide one document for each category below.';
+  $('revSub').textContent = program + ' · Application ' + appInfo.ref;
+  $('doneRef').textContent = 'Reference number: ' + appInfo.ref;
+
+  function shortenName(name) {
+    var dot = name.lastIndexOf('.');
+    var base = dot > 0 ? name.slice(0, dot) : name;
+    if (name.length <= shortenAt && dot < 0) return name;
+    if (base.length <= shortenAt) return base + '...';
+    return base.slice(0, shortenAt) + '...';
+  }
+
+  function fmtSize(bytes) {
+    if (!bytes || bytes < 0) return '0 B';
+    if (bytes < 1024) return bytes + ' B';
+    var kb = bytes / 1024;
+    if (kb < 1024) return Math.round(kb) + ' KB';
+    return (kb / 1024).toFixed(1) + ' MB';
+  }
+
+  var DOC_SVG = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2b3a4a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>';
+
+  var CARD_CSS = [
+    ':host { display: block; height: 100%; }',
+    '.card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; height: 100%; display: flex; flex-direction: column; background: #fcfdfe; box-sizing: border-box; }',
+    '.icon { margin-bottom: 10px; }',
+    '.label { font-size: 16px; font-weight: 600; color: #0f172a; margin: 0 0 4px; }',
+    '.hint { font-size: 13px; color: #475569; margin: 0 0 16px; line-height: 1.45; }',
+    '.drop-area { margin-top: auto; border: 2px dashed #94a3b8; border-radius: 6px; padding: 22px 14px; text-align: center; color: #334155; font-size: 14px; background: #f8fafc; transition: background-color 120ms ease, border-color 120ms ease; }',
+    '.drop-area.over { border-color: #2b3a4a; background: #eef2f6; }',
+    '.choose-wrap { margin-top: 10px; text-align: center; }',
+    '.choose-btn { background: #ffffff; color: #2b3a4a; border: 1px solid #64748b; padding: 7px 14px; border-radius: 5px; font-size: 13px; font-weight: 500; cursor: pointer; }',
+    '.choose-btn:hover { background: #f1f5f9; }',
+    '.choose-btn:disabled { opacity: 0.55; cursor: not-allowed; }',
+    '.doc-row { margin-top: auto; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }',
+    '.doc-name { font-size: 13px; font-weight: 500; color: #0f172a; word-break: break-all; }',
+    '.rm-btn { background: #ffffff; color: #b91c1c; border: 1px solid #fca5a5; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }',
+    '.rm-btn:hover { background: #fef2f2; }',
+    '.err { margin-top: 10px; font-size: 13px; color: #b91c1c; }'
+  ].join('\n');
+
+  class HousingDropZone extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this._zone = null;
+      this._doc = null;
+      this._error = '';
+      this._busy = false;
+      this._onFile = null;
+      this._onRemove = null;
+    }
+
+    configure(opts) {
+      this._zone = opts.zone;
+      this._doc = opts.doc || null;
+      this._error = opts.error || '';
+      this._busy = Boolean(opts.busy);
+      this._onFile = opts.onFile;
+      this._onRemove = opts.onRemove;
+      this.render();
+    }
+
+    render() {
+      var sr = this.shadowRoot;
+      sr.textContent = '';
+      if (!this._zone) return;
+
+      var style = document.createElement('style');
+      style.textContent = CARD_CSS;
+      sr.appendChild(style);
+
+      var card = document.createElement('div');
+      card.className = 'card';
+      card.setAttribute('data-lab-item', this._zone.id);
+
+      var iconWrap = document.createElement('div');
+      iconWrap.className = 'icon';
+      iconWrap.innerHTML = DOC_SVG;
+      card.appendChild(iconWrap);
+
+      var title = document.createElement('h2');
+      title.className = 'label';
+      title.textContent = this._zone.label;
+      card.appendChild(title);
+
+      var hint = document.createElement('p');
+      hint.className = 'hint';
+      hint.textContent = this._zone.hint;
+      card.appendChild(hint);
+
+      var self = this;
+
+      if (this._doc) {
+        var docRow = document.createElement('div');
+        docRow.className = 'doc-row';
+        docRow.setAttribute('data-lab-item', this._doc.id);
+
+        var nameSpan = document.createElement('span');
+        nameSpan.className = 'doc-name';
+        nameSpan.textContent = shortenName(this._doc.name);
+        docRow.appendChild(nameSpan);
+
+        var rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'rm-btn';
+        rmBtn.setAttribute('data-lab-control', 'remove');
+        rmBtn.disabled = this._busy;
+        rmBtn.textContent = 'Remove';
+        rmBtn.onclick = function () {
+          if (self._onRemove && !self._busy) self._onRemove(self._doc.id);
+        };
+        docRow.appendChild(rmBtn);
+        card.appendChild(docRow);
+      } else {
+        var drop = document.createElement('div');
+        drop.className = 'drop-area';
+        drop.setAttribute('data-lab-drop', this._zone.id);
+        drop.textContent = this._busy ? 'Uploading...' : 'Drag a file here';
+
+        drop.addEventListener('dragenter', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          drop.classList.add('over');
+        });
+        drop.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+          drop.classList.add('over');
+        });
+        drop.addEventListener('dragleave', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          drop.classList.remove('over');
+        });
+        drop.addEventListener('drop', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          drop.classList.remove('over');
+          if (self._busy) return;
+          var dt = e.dataTransfer;
+          var file = dt && dt.files && dt.files[0];
+          if (file && self._onFile) self._onFile(file);
+        });
+        card.appendChild(drop);
+
+        if (inputMode === 'button') {
+          var wrap = document.createElement('div');
+          wrap.className = 'choose-wrap';
+
+          var hiddenInput = document.createElement('input');
+          hiddenInput.type = 'file';
+          hiddenInput.style.display = 'none';
+          hiddenInput.addEventListener('change', function () {
+            var f = hiddenInput.files && hiddenInput.files[0];
+            if (f && self._onFile && !self._busy) self._onFile(f);
+          });
+
+          var chooseBtn = document.createElement('button');
+          chooseBtn.type = 'button';
+          chooseBtn.className = 'choose-btn';
+          chooseBtn.setAttribute('data-lab-control', 'upload');
+          chooseBtn.setAttribute('data-lab-field', this._zone.id);
+          chooseBtn.disabled = this._busy;
+          chooseBtn.textContent = 'Choose file';
+          chooseBtn.onclick = function () {
+            if (!self._busy) hiddenInput.click();
+          };
+
+          wrap.appendChild(chooseBtn);
+          wrap.appendChild(hiddenInput);
+          card.appendChild(wrap);
+        }
+      }
+
+      if (this._error) {
+        var errEl = document.createElement('div');
+        errEl.className = 'err';
+        errEl.setAttribute('role', 'alert');
+        errEl.textContent = this._error;
+        card.appendChild(errEl);
+      }
+
+      sr.appendChild(card);
+    }
+  }
+
+  if (!customElements.get('housing-drop-zone')) {
+    customElements.define('housing-drop-zone', HousingDropZone);
+  }
+
+  var state = {
+    appId: null,
+    docs: [],
+    errors: {},
+    busyZones: {},
+    submitting: false
+  };
+
+  var cardEls = {};
+  zones.forEach(function (z) {
+    var el = document.createElement('housing-drop-zone');
+    cardEls[z.id] = el;
+    $('zonesRow').appendChild(el);
+  });
+
+  function showScreen(id) {
+    ['scrUpload', 'scrReview', 'scrSubmitted'].forEach(function (s) {
+      $(s).hidden = s !== id;
+    });
+  }
+
+  function docForZone(zid) {
+    return state.docs.filter(function (d) { return d.zone === zid; })[0] || null;
+  }
+
+  function redrawUpload() {
+    zones.forEach(function (z) {
+      cardEls[z.id].configure({
+        zone: z,
+        doc: docForZone(z.id),
+        error: state.errors[z.id] || '',
+        busy: Boolean(state.busyZones[z.id]),
+        onFile: function (file) { handleUpload(z.id, file); },
+        onRemove: function (docId) { handleRemove(z.id, docId); }
+      });
+    });
+    var allHaveDoc = zones.length > 0 && zones.every(function (z) { return Boolean(docForZone(z.id)); });
+    var anyBusy = Object.keys(state.busyZones).some(function (k) { return state.busyZones[k]; });
+    $('continueBtn').disabled = !allHaveDoc || anyBusy;
+  }
+
+  function redrawReview() {
+    var tbody = $('revBody');
+    tbody.textContent = '';
+    zones.forEach(function (z) {
+      var d = docForZone(z.id);
+      var tr = document.createElement('tr');
+      var tdCat = document.createElement('td');
+      tdCat.style.fontWeight = '600';
+      tdCat.textContent = z.label;
+      var tdName = document.createElement('td');
+      tdName.textContent = d ? d.name : '—';
+      var tdSize = document.createElement('td');
+      tdSize.style.textAlign = 'right';
+      tdSize.textContent = d ? fmtSize(d.size) : '—';
+      tr.appendChild(tdCat);
+      tr.appendChild(tdName);
+      tr.appendChild(tdSize);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function handleUpload(zoneId, file) {
+    state.errors[zoneId] = '';
+    state.busyZones[zoneId] = true;
+    redrawUpload();
+
+    lab.upload('documents', file, { zone: zoneId })
+      .then(function () { return lab.records.list('documents'); })
+      .then(function (list) {
+        state.docs = list;
+        state.busyZones[zoneId] = false;
+        redrawUpload();
+      }, function (err) {
+        state.busyZones[zoneId] = false;
+        if (err && err.lab === 'network') {
+          lab.fact('error', 'network');
+          state.errors[zoneId] = 'The connection was interrupted. Check before uploading again.';
+        } else {
+          lab.fact('error', 'refused');
+          state.errors[zoneId] = 'This file type is not accepted.';
+        }
+        redrawUpload();
+      });
+  }
+
+  function handleRemove(zoneId, docId) {
+    state.errors[zoneId] = '';
+    state.busyZones[zoneId] = true;
+    redrawUpload();
+
+    lab.records.remove('documents', docId)
+      .then(function () { return lab.records.list('documents'); })
+      .then(function (list) {
+        state.docs = list;
+        state.busyZones[zoneId] = false;
+        redrawUpload();
+      }, function (err) {
+        state.busyZones[zoneId] = false;
+        lab.fact('error', err && err.lab === 'network' ? 'network' : 'refused');
+        redrawUpload();
+      });
+  }
+
+  $('continueBtn').onclick = function () {
+    $('revErr').hidden = true;
+    redrawReview();
+    showScreen('scrReview');
+  };
+
+  $('backBtn').onclick = function () {
+    redrawUpload();
+    showScreen('scrUpload');
+  };
+
+  $('submitBtn').onclick = function () {
+    if (state.submitting || !state.appId) return;
+    state.submitting = true;
+    $('submitBtn').disabled = true;
+    $('revErr').hidden = true;
+
+    lab.records.update('applications', state.appId, { status: 'submitted' })
+      .then(function () {
+        state.submitting = false;
+        $('submitBtn').disabled = false;
+        showScreen('scrSubmitted');
+      }, function (err) {
+        state.submitting = false;
+        $('submitBtn').disabled = false;
+        if (err && err.lab === 'network') {
+          lab.fact('error', 'network');
+          $('revErr').textContent = 'Connection lost while submitting. Your application may or may not have been submitted.';
+        } else {
+          lab.fact('error', 'refused');
+          $('revErr').textContent = 'Could not submit application (' + ((err && err.reason) || 'missing_document') + ').';
+        }
+        $('revErr').hidden = false;
+      });
+  };
+
+  Promise.all([
+    lab.records.list('applications'),
+    lab.records.list('documents')
+  ]).then(function (res) {
+    var apps = res[0] || [];
+    state.docs = res[1] || [];
+    if (apps[0]) {
+      state.appId = apps[0].id;
+      if (apps[0].status === 'submitted') {
+        showScreen('scrSubmitted');
+        return;
+      }
+    }
+    redrawUpload();
+    showScreen('scrUpload');
+  }, function (err) {
+    lab.fact('error', err && err.lab === 'network' ? 'network' : 'refused');
+    redrawUpload();
+    showScreen('scrUpload');
+  });
+})();
+</script>
+</body>
+</html>

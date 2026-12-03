@@ -1,0 +1,136 @@
+"""Automatic tuning (web 0.49.0): the run setup of one task, from its agent and what selection learned about the task.
+
+A table in code, no model call (design section 5). It never leaves the agent's ranges, never adds a tool, never puts a
+non-Anthropic model on a health task, and gives a one-line reason for every value it sets. The owner's choices for the task
+(hints) come after it and win, except over the hard rules.
+"""
+import math
+
+EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
+# Connectors whose action tools a request has to call for; otherwise they are trimmed to draft for this task.
+ACTION_CONNECTORS = {'gmail': 'mail', 'icloud-mail': 'mail', 'sms': 'sms', 'google-calendar': 'calendar', 'phone': 'phone', 'browser': 'browser',
+                     'social': 'social', 'builds': 'build'}
+
+
+def _step(effort, d, lo, hi):
+    i = max(EFFORTS.index(lo), min(EFFORTS.index(hi), EFFORTS.index(effort) + d))
+    return EFFORTS[i]
+
+
+def _clamp_effort(effort, accepted):
+    if not accepted or effort in accepted:
+        return effort
+    i = EFFORTS.index(effort)
+    for j in range(i, -1, -1):
+        if EFFORTS[j] in accepted:
+            return EFFORTS[j]
+    return accepted[0]
+
+
+class Tuner:
+    def tune(self, a, pick, hints=None, health=False, models=None, free_helpers=4):
+        hints = hints if isinstance(hints, dict) else {}
+        models = models or {}
+        cx, stakes = int(pick.get('complexity') or 2), pick.get('stakes') or 'low'
+        sources = int(pick.get('sources') or 1)
+        leaves = bool(pick.get('leaves_box'))
+        acts = set(pick.get('actions') or [])
+        tu = a['tuning']
+        why = {}
+        # Effort.
+        eff = a['lead']['effort']
+        lo, hi = tu['effort']
+        eff = max(EFFORTS.index(lo), min(EFFORTS.index(hi), EFFORTS.index(eff)))
+        eff = EFFORTS[eff]
+        if cx >= 4 or stakes == 'high':
+            new = _step(eff, 1, lo, hi)
+            why['effort'] = ('one step up: ' + ('complexity %d' % cx if cx >= 4 else 'high stakes')) if new != eff else 'already the top of its range'
+            eff = new
+        elif cx <= 2 and stakes == 'low':
+            new = _step(eff, -1, lo, hi)
+            why['effort'] = 'one step down: a short, low-stakes task' if new != eff else 'the agent\'s default'
+            eff = new
+        else:
+            why['effort'] = 'the agent\'s default'
+        # Lead model.
+        lead = a['lead']['model']
+        autos = [m for m in tu['auto_models'] if not health or m == 'chat' or (models.get(m) or {}).get('provider') == 'anthropic']
+        why['model'] = 'the agent\'s default'
+        if stakes == 'high' and cx >= 5:
+            later = [m for m in autos if m != lead]
+            if later:
+                lead, why['model'] = later[0], 'high stakes and complexity 5: the next model this agent allows automatically'
+        elif cx <= 1 and stakes == 'low' and a.get('economy_model') and a['economy_model'] in autos:
+            lead, why['model'] = a['economy_model'], 'a one-line, low-stakes task: the agent\'s economy model'
+        # Helpers: a ceiling. The split itself comes from the parts the chat proposes; one per independent source.
+        hlo, hhi = tu['helpers']
+        helpers = max(hlo, min(hhi, a['helpers']['max'], free_helpers, sources if sources >= 2 else 0))
+        why['helpers'] = ('up to %d, one per independent source' % helpers) if helpers else ('none: one source' if sources < 2 else 'none for this agent')
+        # Verifier.
+        mode = a['verifier']['mode']
+        if mode == 'always':
+            ver, why['verifier'] = True, 'this agent always verifies'
+        elif mode == 'auto':
+            ver = stakes in ('medium', 'high') or leaves
+            why['verifier'] = ('on: %s' % ('the result leaves the box' if leaves else stakes + ' stakes')) if ver else 'off: a low-stakes answer for you'
+        elif mode == 'code':
+            ver, why['verifier'] = False, 'checked in code (read-back), not by a model'
+        else:
+            ver, why['verifier'] = False, 'this agent has no verifier'
+        # Budget.
+        base = a['limits']['budget_usd']
+        blo, bhi = tu['budget_usd']
+        mult = 1 + 0.25 * max(0, cx - 3) + 0.25 * helpers + (0.2 if ver else 0)
+        budget = min(bhi, max(blo, math.ceil(base * mult * 2) / 2))
+        why['budget'] = 'about %s for complexity %d%s%s' % ('$%.2f' % budget, cx, ', %d helper%s' % (helpers, '' if helpers == 1 else 's') if helpers else '', ', a verifier' if ver else '')
+        # Tools: action connectors the request did not call for are trimmed to drafts for this task.
+        trimmed = [c for c, lvl in a['tools']['connectors'].items() if lvl == 'act' and ACTION_CONNECTORS.get(c) and ACTION_CONNECTORS[c] not in acts]
+        why['tools'] = ('action tools of %s left out (the request does not ask for them; /job ID tools full restores them)' % ', '.join(trimmed)) if trimmed else 'every tool of the agent'
+        setup = {'lead': {'model': lead, 'effort': eff}, 'economy_model': a.get('economy_model'), 'routine_model': a.get('routine_model'),
+                 'helpers': {'max': helpers, 'model': a['helpers']['model'], 'effort': a['helpers']['effort']},
+                 'verifier': {'on': ver, 'model': a['verifier']['model'], 'checks': a['verifier']['checks'], 'mode': mode},
+                 'budget_usd': budget, 'max_legs': a['limits']['max_legs'], 'reasons': why, '_removed_connectors': trimmed, 'owner': {}}
+        apply_hints(setup, a, hints, models, health)
+        return setup
+
+
+def apply_hints(setup, a, hints, models, health):
+    """The owner's choices for this task (in the request, by command or on the dashboard). Values are checked by the caller."""
+    own = setup.setdefault('owner', {})
+    if hints.get('model'):
+        setup['lead']['model'] = hints['model']
+        setup['reasons']['model'] = 'your choice for this task'
+        own['model'] = hints['model']
+    if hints.get('effort') in EFFORTS:
+        setup['lead']['effort'] = hints['effort']
+        setup['reasons']['effort'] = 'your choice for this task'
+        own['effort'] = hints['effort']
+    if hints.get('helpers') is not None and str(hints['helpers']).isdigit():
+        setup['helpers']['max'] = max(0, min(4, int(hints['helpers'])))
+        setup['reasons']['helpers'] = 'your choice for this task'
+        own['helpers'] = setup['helpers']['max']
+    v = hints.get('verifier')
+    if v in ('on', True):
+        setup['verifier']['on'] = True
+        setup['reasons']['verifier'] = 'your choice for this task'
+        own['verifier'] = 'on'
+    elif v in ('off', False):
+        setup['verifier']['on'] = False
+        setup['reasons']['verifier'] = 'your choice for this task'
+        own['verifier'] = 'off'
+    elif isinstance(v, str) and v:
+        setup['verifier'].update({'on': True, 'model': v})
+        setup['reasons']['verifier'] = 'your choice for this task (%s)' % v
+        own['verifier'] = v
+    if hints.get('budget') is not None:
+        try:
+            setup['budget_usd'] = max(0.1, min(200.0, round(float(str(hints['budget']).lstrip('$')), 2)))
+            setup['reasons']['budget'] = 'your choice for this task'
+            own['budget'] = setup['budget_usd']
+        except ValueError:
+            pass
+    if hints.get('tools') == 'full':
+        setup['_removed_connectors'] = []
+        setup['reasons']['tools'] = 'every tool of the agent (your choice)'
+        own['tools'] = 'full'
+    return setup

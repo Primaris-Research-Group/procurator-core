@@ -1,0 +1,23 @@
+{
+ "id": "P04",
+ "name": "p04-ups",
+ "site": "ups.com",
+ "start_url": "https://www.ups.com/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "92160852a6bbbc165cee4e14ab0b1d59",
+ "level": "easy",
+ "intent": "Find the shipping cost of a Common medium-sized box in flat-rate shipping and compare it with other parcel services. Start at https://www.ups.com.",
+ "text_verbatim": "Find the shipping cost of a Common medium-sized box in flat-rate shipping and compare it with other parcel services.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

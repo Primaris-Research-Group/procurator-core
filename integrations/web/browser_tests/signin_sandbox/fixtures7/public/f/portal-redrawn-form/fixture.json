@@ -1,0 +1,59 @@
+{
+  "id": "portal-redrawn-form",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A"],
+  "start": "A:/f/portal-redrawn-form/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "redraw": ["", "blur"]
+  },
+  "flow": [
+    {
+      "id": "username",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": ["password", "username"]
+      }
+    },
+    {
+      "id": "password",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "password"],
+        "not_you": "username"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "username"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "clock +1100",
+      "type user",
+      "press continue",
+      "wait password",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "blur": [
+      "clock +1100",
+      "type user",
+      "press continue",
+      "wait password",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

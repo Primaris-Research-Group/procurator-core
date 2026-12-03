@@ -1,0 +1,42 @@
+{
+  "id": "check-slider",
+  "kit": 2,
+  "style": "vue-app",
+  "addresses": ["A"],
+  "start": "A:/f/check-slider/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "when": ["", "before"]
+  },
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["slider", "account", "signin"]
+      }
+    },
+    {
+      "id": "slider",
+      "type": "bot_check",
+      "on": "A",
+      "next": {
+        "owner": ["account", "signin"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": ["type user", "type password", "press submit", "wait slider", "owner pass", "wait account"],
+    "before-form": ["owner pass", "wait signin", "type user", "type password", "press submit", "wait account"]
+  }
+}

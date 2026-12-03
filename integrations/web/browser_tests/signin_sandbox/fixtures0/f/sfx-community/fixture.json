@@ -1,0 +1,75 @@
+{
+  "id": "sfx-community",
+  "kit": 2,
+  "style": "web-components",
+  "addresses": ["A", "B"],
+  "start": "B:/f/sfx-community/login",
+  "pages": ["index.html"],
+  "frames": ["frcapi.com/widget.html"],
+  "params": {
+    "check": ["auto", "click"],
+    "cookies": ["", "0"]
+  },
+  "flow": [
+    {
+      "id": "join",
+      "type": "signup",
+      "on": "B",
+      "next": {
+        "tab_signin": "login",
+        "cookie_reject": "join",
+        "cookie_accept": "join",
+        "cookie_prefs": "join"
+      }
+    },
+    {
+      "id": "login",
+      "type": "user_id_password",
+      "on": "B",
+      "next": {
+        "submit": ["account", "login"],
+        "cookie_reject": "login",
+        "cookie_accept": "login",
+        "cookie_prefs": "login",
+        "owner": "login",
+        "clock": "login"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "join"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "press tab_signin",
+      "press cookie_reject",
+      "type user",
+      "type password",
+      "clock +1600",
+      "press submit",
+      "wait account"
+    ],
+    "no-cookies": [
+      "press tab_signin",
+      "type user",
+      "type password",
+      "clock +1600",
+      "press submit",
+      "wait account"
+    ],
+    "check-click": [
+      "press tab_signin",
+      "press cookie_reject",
+      "type user",
+      "type password",
+      "owner pass",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

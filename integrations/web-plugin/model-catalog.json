@@ -1,0 +1,169 @@
+{
+ "version": 1,
+ "updated": "2026-11-22",
+ "comment": "The one list of AI models PROCURATOR offers (web 0.42.0). Read by the plugin (/ai, /effort, packets) and by the broker (Packet Composer, dashboard). To offer a new model: add an entry here and deploy; or, without a deploy, /ai PROVIDER/MODEL-ID in Telegram adds it to the chat only. price = USD per million tokens [input, output]. efforts = the reasoning levels the provider accepts for the model. 0.49.0: agent_models are offered to agents only (lead, helper, verifier, routine steps), never to /ai; an entry with \"needs\" runs only when that key is on the gateway.",
+ "presets": {
+  "sonnet": {
+   "ref": "anthropic/claude-sonnet-5-5",
+   "label": "Claude Sonnet 5.5",
+   "price": [
+    2,
+    10
+   ],
+   "about": "the default: fast, strong with tools",
+   "fallback": "anthropic/claude-opus-5-5",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "provider_default_effort": "high"
+  },
+  "opus": {
+   "ref": "anthropic/claude-opus-5-5",
+   "label": "Claude Opus 5.5",
+   "price": [
+    4,
+    20
+   ],
+   "about": "strongest everyday Claude, slower",
+   "fallback": "anthropic/claude-sonnet-5-5",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "provider_default_effort": "medium"
+  },
+  "fable": {
+   "ref": "anthropic/claude-fable-5-2",
+   "label": "Claude Fable 5.2",
+   "price": [
+    8,
+    40
+   ],
+   "about": "Anthropic's most capable public model (Nov 9); slowest, 4x Sonnet's price",
+   "fallback": "anthropic/claude-opus-5-5",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "provider_default_effort": "high"
+  },
+  "sol": {
+   "ref": "openai/gpt-6.2-sol",
+   "label": "GPT-6.2 Sol",
+   "price": [
+    2,
+    10
+   ],
+   "about": "OpenAI's everyday model (Nov 17); smarter than 6.1 Sol at the same price",
+   "fallback": "anthropic/claude-sonnet-5-5",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ]
+  },
+  "astra": {
+   "ref": "openai/gpt-6.2-astra",
+   "label": "GPT-6.2 Astra",
+   "price": [
+    8,
+    40
+   ],
+   "about": "OpenAI's frontier model for the hardest work (Nov 17); 4x Sol's price",
+   "fallback": "anthropic/claude-sonnet-5-5",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ]
+  },
+  "terra": {
+   "ref": "openai/gpt-6.1-terra",
+   "label": "GPT-6.1 Terra",
+   "price": [
+    1,
+    5
+   ],
+   "about": "OpenAI's balanced tier, half Sol's price (there is no 6.2 Terra yet)",
+   "fallback": "anthropic/claude-sonnet-5-5",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ]
+  }
+ },
+ "legacy_labels": {
+  "openai/gpt-6.1-sol": "GPT-6.1 Sol",
+  "openai/gpt-5.6-terra": "GPT-5.6 Terra"
+ },
+ "agent_models": {
+  "haiku": {
+   "ref": "anthropic/claude-haiku-5-5",
+   "label": "Claude Haiku 5.5",
+   "about": "Anthropic's small fast model: agents' routine steps and economy model (not offered for the chat)",
+   "efforts": [
+    "low",
+    "medium",
+    "high"
+   ]
+  },
+  "argon": {
+   "ref": "google/gemini-4-argon",
+   "label": "Gemini 4 Argon",
+   "about": "Google's newest stable model on the Gemini API (checked Nov 22): a verifier from a third family once the Gemini API key is set",
+   "needs": "GEMINI_API_KEY",
+   "efforts": [
+    "low",
+    "medium",
+    "high"
+   ]
+  },
+  "gflash": {
+   "ref": "google/gemini-3.8-flash",
+   "label": "Gemini 3.8 Flash",
+   "about": "Google's newest stable Flash model on the Gemini API (checked Nov 22): cheap long-document steps once the Gemini API key is set",
+   "needs": "GEMINI_API_KEY",
+   "efforts": [
+    "low",
+    "medium",
+    "high"
+   ]
+  }
+ },
+ "cache_pricing": {
+  "comment": "0.56.0 (Dec 2): multipliers of the input price for cached reads and cache writes, checked against the providers' consoles (OpenAI line items Nov 26-Dec 2: GPT-6.1 Terra and GPT-6.2 Sol cached input at 5% of input, cache writes at 125%; Anthropic: reads 10%, 5-minute writes 125%). The meter's estimate uses them when the gateway reports no cost.",
+  "openai": {
+   "read": 0.05,
+   "write": 1.25
+  },
+  "anthropic": {
+   "read": 0.1,
+   "write": 1.25
+  },
+  "google": {
+   "read": 0.25,
+   "write": 1.0
+  },
+  "default": {
+   "read": 0.1,
+   "write": 1.0
+  }
+ }
+}

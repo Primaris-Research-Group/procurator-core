@@ -1,0 +1,6 @@
+{
+  "name": "Sign-In Mechanics Sandbox — Batch 4",
+  "description": "Local brand-neutral sign-in mechanics test sandbox covering email codes, SMS codes, magic links, location approval links, method menus, and QR pairing flows.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

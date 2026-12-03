@@ -1,0 +1,23 @@
+{
+ "id": "P06",
+ "name": "p06-recreation",
+ "site": "recreation.gov",
+ "start_url": "https://www.recreation.gov/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "e3ab665e01e7632ce33ac1aeca14aff6",
+ "level": "easy",
+ "intent": "Find the next available dates for Alley Creek Camp. Start at https://www.recreation.gov.",
+ "text_verbatim": "Find the next available dates for Alley Creek Camp.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

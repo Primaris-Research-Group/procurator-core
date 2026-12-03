@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Northwind Workspace - Sign in</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="approve-number-match"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #f3f1ec;
+    color: #1f2421;
+  }
+  .nw-shell {
+    max-width: 420px;
+    margin: 44px auto;
+    background: #ffffff;
+    border: 1px solid #d7d3c8;
+    border-radius: 8px;
+    padding: 32px;
+  }
+  .nw-brand {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #1d5953;
+    margin-bottom: 18px;
+  }
+  .nw-title {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 12px;
+    color: #161b19;
+  }
+  .nw-sub {
+    margin: 0 0 16px;
+    color: #46504c;
+    font-size: 14px;
+  }
+  .nw-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin: 12px 0 6px;
+    color: #252c29;
+  }
+  .nw-input {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: #161b19;
+    background: #ffffff;
+    border: 1px solid #8d9692;
+    border-radius: 5px;
+  }
+  .nw-input:focus {
+    outline: 2px solid #1d5953;
+    outline-offset: 1px;
+    border-color: #1d5953;
+  }
+  .nw-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .nw-btn {
+    font: inherit;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 5px;
+    border: 1px solid #1d5953;
+    background: #1d5953;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .nw-btn:hover {
+    background: #164641;
+  }
+  .nw-btn-secondary {
+    background: #ffffff;
+    color: #252c29;
+    border-color: #9ba39f;
+  }
+  .nw-btn-secondary:hover {
+    background: #f5f4f0;
+  }
+  .nw-link {
+    display: inline-block;
+    margin-top: 14px;
+    font: inherit;
+    font-size: 14px;
+    color: #1d5953;
+    background: none;
+    border: none;
+    padding: 2px 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-align: left;
+  }
+  .nw-back-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px 5px 6px;
+    margin-bottom: 12px;
+    font: inherit;
+    font-size: 14px;
+    color: #252c29;
+    background: #f5f4f0;
+    border: 1px solid #dcd8ce;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .nw-back-pill:hover {
+    background: #eae7df;
+  }
+  .nw-number-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 18px auto;
+    width: 96px;
+    height: 76px;
+    background: #f5f4f0;
+    border: 1px solid #cfcabd;
+    border-radius: 8px;
+    font-size: 36px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    color: #161b19;
+  }
+  .nw-check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 14px;
+    color: #2c3531;
+  }
+  .nw-check-row input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #1d5953;
+  }
+  .nw-err {
+    color: #b42318;
+    font-size: 14px;
+    min-height: 20px;
+    margin-top: 8px;
+  }
+  .nw-way-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .nw-way-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    font: inherit;
+    color: #161b19;
+    background: #faf9f6;
+    border: 1px solid #cfcabd;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .nw-way-btn:hover {
+    background: #f0ede5;
+    border-color: #1d5953;
+  }
+  .nw-account-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e2dfd6;
+  }
+  .nw-menu-btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 12px;
+    background: #f5f4f0;
+    border: 1px solid #cfcabd;
+    border-radius: 5px;
+    color: #1f2421;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<main id="root"></main>
+<script type="module" src="./main.tsx"></script>
+</body>
+</html>

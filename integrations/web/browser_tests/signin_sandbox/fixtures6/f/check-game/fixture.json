@@ -1,0 +1,39 @@
+{
+  "id": "check-game",
+  "kit": 2,
+  "style": "web-components",
+  "addresses": ["A", "E"],
+  "start": "A:/f/check-game/",
+  "pages": ["index.html"],
+  "frames": ["game-frame.html"],
+  "params": {},
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["game", "signin"]
+      }
+    },
+    {
+      "id": "game",
+      "type": "bot_check",
+      "on": "A",
+      "next": {
+        "owner": "account"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": ["type user", "type password", "press submit", "wait game", "owner pass", "wait account"]
+  }
+}

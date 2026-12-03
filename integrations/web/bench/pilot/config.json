@@ -1,0 +1,15 @@
+{
+ "judge_model": "claude-haiku-5-5",
+ "judge_max_tokens": 1200,
+ "judge_attempts": 3,
+ "limits": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "cards": "record",
+ "screenshots": true,
+ "blind": true,
+ "seed": "procurator-live-pilot-2026-11-29",
+ "tasks_sha256": "849c4210b42e48ef711064f4dec7a4ebdd9f4e111b9a7a1f0b54c14b3ce15a00",
+ "note": "Stage 4 live pilot for /webbench pilot (web 0.52.1): 40 live tasks (20 Online-Mind2Web, 20 WebBench), cloud browser, at most 50 browser steps and 20 minutes each. A task that changes something starts under the run for the nine cases marked write, on its own website, in a cloud browser with no sign-in; every approval card is recorded and declined, never sent. The verdict of the pinned judge is kept out of the Telegram messages (blind grading by the owner)."
+}

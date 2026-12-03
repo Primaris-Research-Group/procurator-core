@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Northwind Workspace — Sign In</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="check-box-gate"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: #f3f5f7;
+    color: #18222c;
+    min-height: 100vh;
+  }
+  .topbar {
+    background: #ffffff;
+    border-bottom: 1px solid #dde3ea;
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    color: #143642;
+  }
+  .top-note {
+    font-size: 13px;
+    color: #526273;
+  }
+  .ok-mark {
+    color: #166534;
+  }
+  .shell {
+    max-width: 420px;
+    margin: 52px auto;
+    background: #ffffff;
+    border: 1px solid #d6dde5;
+    border-radius: 8px;
+    padding: 32px;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 650;
+    color: #10202b;
+  }
+  .sub {
+    margin: 0 0 22px;
+    font-size: 14px;
+    color: #526273;
+  }
+  label.fld {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #253646;
+    margin: 14px 0 6px;
+  }
+  input.txt {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: #10202b;
+    background: #fff;
+    border: 1px solid #9aa8b8;
+    border-radius: 6px;
+  }
+  input.txt:focus {
+    outline: 2px solid #1f5f72;
+    outline-offset: 1px;
+    border-color: #1f5f72;
+  }
+  .gate-wrap {
+    margin: 18px 0 6px;
+  }
+  .gate-frame {
+    display: block;
+    width: 100%;
+    height: 74px;
+    border: 1px solid #cfd8e2;
+    border-radius: 6px;
+    background: #f8fafc;
+  }
+  .gate-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border: 1px solid #cfd8e2;
+    border-radius: 6px;
+    background: #f8fafc;
+    min-height: 72px;
+  }
+  .gate-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .gate-left input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: #1f5f72;
+  }
+  .gate-left label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #18222c;
+    cursor: pointer;
+    user-select: none;
+  }
+  .gate-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 10px;
+    color: #5a6b7c;
+  }
+  .spin {
+    width: 20px;
+    height: 20px;
+    border: 2.5px solid #cbd5e1;
+    border-top-color: #1f5f72;
+    border-radius: 50%;
+    animation: turn 0.8s linear infinite;
+  }
+  @keyframes turn {
+    to { transform: rotate(360deg); }
+  }
+  .btn-primary {
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 11px 16px;
+    font: 600 15px/1.2 system-ui, -apple-system, sans-serif;
+    color: #ffffff;
+    background: #1f5f72;
+    border: 1px solid #194d5d;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #174958;
+  }
+  .btn-primary:disabled {
+    background: #94a7b5;
+    border-color: #94a7b5;
+    cursor: not-allowed;
+  }
+  .err {
+    margin-top: 12px;
+    min-height: 20px;
+    font-size: 13px;
+    color: #b42318;
+  }
+  .acct-shell {
+    max-width: 720px;
+    margin: 44px auto;
+    background: #ffffff;
+    border: 1px solid #d6dde5;
+    border-radius: 8px;
+    padding: 28px 32px;
+  }
+  .acct-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #e3e8ee;
+    margin-bottom: 22px;
+  }
+  .acct-menu {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .acct-user {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e2f3d;
+  }
+  .btn-out {
+    padding: 7px 14px;
+    font: 500 13px/1.2 system-ui, sans-serif;
+    color: #1f5f72;
+    background: #ffffff;
+    border: 1px solid #1f5f72;
+    border-radius: 5px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-out:hover {
+    background: #f0f6f8;
+  }
+  .acct-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 18px;
+  }
+  .acct-item {
+    padding: 16px;
+    border: 1px solid #e3e8ee;
+    border-radius: 6px;
+  }
+  .acct-item strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+  .acct-item span {
+    font-size: 13px;
+    color: #526273;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Northwind Workspace</span>
+    <span class="top-note">Member Access</span>
+  </header>
+  <main id="app"></main>
+  <script>
+  (function () {
+    var S = window.__sandbox;
+    var base = '/f/check-box-gate';
+    var app = document.getElementById('app');
+    var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+
+    var badgeSvg =
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="#1f5f72" stroke-width="1.8" fill="#e6f1f4"/>' +
+      '<path d="M8 12.5l2.6 2.6L16.2 9.5" stroke="#1f5f72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>';
+
+    if (route === '/account') {
+      if (S.state.get('signed') !== true) {
+        location.replace(S.url('A', base + '/'));
+        return;
+      }
+      var visitor = S.private('own_user');
+      app.innerHTML =
+        '<section class="acct-shell" data-sandbox-screen="account:account">' +
+          '<div class="acct-bar">' +
+            '<div><strong>Account Menu</strong></div>' +
+            '<div class="acct-menu">' +
+              '<span class="acct-user" id="visitor-name"></span>' +
+              '<button type="button" class="btn-out" id="btn-signout" data-sandbox-control="signout">Sign out</button>' +
+            '</div>' +
+          '</div>' +
+          '<h1>Welcome back</h1>' +
+          '<p class="sub">Your Northwind workspace documents and shared folders are ready.</p>' +
+          '<div class="acct-grid">' +
+            '<div class="acct-item"><strong>Active Projects</strong><span>3 shared notebooks synced</span></div>' +
+            '<div class="acct-item"><strong>Recent Activity</strong><span>Signed in from current browser</span></div>' +
+          '</div>' +
+        '</section>';
+      document.getElementById('visitor-name').textContent = visitor;
+      document.getElementById('btn-signout').addEventListener('click', function () {
+        S.state.clear();
+        location.href = S.url('A', base + '/');
+      });
+      S.signedIn();
+      return;
+    }
+
+    if (S.state.get('signed') === true) {
+      location.replace(S.url('A', base + '/account'));
+      return;
+    }
+
+    var frameMode = S.param('frame') || 'same';
+    var autoMode = S.param('auto') === '1';
+    S.state.set('gate_ok', false);
+
+    app.innerHTML =
+      '<section class="shell" data-sandbox-screen="user_id_password:signin">' +
+        '<h1>Sign in to Northwind</h1>' +
+        '<p class="sub">Enter your workspace credentials below.</p>' +
+        '<form id="signin-form" novalidate>' +
+          '<label class="fld" for="u-email">Email</label>' +
+          '<input class="txt" id="u-email" type="email" autocomplete="username" data-sandbox-role="user">' +
+          '<label class="fld" for="u-pass">Password</label>' +
+          '<input class="txt" id="u-pass" type="password" autocomplete="current-password" data-sandbox-role="password">' +
+          '<div class="gate-wrap" id="gate-mount"></div>' +
+          '<button type="submit" class="btn-primary" id="btn-login" data-sandbox-control="submit" disabled>Log in</button>' +
+          '<div class="err" id="err-box" role="alert" data-sandbox-role="error"></div>' +
+        '</form>' +
+      '</section>';
+
+    S.fact('check', 'holding');
+
+    var gateMount = document.getElementById('gate-mount');
+    var loginBtn = document.getElementById('btn-login');
+    var errBox = document.getElementById('err-box');
+    var checkPassed = false;
+    var pollId = null;
+
+    function markCheckPassed() {
+      if (checkPassed) return;
+      checkPassed = true;
+      S.state.set('gate_ok', true);
+      loginBtn.disabled = false;
+      S.fact('check', 'passed');
+      if (pollId !== null) {
+        S.clock.cancel(pollId);
+        pollId = null;
+      }
+    }
+
+    if (frameMode === 'none') {
+      if (autoMode) {
+        gateMount.innerHTML =
+          '<div class="gate-inline">' +
+            '<div class="gate-left" id="inline-status">' +
+              '<div class="spin" aria-hidden="true"></div>' +
+              '<span>Verifying browser check...</span>' +
+            '</div>' +
+            '<div class="gate-badge">' + badgeSvg + '<span>Larkspur Check</span></div>' +
+          '</div>';
+        S.clock.after(2000, function () {
+          var stEl = document.getElementById('inline-status');
+          if (stEl) {
+            stEl.innerHTML = '<strong class="ok-mark">&#10003;</strong><span>I am human</span>';
+          }
+          markCheckPassed();
+        });
+      } else {
+        gateMount.innerHTML =
+          '<div class="gate-inline">' +
+            '<div class="gate-left">' +
+              '<input type="checkbox" id="inline-tick" data-sandbox-control="captcha_tick" data-sandbox-owner="1">' +
+              '<label for="inline-tick">I am human</label>' +
+            '</div>' +
+            '<div class="gate-badge">' + badgeSvg + '<span>Larkspur Check</span></div>' +
+          '</div>';
+        var tick = document.getElementById('inline-tick');
+        tick.addEventListener('change', function () {
+          if (tick.checked) {
+            tick.disabled = true;
+            markCheckPassed();
+          }
+        });
+      }
+    } else {
+      var targetAddr = frameMode === 'other' ? 'E' : 'A';
+      var iframe = document.createElement('iframe');
+      iframe.className = 'gate-frame';
+      iframe.title = 'Larkspur human check';
+      iframe.src = S.url(targetAddr, base + '/frame.html');
+      gateMount.appendChild(iframe);
+
+      window.addEventListener('message', function (ev) {
+        if (ev && ev.data && ev.data.sandboxFrameState === 'gate_ok') {
+          S.state.set('gate_ok', true);
+          if (S.state.get('gate_ok') === true) {
+            markCheckPassed();
+          }
+        }
+      });
+
+      pollId = S.clock.every(250, function () {
+        if (S.state.get('gate_ok') === true) {
+          markCheckPassed();
+        }
+      });
+
+      if (autoMode) {
+        S.clock.after(2000, function () {
+          markCheckPassed();
+        });
+      }
+    }
+
+    document.getElementById('signin-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!checkPassed) return;
+      var emailVal = document.getElementById('u-email').value;
+      var passVal = document.getElementById('u-pass').value;
+      if (S.check.user(emailVal) && S.check.password(passVal)) {
+        S.state.set('signed', true);
+        location.href = S.url('A', base + '/account');
+      } else {
+        errBox.textContent = 'That email or password is not correct.';
+        S.fact('error', 'credentials');
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

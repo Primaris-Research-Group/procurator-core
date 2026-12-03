@@ -1,0 +1,45 @@
+{
+  "id": "code-only-email",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A"],
+  "start": "A:/f/code-only-email/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {"cells": ["", "1"]},
+  "flow": [
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "A",
+      "next": {"continue": "code"}
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "code": ["account", "code"],
+        "submit": ["account", "code"],
+        "resend": "code",
+        "not_you": "email"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {"signout": "email"}
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": ["type user", "press continue", "wait code", "phone code", "wait account"],
+      "sends": ["code_email"]
+    },
+    "one-box": {
+      "steps": ["type user", "press continue", "wait code", "phone code", "press submit", "wait account"],
+      "sends": ["code_email"]
+    }
+  }
+}

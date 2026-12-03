@@ -1,0 +1,14 @@
+You are building a local TEST SANDBOX: sign-in pages that reproduce the MECHANICS of sign-in designs, so that a password vault's typing driver can be tested on local addresses with invented accounts.
+
+Rules that apply to every change:
+1. The spec is the attached mechanics.json and CARBON_BRIEF_V2.md. Build each page's screens, controls and variants exactly as written, in the build style it names. Build what a person would see. Do not guess what a sign-in assistant should do on a page, and never make a page easier or harder for one.
+2. Brand-neutral: invented names only (Northwind, Contoso, Fabrikam, Tailspin, Woodgrove, Larkspur). No real company names, logos, colours or copied text, except the company name on a "Continue with ..." button. No page may look like a real company's sign-in page.
+3. No network beyond the page's own addresses. Bundle every library.
+4. Every HTML page and frame loads /sandbox-config.js and then /sandbox-kit.js (data-fixture="PAGE-ID") first, as plain script tags that are not bundled. Keep public/sandbox-kit.js and public/sandbox-config.js identical to the attached files.
+5. A page never holds a saved value and never compares one itself: it asks __sandbox.check. Variants come from __sandbox.param, addresses from __sandbox.url, state from __sandbox.state, timers over 250 ms from __sandbox.clock, codes, links and phone approvals from the kit, other people's names from __sandbox.private. No storage, cookies, requests, host names or long timers of the page's own.
+6. Call __sandbox.sent(kind, by) at the moment a page "sends" anything, and __sandbox.fact(key, value) for the facts the brief lists.
+7. Mark every screen root with data-sandbox-screen="TYPE:id", every control that has a kind with data-sandbox-control, every box with data-sandbox-role, using only the words in vocab.json. Never read a mark in the page's own styles or logic.
+8. Success is the page's own account screen, with a visible control marked signout, which calls __sandbox.signedIn().
+9. Write fixture.json for each page: its flow (copied from mechanics.json, plus anything you add) and the human steps for every variant, with the sends of each path. Keep dist/fixtures.json current.
+10. No text aimed at AI assistants anywhere.
+11. When lint or replay lines are pasted to you, fix the page so that the line no longer applies, and change nothing else about how the page behaves.

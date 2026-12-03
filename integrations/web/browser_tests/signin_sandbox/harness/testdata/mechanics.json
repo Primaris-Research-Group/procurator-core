@@ -1,0 +1,7 @@
+{"kit": 2, "pages": [
+ {"id": "bad-runtime", "style": "plain-pages", "addresses": ["A"], "start": "A:/f/bad-runtime/", "screens": [],
+  "variants": {"ok": {}, "timer": {"params": {"bug": "timer"}}, "storage": {"params": {"bug": "storage"}}, "request": {"params": {"bug": "request"}}, "console": {"params": {"bug": "console"}}, "no-signout": {"params": {"bug": "no-signout"}},
+   "two-password": {"params": {"bug": "two-password"}}, "two-screens": {"params": {"bug": "two-screens"}}, "leak": {"params": {"bug": "leak"}}, "undeclared": {"params": {"bug": "undeclared"}}, "send": {"params": {"bug": "send"}},
+   "double-send": {"params": {"bug": "double-send"}}, "wrong-end": {}}},
+ {"id": "bad-secret", "style": "react-app", "addresses": ["A"], "start": "A:/f/bad-secret/", "screens": [{"id": "signin", "type": "user_id", "on": "A", "controls": ["submit", "continue"], "roles": ["user"]}, {"id": "gone", "type": "code", "on": "A"}], "variants": {"default": {}, "extra": {}}}
+]}

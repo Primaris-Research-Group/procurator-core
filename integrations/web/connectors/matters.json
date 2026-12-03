@@ -1,0 +1,32 @@
+{
+ "manifest_version": 2,
+ "id": "matters",
+ "version": "1.0.0",
+ "title": "Matters: fact sheets and deadline dates",
+ "description": "Per-matter facts with sources and deadlines whose dates the server computes (0.49.1). Kept on this server; never health details, ID or card numbers.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "local"
+ },
+ "tools": {
+  "matter_get": {
+   "risk": "read"
+  },
+  "matter_save": {
+   "risk": "own_write"
+  },
+  "date_calc": {
+   "risk": "read"
+  }
+ },
+ "actions": {
+  "web": [
+   "matters_list",
+   "matter_get",
+   "matter_save",
+   "date_calc"
+  ]
+ }
+}

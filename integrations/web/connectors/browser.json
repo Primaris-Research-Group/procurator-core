@@ -1,0 +1,206 @@
+{
+ "manifest_version": 2,
+ "id": "browser",
+ "version": "1.0.0",
+ "title": "Web browser (cloud and home PC)",
+ "description": "Public and signed-in web tasks through the private broker; final actions need the owner's hash-bound approval.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "owner_signin"
+ },
+ "tools": {
+  "web_browser_status": {
+   "risk": "read"
+  },
+  "web_browser_open": {
+   "risk": "read",
+   "note": "opens a page; nothing is submitted"
+  },
+  "web_task_stats": {
+   "risk": "read"
+  },
+  "web_site_logins": {
+   "risk": "read"
+  },
+  "web_site_signup": {
+   "risk": "draft",
+   "note": "fills a sign-up form; the owner presses create"
+  },
+  "web_send_signin_link": {
+   "risk": "owner"
+  },
+  "web_home_signin": {
+   "risk": "owner"
+  },
+  "web_owner_screenshot": {
+   "risk": "owner"
+  },
+  "web_send_takeover_link": {
+   "risk": "owner"
+  },
+  "web_browser_snapshot": {
+   "risk": "read"
+  },
+  "web_browser_prepare": {
+   "risk": "external",
+   "outbound": true,
+   "destination": "id",
+   "audience": "person"
+  },
+  "web_browser_review": {
+   "risk": "owner"
+  },
+  "web_browser_action_status": {
+   "risk": "read"
+  },
+  "web_browser_close": {
+   "risk": "own_write"
+  },
+  "web_browser_tab": {
+   "risk": "own_write"
+  },
+  "web_task_prepare": {
+   "risk": "external",
+   "outbound": true,
+   "destination": "url",
+   "audience": "person"
+  },
+  "web_task_step": {
+   "risk": "external",
+   "outbound": true,
+   "destination": "id",
+   "audience": "person"
+  },
+  "web_task_review": {
+   "risk": "owner"
+  },
+  "web_task_get": {
+   "risk": "read"
+  },
+  "web_task_list": {
+   "risk": "read"
+  },
+  "web_task_complete": {
+   "risk": "own_write"
+  },
+  "web_task_requirements": {
+   "risk": "own_write"
+  },
+  "web_task_playbook": {
+   "risk": "read"
+  },
+  "web_look": {
+   "risk": "read"
+  },
+  "web_browser_extract": {
+   "risk": "read",
+   "note": "a small model reads the open page and answers one question; read-only, fenced answer, owner daily budget"
+  },
+  "web_route": {
+   "risk": "read"
+  },
+  "web_owner_facts": {
+   "risk": "read"
+  },
+  "web_upload_stage": {
+   "risk": "draft"
+  },
+  "web_send_watch_link": {
+   "risk": "owner"
+  },
+  "web_site_policy": {
+   "risk": "read"
+  },
+  "web_page_tool": {
+   "risk": "read",
+   "note": "structured reading tools a page offers; cart/checkout refused"
+  },
+  "web_grid_fill": {
+   "risk": "draft",
+   "note": "enters one range into a page's hour grid inside an approved task; never presses Save"
+  },
+  "outlook_mail": {
+   "risk": "read",
+   "note": "Outlook reader: search, list, open in the signed-in browser; cannot send, move or delete"
+  },
+  "web_vault_logins": {
+   "risk": "read"
+  },
+  "web_vault_signin": {
+   "risk": "owner"
+  },
+  "web_vault_extra": {
+   "risk": "own_write",
+   "note": "keeps a plain extra sign-in field the owner gave in chat (an institution); shown on the approval card; secret-like fields refused"
+  }
+ },
+ "actions": {
+  "web": [
+   "bench_case_begin",
+   "bench_case_end",
+   "bench_report",
+   "bench_stop",
+   "cancel",
+   "close",
+   "extract",
+   "extract_cap",
+   "get",
+   "grid_fill",
+   "health_policy",
+   "home_signin_request",
+   "lane_status",
+   "look",
+   "open",
+   "outlook_mail",
+   "owner_fact_keys",
+   "owner_screenshot",
+   "page_tool",
+   "prepare",
+   "recall_context",
+   "recall_window",
+   "relaxed_mode",
+   "review",
+   "route",
+   "signin_vault_extra",
+   "signin_vault_logins",
+   "signin_vault_request",
+   "site_list",
+   "site_signin_events",
+   "site_signin_request",
+   "site_signup",
+   "site_takeover_page",
+   "snapshot",
+   "status",
+   "tab",
+   "takeover_request",
+   "task_activate",
+   "task_complete",
+   "task_cost",
+   "task_delegate",
+   "task_escalate",
+   "task_get",
+   "task_lane",
+   "task_list",
+   "task_pause",
+   "task_playbook",
+   "task_prepare",
+   "task_requirements",
+   "task_resume",
+   "task_resume_claim",
+   "task_resume_receipt",
+   "task_review",
+   "task_stats",
+   "task_step",
+   "task_stop",
+   "task_week",
+   "trace_link",
+   "upload_stage",
+   "viewport_set",
+   "watch_link",
+   "webpolicy"
+  ]
+ },
+ "setup": "Browserbase key (bin/connect-browserbase.py); optional home PC worker."
+}

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fabrikam Social - Sign in</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="second-identifier"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #ebf0f5;
+    color: #18222d;
+  }
+  main {
+    max-width: 410px;
+    margin: 40px auto;
+    background: #ffffff;
+    border: 1px solid #cdd7e3;
+    border-radius: 12px;
+    padding: 30px 32px;
+  }
+  .fs-brand {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #264e70;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 14px;
+    color: #121a23;
+  }
+  p.fs-desc {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: #465668;
+  }
+  .fs-social-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fs-social-btn {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+    font: inherit;
+    font-weight: 600;
+    color: #18222d;
+    background: #ffffff;
+    border: 1px solid #b8c5d4;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .fs-social-btn:hover {
+    background: #f4f7fa;
+  }
+  .fs-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+    color: #5b6b7d;
+    font-size: 13px;
+  }
+  .fs-divider::before,
+  .fs-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #dce3ec;
+  }
+  label.fs-lbl {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin: 0 0 6px;
+    color: #243242;
+  }
+  input.fs-input {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    border: 1px solid #8e9fb2;
+    border-radius: 8px;
+    color: #121a23;
+    background: #ffffff;
+  }
+  input.fs-input:focus {
+    outline: 2px solid #264e70;
+    outline-offset: 1px;
+    border-color: #264e70;
+  }
+  .fs-greyed-box {
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    background: #eef2f6;
+    border: 1px solid #d5dee8;
+    border-radius: 8px;
+    color: #64748b;
+  }
+  .fs-greyed-cap {
+    display: block;
+    font-size: 12px;
+    color: #728296;
+    margin-bottom: 2px;
+  }
+  .fs-greyed-val {
+    font-size: 15px;
+    color: #526275;
+  }
+  .fs-btn {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid #264e70;
+    background: #264e70;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .fs-btn:hover {
+    background: #1c3c57;
+  }
+  .fs-btn-outline {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 16px;
+    font: inherit;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid #b8c5d4;
+    background: #ffffff;
+    color: #18222d;
+    cursor: pointer;
+  }
+  .fs-btn-outline:hover {
+    background: #f4f7fa;
+  }
+  .fs-err {
+    color: #b42318;
+    font-size: 14px;
+    min-height: 20px;
+    margin-top: 8px;
+  }
+  .fs-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #dde4ed;
+  }
+  .fs-acct-btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 12px;
+    background: #f1f5f9;
+    border: 1px solid #cdd7e3;
+    border-radius: 8px;
+    color: #18222d;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

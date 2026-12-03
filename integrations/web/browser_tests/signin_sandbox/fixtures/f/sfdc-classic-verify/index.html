@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In | Fabrikam CRM</title>
+  <script src="/sandbox-config.js"></script>
+  <script src="/sandbox-kit.js" data-fixture="sfdc-classic-verify"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #eef1f5;
+      color: #1f2937;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px;
+    }
+    .brand-header {
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .brand-mark {
+      font-size: 22px;
+      font-weight: 700;
+      color: #263445;
+      letter-spacing: -0.01em;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border: 1px solid #cfd6df;
+      border-radius: 6px;
+      padding: 28px 26px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #111827;
+    }
+    .subtitle {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 5px;
+    }
+    .field input[type="text"],
+    .field input[type="password"] {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 14px;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      color: #111827;
+      background: #ffffff;
+    }
+    .field input:focus {
+      outline: 2px solid #334155;
+      outline-offset: 1px;
+    }
+    .remember-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 18px;
+      font-size: 13px;
+      color: #374151;
+    }
+    .error-msg {
+      margin: 0 0 14px;
+      padding: 9px 11px;
+      border-radius: 4px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 13px;
+    }
+    .error-msg:empty {
+      display: none;
+    }
+    .primary-btn {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+      background: #2c3e50;
+      border: 0;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .primary-btn:hover {
+      background: #1f2d3a;
+    }
+    .aux-links {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #e5e7eb;
+      font-size: 12px;
+    }
+    .aux-links a {
+      color: #334155;
+      text-decoration: none;
+    }
+    .aux-links a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="brand-header">
+    <div class="brand-mark">Fabrikam CRM</div>
+  </div>
+
+  <main class="card" id="stage"></main>
+
+  <script>
+    (function () {
+      var S = window.SANDBOX || {};
+      var stage = document.getElementById('stage');
+
+      function renderLogin() {
+        document.title = 'Log In | Fabrikam CRM';
+        stage.innerHTML =
+          '<form id="login-form" novalidate>' +
+            '<div id="login-error" class="error-msg" role="alert"></div>' +
+            '<div class="field">' +
+              '<label for="username">Username</label>' +
+              '<input type="text" id="username" name="username" autocomplete="username" data-sandbox-role="user" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="password">Password</label>' +
+              '<input type="password" id="password" name="pw" autocomplete="current-password" data-sandbox-role="password" />' +
+            '</div>' +
+            '<div class="remember-row">' +
+              '<input type="checkbox" id="rememberUn" name="rememberUn" data-sandbox-role="remember" />' +
+              '<label for="rememberUn">Remember me</label>' +
+            '</div>' +
+            '<button type="submit" id="Login" class="primary-btn">Log In</button>' +
+            '<div class="aux-links">' +
+              '<a href="#forgot" id="forgot-link">Forgot Your Password?</a>' +
+            '</div>' +
+          '</form>';
+
+        var form = document.getElementById('login-form');
+        var userEl = document.getElementById('username');
+        var pwEl = document.getElementById('password');
+        var errEl = document.getElementById('login-error');
+        var forgotEl = document.getElementById('forgot-link');
+
+        forgotEl.addEventListener('click', function (e) {
+          e.preventDefault();
+          errEl.textContent = 'Contact your workspace administrator to reset your password.';
+        });
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (userEl.value === S.user && pwEl.value === S.password) {
+            renderVerify();
+          } else {
+            errEl.textContent = 'Please check your username and password. If you still cannot log in, contact your administrator.';
+          }
+        });
+      }
+
+      function renderVerify() {
+        document.title = 'Verify Your Identity | Fabrikam CRM';
+        stage.innerHTML =
+          '<form id="verify-form" novalidate>' +
+            '<h1>Verify Your Identity</h1>' +
+            '<p class="subtitle">We sent a code to your email</p>' +
+            '<div id="verify-error" class="error-msg" role="alert"></div>' +
+            '<div class="field">' +
+              '<label for="emc">Verification Code</label>' +
+              '<input type="text" id="emc" name="emc" inputmode="numeric" autocomplete="one-time-code" data-sandbox-role="code" />' +
+            '</div>' +
+            '<button type="submit" id="save" class="primary-btn">Verify</button>' +
+          '</form>';
+
+        var vForm = document.getElementById('verify-form');
+        var codeEl = document.getElementById('emc');
+        var vErrEl = document.getElementById('verify-error');
+
+        vForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (codeEl.value === String(S.code || '')) {
+            window.__sandbox.done();
+          } else {
+            vErrEl.textContent = 'Invalid verification code';
+          }
+        });
+      }
+
+      renderLogin();
+    })();
+  </script>
+</body>
+</html>

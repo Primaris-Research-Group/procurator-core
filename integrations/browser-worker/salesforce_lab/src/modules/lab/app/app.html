@@ -1,0 +1,8 @@
+<template>
+    <header class="slds-p-around_small"><a href="/help">Help</a></header>
+    <main class="slds-p-around_medium">
+        <template lwc:if={isSignIn}><lab-sign-in></lab-sign-in></template>
+        <template lwc:if={isForm}><lab-account-form></lab-account-form></template>
+        <template lwc:if={isFlow}><lab-flow></lab-flow></template>
+    </main>
+</template>

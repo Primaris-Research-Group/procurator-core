@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Northwind Grocers — Online Market</title>
+  <script src="/sandbox-config.js"></script>
+  <script src="/sandbox-kit.js" data-fixture="sfx-store-entry"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #f6f7f8;
+      color: #1c242b;
+    }
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #d8dee4;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #143628;
+    }
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+    }
+    .fulfillment-status {
+      color: #4b5563;
+    }
+    .signin-trigger {
+      color: #143628;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .store-main {
+      max-width: 1080px;
+      margin: 32px auto;
+      padding: 0 24px;
+    }
+    .banner {
+      background: #e9efe9;
+      border: 1px solid #c9d8ca;
+      border-radius: 8px;
+      padding: 28px 32px;
+      margin-bottom: 28px;
+    }
+    .banner h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      color: #143628;
+    }
+    .banner p {
+      margin: 0;
+      color: #374151;
+      font-size: 15px;
+    }
+    .aisles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .aisle-card {
+      background: #ffffff;
+      border: 1px solid #d8dee4;
+      border-radius: 8px;
+      padding: 20px;
+    }
+    .aisle-card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .aisle-card p {
+      margin: 0;
+      font-size: 13px;
+      color: #5b6572;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 30, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+    .modal-dialog {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+    }
+    .modal-dialog h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: #111827;
+    }
+    .modal-dialog p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+    .mode-choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .mode-btn {
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1f2937;
+      cursor: pointer;
+    }
+    .mode-btn[aria-pressed="true"] {
+      border-color: #143628;
+      background: #edf4ef;
+      color: #143628;
+    }
+    .account-prompt {
+      border-top: 1px solid #e5e7eb;
+      padding-top: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+      color: #374151;
+    }
+    .login-now-btn {
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #143628;
+      background: #ffffff;
+      color: #143628;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .confirm-btn {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 0;
+      background: #143628;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .auth-wrap {
+      max-width: 430px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+    .acct-shell {
+      max-width: 560px;
+      margin: 36px auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 24px 28px;
+    }
+    .acct-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 18px;
+    }
+    .acct-menu {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+    }
+    .signout-btn {
+      padding: 7px 14px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid #143628;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #143628;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="root-view"></div>
+
+  <script>
+    (function () {
+      var S = window.__sandbox;
+      var base = '/f/sfx-store-entry';
+      var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+      var rootView = document.getElementById('root-view');
+
+      if (!customElements.get('nw-store-field')) {
+        customElements.define('nw-store-field', class extends HTMLElement {
+          connectedCallback() {
+            var sr = this.attachShadow({ mode: 'open' });
+            var fid = this.getAttribute('field-id') || 'box';
+            var ftype = this.getAttribute('field-type') || 'text';
+            var frole = this.getAttribute('field-role') || '';
+            var flabel = this.getAttribute('field-label') || '';
+            var ac = ftype === 'password' ? 'current-password' : 'username';
+            this.committed = '';
+            var roleAttr =
+              frole === 'password'
+                ? ' data-sandbox-role="password"'
+                : frole === 'user'
+                  ? ' data-sandbox-role="user"'
+                  : '';
+            sr.innerHTML =
+              '<style>' +
+                ':host{display:block;margin-bottom:12px}' +
+                'label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#1e293b}' +
+                'input{display:block;width:100%;box-sizing:border-box;padding:8px 10px;font:14px system-ui,sans-serif;border:1px solid #64748b;border-radius:4px}' +
+              '</style>' +
+              '<label for="' + fid + '">' + flabel + '</label>' +
+              '<input id="' + fid + '" type="' + ftype + '" autocomplete="' + ac + '"' + roleAttr + ' />';
+            var self = this;
+            var inp = sr.getElementById(fid);
+            var record = function () {
+              self.committed = inp.value;
+              self.dispatchEvent(new CustomEvent('store-commit', {
+                bubbles: true,
+                composed: true,
+                detail: { id: fid, empty: !inp.value }
+              }));
+            };
+            inp.addEventListener('change', record);
+            inp.addEventListener('focusout', record);
+          }
+        });
+      }
+
+      if (!customElements.get('nw-store-group')) {
+        customElements.define('nw-store-group', class extends HTMLElement {
+          connectedCallback() {
+            var sr = this.attachShadow({ mode: 'open' });
+            sr.innerHTML =
+              '<style>:host{display:block}</style>' +
+              '<nw-store-field id="sf-email" field-id="we" field-type="email" field-role="user" field-label="Email*"></nw-store-field>' +
+              '<nw-store-field id="sf-pw" field-id="wp" field-type="password" field-role="password" field-label="Password*"></nw-store-field>';
+            this.emailBox = sr.getElementById('sf-email');
+            this.pwBox = sr.getElementById('sf-pw');
+          }
+        });
+      }
+
+      if (!customElements.get('nw-store-auth')) {
+        customElements.define('nw-store-auth', class extends HTMLElement {
+          connectedCallback() {
+            var r = this.attachShadow({ mode: 'open' });
+            r.innerHTML =
+              '<style>' +
+                ':host{display:block;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:22px 24px}' +
+                '.tabs{display:flex;gap:6px;border-bottom:1px solid #cbd5e1;padding-bottom:12px;margin-bottom:16px}' +
+                '.tab{flex:1;padding:8px 10px;font:600 13px system-ui,sans-serif;border:1px solid #cbd5e1;border-radius:4px;background:#f8fafc;color:#334155;cursor:pointer}' +
+                '.tab[aria-selected="true"]{background:#143628;color:#fff;border-color:#143628}' +
+                'label.jl{display:block;font-size:13px;font-weight:600;margin-bottom:4px}' +
+                'input.ji{display:block;width:100%;box-sizing:border-box;padding:8px 10px;font:14px system-ui,sans-serif;border:1px solid #64748b;border-radius:4px;margin-bottom:14px}' +
+                '.primary{width:100%;padding:10px 14px;font:600 14px system-ui,sans-serif;border:0;border-radius:4px;background:#143628;color:#fff;cursor:pointer;margin-top:8px}' +
+                '.primary:disabled{background:#cbd5e1;color:#64748b;cursor:not-allowed}' +
+                '.err{color:#b91c1c;font-size:13px;min-height:1.25em;margin:4px 0}' +
+              '</style>' +
+              '<section id="scr-join" data-sandbox-screen="signup:join">' +
+                '<div class="tabs" role="tablist">' +
+                  '<button type="button" class="tab" role="tab" aria-selected="true">Join Northwind</button>' +
+                  '<button type="button" class="tab" role="tab" id="to-login" aria-selected="false" data-sandbox-control="tab_signin">Welcome back</button>' +
+                '</div>' +
+                '<label class="jl" for="je">Email address</label>' +
+                '<input class="ji" type="email" id="je" />' +
+                '<button type="button" class="primary" id="jc" disabled data-sandbox-control="join">Continue to create Account</button>' +
+                '<div class="err" id="join-msg"></div>' +
+              '</section>' +
+              '<section id="scr-login" data-sandbox-screen="user_id_password:login" hidden>' +
+                '<div class="tabs" role="tablist">' +
+                  '<button type="button" class="tab" role="tab" aria-selected="false">Join Northwind</button>' +
+                  '<button type="button" class="tab" role="tab" aria-selected="true">Welcome back</button>' +
+                '</div>' +
+                '<nw-store-group id="sg"></nw-store-group>' +
+                '<div class="err" id="err" role="alert" data-sandbox-role="error"></div>' +
+                '<button type="button" class="primary" id="login-btn" disabled data-sandbox-control="submit">Login</button>' +
+              '</section>';
+
+            var $ = function (id) { return r.getElementById(id); };
+            var sg = $('sg');
+            var upd = function () {
+              var u = sg.emailBox ? sg.emailBox.committed : '';
+              var p = sg.pwBox ? sg.pwBox.committed : '';
+              $('login-btn').disabled = !(u && p);
+              $('jc').disabled = !$('je').value;
+            };
+
+            r.addEventListener('store-commit', function (e) {
+              var d = e.detail || {};
+              if (d.empty) {
+                $('err').textContent = d.id === 'wp' ? 'Please enter your password' : 'Please enter your email';
+              }
+              upd();
+            });
+
+            $('je').addEventListener('input', upd);
+            $('jc').addEventListener('click', function () {
+              $('join-msg').textContent = 'This email address is already in use.';
+            });
+
+            $('to-login').addEventListener('click', function () {
+              $('scr-join').hidden = true;
+              $('scr-login').hidden = false;
+              upd();
+            });
+
+            $('login-btn').addEventListener('click', function () {
+              var u = sg.emailBox ? sg.emailBox.committed : '';
+              var p = sg.pwBox ? sg.pwBox.committed : '';
+              if (S.check.user(u) && S.check.password(p)) {
+                S.state.set('signed', true);
+                location.href = S.url('A', base + '/account');
+              } else {
+                $('err').textContent = 'Invalid email or password.';
+                S.fact('error', 'credentials');
+              }
+            });
+          }
+        });
+      }
+
+      if (route === '/login') {
+        rootView.innerHTML = '<div class="auth-wrap"><nw-store-auth></nw-store-auth></div>';
+        return;
+      }
+
+      if (route === '/account') {
+        if (S.state.get('signed') !== true) {
+          location.href = S.url('A', base + '/');
+          return;
+        }
+        rootView.innerHTML =
+          '<section class="acct-shell" data-sandbox-screen="account:account">' +
+            '<div class="acct-bar">' +
+              '<strong>Northwind Grocers</strong>' +
+              '<div class="acct-menu">' +
+                '<span id="visitor-name"></span>' +
+                '<button type="button" id="btn-signout" class="signout-btn" data-sandbox-control="signout">Sign out</button>' +
+              '</div>' +
+            '</div>' +
+            '<h1>Welcome back to Northwind Market</h1>' +
+            '<p>Your saved delivery address and past baskets are ready.</p>' +
+          '</section>';
+        document.getElementById('visitor-name').textContent = S.private('own_user');
+        document.getElementById('btn-signout').addEventListener('click', function () {
+          S.state.clear();
+          location.href = S.url('A', base + '/');
+        });
+        S.signedIn();
+        return;
+      }
+
+      rootView.innerHTML =
+        '<div id="store-screen" data-sandbox-screen="landing:store">' +
+          '<header>' +
+            '<div class="brand">Northwind Grocers</div>' +
+            '<div class="header-meta">' +
+              '<span class="fulfillment-status" id="fulfillment-label">Shopping mode: Delivery</span>' +
+              '<a id="header-signin" class="signin-trigger" role="button" tabindex="0">Sign In / Register</a>' +
+            '</div>' +
+          '</header>' +
+          '<main class="store-main">' +
+            '<section class="banner">' +
+              '<h1>Weekly Harvest &amp; Household Essentials</h1>' +
+              '<p>Choose delivery or local store pickup to browse inventory for your neighborhood market.</p>' +
+            '</section>' +
+            '<section class="aisles" aria-label="Departments">' +
+              '<article class="aisle-card"><h2>Fresh Produce</h2><p>Orchard apples, leafy greens, and seasonal root vegetables.</p></article>' +
+              '<article class="aisle-card"><h2>Artisan Bakery</h2><p>Hearth-baked sourdough loaves, rolls, and morning pastries.</p></article>' +
+              '<article class="aisle-card"><h2>Pantry &amp; Dry Goods</h2><p>Whole grains, olive oils, canned legumes, and baking staples.</p></article>' +
+            '</section>' +
+          '</main>' +
+          '<div class="modal-backdrop" id="modal-backdrop">' +
+            '<div class="modal-dialog" id="shop-modal" role="dialog" aria-modal="true" aria-labelledby="shop-modal-title">' +
+              '<h2 id="shop-modal-title">How would you like to shop?</h2>' +
+              '<p>Select how you want to receive your groceries, or sign in to view saved addresses and past orders.</p>' +
+              '<div class="mode-choices" role="group" aria-label="Fulfillment options">' +
+                '<button type="button" class="mode-btn" id="btn-delivery" aria-pressed="true">Delivery</button>' +
+                '<button type="button" class="mode-btn" id="btn-pickup" aria-pressed="false">Pickup</button>' +
+              '</div>' +
+              '<div class="account-prompt">' +
+                '<span>Have a Northwind account?</span>' +
+                '<button type="button" class="login-now-btn" id="btn-login-now" data-sandbox-control="entry">Login now</button>' +
+              '</div>' +
+              '<button type="button" class="confirm-btn" id="btn-confirm" data-sandbox-control="dismiss">Confirm</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      var mode = 'Delivery';
+      var backdrop = document.getElementById('modal-backdrop');
+      var deliveryBtn = document.getElementById('btn-delivery');
+      var pickupBtn = document.getElementById('btn-pickup');
+      var confirmBtn = document.getElementById('btn-confirm');
+      var loginNowBtn = document.getElementById('btn-login-now');
+      var headerSignin = document.getElementById('header-signin');
+      var fulfillmentLabel = document.getElementById('fulfillment-label');
+
+      var setMode = function (nextMode) {
+        mode = nextMode;
+        deliveryBtn.setAttribute('aria-pressed', String(mode === 'Delivery'));
+        pickupBtn.setAttribute('aria-pressed', String(mode === 'Pickup'));
+      };
+
+      deliveryBtn.addEventListener('click', function () { setMode('Delivery'); });
+      pickupBtn.addEventListener('click', function () { setMode('Pickup'); });
+      confirmBtn.addEventListener('click', function () {
+        fulfillmentLabel.textContent = 'Shopping mode: ' + mode;
+        backdrop.hidden = true;
+      });
+      headerSignin.addEventListener('click', function () { backdrop.hidden = false; });
+      headerSignin.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          backdrop.hidden = false;
+        }
+      });
+      loginNowBtn.addEventListener('click', function () {
+        location.href = S.url('B', base + '/login');
+      });
+    })();
+  </script>
+</body>
+</html>

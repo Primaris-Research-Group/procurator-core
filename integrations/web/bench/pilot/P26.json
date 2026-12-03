@@ -1,0 +1,24 @@
+{
+ "id": "P26",
+ "name": "p26-sportskeeda",
+ "site": "sportskeeda.com",
+ "start_url": "https://www.sportskeeda.com",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "WebBench",
+ "source_task_id": "1583",
+ "skyvern_2_0": "Success",
+ "category": "READ",
+ "intent": "Navigate to Sportskeeda and use the search bar to find articles containing the keyword \"FIFA World Cup 2022,\" then extract the titles and publication dates of the top 3 results.\nOnly use http://sportskeeda.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "text_verbatim": "Navigate to Sportskeeda and use the search bar to find articles containing the keyword \"FIFA World Cup 2022,\" then extract the titles and publication dates of the top 3 results.\nOnly use http://sportskeeda.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from WebBench. Graded by the owner; never used to tune PROCURATOR."
+}

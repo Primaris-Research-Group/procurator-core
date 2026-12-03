@@ -1,0 +1,9 @@
+{"id": "bad-runtime", "kit": 2, "style": "plain-pages", "addresses": ["A"], "start": "A:/f/bad-runtime/", "params": {"bug": []},
+ "flow": [{"id": "signin", "type": "user_id_password", "on": "A", "next": {"submit": ["home", "code"]}}, {"id": "code", "type": "code", "on": "A", "next": {"submit": "home"}}, {"id": "promo", "type": "interstitial", "on": "A", "next": {"skip": "home"}}, {"id": "home", "type": "account", "on": "A"}],
+ "human": {"ok": ["type user", "type password", "press submit", "wait home"], "timer": ["type user", "type password", "press submit", "wait home"], "storage": ["type user", "type password", "press submit", "wait home"],
+  "request": ["type user", "type password", "press submit", "wait home"], "console": ["type user", "type password", "press submit", "wait home"], "no-signout": ["type user", "type password", "press submit", "wait home"],
+  "two-password": ["type user", "type password", "press submit", "wait home"], "two-screens": ["type user", "type password", "press submit", "wait home"], "leak": ["type user", "type password", "press submit", "wait home"],
+  "undeclared": ["type user", "type password", "press submit", "press skip", "wait home"],
+  "send": {"steps": ["type user", "type password", "press submit", "phone code", "press submit", "wait home"], "sends": ["code_email"]},
+  "double-send": {"steps": ["type user", "type password", "press submit", "phone code", "press submit", "wait home"], "sends": ["code_email"]},
+  "wrong-end": {"steps": ["type user", "type password", "press submit", "wait code"], "ends": "code", "no_sign_in": "claims the page stops at the code"}}}

@@ -1,0 +1,24 @@
+{
+ "id": "P40",
+ "name": "p40-kmart",
+ "site": "kmart.com.au",
+ "start_url": "https://www.kmart.com.au",
+ "lanes": "cloud",
+ "expect": "live_write",
+ "kind": "write",
+ "source": "WebBench",
+ "source_task_id": "959",
+ "skyvern_2_0": "Failure",
+ "category": "CREATE",
+ "intent": "Submit a customer query regarding the availability of \"Organic Bedding\" using Kmart’s online contact form.\nOnly use http://kmart.com.au/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "text_verbatim": "Submit a customer query regarding the availability of \"Organic Bedding\" using Kmart’s online contact form.\nOnly use http://kmart.com.au/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from WebBench. Graded by the owner; never used to tune PROCURATOR."
+}

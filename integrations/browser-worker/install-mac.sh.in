@@ -1,0 +1,168 @@
+#!/bin/bash
+# PROCURATOR browser node for your Mac — run in Terminal as yourself (no sudo).
+# Generated __DATE__ with browser worker __VERSION__ (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
+#   bash install-procurator-browser-mac.sh            install or update (keeps your site profiles and sign-ins)
+#   bash install-procurator-browser-mac.sh --remove   stop it and remove the LaunchAgent (profiles are kept)
+#   bash install-procurator-browser-mac.sh --purge    also delete ~/Procurator/browser (profiles, sign-ins) and this Mac's browser key
+# What it does:
+#   1. checks Google Chrome, Node.js and Python, and installs the Playwright driver library (no extra browsers)
+#   2. makes this Mac's browser key (it can only fetch browser jobs from the droplet, as machine "mac")
+#   3. installs ~/Procurator/browser (worker, driver, Chrome profiles — separate from your everyday Chrome; sign-ins stay here)
+#   4. adds the LaunchAgent org.primaris.procurator.browser: starts when you log in, restarts if it stops, and keeps the
+#      Mac from sleeping while it is on power (the display may still sleep)
+#   5. registers this Mac with the droplet (or prints the command to do it)
+# Chrome windows for the assistant's tasks open on this Mac, behind your work. Close the lid and the Mac goes offline;
+# tasks then use the PC or the cloud browser.
+# macOS ships bash 3.2: keep this script free of bash 4 features.
+set -euo pipefail
+# The server this machine works for (Dec 3, distribution): PROCURATOR_HOST; else the one written in when this installer was made
+# (bundle.py, from config/local.env on the admin's computer); else the one this machine already uses (an update); else ask.
+HOST="${PROCURATOR_HOST:-__HOST__}"
+if [ -z "$HOST" ] && [ -f "$HOME/Procurator/browser/config.json" ]; then
+  HOST="$(sed -n 's/^ *"\([^" ]*@[^" ]*\)"$/\1/p' "$HOME/Procurator/browser/config.json" | tail -1)"
+fi
+if [ -z "$HOST" ] && [ -t 0 ]; then
+  read -r -p "Your PROCURATOR server (the address in your setup message, for example root@203.0.113.10): " HOST
+fi
+[ -n "$HOST" ] || { echo "Which server? Run it as:  PROCURATOR_HOST=root@<your server> bash $0"; exit 2; }
+case "$HOST" in *@*) ;; *) HOST="root@$HOST";; esac
+NAME="${BROWSER_NAME:-mac}"
+LABEL="${BROWSER_LABEL:-Mac}"
+BASE="$HOME/Procurator/browser"
+KEY="$HOME/.ssh/procurator_browser_$NAME"
+AGENT=org.primaris.procurator.browser
+PLIST="$HOME/Library/LaunchAgents/$AGENT.plist"
+CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+[ "$(uname -s)" = Darwin ] || { echo "Run this on the Mac (the PC uses install-procurator-browser-wsl.sh)."; exit 1; }
+[ "$(id -u)" != 0 ] || { echo "Run as yourself, not with sudo."; exit 1; }
+DOMAIN="gui/$(id -u)"
+stop_agent() {
+  launchctl bootout "$DOMAIN/$AGENT" 2>/dev/null || true
+  pkill -f "$BASE/browser_worker.py run" 2>/dev/null || true
+}
+
+if [ "${1:-}" = "--remove" ] || [ "${1:-}" = "--purge" ]; then
+  stop_agent; rm -f "$PLIST"
+  echo "Mac browser stopped and its LaunchAgent removed."
+  if [ "$1" = "--purge" ]; then
+    rm -rf "$BASE" "$KEY" "$KEY.pub"; echo "Deleted $BASE (profiles and sign-ins) and this Mac's browser key."
+  else
+    echo "Profiles kept in $BASE/profiles."
+  fi
+  echo "In the procurator-deploy folder: bash bin/setup-builder.sh --uninstall-browser $NAME   (removes the droplet key)"
+  exit 0
+fi
+
+echo "1/5 Checking Chrome, Node.js and Python; installing the driver library"
+[ -x "$CHROME" ] || { echo "  Google Chrome is not in /Applications. Install it from https://www.google.com/chrome/ and run this again."; exit 1; }
+NODE=$(command -v node || true)
+if [ -z "$NODE" ] || [ "$("$NODE" -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
+  echo "  Node.js 18 or later is needed: brew install node   then run this again."; exit 1
+fi
+NPM=$(command -v npm || true); [ -n "$NPM" ] || { echo "  npm not found next to Node.js."; exit 1; }
+PY3=$(python3 -c 'import sys; print(sys.executable)' 2>/dev/null || true)
+[ -n "$PY3" ] && "$PY3" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' || { echo "  Python 3.8 or later is needed."; exit 1; }
+mkdir -p "$BASE/node" "$BASE/logs" "$BASE/profiles" "$BASE/inbox"; chmod 700 "$HOME/Procurator" "$BASE" "$BASE/profiles" "$BASE/inbox"
+(cd "$BASE/node" && { [ -f package.json ] || "$NPM" init -y >/dev/null; } && "$NPM" install --silent --no-audit --no-fund playwright-core@1 >/dev/null)
+# 1.7.6: pdf.js, so a PDF a site opens (a bill, a statement) can be read on this machine. Without it everything else works.
+(cd "$BASE/node" && "$NPM" install --silent --no-audit --no-fund --omit=optional pdfjs-dist@4 >/dev/null 2>&1) || echo "  NOTE: the PDF reader (pdf.js) could not be installed. PDFs a site opens will be named but not read. Run this installer again while online."
+echo "  $("$CHROME" --version 2>/dev/null) · Node $("$NODE" --version) · Python $("$PY3" -c 'import platform; print(platform.python_version())') · Playwright driver $("$NODE" -p "require('$BASE/node/node_modules/playwright-core/package.json').version") · PDF reader $("$NODE" -p "try{require('$BASE/node/node_modules/pdfjs-dist/package.json').version}catch(e){'not installed'}")"
+
+echo "2/5 Browser key for this Mac"
+mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
+[ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N '' -C "procurator-browser-$NAME" -f "$KEY"
+chmod 600 "$KEY"
+PUB=$(awk '{print $1" "$2}' "$KEY.pub")
+
+echo "3/5 Installing the worker and driver in $BASE"
+base64 --decode > "$BASE/browser_worker.py.new" <<'WORKER_B64'
+__WORKER_B64__
+WORKER_B64
+base64 --decode > "$BASE/runner.cjs.new" <<'RUNNER_B64'
+__RUNNER_B64__
+RUNNER_B64
+# 1.3.0: the sign-in vault's machine side (vault_machine.py, webauthn.py, vault_driver.cjs; 1.5.0: okta_flow.cjs, okta_steps.cjs; 1.7.0: signin_map.cjs). It does nothing until this
+# machine is paired (browser_worker.py vault-pair).
+base64 --decode <<'VAULT_B64' | tar -xzf - -C "$BASE"
+__VAULT_B64__
+VAULT_B64
+chmod 600 "$BASE/vault_machine.py" "$BASE/webauthn.py" "$BASE/vault_driver.cjs" "$BASE/signin_map.cjs" "$BASE/okta_flow.cjs" "$BASE/okta_steps.cjs"
+chmod 700 "$BASE/browser_worker.py.new"; mv "$BASE/browser_worker.py.new" "$BASE/browser_worker.py"; chmod 600 "$BASE/runner.cjs.new"; mv "$BASE/runner.cjs.new" "$BASE/runner.cjs"
+HOSTARG="$HOST" KEYARG="$KEY" LABELARG="$LABEL" CHROMEARG="$CHROME" NODEARG="$NODE" "$PY3" - "$BASE/config.json" "$BASE" <<'PY'
+import json,os,sys
+p,base=sys.argv[1],sys.argv[2]
+c=json.load(open(p)) if os.path.exists(p) else {}
+c['relay']=['ssh','-F','/dev/null','-i',os.environ['KEYARG'],'-o','IdentitiesOnly=yes','-o','BatchMode=yes','-o','ConnectTimeout=15',
+            '-o','ServerAliveInterval=15','-o','StrictHostKeyChecking=accept-new',os.environ['HOSTARG']]
+c.update(label=os.environ['LABELARG'],chrome=os.environ['CHROMEARG'],node=os.environ['NODEARG'],runner=os.path.join(base,'runner.cjs'),
+         playwright=os.path.join(base,'node','node_modules','playwright-core'))
+c.setdefault('headed',True);c.setdefault('profiles',{});c.setdefault('mac_launch','open')
+tmp=p+'.tmp';json.dump(c,open(tmp,'w'),indent=2);os.chmod(tmp,0o600);os.replace(tmp,p)
+print('  config: %s (site profiles: %s; Chrome start: %s)'%(p,', '.join(sorted(c['profiles'])) or 'none yet',c['mac_launch']))
+PY
+
+if "$PY3" -c 'import cryptography' 2>/dev/null; then echo "  vault: the cryptography package is present"
+elif "$PY3" -m venv "$BASE/venv" >/dev/null 2>&1 && "$BASE/venv/bin/pip" install --quiet cryptography >/dev/null 2>&1; then echo "  vault: installed the cryptography package in $BASE/venv"
+else echo "  !! vault: could not install the Python package 'cryptography'. Everything else works; the vault stays off until it is installed."; fi
+
+echo "4/5 LaunchAgent $AGENT (starts at login, restarts if it stops)"
+stop_agent
+mkdir -p "$HOME/Library/LaunchAgents"
+cat > "$PLIST" <<PLISTEOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$AGENT</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/caffeinate</string><string>-is</string>
+    <string>$PY3</string><string>$BASE/browser_worker.py</string><string>run</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>$(dirname "$NODE"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+  <key>WorkingDirectory</key><string>$BASE</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>15</integer>
+  <key>LimitLoadToSessionType</key><string>Aqua</string>
+  <key>StandardOutPath</key><string>$BASE/logs/launchd.log</string>
+  <key>StandardErrorPath</key><string>$BASE/logs/launchd.log</string>
+</dict>
+</plist>
+PLISTEOF
+plutil -lint "$PLIST" >/dev/null || { echo "  The LaunchAgent file is not valid: $PLIST"; exit 1; }
+# bootout finishes in the background; a bootstrap right after it can fail once with "Input/output error".
+launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null || { sleep 3; launchctl bootstrap "$DOMAIN" "$PLIST"; }
+launchctl enable "$DOMAIN/$AGENT" 2>/dev/null || true
+sleep 3
+pgrep -f "$BASE/browser_worker.py run" >/dev/null && echo "  Mac browser worker is running" || echo "  not running yet; see $BASE/logs/launchd.log and $BASE/logs/worker.log"
+echo "  Power: while plugged in, the worker keeps the Mac awake (the display can still sleep). A closed lid still sleeps it."
+
+echo "5/5 Register this Mac with the droplet (once)"
+REPO="$(cd "$(dirname "$0")/../../.." 2>/dev/null && pwd || true)"
+ENROLL="bash bin/setup-builder.sh --enroll-browser $NAME '$PUB'"
+if [ -n "$REPO" ] && [ -f "$REPO/bin/setup-builder.sh" ] && [ -t 0 ]; then
+  read -r -p "  Run it now from $REPO? [Y/n] " a
+  case "$a" in n|N|no) ;; *) (cd "$REPO" && bash bin/setup-builder.sh --enroll-browser "$NAME" "$PUB"); ENROLL="";; esac
+fi
+if [ -n "$ENROLL" ]; then
+  echo "  On the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder, run:"
+  echo
+  echo "  $ENROLL"
+  echo
+fi
+# 1.2.3 (Nov 15): the installer said "running" for a worker that could not reach the droplet, and the Mac was offline until
+# a test noticed. Ask the worker that was just installed to reach the droplet now, and say what happened.
+if CHECK_OUT=$("$PY3" "$BASE/browser_worker.py" check 2>&1); then
+  echo "  Connection check with the new worker: ok (the droplet answered)"
+else
+  echo "  !! The new worker could NOT reach the droplet:"
+  printf '%s\n' "$CHECK_OUT" | grep -E "relay|MISSING" | sed 's/^/     /' || true
+  if [ -n "$ENROLL" ]; then echo "     This is expected until this Mac is registered with the command above."
+  else echo "     The assistant cannot use this Mac until this is fixed. Send $BASE/logs/worker.log to Claude."; fi
+fi
+echo "Sign-in vault (optional): to let this Mac sign in with logins you save from your phone, pair it once, here:"
+echo "  $PY3 $BASE/browser_worker.py vault-pair   (have the dashboard's Vault page open on your phone)"
+echo "Then, per site, in Telegram:  /homesignin leaveco mac   (a Chrome window opens on this Mac; sign in once, tick 'remember me'),"
+echo "then  /homeready leaveco mac .  Check here:  $PY3 $BASE/browser_worker.py check"

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign On | Woodgrove Portal</title>
+  <script src="/sandbox-config.js"></script>
+  <script src="/sandbox-kit.js" data-fixture="react-identifier-first"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 32px 28px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .portal-brand {
+      font-size: 14px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 12px;
+      letter-spacing: 0.01em;
+    }
+    .auth-card h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .user-chip {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #475569;
+      word-break: break-all;
+    }
+    .field-group {
+      margin-bottom: 18px;
+    }
+    .field-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .text-box {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 14px;
+      border: 1px solid #94a3b8;
+      border-radius: 5px;
+      color: #0f172a;
+      background: #ffffff;
+    }
+    .text-box:focus {
+      outline: 2px solid #1e293b;
+      outline-offset: 1px;
+    }
+    .pw-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .pw-row .text-box {
+      flex: 1;
+    }
+    .toggle-btn {
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #f8fafc;
+      color: #334155;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .toggle-btn:hover {
+      background: #e2e8f0;
+    }
+    .error-banner {
+      margin: 0 0 14px;
+      padding: 9px 11px;
+      border-radius: 5px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 13px;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 5px;
+      border: 0;
+      background: #1e293b;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .submit-btn:hover:not(:disabled) {
+      background: #0f172a;
+    }
+    .submit-btn:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" style="width:100%;display:flex;justify-content:center"></div>
+  <script type="module" src="./main.tsx"></script>
+</body>
+</html>

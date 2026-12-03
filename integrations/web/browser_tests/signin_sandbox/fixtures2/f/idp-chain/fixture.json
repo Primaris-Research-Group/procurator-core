@@ -1,0 +1,134 @@
+{
+  "id": "idp-chain",
+  "kit": 2,
+  "style": "plain-pages",
+  "addresses": ["A", "C"],
+  "start": "A:/f/idp-chain/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "second": ["", "number", "refused"]
+  },
+  "flow": [
+    {
+      "id": "product",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": "out"
+      }
+    },
+    {
+      "id": "out",
+      "type": "handoff",
+      "on": "A",
+      "next": {
+        "auto": "in"
+      }
+    },
+    {
+      "id": "in",
+      "type": "handoff",
+      "on": "C",
+      "next": {
+        "auto": ["idp-user", "back"]
+      }
+    },
+    {
+      "id": "idp-user",
+      "type": "user_id",
+      "on": "C",
+      "next": {
+        "continue": "idp-pw",
+        "device_app": "idp-user"
+      }
+    },
+    {
+      "id": "idp-pw",
+      "type": "password",
+      "on": "C",
+      "next": {
+        "submit": ["back", "match", "refused", "idp-pw"]
+      }
+    },
+    {
+      "id": "match",
+      "type": "approve_elsewhere",
+      "on": "C",
+      "next": {
+        "phone:approve": "back",
+        "phone:deny": "refused",
+        "clock": "refused"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "blocked",
+      "on": "C",
+      "next": {}
+    },
+    {
+      "id": "back",
+      "type": "handoff",
+      "on": "C",
+      "next": {
+        "auto": "account"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "product"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "press continue",
+      "wait idp-user",
+      "type user",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "number-match": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait idp-user",
+        "type user",
+        "tick remember",
+        "press continue",
+        "type password",
+        "press submit",
+        "wait match",
+        "phone approve",
+        "wait account"
+      ],
+      "sends": ["push"]
+    },
+    "device-refused": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait idp-user",
+        "type user",
+        "press continue",
+        "type password",
+        "press submit",
+        "wait refused"
+      ],
+      "ends": "refused",
+      "no_sign_in": "the identity provider refused this device"
+    },
+    "session-open": [
+      "type user",
+      "press continue",
+      "wait account"
+    ]
+  }
+}

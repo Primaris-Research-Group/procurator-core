@@ -1,0 +1,155 @@
+{
+ "url": "http://127.0.0.1:49823/store",
+ "origin": "http://127.0.0.1:49823",
+ "title": "ALDI - Shop",
+ "widgets": [],
+ "headings": [
+  "How would you like to shop?"
+ ],
+ "text": "Sign In / Register How would you like to shop? DeliveryPickup Already have an account?Login nowConfirm",
+ "controls": [
+  {
+   "ref": "c0",
+   "tag": "button",
+   "type": "",
+   "role": "",
+   "label": "Delivery",
+   "name": "",
+   "id": "",
+   "placeholder": "",
+   "autocomplete": "",
+   "enabled": true,
+   "visible": true,
+   "required": false,
+   "in_dialog": true,
+   "in_shadow": false,
+   "form": null,
+   "box": [
+    8,
+    96,
+    64,
+    21
+   ]
+  },
+  {
+   "ref": "c1",
+   "tag": "button",
+   "type": "",
+   "role": "",
+   "label": "Pickup",
+   "name": "",
+   "id": "",
+   "placeholder": "",
+   "autocomplete": "",
+   "enabled": true,
+   "visible": true,
+   "required": false,
+   "in_dialog": true,
+   "in_shadow": false,
+   "form": null,
+   "box": [
+    72,
+    96,
+    56,
+    21
+   ]
+  },
+  {
+   "ref": "c2",
+   "tag": "button",
+   "type": "",
+   "role": "",
+   "label": "Login now",
+   "name": "",
+   "id": "ln",
+   "placeholder": "",
+   "autocomplete": "",
+   "enabled": true,
+   "visible": true,
+   "required": false,
+   "in_dialog": true,
+   "in_shadow": false,
+   "form": null,
+   "box": [
+    297,
+    96,
+    77,
+    21
+   ]
+  },
+  {
+   "ref": "c3",
+   "tag": "button",
+   "type": "",
+   "role": "",
+   "label": "Confirm",
+   "name": "",
+   "id": "",
+   "placeholder": "",
+   "autocomplete": "",
+   "enabled": true,
+   "visible": true,
+   "required": false,
+   "in_dialog": true,
+   "in_shadow": false,
+   "form": null,
+   "box": [
+    374,
+    96,
+    63,
+    21
+   ]
+  },
+  {
+   "ref": "c4",
+   "tag": "input",
+   "type": "text",
+   "role": "",
+   "label": "Search products, recipes, and more",
+   "name": "",
+   "id": "",
+   "placeholder": "Search products, recipes, and more",
+   "autocomplete": "",
+   "enabled": true,
+   "visible": true,
+   "required": false,
+   "in_dialog": false,
+   "in_shadow": false,
+   "form": null,
+   "box": [
+    120,
+    8,
+    185,
+    21
+   ],
+   "has_value": false
+  },
+  {
+   "ref": "c5",
+   "tag": "a",
+   "type": "",
+   "role": "",
+   "label": "Sign In / Register",
+   "name": "",
+   "id": "hdr",
+   "placeholder": "",
+   "autocomplete": "",
+   "enabled": true,
+   "visible": true,
+   "required": false,
+   "in_dialog": false,
+   "in_shadow": false,
+   "form": null,
+   "box": [
+    8,
+    9,
+    112,
+    17
+   ],
+   "href": "/store"
+  }
+ ],
+ "frames": [],
+ "dialogs": 1,
+ "truncated": false
+}

@@ -1,0 +1,66 @@
+{
+  "id": "qr-beside-form",
+  "kit": 2,
+  "style": "web-components",
+  "addresses": ["A"],
+  "start": "A:/f/qr-beside-form/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {"only": ["", "qr"]},
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "signin"],
+        "qr": "qr",
+        "passkey": "signin"
+      }
+    },
+    {
+      "id": "qr",
+      "type": "method_menu",
+      "on": "A",
+      "next": {
+        "more": "pair",
+        "entry": "signin"
+      }
+    },
+    {
+      "id": "pair",
+      "type": "approve_elsewhere",
+      "on": "A",
+      "next": {
+        "phone:approve": "account",
+        "phone:deny": "qr",
+        "clock": "qr"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": ["signin", "qr"]
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "qr-only": {
+      "steps": [
+        "press more",
+        "wait pair",
+        "phone approve",
+        "wait account"
+      ],
+      "sends": ["push"]
+    }
+  }
+}

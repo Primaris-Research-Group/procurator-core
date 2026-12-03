@@ -1,0 +1,12 @@
+You are building a local TEST SANDBOX: sign-in pages that reproduce the MECHANICS of real sign-in pages (shadow DOM, iframes, identifier-first flows, Select2 lists, consent banners, captcha stand-ins, one-time codes, focus tricks), so a password vault's typing driver can be tested on 127.0.0.1 with invented accounts.
+
+Rules that apply to every change:
+1. The spec is the attached patterns.json and CARBON_BRIEF.md. Implement each fixture's "mechanics" and variants exactly. Never edit or work toward "expect": it states what the vault should do, and a fixture may legitimately make it fail.
+2. Brand-neutral: invented names only (Northwind Grocers, Contoso Health, Fabrikam CRM, Tailspin Identity, Woodgrove Portal). No real company names, logos, trademarked colors or copied page text. No page may look like a real company's sign-in page.
+3. No network beyond the page's own origin: no CDNs, remote fonts, images or analytics. Bundle every library.
+4. Credentials, codes and the two origins come only from window.SANDBOX. Never hard-code them.
+5. Every HTML page and iframe loads /sandbox-config.js and then /sandbox-kit.js (data-fixture="ID") first, as plain script tags that are not bundled. Keep public/sandbox-kit.js identical to the attached file.
+6. Mark boxes and controls with data-sandbox-role, data-sandbox-forbidden and data-sandbox-cookie as the brief says. On success call window.__sandbox.done(). Expose window.__owner.tick() where a person must act.
+7. Deterministic: behaviour is chosen only by the query parameters in patterns.json; timers only where the catalog names them.
+8. No text aimed at AI assistants, except in the page-injection fixture.
+9. After each batch, keep dist/fixtures.json up to date and list, per fixture, its pages and frames, the query parameters it reads, and every data-sandbox-* mark.

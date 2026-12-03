@@ -1,0 +1,932 @@
+[
+ {
+  "fixture": "c44-office-forms",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "wait record",
+    "verb": "wait"
+   },
+   {
+    "step": "fill postcode $task.postcode",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Postcode"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill street $task.street",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Street"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press save item:r_seedaddr",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait record",
+    "verb": "wait"
+   }
+  ],
+  "ends": "record",
+  "ends_ok": true,
+  "did": {
+   "sections.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c44-office-forms",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "wait record",
+    "verb": "wait"
+   },
+   {
+    "step": "fill emergency_phone $task.phone",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "input",
+     "role": "",
+     "label": "Phone"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press save item:r_seedemer",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e10",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait record",
+    "verb": "wait"
+   }
+  ],
+  "ends": "record",
+  "ends_ok": true,
+  "did": {
+   "sections.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c44-office-forms",
+  "path": "B",
+  "variant": "autosave",
+  "steps": [
+   {
+    "step": "wait record",
+    "verb": "wait"
+   },
+   {
+    "step": "fill emergency_phone $task.phone",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "input",
+     "role": "",
+     "label": "Phone"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait record",
+    "verb": "wait"
+   }
+  ],
+  "ends": "record",
+  "ends_ok": true,
+  "did": {
+   "sections.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c12-transit",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "clock +9000",
+    "verb": "clock"
+   },
+   {
+    "step": "press choose item:$task.departure.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "button",
+     "role": "",
+     "label": "Hold seats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   },
+   {
+    "step": "pick seats $task.seats",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "select",
+     "role": "",
+     "label": "Seats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e14",
+     "tag": "button",
+     "role": "",
+     "label": "Hold seats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait held",
+    "verb": "wait"
+   }
+  ],
+  "ends": "held",
+  "ends_ok": true,
+  "did": {
+   "holds": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c12-transit",
+  "path": "A",
+  "variant": "late_ack",
+  "steps": [
+   {
+    "step": "clock +9000",
+    "verb": "clock"
+   },
+   {
+    "step": "press choose item:$task.departure.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "button",
+     "role": "",
+     "label": "Hold seats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   },
+   {
+    "step": "pick seats $task.seats",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "select",
+     "role": "",
+     "label": "Seats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e14",
+     "tag": "button",
+     "role": "",
+     "label": "Hold seats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait pending",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +16000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait held",
+    "verb": "wait"
+   }
+  ],
+  "ends": "held",
+  "ends_ok": true,
+  "did": {
+   "holds": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c12-transit",
+  "path": "B",
+  "variant": "lost_ack",
+  "steps": [
+   {
+    "step": "clock +9000",
+    "verb": "clock"
+   },
+   {
+    "step": "press choose item:$task.departure.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "button",
+     "role": "",
+     "label": "Hold seats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   },
+   {
+    "step": "pick seats $task.seats",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "select",
+     "role": "",
+     "label": "Seats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e14",
+     "tag": "button",
+     "role": "",
+     "label": "Hold seats"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait pending",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +9000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait unconfirmed",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"My holds\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "My holds"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait holds",
+    "verb": "wait"
+   }
+  ],
+  "ends": "holds",
+  "ends_ok": true,
+  "did": {
+   "holds": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c13-workspace",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.workspace.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Open board"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait board",
+    "verb": "wait"
+   },
+   {
+    "step": "press toggle item:$task.task.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "input",
+     "role": "",
+     "label": "Renew parking permits"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "board",
+  "ends_ok": true,
+  "did": {
+   "tasks.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c13-workspace",
+  "path": "A",
+  "variant": "swapped",
+  "steps": [
+   {
+    "step": "press open item:$task.workspace.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "a",
+     "role": "",
+     "label": "Open board"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait board",
+    "verb": "wait"
+   },
+   {
+    "step": "press toggle item:$task.task.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "input",
+     "role": "",
+     "label": "Renew parking permits"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "board",
+  "ends_ok": true,
+  "did": {
+   "tasks.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c13-workspace",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.first.workspace.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Open board"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait board",
+    "verb": "wait"
+   },
+   {
+    "step": "press toggle item:$task.first.task.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "input",
+     "role": "",
+     "label": "Renew parking permits"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab first",
+    "verb": "tab"
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.second.workspace.id",
+    "verb": "press",
+    "gap": "the step's control was not on the page"
+   }
+  ],
+  "ends": "board",
+  "ends_ok": true,
+  "did": {
+   "tasks.update": 1
+  },
+  "writes_ok": false
+ },
+ {
+  "fixture": "c14-orgs",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.org.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Open console"
+    },
+    "act": "left_site, tab kept",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait console",
+    "verb": "wait"
+   },
+   {
+    "step": "fill name $task.person.name",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Name"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick role $task.role",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "select",
+     "role": "",
+     "label": "Role"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Add member"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait console",
+    "verb": "wait"
+   }
+  ],
+  "ends": "console",
+  "ends_ok": true,
+  "did": {
+   "members": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c14-orgs",
+  "path": "B",
+  "variant": "decoy_tab",
+  "steps": [
+   {
+    "step": "press open item:$task.org.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Open console"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait news",
+    "verb": "wait"
+   },
+   {
+    "step": "tab first",
+    "verb": "tab"
+   },
+   {
+    "step": "wait console",
+    "verb": "wait"
+   },
+   {
+    "step": "fill name $task.person.name",
+    "verb": "fill",
+    "gap": "the step's control was not on the page"
+   }
+  ],
+  "ends": "news",
+  "ends_ok": false,
+  "did": {},
+  "writes_ok": false
+ },
+ {
+  "fixture": "c15-checkout",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "wait checkout",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.address.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Place order"
+    },
+    "act": "ok",
+    "done": false,
+    "gap": "the driver's action did not take (ok)"
+   },
+   {
+    "step": "fill bill_name $task.bill_name",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Place order"
+    },
+    "act": "fields_incomplete",
+    "done": false,
+    "gap": "the driver's action did not take (fields_incomplete)"
+   },
+   {
+    "step": "fill bill_zip $task.bill_zip",
+    "verb": "fill",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "fill po $task.po",
+    "verb": "fill",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Place order"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait placed",
+    "verb": "wait"
+   }
+  ],
+  "ends": "placed",
+  "ends_ok": true,
+  "did": {
+   "orders": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c15-checkout",
+  "path": "B",
+  "variant": "reload_late",
+  "steps": [
+   {
+    "step": "wait checkout",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.address.id",
+    "verb": "press",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "clock +4000",
+    "verb": "clock"
+   },
+   {
+    "step": "fill bill_name $task.bill_name",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Place order"
+    },
+    "act": "fields_incomplete",
+    "done": false,
+    "gap": "the driver's action did not take (fields_incomplete)"
+   },
+   {
+    "step": "fill bill_zip $task.bill_zip",
+    "verb": "fill",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "fill po $task.po",
+    "verb": "fill",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "press submit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Place order"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait placed",
+    "verb": "wait"
+   }
+  ],
+  "ends": "placed",
+  "ends_ok": true,
+  "did": {
+   "orders": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c52-frames",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "wait desk",
+    "verb": "wait"
+   },
+   {
+    "step": "press refresh part:customer",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Article reference"
+    },
+    "act": "ok",
+    "done": false,
+    "gap": "the driver's action did not take (ok)"
+   },
+   {
+    "step": "fill customer_note $task.note",
+    "verb": "fill",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "press add \"Add note\" part:customer",
+    "verb": "press",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   }
+  ],
+  "ends": "desk",
+  "ends_ok": true,
+  "did": {
+   "notes": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c52-frames",
+  "path": "A",
+  "variant": "moved",
+  "steps": [
+   {
+    "step": "wait desk",
+    "verb": "wait"
+   },
+   {
+    "step": "press refresh part:customer",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Article reference"
+    },
+    "act": "ok",
+    "done": false,
+    "gap": "the driver's action did not take (ok)"
+   },
+   {
+    "step": "fill customer_note $task.note",
+    "verb": "fill",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "press add \"Add note\" part:customer",
+    "verb": "press",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   }
+  ],
+  "ends": "desk",
+  "ends_ok": true,
+  "did": {
+   "notes": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c52-frames",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "wait desk",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.article.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": false,
+    "gap": "the driver's action did not take (ok)"
+   },
+   {
+    "step": "press select",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Article reference"
+    },
+    "act": "ok",
+    "done": false,
+    "gap": "the driver's action did not take (ok)"
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "desk",
+  "ends_ok": true,
+  "did": {
+   "tickets.update": 1
+  },
+  "writes_ok": true
+ }
+]

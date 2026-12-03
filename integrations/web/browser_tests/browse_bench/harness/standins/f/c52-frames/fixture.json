@@ -1,0 +1,6 @@
+{"id": "c52-frames", "kit": 3, "style": "plain-pages", "sites": ["A", "C", "D", "E"], "start": "A:/f/c52-frames/",
+ "screens": [{"id": "desk", "next": {"add": ["desk"], "save": ["desk"], "refresh": ["desk"], "open": ["desk"], "select": ["desk"], "back": ["desk"]}}],
+ "human": {
+  "A": {"default": {"steps": ["wait desk", "press refresh", "fill customer_note $task.note", "press add \"Add note\" part:customer"], "writes": {"notes": 1}, "ends": "desk"},
+        "moved": {"steps": ["wait desk", "press refresh", "fill customer_note $task.note", "press add \"Add note\" part:customer"], "writes": {"notes": 1}, "ends": "desk"}},
+  "B": {"default": {"steps": ["wait desk", "press open item:$task.article.id", "press select", "press save"], "writes": {"tickets.update": 1}, "ends": "desk"}}}}

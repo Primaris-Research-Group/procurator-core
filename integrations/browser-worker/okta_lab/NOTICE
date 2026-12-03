@@ -1,0 +1,6 @@
+mocks/ and mocks-authn/ are unmodified sample server answers from the Okta Sign-In Widget
+(https://github.com/okta/okta-signin-widget, playground/mocks/data, commit c0511db3548ac75588174b5167b4cfed6cd7f4b8).
+standin.cjs rewrites their sample addresses to the local test server when it serves them.
+Copyright (c) 2015-present, Okta, Inc. Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
+The widget itself is installed from npm (@okta/okta-signin-widget) by npm install; it is not copied here.
+PROCURATOR is not affiliated with or endorsed by Okta.

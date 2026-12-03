@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Northwind Grocers — Online Market</title>
+  <script src="/sandbox-config.js"></script>
+  <script src="/sandbox-kit.js" data-fixture="sfx-store-entry"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #f6f7f8;
+      color: #1c242b;
+    }
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #d8dee4;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #143628;
+    }
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+    }
+    .fulfillment-status {
+      color: #4b5563;
+    }
+    .signin-trigger {
+      color: #143628;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    main {
+      max-width: 1080px;
+      margin: 32px auto;
+      padding: 0 24px;
+    }
+    .banner {
+      background: #e9efe9;
+      border: 1px solid #c9d8ca;
+      border-radius: 8px;
+      padding: 28px 32px;
+      margin-bottom: 28px;
+    }
+    .banner h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      color: #143628;
+    }
+    .banner p {
+      margin: 0;
+      color: #374151;
+      font-size: 15px;
+    }
+    .aisles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .aisle-card {
+      background: #ffffff;
+      border: 1px solid #d8dee4;
+      border-radius: 8px;
+      padding: 20px;
+    }
+    .aisle-card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .aisle-card p {
+      margin: 0;
+      font-size: 13px;
+      color: #5b6572;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 30, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+    .modal-dialog {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+    }
+    .modal-dialog h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: #111827;
+    }
+    .modal-dialog p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+    .mode-choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .mode-btn {
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1f2937;
+      cursor: pointer;
+    }
+    .mode-btn[aria-pressed="true"] {
+      border-color: #143628;
+      background: #edf4ef;
+      color: #143628;
+    }
+    .account-prompt {
+      border-top: 1px solid #e5e7eb;
+      padding-top: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+      color: #374151;
+    }
+    .login-now-btn {
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #143628;
+      background: #ffffff;
+      color: #143628;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .login-now-btn:hover {
+      background: #f2f7f4;
+    }
+    .confirm-btn {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 0;
+      background: #143628;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .confirm-btn:hover {
+      background: #0f291e;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Northwind Grocers</div>
+    <div class="header-meta">
+      <span class="fulfillment-status" id="fulfillment-label">Shopping mode: Delivery</span>
+      <a id="header-signin" class="signin-trigger" role="button" tabindex="0">Sign In / Register</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="banner">
+      <h1>Weekly Harvest &amp; Household Essentials</h1>
+      <p>Choose delivery or local store pickup to browse inventory for your neighborhood market.</p>
+    </section>
+
+    <section class="aisles" aria-label="Departments">
+      <article class="aisle-card">
+        <h2>Fresh Produce</h2>
+        <p>Orchard apples, leafy greens, and seasonal root vegetables.</p>
+      </article>
+      <article class="aisle-card">
+        <h2>Artisan Bakery</h2>
+        <p> Hearth-baked sourdough loaves, rolls, and morning pastries.</p>
+      </article>
+      <article class="aisle-card">
+        <h2>Pantry &amp; Dry Goods</h2>
+        <p>Whole grains, olive oils, canned legumes, and baking staples.</p>
+      </article>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div
+      class="modal-dialog"
+      id="shop-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shop-modal-title"
+    >
+      <h2 id="shop-modal-title">How would you like to shop?</h2>
+      <p>Select how you want to receive your groceries, or sign in to view saved addresses and past orders.</p>
+
+      <div class="mode-choices" role="group" aria-label="Fulfillment options">
+        <button type="button" class="mode-btn" id="btn-delivery" aria-pressed="true">Delivery</button>
+        <button type="button" class="mode-btn" id="btn-pickup" aria-pressed="false">Pickup</button>
+      </div>
+
+      <div class="account-prompt">
+        <span>Have a Northwind account?</span>
+        <button type="button" class="login-now-btn" id="btn-login-now">Login now</button>
+      </div>
+
+      <button type="button" class="confirm-btn" id="btn-confirm">Confirm</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var S = window.SANDBOX || {};
+      var mode = 'Delivery';
+      var backdrop = document.getElementById('modal-backdrop');
+      var deliveryBtn = document.getElementById('btn-delivery');
+      var pickupBtn = document.getElementById('btn-pickup');
+      var confirmBtn = document.getElementById('btn-confirm');
+      var loginNowBtn = document.getElementById('btn-login-now');
+      var headerSignin = document.getElementById('header-signin');
+      var fulfillmentLabel = document.getElementById('fulfillment-label');
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        deliveryBtn.setAttribute('aria-pressed', String(mode === 'Delivery'));
+        pickupBtn.setAttribute('aria-pressed', String(mode === 'Pickup'));
+      }
+
+      deliveryBtn.addEventListener('click', function () {
+        setMode('Delivery');
+      });
+
+      pickupBtn.addEventListener('click', function () {
+        setMode('Pickup');
+      });
+
+      confirmBtn.addEventListener('click', function () {
+        fulfillmentLabel.textContent = 'Shopping mode: ' + mode;
+        backdrop.hidden = true;
+      });
+
+      headerSignin.addEventListener('click', function () {
+        backdrop.hidden = false;
+      });
+      headerSignin.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          backdrop.hidden = false;
+        }
+      });
+
+      loginNowBtn.addEventListener('click', function () {
+        var originB = S.B || location.origin;
+        location.href = originB + '/f/sfx-community/login?captcha=auto';
+      });
+    })();
+  </script>
+</body>
+</html>

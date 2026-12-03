@@ -1,0 +1,85 @@
+{
+ "url": "http://127.0.0.1:39949/account/login",
+ "origin": "http://127.0.0.1:39949",
+ "title": "Login | Walmart",
+ "widgets": [],
+ "headings": [
+  "Sign in or create your account"
+ ],
+ "text": "Sign in or create your account Phone number or email Continue Continue with Google",
+ "controls": [
+  {
+   "ref": "c0",
+   "tag": "input",
+   "type": "text",
+   "role": "",
+   "label": "Phone number or email (required)",
+   "name": "identifier",
+   "id": "",
+   "placeholder": "",
+   "autocomplete": "off",
+   "enabled": true,
+   "visible": true,
+   "required": false,
+   "in_dialog": false,
+   "in_shadow": false,
+   "form": 0,
+   "box": [
+    162,
+    80,
+    185,
+    21
+   ],
+   "has_value": false
+  },
+  {
+   "ref": "c1",
+   "tag": "button",
+   "type": "submit",
+   "role": "",
+   "label": "Continue",
+   "name": "",
+   "id": "",
+   "placeholder": "",
+   "autocomplete": "",
+   "enabled": true,
+   "visible": true,
+   "required": false,
+   "in_dialog": false,
+   "in_shadow": false,
+   "form": 0,
+   "box": [
+    351,
+    80,
+    69,
+    21
+   ]
+  },
+  {
+   "ref": "c2",
+   "tag": "button",
+   "type": "button",
+   "role": "",
+   "label": "Continue with Google",
+   "name": "",
+   "id": "",
+   "placeholder": "",
+   "autocomplete": "",
+   "enabled": true,
+   "visible": true,
+   "required": false,
+   "in_dialog": false,
+   "in_shadow": false,
+   "form": null,
+   "box": [
+    8,
+    101,
+    143,
+    21
+   ]
+  }
+ ],
+ "frames": [],
+ "dialogs": 0,
+ "truncated": false
+}

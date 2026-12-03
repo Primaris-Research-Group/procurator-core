@@ -1,0 +1,7 @@
+{
+  "name": "procurator-salesforce-lab",
+  "private": true,
+  "description": "Browser battery for sites built on Salesforce: Salesforce's real page runtime (Lightning Web Components, its synthetic shadow, its base components and design system) in a real Chrome, read and operated by PROCURATOR's driver and vault.",
+  "scripts": {"build": "node build.mjs", "test": "node build.mjs && node --test --test-concurrency=1 salesforce.battery.cjs"},
+  "devDependencies": {"lwc": "9.6.1", "@lwc/rollup-plugin": "9.6.1", "rollup": "4.28.1", "@rollup/plugin-replace": "6.0.1", "lightning-base-components": "1.28.19-alpha", "@salesforce-ux/design-system": "2.264.3"}
+}

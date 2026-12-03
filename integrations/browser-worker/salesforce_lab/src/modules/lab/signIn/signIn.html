@@ -1,0 +1,28 @@
+<template>
+    <div class="slds-box slds-size_1-of-2">
+        <h1 class="slds-text-heading_large">Login</h1>
+        <div role="tablist" class="slds-m-vertical_small">
+            <button type="button" role="tab" class="slds-button slds-button_neutral" aria-selected={joinSelected} aria-labelledby="tjoin" onclick={pickJoin}><span id="tjoin">Join us</span></button>
+            <button type="button" role="tab" class="slds-button slds-button_neutral" aria-selected={backSelected} aria-labelledby="tback" onclick={pickBack}><span id="tback">Welcome back</span></button>
+        </div>
+        <template lwc:if={back}>
+            <form onsubmit={enter} aria-labelledby="formname" novalidate>
+                <h2 id="formname" class="slds-text-heading_medium">Sign in to your account</h2>
+                <lightning-input type="email" label="Email address" name="email" autocomplete="username" onchange={changed} required></lightning-input>
+                <lightning-input type="password" label="Password" name="password" autocomplete="current-password" onchange={changed} required></lightning-input>
+                <lightning-input type="checkbox" label="Remember me" name="remember" onchange={ticked}></lightning-input>
+                <template lwc:if={error}><div role="alert" class="slds-text-color_error">{error}</div></template>
+                <lightning-button variant="brand" label="Log in" disabled={incomplete} onclick={submit}></lightning-button>
+                <p><a href="/forgot">Forgot your password?</a></p>
+            </form>
+        </template>
+        <template lwc:else>
+            <form onsubmit={join} novalidate>
+                <h2 class="slds-text-heading_medium">Create your account</h2>
+                <lightning-input type="email" label="Email address" name="joinemail" onchange={joinTyped}></lightning-input>
+                <lightning-input type="password" label="Create a password" name="joinpassword" onchange={joinTyped}></lightning-input>
+                <lightning-button label="Join" onclick={join}></lightning-button>
+            </form>
+        </template>
+    </div>
+</template>

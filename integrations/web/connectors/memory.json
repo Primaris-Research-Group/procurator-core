@@ -1,0 +1,32 @@
+{
+ "manifest_version": 2,
+ "id": "memory",
+ "version": "1.1.0",
+ "title": "Memory",
+ "description": "Search of everything PROCURATOR has seen, kept 400 days (chats, tasks, Drive snapshots, pages, cited sources, calls, the library); notes. Health content is never indexed.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "local"
+ },
+ "tools": {
+  "memory_search": {
+   "risk": "read"
+  },
+  "memory_note": {
+   "risk": "own_write"
+  },
+  "memory_read": {
+   "risk": "read"
+  }
+ },
+ "actions": {
+  "web": [
+   "memory_read",
+   "memory_search",
+   "recall_note",
+   "recall_search"
+  ]
+ }
+}

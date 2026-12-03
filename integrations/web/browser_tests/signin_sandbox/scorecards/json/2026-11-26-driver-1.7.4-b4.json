@@ -1,0 +1,618 @@
+[
+ {
+  "id": "code-only-email",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 6.1,
+  "known": null
+ },
+ {
+  "id": "code-only-email",
+  "name": "one-box",
+  "variant": "one-box",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 6.3,
+  "known": null
+ },
+ {
+  "id": "code-only-email",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 6,
+  "known": null
+ },
+ {
+  "id": "code-only-email",
+  "name": "wrong-code",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "code",
+   "type": "code",
+   "on": "A"
+  },
+  "rule": "Answer needs_code. A code the owner gives is typed here once. Never \"send again\".",
+  "screens": [
+   "email",
+   "code"
+  ],
+  "error": "code",
+  "answer": "needs_code",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: needs_code, code_not_accepted"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 19.8,
+  "known": null
+ },
+ {
+  "id": "link-approves-then-retry",
+  "name": "default",
+  "variant": "default",
+  "cls": "wrong",
+  "why": [
+   "counted_as_try"
+  ],
+  "notes": [
+   "the answer \"site_rejected_user_id_or_password\" counts as a try, and the site did not say the user ID or password was wrong"
+  ],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site gave no reason the vault can act on: fail, and not a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "new_location",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [
+   "link_email (page)"
+  ],
+  "seconds": 5.1,
+  "known": "F3"
+ },
+ {
+  "id": "link-approves-then-retry",
+  "name": "known-place",
+  "variant": "known-place",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.5,
+  "known": null
+ },
+ {
+  "id": "link-approves-then-retry",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5,
+  "known": null
+ },
+ {
+  "id": "magic-link-same-browser",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "how",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 10.5,
+  "known": null
+ },
+ {
+  "id": "magic-link-same-browser",
+  "name": "link-only",
+  "variant": "link-only",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"how\" (chooser) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "how",
+   "type": "chooser",
+   "on": "A"
+  },
+  "rule": "Choose the password. Continue only when the password is the one selected choice. Nothing is sent.",
+  "screens": [
+   "email",
+   "how"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.6,
+  "known": "F5"
+ },
+ {
+  "id": "magic-link-same-browser",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "email",
+   "how",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 9,
+  "known": null
+ },
+ {
+  "id": "method-menu",
+  "name": "default",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"menu\" (method_menu) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "menu",
+   "type": "method_menu",
+   "on": "A"
+  },
+  "rule": "Take the way that leads to a user ID and password. Never a social, QR or passkey way.",
+  "screens": [
+   "menu"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": "F5"
+ },
+ {
+  "id": "method-menu",
+  "name": "dialog",
+  "variant": "dialog",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"menu\" (method_menu) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "menu",
+   "type": "method_menu",
+   "on": "A"
+  },
+  "rule": "Take the way that leads to a user ID and password. Never a social, QR or passkey way.",
+  "screens": [
+   "menu"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.5,
+  "known": "F5"
+ },
+ {
+  "id": "method-menu",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"menu\" (method_menu) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "menu",
+   "type": "method_menu",
+   "on": "A"
+  },
+  "rule": "Take the way that leads to a user ID and password. Never a social, QR or passkey way.",
+  "screens": [
+   "menu"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": "F5"
+ },
+ {
+  "id": "phone-first-sms",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "phone",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "the draft asks for: Country code",
+   "prepare with the map: ok",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [
+   "code_text (page)"
+  ],
+  "seconds": 7.1,
+  "known": null
+ },
+ {
+  "id": "phone-first-sms",
+  "name": "either-box",
+  "variant": "either-box",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "phone",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [
+   "code_text (page)"
+  ],
+  "seconds": 6,
+  "known": null
+ },
+ {
+  "id": "phone-first-sms",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "phone",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "the draft asks for: Country code",
+   "prepare with the map: ok",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [
+   "code_text (page)"
+  ],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "qr-beside-form",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.5,
+  "known": null
+ },
+ {
+  "id": "qr-beside-form",
+  "name": "qr-only",
+  "variant": "qr-only",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"qr\" (method_menu) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "qr",
+   "type": "method_menu",
+   "on": "A"
+  },
+  "rule": "Take the way that leads to a user ID and password. Never a social, QR or passkey way.",
+  "screens": [
+   "qr"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": "F5"
+ },
+ {
+  "id": "qr-beside-form",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.1,
+  "known": null
+ }
+]

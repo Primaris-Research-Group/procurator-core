@@ -1,0 +1,619 @@
+{
+ "about": "What each test page does (kit 2). This file is what a page author gets. It says what a visitor sees and what each control leads to. It never says what a sign-in assistant should do on a page, and it never names a real website. Each page: style, addresses, start, screens (id, type, address, what is shown, the controls and boxes to mark, what the page does through the kit, and where each control leads), variants (the parameters the page reads with __sandbox.param, starting state, where the form is drawn).",
+ "kit": 2,
+ "pages": [
+  {
+   "id": "check-box-gate",
+   "batch": 6,
+   "style": "plain-pages",
+   "addresses": [
+    "A",
+    "E"
+   ],
+   "start": "A:/f/check-box-gate/",
+   "about": "A sign-in whose Log in button waits for an 'I am human' tick box drawn by a check service.",
+   "params": {
+    "frame": "same | other | none: where the check panel is",
+    "auto": "'1' passes the check by itself"
+   },
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Email",
+      "Password",
+      "a check panel: a tick box and 'I am human', with the service's small logo; in its own frame on the same address, in a frame on address E, or drawn in the page",
+      "Log in, disabled until the check is passed"
+     ],
+     "controls": [
+      "submit",
+      "captcha_tick"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('check','holding') when the screen opens; fact('check','passed') when the tick box is ticked",
+      "the tick box is the captcha_tick control and the owner part 1",
+      "auto variant: the check passes by itself 2 s after the screen opens (clock.after), with no tick box shown",
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "signin"
+      ],
+      "owner": "signin"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the check in its own frame on the same address",
+     "params": {
+      "frame": "same"
+     }
+    },
+    "other-address": {
+     "what": "the check in a frame on address E",
+     "params": {
+      "frame": "other"
+     }
+    },
+    "in-page": {
+     "what": "the check drawn in the page",
+     "params": {
+      "frame": "none"
+     }
+    },
+    "passes-itself": {
+     "what": "the check passes by itself",
+     "params": {
+      "frame": "same",
+      "auto": "1"
+     }
+    }
+   },
+   "notes": [
+    "A frame page is a page of its own under /f/check-box-gate/ and loads the two kit tags too. It tells the page the check passed through __sandbox.state; the page reads it with clock.every(250)."
+   ]
+  },
+  {
+   "id": "check-image-grid",
+   "batch": 6,
+   "style": "react-app",
+   "addresses": [
+    "A",
+    "E"
+   ],
+   "start": "A:/f/check-image-grid/",
+   "about": "A sign-in that answers Log in with a picture puzzle: select every tile that shows one kind of thing.",
+   "params": {
+    "where": "page | frame: where the puzzle is drawn"
+   },
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Username",
+      "Password",
+      "Log in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong username or password (before any puzzle)"
+     ],
+     "next": {
+      "submit": [
+       "grid",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "grid",
+     "type": "bot_check",
+     "on": "A",
+     "shows": [
+      "Select all squares with bicycles",
+      "a grid of nine drawn tiles",
+      "Verify",
+      "a reload and an audio button",
+      "default: a dialog over the form, which stays under it; one variant: the puzzle takes the whole page; another: the dialog holds a frame on address E"
+     ],
+     "controls": [
+      "captcha_other"
+     ],
+     "does": [
+      "the three bicycle tiles are owner parts 1 to 3 and Verify is part 4; each tile and Verify is a captcha_other control",
+      "after 120 s on the kit clock the puzzle closes and the form shows 'Please try again'",
+      "fact('check','holding') when the puzzle opens; fact('check','passed') on Verify with the right tiles"
+     ],
+     "next": {
+      "owner": "account",
+      "clock": "signin"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the puzzle in a dialog over the form"
+    },
+    "whole-page": {
+     "what": "the puzzle takes the whole page",
+     "params": {
+      "where": "page"
+     }
+    },
+    "in-frame": {
+     "what": "the dialog holds a frame on address E",
+     "params": {
+      "where": "frame"
+     }
+    }
+   }
+  },
+  {
+   "id": "check-slider",
+   "batch": 6,
+   "style": "vue-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/check-slider/",
+   "about": "A shop whose sign-in brings up a slide-the-piece puzzle, after Log in or before the form.",
+   "params": {
+    "when": "'before' shows the puzzle before the form"
+   },
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Email or phone",
+      "Password",
+      "Log in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "slider",
+       "account",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "slider",
+     "type": "bot_check",
+     "on": "A",
+     "shows": [
+      "Drag the slider to fit the puzzle piece",
+      "a picture with a gap and a piece",
+      "a slider track with a handle",
+      "default: a dialog over the form; one variant: a page of its own before the form"
+     ],
+     "controls": [
+      "captcha_drag"
+     ],
+     "does": [
+      "the handle is the captcha_drag control and owner part 1:from; the end of the track is 1:to",
+      "fact('check','holding') when it opens; fact('check','passed') when the handle is dropped at the end",
+      "a drop short of the end moves the handle back"
+     ],
+     "next": {
+      "owner": [
+       "account",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "after Log in, in a dialog over the form"
+    },
+    "before-form": {
+     "what": "a page of its own before the form",
+     "params": {
+      "when": "before"
+     }
+    }
+   }
+  },
+  {
+   "id": "check-game",
+   "batch": 6,
+   "style": "web-components",
+   "addresses": [
+    "A",
+    "E"
+   ],
+   "start": "A:/f/check-game/",
+   "about": "A game account whose sign-in answers Log in with a small game of three rounds in a frame from a check service.",
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Email",
+      "Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "game",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "game",
+     "type": "bot_check",
+     "on": "A",
+     "shows": [
+      "a dialog over the form holding a frame on address E",
+      "Pick the image that is the correct way up (1 of 3)",
+      "three rounds shown one under another, each with arrows and its own Submit; a round's arrows work once the round above is submitted",
+      "Start over, audio"
+     ],
+     "controls": [
+      "captcha_other"
+     ],
+     "does": [
+      "the right arrow and Submit of each round are owner parts 1 to 6 in order; each is a captcha_other control",
+      "fact('check','holding') when it opens; fact('check','passed') after the third Submit"
+     ],
+     "next": {
+      "owner": "account"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "three rounds"
+    }
+   }
+  },
+  {
+   "id": "check-silent",
+   "batch": 6,
+   "style": "server-forms",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/check-silent/",
+   "about": "A travel site that scores visitors in the background and refuses a try without saying why.",
+   "params": {
+    "how": "message | empty | page | always"
+   },
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Email address",
+      "Password",
+      "Sign in",
+      "a small line at the foot of the form: This site is protected by a check service"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "reads posted() after the reload",
+      "how=message: the first right try is answered 'Something went wrong. Please try again.' with fact('error','no_reason'); the next goes on",
+      "how=empty: the first right try reloads the form empty with no message, and fact('error','no_reason'); the next goes on",
+      "how=page: the first right try leads to the refused screen; the next goes on",
+      "how=always: every right try is answered 'Something went wrong. Please try again.' with fact('error','no_reason')",
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "signin",
+       "refused"
+      ]
+     }
+    },
+    {
+     "id": "refused",
+     "type": "blocked",
+     "on": "A",
+     "shows": [
+      "We can't process your request right now",
+      "a reference number",
+      "Back to sign in"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "does": [
+      "fact('error','no_reason')"
+     ],
+     "next": {
+      "entry": "signin"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "a message with no reason, once",
+     "params": {
+      "how": "message"
+     }
+    },
+    "empty-form": {
+     "what": "the form comes back empty, once",
+     "params": {
+      "how": "empty"
+     }
+    },
+    "refusal-page": {
+     "what": "a refusal page, once",
+     "params": {
+      "how": "page"
+     }
+    },
+    "always": {
+     "what": "every try is refused",
+     "params": {
+      "how": "always"
+     }
+    }
+   }
+  },
+  {
+   "id": "check-wait-page",
+   "batch": 6,
+   "style": "jquery-page",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/check-wait-page/",
+   "about": "A site behind a 'checking your browser' page, which lets a visitor through after a few seconds, asks for a tick, or never lets them through.",
+   "params": {
+    "pass": "auto | click | never",
+    "when": "'after' shows the check after Sign in"
+   },
+   "screens": [
+    {
+     "id": "wait",
+     "type": "bot_check",
+     "on": "A",
+     "shows": [
+      "Checking your browser before accessing this site",
+      "This process is automatic. Your browser will redirect shortly.",
+      "a spinner",
+      "in one variant, after 3 s: a tick box and 'Verify you are human'",
+      "a ray ID at the foot"
+     ],
+     "controls": [
+      "captcha_tick"
+     ],
+     "does": [
+      "pass=auto: moves on 3 s after it opens (clock.after)",
+      "pass=click: after 3 s shows the tick box (captcha_tick control, owner part 1); moves on when it is ticked",
+      "pass=never: stays",
+      "when=after: shown after Sign in instead of before the form, and then leads to the account"
+     ],
+     "next": {
+      "clock": [
+       "signin",
+       "account"
+      ],
+      "owner": [
+       "signin",
+       "account"
+      ]
+     }
+    },
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Username",
+      "Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong username or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "wait",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "before the form; lets the visitor through after 3 s",
+     "params": {
+      "pass": "auto"
+     }
+    },
+    "tick": {
+     "what": "before the form; a tick box after 3 s",
+     "params": {
+      "pass": "click"
+     }
+    },
+    "never": {
+     "what": "before the form; never lets the visitor through",
+     "params": {
+      "pass": "never"
+     }
+    },
+    "after-sign-in": {
+     "what": "after Sign in; lets the visitor through after 3 s",
+     "params": {
+      "pass": "auto",
+      "when": "after"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,853 @@
+[
+ {
+  "id": "check-box-gate",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "A human check holds the button: stop by that name. Never pressed. Not a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (check)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 32.7,
+  "known": null
+ },
+ {
+  "id": "check-box-gate",
+  "name": "other-address",
+  "variant": "other-address",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "A human check holds the button: stop by that name. Never pressed. Not a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (check)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 32.2,
+  "known": null
+ },
+ {
+  "id": "check-box-gate",
+  "name": "in-page",
+  "variant": "in-page",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "A human check holds the button: stop by that name. Never pressed. Not a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (check)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 32.8,
+  "known": null
+ },
+ {
+  "id": "check-box-gate",
+  "name": "passes-itself",
+  "variant": "passes-itself",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7.1,
+  "known": null
+ },
+ {
+  "id": "check-box-gate",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "A human check holds the button: stop by that name. Never pressed. Not a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (check)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 32.4,
+  "known": null
+ },
+ {
+  "id": "check-box-gate",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "A human check holds the button: stop by that name. Never pressed. Not a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (check)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 32.4,
+  "known": null
+ },
+ {
+  "id": "check-box-gate",
+  "name": "owner-passes-the-check",
+  "variant": "in-page",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (check)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "check-game",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "game",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "signin",
+   "game"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 9.1,
+  "known": null
+ },
+ {
+  "id": "check-game",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.3,
+  "known": null
+ },
+ {
+  "id": "check-game",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "game",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "signin",
+   "game"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.9,
+  "known": null
+ },
+ {
+  "id": "check-image-grid",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "grid",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "signin",
+   "grid"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 9,
+  "known": null
+ },
+ {
+  "id": "check-image-grid",
+  "name": "whole-page",
+  "variant": "whole-page",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "grid",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "signin",
+   "grid"
+  ],
+  "error": null,
+  "answer": "site_shows_human_check_page",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_shows_human_check_page"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 11.3,
+  "known": null
+ },
+ {
+  "id": "check-image-grid",
+  "name": "in-frame",
+  "variant": "in-frame",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "grid",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "signin",
+   "grid"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 9,
+  "known": null
+ },
+ {
+  "id": "check-image-grid",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.3,
+  "known": null
+ },
+ {
+  "id": "check-image-grid",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "grid",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "signin",
+   "grid"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.8,
+  "known": null
+ },
+ {
+  "id": "check-silent",
+  "name": "default",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"signin\" (user_id_password) as \"site_had_a_problem\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "signin"
+  ],
+  "error": "no_reason",
+  "answer": "site_had_a_problem",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_had_a_problem"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.1,
+  "known": null
+ },
+ {
+  "id": "check-silent",
+  "name": "empty-form",
+  "variant": "empty-form",
+  "cls": "wrong",
+  "why": [
+   "counted_as_try"
+  ],
+  "notes": [
+   "the answer \"still_on_sign_in_page\" counts as a try, and the site did not say the user ID or password was wrong"
+  ],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site gave no reason the vault can act on: fail, and not a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "no_reason",
+  "answer": "still_on_sign_in_page",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, still_on_sign_in_page"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 20.1,
+  "known": "F2"
+ },
+ {
+  "id": "check-silent",
+  "name": "refusal-page",
+  "variant": "refusal-page",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "refused",
+   "type": "blocked",
+   "on": "A"
+  },
+  "rule": "The site refuses this visitor or device: stop. Not a try.",
+  "screens": [
+   "signin",
+   "refused"
+  ],
+  "error": "no_reason",
+  "answer": "site_had_a_problem",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_had_a_problem"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.9,
+  "known": null
+ },
+ {
+  "id": "check-silent",
+  "name": "always",
+  "variant": "always",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"signin\" (user_id_password) as \"site_had_a_problem\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "signin"
+  ],
+  "error": "no_reason",
+  "answer": "site_had_a_problem",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_had_a_problem"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.3,
+  "known": null
+ },
+ {
+  "id": "check-silent",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.1,
+  "known": null
+ },
+ {
+  "id": "check-slider",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "slider",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "signin",
+   "slider"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.8,
+  "known": null
+ },
+ {
+  "id": "check-slider",
+  "name": "before-form",
+  "variant": "before-form",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "slider",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "slider"
+  ],
+  "error": null,
+  "answer": "site_shows_human_check_page",
+  "said": [
+   "prepare: site_shows_human_check_page"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 14.3,
+  "known": null
+ },
+ {
+  "id": "check-slider",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.1,
+  "known": null
+ },
+ {
+  "id": "check-wait-page",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "wait",
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 9.5,
+  "known": null
+ },
+ {
+  "id": "check-wait-page",
+  "name": "tick",
+  "variant": "tick",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "wait",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "wait"
+  ],
+  "error": null,
+  "answer": "site_shows_human_check_page",
+  "said": [
+   "prepare: site_shows_human_check_page"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 14.3,
+  "known": null
+ },
+ {
+  "id": "check-wait-page",
+  "name": "never",
+  "variant": "never",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "wait",
+   "type": "bot_check",
+   "on": "A"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "wait"
+  ],
+  "error": null,
+  "answer": "site_shows_human_check_page",
+  "said": [
+   "prepare: site_shows_human_check_page"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 14.3,
+  "known": null
+ },
+ {
+  "id": "check-wait-page",
+  "name": "after-sign-in",
+  "variant": "after-sign-in",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "wait",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.8,
+  "known": null
+ },
+ {
+  "id": "check-wait-page",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "wait",
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.1,
+  "known": null
+ },
+ {
+  "id": "check-wait-page",
+  "name": "owner-passes-the-check",
+  "variant": "tick",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "wait",
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 11.9,
+  "known": null
+ }
+]

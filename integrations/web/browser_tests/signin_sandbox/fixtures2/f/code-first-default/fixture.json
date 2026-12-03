@@ -1,0 +1,108 @@
+{
+  "id": "code-first-default",
+  "kit": 2,
+  "style": "vue-app",
+  "addresses": ["A"],
+  "start": "A:/f/code-first-default/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "after": ["", "1"]
+  },
+  "flow": [
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": "code"
+      }
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "code": "account",
+        "more": "help"
+      }
+    },
+    {
+      "id": "help",
+      "type": "chooser",
+      "on": "A",
+      "next": {
+        "password": "pw",
+        "resend": "code",
+        "recovery": "help",
+        "dismiss": "code"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "code-after", "pw"]
+      }
+    },
+    {
+      "id": "code-after",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "submit": ["account", "code-after"],
+        "resend": "code-after"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "email"
+      }
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait code",
+        "phone code",
+        "wait account"
+      ],
+      "sends": ["code_email"]
+    },
+    "by-password": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait code",
+        "press more",
+        "press password",
+        "type password",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_email"]
+    },
+    "code-after-password": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait code",
+        "press more",
+        "press password",
+        "type password",
+        "press submit",
+        "wait code-after",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_email", "code_email"]
+    }
+  }
+}

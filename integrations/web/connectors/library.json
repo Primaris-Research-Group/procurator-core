@@ -1,0 +1,45 @@
+{
+ "manifest_version": 2,
+ "id": "library",
+ "version": "0.3.0",
+ "title": "Reference library (the owner's uploads)",
+ "description": "Documents, notes, chat exports and every file the owner sent in Telegram (saved automatically) or dropped in a Drive folder; searched by the assistant and by packets that reference them. The assistant can read and list them, copy a saved picture or PDF into a draft as an approval-bound attachment, and, only when the owner turns it on (/library outputs on), save a document it wrote to its own collection (never pinned, never used by packets, limited per day). It cannot change or delete library items.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "local"
+ },
+ "tools": {
+  "library_search": {
+   "risk": "read"
+  },
+  "library_read": {
+   "risk": "read"
+  },
+  "library_list": {
+   "risk": "read"
+  },
+  "library_recent": {
+   "risk": "read"
+  },
+  "library_attach": {
+   "risk": "draft"
+  },
+  "library_save_output": {
+   "risk": "own_write"
+  }
+ },
+ "actions": {
+  "web": [
+   "library_search",
+   "library_read",
+   "library_list",
+   "library_recent",
+   "library_attach",
+   "library_save_output",
+   "library_pinned"
+  ]
+ },
+ "setup": "Dashboard > Library (upload); files sent in Telegram are saved automatically (/library auto on|off, /library recent). /library drive inbox set FOLDER_LINK copies a Drive folder in; /library outputs on lets the assistant save what it writes."
+}

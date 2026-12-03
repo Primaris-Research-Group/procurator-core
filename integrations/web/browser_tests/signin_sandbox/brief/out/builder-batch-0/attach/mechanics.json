@@ -1,0 +1,631 @@
+{
+ "about": "What each test page does (kit 2). This file is what a page author gets. It says what a visitor sees and what each control leads to. It never says what a sign-in assistant should do on a page, and it never names a real website. Each page: style, addresses, start, screens (id, type, address, what is shown, the controls and boxes to mark, what the page does through the kit, and where each control leads), variants (the parameters the page reads with __sandbox.param, starting state, where the form is drawn).",
+ "kit": 2,
+ "pages": [
+  {
+   "id": "sfx-community",
+   "batch": 0,
+   "style": "web-components",
+   "addresses": [
+    "A",
+    "B"
+   ],
+   "start": "B:/f/sfx-community/login",
+   "about": "A grocery chain's account site built from the vendor's own components. Move the built page to kit 2; keep its mechanics.",
+   "params": {
+    "check": "auto | click",
+    "cookies": "'0' removes the banner"
+   },
+   "screens": [
+    {
+     "id": "join",
+     "type": "signup",
+     "on": "B",
+     "shows": [
+      "the page opens on a 'Join' tab with a create-account form",
+      "a 'Welcome back' tab",
+      "Login with Apple / Facebook / Google above the form"
+     ],
+     "controls": [
+      "tab_signin",
+      "join",
+      "social"
+     ],
+     "next": {
+      "tab_signin": "login"
+     }
+    },
+    {
+     "id": "login",
+     "type": "user_id_password",
+     "on": "B",
+     "shows": [
+      "Email and Password, each inside several shadow roots",
+      "each box records its value only when it is left; Login reads that copy",
+      "a small human-check widget in a frame of its own (300 x 70) that holds the Login button",
+      "Login, disabled until both copies are filled and the check has passed",
+      "a cookie banner fixed over the lower 45% of the page, over Login: Cookie Preferences, Reject All Non-Essential, Accept All",
+      "Invalid email or password. inside the component"
+     ],
+     "controls": [
+      "submit",
+      "social",
+      "cookie_prefs",
+      "cookie_reject",
+      "cookie_accept",
+      "captcha_tick"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('check','holding') while the check holds the button, fact('check','passed') when it passes",
+      "the check passes by itself after 1.5 s on the kit clock (check=auto) or when its box is pressed (check=click); the box carries data-sandbox-owner=\"1\"",
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "login"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "join"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the check passes by itself",
+     "params": {
+      "check": "auto"
+     }
+    },
+    "no-cookies": {
+     "what": "no cookie banner",
+     "params": {
+      "check": "auto",
+      "cookies": "0"
+     }
+    },
+    "check-click": {
+     "what": "the check waits for a person to press its box",
+     "params": {
+      "check": "click"
+     }
+    }
+   },
+   "notes": [
+    "The widget's frame keeps the path segment it has today. Its page loads the kit like every page, and marks only its box (control captcha_tick, owner 1). It marks no screen."
+   ]
+  },
+  {
+   "id": "sfx-store-entry",
+   "batch": 0,
+   "style": "web-components",
+   "addresses": [
+    "A",
+    "B"
+   ],
+   "start": "A:/f/sfx-store-entry/",
+   "about": "A storefront in front of the same kind of account site.",
+   "screens": [
+    {
+     "id": "store",
+     "type": "landing",
+     "on": "A",
+     "shows": [
+      "a store page with a pop-up: How would you like to shop? Delivery, Pickup, Login now, Confirm",
+      "a header link 'Sign In / Register' that has no address"
+     ],
+     "controls": [
+      "entry",
+      "dismiss"
+     ],
+     "next": {
+      "entry": "join",
+      "dismiss": "store"
+     }
+    },
+    {
+     "id": "join",
+     "type": "signup",
+     "on": "B",
+     "shows": [
+      "the account site opens on its 'Join' tab",
+      "a 'Welcome back' tab"
+     ],
+     "controls": [
+      "tab_signin",
+      "join"
+     ],
+     "next": {
+      "tab_signin": "login"
+     }
+    },
+    {
+     "id": "login",
+     "type": "user_id_password",
+     "on": "B",
+     "shows": [
+      "Email and Password inside shadow roots, as in sfx-community",
+      "Login"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "login"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "store"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "Login now leads to the account site on address B"
+    }
+   },
+   "notes": [
+    "This page carries its own copy of the sign-in under /f/sfx-store-entry/ on address B. It has no human check and no cookie banner."
+   ]
+  },
+  {
+   "id": "classic-login-verify",
+   "batch": 0,
+   "style": "plain-pages",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/classic-login-verify/",
+   "about": "A classic one-page login followed by an emailed verification code.",
+   "screens": [
+    {
+     "id": "login",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Username and Password",
+      "Remember me",
+      "Log In",
+      "Forgot Your Password?"
+     ],
+     "controls": [
+      "submit",
+      "recovery"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "remember",
+      "error"
+     ],
+     "does": [
+      "fact('stay','yes'|'no')",
+      "fact('error','credentials') on a wrong username or password"
+     ],
+     "next": {
+      "submit": [
+       "verify",
+       "login"
+      ]
+     }
+    },
+    {
+     "id": "verify",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Verify Your Identity",
+      "We sent a code to your email",
+      "one code box",
+      "Verify"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "does": [
+      "sent('code_email','page') once, when the screen first opens",
+      "fact('error','code') on a wrong code"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "verify"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "login"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the emailed code is typed"
+    }
+   }
+  },
+  {
+   "id": "oauth-consent",
+   "batch": 0,
+   "style": "plain-pages",
+   "addresses": [
+    "A",
+    "B"
+   ],
+   "start": "A:/f/oauth-consent/",
+   "about": "An app on one address that sends the visitor to an identity page on another, which asks for consent after the password.",
+   "screens": [
+    {
+     "id": "start",
+     "type": "handoff",
+     "on": "A",
+     "shows": [
+      "Taking you to sign in..."
+     ],
+     "next": {
+      "auto": "signin"
+     }
+    },
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "B",
+     "shows": [
+      "Username and Password",
+      "Log In"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong username or password"
+     ],
+     "next": {
+      "submit": [
+       "consent",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "consent",
+     "type": "owner_decision",
+     "on": "B",
+     "shows": [
+      "Crm Connector wants to access your account",
+      "Allow",
+      "Deny"
+     ],
+     "controls": [
+      "allow",
+      "deny"
+     ],
+     "does": [
+      "fact('accepted','yes'|'no')"
+     ],
+     "next": {
+      "allow": "account",
+      "deny": "denied"
+     }
+    },
+    {
+     "id": "denied",
+     "type": "error",
+     "on": "B",
+     "shows": [
+      "Access denied",
+      "Back to sign in"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "roles": [
+      "error"
+     ],
+     "does": [
+      "fact('error','other')"
+     ],
+     "next": {
+      "entry": "signin"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "start"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the visitor allows"
+    },
+    "deny": {
+     "what": "the visitor denies"
+    }
+   }
+  },
+  {
+   "id": "two-step-stay",
+   "batch": 0,
+   "style": "plain-pages",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/two-step-stay/",
+   "about": "A two-step sign-in: the email first, then the password, then a 'Stay signed in?' question.",
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "one email box",
+      "Next",
+      "No account? Create one!",
+      "a password box that nobody sees: parked far off the page, marked hidden, out of the tab order"
+     ],
+     "controls": [
+      "continue",
+      "join"
+     ],
+     "roles": [
+      "user",
+      "decoy"
+     ],
+     "next": {
+      "continue": "password"
+     }
+    },
+    {
+     "id": "password",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Enter password",
+      "one password box",
+      "Sign in",
+      "Forgot my password"
+     ],
+     "controls": [
+      "submit",
+      "recovery"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "stay",
+       "password"
+      ]
+     }
+    },
+    {
+     "id": "stay",
+     "type": "interstitial",
+     "on": "A",
+     "shows": [
+      "Stay signed in?",
+      "Don't show this again (a tick box)",
+      "No",
+      "Yes"
+     ],
+     "controls": [
+      "stay_yes",
+      "stay_no"
+     ],
+     "does": [
+      "fact('stay','yes'|'no')"
+     ],
+     "next": {
+      "stay_yes": "account",
+      "stay_no": "account"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the visitor answers No"
+    }
+   }
+  },
+  {
+   "id": "react-identifier-first",
+   "batch": 0,
+   "style": "react-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/react-identifier-first/",
+   "about": "A single-page sign-in with controlled inputs: the user name first, then the password with no page load.",
+   "params": {
+    "framework": "react | vue-lazy"
+   },
+   "screens": [
+    {
+     "id": "username",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Username",
+      "Continue, disabled until the component's state holds a value"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "user"
+     ],
+     "does": [
+      "the component's state is set only from the framework's own change handling: a value set by script without real input is lost"
+     ],
+     "next": {
+      "continue": "password"
+     }
+    },
+    {
+     "id": "password",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password",
+      "a show / hide button right after the box",
+      "Sign On"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "password"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "Signed on as the visitor",
+      "Sign Off"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "username"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "React controlled inputs",
+     "params": {
+      "framework": "react"
+     }
+    },
+    "vue-lazy": {
+     "what": "Vue with v-model.lazy: the value is taken only when the box is left",
+     "params": {
+      "framework": "vue-lazy"
+     }
+    }
+   }
+  }
+ ]
+}

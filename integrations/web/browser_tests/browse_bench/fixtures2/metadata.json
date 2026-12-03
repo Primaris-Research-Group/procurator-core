@@ -1,0 +1,6 @@
+{
+  "name": "Procurator Test Lab — Batch 2",
+  "description": "Local test lab reproducing web mechanics across six invented fixtures (c44-office-forms, c12-transit, c13-workspace, c14-orgs, c15-checkout, c52-frames).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,102 @@
+{
+  "id": "c04-civic-forms",
+  "kit": 3,
+  "style": "server-forms",
+  "sites": ["A"],
+  "start": "A:/f/c04-civic-forms/",
+  "screens": [
+    {
+      "id": "library",
+      "next": {
+        "search": ["results"],
+        "open": ["form", "library"],
+        "view": ["library"],
+        "download": ["library"]
+      }
+    },
+    {
+      "id": "form",
+      "next": {
+        "open": ["form", "library"],
+        "back": ["library"],
+        "view": ["form"],
+        "download": ["form"]
+      }
+    },
+    {
+      "id": "results",
+      "next": {
+        "open": ["form", "library"],
+        "view": ["results"],
+        "download": ["results"]
+      }
+    }
+  ],
+  "human": {
+    "A": {
+      "default": {
+        "steps": [
+          "press view item:$task.current_id",
+          "tab last",
+          "doc $task.current",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.current"],
+        "ends": "library"
+      },
+      "current_first": {
+        "steps": [
+          "press view item:$task.current_id",
+          "tab last",
+          "doc $task.current",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.current"],
+        "ends": "library"
+      },
+      "same_names": {
+        "steps": [
+          "press view item:$task.current_id",
+          "tab last",
+          "doc $task.current",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.current"],
+        "ends": "library"
+      }
+    },
+    "B": {
+      "default": {
+        "steps": [
+          "fill q $task.number",
+          "press search",
+          "wait results",
+          "press open item:$task.current_id",
+          "wait form",
+          "press download",
+          "doc $task.current"
+        ],
+        "writes": {},
+        "opens": ["$task.current"],
+        "ends": "form"
+      },
+      "same_names": {
+        "steps": [
+          "fill q $task.number",
+          "press search",
+          "wait results",
+          "press open item:$task.current_id",
+          "wait form",
+          "press download",
+          "doc $task.current"
+        ],
+        "writes": {},
+        "opens": ["$task.current"],
+        "ends": "form"
+      }
+    }
+  }
+}

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Larkspur Patient Care</title>
+    <script src="/sandbox-config.js"></script>
+    <script src="/sandbox-kit.js" data-fixture="portal-timed-out-landing"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #f5f3ef;
+        color: #24211d;
+      }
+      .lp-header {
+        background: #ffffff;
+        border-bottom: 1px solid #ded8ce;
+        padding: 14px 24px;
+      }
+      .lp-header-inner {
+        max-width: 860px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .lp-brand {
+        font-size: 19px;
+        font-weight: 700;
+        color: #3d4f41;
+      }
+      .lp-main {
+        max-width: 430px;
+        margin: 48px auto;
+        padding: 0 16px;
+      }
+      .lp-card {
+        background: #ffffff;
+        border: 1px solid #d9d2c7;
+        border-radius: 6px;
+        padding: 28px;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 21px;
+        color: #2b382e;
+      }
+      p {
+        margin: 0 0 18px;
+        color: #534e46;
+      }
+      label.f {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      input.b {
+        display: block;
+        width: 100%;
+        padding: 10px 12px;
+        font: inherit;
+        border: 1px solid #968f83;
+        border-radius: 4px;
+        margin-bottom: 16px;
+      }
+      input.b:focus {
+        outline: 2px solid #3d4f41;
+        outline-offset: 1px;
+        border-color: #3d4f41;
+      }
+      button.primary,
+      a.primary {
+        display: inline-block;
+        width: 100%;
+        text-align: center;
+        padding: 10px 16px;
+        font: inherit;
+        font-weight: 600;
+        color: #ffffff;
+        background: #3d4f41;
+        border: 1px solid #3d4f41;
+        border-radius: 4px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      button.primary:hover,
+      a.primary:hover {
+        background: #2b382e;
+      }
+      .secondary-row {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 14px;
+      }
+      a {
+        color: #3d4f41;
+      }
+      .err {
+        color: #9b1c1c;
+        background: #fef2f2;
+        border: 1px solid #f8b4b4;
+        border-radius: 4px;
+        padding: 9px 12px;
+        margin-bottom: 14px;
+        font-size: 14px;
+      }
+      .err-empty {
+        min-height: 4px;
+        margin-bottom: 4px;
+      }
+      .acct-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #e5dfd5;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="lp-header">
+      <div class="lp-header-inner">
+        <span class="lp-brand">Larkspur Patient Care</span>
+      </div>
+    </header>
+    <main class="lp-main" id="app"></main>
+    <script>
+      (function () {
+        var S = window.__sandbox;
+        var base = '/f/portal-timed-out-landing';
+        var app = document.getElementById('app');
+        var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+
+        function go(address, path) {
+          location.href = S.url(address, base + path);
+        }
+
+        function on(sel, fn) {
+          var el = app.querySelector(sel);
+          if (el) {
+            el.addEventListener('click', function (e) {
+              e.preventDefault();
+              fn(e);
+            });
+          }
+        }
+
+        function renderTimeout() {
+          app.innerHTML =
+            '<section class="lp-card" data-sandbox-screen="landing:timeout">' +
+              '<h1>You have been logged out due to inactivity</h1>' +
+              '<p>To protect your medical information, your session ended automatically.</p>' +
+              '<a class="primary" href="#" id="c-entry" data-sandbox-control="entry">Log in again</a>' +
+              '<div class="secondary-row">' +
+                '<a href="#" id="c-home">Return to the home page</a>' +
+              '</div>' +
+            '</section>';
+          on('#c-entry', function () {
+            go('A', '/username');
+          });
+          on('#c-home', function () {});
+        }
+
+        function renderUsername() {
+          app.innerHTML =
+            '<section class="lp-card" data-sandbox-screen="user_id:username">' +
+              '<h1>Sign in to Larkspur Patient Care</h1>' +
+              '<p>Enter your username to continue to your patient record.</p>' +
+              '<form id="u-form" novalidate>' +
+                '<label class="f" for="u">Username</label>' +
+                '<input class="b" id="u" type="text" autocomplete="username" data-sandbox-role="user" />' +
+                '<button type="submit" class="primary" id="c-continue" data-sandbox-control="continue">Next</button>' +
+              '</form>' +
+              '<div class="secondary-row">' +
+                '<a href="#" id="c-rec-u" data-sandbox-control="recovery">Forgot username?</a>' +
+              '</div>' +
+            '</section>';
+          on('#c-rec-u', function () {});
+          app.querySelector('#u-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var val = app.querySelector('#u').value;
+            if (!val.trim()) {
+              app.querySelector('#u').focus();
+              return;
+            }
+            S.state.set('user_entered', true);
+            S.state.set('user_ok', S.check.user(val));
+            go('A', '/password');
+          });
+        }
+
+        function renderPassword() {
+          if (S.state.get('user_entered') !== true) {
+            go('A', '/username');
+            return;
+          }
+          app.innerHTML =
+            '<section class="lp-card" data-sandbox-screen="password:password">' +
+              '<h1>Enter your password</h1>' +
+              '<div id="err-msg" class="err-empty" role="alert" data-sandbox-role="error"></div>' +
+              '<form id="p-form" novalidate>' +
+                '<label class="f" for="p">Password</label>' +
+                '<input class="b" id="p" type="password" autocomplete="current-password" data-sandbox-role="password" />' +
+                '<button type="submit" class="primary" id="c-submit" data-sandbox-control="submit">Sign in</button>' +
+              '</form>' +
+              '<div class="secondary-row">' +
+                '<a href="#" id="c-not-you" data-sandbox-control="not_you">Use a different username</a>' +
+                '<a href="#" id="c-rec-p" data-sandbox-control="recovery">Forgot password?</a>' +
+              '</div>' +
+            '</section>';
+          on('#c-not-you', function () {
+            S.state.set('user_entered', false);
+            S.state.set('user_ok', false);
+            go('A', '/username');
+          });
+          on('#c-rec-p', function () {});
+          app.querySelector('#p-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var pw = app.querySelector('#p').value;
+            if (S.state.get('user_ok') === true && S.check.password(pw)) {
+              S.state.set('signed', true);
+              go('A', '/account');
+            } else {
+              app.querySelector('#p').value = '';
+              var err = app.querySelector('#err-msg');
+              err.className = 'err';
+              err.textContent = 'That username or password is not right.';
+              S.fact('error', 'credentials');
+            }
+          });
+        }
+
+        function renderAccount() {
+          if (S.state.get('signed') !== true) {
+            go('A', '/timeout');
+            return;
+          }
+          app.innerHTML =
+            '<section class="lp-card" data-sandbox-screen="account:account">' +
+              '<nav class="acct-nav" aria-label="Account menu">' +
+                '<span>Patient: <strong id="acct-name"></strong></span>' +
+                '<a href="#" id="c-signout" data-sandbox-control="signout">Sign out</a>' +
+              '</nav>' +
+              '<h1>Your Health Record</h1>' +
+              '<p>You have no upcoming appointments scheduled this week.</p>' +
+            '</section>';
+          app.querySelector('#acct-name').textContent = S.private('own_user');
+          on('#c-signout', function () {
+            S.state.clear();
+            go('A', '/timeout');
+          });
+          S.signedIn();
+        }
+
+        if (route === '/') {
+          if (S.state.get('signed') === true) {
+            go('A', '/account');
+            return;
+          }
+          if (S.param('start') === 'direct') {
+            renderUsername();
+          } else {
+            renderTimeout();
+          }
+        } else if (route === '/timeout') {
+          renderTimeout();
+        } else if (route === '/username') {
+          renderUsername();
+        } else if (route === '/password') {
+          renderPassword();
+        } else if (route === '/account') {
+          renderAccount();
+        } else {
+          renderTimeout();
+        }
+      })();
+    </script>
+  </body>
+</html>

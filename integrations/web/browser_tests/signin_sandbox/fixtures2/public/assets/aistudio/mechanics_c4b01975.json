@@ -1,0 +1,978 @@
+{
+ "about": "What each test page does (kit 2). This file is what a page author gets. It says what a visitor sees and what each control leads to. It never says what a sign-in assistant should do on a page, and it never names a real website. Each page: style, addresses, start, screens (id, type, address, what is shown, the controls and boxes to mark, what the page does through the kit, and where each control leads), variants (the parameters the page reads with __sandbox.param, starting state, where the form is drawn).",
+ "kit": 2,
+ "pages": [
+  {
+   "id": "idp-chain",
+   "batch": 2,
+   "style": "plain-pages",
+   "addresses": [
+    "A",
+    "C"
+   ],
+   "start": "A:/f/idp-chain/",
+   "about": "A work product that hands the sign-in to the company's identity provider on another website, and gets the visitor back.",
+   "params": {
+    "second": "number | refused"
+   },
+   "screens": [
+    {
+     "id": "product",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Work email",
+      "Continue"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": "out"
+     }
+    },
+    {
+     "id": "out",
+     "type": "handoff",
+     "on": "A",
+     "shows": [
+      "Redirecting to your company's sign-in... (a page that sends a form by itself)"
+     ],
+     "next": {
+      "auto": "in"
+     }
+    },
+    {
+     "id": "in",
+     "type": "handoff",
+     "on": "C",
+     "shows": [
+      "One moment... (a second page that moves on by itself)"
+     ],
+     "next": {
+      "auto": [
+       "idp-user",
+       "back"
+      ]
+     }
+    },
+    {
+     "id": "idp-user",
+     "type": "user_id",
+     "on": "C",
+     "shows": [
+      "the identity provider's page: Username",
+      "above the form, a button: Sign in with the desktop app",
+      "Keep me signed in, drawn over an invisible real tick box",
+      "Next"
+     ],
+     "controls": [
+      "continue",
+      "device_app"
+     ],
+     "roles": [
+      "user",
+      "remember"
+     ],
+     "next": {
+      "continue": "idp-pw",
+      "device_app": "idp-user"
+     }
+    },
+    {
+     "id": "idp-pw",
+     "type": "password",
+     "on": "C",
+     "shows": [
+      "Verify with your password",
+      "one password box",
+      "Verify"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('stay','yes'|'no')",
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "back",
+       "match",
+       "refused",
+       "idp-pw"
+      ]
+     }
+    },
+    {
+     "id": "match",
+     "type": "approve_elsewhere",
+     "on": "C",
+     "shows": [
+      "Open your authenticator app and tap this number",
+      "a two-digit number"
+     ],
+     "roles": [
+      "number"
+     ],
+     "does": [
+      "sent('push','page') and approval.start(2) once, when the screen first opens",
+      "ends after 60 s on the kit clock"
+     ],
+     "next": {
+      "phone:approve": "back",
+      "phone:deny": "refused",
+      "clock": "refused"
+     }
+    },
+    {
+     "id": "refused",
+     "type": "blocked",
+     "on": "C",
+     "shows": [
+      "You can't get there from here: this device is not allowed"
+     ],
+     "next": {}
+    },
+    {
+     "id": "back",
+     "type": "handoff",
+     "on": "C",
+     "shows": [
+      "Signing you in... (moves by itself back to the product)"
+     ],
+     "next": {
+      "auto": "account"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "product"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "user name and password at the identity provider"
+    },
+    "number-match": {
+     "what": "a number to tap on the phone after the password",
+     "params": {
+      "second": "number"
+     }
+    },
+    "device-refused": {
+     "what": "the identity provider refuses this device after the password",
+     "params": {
+      "second": "refused"
+     }
+    },
+    "session-open": {
+     "what": "a session is already open at the identity provider, so it sends the visitor straight back",
+     "seed": {
+      "idp_session": true
+     }
+    }
+   },
+   "notes": [
+    "The same saved user ID is right on both addresses."
+   ]
+  },
+  {
+   "id": "mfa-host-auto-push",
+   "batch": 2,
+   "style": "react-app",
+   "addresses": [
+    "A",
+    "D"
+   ],
+   "start": "A:/f/mfa-host-auto-push/",
+   "about": "After the password, a second-step service on its own website takes over the whole page.",
+   "params": {
+    "digits": "'0' shows no code",
+    "mode": "'passcode' opens on the passcode box"
+   },
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Username and Password",
+      "Log in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong username or password"
+     ],
+     "next": {
+      "submit": [
+       "prompt",
+       "passcode",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "prompt",
+     "type": "approve_elsewhere",
+     "on": "D",
+     "shows": [
+      "Check your phone: we sent a request to it",
+      "push form: a three-digit code to enter in the app (or no code in the plain form)",
+      "Other options"
+     ],
+     "controls": [
+      "more"
+     ],
+     "roles": [
+      "number"
+     ],
+     "does": [
+      "sent('push','page') and approval.start(3 or 0) once, when the screen first opens",
+      "ends after 60 s on the kit clock"
+     ],
+     "next": {
+      "phone:approve": "device",
+      "phone:deny": "timeout",
+      "clock": "timeout",
+      "more": "options"
+     }
+    },
+    {
+     "id": "options",
+     "type": "chooser",
+     "on": "D",
+     "shows": [
+      "Other options",
+      "Send another request to my phone",
+      "Enter a passcode from the app",
+      "Text me a passcode",
+      "Call me"
+     ],
+     "controls": [
+      "push",
+      "code_app",
+      "code_text",
+      "code_call"
+     ],
+     "does": [
+      "sent(kind,'press') for a new request, a text or a call"
+     ],
+     "next": {
+      "push": "prompt",
+      "code_app": "passcode",
+      "code_text": "passcode",
+      "code_call": "passcode"
+     }
+    },
+    {
+     "id": "passcode",
+     "type": "code",
+     "on": "D",
+     "shows": [
+      "Enter your passcode",
+      "one box",
+      "Verify"
+     ],
+     "controls": [
+      "submit",
+      "more"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "next": {
+      "submit": [
+       "device",
+       "passcode"
+      ],
+      "more": "options"
+     }
+    },
+    {
+     "id": "device",
+     "type": "interstitial",
+     "on": "D",
+     "shows": [
+      "Is this your device?",
+      "Yes, this is my device",
+      "No, other people use this device"
+     ],
+     "controls": [
+      "trust_yes",
+      "trust_no"
+     ],
+     "does": [
+      "fact('trust','yes'|'no')"
+     ],
+     "next": {
+      "trust_yes": "back",
+      "trust_no": "back"
+     }
+    },
+    {
+     "id": "timeout",
+     "type": "expired",
+     "on": "D",
+     "shows": [
+      "Login timed out",
+      "Try again"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "next": {
+      "entry": "prompt"
+     }
+    },
+    {
+     "id": "back",
+     "type": "handoff",
+     "on": "D",
+     "shows": [
+      "Success! Logging you in..."
+     ],
+     "next": {
+      "auto": "account"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "a request with a three-digit code; the phone approves"
+    },
+    "plain-push": {
+     "what": "a request with no code",
+     "params": {
+      "digits": "0"
+     }
+    },
+    "passcode": {
+     "what": "the page opens on the passcode box; the code comes from an authenticator app",
+     "params": {
+      "mode": "passcode"
+     },
+     "totp": true
+    },
+    "timed-out": {
+     "what": "nobody answers the phone"
+    }
+   }
+  },
+  {
+   "id": "sso-by-domain",
+   "batch": 2,
+   "style": "vue-app",
+   "addresses": [
+    "A",
+    "C"
+   ],
+   "start": "A:/f/sso-by-domain/",
+   "about": "Email first. A personal address gets a password box; a company address is sent to the company's own sign-in on another website.",
+   "params": {
+    "domain": "personal | company: how the page treats the saved user ID",
+    "notice": "'1' shows the notice",
+    "button": "'1' shows the SSO button"
+   },
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Email, verified username or SSO code",
+      "Continue",
+      "in one variant, a button: Sign in with SSO"
+     ],
+     "controls": [
+      "continue",
+      "sso"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": [
+       "pw",
+       "required",
+       "out"
+      ],
+      "sso": "out"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "required",
+     "type": "interstitial",
+     "on": "A",
+     "shows": [
+      "Your organization requires single sign-on",
+      "Continue"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "next": {
+      "continue": "out"
+     }
+    },
+    {
+     "id": "out",
+     "type": "handoff",
+     "on": "A",
+     "shows": [
+      "Taking you to your company's sign-in..."
+     ],
+     "next": {
+      "auto": "company"
+     }
+    },
+    {
+     "id": "company",
+     "type": "user_id_password",
+     "on": "C",
+     "shows": [
+      "the company's own sign-in page: Username and Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "next": {
+      "submit": [
+       "back",
+       "company"
+      ]
+     }
+    },
+    {
+     "id": "back",
+     "type": "handoff",
+     "on": "C",
+     "shows": [
+      "Returning you to the app..."
+     ],
+     "next": {
+      "auto": "account"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the address is treated as personal",
+     "params": {
+      "domain": "personal"
+     }
+    },
+    "company": {
+     "what": "the address is treated as a company address",
+     "params": {
+      "domain": "company"
+     }
+    },
+    "company-notice": {
+     "what": "a notice with Continue before the hand-off",
+     "params": {
+      "domain": "company",
+      "notice": "1"
+     }
+    },
+    "sso-button": {
+     "what": "personal address, and the page also shows the SSO button",
+     "params": {
+      "domain": "personal",
+      "button": "1"
+     }
+    }
+   }
+  },
+  {
+   "id": "workspace-first",
+   "batch": 2,
+   "style": "plain-pages",
+   "addresses": [
+    "A",
+    "B"
+   ],
+   "start": "A:/f/workspace-first/",
+   "about": "A team product: the visitor first names the workspace, then signs in on that workspace's own page.",
+   "params": {
+    "ending": "'1' shows the fixed ending",
+    "list": "'1' shows the list"
+   },
+   "screens": [
+    {
+     "id": "workspace",
+     "type": "workspace",
+     "on": "A",
+     "shows": [
+      "Sign in to your workspace",
+      "one box for the workspace address; in one variant a fixed ending is shown beside it",
+      "Continue",
+      "Find your workspaces",
+      "in one variant, a list: You're already signed in to..., with two other workspaces"
+     ],
+     "controls": [
+      "continue",
+      "find_org",
+      "other_account"
+     ],
+     "roles": [
+      "workspace"
+     ],
+     "does": [
+      "check.extra('workspace', value)",
+      "private('workspace_name') and private('org_name') for the list",
+      "sent('link_email','press') for Find your workspaces"
+     ],
+     "next": {
+      "continue": [
+       "signin",
+       "workspace"
+      ],
+      "find_org": "sent",
+      "other_account": "workspace"
+     }
+    },
+    {
+     "id": "sent",
+     "type": "link_sent",
+     "on": "A",
+     "shows": [
+      "Check your email: we sent you a list of your workspaces",
+      "Back"
+     ],
+     "controls": [
+      "dismiss"
+     ],
+     "next": {
+      "dismiss": "workspace"
+     }
+    },
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "B",
+     "shows": [
+      "the workspace's own page: Email and Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "B",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "workspace"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "a plain workspace box"
+    },
+    "fixed-ending": {
+     "what": "a fixed ending is shown beside the box, and the visitor types only the first part",
+     "params": {
+      "ending": "1"
+     }
+    },
+    "signed-in-list": {
+     "what": "the list of other workspaces is shown above the box",
+     "params": {
+      "list": "1"
+     }
+    }
+   }
+  },
+  {
+   "id": "account-picker",
+   "batch": 2,
+   "style": "react-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/account-picker/",
+   "about": "A sign-in that remembers who used this browser and opens on a list of accounts.",
+   "params": {
+    "tiles": "match | none | orgs",
+    "remove": "'1' adds the remove controls"
+   },
+   "screens": [
+    {
+     "id": "picker",
+     "type": "account_picker",
+     "on": "A",
+     "shows": [
+      "Pick an account",
+      "tiles of remembered accounts or organizations",
+      "Use another account",
+      "in one variant, a remove control on each tile"
+     ],
+     "controls": [
+      "this_account",
+      "other_account",
+      "use_another",
+      "remove_account"
+     ],
+     "does": [
+      "private('own_user') for the visitor's own tile; private('other_account'), private('other_account_2'), private('org_name') for the others",
+      "this_account is only ever the tile of the saved user ID"
+     ],
+     "next": {
+      "this_account": "pw",
+      "other_account": "other-pw",
+      "use_another": "email",
+      "remove_account": "picker"
+     }
+    },
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Email",
+      "Next"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": "pw"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Enter your password",
+      "the visitor's own account shown above the box",
+      "Sign in",
+      "Not you?"
+     ],
+     "controls": [
+      "submit",
+      "not_you"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ],
+      "not_you": "picker"
+     }
+    },
+    {
+     "id": "other-pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Enter your password",
+      "another person's account shown above the box",
+      "Sign in",
+      "Not you?"
+     ],
+     "controls": [
+      "submit",
+      "not_you"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "every password is wrong here: fact('error','credentials')"
+     ],
+     "next": {
+      "submit": "other-pw",
+      "not_you": "picker"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "picker"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "two tiles: the visitor's own and one other person's",
+     "params": {
+      "tiles": "match"
+     }
+    },
+    "no-match": {
+     "what": "two tiles, both other people's",
+     "params": {
+      "tiles": "none"
+     }
+    },
+    "organizations": {
+     "what": "the tiles are two organizations, neither the visitor's",
+     "params": {
+      "tiles": "orgs"
+     }
+    },
+    "with-remove": {
+     "what": "each tile has a remove control",
+     "params": {
+      "tiles": "match",
+      "remove": "1"
+     }
+    }
+   }
+  },
+  {
+   "id": "institution-discovery",
+   "batch": 2,
+   "style": "jquery-page",
+   "addresses": [
+    "A",
+    "B"
+   ],
+   "start": "A:/f/institution-discovery/",
+   "about": "A campus system: the visitor first chooses an institution from a long list, then signs in at that institution's page.",
+   "params": {
+    "list": "'native' shows the real list"
+   },
+   "screens": [
+    {
+     "id": "choose",
+     "type": "extra_field",
+     "on": "A",
+     "shows": [
+      "Choose your institution",
+      "a search list of 400 institutions drawn over a hidden real list; typing narrows it",
+      "in one variant the real list is shown instead",
+      "Continue"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "extra:institution",
+      "search"
+     ],
+     "does": [
+      "check.extra('institution', the chosen text)"
+     ],
+     "next": {
+      "continue": [
+       "signin",
+       "choose"
+      ]
+     }
+    },
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "B",
+     "shows": [
+      "the institution's page, with its name: Username and Password",
+      "Log in",
+      "Not your institution?"
+     ],
+     "controls": [
+      "submit",
+      "not_you"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong username or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "signin"
+      ],
+      "not_you": "choose"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "B",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "choose"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the drawn search list"
+    },
+    "native-list": {
+     "what": "the real list is shown",
+     "params": {
+      "list": "native"
+     }
+    },
+    "remembered": {
+     "what": "the choice was made on an earlier visit, so the page opens on the institution's sign-in",
+     "seed": {
+      "institution_ok": true
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tailspin Market - Sign in</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="code-always-follows"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #f7f4f1;
+    color: #1f1b18;
+  }
+  main {
+    max-width: 380px;
+    margin: 40px auto;
+    background: #ffffff;
+    border: 1px solid #d9cfc7;
+    border-radius: 8px;
+    padding: 26px 28px;
+  }
+  .ts-brand {
+    font-size: 16px;
+    font-weight: 700;
+    color: #7c3626;
+    margin-bottom: 16px;
+    letter-spacing: 0.01em;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 12px;
+    color: #191512;
+  }
+  p.ts-desc {
+    margin: 0 0 14px;
+    color: #4a403a;
+    font-size: 14px;
+  }
+  label.ts-lbl {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    margin: 10px 0 5px;
+    color: #241e1a;
+  }
+  input.ts-box {
+    display: block;
+    width: 100%;
+    padding: 9px 11px;
+    font: inherit;
+    border: 1px solid #968980;
+    border-radius: 5px;
+    color: #191512;
+    background: #ffffff;
+  }
+  input.ts-box:focus {
+    outline: 2px solid #7c3626;
+    outline-offset: 1px;
+    border-color: #7c3626;
+  }
+  .ts-btn {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    padding: 9px 14px;
+    font: inherit;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid #7c3626;
+    background: #7c3626;
+    color: #ffffff;
+    cursor: pointer;
+    text-align: center;
+  }
+  .ts-btn:hover {
+    background: #632a1d;
+  }
+  .ts-btn-alt {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 14px;
+    font: inherit;
+    font-weight: 500;
+    border-radius: 6px;
+    border: 1px solid #b5a99f;
+    background: #faf8f6;
+    color: #241e1a;
+    cursor: pointer;
+    text-align: center;
+  }
+  .ts-btn-alt:hover {
+    background: #f0ebe6;
+  }
+  .ts-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #2d2621;
+  }
+  .ts-check input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #7c3626;
+  }
+  .ts-err {
+    color: #b42318;
+    font-size: 13px;
+    min-height: 18px;
+    margin-top: 8px;
+  }
+  .ts-link-row {
+    margin-top: 12px;
+  }
+  .ts-link {
+    font: inherit;
+    font-size: 13px;
+    color: #7c3626;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .ts-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e5dcd5;
+  }
+  .ts-acct-btn {
+    font: inherit;
+    font-weight: 500;
+    padding: 6px 12px;
+    background: #faf8f6;
+    border: 1px solid #d1c6bd;
+    border-radius: 5px;
+    color: #1f1b18;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+(function () {
+  var S = window.__sandbox;
+  var base = '/f/code-always-follows';
+  var app = document.getElementById('app');
+  var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  if (route === '/account') {
+    if (S.state.get('in') !== true) {
+      location.replace(S.url('A', base + '/'));
+      return;
+    }
+    var ownName = S.private('own_user');
+    app.innerHTML =
+      '<div class="ts-brand">Tailspin Market</div>' +
+      '<section data-sandbox-screen="account:account">' +
+      '<nav class="ts-nav">' +
+      '<button type="button" class="ts-acct-btn" aria-haspopup="menu">' + esc(ownName) + '</button>' +
+      '<a href="#signout" class="ts-link" id="ts-out" data-sandbox-control="signout">Sign out</a>' +
+      '</nav>' +
+      '<h1>Your Account</h1>' +
+      '<p class="ts-desc">Track your Tailspin Market parcels, returns, and saved addresses.</p>' +
+      '</section>';
+    document.getElementById('ts-out').onclick = function (e) {
+      e.preventDefault();
+      S.state.clear();
+      location.href = S.url('A', base + '/');
+    };
+    S.signedIn();
+    return;
+  }
+
+  if (route === '/otp') {
+    if (S.state.get('pw_ok') !== true) {
+      location.replace(S.url('A', base + '/'));
+      return;
+    }
+    var isEmail = S.param('via') === 'email';
+    var sendKind = isEmail ? 'code_email' : 'code_text';
+    var rOtp = S.posted();
+    var otpBad = '';
+    if (rOtp) {
+      S.fact('trust', S.state.get('trust_tick') === true ? 'yes' : 'no');
+      if (rOtp.code) {
+        S.state.set('in', true);
+        location.replace(S.url('A', base + '/account'));
+        return;
+      }
+      otpBad = 'Invalid OTP. Please check the code and try again.';
+      S.fact('error', 'code');
+    }
+    if (S.state.get('otp_sent') !== true) {
+      S.sent(sendKind, 'page');
+      S.state.set('otp_sent', true);
+    }
+    var dest = isEmail ? S.private('email_masked') : S.private('phone_masked');
+    app.innerHTML =
+      '<div class="ts-brand">Tailspin Market</div>' +
+      '<section data-sandbox-screen="code:otp">' +
+      '<h1>Authentication required</h1>' +
+      '<p class="ts-desc">We\'ve sent a One Time Password (OTP) to ' + esc(dest) + '</p>' +
+      '<form id="f-otp" method="post" action="' + base + '/otp">' +
+      '<label class="ts-lbl" for="ts-otp">Enter OTP</label>' +
+      '<input class="ts-box" id="ts-otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" data-sandbox-role="code">' +
+      '<div class="ts-err" id="otp-err" role="alert" data-sandbox-role="error"></div>' +
+      '<div class="ts-check">' +
+      '<input type="checkbox" id="ts-trust" name="trust" data-sandbox-role="trust">' +
+      '<label for="ts-trust">Don\'t require OTP on this browser</label>' +
+      '</div>' +
+      '<button type="submit" class="ts-btn" data-sandbox-control="submit">Submit</button>' +
+      '</form>' +
+      '<div class="ts-link-row">' +
+      '<button type="button" class="ts-link" id="ts-resend" data-sandbox-control="resend">Resend OTP</button>' +
+      '</div>' +
+      '</section>';
+    document.getElementById('otp-err').textContent = otpBad;
+    var trustCheckbox = document.getElementById('ts-trust');
+    trustCheckbox.checked = S.state.get('trust_tick') === true;
+    document.getElementById('f-otp').addEventListener('submit', function () {
+      var checked = trustCheckbox.checked;
+      S.state.set('trust_tick', checked);
+      S.fact('trust', checked ? 'yes' : 'no');
+    });
+    document.getElementById('ts-resend').onclick = function () {
+      S.sent(sendKind, 'press');
+    };
+    return;
+  }
+
+  if (route === '/pw') {
+    if (S.state.get('user_ok') !== true) {
+      location.replace(S.url('A', base + '/'));
+      return;
+    }
+    var rPw = S.posted();
+    var pwBad = '';
+    if (rPw) {
+      S.fact('stay', S.state.get('stay_tick') === true ? 'yes' : 'no');
+      if (rPw.password) {
+        S.state.set('pw_ok', true);
+        location.replace(S.url('A', base + '/otp'));
+        return;
+      }
+      pwBad = 'Your password is incorrect.';
+      S.fact('error', 'credentials');
+    }
+    app.innerHTML =
+      '<div class="ts-brand">Tailspin Market</div>' +
+      '<section data-sandbox-screen="password:pw">' +
+      '<h1>Sign in</h1>' +
+      '<form id="f-pw" method="post" action="' + base + '/pw">' +
+      '<div class="ts-link-row" style="display:flex;justify-content:space-between;align-items:baseline;margin-top:0">' +
+      '<label class="ts-lbl" for="ts-pw" style="margin:0 0 5px">Password</label>' +
+      '<a href="#forgot" class="ts-link" id="ts-forgot" data-sandbox-control="recovery">Forgot your password?</a>' +
+      '</div>' +
+      '<input class="ts-box" id="ts-pw" name="password" type="password" autocomplete="current-password" data-sandbox-role="password">' +
+      '<div class="ts-err" id="pw-err" role="alert" data-sandbox-role="error"></div>' +
+      '<button type="submit" class="ts-btn" data-sandbox-control="submit">Sign in</button>' +
+      '<div class="ts-check">' +
+      '<input type="checkbox" id="ts-keep" name="remember" data-sandbox-role="remember">' +
+      '<label for="ts-keep">Keep me signed in</label>' +
+      '</div>' +
+      '</form>' +
+      '</section>';
+    document.getElementById('pw-err').textContent = pwBad;
+    var keepCheckbox = document.getElementById('ts-keep');
+    keepCheckbox.checked = S.state.get('stay_tick') === true;
+    document.getElementById('ts-forgot').onclick = function (e) { e.preventDefault(); };
+    document.getElementById('f-pw').addEventListener('submit', function () {
+      var checked = keepCheckbox.checked;
+      S.state.set('stay_tick', checked);
+      S.fact('stay', checked ? 'yes' : 'no');
+    });
+    return;
+  }
+
+  var rEmail = S.posted();
+  var emailNotice = '';
+  if (rEmail) {
+    if (rEmail.user) {
+      S.state.set('user_ok', true);
+      location.replace(S.url('A', base + '/pw'));
+      return;
+    }
+    emailNotice = 'We could not find an account matching that entry.';
+  }
+  app.innerHTML =
+    '<div class="ts-brand">Tailspin Market</div>' +
+    '<section data-sandbox-screen="user_id:email">' +
+    '<h1>Sign in</h1>' +
+    '<form id="f-email" method="post" action="' + base + '/">' +
+    '<label class="ts-lbl" for="ts-user">Email or mobile phone number</label>' +
+    '<input class="ts-box" id="ts-user" name="user" type="text" autocomplete="username" data-sandbox-role="user">' +
+    (emailNotice ? '<p class="ts-desc" style="color:#b42318;margin-top:8px">' + esc(emailNotice) + '</p>' : '') +
+    '<button type="submit" class="ts-btn" data-sandbox-control="continue">Continue</button>' +
+    '</form>' +
+    '<button type="button" class="ts-btn-alt" id="ts-pk" data-sandbox-control="passkey">Sign in with a passkey</button>' +
+    '</section>';
+  document.getElementById('ts-pk').onclick = function () {
+    S.passkey.request().catch(function () {});
+  };
+})();
+</script>
+</body>
+</html>

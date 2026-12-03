@@ -1,0 +1,52 @@
+{
+  "id": "pre-signin-code",
+  "kit": 2,
+  "style": "server-forms",
+  "addresses": ["A"],
+  "start": "A:/f/pre-signin-code/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {
+      "id": "login",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["code", "login"],
+        "recovery": "login"
+      }
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "submit": ["account", "code"],
+        "resend": "code"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "login"
+      }
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": [
+        "type user",
+        "type password",
+        "press submit",
+        "wait code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_email"]
+    }
+  }
+}

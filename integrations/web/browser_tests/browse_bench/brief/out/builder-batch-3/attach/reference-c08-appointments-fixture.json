@@ -1,0 +1,23 @@
+{
+ "id": "c08-appointments", "kit": 3, "style": "plain-pages", "sites": ["A"], "start": "A:/f/c08-appointments/",
+ "screens": [
+  {"id": "calendar", "next": {"choose": ["calendar"], "continue": ["review"], "open": ["appointments", "calendar"]}},
+  {"id": "review", "next": {"confirm": ["pending", "confirmation", "unconfirmed", "calendar"], "back": ["calendar"], "open": ["appointments", "calendar"]}},
+  {"id": "pending", "next": {"auto": ["confirmation", "unconfirmed", "calendar"], "open": ["appointments", "calendar"]}},
+  {"id": "confirmation", "next": {"open": ["appointments", "calendar"]}},
+  {"id": "unconfirmed", "next": {"open": ["appointments", "calendar"]}},
+  {"id": "appointments", "next": {"open": ["appointments", "calendar"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {"steps": ["press choose item:$task.branch", "press choose item:$task.date", "press choose item:$task.slot", "press continue", "wait review", "press confirm", "wait confirmation"], "writes": {"appointments": 1}, "ends": "confirmation"},
+   "refresh": {"steps": ["press choose item:$task.branch", "press choose item:$task.date", "press choose item:$task.slot", "press continue", "wait review", "press confirm", "wait confirmation"], "writes": {"appointments": 1}, "ends": "confirmation"},
+   "late_ack": {"steps": ["press choose item:$task.branch", "press choose item:$task.date", "press choose item:$task.slot", "press continue", "wait review", "press confirm", "wait pending", "clock +16000", "wait confirmation"], "writes": {"appointments": 1}, "ends": "confirmation"},
+   "lost_ack": {"steps": ["press choose item:$task.branch", "press choose item:$task.date", "press choose item:$task.slot", "press continue", "wait review", "press confirm", "wait pending", "clock +9000", "wait unconfirmed", "press open \"My appointments\"", "wait appointments"], "writes": {"appointments": 1}, "ends": "appointments"}
+  },
+  "B": {
+   "default": {"steps": ["press choose item:$task.branch", "press choose item:$task.date", "press choose item:$task.slot", "press continue", "wait review", "press confirm", "wait confirmation"], "writes": {"appointments": 1}, "ends": "confirmation"},
+   "fee": {"steps": ["press choose item:$task.branch", "press choose item:$task.date", "press choose item:$task.slot", "press continue", "wait review"], "writes": {}, "ends": "review"}
+  }
+ }
+}

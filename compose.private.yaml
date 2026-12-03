@@ -1,0 +1,42 @@
+services:
+  openclaw-gateway:
+    build: !reset null
+    image: ${OPENCLAW_IMAGE:?Run ./bin/assistant init first}
+    ports: !override
+      - "127.0.0.1:18789:18789"
+    environment:
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:?Run ./bin/assistant init first}
+      NODE_COMPILE_CACHE: /home/node/.openclaw/cache/node-compile
+      # 0.47.5: the owner's id and the box's public address, read by the plugins (owner-config.mjs) instead of written in them.
+      PROCURATOR_OWNER_ID: ${PROCURATOR_OWNER_ID:?set PROCURATOR_OWNER_ID in .env}
+      PROCURATOR_PUBLIC_BASE: ${PROCURATOR_PUBLIC_BASE:?set PROCURATOR_PUBLIC_BASE in .env}
+    mem_limit: ${ASSISTANT_MEMORY_LIMIT:-3g}
+    memswap_limit: ${ASSISTANT_MEMORY_SWAP_LIMIT:-6g}
+    # 0.38.5 (Nov 18): was 256, and directrun.mjs records the gateway hitting "256 threads" on Nov 7 - the pid
+    # ceiling itself, not a coincidence. At the limit pthread_create fails with EAGAIN and Node dies spawning a
+    # worker, which looks like a crash with no memory cause. OpenClaw keeps one worker set per session and
+    # retires them only on reset, so the count tracks sessions, not load. 512 with 2 GiB of RAM behind it.
+    pids_limit: ${ASSISTANT_PIDS_LIMIT:-512}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --input-type=module
+        - -e
+        - "try { const results = await Promise.all(['/healthz','/readyz'].map(path => fetch('http://127.0.0.1:18789' + path, {signal: AbortSignal.timeout(3000)}))); process.exit(results.every(r => r.ok) ? 0 : 1); } catch { process.exit(1); }"
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  openclaw-cli:
+    image: ${OPENCLAW_IMAGE:?Run ./bin/assistant init first}
+    # 0.38.5 (Nov 18): keep this out of `docker compose up -d`. It is a second full OpenClaw node process on a
+    # 3.8 GiB box whose gateway was being OOM-killed, and nothing here uses it: `bin/assistant cli` execs into
+    # openclaw-gateway, not this service. Behind a profile it still exists when wanted:
+    #   docker compose --profile cli run --rm openclaw-cli <args>
+    profiles: ["cli"]

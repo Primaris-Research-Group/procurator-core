@@ -1,0 +1,60 @@
+{
+  "id": "spa-crm-slow",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A"],
+  "start": "A:/f/spa-crm-slow/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "redraw": ["", "1"]
+  },
+  "flow": [
+    {
+      "id": "loading",
+      "type": "landing",
+      "on": "A",
+      "next": {
+        "auto": "signin"
+      }
+    },
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "signin"],
+        "cookie_reject": "signin",
+        "cookie_accept": "signin"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "wait signin",
+      "press cookie_reject",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "redraw": [
+      "wait signin",
+      "press cookie_reject",
+      "type user",
+      "clock +1300",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

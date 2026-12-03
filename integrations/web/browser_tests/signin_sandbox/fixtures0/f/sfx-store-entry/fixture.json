@@ -1,0 +1,56 @@
+{
+  "id": "sfx-store-entry",
+  "kit": 2,
+  "style": "web-components",
+  "addresses": ["A", "B"],
+  "start": "A:/f/sfx-store-entry/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {
+      "id": "store",
+      "type": "landing",
+      "on": "A",
+      "next": {
+        "entry": "join",
+        "dismiss": "store"
+      }
+    },
+    {
+      "id": "join",
+      "type": "signup",
+      "on": "B",
+      "next": {
+        "tab_signin": "login"
+      }
+    },
+    {
+      "id": "login",
+      "type": "user_id_password",
+      "on": "B",
+      "next": {
+        "submit": ["account", "login"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "store"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "press entry",
+      "wait join",
+      "press tab_signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

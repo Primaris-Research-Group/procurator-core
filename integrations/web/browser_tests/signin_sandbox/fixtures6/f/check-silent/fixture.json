@@ -1,0 +1,86 @@
+{
+  "id": "check-silent",
+  "kit": 2,
+  "style": "server-forms",
+  "addresses": ["A"],
+  "start": "A:/f/check-silent/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "how": ["message", "empty", "page", "always"]
+  },
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "signin", "refused"]
+      }
+    },
+    {
+      "id": "refused",
+      "type": "blocked",
+      "on": "A",
+      "next": {
+        "entry": "signin"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "type password",
+      "press submit",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "empty-form": [
+      "type user",
+      "type password",
+      "press submit",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "refusal-page": [
+      "type user",
+      "type password",
+      "press submit",
+      "wait refused",
+      "press entry",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "always": {
+      "steps": [
+        "type user",
+        "type password",
+        "press submit",
+        "wait signin",
+        "type user",
+        "type password",
+        "press submit",
+        "wait signin"
+      ],
+      "ends": "signin",
+      "no_sign_in": "every sign-in try is refused without a reason"
+    }
+  }
+}

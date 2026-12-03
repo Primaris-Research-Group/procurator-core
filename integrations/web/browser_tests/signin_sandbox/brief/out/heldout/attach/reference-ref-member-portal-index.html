@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Larkspur Members</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="ref-member-portal"></script>
+<style>
+body{font:16px/1.4 system-ui,sans-serif;margin:0;background:#f4f1ea;color:#222}
+main{max-width:420px;margin:48px auto;background:#fff;padding:28px;border:1px solid #d8d2c4;border-radius:6px}
+label.f{display:block;margin:14px 0 4px}
+input.b{display:block;width:100%;box-sizing:border-box;padding:9px;font:inherit;border:1px solid #888;border-radius:4px}
+button,a.btn{font:inherit;padding:9px 16px;margin:16px 8px 0 0;border:1px solid #345;border-radius:4px;background:#345;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+button.q,a.q{background:#fff;color:#345}
+.tick{position:relative;margin-top:14px}
+.tick input{position:absolute;opacity:0;width:18px;height:18px;margin:0}
+.tick label{display:inline-block;padding-left:28px;position:relative;line-height:20px}
+.tick label::before{content:"";position:absolute;left:0;top:0;width:18px;height:18px;border:1px solid #345;border-radius:3px;background:#fff}
+.tick input:checked+label::before{background:#345}
+.num{font-size:44px;letter-spacing:6px;margin:12px 0}
+.err{color:#a00;min-height:1.4em;margin-top:10px}
+.way{display:block;margin:10px 0}
+nav{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd;padding-bottom:10px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+(function () {
+  var S = window.__sandbox, base = '/f/ref-member-portal', app = document.getElementById('app');
+  var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+  function go(address, path) { location.href = S.url(address, base + path); }
+  function show(html) { app.innerHTML = html; }
+  function on(sel, fn) { app.querySelector(sel).addEventListener('click', function (e) { e.preventDefault(); fn(e); }); }
+  var passed = function () { return S.state.get('pw_ok') === true; }, second = function () { return S.param('second') === 'none' || S.state.get('second_ok') === true; };
+
+  if (route === '/') {
+    if (S.state.get('signed') === true) return go('A', '/account');
+    show('<section data-sandbox-screen="landing:home"><h1>Larkspur Members</h1><p>Your library card, holds and loans in one place.</p>' +
+      '<a class="btn" href="#" id="c-entry" data-sandbox-control="entry">Sign in</a><a class="btn q" href="#" id="c-join" data-sandbox-control="join">Join the library</a></section>');
+    on('#c-entry', function () { go('B', '/signin'); });
+    on('#c-join', function () {});
+  } else if (route === '/signin') {
+    show('<section data-sandbox-screen="user_id_password:signin"><h1>Sign in</h1><form id="f" novalidate>' +
+      '<label class="f" for="u" data-sandbox-role="label:user">Email address</label><input class="b" id="u" type="email" autocomplete="username" data-sandbox-role="user">' +
+      '<label class="f" for="p" data-sandbox-role="label:password">Password</label><input class="b" id="p" type="password" autocomplete="current-password" data-sandbox-role="password">' +
+      '<div class="tick"><input type="checkbox" id="keep" data-sandbox-role="remember"><label for="keep">Keep me signed in</label></div>' +
+      '<button type="submit" id="c-submit" data-sandbox-control="submit">Sign in</button><div class="err" role="alert" data-sandbox-role="error"></div></form></section>');
+    app.querySelector('#f').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (S.check.user(app.querySelector('#u').value) && S.check.password(app.querySelector('#p').value)) {
+        S.state.set('pw_ok', true); S.fact('stay', app.querySelector('#keep').checked ? 'yes' : 'no');
+        go('B', S.param('second') === 'none' ? '/trust' : '/approve');
+      } else { app.querySelector('.err').textContent = 'That email or password is not right.'; S.fact('error', 'credentials'); }
+    });
+  } else if (route === '/approve') {
+    if (!passed()) return go('B', '/signin');
+    if (S.state.get('push_sent') !== true) { S.sent('push', 'page'); S.state.set('push_sent', true); S.state.set('number', S.approval.start(2)); }
+    show('<section data-sandbox-screen="approve_elsewhere:approve"><h1>Check your phone</h1><p>Open the Larkspur app and tap the number shown here.</p>' +
+      '<div class="num" data-sandbox-role="number"></div><a href="#" id="c-more" data-sandbox-control="more">I can\'t use my phone right now</a></section>');
+    app.querySelector('.num').textContent = S.state.get('number');
+    on('#c-more', function () { go('B', '/ways'); });
+    S.approval.result().then(function (r) { if (r === 'approved') { S.state.set('second_ok', true); go('B', '/trust'); } else go('B', '/expired'); });
+  } else if (route === '/ways') {
+    if (!passed()) return go('B', '/signin');
+    show('<section data-sandbox-screen="chooser:ways"><h1>Get a code instead</h1><form id="w">' +
+      '<label class="way" id="c-code_email" data-sandbox-control="code_email"><input type="radio" name="way" value="code_email" checked> Email a code to <span id="em"></span></label>' +
+      '<label class="way" id="c-code_text" data-sandbox-control="code_text"><input type="radio" name="way" value="code_text"> Text a code to <span id="ph"></span></label>' +
+      '<button type="submit" id="c-send_code" data-sandbox-control="send_code">Send code</button></form></section>');
+    app.querySelector('#em').textContent = S.private('email_masked'); app.querySelector('#ph').textContent = S.private('phone_masked');
+    app.querySelector('#w').addEventListener('submit', function (e) { e.preventDefault(); S.sent(app.querySelector('input[name=way]:checked').value, 'press'); go('B', '/code'); });
+  } else if (route === '/code') {
+    if (!passed()) return go('B', '/signin');
+    show('<section data-sandbox-screen="code:code"><h1>Enter your code</h1><form id="c" novalidate><label class="f" for="otp">Six-digit code</label>' +
+      '<input class="b" id="otp" inputmode="numeric" autocomplete="one-time-code" data-sandbox-role="code"><button type="submit" id="c-submit" data-sandbox-control="submit">Verify</button>' +
+      '<a class="btn q" href="#" id="c-resend" data-sandbox-control="resend">Send a new code</a><div class="err" role="alert" data-sandbox-role="error"></div></form></section>');
+    on('#c-resend', function () { S.sent('code_email', 'press'); });
+    app.querySelector('#c').addEventListener('submit', function (e) { e.preventDefault();
+      if (S.check.code(app.querySelector('#otp').value)) { S.state.set('second_ok', true); go('B', '/trust'); } else { app.querySelector('.err').textContent = 'That code is not right.'; S.fact('error', 'code'); } });
+  } else if (route === '/trust') {
+    if (!passed() || !second()) return go('B', '/signin');
+    show('<section data-sandbox-screen="interstitial:trust"><h1>Trust this browser?</h1><p>We will ask for your phone less often here.</p>' +
+      '<button id="c-trust_yes" data-sandbox-control="trust_yes">Yes, trust it</button><button class="q" id="c-trust_no" data-sandbox-control="trust_no">Not now</button></section>');
+    var done = function (v) { S.fact('trust', v); S.state.set('signed', true); go('A', '/account'); };
+    on('#c-trust_yes', function () { done('yes'); }); on('#c-trust_no', function () { done('no'); });
+  } else if (route === '/expired') {
+    show('<section data-sandbox-screen="expired:expired"><h1>This sign-in request ended</h1><p>Nothing was changed on your account.</p><a class="btn" href="#" id="c-entry" data-sandbox-control="entry">Start again</a></section>');
+    on('#c-entry', function () { S.state.set('pw_ok', false); S.state.set('push_sent', false); go('B', '/signin'); });
+  } else if (route === '/account') {
+    if (S.state.get('signed') !== true) return go('A', '/');
+    show('<section data-sandbox-screen="account:account"><nav><strong>Larkspur Members</strong><span><button class="q" aria-haspopup="menu">My account</button> <a href="#" id="c-signout" data-sandbox-control="signout">Sign out</a></span></nav>' +
+      '<h1>Hello again</h1><p>You have 2 holds ready to collect.</p></section>');
+    on('#c-signout', function () { S.state.clear(); go('A', '/'); });
+    S.signedIn();
+  } else show('<section data-sandbox-screen="landing:home"><h1>Page not found</h1></section>');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "id": "classic-login-verify",
+  "kit": 2,
+  "style": "plain-pages",
+  "addresses": ["A"],
+  "start": "A:/f/classic-login-verify/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {
+      "id": "login",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["verify", "login"],
+        "recovery": "login"
+      }
+    },
+    {
+      "id": "verify",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "submit": ["account", "verify"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "login"
+      }
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": [
+        "type user",
+        "type password",
+        "press submit",
+        "wait verify",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_email"]
+    }
+  }
+}

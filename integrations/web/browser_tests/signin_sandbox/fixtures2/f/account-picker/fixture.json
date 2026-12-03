@@ -1,0 +1,90 @@
+{
+  "id": "account-picker",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A"],
+  "start": "A:/f/account-picker/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "tiles": ["match", "none", "orgs"],
+    "remove": ["", "1"]
+  },
+  "flow": [
+    {
+      "id": "picker",
+      "type": "account_picker",
+      "on": "A",
+      "next": {
+        "this_account": "pw",
+        "other_account": "other-pw",
+        "use_another": "email",
+        "remove_account": "picker"
+      }
+    },
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": "pw"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "pw"],
+        "not_you": "picker"
+      }
+    },
+    {
+      "id": "other-pw",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": "other-pw",
+        "not_you": "picker"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "picker"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "press this_account",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "no-match": [
+      "press use_another",
+      "type user",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "organizations": [
+      "press use_another",
+      "type user",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "with-remove": [
+      "press this_account",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

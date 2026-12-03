@@ -1,0 +1,56 @@
+{
+  "id": "react-identifier-first",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A"],
+  "start": "A:/f/react-identifier-first/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "framework": ["react", "vue-lazy"]
+  },
+  "flow": [
+    {
+      "id": "username",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": "password"
+      }
+    },
+    {
+      "id": "password",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "password"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "username"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "press continue",
+      "wait password",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "vue-lazy": [
+      "type user",
+      "press continue",
+      "wait password",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

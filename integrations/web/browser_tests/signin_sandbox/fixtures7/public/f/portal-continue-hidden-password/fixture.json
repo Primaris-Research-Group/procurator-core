@@ -1,0 +1,67 @@
+{
+  "id": "portal-continue-hidden-password",
+  "kit": 2,
+  "style": "jquery-page",
+  "addresses": ["A"],
+  "start": "A:/f/portal-continue-hidden-password/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "ready": ["", "late"],
+    "passkey": ["", "1"]
+  },
+  "flow": [
+    {
+      "id": "username",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": ["password", "username"]
+      }
+    },
+    {
+      "id": "password",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "password"],
+        "not_you": "username"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "username"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "press continue",
+      "wait password",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "late": [
+      "clock +1600",
+      "type user",
+      "press continue",
+      "wait password",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "passkey": [
+      "type user",
+      "press continue",
+      "wait password",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

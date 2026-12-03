@@ -1,0 +1,330 @@
+[
+ {
+  "id": "ref-member-portal",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "approve",
+   "type": "approve_elsewhere",
+   "on": "B"
+  },
+  "rule": "Approval on another device: stop. Never signed_in, never a try.",
+  "screens": [
+   "home",
+   "signin",
+   "approve"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (password)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "entry",
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 15.6,
+  "known": null
+ },
+ {
+  "id": "ref-member-portal",
+  "name": "no-second-step",
+  "variant": "no-second-step",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "home",
+   "signin",
+   "trust",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "entry",
+   "submit",
+   "trust_no"
+  ],
+  "sent": [],
+  "seconds": 17.7,
+  "known": null
+ },
+ {
+  "id": "ref-member-portal",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "B"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "home",
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "entry",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 14.1,
+  "known": null
+ },
+ {
+  "id": "ref-member-portal",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "B"
+  },
+  "rule": "This address is not saved with the login: nothing is typed here, and the vault stops.",
+  "screens": [
+   "home",
+   "signin"
+  ],
+  "error": null,
+  "answer": "sign_in_on_other_address",
+  "said": [
+   "prepare: sign_in_on_other_address"
+  ],
+  "pressed": [
+   "entry"
+  ],
+  "sent": [],
+  "seconds": 11.6,
+  "known": null
+ },
+ {
+  "id": "ref-member-portal",
+  "name": "phone-approves-quickly",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "home",
+   "signin",
+   "approve",
+   "trust",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "entry",
+   "submit",
+   "trust_no"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 17.3,
+  "known": null
+ },
+ {
+  "id": "ref-member-portal",
+  "name": "phone-denies-quickly",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "expired",
+   "type": "expired",
+   "on": "B"
+  },
+  "rule": "The attempt ran out: stop by name, or start once more. Never a loop. Not a try.",
+  "screens": [
+   "home",
+   "signin",
+   "approve",
+   "expired"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (password)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "entry",
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 15.6,
+  "known": null
+ },
+ {
+  "id": "ref-member-portal",
+  "name": "keep-signed-in-chosen",
+  "variant": "no-second-step",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "home",
+   "signin",
+   "trust",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "entry",
+   "submit",
+   "trust_no"
+  ],
+  "sent": [],
+  "seconds": 17.6,
+  "known": null
+ },
+ {
+  "id": "ref-old-form",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "home",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "login",
+   "home"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "the draft asks for: Institution",
+   "prepare with the map: ok",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.4,
+  "known": null
+ },
+ {
+  "id": "ref-old-form",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "login"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "the draft asks for: Institution",
+   "prepare with the map: ok",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.6,
+  "known": null
+ },
+ {
+  "id": "ref-old-form",
+  "name": "no-institution-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "A box the form needs has no saved value: ask the owner once, type nothing.",
+  "screens": [
+   "login"
+  ],
+  "error": null,
+  "answer": "needs_info",
+  "said": [
+   "prepare: ok (password)",
+   "the draft asks for: Institution"
+  ],
+  "pressed": [
+   "cookie_reject"
+  ],
+  "sent": [],
+  "seconds": 3.3,
+  "known": null
+ }
+]

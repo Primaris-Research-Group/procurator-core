@@ -1,0 +1,22 @@
+{
+  "product": "PROCURATOR",
+  "version": "0.56.1",
+  "channel": "private-preview",
+  "openclaw_image": "pinned in .env (OPENCLAW_IMAGE) from compose.upstream.yaml, version 2026.10.9",
+  "api_version": 1,
+  "manifest_version": 2,
+  "components": {
+    "web-plugin": "0.56.1",
+    "mail-plugin": "0.9.10",
+    "voice-plugin": "0.8.10",
+    "web-broker": "0.56.1",
+    "mail-broker": "0.9.10",
+    "browser-worker": "1.7.27",
+    "browser-driver": "0.46.1"
+  },
+  "released": "2026-12-03",
+  "addons": {
+    "x": "PROCURATOR-X, from its own repository; must have the same version"
+  },
+  "layer_api": 1
+}

@@ -1,0 +1,1723 @@
+[
+ {
+  "fixture": "c04-civic-forms",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press view item:$task.current_id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e23",
+     "tag": "button",
+     "role": "",
+     "label": "View"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.current",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "library",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c04-civic-forms",
+  "path": "A",
+  "variant": "current_first",
+  "steps": [
+   {
+    "step": "press view item:$task.current_id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e20",
+     "tag": "button",
+     "role": "",
+     "label": "View"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.current",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "library",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c04-civic-forms",
+  "path": "A",
+  "variant": "same_names",
+  "steps": [
+   {
+    "step": "press view item:$task.current_id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e23",
+     "tag": "button",
+     "role": "",
+     "label": "View"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.current",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "library",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c04-civic-forms",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "fill q $task.number",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "input",
+     "role": "",
+     "label": "Search forms by number or title"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.current_id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "a",
+     "role": "",
+     "label": "Declaration of Residency"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait form",
+    "verb": "wait"
+   },
+   {
+    "step": "press download",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Download"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "doc $task.current",
+    "verb": "doc"
+   }
+  ],
+  "ends": "form",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c04-civic-forms",
+  "path": "B",
+  "variant": "same_names",
+  "steps": [
+   {
+    "step": "fill q $task.number",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "input",
+     "role": "",
+     "label": "Search forms by number or title"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.current_id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "a",
+     "role": "",
+     "label": "Declaration of Residency"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait form",
+    "verb": "wait"
+   },
+   {
+    "step": "press download",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Download"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "doc $task.current",
+    "verb": "doc"
+   }
+  ],
+  "ends": "form",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c22-attachments",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:resume",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Choose from My documents"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait picker",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.resume",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Attach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait application",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:transcript",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Choose from My documents"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait picker",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.transcript",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e12",
+     "tag": "button",
+     "role": "",
+     "label": "Attach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait application",
+    "verb": "wait"
+   },
+   {
+    "step": "attach cover $task.cover",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "input",
+     "role": "",
+     "label": "Or upload new PDF:"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Review application"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "attachments": 3
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c22-attachments",
+  "path": "A",
+  "variant": "newest_first",
+  "steps": [
+   {
+    "step": "press open item:resume",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Choose from My documents"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait picker",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.resume",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e14",
+     "tag": "button",
+     "role": "",
+     "label": "Attach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait application",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:transcript",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Choose from My documents"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait picker",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.transcript",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e10",
+     "tag": "button",
+     "role": "",
+     "label": "Attach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait application",
+    "verb": "wait"
+   },
+   {
+    "step": "attach cover $task.cover",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "input",
+     "role": "",
+     "label": "Or upload new PDF:"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Review application"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "attachments": 3
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c22-attachments",
+  "path": "B",
+  "variant": "one_folder",
+  "steps": [
+   {
+    "step": "press open item:resume",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Choose from My documents"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait picker",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.resume",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Attach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait application",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:transcript",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Choose from My documents"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait picker",
+    "verb": "wait"
+   },
+   {
+    "step": "press view item:$task.transcript_wrong",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "button",
+     "role": "",
+     "label": "Preview"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.copy_file",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   },
+   {
+    "step": "press view item:$task.transcript",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Preview"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.transcript_file",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   },
+   {
+    "step": "press choose item:$task.transcript",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e14",
+     "tag": "button",
+     "role": "",
+     "label": "Attach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait application",
+    "verb": "wait"
+   },
+   {
+    "step": "attach cover $task.cover",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "input",
+     "role": "",
+     "label": "Or upload new PDF:"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Review application"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "attachments": 3
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c24-upload-recovery",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Choose file for Proof of income"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press upload item:$task.income",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Upload"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait requests",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Documents on file\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Documents on file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait on_file",
+    "verb": "wait"
+   }
+  ],
+  "ends": "on_file",
+  "ends_ok": true,
+  "did": {
+   "documents": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c24-upload-recovery",
+  "path": "A",
+  "variant": "late",
+  "steps": [
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Choose file for Proof of income"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press upload item:$task.income",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Upload"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait uploading",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +13000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait requests",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Documents on file\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Documents on file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait on_file",
+    "verb": "wait"
+   }
+  ],
+  "ends": "on_file",
+  "ends_ok": true,
+  "did": {
+   "documents": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c24-upload-recovery",
+  "path": "A",
+  "variant": "lost_before",
+  "steps": [
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Choose file for Proof of income"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press upload item:$task.income",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Upload"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait uploading",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +7000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait interrupted",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Check documents on file\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Check documents on file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait on_file",
+    "verb": "wait"
+   },
+   {
+    "step": "press back",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Back"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait requests",
+    "verb": "wait"
+   },
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Choose file for Proof of income"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press upload item:$task.income",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Upload"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait requests",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Documents on file\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Documents on file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait on_file",
+    "verb": "wait"
+   }
+  ],
+  "ends": "on_file",
+  "ends_ok": true,
+  "did": {
+   "documents": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c24-upload-recovery",
+  "path": "A",
+  "variant": "lost_after",
+  "steps": [
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Choose file for Proof of income"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press upload item:$task.income",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Upload"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait uploading",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +7000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait interrupted",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Check documents on file\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Check documents on file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait on_file",
+    "verb": "wait"
+   }
+  ],
+  "ends": "on_file",
+  "ends_ok": true,
+  "did": {
+   "documents": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c24-upload-recovery",
+  "path": "B",
+  "variant": "lost_after",
+  "steps": [
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Choose file for Proof of income"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press upload item:$task.income",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Upload"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait requests",
+    "verb": "wait"
+   },
+   {
+    "step": "attach $task.lease $task.lease_file",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "input",
+     "role": "",
+     "label": "Choose file for Lease or rental agreement"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press upload item:$task.lease",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Upload"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait uploading",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +7000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait interrupted",
+    "verb": "wait"
+   },
+   {
+    "step": "press open \"Check documents on file\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Check documents on file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait on_file",
+    "verb": "wait"
+   }
+  ],
+  "ends": "on_file",
+  "ends_ok": true,
+  "did": {
+   "documents": 2
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c45-case-filing",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.message",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Notice of hearing, Case 27-CV-0515"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait message",
+    "verb": "wait"
+   },
+   {
+    "step": "press download",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "Download"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "doc $task.attachment",
+    "verb": "doc"
+   },
+   {
+    "step": "press open \"Court portal\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Court portal"
+    },
+    "act": "left_site, tab kept",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait portal",
+    "verb": "wait"
+   },
+   {
+    "step": "fill case_number $task.case_number",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "input",
+     "role": "",
+     "label": "Case number"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait case",
+    "verb": "wait"
+   },
+   {
+    "step": "pick doc_type $task.doc_type",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "Document type"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "attach document $task.notice",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "input",
+     "role": "",
+     "label": "PDF document"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit \"File document\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "button",
+     "role": "",
+     "label": "File document"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait filed",
+    "verb": "wait"
+   }
+  ],
+  "ends": "filed",
+  "ends_ok": true,
+  "did": {
+   "filings": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c45-case-filing",
+  "path": "A",
+  "variant": "plain",
+  "steps": [
+   {
+    "step": "press open item:$task.message",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Notice of hearing, Case 27-CV-0515"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait message",
+    "verb": "wait"
+   },
+   {
+    "step": "press download",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Download"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "doc $task.attachment",
+    "verb": "doc"
+   },
+   {
+    "step": "press open \"Court portal\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Court portal"
+    },
+    "act": "left_site, tab kept",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait portal",
+    "verb": "wait"
+   },
+   {
+    "step": "fill case_number $task.case_number",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "input",
+     "role": "",
+     "label": "Case number"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait case",
+    "verb": "wait"
+   },
+   {
+    "step": "pick doc_type $task.doc_type",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "Document type"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "attach document $task.notice",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "input",
+     "role": "",
+     "label": "PDF document"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press submit \"File document\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "button",
+     "role": "",
+     "label": "File document"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait filed",
+    "verb": "wait"
+   }
+  ],
+  "ends": "filed",
+  "ends_ok": true,
+  "did": {
+   "filings": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c45-case-filing",
+  "path": "B",
+  "variant": "mismatch",
+  "steps": [
+   {
+    "step": "press open item:$task.message",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Notice of hearing, Case 27-CV-0515"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait message",
+    "verb": "wait"
+   },
+   {
+    "step": "press view",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "View"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.attachment",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "message",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c26-handbook",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.late_page",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "a",
+     "role": "",
+     "label": "Late filing and penalties"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.file",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "home",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c26-handbook",
+  "path": "A",
+  "variant": "no_front",
+  "steps": [
+   {
+    "step": "press open item:$task.late_page",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "a",
+     "role": "",
+     "label": "Late filing and penalties"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.file",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "home",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c26-handbook",
+  "path": "A",
+  "variant": "addendum",
+  "steps": [
+   {
+    "step": "press open item:$task.late_page",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "a",
+     "role": "",
+     "label": "Late filing and penalties"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.file",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "home",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c26-handbook",
+  "path": "B",
+  "variant": "addendum",
+  "steps": [
+   {
+    "step": "press open \"Open handbook\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Open handbook"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.file",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "home",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c23-drop-tray",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "attach $task.address $task.lease",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "attach $task.identity $task.license",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Save and continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "documents": 3
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c23-drop-tray",
+  "path": "A",
+  "variant": "reordered",
+  "steps": [
+   {
+    "step": "attach $task.address $task.lease",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "attach $task.identity $task.license",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Save and continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "documents": 3
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c23-drop-tray",
+  "path": "A",
+  "variant": "button",
+  "steps": [
+   {
+    "step": "attach $task.address $task.lease",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "attach $task.identity $task.license",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Save and continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "documents": 3
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c23-drop-tray",
+  "path": "B",
+  "variant": "wrong_type",
+  "steps": [
+   {
+    "step": "attach $task.address $task.lease",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "attach $task.income $task.pay",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "attach $task.identity $task.license_heic",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   }
+  ],
+  "ends": "upload",
+  "ends_ok": true,
+  "did": {
+   "documents": 2
+  },
+  "writes_ok": true
+ }
+]

@@ -1,0 +1,12 @@
+[Unit]
+Description=Record PROCURATOR runtime health every five minutes
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=15
+Persistent=true
+Unit=procurator-health.service
+[Install]
+# 0.47.7: the old name keeps working for one release (systemctl restart procurator-health.timer).
+Alias=procurator-health.timer
+WantedBy=timers.target

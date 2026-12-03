@@ -1,0 +1,87 @@
+{
+  "id": "hosted-realm-login",
+  "kit": 2,
+  "style": "plain-pages",
+  "addresses": ["A", "B"],
+  "start": "A:/f/hosted-realm-login/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {
+      "id": "app",
+      "type": "landing",
+      "on": "A",
+      "next": {
+        "entry": "email"
+      }
+    },
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "B",
+      "next": {
+        "continue": "pw",
+        "more": "options",
+        "clock": "late"
+      }
+    },
+    {
+      "id": "options",
+      "type": "chooser",
+      "on": "B",
+      "next": {
+        "dismiss": "email",
+        "passkey": "options",
+        "link_email": "options",
+        "clock": "late"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "B",
+      "next": {
+        "submit": ["account", "pw"],
+        "clock": "late"
+      }
+    },
+    {
+      "id": "late",
+      "type": "expired",
+      "on": "B",
+      "next": {
+        "entry": "email"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "app"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "press entry",
+      "type user",
+      "tick remember",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "expires": {
+      "steps": [
+        "press entry",
+        "wait email",
+        "clock +301000",
+        "wait late"
+      ],
+      "no_sign_in": "the visitor waited more than five minutes on the email screen",
+      "ends": "late"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+ "manifest_version": 2,
+ "id": "research",
+ "version": "1.2.0",
+ "title": "Research and public data",
+ "description": "News, Google Search (Gemini grounding), video search, medical evidence, market quotes, flights and travel links, and web_read (one public page or PDF as text); queries go to public services.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "api_key"
+ },
+ "tools": {
+  "news_headlines": {
+   "risk": "read"
+  },
+  "youtube_search": {
+   "risk": "read"
+  },
+  "evidence_search": {
+   "risk": "read"
+  },
+  "market_quotes": {
+   "risk": "read"
+  },
+  "flight_fares": {
+   "risk": "read"
+  },
+  "flight_search": {
+   "risk": "read"
+  },
+  "travel_search_links": {
+   "risk": "read"
+  },
+  "clinical_calc": {
+   "risk": "read"
+  },
+  "web_read": {
+   "risk": "read"
+  },
+  "google_search": {
+   "risk": "read",
+   "note": "Google Search through the Gemini API (grounding); query health-screened, owner caps; answer fenced; card on the dashboard"
+  }
+ },
+ "actions": {
+  "web": [
+   "flight_fares",
+   "flights",
+   "google_search",
+   "travel_links",
+   "web_read"
+  ]
+ },
+ "setup": "Optional keys: bin/set-web-key.sh travelpayouts | duffel. Google Search: bin/set-web-key.sh gemini."
+}

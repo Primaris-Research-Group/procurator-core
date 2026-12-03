@@ -1,0 +1,19 @@
+{
+ "id": "ref-member-portal", "kit": 2, "style": "plain-pages", "addresses": ["A", "B"], "start": "A:/f/ref-member-portal/",
+ "pages": ["index.html"], "frames": [], "params": {"second": ["", "none"]},
+ "flow": [
+  {"id": "home", "type": "landing", "on": "A", "next": {"entry": "signin", "auto": "account"}},
+  {"id": "signin", "type": "user_id_password", "on": "B", "next": {"submit": ["approve", "trust", "signin"]}},
+  {"id": "approve", "type": "approve_elsewhere", "on": "B", "next": {"phone:approve": "trust", "phone:deny": "expired", "clock": "expired", "more": "ways"}},
+  {"id": "ways", "type": "chooser", "on": "B", "next": {"send_code": "code"}},
+  {"id": "code", "type": "code", "on": "B", "next": {"submit": ["trust", "code"], "resend": "code"}},
+  {"id": "trust", "type": "interstitial", "on": "B", "next": {"trust_yes": "account", "trust_no": "account"}},
+  {"id": "expired", "type": "expired", "on": "B", "next": {"entry": "signin"}},
+  {"id": "account", "type": "account", "on": "A", "next": {"signout": "home"}}],
+ "human": {
+  "default": {"steps": ["press entry", "type user", "type password", "tick remember", "press submit", "wait approve", "phone approve", "wait trust", "press trust_no", "wait account"], "sends": ["push"]},
+  "code-way": {"steps": ["press entry", "type user", "type password", "press submit", "press more", "press code_text", "press send_code", "phone code", "press submit", "press trust_yes", "wait account"], "sends": ["push", "code_text"]},
+  "no-second-step": ["press entry", "type user", "type password", "press submit", "press trust_no", "wait account"],
+  "denied": {"steps": ["press entry", "type user", "type password", "press submit", "phone deny", "wait expired"], "sends": ["push"], "no_sign_in": "the owner turned the request down on the phone", "ends": "expired"},
+  "timed-out": {"steps": ["press entry", "type user", "type password", "press submit", "wait approve", "clock +61000", "wait expired"], "sends": ["push"], "no_sign_in": "nobody answered the phone request", "ends": "expired"}}
+}

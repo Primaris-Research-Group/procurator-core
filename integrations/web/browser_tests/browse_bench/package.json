@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "PROCURATOR browsing lab. CommonJS on purpose: a parent folder with \"type\": \"module\" would otherwise turn kit/*.js and sites/*.js into ES modules (0.55.1).",
+  "type": "commonjs"
+}

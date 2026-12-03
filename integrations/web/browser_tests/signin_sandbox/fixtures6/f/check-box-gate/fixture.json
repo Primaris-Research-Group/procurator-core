@@ -1,0 +1,38 @@
+{
+  "id": "check-box-gate",
+  "kit": 2,
+  "style": "plain-pages",
+  "addresses": ["A", "E"],
+  "start": "A:/f/check-box-gate/",
+  "pages": ["index.html"],
+  "frames": ["frame.html"],
+  "params": {
+    "frame": ["same", "other", "none"],
+    "auto": ["", "1"]
+  },
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "signin"],
+        "owner": "signin"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": ["type user", "type password", "owner pass", "press submit", "wait account"],
+    "other-address": ["type user", "type password", "owner pass", "press submit", "wait account"],
+    "in-page": ["type user", "type password", "owner pass", "press submit", "wait account"],
+    "passes-itself": ["type user", "type password", "clock +2500", "press submit", "wait account"]
+  }
+}

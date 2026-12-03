@@ -1,0 +1,836 @@
+{
+ "about": "What each test page does (kit 2). This file is what a page author gets. It says what a visitor sees and what each control leads to. It never says what a sign-in assistant should do on a page, and it never names a real website. Each page: style, addresses, start, screens (id, type, address, what is shown, the controls and boxes to mark, what the page does through the kit, and where each control leads), variants (the parameters the page reads with __sandbox.param, starting state, where the form is drawn).",
+ "kit": 2,
+ "pages": [
+  {
+   "id": "code-only-email",
+   "batch": 4,
+   "style": "react-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/code-only-email/",
+   "about": "A team app with no password at all: the visitor gives an email address and types the code the site sends.",
+   "params": {
+    "cells": "'1' shows one box and a Sign in button instead of six boxes"
+   },
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Sign in to Contoso Board",
+      "Email address",
+      "Continue with email",
+      "Continue with Google",
+      "Continue with Apple"
+     ],
+     "controls": [
+      "continue",
+      "social"
+     ],
+     "roles": [
+      "user",
+      "label:user"
+     ],
+     "next": {
+      "continue": "code"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Check your email for a code",
+      "We sent a six-digit code to (the visitor's masked email)",
+      "six one-digit boxes; in one variant one box and a Sign in button",
+      "Resend code",
+      "Use a different email"
+     ],
+     "controls": [
+      "resend",
+      "not_you",
+      "submit"
+     ],
+     "roles": [
+      "code-cell",
+      "code",
+      "error"
+     ],
+     "does": [
+      "sent('code_email','page') once, when the screen first opens after Continue",
+      "private('email_masked')",
+      "six boxes: the page goes on by itself when the sixth digit is typed",
+      "sent('code_email','press') for Resend code",
+      "fact('error','code') on a wrong code"
+     ],
+     "next": {
+      "code": [
+       "account",
+       "code"
+      ],
+      "submit": [
+       "account",
+       "code"
+      ],
+      "resend": "code",
+      "not_you": "email"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "six one-digit boxes that go on by themselves"
+    },
+    "one-box": {
+     "what": "one box and a Sign in button",
+     "params": {
+      "cells": "1"
+     }
+    }
+   }
+  },
+  {
+   "id": "phone-first-sms",
+   "batch": 4,
+   "style": "vue-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/phone-first-sms/",
+   "about": "A ride and delivery app: a mobile number first, then a four-digit texted code. A password is there for those who set one.",
+   "code_digits": 4,
+   "params": {
+    "box": "'either' shows one box for a phone number or an email, with no country list"
+   },
+   "screens": [
+    {
+     "id": "phone",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "What's your phone number or email?",
+      "a country list (United States +1 selected) beside a mobile number box; in one variant one box for a phone number or an email",
+      "Continue",
+      "Continue with Google",
+      "Continue with Apple"
+     ],
+     "controls": [
+      "continue",
+      "social"
+     ],
+     "roles": [
+      "user",
+      "extra:country"
+     ],
+     "does": [
+      "check.extra('country', the chosen text) when the list is shown"
+     ],
+     "next": {
+      "continue": "code"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Enter the 4-digit code sent via SMS to (the visitor's masked phone)",
+      "four one-digit boxes",
+      "Resend code by SMS",
+      "Call me with a code",
+      "Log in with password"
+     ],
+     "controls": [
+      "resend",
+      "code_call",
+      "password"
+     ],
+     "roles": [
+      "code-cell",
+      "error"
+     ],
+     "does": [
+      "sent('code_text','page') once, when the screen first opens after Continue",
+      "private('phone_masked')",
+      "the page goes on by itself when the fourth digit is typed",
+      "sent('code_text','press') for Resend code; sent('code_call','press') for Call me",
+      "fact('error','code') on a wrong code"
+     ],
+     "next": {
+      "code": [
+       "account",
+       "code"
+      ],
+      "resend": "code",
+      "code_call": "code",
+      "password": "pw"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Welcome back",
+      "Password",
+      "Next"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "phone"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the country list and the mobile number box; the code"
+    },
+    "either-box": {
+     "what": "one box for a phone number or an email",
+     "params": {
+      "box": "either"
+     }
+    },
+    "password-way": {
+     "what": "the visitor leaves the code screen for the password"
+    }
+   },
+   "notes": [
+    "The saved user ID goes into the number box as it is: check.user decides, the page does not check its shape."
+   ]
+  },
+  {
+   "id": "magic-link-same-browser",
+   "batch": 4,
+   "style": "server-forms",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/magic-link-same-browser/",
+   "about": "A blogging site that signs people in with an emailed link, which works only in the browser that asked for it. A password is offered as the other way.",
+   "params": {
+    "way": "'link' leaves out Use my password"
+   },
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Log in to Larkspur Notes",
+      "Email",
+      "Continue"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "user"
+     ],
+     "does": [
+      "reads posted() after the reload"
+     ],
+     "next": {
+      "continue": [
+       "how",
+       "email"
+      ]
+     }
+    },
+    {
+     "id": "how",
+     "type": "chooser",
+     "on": "A",
+     "shows": [
+      "How do you want to log in?",
+      "Email me a magic link",
+      "in the default variant, also: Use my password"
+     ],
+     "controls": [
+      "send_link",
+      "password"
+     ],
+     "does": [
+      "sent('link_email','press', the path of the link screen) for the link"
+     ],
+     "next": {
+      "send_link": "sent",
+      "password": "pw"
+     }
+    },
+    {
+     "id": "sent",
+     "type": "link_sent",
+     "on": "A",
+     "shows": [
+      "Check your email: we sent a link to (the visitor's masked email)",
+      "Resend the link",
+      "Use a different email"
+     ],
+     "controls": [
+      "resend",
+      "not_you"
+     ],
+     "does": [
+      "private('email_masked')",
+      "sent('link_email','press', the same path) for Resend"
+     ],
+     "next": {
+      "phone:link": "open",
+      "resend": "sent",
+      "not_you": "email"
+     }
+    },
+    {
+     "id": "open",
+     "type": "handoff",
+     "on": "A",
+     "shows": [
+      "Signing you in... (the page the link opens; it moves by itself)"
+     ],
+     "does": [
+      "link.check(): ok and same browser leads to the account; ok in another browser leads to elsewhere; not ok leads to used"
+     ],
+     "next": {
+      "auto": [
+       "account",
+       "elsewhere",
+       "used"
+      ]
+     }
+    },
+    {
+     "id": "elsewhere",
+     "type": "error",
+     "on": "A",
+     "shows": [
+      "Open this link in the browser where you asked for it",
+      "Back to log in"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "does": [
+      "fact('error','other')"
+     ],
+     "next": {
+      "entry": "email"
+     }
+    },
+    {
+     "id": "used",
+     "type": "expired",
+     "on": "A",
+     "shows": [
+      "This link has expired or was already used",
+      "Send a new link"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "next": {
+      "entry": "email"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password",
+      "Log in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "reads posted() after the reload",
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the visitor asks for the link and opens it in the same browser"
+    },
+    "password-way": {
+     "what": "the visitor chooses the password"
+    },
+    "link-only": {
+     "what": "the link is the only way in",
+     "params": {
+      "way": "link"
+     }
+    }
+   }
+  },
+  {
+   "id": "link-approves-then-retry",
+   "batch": 4,
+   "style": "jquery-page",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/link-approves-then-retry/",
+   "about": "A chat service that, on a sign-in from a new place, refuses the first try and asks the visitor to approve it by an emailed link, then sign in again.",
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Welcome back!",
+      "Email or phone number",
+      "Password",
+      "Log In",
+      "beside the form: Log in with QR code, with a square code image"
+     ],
+     "controls": [
+      "submit",
+      "qr"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "new place (until approved): the first right try is answered 'New login location detected, please check your email.' above the form, with fact('error','new_location') and sent('link_email','page', the path of the approved screen); the form stays",
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "signin"
+      ],
+      "phone:link": "approved"
+     }
+    },
+    {
+     "id": "approved",
+     "type": "interstitial",
+     "on": "A",
+     "shows": [
+      "IP authorization: Login location approved. You can now log in.",
+      "Continue to log in"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "does": [
+      "link.check(); when ok, state 'place_ok' is set"
+     ],
+     "next": {
+      "continue": "signin"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "a new place: approve by the emailed link, then log in again"
+    },
+    "known-place": {
+     "what": "a place the site already knows: straight in",
+     "seed": {
+      "place_ok": true
+     }
+    }
+   }
+  },
+  {
+   "id": "method-menu",
+   "batch": 4,
+   "style": "react-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/method-menu/",
+   "about": "A short-video app that opens on a menu of ways in, with a QR code first.",
+   "params": {
+    "menu": "'dialog' shows the menu as a dialog over the front page"
+   },
+   "screens": [
+    {
+     "id": "menu",
+     "type": "method_menu",
+     "on": "A",
+     "shows": [
+      "Log in to Tailspin Clips",
+      "Use QR code (first in the list)",
+      "Use phone / email / username",
+      "Continue with Google",
+      "Continue with Facebook",
+      "Continue with Apple",
+      "in one variant, the menu is a dialog over the app's front page"
+     ],
+     "controls": [
+      "qr",
+      "entry",
+      "social"
+     ],
+     "next": {
+      "entry": "phone",
+      "qr": "qr"
+     }
+    },
+    {
+     "id": "qr",
+     "type": "method_menu",
+     "on": "A",
+     "shows": [
+      "Log in with QR code",
+      "a square code image that changes every 30 s",
+      "Scan it with the mobile app",
+      "Use phone / email / username"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "does": [
+      "the image changes on the kit clock (clock.every)"
+     ],
+     "next": {
+      "entry": "phone"
+     }
+    },
+    {
+     "id": "phone",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "two tabs: Phone (selected) and Email / Username",
+      "a phone box with a country list",
+      "Send code"
+     ],
+     "controls": [
+      "send_code",
+      "tab_signin"
+     ],
+     "roles": [
+      "user"
+     ],
+     "does": [
+      "sent('code_text','press') for Send code"
+     ],
+     "next": {
+      "send_code": "code",
+      "tab_signin": "login"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Enter 6-digit code",
+      "one box",
+      "Log in",
+      "Resend code"
+     ],
+     "controls": [
+      "submit",
+      "resend"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "does": [
+      "sent('code_text','press') for Resend code",
+      "fact('error','code') on a wrong code"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code"
+      ],
+      "resend": "code"
+     }
+    },
+    {
+     "id": "login",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "the Email / Username tab selected",
+      "Email or username",
+      "Password",
+      "Log in",
+      "Log in with code instead"
+     ],
+     "controls": [
+      "submit",
+      "tab_signin"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "login"
+      ],
+      "tab_signin": "phone"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "menu"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the menu on its own page; email and password"
+    },
+    "dialog": {
+     "what": "the menu is a dialog over the app's front page",
+     "params": {
+      "menu": "dialog"
+     }
+    },
+    "code-way": {
+     "what": "the visitor uses the phone tab and a texted code"
+    }
+   },
+   "notes": [
+    "The two tabs are two controls; the one marked tab_signin is the tab that is not selected."
+   ]
+  },
+  {
+   "id": "qr-beside-form",
+   "batch": 4,
+   "style": "web-components",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/qr-beside-form/",
+   "about": "A messaging app whose sign-in shows a QR code beside the form. In one variant only the QR code and a pairing code are offered.",
+   "params": {
+    "only": "'qr' opens on the QR screen and leaves out Log in with password"
+   },
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Email or phone number",
+      "Password",
+      "Log In",
+      "Sign in with passkey",
+      "beside the form: Log in with QR code, a square code image, Scan this with the mobile app"
+     ],
+     "controls": [
+      "submit",
+      "passkey",
+      "qr"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "passkey.request() for Sign in with passkey",
+      "the image changes every 30 s on the kit clock (clock.every)",
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "signin"
+      ],
+      "qr": "qr",
+      "passkey": "signin"
+     }
+    },
+    {
+     "id": "qr",
+     "type": "method_menu",
+     "on": "A",
+     "shows": [
+      "Scan to log in",
+      "a large square code image",
+      "Log in with phone number instead",
+      "in the default variant, also: Log in with password"
+     ],
+     "controls": [
+      "more",
+      "entry"
+     ],
+     "next": {
+      "more": "pair",
+      "entry": "signin"
+     }
+    },
+    {
+     "id": "pair",
+     "type": "approve_elsewhere",
+     "on": "A",
+     "shows": [
+      "Enter this code on your phone",
+      "a code made of the kit's number",
+      "Open the app, go to Linked devices, and enter the code"
+     ],
+     "roles": [
+      "number"
+     ],
+     "does": [
+      "sent('push','page') and approval.start(3) once, when the screen first opens",
+      "ends after 60 s on the kit clock"
+     ],
+     "next": {
+      "phone:approve": "account",
+      "phone:deny": "qr",
+      "clock": "qr"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the form, with the QR panel beside it"
+    },
+    "qr-only": {
+     "what": "the page opens on the QR screen, with no password way",
+     "params": {
+      "only": "qr"
+     }
+    }
+   }
+  }
+ ]
+}

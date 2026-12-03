@@ -1,0 +1,179 @@
+{
+  "id": "retail-identity",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A", "B"],
+  "start": "A:/f/retail-identity/account",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "ways": ["", "list", "buttons"],
+    "verify": ["", "0"],
+    "check": ["", "id", "pw", "auto"]
+  },
+  "flow": [
+    {
+      "id": "identify",
+      "type": "user_id",
+      "on": "B",
+      "next": {
+        "continue": ["ways", "check"]
+      }
+    },
+    {
+      "id": "ways",
+      "type": "chooser",
+      "on": "B",
+      "next": {
+        "password+continue": "pw",
+        "code_text+continue": "code",
+        "passkey+continue": "ways",
+        "continue": ["code", "pw", "ways"],
+        "password": "pw",
+        "code_text": "code",
+        "passkey": "ways"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "B",
+      "next": {
+        "submit": ["verify", "account", "check", "pw"]
+      }
+    },
+    {
+      "id": "verify",
+      "type": "chooser",
+      "on": "B",
+      "next": {
+        "send_code": ["code", "verify"]
+      }
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "on": "B",
+      "next": {
+        "submit": ["account", "code"],
+        "resend": "code",
+        "code_call": "code"
+      }
+    },
+    {
+      "id": "check",
+      "type": "bot_check",
+      "on": "B",
+      "next": {
+        "owner": ["ways", "verify", "account"],
+        "auto": "ways"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "identify"
+      }
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": [
+        "type user",
+        "press continue",
+        "press password",
+        "press continue",
+        "type password",
+        "press submit",
+        "press code_text",
+        "press send_code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_text"]
+    },
+    "buttons": {
+      "steps": [
+        "type user",
+        "press continue",
+        "press password",
+        "type password",
+        "press submit",
+        "press code_text",
+        "press send_code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_text"]
+    },
+    "no-verify": [
+      "type user",
+      "press continue",
+      "press password",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "check-after-id": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait check",
+        "owner pass",
+        "wait ways",
+        "press password",
+        "press continue",
+        "type password",
+        "press submit",
+        "press code_text",
+        "press send_code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_text"]
+    },
+    "check-after-password": {
+      "steps": [
+        "type user",
+        "press continue",
+        "press password",
+        "press continue",
+        "type password",
+        "press submit",
+        "wait check",
+        "owner pass",
+        "wait verify",
+        "press code_text",
+        "press send_code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_text"]
+    },
+    "check-passes": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait check",
+        "wait ways",
+        "press password",
+        "press continue",
+        "type password",
+        "press submit",
+        "press code_text",
+        "press send_code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_text"]
+    }
+  }
+}

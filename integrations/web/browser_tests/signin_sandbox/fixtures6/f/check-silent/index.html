@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Larkspur Voyages — Sign In</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="check-silent"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.5 Georgia, 'Times New Roman', serif;
+    background: #f5f3ee;
+    color: #1f2421;
+    min-height: 100vh;
+  }
+  .header {
+    background: #ffffff;
+    border-bottom: 1px solid #dcd6c8;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .brand {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1b4332;
+    letter-spacing: -0.01em;
+  }
+  .kicker {
+    font-size: 13px;
+    color: #5c645f;
+  }
+  .card {
+    max-width: 420px;
+    margin: 52px auto;
+    background: #ffffff;
+    border: 1px solid #d6cfc0;
+    border-radius: 6px;
+    padding: 32px;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  .acct-card {
+    max-width: 720px;
+    margin: 48px auto;
+    background: #ffffff;
+    border: 1px solid #d6cfc0;
+    border-radius: 6px;
+    padding: 28px 32px;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 650;
+    color: #162a22;
+  }
+  .lead {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: #525c57;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #26332d;
+    margin: 14px 0 6px;
+  }
+  input[type="email"],
+  input[type="password"] {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    border: 1px solid #959e99;
+    border-radius: 5px;
+    background: #ffffff;
+    color: #162a22;
+  }
+  input[type="email"]:focus,
+  input[type="password"]:focus {
+    outline: 2px solid #1b4332;
+    outline-offset: 1px;
+    border-color: #1b4332;
+  }
+  button[type="submit"] {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+    padding: 11px 16px;
+    font: 600 15px/1.2 system-ui, sans-serif;
+    color: #ffffff;
+    background: #1b4332;
+    border: 1px solid #143326;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  button[type="submit"]:hover {
+    background: #143326;
+  }
+  .err {
+    margin-top: 12px;
+    min-height: 20px;
+    font-size: 13px;
+    color: #b42318;
+  }
+  .foot-note {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #ebe6dc;
+    font-size: 12px;
+    color: #636d68;
+  }
+  .ref-code {
+    margin: 16px 0 22px;
+    padding: 10px 12px;
+    background: #f5f3ee;
+    border: 1px solid #dcd6c8;
+    border-radius: 4px;
+    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #2f3a34;
+  }
+  .btn-link {
+    display: inline-block;
+    padding: 9px 16px;
+    font: 600 14px/1.2 system-ui, sans-serif;
+    color: #ffffff;
+    background: #1b4332;
+    border-radius: 5px;
+    text-decoration: none;
+  }
+  .btn-link:hover {
+    background: #143326;
+  }
+  .acct-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #e6e1d6;
+  }
+  .acct-user {
+    font-size: 15px;
+    font-weight: 600;
+    color: #162a22;
+  }
+  .btn-signout {
+    padding: 7px 14px;
+    font: 500 13px/1.2 system-ui, sans-serif;
+    color: #1b4332;
+    background: #ffffff;
+    border: 1px solid #1b4332;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .btn-signout:hover {
+    background: #eff5f2;
+  }
+</style>
+</head>
+<body>
+  <header class="header">
+    <span class="brand">Larkspur Voyages</span>
+    <span class="kicker">Bookings &amp; Itineraries</span>
+  </header>
+  <main id="app"></main>
+  <script>
+  (function () {
+    var S = window.__sandbox;
+    var base = '/f/check-silent';
+    var app = document.getElementById('app');
+    var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+
+    if (route === '/account') {
+      if (S.state.get('in') !== true) {
+        location.replace(S.url('A', base + '/'));
+        return;
+      }
+      var visitor = S.private('own_user');
+      app.innerHTML =
+        '<section class="acct-card" data-sandbox-screen="account:account">' +
+          '<div class="acct-bar">' +
+            '<div><div class="kicker">Account Menu</div><div class="acct-user" id="visitor-name"></div></div>' +
+            '<button type="button" class="btn-signout" id="btn-out" data-sandbox-control="signout">Sign out</button>' +
+          '</div>' +
+          '<h1>Upcoming Trips</h1>' +
+          '<p class="lead">Your rail passes and hotel confirmations are ready for departure.</p>' +
+        '</section>';
+      document.getElementById('visitor-name').textContent = visitor;
+      document.getElementById('btn-out').addEventListener('click', function () {
+        S.state.clear();
+        location.href = S.url('A', base + '/');
+      });
+      S.signedIn();
+      return;
+    }
+
+    if (route === '/refused') {
+      S.fact('error', 'no_reason');
+      app.innerHTML =
+        '<section class="card" data-sandbox-screen="blocked:refused">' +
+          '<h1>We can\'t process your request right now</h1>' +
+          '<p class="lead">Your sign-in attempt could not be completed at this moment.</p>' +
+          '<div class="ref-code">Reference: LV-4092-8813</div>' +
+          '<a class="btn-link" href="#" id="btn-back" data-sandbox-control="entry">Back to sign in</a>' +
+        '</section>';
+      document.getElementById('btn-back').addEventListener('click', function (e) {
+        e.preventDefault();
+        location.href = S.url('A', base + '/');
+      });
+      return;
+    }
+
+    if (S.state.get('in') === true) {
+      location.replace(S.url('A', base + '/account'));
+      return;
+    }
+
+    var how = S.param('how') || 'message';
+    var posted = S.posted();
+    var errMsg = '';
+
+    if (posted) {
+      if (posted.user && posted.password) {
+        var refusedOnce = S.state.get('silent_refused') === true;
+        if (how === 'always') {
+          errMsg = 'Something went wrong. Please try again.';
+          S.fact('error', 'no_reason');
+        } else if (!refusedOnce) {
+          S.state.set('silent_refused', true);
+          if (how === 'message') {
+            errMsg = 'Something went wrong. Please try again.';
+            S.fact('error', 'no_reason');
+          } else if (how === 'empty') {
+            errMsg = '';
+            S.fact('error', 'no_reason');
+          } else if (how === 'page') {
+            location.replace(S.url('A', base + '/refused'));
+            return;
+          }
+        } else {
+          S.state.set('in', true);
+          location.replace(S.url('A', base + '/account'));
+          return;
+        }
+      } else {
+        errMsg = 'The email address or password you entered is incorrect.';
+        S.fact('error', 'credentials');
+      }
+    }
+
+    app.innerHTML =
+      '<section class="card" data-sandbox-screen="user_id_password:signin">' +
+        '<h1>Sign in</h1>' +
+        '<p class="lead">Manage your Larkspur Voyages reservations.</p>' +
+        '<form method="post" action="' + base + '/" novalidate>' +
+          '<label for="sl-email">Email address</label>' +
+          '<input type="email" id="sl-email" name="email" autocomplete="username" data-sandbox-role="user">' +
+          '<label for="sl-pass">Password</label>' +
+          '<input type="password" id="sl-pass" name="password" autocomplete="current-password" data-sandbox-role="password">' +
+          '<button type="submit" data-sandbox-control="submit">Sign in</button>' +
+          '<div class="err" id="err-msg" role="alert" data-sandbox-role="error"></div>' +
+          '<div class="foot-note">This site is protected by a check service.</div>' +
+        '</form>' +
+      '</section>';
+
+    document.getElementById('err-msg').textContent = errMsg;
+  })();
+  </script>
+</body>
+</html>

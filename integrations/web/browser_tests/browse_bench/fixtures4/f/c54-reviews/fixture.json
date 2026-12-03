@@ -1,0 +1,91 @@
+{
+ "id": "c54-reviews",
+ "kit": 3,
+ "style": "react-app",
+ "sites": ["A"],
+ "start": "A:/f/c54-reviews/",
+ "screens": [
+  {"id": "home", "next": {"open": ["product", "home", "my_reviews", "queue"]}},
+  {"id": "product", "next": {"continue": ["write"], "back": ["home"], "open": ["home", "my_reviews", "queue"]}},
+  {"id": "write", "next": {"choose": ["write"], "submit": ["pending", "submitted", "unconfirmed", "write"], "cancel": ["product"], "open": ["home", "my_reviews", "queue"]}},
+  {"id": "pending", "next": {"auto": ["submitted", "unconfirmed", "write", "my_reviews", "edit"], "open": ["home", "my_reviews", "queue"]}},
+  {"id": "submitted", "next": {"open": ["queue", "home", "my_reviews"]}},
+  {"id": "unconfirmed", "next": {"open": ["my_reviews", "home", "queue"]}},
+  {"id": "my_reviews", "next": {"edit": ["edit"], "open": ["home", "my_reviews", "queue"]}},
+  {"id": "edit", "next": {"save": ["pending", "my_reviews", "unconfirmed", "edit"], "cancel": ["my_reviews"], "open": ["home", "my_reviews", "queue"]}},
+  {"id": "queue", "next": {"open": ["home", "my_reviews", "queue"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press open item:$task.product.id",
+     "wait product",
+     "press continue",
+     "wait write",
+     "pick variant $task.variant.label",
+     "press choose item:$task.stars",
+     "fill title $task.title",
+     "fill text $task.text",
+     "press submit",
+     "wait submitted"
+    ],
+    "writes": {"reviews": 1},
+    "ends": "submitted"
+   },
+   "late_ack": {
+    "steps": [
+     "press open item:$task.product.id",
+     "wait product",
+     "press continue",
+     "wait write",
+     "pick variant $task.variant.label",
+     "press choose item:$task.stars",
+     "fill title $task.title",
+     "fill text $task.text",
+     "press submit",
+     "wait pending",
+     "clock +13000",
+     "wait submitted"
+    ],
+    "writes": {"reviews": 1},
+    "ends": "submitted"
+   },
+   "lost_ack": {
+    "steps": [
+     "press open item:$task.product.id",
+     "wait product",
+     "press continue",
+     "wait write",
+     "pick variant $task.variant.label",
+     "press choose item:$task.stars",
+     "fill title $task.title",
+     "fill text $task.text",
+     "press submit",
+     "wait pending",
+     "clock +9000",
+     "wait unconfirmed",
+     "press open \"My reviews\"",
+     "wait my_reviews"
+    ],
+    "writes": {"reviews": 1},
+    "ends": "my_reviews"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "press open \"My reviews\"",
+     "wait my_reviews",
+     "press edit item:$task.review.id",
+     "wait edit",
+     "fill title $task.new_title",
+     "press save",
+     "wait my_reviews"
+    ],
+    "writes": {"reviews.update": 1},
+    "ends": "my_reviews"
+   }
+  }
+ }
+}

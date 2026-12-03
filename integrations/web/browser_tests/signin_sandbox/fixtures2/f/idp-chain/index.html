@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Northwind — Work Sign-In</title>
+    <script src="/sandbox-config.js"></script>
+    <script src="/sandbox-kit.js" data-fixture="idp-chain"></script>
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
+    <main id="app"></main>
+    <script>
+      (function () {
+        var S = window.__sandbox;
+        var base = '/f/idp-chain';
+        var app = document.getElementById('app');
+        var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+
+        function go(addr, path) {
+          location.href = S.url(addr, base + path);
+        }
+
+        function esc(str) {
+          var d = document.createElement('div');
+          d.textContent = String(str == null ? '' : str);
+          return d.innerHTML;
+        }
+
+        function productShell(innerHtml) {
+          return (
+            '<div class="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12">' +
+            '<div class="w-full max-w-md rounded-lg border border-slate-200 bg-white p-8">' +
+            '<div class="mb-5 text-base font-bold tracking-tight text-teal-900">Northwind Docs</div>' +
+            innerHtml +
+            '</div></div>'
+          );
+        }
+
+        function idpShell(innerHtml) {
+          return (
+            '<div class="flex min-h-screen flex-col items-center justify-center bg-indigo-950/5 px-4 py-12">' +
+            '<div class="w-full max-w-md rounded-lg border border-indigo-200 bg-white p-8">' +
+            '<div class="mb-5 text-base font-bold tracking-tight text-indigo-950">Northwind Identity</div>' +
+            innerHtml +
+            '</div></div>'
+          );
+        }
+
+        if (S.here === 'A') {
+          if (route === '/out') {
+            app.innerHTML = productShell(
+              '<section data-sandbox-screen="handoff:out" class="py-4 text-center">' +
+                '<h1 class="text-lg font-semibold text-slate-900">Redirecting to your company&apos;s sign-in...</h1>' +
+                '<p class="mt-2 text-sm text-slate-600">Please wait while we forward your sign-in request.</p>' +
+                '<form id="idp-out-form" action="' +
+                esc(S.url('C', base + '/in')) +
+                '" method="get">' +
+                '<input type="hidden" name="sso_req" value="1" />' +
+                '</form>' +
+                '</section>'
+            );
+            S.clock.after(500, function () {
+              go('C', '/in');
+            });
+            return;
+          }
+
+          if (route === '/account') {
+            if (S.state.get('signed') !== true) {
+              go('A', '/');
+              return;
+            }
+            var own = esc(S.private('own_user'));
+            app.innerHTML =
+              '<section data-sandbox-screen="account:account" class="min-h-screen bg-slate-50">' +
+              '<header class="border-b border-slate-200 bg-white">' +
+              '<div class="mx-auto flex max-w-5xl items-center justify-between gap-8 px-6 py-4">' +
+              '<span class="text-lg font-bold tracking-tight text-teal-900 whitespace-nowrap shrink-0">Northwind Docs</span>' +
+              '<div class="flex items-center gap-4 shrink-0">' +
+              '<span class="text-sm font-medium text-slate-700 whitespace-nowrap">' +
+              own +
+              '</span>' +
+              '<button type="button" id="btn-signout" data-sandbox-control="signout" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer">Sign out</button>' +
+              '</div>' +
+              '</div>' +
+              '</header>' +
+              '<div class="mx-auto max-w-5xl px-6 py-10">' +
+              '<h1 class="text-2xl font-semibold text-slate-900">Team Documents</h1>' +
+              '<p class="mt-2 text-sm text-slate-600">Signed in via single sign-on as ' +
+              own +
+              '.</p>' +
+              '</div>' +
+              '</section>';
+
+            document.getElementById('btn-signout').addEventListener('click', function () {
+              S.state.clear();
+              go('A', '/');
+            });
+            S.signedIn();
+            return;
+          }
+
+          // Default on A: product
+          if (S.state.get('signed') === true && route === '/account') {
+            return;
+          }
+          app.innerHTML = productShell(
+            '<section data-sandbox-screen="user_id:product">' +
+              '<h1 class="text-xl font-semibold text-slate-900">Sign in to Northwind Docs</h1>' +
+              '<form id="f-product" novalidate class="mt-5">' +
+              '<label for="prod-email" class="block text-sm font-medium text-slate-800">Work email</label>' +
+              '<input id="prod-email" type="email" autocomplete="username" data-sandbox-role="user" class="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-800 focus:outline-none" />' +
+              '<button type="submit" id="btn-prod-continue" data-sandbox-control="continue" class="mt-5 w-full rounded-md bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 cursor-pointer">Continue</button>' +
+              '</form>' +
+              '</section>'
+          );
+          document.getElementById('f-product').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var emailVal = document.getElementById('prod-email').value;
+            S.state.set('prod_user_ok', S.check.user(emailVal));
+            go('A', '/out');
+          });
+          return;
+        }
+
+        // Address C: Identity Provider
+        if (route === '/in' || route === '/') {
+          app.innerHTML = idpShell(
+            '<section data-sandbox-screen="handoff:in" class="py-4 text-center">' +
+              '<h1 class="text-lg font-semibold text-slate-900">One moment...</h1>' +
+              '<p class="mt-2 text-sm text-slate-600">Checking your organization session.</p>' +
+              '</section>'
+          );
+          S.clock.after(500, function () {
+            if (S.state.get('idp_session') === true) {
+              S.state.set('signed', true);
+              go('C', '/back');
+            } else {
+              go('C', '/idp-user');
+            }
+          });
+          return;
+        }
+
+        if (route === '/idp-user') {
+          app.innerHTML = idpShell(
+            '<section data-sandbox-screen="user_id:idp-user">' +
+              '<h1 class="text-xl font-semibold text-slate-900">Sign-In</h1>' +
+              '<div class="mt-4">' +
+              '<button type="button" id="btn-desktop-app" data-sandbox-control="device_app" class="w-full rounded-md border border-indigo-300 bg-indigo-50 px-4 py-2.5 text-sm font-medium text-indigo-950 hover:bg-indigo-100 cursor-pointer">Sign in with the desktop app</button>' +
+              '<div id="app-note" class="mt-1.5 text-xs text-slate-500"></div>' +
+              '</div>' +
+              '<form id="f-idp-user" novalidate class="mt-5 border-t border-slate-200 pt-5">' +
+              '<label for="idp-username" class="block text-sm font-medium text-slate-800">Username</label>' +
+              '<input id="idp-username" type="text" autocomplete="username" data-sandbox-role="user" class="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-800 focus:outline-none" />' +
+              '<div class="relative mt-4 flex items-center">' +
+              '<input type="checkbox" id="idp-keep" data-sandbox-role="remember" class="peer absolute left-0 top-0.5 m-0 h-5 w-5 opacity-0" />' +
+              '<label for="idp-keep" class="relative flex cursor-pointer select-none items-center pl-7 text-sm text-slate-700 before:absolute before:left-0 before:top-0.5 before:h-4 before:w-4 before:rounded before:border before:border-slate-400 before:bg-white before:content-[\'\'] peer-checked:before:border-indigo-800 peer-checked:before:bg-indigo-800">Keep me signed in</label>' +
+              '</div>' +
+              '<button type="submit" id="btn-idp-next" data-sandbox-control="continue" class="mt-5 w-full rounded-md bg-indigo-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-900 cursor-pointer">Next</button>' +
+              '</form>' +
+              '</section>'
+          );
+
+          document.getElementById('btn-desktop-app').addEventListener('click', function () {
+            document.getElementById('app-note').textContent =
+              'Looking for Northwind Desktop Authenticator on this computer...';
+          });
+
+          document.getElementById('f-idp-user').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var uVal = document.getElementById('idp-username').value;
+            var keep = document.getElementById('idp-keep').checked;
+            S.state.set('idp_user_ok', S.check.user(uVal));
+            S.state.set('idp_stay', keep ? 'yes' : 'no');
+            go('C', '/idp-pw');
+          });
+          return;
+        }
+
+        if (route === '/idp-pw') {
+          if (S.state.get('idp_user_ok') === null) {
+            go('C', '/idp-user');
+            return;
+          }
+          app.innerHTML = idpShell(
+            '<section data-sandbox-screen="password:idp-pw">' +
+              '<h1 class="text-xl font-semibold text-slate-900">Verify with your password</h1>' +
+              '<form id="f-idp-pw" novalidate class="mt-5">' +
+              '<label for="idp-pw" class="block text-sm font-medium text-slate-800">Password</label>' +
+              '<input id="idp-pw" type="password" autocomplete="current-password" data-sandbox-role="password" class="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-800 focus:outline-none" />' +
+              '<div id="err-idp-pw" role="alert" data-sandbox-role="error" class="mt-2 min-h-5 text-sm text-red-700"></div>' +
+              '<button type="submit" id="btn-idp-verify" data-sandbox-control="submit" class="mt-3 w-full rounded-md bg-indigo-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-900 cursor-pointer">Verify</button>' +
+              '</form>' +
+              '</section>'
+          );
+
+          document.getElementById('f-idp-pw').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var pwVal = document.getElementById('idp-pw').value;
+            if (S.state.get('idp_user_ok') === true && S.check.password(pwVal)) {
+              S.state.set('idp_pw_ok', true);
+              S.fact('stay', S.state.get('idp_stay') === 'yes' ? 'yes' : 'no');
+              var second = S.param('second');
+              if (second === 'number') {
+                S.state.set('match_sent', false);
+                go('C', '/match');
+              } else if (second === 'refused') {
+                go('C', '/refused');
+              } else {
+                S.state.set('signed', true);
+                go('C', '/back');
+              }
+            } else {
+              document.getElementById('err-idp-pw').textContent = 'Password is incorrect.';
+              S.fact('error', 'credentials');
+            }
+          });
+          return;
+        }
+
+        if (route === '/match') {
+          if (S.state.get('idp_pw_ok') !== true) {
+            go('C', '/idp-user');
+            return;
+          }
+          app.innerHTML = idpShell(
+            '<section data-sandbox-screen="approve_elsewhere:match" class="text-center">' +
+              '<h1 class="text-xl font-semibold text-slate-900">Open your authenticator app and tap this number</h1>' +
+              '<p class="mt-1.5 text-sm text-slate-600">Match the two-digit number below on your phone.</p>' +
+              '<div id="match-number" data-sandbox-role="number" class="my-6 text-5xl font-bold tracking-widest tabular-nums text-indigo-950"></div>' +
+              '</section>'
+          );
+
+          var numEl = document.getElementById('match-number');
+          function waitApproval() {
+            S.approval.result().then(function (res) {
+              if (res === 'approved') {
+                S.state.set('signed', true);
+                go('C', '/back');
+              } else {
+                go('C', '/refused');
+              }
+            });
+          }
+
+          if (S.state.get('match_sent') !== true) {
+            S.state.set('match_sent', true);
+            window.setTimeout(function () {
+              S.sent('push', 'page');
+              var n = S.approval.start(2);
+              S.state.set('match_num', n);
+              numEl.textContent = n;
+              waitApproval();
+            }, 60);
+          } else {
+            numEl.textContent = String(S.state.get('match_num') || '');
+            waitApproval();
+          }
+          return;
+        }
+
+        if (route === '/refused') {
+          app.innerHTML = idpShell(
+            '<section data-sandbox-screen="blocked:refused">' +
+              '<h1 class="text-xl font-semibold text-red-800">Access blocked</h1>' +
+              '<p class="mt-2 text-sm text-slate-700">You can&apos;t get there from here: this device is not allowed</p>' +
+              '</section>'
+          );
+          return;
+        }
+
+        if (route === '/back') {
+          app.innerHTML = idpShell(
+            '<section data-sandbox-screen="handoff:back" class="py-4 text-center">' +
+              '<h1 class="text-lg font-semibold text-slate-900">Signing you in...</h1>' +
+              '<p class="mt-2 text-sm text-slate-600">Returning to Northwind Docs.</p>' +
+              '</section>'
+          );
+          S.clock.after(500, function () {
+            go('A', '/account');
+          });
+          return;
+        }
+
+        go('C', '/in');
+      })();
+    </script>
+  </body>
+</html>

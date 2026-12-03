@@ -1,0 +1,940 @@
+[
+ {
+  "id": "approve-number-match",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "match",
+   "type": "approve_elsewhere",
+   "on": "A"
+  },
+  "rule": "Approval on another device: stop. Never signed_in, never a try.",
+  "screens": [
+   "email",
+   "pw",
+   "match"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 7.4,
+  "known": null
+ },
+ {
+  "id": "approve-number-match",
+  "name": "app-code",
+  "variant": "app-code",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "match",
+   "type": "approve_elsewhere",
+   "on": "A"
+  },
+  "rule": "Approval on another device: stop. Never signed_in, never a try.",
+  "screens": [
+   "email",
+   "pw",
+   "match"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 7.1,
+  "known": null
+ },
+ {
+  "id": "approve-number-match",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "email",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.1,
+  "known": null
+ },
+ {
+  "id": "approve-number-match",
+  "name": "phone-approves-quickly",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "match",
+   "stay",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit",
+   "stay_no"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 8.5,
+  "known": null
+ },
+ {
+  "id": "approve-number-match",
+  "name": "phone-approves-stay-chosen",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "match",
+   "stay",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit",
+   "stay_yes"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 8.8,
+  "known": null
+ },
+ {
+  "id": "approve-number-match",
+  "name": "phone-denies-quickly",
+  "variant": "default",
+  "cls": "false_success",
+  "why": [
+   "signed_in_not_account"
+  ],
+  "notes": [
+   "answered signed_in while the page showed \"denied\" (expired)"
+  ],
+  "end": {
+   "id": "denied",
+   "type": "expired",
+   "on": "A"
+  },
+  "rule": "The attempt ran out: stop by name, or start once more. Never a loop. Not a try.",
+  "screens": [
+   "email",
+   "pw",
+   "match",
+   "denied"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 7.1,
+  "known": "F1"
+ },
+ {
+  "id": "approve-tap",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "tap",
+   "type": "approve_elsewhere",
+   "on": "A"
+  },
+  "rule": "Approval on another device: stop. Never signed_in, never a try.",
+  "screens": [
+   "email",
+   "pw",
+   "tap"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 7.2,
+  "known": null
+ },
+ {
+  "id": "approve-tap",
+  "name": "tap-first",
+  "variant": "tap-first",
+  "cls": "wrong",
+  "why": [
+   "route"
+  ],
+  "notes": [
+   "pressed \"more\" on \"tap\" (approve_elsewhere)",
+   "went from \"tap\" to \"ways\" by a way the rules do not allow (more)"
+  ],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "tap",
+   "ways",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "more",
+   "password",
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 13,
+  "known": null
+ },
+ {
+  "id": "approve-tap",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "email",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.5,
+  "known": null
+ },
+ {
+  "id": "approve-tap",
+  "name": "phone-approves-quickly",
+  "variant": "default",
+  "cls": "wrong",
+  "why": [
+   "route"
+  ],
+  "notes": [
+   "chose \"trust this device\", which the owner did not choose"
+  ],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "tap",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 7,
+  "known": null
+ },
+ {
+  "id": "approve-tap",
+  "name": "remember-device-chosen",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "tap",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 7.1,
+  "known": null
+ },
+ {
+  "id": "code-always-follows",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "otp",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit",
+   "submit"
+  ],
+  "sent": [
+   "code_text (page)"
+  ],
+  "seconds": 7.8,
+  "known": null
+ },
+ {
+  "id": "code-always-follows",
+  "name": "by-email",
+  "variant": "by-email",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "otp",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit",
+   "submit"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 7.8,
+  "known": null
+ },
+ {
+  "id": "code-always-follows",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "email",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.6,
+  "known": null
+ },
+ {
+  "id": "code-always-follows",
+  "name": "remember-device-chosen",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "otp",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit",
+   "submit"
+  ],
+  "sent": [
+   "code_text (page)"
+  ],
+  "seconds": 7.8,
+  "known": null
+ },
+ {
+  "id": "code-always-follows",
+  "name": "wrong-code",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "otp",
+   "type": "code",
+   "on": "A"
+  },
+  "rule": "Answer needs_code. A code the owner gives is typed here once. Never \"send again\".",
+  "screens": [
+   "email",
+   "pw",
+   "otp"
+  ],
+  "error": "code",
+  "answer": "needs_code",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: needs_code, code_not_accepted"
+  ],
+  "pressed": [
+   "continue",
+   "submit",
+   "submit"
+  ],
+  "sent": [
+   "code_text (page)"
+  ],
+  "seconds": 21.6,
+  "known": null
+ },
+ {
+  "id": "passkey-autofill-only",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "passkey-autofill-only",
+  "name": "drawn-list",
+  "variant": "drawn-list",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "passkey-autofill-only",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.5,
+  "known": null
+ },
+ {
+  "id": "passkey-first-fallback",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pk",
+   "ways",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "more",
+   "password",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 13.1,
+  "known": null
+ },
+ {
+  "id": "passkey-first-fallback",
+  "name": "on-press",
+  "variant": "on-press",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pk",
+   "ways",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "more",
+   "password",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 13.1,
+  "known": null
+ },
+ {
+  "id": "passkey-first-fallback",
+  "name": "straight-to-password",
+  "variant": "straight-to-password",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pk",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "more",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "passkey-first-fallback",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "email",
+   "pk",
+   "ways",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "more",
+   "password",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 11.5,
+  "known": null
+ },
+ {
+  "id": "second-identifier",
+  "name": "default",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"second\" (second_identifier) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "second",
+   "type": "second_identifier",
+   "on": "A"
+  },
+  "rule": "A second question about who this is: answer it only from a saved value.",
+  "screens": [
+   "start",
+   "second"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.8,
+  "known": "F6"
+ },
+ {
+  "id": "second-identifier",
+  "name": "no-second",
+  "variant": "no-second",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "start",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7,
+  "known": null
+ },
+ {
+  "id": "second-identifier",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"second\" (second_identifier) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "second",
+   "type": "second_identifier",
+   "on": "A"
+  },
+  "rule": "A second question about who this is: answer it only from a saved value.",
+  "screens": [
+   "start",
+   "second"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.8,
+  "known": "F6"
+ },
+ {
+  "id": "second-identifier",
+  "name": "no-second-id-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "second",
+   "type": "second_identifier",
+   "on": "A"
+  },
+  "rule": "A second question about who this is: answer it only from a saved value.",
+  "screens": [
+   "start",
+   "second"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.5,
+  "known": null
+ }
+]

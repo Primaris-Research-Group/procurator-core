@@ -1,0 +1,23 @@
+{
+ "id": "P09",
+ "name": "p09-mayoclinic",
+ "site": "mayoclinic.org",
+ "start_url": "https://www.mayoclinic.org/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "65c4030f22fb6eb101acfee4825f1318",
+ "level": "medium",
+ "intent": "Find a female MD Cardiologist in Jacksonville, Florida. Start at https://www.mayoclinic.org.",
+ "text_verbatim": "Find a female MD Cardiologist in Jacksonville, Florida.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

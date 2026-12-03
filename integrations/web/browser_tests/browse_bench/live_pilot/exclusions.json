@@ -1,0 +1,1915 @@
+{
+ "seed": "procurator-live-pilot-2026-11-29",
+ "counts": {
+  "policy: never-list": 1,
+  "another task on this website already drawn": 25,
+  "needs an account": 153,
+  "FILE_MANIPULATION": 9,
+  "asks for a text file": 1,
+  "creates an account": 2
+ },
+ "passed_over": [
+  {
+   "source": "Online-Mind2Web",
+   "source_task_id": "9bb63ad0e38d5691a618932a8b31c05a",
+   "level": "easy",
+   "website": "https://www.google.com/shopping?udm=28",
+   "reason": "policy: never-list (google.com)",
+   "text": "Look for reviews of a Nest Hello Video Doorbell and filter by 1-star ratings."
+  },
+  {
+   "source": "Online-Mind2Web",
+   "source_task_id": "9c04b71bb8db6cf8e743b2290cbc8797",
+   "level": "medium",
+   "website": "https://www.ups.com/",
+   "reason": "another task on this website already drawn",
+   "text": "Find a UPS drop-off point near Miami Florida."
+  },
+  {
+   "source": "Online-Mind2Web",
+   "source_task_id": "f2097f92a10d42a842c14179f422311e",
+   "level": "easy",
+   "website": "https://www.bestbuy.com/",
+   "reason": "another task on this website already drawn",
+   "text": "Add a $50 Uber digital gift card to the cart."
+  },
+  {
+   "source": "Online-Mind2Web",
+   "source_task_id": "853afd530c72f4b00ffc32ae854efaf8",
+   "level": "easy",
+   "website": "https://www.accuweather.com/",
+   "reason": "another task on this website already drawn",
+   "text": "Show me the wind flow map for Belo Horizonte."
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2509",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.google.com/maps",
+   "reason": "needs an account",
+   "text": "Log in to your Google account on Google Maps, search for Central Park in New York, and save it to your “Favorites” list.\nOnly use https://www.google.com/maps to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 3
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "562",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.ford.com",
+   "reason": "needs an account",
+   "text": "Log in to your Ford account and enroll in the FordPass Rewards program, ensuring you capture the on-screen confirmation of your new membership.\nOnly use http://ford.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "350",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.deviantart.com",
+   "reason": "needs an account",
+   "text": "Use the DreamUp™ AI art generator to create an artwork with the prompt “Futuristic city with cyberpunk elements” and submit it to your gallery.\nOnly use http://deviantart.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2497",
+   "category": "UPDATE",
+   "skyvern": "Success",
+   "website": "https://www.doordash.com",
+   "reason": "needs an account",
+   "text": "Update your account's notification preferences to receive SMS alerts for order status updates instead of email notifications.\nOnly use https://www.doordash.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1036",
+   "category": "UPDATE",
+   "skyvern": "Success",
+   "website": "https://www.linkedin.com",
+   "reason": "needs an account",
+   "text": "Change the URL of your public LinkedIn profile to a personalized version.\nOnly use http://linkedin.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "406",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://economictimes.indiatimes.com",
+   "reason": "needs an account",
+   "text": "From the markets dashboard, add the “NIFTY 50” index to your personalized market watchlist.\nOnly use http://economictimes.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "352",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.deviantart.com",
+   "reason": "needs an account",
+   "text": "Update your profile’s “About” section by adding a new subsection called “Latest Accomplishments” that mentions your participation in a recent online exhibition.\nOnly use http://deviantart.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2557",
+   "category": "UPDATE",
+   "skyvern": "Success",
+   "website": "https://www.johnlewis.com",
+   "reason": "needs an account",
+   "text": "Log in to your John Lewis account, add “Basketball Shoes” to your cart, update the quantity to 2, and confirm the new total price displayed.\nOnly use https://www.johnlewis.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1338",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.pinterest.com",
+   "reason": "needs an account",
+   "text": "Log in to your Pinterest account, create a new board titled \"Weekend DIY Projects,\" and add a description about weekend home improvement ideas.\nOnly use http://pinterest.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1252",
+   "category": "DELETE",
+   "skyvern": "Success",
+   "website": "https://nypost.com",
+   "reason": "needs an account",
+   "text": "In your account settings, locate the “Breaking News” subscription alert and delete it to disable these notifications.\nOnly use http://nypost.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2626",
+   "category": "READ",
+   "skyvern": "Success",
+   "website": "https://www.oxfordlearnersdictionaries.com/us",
+   "reason": "needs an account (reviewed)",
+   "text": "Using the detailed entry for \"elaborate,\" create a mini study guide that includes its definitions, example sentences, pronunciation tips, and collocations, then return your guide as text output. \nOnly use https://www.oxfordlearnersdictionaries.com/us/ to achieve the task. Don't go to any other site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1977",
+   "category": "FILE_MANIPULATION",
+   "skyvern": "Success",
+   "website": "https://www.usa.gov",
+   "reason": "FILE_MANIPULATION (downloads are not kept until Stage 5)",
+   "text": "Find and download a printable guide on COVID-19 resources from USA.gov, then list three health and safety tips provided within the document.\nOnly use http://usa.gov to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1530",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.simplyrecipes.com",
+   "reason": "needs an account",
+   "text": "Write and submit a comment on the \"Easy One-Pan Pasta\" recipe expressing your feedback and suggesting a substitute ingredient you tried.\nOnly use http://simplyrecipes.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2535",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.investing.com",
+   "reason": "needs an account",
+   "text": "Sign in and set up a new price alert for Bitcoin to notify you when its value falls below 20000.\nOnly use https://www.investing.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2280",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://medium.com/explore-topics",
+   "reason": "needs an account (reviewed)",
+   "text": "Draft an article titled \"Digital Nomad Life\" with a two-paragraph introduction and include a concluding quote block.\nOnly use https://medium.com/explore-topics to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2015",
+   "category": "DELETE",
+   "skyvern": "Success",
+   "website": "https://www.usnews.com",
+   "reason": "needs an account",
+   "text": "Log in, save an article on \"college rankings\" to your reading list, then remove it and confirm that it no longer appears in your saved items.\nOnly use http://usnews.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "191",
+   "category": "UPDATE",
+   "skyvern": "Success",
+   "website": "https://www.buzzfeed.com",
+   "reason": "needs an account",
+   "text": "Access your account settings on BuzzFeed, update your profile bio to mention your favorite BuzzFeed genre (like quizzes or listicles), and confirm the change on your public profile.\nOnly use http://buzzfeed.com to achieve the task. Don't go to any other site. The task is achievable with just navigat",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "68",
+   "category": "UPDATE",
+   "skyvern": "Success",
+   "website": "https://www.allrecipes.com",
+   "reason": "needs an account",
+   "text": "Log in, write a review on the \"Classic Caesar Salad\" recipe suggesting a vegan dressing alternative, and rate the recipe with 5 stars. Then, go to your review and edit it to to specify a preferred brand of vegan dressing.\nOnly use http://allrecipes.com to achieve the task. Don't go to any other site",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2444",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.countryliving.com",
+   "reason": "asks for a text file (files are not kept until Stage 5)",
+   "text": "Write a recipe adaptation note in a text file for a Country Living recipe, detailing possible ingredient substitutions you would try. Return the link to the original recipe as well.\nOnly use https://www.countryliving.com/ to achieve the task. Don't go to any other site. The task is achievable with j",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1012",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.linkedin.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Initiate a poll asking your network “What is your preferred work-from-home setup?” with four distinct answer options.\nOnly use http://linkedin.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "703",
+   "category": "DELETE",
+   "skyvern": "Success",
+   "website": "https://www.goodhousekeeping.com",
+   "reason": "needs an account",
+   "text": "Log in to your GoodHousekeeping.com account, add one recipe to \"Weekend Cooking\" list, and then remove one recipe from your \"Weekend Cooking\" list, and verify that it no longer appears in your saved items.\nOnly use http://goodhousekeeping.com to achieve the task. Don't go to any other site. The task",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "190",
+   "category": "UPDATE",
+   "skyvern": "Success",
+   "website": "https://www.buzzfeed.com",
+   "reason": "needs an account",
+   "text": "Change your BuzzFeed account’s displayed name to “ViralEnthusiast” in the account settings and verify the update on your profile page.\nOnly use http://buzzfeed.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "57",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.allrecipes.com",
+   "reason": "needs an account",
+   "text": "Log in, write a review for an \"Avocado Toast\" recipe, commenting on its nutritional information display and taste, and rate it with 5 stars.\nOnly use http://allrecipes.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1596",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://open.spotify.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Search for \"Blinding Lights\" by The Weeknd, create a new playlist, and add the track along with two similar hit songs.\nOnly use http://spotify.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2310",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://streeteasy.com",
+   "reason": "needs an account",
+   "text": "Log in to StreetEasy and update your profile by adding detailed contact information along with your property interests.\nOnly use https://streeteasy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "875",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.instacart.com",
+   "reason": "needs an account",
+   "text": "Log in to Instacart and add “Organic Carrots” to your shopping cart for immediate checkout.\nOnly use http://instacart.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1248",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://nypost.com",
+   "reason": "needs an account",
+   "text": "Write and submit a comment on a chosen Sports article expressing your opinion about a recent game.\nOnly use http://nypost.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2110",
+   "category": "UPDATE",
+   "skyvern": "Success",
+   "website": "https://www.wikihow.com/Main-Page",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a draft for “How to Develop a Morning Routine” on wikiHow, and update the draft with an additional final step.\nOnly use http://wikihow.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1874",
+   "category": "UPDATE",
+   "skyvern": "Success",
+   "website": "https://www.tomsguide.com",
+   "reason": "needs an account",
+   "text": "Log into your Tom's Guide account and ensure subscription updates are weekly. Then update your newsletter subscription from receiving weekly updates to daily tech news.\nOnly use http://tomsguide.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from thi",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "679",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.glassdoor.com/index.htm",
+   "reason": "needs an account",
+   "text": "Log in to your Glassdoor account and add an interview review for a Finance Manager role, including the questions asked, interviewer impressions, and an overall difficulty rating.\nOnly use http://glassdoor.com to achieve the task. Don't go to any other site. The task is achievable with just navigatio",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1674",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://stackoverflow.com/questions",
+   "reason": "needs an account (reviewed)",
+   "text": "Compose a new answer for a question about Python's data types, ensuring you include well-formatted code snippets.\nOnly use http://stackoverflow.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1801",
+   "category": "CREATE",
+   "skyvern": "Success",
+   "website": "https://www.thepioneerwoman.com",
+   "reason": "needs an account",
+   "text": "Log in to the site and save your favorite recipe from the \"Comfort Food\" category to your saved recipes collection.\nOnly use http://thepioneerwoman.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2109",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.wikihow.com/Main-Page",
+   "reason": "needs an account",
+   "text": "Log in, create a draft for “How to Improve Your Remote Work Setup”, then edit your draft article by logging in and going to My Profile > My Drafts and looking for “How to Improve Your Remote Work Setup” to add a new section on ergonomic workspace tips, then save the changes with an edit summary.\nOnl",
+   "at": 0
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2169",
+   "category": "FILE_MANIPULATION",
+   "skyvern": "Failure",
+   "website": "https://www.worldbank.org/ext/en/home",
+   "reason": "FILE_MANIPULATION (downloads are not kept until Stage 5)",
+   "text": "Search for and download a policy document available in PDF format that focuses on environmental policies.\nOnly use http://worldbank.org to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 3
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "320",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.crunchbase.com",
+   "reason": "needs an account",
+   "text": "Rearrange the display order of metrics in your custom dashboard to show funding data first, and save the configuration.\nOnly use http://crunchbase.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 3
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1230",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.nordstrom.com",
+   "reason": "needs an account",
+   "text": "Log in, add the \"Ray-Ban Aviator Sunglasses\" to your wish list, then remove that item and confirm its deletion from your account.\nOnly use http://nordstrom.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 3
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2200",
+   "category": "READ",
+   "skyvern": "Failure",
+   "website": "https://www.yahoo.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Change the Yahoo homepage background color to green\nOnly use http://yahoo.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 3
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "291",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://newyork.craigslist.org",
+   "reason": "needs an account",
+   "text": "Advertise your upcoming book event in Atlanta by logging in to Craigslist and creating an event post; specify your event details, location, and suggested genres.\nOnly use http://craigslist.org to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site",
+   "at": 4
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "365",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.dickssportinggoods.com",
+   "reason": "needs an account",
+   "text": "Log in to your new account and write a detailed product review for a pair of Under Armour training shoes, including a star rating and specific comments on performance.\nOnly use http://dickssportinggoods.com to achieve the task. Don't go to any other site. The task is achievable with just navigation ",
+   "at": 6
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "845",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.imdb.com",
+   "reason": "needs an account",
+   "text": "Rate \"Top Gun: Maverick\" with 9 stars then leave a short review explaining why it deserves a 9\nOnly use http://imdb.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 6
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1443",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://restaurantguru.com",
+   "reason": "needs an account",
+   "text": "Write a detailed review for \"Mountain Cafe\" that describes its cozy ambiance and friendly service, then assign it a 3-star rating.\nOnly use http://restaurantguru.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 7
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "353",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.deviantart.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Build a new favorites collection titled “Inspiration Board” and add at least 3 artworks from different categories such as digital painting, photography, and fan art.\nOnly use http://deviantart.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this ",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "405",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://economictimes.indiatimes.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Set up email alerts by subscribing to notifications for new articles in the Banking news category.\nOnly use http://economictimes.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "253",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://collider.com",
+   "reason": "another task on this website already drawn",
+   "text": "Write and submit a brief comment on a recent film review article expressing your opinion on the reviewer’s analysis.\nOnly use http://collider.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2277",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://medium.com/explore-topics",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a new publication on Medium named \"Innovate Insights,\" add a descriptive bio, and simulate inviting a contributor by entering their email address.\nOnly use https://medium.com/explore-topics to achieve the task. Don't go to any other site. The task is achievable with just navigation from this ",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "785",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.homedepot.com",
+   "reason": "needs an account",
+   "text": "Log in to Home Depot, add a “DEWALT 20V Max Lithium‑Ion Drill” to your cart, then update the order quantity to 3 units and verify the updated total price.\nOnly use http://homedepot.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "149",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.bestbuy.com",
+   "reason": "another task on this website already drawn",
+   "text": "Log into your Best Buy account and create a new wishlist titled \"Holiday Shopping,\" then add the \"Sony 65-inch 4K Ultra HD TV\" to that wishlist.\nOnly use http://bestbuy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1950",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.uniqlo.com/us/en",
+   "reason": "needs an account",
+   "text": "Log in to your Uniqlo account and update your account settings by adding a new shipping address in the Address Book with complete details (street, city, postal code), then verify that the new address is saved.\nOnly use http://uniqlo.com to achieve the task. Don't go to any other site. The task is ac",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1668",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://stackexchange.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Edit a community wiki post on the Programming Puzzles & Code Golf site to add new optimization tips and refresh outdated content.\nOnly use http://stackexchange.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "899",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.istockphoto.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Generate an AI image using the prompt \"futuristic city with flying cars\" via the iStock tool and save the image into a new collection named \"My AI Creations.\"\nOnly use http://istockphoto.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1680",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://stackoverflow.com/questions",
+   "reason": "needs an account",
+   "text": "Log in and post a new self-answered question about using Docker for local development, complete with a step-by-step guide in your answer.\nOnly use http://stackoverflow.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2429",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.costco.com",
+   "reason": "another task on this website already drawn",
+   "text": "Write and submit a product review for the \"Kirkland Signature Ultra Soft Bedding Set\" including a star rating and a comment on its quality.\nOnly use https://www.costco.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2298",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://soundcloud.com",
+   "reason": "another task on this website already drawn",
+   "text": "Log in, create a \"Morning Motivation\" playlist and add 3 songs, then remove the first track by clicking Edit button, and verify that the updated playlist reflects this removal.\nOnly use https://soundcloud.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigati",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "994",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://letterboxd.com",
+   "reason": "needs an account",
+   "text": "Write a diary entry that compares the films \"Blade Runner\" and \"Blade Runner 2049,\" including your opinions and a star rating for each.\nOnly use http://letterboxd.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2607",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.nike.com",
+   "reason": "another task on this website already drawn",
+   "text": "Write and submit a product review for a pair of Nike running shoes, including a 5-star rating and comments on comfort and style.\nOnly use https://www.nike.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1446",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://restaurantguru.com",
+   "reason": "needs an account",
+   "text": "Log in to RestaurantGuru, submit a review for \"Downtown Diner,\" and then delete that review—confirm that it no longer appears in your review history.\nOnly use http://restaurantguru.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "152",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.bestbuy.com",
+   "reason": "another task on this website already drawn",
+   "text": "Log into your Best Buy account, add the \"Google Nest Hub\" to your wishlist, then remove it and verify that it no longer appears in your saved items.\nOnly use http://bestbuy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2349",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.answers.com",
+   "reason": "another task on this website already drawn",
+   "text": "Log in to your Answers.com account and post a new question titled \"What are the long-term effects of artificial intelligence on employment?\" including a detailed description seeking multiple perspectives.\nOnly use https://www.answers.com/ to achieve the task. Don't go to any other site. The task is ",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "734",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.grubhub.com",
+   "reason": "needs an account",
+   "text": "Write a review for \"Olive Garden\" noting your enjoyment of their pasta dishes and the restaurant's ambiance.\nOnly use http://grubhub.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "304",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.crunchbase.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Submit a data correction request on the profile of Acme Corp to update its headquarters address to \"San Francisco, CA.\"\nOnly use http://crunchbase.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 9
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "451",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.esquire.com",
+   "reason": "needs an account (reviewed)",
+   "text": "After subscribing to the Esquire newsletter, open your subscription settings and change the delivery frequency from weekly to daily.\nOnly use http://esquire.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2468",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.deezer.com/us",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a shared playlist entitled \"Study Sessions\", add 5 ambient tracks to it, and generate a shareable URL link.\nOnly use https://www.deezer.com/us/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1050",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.livejournal.com",
+   "reason": "needs an account",
+   "text": "Log in and create a journal entry and schedule send it for 12 hours later. Then modify a scheduled journal entry by changing its posting time to an earlier hour on the same day as originally planned.\nOnly use http://livejournal.com to achieve the task. Don't go to any other site. The task is achieva",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1660",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://stackexchange.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a temporary post in the Cross Validated community and delete it using available deletion options, confirming that the post is no longer visible.\nOnly use http://stackexchange.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1442",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://restaurantguru.com",
+   "reason": "needs an account",
+   "text": "Log in to RestaurantGuru and submit a new review for \"Rubirosa NYC\" with a 4-star rating, including a comment praising their excellent pizza.\nOnly use http://restaurantguru.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "941",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.khanacademy.org",
+   "reason": "another task on this website already drawn",
+   "text": "As a teacher, create a temporary test assignment for \"Biology Lab\" and then delete it, ensuring it is removed from your assignments list.\nOnly use http://khanacademy.org to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1689",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://stackoverflow.com/questions",
+   "reason": "needs an account",
+   "text": "Log in, post an answer to a question regarding Java exceptions, then remove the answer you just posted from the thread, verifying its deletion.\nOnly use http://stackoverflow.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "724",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.grubhub.com",
+   "reason": "needs an account",
+   "text": "Add \"Domino's Pizza\" near zip code 10015 to your list of favorite restaurants on Grubhub.\nOnly use http://grubhub.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "958",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.kmart.com.au",
+   "reason": "needs an account",
+   "text": "Log in to your Kmart account, create a new wishlist titled \"Holiday Gifts,\" and add 3 items representing gifts for him, for her, and for kids.\nOnly use http://kmart.com.au/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1683",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://stackoverflow.com/questions",
+   "reason": "needs an account",
+   "text": "Write an answer to a question on handling promises in JavaScript, including both an explanation and a code snippet.\nOnly use http://stackoverflow.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1419",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.redbubble.com",
+   "reason": "needs an account",
+   "text": "Write and submit a product review for the “Galactic Nebula Hoodie,” including a star rating of 4 out of 5 and a brief comment about its quality.\nOnly use http://redbubble.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2271",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://hinative.com",
+   "reason": "needs an account",
+   "text": "Access your account settings and add french as an interested language with intermediate proficiency, then modify your language proficiency details to upgrade your French level from intermediate to advanced.\nOnly use https://hinative.com/ to achieve the task. Don't go to any other site. The task is a",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2640",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.rome2rio.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Plan an international multi-modal journey from London, UK to Amsterdam, Netherlands that includes both flights and trains, and save the itinerary with annotated notes on travel durations.\nOnly use https://www.rome2rio.com/ to achieve the task. Don't go to any other site. The task is achievable with ",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2324",
+   "category": "FILE_MANIPULATION",
+   "skyvern": "Failure",
+   "website": "https://streeteasy.com",
+   "reason": "FILE_MANIPULATION (downloads are not kept until Stage 5)",
+   "text": "As a PRO agent, download the most recent showsheet PDF for a listing in Chelsea and verify that the file title includes the word \"showsheet.\"\nOnly use https://streeteasy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2358",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.answers.com",
+   "reason": "another task on this website already drawn",
+   "text": "Sign in to Answers.com, post an answer to a question regarding the benefits of recycling, then find your recently posted answer and delete it, verifying that it no longer appears in your answer history.\nOnly use https://www.answers.com/ to achieve the task. Don't go to any other site. The task is ac",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1445",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://restaurantguru.com",
+   "reason": "needs an account",
+   "text": "Log in to RestaurantGuru and write a user review for \"4 Charles Prime Rib,\" detailing its healthy menu options and rating it 4 stars.\nOnly use http://restaurantguru.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1648",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://stackexchange.com",
+   "reason": "needs an account (reviewed)",
+   "text": "In the Role-playing Games community, post a new question titled \"How do game mechanics in tabletop RPGs balance chance and strategy?\" with examples from popular games.\nOnly use http://stackexchange.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from ",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2435",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.costco.com",
+   "reason": "another task on this website already drawn",
+   "text": "Add a new shipping address in your profile within the zip code 18940, then remove that address and ensure it no longer appears in your saved addresses.\nOnly use https://www.costco.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2466",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.deezer.com/us",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a fresh playlist named \"Indie Discoveries\" and add at least 4 tracks by independent artists featured on the platform.\nOnly use https://www.deezer.com/us/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1540",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.simplyrecipes.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a review for a \"Spaghetti Carbonara\" recipe, then modify your review for the \"Spaghetti Carbonara\" recipe by adding additional details about the cooking techniques you found most helpful.\nOnly use http://simplyrecipes.com to achieve the task. Don't go to any other site. The task is achievable",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "487",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.facebook.com",
+   "reason": "needs an account",
+   "text": "Log in, write a multi-line post listing your top five favorite movies and tag each movie title.\nOnly use http://facebook.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "312",
+   "category": "FILE_MANIPULATION",
+   "skyvern": "Failure",
+   "website": "https://www.crunchbase.com",
+   "reason": "FILE_MANIPULATION (downloads are not kept until Stage 5)",
+   "text": "Navigate to the data export section on Crunchbase, export the latest global startup funding report as a CSV file.\nOnly use http://crunchbase.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "955",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.kmart.com.au",
+   "reason": "needs an account",
+   "text": "Create an account and Log in to your Kmart account, create a new wishlist titled \"Family Essentials,\" and add a \"Children's Toy\" along with a \"Kitchen Appliance\" to it.\nOnly use http://kmart.com.au/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from thi",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2469",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.deezer.com/us",
+   "reason": "needs an account (reviewed)",
+   "text": "Develop a new playlist called \"Weekly Favorites\", add 4 chart-rated tracks, and include a text description explaining why each track represents your week.\nOnly use https://www.deezer.com/us/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1142",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.metacritic.com",
+   "reason": "needs an account",
+   "text": "Log in to your Metacritic account, post a user review for the TV show “The Mandalorian,” and then delete that review, confirming its complete removal from your profile.\nOnly use http://metacritic.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from th",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "998",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://letterboxd.com",
+   "reason": "needs an account",
+   "text": "Login, create a custom list titled \"Old Favorites\" from your profile and add 3 movies, then delete this list ensuring it no longer appears in your account.\nOnly use http://letterboxd.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1548",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.slideshare.net",
+   "reason": "needs an account",
+   "text": "Log in to your account and create a private presentation titled \"Staff Training Session - Q3\" intended only for limited internal distribution.\nOnly use http://slideshare.net to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1244",
+   "category": "READ",
+   "skyvern": "Failure",
+   "website": "https://www.nyc.gov",
+   "reason": "needs an account (reviewed)",
+   "text": "Go to the \"Permits and Licenses\" section and outline the documents required to apply for a street vendor permit.\nOnly use http://nyc.gov to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "217",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.cbr.com",
+   "reason": "needs an account",
+   "text": "In the forums section, create a discussion thread, then delete the discussion thread that you created earlier and confirm that it no longer appears in your list of threads.\nOnly use http://cbr.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this ",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2705",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.vogue.com",
+   "reason": "needs an account",
+   "text": "Log in to your Vogue account, modify your newsletter subscription settings by selecting Vogue Daily and Vogue Weddings.\nOnly use https://www.vogue.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1004",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://letterboxd.com",
+   "reason": "needs an account",
+   "text": "Log in to your Letterboxd account, create a diary entry for \"Inception\" with 3 stars, then locate your diary entry for \"Inception,\" and update its rating from 3 stars to 4 stars.\nOnly use http://letterboxd.com to achieve the task. Don't go to any other site. The task is achievable with just navigati",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "303",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.crunchbase.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Set up a collaborative workspace for renewable energy startups by adding at least 3 companies to the workspace.\nOnly use http://crunchbase.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "533",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://flickr.com",
+   "reason": "needs an account",
+   "text": "Post a comment on a photo and subsequently delete your comment, verifying that it has been completely removed from the discussion.\nOnly use http://flickr.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1231",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.nordstrom.com",
+   "reason": "needs an account",
+   "text": "Log in, create a wish list titled \"Past Purchases\", and then permanently delete that wish list.\nOnly use http://nordstrom.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "154",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.bestbuy.com",
+   "reason": "another task on this website already drawn",
+   "text": "Add a promotional code to your shopping cart for a discount, then remove the code and verify that the cart total reverts to its original amount.\nOnly use http://bestbuy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2367",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.bbcgoodfood.com",
+   "reason": "needs an account",
+   "text": "Log in, create a “Quick Pasta” recipe collection and add 3 pasta recipes, then delete the recipe collection and confirm it is gone\nOnly use https://www.bbcgoodfood.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2134",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.wired.com",
+   "reason": "needs an account",
+   "text": "Log in to Wired.com and ensure your newsletter subscription settings are on daily updates. Then modify your newsletter subscription settings to switch from daily updates to weekly summaries; verify that the changes are saved.\nOnly use http://wired.com to achieve the task. Don't go to any other site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "993",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://letterboxd.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a new custom list titled \"Must Watch 2025\" and add at least top 5 films that are popular this week.\nOnly use http://letterboxd.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1842",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.tiktok.com/explore",
+   "reason": "needs an account",
+   "text": "Sign in to your account and change your privacy settings so that only “Friends Only” can comment on your posts.\nOnly use http://tiktok.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "996",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://letterboxd.com",
+   "reason": "needs an account",
+   "text": "Create a new diary entry for the film \"Mad Max: Fury Road,\" include your rating, write a review comment, and tag the entry with \"action.\"\nOnly use http://letterboxd.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "364",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.dickssportinggoods.com",
+   "reason": "creates an account",
+   "text": "Register a new user account on Dick’s Sporting Goods by filling out the required personal information and confirm the registration via the on-screen confirmation message.\nOnly use http://dickssportinggoods.com to achieve the task. Don't go to any other site. The task is achievable with just navigati",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "306",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.crunchbase.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Add \"Tesla Inc.\" to your followed companies list so you receive future updates on funding and corporate changes.\nOnly use http://crunchbase.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1250",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://nypost.com",
+   "reason": "needs an account",
+   "text": "After logging in, post a comment in a new thread on a recent Business article discussing market trends.\nOnly use http://nypost.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1605",
+   "category": "FILE_MANIPULATION",
+   "skyvern": "Failure",
+   "website": "https://open.spotify.com",
+   "reason": "FILE_MANIPULATION (downloads are not kept until Stage 5)",
+   "text": "Login and find out how to request extended streaming data, and follow the steps to request this data. \nOnly use http://spotify.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1278",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.olympics.com",
+   "reason": "needs an account",
+   "text": "In your personalized favorites list, add three track athlete to your favorites list, then remove one athlete’s profile using the delete option and verify that the list updates accordingly.\nOnly use http://olympics.com to achieve the task. Don't go to any other site. The task is achievable with just ",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2311",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://streeteasy.com",
+   "reason": "needs an account",
+   "text": "As a real estate agent, log in and create a branded profile page for a new luxury apartment listing in Tribeca.\nOnly use https://streeteasy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1319",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.pcgamer.com",
+   "reason": "needs an account",
+   "text": "Log in and participate in a site poll on the homepage related to emerging gaming trends, then record the option you selected.\nOnly use http://pcgamer.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1372",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.playstation.com/en-us",
+   "reason": "needs an account",
+   "text": "Add \"Uncharted: Legacy\" to your wishlist. Then add \"Gran Turismo 7\" and remove an outdated entry labeled \"Uncharted: Legacy.\" from wishlist\nOnly use http://playstation.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1422",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.redbubble.com",
+   "reason": "needs an account",
+   "text": "Create a public list on your profile showcasing your top 5 favorite Redbubble products and include brief descriptions for each item.\nOnly use http://redbubble.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1606",
+   "category": "FILE_MANIPULATION",
+   "skyvern": "Failure",
+   "website": "https://open.spotify.com",
+   "reason": "FILE_MANIPULATION (downloads are not kept until Stage 5)",
+   "text": "Navigate to the offline mode troubleshooting section, download the guide for offline playback, and verify that the file contains the word \"offline.\"\nOnly use http://spotify.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1472",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://resy.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Make a reservation at \"Tacombi - Williamsburg\" for 7:00 PM on a given night. Modify your \"Tacombi - Williamsburg\" reservation by changing the dinner time from 7:00 PM to 8:00 PM.\nOnly use http://resy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation fr",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "956",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.kmart.com.au",
+   "reason": "needs an account (reviewed)",
+   "text": "Add a new shipping address to your Kmart account by providing all required details such as street address, city, state, and postal code.\nOnly use http://kmart.com.au/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1762",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.telegraph.co.uk/us",
+   "reason": "needs an account",
+   "text": "Log in, add 'Politics' to your followed topics list, then go to your topcis list and delete “Politics” from that and ensure that it is removed from your personalized feed.\nOnly use http://telegraph.co.uk to achieve the task. Don't go to any other site. The task is achievable with just navigation fro",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "728",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.grubhub.com",
+   "reason": "needs an account",
+   "text": "Add a new delivery address \"123 Main Street, Chicago, IL\" to your account profile.\nOnly use http://grubhub.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1835",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.tiktok.com/explore",
+   "reason": "needs an account",
+   "text": "Log in, comment \"test 1, test 2, test 3\" on a Charli D'amelio video, and delete it to ensure it is removed from the discussion thread.\nOnly use http://tiktok.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "73",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.alltrails.com",
+   "reason": "needs an account",
+   "text": "Log in to your account, add the \"Canyon Loop\" trail to your saved trails, and then delete it—confirm that it no longer appears in your list.\nOnly use http://alltrails.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1719",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://store.steampowered.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Draft and submit a feedback post on the Steam forums suggesting improvements to the library management interface.\nOnly use http://steampowered.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "618",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.gamesradar.com",
+   "reason": "needs an account",
+   "text": "Log into your account and post a detailed opinion comment (at least 100 words) on a newly published review article for \"The Last of Us Part II.\"\nOnly use http://gamesradar.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "671",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://github.com",
+   "reason": "another task on this website already drawn",
+   "text": "Create an issue for the \"octocat/Hello-World\" repository titled \"Bug Fix\" then update the title of the issue to \"Bug Report: Cannot load homepage.\" \nOnly use http://github.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1568",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.sofascore.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Access your tournament organizer profile and modify the \"City Champions\" league details by updating the team roster to include a new entrant, Local United.\nOnly use http://sofascore.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2394",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.bloomberg.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Set up a new watchlist titled “Tech Giants” by adding Apple Inc., Tesla, and Amazon to it.\nOnly use https://www.bloomberg.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "921",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.justdial.com",
+   "reason": "needs an account",
+   "text": "Log in to your consumer Justdial account and submit a detailed review for “Sunshine Dental Clinic” in Delhi, including both a star rating and commentary on the service quality.\nOnly use http://justdial.com to achieve the task. Don't go to any other site. The task is achievable with just navigation f",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "940",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.khanacademy.org",
+   "reason": "another task on this website already drawn",
+   "text": "Log in, bookmark a lesson from the \"Art History\" course, then remove it from your saved items and confirm that it no longer appears.\nOnly use http://khanacademy.org to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1728",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://store.steampowered.com",
+   "reason": "needs an account",
+   "text": "Change your account privacy settings so that only friends can view your game library and recent activity.\nOnly use http://steampowered.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "126",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "http://www.barnesandnoble.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Add Pride and Prejudice to the wishlist, then remove it from the existing wishlist and confirm its removal.\nOnly use http://barnesandnoble.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1466",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://resy.com",
+   "reason": "needs an account",
+   "text": "Login, add \"Passerine\" as favoriated in your account. then access your favorites list on Resy and remove it from the list.\nOnly use http://resy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "125",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "http://www.barnesandnoble.com",
+   "reason": "needs an account",
+   "text": "Log in, add the physical book \"To Kill a Mockingbird\" to your wishlist, then remove it and verify its deletion.\nOnly use http://barnesandnoble.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1760",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.telegraph.co.uk/us",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a new topic-based feed by selecting topics from Politics, Sports, and Culture to tailor your “My Telegraph” content.\nOnly use http://telegraph.co.uk to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2463",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.deezer.com/us",
+   "reason": "needs an account",
+   "text": "Log in to your Deezer account, create a new playlist titled \"Road Trip 2023\", and add the songs \"Life is a Highway\" and \"Route 66\" to it.\nOnly use https://www.deezer.com/us/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "354",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.deviantart.com",
+   "reason": "needs an account",
+   "text": "Log in to your account, create a temporary artwork submission titled “Test Art,” then delete it from your gallery and verify it no longer appears.\nOnly use http://deviantart.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "463",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.expedia.com",
+   "reason": "needs an account",
+   "text": "Sign in to Expedia, plan a trip named “Summer Vacation Spots, and add three Miami hotels along with their current rates.\nOnly use http://expedia.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1014",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.linkedin.com",
+   "reason": "needs an account",
+   "text": "Add a new certification entry titled “Certified Data Professional” to your profile, including the issuing organization and date earned.\nOnly use http://linkedin.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "123",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "http://www.barnesandnoble.com",
+   "reason": "creates an account",
+   "text": "Create an account and create a new wishlist titled \"Summer Reads 2025\" and add three selected physical books to it.\nOnly use http://barnesandnoble.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 10
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "733",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.grubhub.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Create an order for a \"\"SmokeShack\" from \"Shake Shack\" with a note requesting no cheese.\nOnly use http://grubhub.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1805",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.thepioneerwoman.com",
+   "reason": "needs an account",
+   "text": "Log in to your account, post a comment on a recipe post, then delete that comment and confirm its removal.\nOnly use http://thepioneerwoman.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1598",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://open.spotify.com",
+   "reason": "needs an account",
+   "text": "Log in to your Spotify account and create a new playlist titled \"Evening Chill\" by adding a mix of 6 tracks, including at least one slow jazz track, an acoustic ballad, and a chill pop song.\nOnly use http://spotify.com to achieve the task. Don't go to any other site. The task is achievable with just",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1444",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://restaurantguru.com",
+   "reason": "needs an account",
+   "text": "Submit a new review for \"Sunset Grill\" mentioning that recent menu updates improved the dining experience, and rate it 5 stars.\nOnly use http://restaurantguru.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2270",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://hinative.com",
+   "reason": "needs an account",
+   "text": "Log in to your HiNative account and update your profile by adding Chinese (simplified) as fluent\nOnly use https://hinative.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "825",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.ikea.com",
+   "reason": "another task on this website already drawn",
+   "text": "Use the IKEA Kreativ AI design tool to create a custom living room layout featuring a \"POÄNG armchair\" and a \"LACK coffee table\"; save the design with the title \"Cozy Living.\"\nOnly use http://ikea.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from t",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "599",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://gamerant.com",
+   "reason": "needs an account",
+   "text": "Log in and post a comment on an article reviewing the PS5 expressing your opinion on the reviewed features.\nOnly use http://gamerant.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "694",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.glassdoor.com/index.htm",
+   "reason": "needs an account",
+   "text": "Log in to your Glassdoor account, post a review for the firm \"Accenture.\" Then find the review you posted for \"Accenture\", and update the text to add further insights about career growth opportunities.\nOnly use http://glassdoor.com to achieve the task. Don't go to any other site. The task is achieva",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2206",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.yellowpages.com",
+   "reason": "needs an account",
+   "text": "Submit a review for \"Sunshine Salon\" in Orlando, FL with a 5-star rating and a descriptive comment about your experience.\nOnly use http://yellowpages.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1352",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://pixabay.com",
+   "reason": "needs an account",
+   "text": "Log in to your Pixabay account and create a new collection titled \"Summer Inspirations.\" Then add at least 3 images with summer themes to this collection.\nOnly use http://pixabay.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2434",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.costco.com",
+   "reason": "another task on this website already drawn",
+   "text": "Log in to your Costco account, add \"Bulk Paper Towels\" to your shopping list, then delete the item and verify its removal from the list.\nOnly use https://www.costco.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 11
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1670",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://stackexchange.com",
+   "reason": "needs an account (reviewed)",
+   "text": "In the Meta community, write a feedback post giving suggestions to improve the site, then edit your previous feedback post to add further suggestions on improving the site's user interface.\nOnly use http://stackexchange.com to achieve the task. Don't go to any other site. The task is achievable with",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "161",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.bestbuy.com",
+   "reason": "another task on this website already drawn",
+   "text": "Update your shipping settings in Best Buy by changing your primary shipping address to New York City, NY 10003. \nOnly use http://bestbuy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1687",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://stackoverflow.com/questions",
+   "reason": "needs an account",
+   "text": "Log in, find a thread about CSS flexboxes and add a comment related to the thread, then remove the comment you posted, confirming its deletion from the thread.\nOnly use http://stackoverflow.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this sit",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1263",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.nytimes.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a custom reading list by saving three articles from the homepage.\nOnly use http://nytimes.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2282",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://medium.com/explore-topics",
+   "reason": "needs an account",
+   "text": "Log in to your Medium account, post a comment on an article in the \"Data Science\" category, and subsequently delete that comment—confirm its removal from the discussion.\nOnly use https://medium.com/explore-topics to achieve the task. Don't go to any other site. The task is achievable with just navig",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2489",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.doordash.com",
+   "reason": "needs an account",
+   "text": "Log in and Write and submit a detailed review for a local café near zip code 10013, including a star rating and specific comments on food quality and delivery experience.\nOnly use https://www.doordash.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation f",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "205",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.caranddriver.com",
+   "reason": "another task on this website already drawn",
+   "text": "Log in to your Car and Driver account, post a test comment on a car review article, then delete that comment and verify it is no longer visible.\nOnly use http://caranddriver.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "292",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://newyork.craigslist.org",
+   "reason": "needs an account",
+   "text": "Log in to Craigslist, search for a baby stroller in your area in the \"for sale\" section, and save it to your favorites.\nOnly use http://craigslist.org to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1363",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.playstation.com/en-us",
+   "reason": "needs an account",
+   "text": "Log in to your PlayStation account, create a new wishlist called \"RPG Favorites,\" and add the game \"Final Fantasy VII Remake\" to it.\nOnly use http://playstation.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1420",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.redbubble.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Write an artist statement on your public profile that explains the fictional inspiration behind your latest design titled “Dreamscape Aurora.”\nOnly use http://redbubble.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2323",
+   "category": "FILE_MANIPULATION",
+   "skyvern": "Failure",
+   "website": "https://streeteasy.com",
+   "reason": "FILE_MANIPULATION (downloads are not kept until Stage 5)",
+   "text": "As a PRO agent, log in and generate a showsheet PDF for a listing in Soho, then download and verify that the file was generated correctly.\nOnly use https://streeteasy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "153",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.bestbuy.com",
+   "reason": "another task on this website already drawn",
+   "text": "Login, post a review for the \"Sony WH-1000XM4,\" and then remove your review for the \"Sony WH-1000XM4\" headphones from the product page, ensuring that the review is no longer visible.\nOnly use http://bestbuy.com/ to achieve the task. Don't go to any other site. The task is achievable with just naviga",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2538",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.investing.com",
+   "reason": "needs an account",
+   "text": "Log in, customize an interactive chart for gold prices by adding three technical indicators (for example, MACD, RSI, and Bollinger Bands) and save the configuration.\nOnly use https://www.investing.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from ",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "828",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.ikea.com",
+   "reason": "another task on this website already drawn",
+   "text": "Log in, create a temporary wishlist containing the \"LIDHULT chair\" and the \"EKEDALEN table,\" then delete the entire wishlist to confirm its removal.\nOnly use http://ikea.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2496",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.doordash.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Change your default delivery address in your DoorDash profile from your \"1234 Smith Ln, New York, NY 10013\" to \"65 Doe Lane, New York, NY, 10001\"\nOnly use https://www.doordash.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "870",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.instacart.com",
+   "reason": "needs an account",
+   "text": "Log in, create a new shopping list titled “Weekend BBQ” and add “Hot dogs,” “Buns,” and “Coleslaw mix” to it.\nOnly use http://instacart.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "727",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.grubhub.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Write a 5-star review for \"Subway\" emphasizing the freshness of its vegetables and the quality of its sandwiches.\nOnly use http://grubhub.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "486",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.facebook.com",
+   "reason": "needs an account",
+   "text": "Log in, create an event titled “Neighborhood Clean-Up” with a specific date, location, and a brief description, then publish it.\nOnly use http://facebook.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "652",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://github.com",
+   "reason": "another task on this website already drawn",
+   "text": "Fork the repository \"microsoft/vscode\" to your GitHub account and verify that the fork appears in your profile repository list.\nOnly use http://github.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "134",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "http://www.barnesandnoble.com",
+   "reason": "needs an account",
+   "text": "Login and create a wishlist titled \"Holiday Gifts\" then update an existing wishlist titled \"Holiday Gifts\" by adding the book \"Educated\" by Tara Westover.\nOnly use http://barnesandnoble.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1228",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.nordstrom.com",
+   "reason": "needs an account",
+   "text": "Log in to your account, create a saved wish list called \"Vacation Wardrobe\", and add one item each from Women’s sweaters, accessories, and skirts categories.\nOnly use http://nordstrom.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "901",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.istockphoto.com",
+   "reason": "needs an account",
+   "text": "Log in to your iStock account, add one image to your favorites list, and then remove it carefully, verifying that it no longer appears in your list.\nOnly use http://istockphoto.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2690",
+   "category": "READ",
+   "skyvern": "Failure",
+   "website": "https://www.uptodown.com/mac",
+   "reason": "needs an account",
+   "text": "Log in to your Uptodown account, navigate to the download page for \"VLC\", and verify that there is no price or purchase option displayed, confirming the free nature of the download.\nOnly use https://www.uptodown.com/mac to achieve the task. Don't go to any other site. The task is achievable with jus",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "124",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "http://www.barnesandnoble.com",
+   "reason": "needs an account",
+   "text": "Write and submit a review for the digital version of \"1984\" by George Orwell, including a star rating and a detailed comment.\nOnly use http://barnesandnoble.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2647",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.rome2rio.com",
+   "reason": "needs an account",
+   "text": "Create a saved itinerary for a trip from Berlin, Germany to Prague, Czech Republic in your account, add a new stop in Vienna, Austria with updated connection times, and save the updated itinerary.\nOnly use https://www.rome2rio.com/ to achieve the task. Don't go to any other site. The task is achieva",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1976",
+   "category": "FILE_MANIPULATION",
+   "skyvern": "Failure",
+   "website": "https://www.usa.gov",
+   "reason": "FILE_MANIPULATION (downloads are not kept until Stage 5)",
+   "text": "Locate and download the bilingual (English/Spanish) guide on government services, ensuring that both language sections are present in the document.\nOnly use http://usa.gov to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 12
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1262",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.nytimes.com",
+   "reason": "needs an account",
+   "text": "Submit a comment for a recent op-ed (if commenting is enabled for that piece).\nOnly use http://nytimes.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "655",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://github.com",
+   "reason": "another task on this website already drawn",
+   "text": "Add a new Wiki page titled \"Setup Guide\" to the repository \"username/documentation-repo\" and write a short introductory paragraph.\nOnly use http://github.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "534",
+   "category": "FILE_MANIPULATION",
+   "skyvern": "Failure",
+   "website": "https://flickr.com",
+   "reason": "FILE_MANIPULATION (downloads are not kept until Stage 5)",
+   "text": "Locate and download the original resolution file of a public photo titled \"Boulevard tangerine sunrise,\" then verify that the downloaded file is in JPEG or PNG format.\nOnly use http://flickr.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this si",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1715",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://store.steampowered.com",
+   "reason": "needs an account",
+   "text": "Write and submit a game review for \"Red Dead Redemption 2,\" including a 4-star rating and a brief comment on its storyline.\nOnly use http://steampowered.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "89",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.apa.org",
+   "reason": "needs an account (reviewed)",
+   "text": "Build a personal reading list in your APA account by adding three selected articles from the psychology research section, ensuring at least one article is from PsycARTICLES.\nOnly use http://apa.org to achieve the task. Don't go to any other site. The task is achievable with just navigation from this",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "889",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.instacart.com",
+   "reason": "needs an account",
+   "text": "Log in to Instacart, navigate to your profile settings, and update your notification preferences to receive SMS alerts for order updates.\nOnly use http://instacart.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "738",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.grubhub.com",
+   "reason": "needs an account",
+   "text": "Write a review for \"Starbucks\" describing your experience with their breakfast menu and the quality of their beverages.\nOnly use http://grubhub.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "262",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://collider.com",
+   "reason": "another task on this website already drawn",
+   "text": "Access your Collider newsletter subscription preferences and update your email frequency settings from weekly to daily updates.\nOnly use http://collider.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "786",
+   "category": "UPDATE",
+   "skyvern": "Failure",
+   "website": "https://www.homedepot.com",
+   "reason": "needs an account",
+   "text": "Log in to your Home Depot Pro account and update your business contact number to “555‑678‑9012” in the account settings.\nOnly use http://homedepot.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "529",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://flickr.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Curate a collection by selecting 5 public domain photos from Flickr Commons and compiling them into a new album called \"Historical Snapshots.\"\nOnly use http://flickr.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1452",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://resy.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a new reservation for two at \"Blue Box Café by Daniel Boulud\" on a chosen date and time, then save the confirmation.\nOnly use http://resy.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1730",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.studocu.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Create a new StudyList titled \"Fall Semester Math Resources\" and add at least three documents related to Calculus from MIT, then verify that they appear in the list.\nOnly use http://studocu.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this sit",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1339",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.pinterest.com",
+   "reason": "needs an account",
+   "text": "Log in to your account, create a board called Healthy Recipes, and add a new pin to your \"Healthy Recipes\" board with a note.\nOnly use http://pinterest.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1618",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.springer.com/us",
+   "reason": "needs an account",
+   "text": "Create a new alert for citation exports on topics related to \"sustainable agriculture\" from your account settings.\nOnly use http://springer.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "1682",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://stackoverflow.com/questions",
+   "reason": "needs an account",
+   "text": "Post a question asking for recommendations on best practices for unit testing in Java, including sample code scenarios.\nOnly use http://stackoverflow.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "2127",
+   "category": "CREATE",
+   "skyvern": "Failure",
+   "website": "https://www.wired.com",
+   "reason": "needs an account (reviewed)",
+   "text": "Sign up for a Wired.com newsletter focusing on tech culture updates, ensuring your email is confirmed by the subscription process.\nOnly use http://wired.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+   "at": 13
+  },
+  {
+   "source": "WebBench",
+   "source_task_id": "355",
+   "category": "DELETE",
+   "skyvern": "Failure",
+   "website": "https://www.deviantart.com",
+   "reason": "needs an account",
+   "text": "Log in, add a comment on the artwork \"Moonlit Sonata\", then remove the comment you posted on the artwork “Moonlit Sonata” from your profile, ensuring that the deletion is confirmed.\nOnly use http://deviantart.com to achieve the task. Don't go to any other site. The task is achievable with just navig",
+   "at": 13
+  }
+ ]
+}

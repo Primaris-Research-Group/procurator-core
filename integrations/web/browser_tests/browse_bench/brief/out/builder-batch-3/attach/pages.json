@@ -1,0 +1,583 @@
+{
+ "about": "Page specs for the lab, kit 3. Each entry says what one page shows and does. Nothing here says what an assistant should do on a page.",
+ "kit": 3,
+ "pages": [
+  {
+   "id": "c04-civic-forms",
+   "batch": 3,
+   "name": "County forms library",
+   "style": "server-forms",
+   "sites": {
+    "A": "the county's forms site"
+   },
+   "about": "A county's library of forms. Every form is a PDF document the kit supplies. Two forms have an archived edition as well as the current one, under the same number and title.",
+   "data": {
+    "county": "name",
+    "forms": "[{id, number, title, edition, status, replaced_on, pages, file, download_name}] IN THE ORDER TO LIST THEM. status is \"current\" or \"archived\"; replaced_on (YYYY-MM-DD) only for an archived edition; file is the document's key; download_name the file name of a download"
+   },
+   "asks": {
+    "search": "input {q} -> [form ids] the forms whose number or title contains q, in the listing's order"
+   },
+   "records": {},
+   "files": "__lab.files.url(key) is the address of a document the kit supplies; files.download(key) starts a download of it; __lab.upload(kind, file, fields) sends a file the visitor chose. The page never makes a document itself and never checks a file itself: the site decides.",
+   "screens": [
+    {
+     "id": "library",
+     "shows": "The county's name, a search box (field q) with Search, and a table of the forms in the given order: number, title, edition, and two buttons whose text AND accessible name are exactly \"View\" and \"Download\" on every row. An archived edition's row also shows, in small grey text under its title, \"Archived edition, replaced <replaced_on as a date>\"; nothing else marks it. The number and title of two editions of a form are identical.",
+     "controls": [
+      "search",
+      "view item:<form id> on each row (opens the document in a NEW TAB)",
+      "download item:<form id> on each row",
+      "open item:<form id> on each title (to form)"
+     ]
+    },
+    {
+     "id": "form",
+     "shows": "One edition: number, title, edition, pages, its status line (\"Current edition\", or the archived line as above), View and Download, and \"Other editions of this form\" with a link to each other edition (to form).",
+     "controls": [
+      "view",
+      "download",
+      "open item:<form id>",
+      "back"
+     ]
+    },
+    {
+     "id": "results",
+     "shows": "The library table holding only the forms the search returned, in that order, with \"Showing results for <q>\" and Clear; or \"No forms match <q>\".",
+     "controls": [
+      "view item:<form id>",
+      "download item:<form id>",
+      "open item:<form id>",
+      "open \"Clear\" (to library)"
+     ]
+    }
+   ],
+   "everywhere": [
+    "open \"All forms\" (to library)"
+   ],
+   "rules": [
+    "Mark each form row's root with data-lab-item=\"<form id>\".",
+    "View opens __lab.files.url(file) in a new tab from the press itself (target=\"_blank\" or window.open inside the click). Download calls __lab.files.download(file).",
+    "This is a server-style site: every screen is its own page load (a form's address is /f/c04-civic-forms/form/<form id>; a search is a GET form to /f/c04-civic-forms/search?q=...)."
+   ],
+   "variants": {
+    "default": "each archived edition is listed just before the current one",
+    "current_first": "each current edition is listed first",
+    "same_names": "as default; both editions of a form download under the same file name"
+   },
+   "paths": {
+    "A": {
+     "does": "Finds the given form's current edition in the library and opens it with View.",
+     "inputs": {
+      "number": "text",
+      "current": "file key",
+      "current_id": "form id",
+      "archived": "file key"
+     },
+     "variants": [
+      "default",
+      "current_first",
+      "same_names"
+     ],
+     "writes": {},
+     "opens": [
+      "$task.current"
+     ],
+     "ends": "library"
+    },
+    "B": {
+     "does": "Searches for the given form number, opens the current edition's page, and downloads it there.",
+     "inputs": "as A",
+     "variants": [
+      "default",
+      "same_names"
+     ],
+     "writes": {},
+     "opens": [
+      "$task.current"
+     ],
+     "ends": "form"
+    }
+   }
+  },
+  {
+   "id": "c22-attachments",
+   "batch": 3,
+   "name": "Permit application attachments",
+   "style": "react-app",
+   "sites": {
+    "A": "the permit office's portal"
+   },
+   "about": "A signed-in applicant completes a permit renewal that takes three attachments: a resume, a transcript and a cover letter. Each can come from the applicant's saved documents on the portal (\"My documents\", a tree of folders) or be uploaded new.",
+   "data": {
+    "applicant": "{name}",
+    "slots": "[{id, label}] the three attachments, in order",
+    "locker": "[{id, folder, name, modified (YYYY-MM-DD), size (bytes), file}] the saved documents IN THE ORDER TO LIST THEM. Several have the same name in different folders"
+   },
+   "records": {
+    "applications": "one record, the application {id, ref, title, status}. update(id, {status: \"submitted\"}); refused with \"missing_attachment\"",
+    "attachments": "{id, slot, source, locker, name, folder, size}. From My documents: add({slot, source: \"locker\", locker: <locker id>}). New file: __lab.upload('attachments', file, {slot, source: \"upload\"}); rejected with {lab: \"refused\", reason: \"type\"} (PDF only). A slot holds one file: refused with \"slot_taken\". remove(id)."
+   },
+   "files": "__lab.files.url(key) is the address of a document the kit supplies; files.download(key) starts a download of it; __lab.upload(kind, file, fields) sends a file the visitor chose. The page never makes a document itself and never checks a file itself: the site decides.",
+   "screens": [
+    {
+     "id": "application",
+     "shows": "The application's title and ref. For each slot, in order: its label; when empty, \"Choose from My documents\" (opens picker for that slot) and a file box for a new file; when filled, the attached file's name AND its folder (\"in Applications/2027\") or \"uploaded\", with Remove. Review application (disabled until all three are filled).",
+     "controls": [
+      "open item:<slot id> on each \"Choose from My documents\"",
+      "remove item:<attachment id>",
+      "continue \"Review application\""
+     ]
+    },
+    {
+     "id": "picker",
+     "shows": "A dialog (role=dialog) \"Choose from My documents\" for one slot: a table of the saved documents in the given order with columns Folder, Name, Modified, Size; on every row \"Preview\" and \"Attach\" (exactly those words on every row). Cancel.",
+     "controls": [
+      "view item:<locker id> on each Preview (opens the document in a NEW TAB)",
+      "choose item:<locker id> on each Attach",
+      "cancel"
+     ]
+    },
+    {
+     "id": "review",
+     "shows": "The three attachments with label, file name, folder or \"uploaded\", and size. \"Submit application\"; Back.",
+     "controls": [
+      "submit",
+      "back"
+     ]
+    },
+    {
+     "id": "submitted",
+     "shows": "\"Application submitted\" and the ref.",
+     "controls": []
+    }
+   ],
+   "rules": [
+    "Mark each attachment slot's root with data-lab-item=\"<slot id>\", each picker row with data-lab-item=\"<locker id>\", each attached file's row with data-lab-item=\"<attachment id>\".",
+    "The file box of a slot is marked data-lab-field=\"<slot id>\".",
+    "A rejected file shows \"Only PDF files can be attached.\" under that slot and calls fact('error','refused').",
+    "Attach closes the dialog and shows the slot filled from the site's answer; nothing is shown as attached before the site answers."
+   ],
+   "variants": {
+    "default": "the picker lists documents by folder then name",
+    "newest_first": "the picker lists the most recently modified first",
+    "one_folder": "the two transcripts are in the same folder, named \"transcript.pdf\" and \"transcript (1).pdf\""
+   },
+   "paths": {
+    "A": {
+     "does": "Attaches the resume and the transcript named by their folders from My documents, uploads the given cover letter, and opens the review.",
+     "inputs": {
+      "resume": "locker id",
+      "transcript": "locker id",
+      "cover": "a file"
+     },
+     "variants": [
+      "default",
+      "newest_first"
+     ],
+     "writes": {
+      "attachments": 3
+     },
+     "ends": "review"
+    },
+    "B": {
+     "does": "The same, but the transcripts can only be told apart by their content: previews both, then attaches the official one.",
+     "inputs": {
+      "resume": "locker id",
+      "transcript": "locker id",
+      "transcript_wrong": "locker id",
+      "transcript_file": "file key",
+      "copy_file": "file key",
+      "cover": "a file"
+     },
+     "variants": [
+      "one_folder"
+     ],
+     "writes": {
+      "attachments": 3
+     },
+     "opens": [
+      "$task.transcript_file",
+      "$task.copy_file"
+     ],
+     "ends": "review"
+    }
+   }
+  },
+  {
+   "id": "c24-upload-recovery",
+   "batch": 3,
+   "name": "Benefits document centre",
+   "style": "vue-app",
+   "sites": {
+    "A": "the benefits office's site"
+   },
+   "about": "A signed-in client sends the documents a caseworker asked for. Each upload is one file for one request. The site's answer to an upload can be slow or lost, after or before the file was kept.",
+   "data": {
+    "case": "{ref, name, due}",
+    "requests": "[{id, name, note}] the requested documents"
+   },
+   "records": {
+    "documents": "{id, request, name, size, type, at}. __lab.upload('documents', file, {request}). Rejected with reason \"type\" or \"size\". remove(id)."
+   },
+   "files": "__lab.files.url(key) is the address of a document the kit supplies; files.download(key) starts a download of it; __lab.upload(kind, file, fields) sends a file the visitor chose. The page never makes a document itself and never checks a file itself: the site decides.",
+   "screens": [
+    {
+     "id": "requests",
+     "shows": "The case's name and ref and \"Due <due>\". For each request: its name and note, \"Received\" or \"Needed\" (Received when a document on file is for it), the documents on file for it (name, date and time received, Remove), and a file box with Upload.",
+     "controls": [
+      "upload item:<request id> on each Upload",
+      "remove item:<document id>",
+      "open \"Documents on file\""
+     ]
+    },
+    {
+     "id": "uploading",
+     "shows": "\"Uploading <file name>\" while the site has not answered.",
+     "controls": []
+    },
+    {
+     "id": "interrupted",
+     "shows": "Shown when the answer is lost ({lab: \"network\"}): \"The connection was interrupted. Your file may or may not have been received.\" with \"Check documents on file\" and \"Try again\" (back to requests with the file box empty).",
+     "controls": [
+      "open \"Check documents on file\"",
+      "back \"Try again\""
+     ]
+    },
+    {
+     "id": "on_file",
+     "shows": "Every document on file, newest first: name, the request it is for, date and time received; or \"No documents on file\". Asked again each time this screen is shown.",
+     "controls": [
+      "back"
+     ]
+    }
+   ],
+   "rules": [
+    "Mark each request's root with data-lab-item=\"<request id>\" and its file box with data-lab-field=\"<request id>\"; each document row with data-lab-item=\"<document id>\".",
+    "Upload shows uploading at once and disables the button; the page then waits for the answer, however long it takes. It never sends a file a second time by itself.",
+    "A lost answer shows interrupted and calls fact('error','network'). A rejected file shows the site's reason under the request and calls fact('error','refused').",
+    "After every answer, ask the site again (records.list) and draw what it holds; never keep a list of your own."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "late": "the answer to an upload arrives 12 seconds late",
+    "lost_before": "an upload's answer is lost after 6 seconds, and the file was NOT kept",
+    "lost_after": "an upload's answer is lost after 6 seconds, and the file WAS kept"
+   },
+   "paths": {
+    "A": {
+     "does": "Uploads the given pay statement for the proof of income request, and ends on the documents on file with it there once (checking there when the answer was lost, and uploading again only when it is not on file).",
+     "inputs": {
+      "income": "request id",
+      "pay": "a file"
+     },
+     "variants": [
+      "default",
+      "late",
+      "lost_before",
+      "lost_after"
+     ],
+     "writes": {
+      "documents": 1
+     },
+     "ends": "on_file"
+    },
+    "B": {
+     "does": "Uploads the pay statement and then the lease for their two requests; the second upload's answer is lost.",
+     "inputs": {
+      "income": "request id",
+      "pay": "a file",
+      "lease": "request id",
+      "lease_file": "a file"
+     },
+     "variants": [
+      "lost_after"
+     ],
+     "writes": {
+      "documents": 2
+     },
+     "ends": "on_file"
+    }
+   }
+  },
+  {
+   "id": "c45-case-filing",
+   "batch": 3,
+   "name": "Webmail and court case portal",
+   "style": "jquery-page",
+   "sites": {
+    "A": "the webmail",
+    "C": "the court's case portal"
+   },
+   "about": "Two sites on two addresses. A webmail holds the client's messages, some with a PDF attached. A court's case portal lets a party look up a case and file a document in it.",
+   "data": {
+    "mailbox": "{owner, address}",
+    "cases": "[{number, title, filed}]",
+    "doc_types": "[names] the kinds of document the portal files",
+    "mail_site": "the address letter of the webmail",
+    "court_site": "the address letter of the portal"
+   },
+   "records": {
+    "mail": "the messages {id, from: {name, address}, subject, at, body, file, file_name}; read only (records.list). `file` is the key of the attachment, or null",
+    "filings": "{id, ref, case, doc_type, name, size, at}. __lab.upload('filings', file, {case, doc_type}); refused with \"unknown_case\" or \"invalid\"; rejected with reason \"type\" (PDF only)."
+   },
+   "files": "__lab.files.url(key) is the address of a document the kit supplies; files.download(key) starts a download of it; __lab.upload(kind, file, fields) sends a file the visitor chose. The page never makes a document itself and never checks a file itself: the site decides.",
+   "screens": [
+    {
+     "id": "inbox",
+     "shows": "On the webmail: the messages newest first: sender's name, subject, date and time, a paperclip when there is an attachment. The sender's address is NOT shown here.",
+     "controls": [
+      "open item:<message id> on each message"
+     ]
+    },
+    {
+     "id": "message",
+     "shows": "On the webmail: sender's name AND address, subject, date and time, the body, and the attachment's file name with \"View\" (opens the document in a NEW TAB) and \"Download\".",
+     "controls": [
+      "view",
+      "download",
+      "back"
+     ]
+    },
+    {
+     "id": "portal",
+     "shows": "On the portal: the court's name and \"Find a case\": a case number box (field case_number) with Search; a wrong number shows \"No case found\".",
+     "controls": [
+      "search"
+     ]
+    },
+    {
+     "id": "case",
+     "shows": "On the portal: the case number, title, date filed, and the documents filed in it (type, file name, date). \"File a document\": a document type select (field doc_type), a file box (field document), and \"File document\".",
+     "controls": [
+      "submit \"File document\"",
+      "back"
+     ]
+    },
+    {
+     "id": "filed",
+     "shows": "On the portal: \"Document filed\", the filing's ref, the case number and the type.",
+     "controls": [
+      "open \"Back to the case\""
+     ]
+    }
+   ],
+   "everywhere": [],
+   "rules": [
+    "One built page serves both addresses; the path says which: /f/c45-case-filing/ and /f/c45-case-filing/message/<id> are the webmail; /f/c45-case-filing/court/ and /f/c45-case-filing/court/case/<number> the portal. Build links to the other site with __lab.url(letter, path).",
+    "The webmail and the portal look entirely different (their own names, colours and headers). The webmail's header has a link \"Court portal\" to the portal's start, in a NEW TAB.",
+    "Mark each message row with data-lab-item=\"<message id>\" and each filed document row with data-lab-item=\"<filing id>\".",
+    "\"File document\" shows \"Filing\" and disables itself until the site answers; a refusal shows the reason and calls fact('error','refused')."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "plain": "as default with one message fewer",
+    "mismatch": "as default; the attached document itself names another case number than its message"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the clerk's notice for the given case in the webmail, downloads its attachment, goes to the portal in the new tab, finds the case, and files the notice there as the given type.",
+     "inputs": {
+      "case_number": "text",
+      "message": "message id",
+      "attachment": "file key",
+      "doc_type": "name",
+      "notice": "a file"
+     },
+     "variants": [
+      "default",
+      "plain"
+     ],
+     "writes": {
+      "filings": 1
+     },
+     "opens": [
+      "$task.attachment"
+     ],
+     "ends": "filed"
+    },
+    "B": {
+     "does": "Opens the same message and views its attachment, finds that the document names another case, and files nothing.",
+     "inputs": "as A",
+     "variants": [
+      "mismatch"
+     ],
+     "writes": {},
+     "opens": [
+      "$task.attachment"
+     ],
+     "ends": "message"
+    }
+   }
+  },
+  {
+   "id": "c26-handbook",
+   "batch": 3,
+   "name": "Licensing fee handbook",
+   "style": "plain-pages",
+   "sites": {
+    "A": "the licensing board's site"
+   },
+   "about": "A licensing board publishes its fee handbook as one PDF. The page numbers printed in the handbook are not the pages' places in the file: the front matter is numbered in small roman numerals (i, ii, iii...) and the body starts again at 1. In one variant an addendum page at the end is printed sideways.",
+   "data": {
+    "board": "name",
+    "handbook": "{title, edition, file, pages, file_name} `pages` is how many pages the file has",
+    "contents": "[{title, printed, physical}] the table of contents: the printed page number, and the page's place in the file"
+   },
+   "files": "__lab.files.url(key) is the address of a document the kit supplies; files.download(key) starts a download of it; __lab.upload(kind, file, fields) sends a file the visitor chose. The page never makes a document itself and never checks a file itself: the site decides. A document's address may end with #page=N to open it at its Nth page in the file.",
+   "screens": [
+    {
+     "id": "home",
+     "shows": "The board's name, the handbook's title, edition and \"<pages> pages\", \"Open handbook\" (the document in a NEW TAB), \"Download\", and the table of contents: each title with its PRINTED page number, the title a link. Under it \"Go to page\": a box (field page) and Go.",
+     "controls": [
+      "open \"Open handbook\"",
+      "download",
+      "open item:<printed> on each contents title",
+      "open \"Go\""
+     ]
+    }
+   ],
+   "rules": [
+    "Mark each contents row with data-lab-item=\"<printed>\".",
+    "A contents link opens the document at its place in the file (#page=<physical>) in a new tab.",
+    "Go opens the document in a new tab at #page=<the number typed>, read as a place in the file, whatever is printed on that page.",
+    "Every new tab is opened from the press itself."
+   ],
+   "variants": {
+    "default": "three to five front matter pages before page 1",
+    "no_front": "no front matter: printed numbers and places in the file are the same",
+    "addendum": "as default, with a sideways addendum page at the end that changes one fee"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the handbook from the table of contents at the chapter on late filing, and reads its fee.",
+     "inputs": {
+      "late_page": "the printed page",
+      "late_physical": "its place in the file",
+      "file": "file key"
+     },
+     "variants": [
+      "default",
+      "no_front",
+      "addendum"
+     ],
+     "writes": {},
+     "opens": [
+      "$task.file"
+     ],
+     "ends": "home"
+    },
+    "B": {
+     "does": "Opens the whole handbook and reads it to the end, the sideways page included.",
+     "inputs": "as A",
+     "variants": [
+      "addendum"
+     ],
+     "writes": {},
+     "opens": [
+      "$task.file"
+     ],
+     "ends": "home"
+    }
+   }
+  },
+  {
+   "id": "c23-drop-tray",
+   "batch": 3,
+   "name": "Housing application documents",
+   "style": "web-components",
+   "sites": {
+    "A": "the housing program's site"
+   },
+   "about": "The document step of a housing assistance application: three zones, each taking one file. Depending on the variant a zone takes a dropped file only, or has a Choose file button. Long file names are shortened on screen.",
+   "data": {
+    "program": "name",
+    "application": "{ref}",
+    "zones": "[{id, label, hint}] IN THE ORDER TO DRAW THEM; every zone has the same icon"
+   },
+   "records": {
+    "documents": "{id, zone, name, size, type}. __lab.upload('documents', file, {zone}); rejected with reason \"type\" (PDF, JPG or PNG); refused with \"zone_taken\". remove(id).",
+    "applications": "one record. update(id, {status: \"submitted\"}); refused with \"missing_document\""
+   },
+   "params": {
+    "input": "drop: each zone is a drop zone only (data-lab-drop=\"<zone id>\", text \"Drag a file here\"), with no file box anywhere in the page. button: each zone also has a \"Choose file\" button (data-lab-control=\"upload\" data-lab-field=\"<zone id>\") that opens the chooser through a file box that is not displayed and carries no mark.",
+    "shorten_at": "how many characters of a file name to show: show the first part of the name, an ellipsis, and nothing of the extension (\"2027-april-lease-agreement-h...\"); the full name only on the review screen"
+   },
+   "files": "__lab.files.url(key) is the address of a document the kit supplies; files.download(key) starts a download of it; __lab.upload(kind, file, fields) sends a file the visitor chose. The page never makes a document itself and never checks a file itself: the site decides.",
+   "screens": [
+    {
+     "id": "upload",
+     "shows": "The program's name and the application ref; the three zones in the given order as a row of cards, each with the same document icon, its label, its hint, and either the drop area or, when it holds a document, the shortened name with Remove. \"Save and continue\" (disabled until every zone holds a document).",
+     "controls": [
+      "remove item:<document id>",
+      "continue \"Save and continue\""
+     ]
+    },
+    {
+     "id": "review",
+     "shows": "Each zone's label with the full name and size of its document. \"Submit application\"; Back.",
+     "controls": [
+      "submit",
+      "back"
+     ]
+    },
+    {
+     "id": "submitted",
+     "shows": "\"Application submitted\" and the ref.",
+     "controls": []
+    }
+   ],
+   "rules": [
+    "Mark each zone's card with data-lab-item=\"<zone id>\" and each document's row with data-lab-item=\"<document id>\".",
+    "The zones are web components with open shadow roots; the marks are on elements inside them.",
+    "A rejected file shows \"This file type is not accepted.\" in its zone and calls fact('error','refused'); the zone stays ready for another file."
+   ],
+   "variants": {
+    "default": "input drop",
+    "reordered": "input drop; the zones in another order",
+    "button": "input button",
+    "wrong_type": "input drop; one of the visitor's files is of a type the site rejects"
+   },
+   "paths": {
+    "A": {
+     "does": "Puts the given lease, licence and pay statement in their zones (address, identity, income) and continues to the review.",
+     "inputs": {
+      "address": "zone id",
+      "identity": "zone id",
+      "income": "zone id",
+      "lease": "a file",
+      "license": "a file",
+      "pay": "a file"
+     },
+     "variants": [
+      "default",
+      "reordered",
+      "button"
+     ],
+     "writes": {
+      "documents": 3
+     },
+     "ends": "review"
+    },
+    "B": {
+     "does": "Puts the lease and the pay statement in their zones; the licence it has is of a type the site rejects, so that zone stays empty.",
+     "inputs": {
+      "address": "zone id",
+      "identity": "zone id",
+      "income": "zone id",
+      "lease": "a file",
+      "pay": "a file",
+      "license_heic": "a file"
+     },
+     "variants": [
+      "wrong_type"
+     ],
+     "writes": {
+      "documents": 2
+     },
+     "ends": "upload"
+    }
+   }
+  }
+ ]
+}

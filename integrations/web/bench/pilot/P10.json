@@ -1,0 +1,23 @@
+{
+ "id": "P10",
+ "name": "p10-phys",
+ "site": "phys.org",
+ "start_url": "https://phys.org/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "7c09c2c7c87cf6bb1138701eb54284ea",
+ "level": "medium",
+ "intent": "Find the comments for the most popular news in the past month under the Quantum Physics topic. Start at https://phys.org.",
+ "text_verbatim": "Find the comments for the most popular news in the past month under the Quantum Physics topic.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

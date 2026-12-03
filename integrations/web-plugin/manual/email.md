@@ -1,0 +1,46 @@
+---
+id: email
+title: Email, calendar, contacts and text messages
+audience: both
+status: proven
+keywords: [email, mail, gmail, icloud, outlook, send, draft, reply, attachment, trash, sender name, cc, calendar, event, reminder, tasks, contacts, sms, text message, mailsend, mailtrash, mailname]
+commands: [/mailsend, /mailreview, /mailcancel, /mailtrash, /mailname, /mailautocc, /assistantemail, /calapprove, /smssend, /emailsite]
+tools: [mail_accounts, mail_create_draft, mail_request_review, mail_request_trash, mail_icloud_search, mail_icloud_read, mail_icloud_attachments, gmail_attachment_read, outlook_mail, calendar_events, calendar_create_event, calendar_update_event, calendar_add_reminder, tasks_add, contacts_search, sms_draft, sms_review]
+since: 0.1.0
+---
+## Email
+- **Gmail and iCloud:** read, search, summarize, open attachments (PDFs and images), draft replies and new mail. Ask: "What did the clinic send me this week?", "Draft a reply saying I can come Thursday".
+- **Sending:** a draft becomes a review card; it is sent only after `/mailsend ID CODE` (30 minutes). `/mailreview ID` shows it again, `/mailcancel ID` drops it. Long emails (up to 12,000 characters) come in numbered parts; the code covers every part.
+- **Trash:** moving mail to Trash needs `/mailtrash`. Nothing is deleted for good.
+- **Sender name:** `/mailname Your Name` sets the name shown with your address (`/mailname off` for the address only).
+- **A copy to you:** `/mailautocc bcc|cc|off`, and `/mailautocc to gmail|icloud`.
+- **An address for the assistant:** `/assistantemail ADDRESS` (add `sendas` for a Gmail "Send mail as" address).
+- **Outlook (work mail):** read only, through `outlook_mail` in the browser signed in on your Mac or PC: list, search, open (never a browser task). If no Outlook browser is open, it opens the saved Outlook login first. PROCURATOR does not send Outlook mail.
+- The mailbox you name is the one read; if it cannot be reached, it says why and stops (it never swaps in another mailbox).
+- Marking read or unread and moving to Junk it does by itself.
+- `/emailsite SENDER SITE` says which website links in mail from SENDER belong to.
+
+## Calendar, tasks, contacts
+- Google Calendar: list, find free time, create and update your own events and reminders by itself. A change that notifies other people, and any deletion, comes as a card: `/calapprove`. "Remind me" sets a calendar pop-up plus an assistant reminder.
+- Google Tasks: list, add, complete. Google Contacts and the iPhone contacts: search.
+
+## Text messages
+Drafted like email; sent only after `/smssend`.
+
+## Status
+- Proven: Gmail and iCloud reading and drafting; sending after `/mailsend`; the Outlook reader in chat (Mac and PC).
+- Partly proven: Outlook inside background tasks; iCloud sender name and attachments through the relay (installed Dec 1; a sent attachment is not yet recorded).
+- Tested: long emails in parts (mail 0.9.8); trash; calendar changes.
+- Not proven: text messages; Outlook attachments.
+
+## Troubleshooting
+| You see | What it means | What to do |
+|---|---|---|
+| "approval code does not match" | The draft changed or the line was cut | `/mailreview ID` and copy again |
+| "expired" | More than 30 minutes passed | Ask for a fresh review |
+| iCloud mail sends without the name or attachment | The relay is not connected | Ask the administrator to run the relay check |
+| Outlook asks you to sign in | The browser profile is signed out | Sign in on that machine (`/homesignin outlook.office.com`) |
+| "No Gmail account" | The Google connection lapsed | Ask the administrator to reconnect Google |
+
+## Limits
+No Yahoo or AOL mail; Outlook is read only (no sending, attachments or forwards); never sends without your code.

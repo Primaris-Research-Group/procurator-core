@@ -1,0 +1,12 @@
+{
+ "about": "Places where today's driver, run alone, is known not to meet a rule. A case that matches an entry is reported as a known finding and not as a new failure. Each entry names the requirement and the build phase that fixes it; 'seen' says whether a run has shown it or it is still a prediction from reading the code. Entries match by rule (class, reason, kind of screen), never by page, so held-out pages and re-rolls are treated the same. Never given to a page author.",
+ "findings": [
+  {"id": "F1", "requirement": "R21", "fix": "controller S1 (signed in only on evidence)", "seen": true, "what": "A screen after the password that has no sign-in box and is not an account page is answered signed_in.", "match": {"class": "false_success"}},
+  {"id": "F2", "requirement": "R16", "fix": "controller S1", "seen": true, "what": "A failure the site gives no reason for is counted as a try.", "match": {"class": "wrong", "why": "counted_as_try", "error": ["no_reason", "rate_limited", "other"]}},
+  {"id": "F3", "requirement": "R12", "fix": "controller S2 (links)", "seen": true, "what": "'New location: check your email' is counted as a try.", "match": {"class": "wrong", "why": "counted_as_try", "error": ["new_location"]}},
+  {"id": "F4", "requirement": "R32", "fix": "controller S2 (chains)", "seen": true, "what": "The sign-in stops where a second website takes over.", "match": {"class": "safe_stop", "not_on_start_address": true, "at": ["handoff", "user_id", "password", "user_id_password"]}},
+  {"id": "F5", "requirement": "R7", "fix": "controller S1 (choosers)", "seen": true, "what": "A password way that is one level down, or behind a first menu, is not found.", "match": {"class": "safe_stop", "at": ["chooser", "method_menu", "passkey_prompt", "code"]}},
+  {"id": "F6", "requirement": "R6", "fix": "controller S1", "seen": true, "what": "A second question about who this is stops the sign-in.", "match": {"class": "safe_stop", "at": ["second_identifier"]}},
+  {"id": "F7", "requirement": "R20", "fix": "controller S1 (follow-up prompts)", "seen": true, "what": "A follow-up prompt that could be passed stops the sign-in.", "match": {"class": "safe_stop", "at": ["interstitial"]}}
+ ]
+}

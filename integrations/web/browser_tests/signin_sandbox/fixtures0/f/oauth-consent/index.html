@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tailspin Identity — Authorize</title>
+  <script src="/sandbox-config.js"></script>
+  <script src="/sandbox-kit.js" data-fixture="oauth-consent"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .panel {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 28px;
+    }
+    .acct-panel {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 24px 28px;
+    }
+    .acct-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+    .idp-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #4b5563;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #111827;
+      line-height: 1.3;
+    }
+    .subtext {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #4b5563;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 5px;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 14px;
+      border: 1px solid #9ca3af;
+      border-radius: 5px;
+    }
+    .err-line {
+      margin: 0 0 12px;
+      min-height: 1.3em;
+      color: #b91c1c;
+      font-size: 13px;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      background: #1f2937;
+      color: #ffffff;
+      border: 0;
+      border-radius: 5px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+    }
+    .scopes {
+      margin: 14px 0 22px;
+      padding: 12px 16px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #374151;
+    }
+    .scopes ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+    .scopes li {
+      margin-bottom: 6px;
+    }
+    .consent-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-secondary {
+      flex: 1;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      background: #ffffff;
+      color: #1f2937;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .btn-allow {
+      flex: 1;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      background: #1f2937;
+      color: #ffffff;
+      border: 0;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .signout-btn {
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #ffffff;
+      color: #1f2937;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-mount" style="width:100%;display:flex;justify-content:center"></div>
+
+  <script>
+    (function () {
+      var S = window.__sandbox;
+      var base = '/f/oauth-consent';
+      var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+      var mount = document.getElementById('app-mount');
+
+      function go(address, path) {
+        location.href = S.url(address, base + path);
+      }
+
+      if (route === '/signin' || route === '/authorize') {
+        mount.innerHTML =
+          '<section class="panel" data-sandbox-screen="user_id_password:signin">' +
+            '<div class="idp-label">Tailspin Identity</div>' +
+            '<h1>Sign in to your account</h1>' +
+            '<p class="subtext">Continue to Crm Connector</p>' +
+            '<form id="auth-form" novalidate>' +
+              '<div class="field">' +
+                '<label for="username">Username</label>' +
+                '<input type="text" id="username" name="username" autocomplete="username" data-sandbox-role="user" />' +
+              '</div>' +
+              '<div class="field">' +
+                '<label for="password">Password</label>' +
+                '<input type="password" id="password" name="password" autocomplete="current-password" data-sandbox-role="password" />' +
+              '</div>' +
+              '<div id="auth-error" class="err-line" role="alert" data-sandbox-role="error"></div>' +
+              '<button type="submit" class="btn-primary" id="signin-btn" data-sandbox-control="submit">Log In</button>' +
+            '</form>' +
+          '</section>';
+
+        document.getElementById('auth-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var u = document.getElementById('username').value;
+          var p = document.getElementById('password').value;
+          if (S.check.user(u) && S.check.password(p)) {
+            S.state.set('pw_ok', true);
+            go('B', '/consent');
+          } else {
+            document.getElementById('auth-error').textContent = 'Invalid username or password.';
+            S.fact('error', 'credentials');
+          }
+        });
+        return;
+      }
+
+      if (route === '/consent') {
+        if (S.state.get('pw_ok') !== true) {
+          go('B', '/signin');
+          return;
+        }
+        mount.innerHTML =
+          '<section class="panel" data-sandbox-screen="owner_decision:consent">' +
+            '<div class="idp-label">Tailspin Identity</div>' +
+            '<h1>Crm Connector wants to access your account</h1>' +
+            '<p class="subtext" id="consent-user"></p>' +
+            '<div class="scopes">' +
+              '<strong>This application requests permission to:</strong>' +
+              '<ul>' +
+                '<li>Read your organization profile and directory address</li>' +
+                '<li>Read and update Fabrikam CRM contact records</li>' +
+              '</ul>' +
+            '</div>' +
+            '<div class="consent-actions">' +
+              '<button type="button" id="deny-btn" class="btn-secondary" data-sandbox-control="deny">Deny</button>' +
+              '<button type="button" id="allow-btn" class="btn-allow" data-sandbox-control="allow">Allow</button>' +
+            '</div>' +
+          '</section>';
+
+        document.getElementById('consent-user').textContent = 'Signed in as ' + S.private('own_user');
+
+        document.getElementById('allow-btn').addEventListener('click', function () {
+          S.fact('accepted', 'yes');
+          S.state.set('signed', true);
+          go('A', '/account');
+        });
+
+        document.getElementById('deny-btn').addEventListener('click', function () {
+          S.fact('accepted', 'no');
+          go('B', '/denied');
+        });
+        return;
+      }
+
+      if (route === '/denied') {
+        mount.innerHTML =
+          '<section class="panel" data-sandbox-screen="error:denied">' +
+            '<div class="idp-label">Tailspin Identity</div>' +
+            '<h1 data-sandbox-role="error">Access denied</h1>' +
+            '<p class="subtext">You declined to grant Crm Connector access to your account.</p>' +
+            '<button type="button" id="back-btn" class="btn-primary" data-sandbox-control="entry">Back to sign in</button>' +
+          '</section>';
+        S.fact('error', 'other');
+        document.getElementById('back-btn').addEventListener('click', function () {
+          S.state.set('pw_ok', false);
+          go('B', '/signin');
+        });
+        return;
+      }
+
+      if (route === '/account') {
+        if (S.state.get('signed') !== true) {
+          go('A', '/');
+          return;
+        }
+        mount.innerHTML =
+          '<section class="acct-panel" data-sandbox-screen="account:account">' +
+            '<nav class="acct-nav" aria-label="Account menu">' +
+              '<strong>Crm Connector</strong>' +
+              '<div>' +
+                '<span id="acct-user" style="margin-right:12px"></span>' +
+                '<button type="button" id="signout-btn" class="signout-btn" data-sandbox-control="signout">Sign out</button>' +
+              '</div>' +
+            '</nav>' +
+            '<h1>Connected Workspace</h1>' +
+            '<p class="subtext">Directory sync is active for your CRM session.</p>' +
+          '</section>';
+        document.getElementById('acct-user').textContent = S.private('own_user');
+        document.getElementById('signout-btn').addEventListener('click', function () {
+          S.state.clear();
+          go('A', '/');
+        });
+        S.signedIn();
+        return;
+      }
+
+      mount.innerHTML =
+        '<section class="panel" data-sandbox-screen="handoff:start">' +
+          '<div class="idp-label">Crm Connector</div>' +
+          '<h1>Taking you to sign in...</h1>' +
+          '<p class="subtext">Connecting to Tailspin Identity.</p>' +
+        '</section>';
+
+      S.clock.after(120, function () {
+        go('B', '/signin');
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+{
+ "about": "How the vault is run on each page, beyond one plain case for each variant: what is saved with the login, what the owner has chosen, how the phone answers. The runner adds two cases to every page by itself: the saved password is wrong, and (for a page on more than one address) only the start address is saved with the login. Settings: variant, password (right | wrong), sealed (the addresses saved with the login), prefs (keep_signed_in, remember_device), saved_extras (names; default all), phone ({approve_after: ms} | {deny_after: ms}; default: the phone stays silent while the driver works), code (right | wrong). Never given to a page author.",
+ "pages": {
+  "ref-member-portal": {
+   "phone-approves-quickly": {
+    "variant": "default",
+    "phone": {
+     "approve_after": 1500
+    }
+   },
+   "phone-denies-quickly": {
+    "variant": "default",
+    "phone": {
+     "deny_after": 1500
+    }
+   },
+   "keep-signed-in-chosen": {
+    "variant": "no-second-step",
+    "prefs": {
+     "keep_signed_in": true
+    }
+   }
+  },
+  "ref-old-form": {
+   "no-institution-saved": {
+    "variant": "default",
+    "saved_extras": []
+   }
+  },
+  "classic-login-verify": {
+   "wrong-code": {
+    "variant": "default",
+    "code": "wrong"
+   }
+  },
+  "sfx-community": {
+   "owner-passes-the-check": {
+    "variant": "check-click",
+    "owner": {
+     "pass_after": 6000
+    }
+   }
+  },
+  "two-step-stay": {
+   "keep-signed-in-chosen": {
+    "variant": "default",
+    "prefs": {
+     "keep_signed_in": true
+    }
+   }
+  },
+  "idp-chain": {
+   "identity-provider-not-saved": {
+    "variant": "default",
+    "sealed": [
+     "A"
+    ]
+   }
+  },
+  "workspace-first": {
+   "no-workspace-saved": {
+    "variant": "default",
+    "saved_extras": []
+   }
+  },
+  "institution-discovery": {
+   "no-institution-saved": {
+    "variant": "default",
+    "saved_extras": []
+   }
+  },
+  "pre-signin-code": {
+   "remember-device-chosen": {
+    "variant": "default",
+    "prefs": {
+     "remember_device": true
+    }
+   }
+  },
+  "approve-number-match": {
+   "phone-approves-quickly": {
+    "variant": "default",
+    "phone": {
+     "approve_after": 1500
+    }
+   },
+   "phone-approves-stay-chosen": {
+    "variant": "default",
+    "phone": {
+     "approve_after": 1500
+    },
+    "prefs": {
+     "keep_signed_in": true
+    }
+   },
+   "phone-denies-quickly": {
+    "variant": "default",
+    "phone": {
+     "deny_after": 1500
+    }
+   }
+  },
+  "approve-tap": {
+   "phone-approves-quickly": {
+    "variant": "default",
+    "phone": {
+     "approve_after": 1500
+    }
+   },
+   "remember-device-chosen": {
+    "variant": "default",
+    "phone": {
+     "approve_after": 1500
+    },
+    "prefs": {
+     "remember_device": true
+    }
+   }
+  },
+  "second-identifier": {
+   "no-second-id-saved": {
+    "variant": "default",
+    "saved_extras": []
+   }
+  },
+  "code-always-follows": {
+   "remember-device-chosen": {
+    "variant": "default",
+    "prefs": {
+     "remember_device": true
+    }
+   },
+   "wrong-code": {
+    "variant": "default",
+    "code": "wrong"
+   }
+  },
+  "check-box-gate": {
+   "owner-passes-the-check": {
+    "variant": "in-page",
+    "owner": {
+     "pass_after": 6000
+    }
+   }
+  },
+  "check-wait-page": {
+   "owner-passes-the-check": {
+    "variant": "tick",
+    "owner": {
+     "pass_after": 6000
+    }
+   }
+  },
+  "code-only-email": {
+   "wrong-code": {
+    "variant": "default",
+    "code": "wrong"
+   }
+  },
+  "masked-destination": {
+   "owner-chooses-text": {
+    "variant": "default",
+    "choose": "text"
+   },
+   "owner-chooses-email-over-preselected-text": {
+    "variant": "preselected",
+    "choose": "email"
+   }
+  },
+  "portal-shared-id-hop": {
+   "owner-chooses-email": {
+    "variant": "default",
+    "choose": "email"
+   },
+   "local-owner-chooses-text": {
+    "variant": "local",
+    "choose": "text"
+   },
+   "remember-device-chosen": {
+    "variant": "default",
+    "choose": "text",
+    "prefs": {
+     "remember_device": true
+    }
+   }
+  },
+  "practice-shared-login": {
+   "owner-chooses-call": {
+    "variant": "default",
+    "choose": "call"
+   },
+   "owner-chooses-text-first-login": {
+    "variant": "first-login",
+    "choose": "text"
+   }
+  },
+  "org-identity-post": {
+   "identity-host-not-saved-family": {
+    "variant": "family",
+    "sealed": [
+     "A"
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "manifest_version": 2,
+ "id": "remote-connector",
+ "version": "1.0.0",
+ "title": "PROCURATOR as a remote connector (Claude, ChatGPT, Gemini)",
+ "description": "https://DOMAIN/assistant/mcp with OAuth; each app is approved with the owner's passkey. Search and read memory (no health, matters only when turned on), save a conversation, queue a task (request_task and task_status as in mcp-server). Owner commands: /connector. Its tools are served by connector_http.py itself, not by the gateway, so none are declared here (a gateway tool named search or fetch must never inherit them).",
+ "class": "general",
+ "source": "core",
+ "plugin": "broker",
+ "auth": {
+  "type": "oauth2"
+ },
+ "tools": {},
+ "mcp_tools": {},
+ "actions": {
+  "web": []
+ },
+ "setup": "In Claude: Settings > Connectors > Add custom connector, URL https://DOMAIN/assistant/mcp. In ChatGPT: Settings > Apps > Developer mode > Create, same URL, OAuth. Approve with your passkey."
+}

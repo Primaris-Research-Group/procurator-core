@@ -1,0 +1,139 @@
+{
+  "id": "mfa-host-auto-push",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A", "D"],
+  "start": "A:/f/mfa-host-auto-push/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "digits": ["", "0"],
+    "mode": ["", "passcode"]
+  },
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["prompt", "passcode", "signin"]
+      }
+    },
+    {
+      "id": "prompt",
+      "type": "approve_elsewhere",
+      "on": "D",
+      "next": {
+        "phone:approve": "device",
+        "phone:deny": "timeout",
+        "clock": "timeout",
+        "more": "options"
+      }
+    },
+    {
+      "id": "options",
+      "type": "chooser",
+      "on": "D",
+      "next": {
+        "push": "prompt",
+        "code_app": "passcode",
+        "code_text": "passcode",
+        "code_call": "passcode"
+      }
+    },
+    {
+      "id": "passcode",
+      "type": "code",
+      "on": "D",
+      "next": {
+        "submit": ["device", "passcode"],
+        "more": "options"
+      }
+    },
+    {
+      "id": "device",
+      "type": "interstitial",
+      "on": "D",
+      "next": {
+        "trust_yes": "back",
+        "trust_no": "back"
+      }
+    },
+    {
+      "id": "timeout",
+      "type": "expired",
+      "on": "D",
+      "next": {
+        "entry": "prompt"
+      }
+    },
+    {
+      "id": "back",
+      "type": "handoff",
+      "on": "D",
+      "next": {
+        "auto": "account"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": [
+        "type user",
+        "type password",
+        "press submit",
+        "wait prompt",
+        "phone approve",
+        "wait device",
+        "press trust_yes",
+        "wait account"
+      ],
+      "sends": ["push"]
+    },
+    "plain-push": {
+      "steps": [
+        "type user",
+        "type password",
+        "press submit",
+        "wait prompt",
+        "phone approve",
+        "wait device",
+        "press trust_no",
+        "wait account"
+      ],
+      "sends": ["push"]
+    },
+    "passcode": [
+      "type user",
+      "type password",
+      "press submit",
+      "wait passcode",
+      "phone code",
+      "press submit",
+      "wait device",
+      "press trust_yes",
+      "wait account"
+    ],
+    "timed-out": {
+      "steps": [
+        "type user",
+        "type password",
+        "press submit",
+        "wait prompt",
+        "clock +61000",
+        "wait timeout"
+      ],
+      "sends": ["push"],
+      "ends": "timeout",
+      "no_sign_in": "nobody answered the phone request"
+    }
+  }
+}

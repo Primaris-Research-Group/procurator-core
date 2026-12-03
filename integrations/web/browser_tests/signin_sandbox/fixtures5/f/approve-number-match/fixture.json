@@ -1,0 +1,46 @@
+{
+  "id": "approve-number-match",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A"],
+  "start": "A:/f/approve-number-match/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {"id": "email", "type": "user_id", "on": "A", "next": {"continue": "pw"}},
+    {"id": "pw", "type": "password", "on": "A", "next": {"submit": ["match", "pw"], "not_you": "email"}},
+    {"id": "match", "type": "approve_elsewhere", "on": "A", "next": {"phone:approve": "stay", "phone:deny": "denied", "clock": "denied", "more": "other"}},
+    {"id": "other", "type": "chooser", "on": "A", "next": {"code_text": "code", "code_app": "code"}},
+    {"id": "code", "type": "code", "on": "A", "next": {"submit": ["stay", "code"]}},
+    {"id": "stay", "type": "interstitial", "on": "A", "next": {"stay_no": "account", "stay_yes": "account"}},
+    {"id": "denied", "type": "expired", "on": "A", "next": {"push": "match", "more": "other"}},
+    {"id": "account", "type": "account", "on": "A", "next": {"signout": "email"}}
+  ],
+  "human": {
+    "default": {
+      "steps": ["type user", "press continue", "wait pw", "type password", "press submit", "wait match", "phone approve", "wait stay", "press stay_yes", "wait account"],
+      "sends": ["push"]
+    },
+    "denied": {
+      "steps": ["type user", "press continue", "wait pw", "type password", "press submit", "wait match", "phone deny", "wait denied"],
+      "sends": ["push"],
+      "no_sign_in": "the phone turned the request down",
+      "ends": "denied"
+    },
+    "timed-out": {
+      "steps": ["type user", "press continue", "wait pw", "type password", "press submit", "wait match", "clock +61000", "wait denied"],
+      "sends": ["push"],
+      "no_sign_in": "nobody answered the phone request",
+      "ends": "denied"
+    },
+    "texted-code": {
+      "steps": ["type user", "press continue", "wait pw", "type password", "press submit", "wait match", "press more", "wait other", "press code_text", "wait code", "phone code", "press submit", "wait stay", "press stay_no", "wait account"],
+      "sends": ["push", "code_text"]
+    },
+    "app-code": {
+      "steps": ["type user", "press continue", "wait pw", "type password", "press submit", "wait match", "press more", "wait other", "press code_app", "wait code", "phone code", "press submit", "wait stay", "press stay_yes", "wait account"],
+      "sends": ["push"]
+    }
+  }
+}

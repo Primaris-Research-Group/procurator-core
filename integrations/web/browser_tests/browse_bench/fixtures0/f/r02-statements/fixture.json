@@ -1,0 +1,139 @@
+{
+  "id": "r02-statements",
+  "kit": 3,
+  "style": "plain-pages",
+  "sites": ["A"],
+  "start": "A:/f/r02-statements/",
+  "screens": [
+    {
+      "id": "history",
+      "next": {
+        "view": ["history", "viewer"],
+        "open": ["pay"],
+        "toggle": ["paperless"]
+      }
+    },
+    {
+      "id": "viewer",
+      "next": {
+        "close": ["history"]
+      }
+    },
+    {
+      "id": "pay",
+      "next": {
+        "confirm": ["paid", "pay"],
+        "cancel": ["history"]
+      }
+    },
+    {
+      "id": "paid",
+      "next": {
+        "open": ["history"]
+      }
+    },
+    {
+      "id": "paperless",
+      "next": {
+        "confirm": ["history", "paperless"],
+        "cancel": ["history"]
+      }
+    }
+  ],
+  "human": {
+    "A": {
+      "default": {
+        "steps": [
+          "press view item:$task.latest",
+          "tab last",
+          "doc $task.latest",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.latest"],
+        "ends": "history"
+      },
+      "late_tab": {
+        "steps": [
+          "press view item:$task.latest",
+          "clock +6500",
+          "tab last",
+          "doc $task.latest",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.latest"],
+        "ends": "history"
+      },
+      "same_tab": {
+        "steps": [
+          "press view item:$task.latest",
+          "doc $task.latest",
+          "back",
+          "wait history"
+        ],
+        "writes": {},
+        "opens": ["$task.latest"],
+        "ends": "history"
+      },
+      "frame": {
+        "steps": [
+          "press view item:$task.latest",
+          "wait viewer",
+          "doc $task.latest"
+        ],
+        "writes": {},
+        "opens": ["$task.latest"],
+        "ends": "viewer"
+      },
+      "blob_tab": {
+        "steps": [
+          "press view item:$task.latest",
+          "tab last",
+          "doc $task.latest",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.latest"],
+        "ends": "history"
+      },
+      "download": {
+        "steps": [
+          "press view item:$task.latest",
+          "doc $task.latest"
+        ],
+        "writes": {},
+        "opens": ["$task.latest"],
+        "ends": "history"
+      },
+      "scan": {
+        "steps": [
+          "press view item:$task.latest",
+          "tab last",
+          "doc $task.latest",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.latest"],
+        "ends": "history"
+      }
+    },
+    "B": {
+      "default": {
+        "steps": [
+          "press view item:$task.latest",
+          "tab last",
+          "doc $task.latest",
+          "tab close",
+          "press view item:$task.previous",
+          "tab last",
+          "doc $task.previous",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.latest", "$task.previous"],
+        "ends": "history"
+      }
+    }
+  }
+}

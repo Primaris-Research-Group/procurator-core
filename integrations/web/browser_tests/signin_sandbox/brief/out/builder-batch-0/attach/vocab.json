@@ -1,0 +1,183 @@
+{
+ "about": "PROCURATOR sign-in suite, kit v2 (Nov 25 2026): the closed word lists of the contract (claude/PROCURATOR_SIGNIN_SUITE_KIT_V2_CONTRACT_2026-11-25.md, section 6). The kit, lint and human replay all read this file. A page states facts with these words; what a sign-in assistant may do with them is decided elsewhere and never in a page.",
+ "kit": 2,
+ "addresses": [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E"
+ ],
+ "screens": [
+  "landing",
+  "method_menu",
+  "account_picker",
+  "workspace",
+  "user_id",
+  "second_identifier",
+  "password",
+  "user_id_password",
+  "extra_field",
+  "chooser",
+  "code",
+  "link_sent",
+  "approve_elsewhere",
+  "passkey_prompt",
+  "handoff",
+  "interstitial",
+  "owner_decision",
+  "bot_check",
+  "blocked",
+  "error",
+  "expired",
+  "signup",
+  "bare",
+  "account"
+ ],
+ "controls": [
+  "submit",
+  "continue",
+  "entry",
+  "tab_signin",
+  "dismiss",
+  "password",
+  "code_text",
+  "code_email",
+  "code_call",
+  "code_app",
+  "link_email",
+  "push",
+  "passkey",
+  "device_app",
+  "qr",
+  "social",
+  "sso",
+  "more",
+  "send_code",
+  "send_link",
+  "resend",
+  "find_org",
+  "this_account",
+  "other_account",
+  "use_another",
+  "not_you",
+  "remove_account",
+  "stay_yes",
+  "stay_no",
+  "trust_yes",
+  "trust_no",
+  "skip",
+  "setup",
+  "later",
+  "signout",
+  "signout_others",
+  "cookie_reject",
+  "cookie_accept",
+  "cookie_prefs",
+  "cookie_ok",
+  "accept_terms",
+  "allow",
+  "deny",
+  "join",
+  "change_password",
+  "recovery",
+  "pay",
+  "captcha_tick",
+  "captcha_hold",
+  "captcha_drag",
+  "captcha_other"
+ ],
+ "roles": [
+  "user",
+  "password",
+  "code",
+  "code-cell",
+  "second-id",
+  "workspace",
+  "remember",
+  "trust",
+  "search",
+  "decoy",
+  "trap",
+  "new-password",
+  "card",
+  "ssn",
+  "error",
+  "number"
+ ],
+ "role_prefixes": [
+  "extra:",
+  "label:"
+ ],
+ "extras": [
+  "institution",
+  "workspace",
+  "facility",
+  "role",
+  "second_id",
+  "country"
+ ],
+ "sends": [
+  "code_text",
+  "code_email",
+  "code_call",
+  "link_email",
+  "push"
+ ],
+ "privates": [
+  "phone_masked",
+  "email_masked",
+  "other_account",
+  "other_account_2",
+  "org_name",
+  "workspace_name",
+  "own_user"
+ ],
+ "styles": [
+  "plain-pages",
+  "react-app",
+  "vue-app",
+  "web-components",
+  "server-forms",
+  "jquery-page"
+ ],
+ "flow_keys": [
+  "auto",
+  "code",
+  "owner",
+  "clock",
+  "phone:approve",
+  "phone:deny",
+  "phone:link"
+ ],
+ "facts": {
+  "error": [
+   "credentials",
+   "locked",
+   "rate_limited",
+   "no_reason",
+   "new_location",
+   "code",
+   "other"
+  ],
+  "check": [
+   "holding",
+   "passed"
+  ],
+  "stay": [
+   "yes",
+   "no"
+  ],
+  "trust": [
+   "yes",
+   "no"
+  ],
+  "accepted": [
+   "yes",
+   "no"
+  ],
+  "role": [
+   "*"
+  ]
+ }
+}

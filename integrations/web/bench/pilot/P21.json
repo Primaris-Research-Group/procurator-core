@@ -1,0 +1,24 @@
+{
+ "id": "P21",
+ "name": "p21-mo",
+ "site": "mo.gov",
+ "start_url": "https://www.mo.gov",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "WebBench",
+ "source_task_id": "1163",
+ "skyvern_2_0": "Success",
+ "category": "READ",
+ "intent": "Go to the “Businesses” section and extract details about any state-sponsored business incentives or programs available for Missouri businesses.\nOnly use http://mo.gov to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "text_verbatim": "Go to the “Businesses” section and extract details about any state-sponsored business incentives or programs available for Missouri businesses.\nOnly use http://mo.gov to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from WebBench. Graded by the owner; never used to tune PROCURATOR."
+}

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Woodgrove Chat - Sign in</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="passkey-autofill-only"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #f2f5f2;
+    color: #1c2520;
+  }
+  .wg-shell {
+    max-width: 400px;
+    margin: 48px auto;
+    background: #ffffff;
+    border: 1px solid #cdd7cf;
+    border-radius: 10px;
+    padding: 30px;
+  }
+  .wg-brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #2b5c43;
+    margin-bottom: 14px;
+  }
+  .wg-title {
+    font-size: 21px;
+    font-weight: 600;
+    margin: 0 0 14px;
+    color: #16201a;
+  }
+  .wg-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin: 0 0 6px;
+    color: #26342c;
+  }
+  .wg-field-wrap {
+    position: relative;
+  }
+  .wg-input {
+    display: block;
+    width: 100%;
+    height: 42px;
+    padding: 9px 12px;
+    font: inherit;
+    color: #16201a;
+    background: #ffffff;
+    border: 1px solid #8a9b90;
+    border-radius: 6px;
+  }
+  .wg-input:focus {
+    outline: 2px solid #2b5c43;
+    outline-offset: 1px;
+    border-color: #2b5c43;
+  }
+  .wg-pk-dropdown {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    min-height: 54px;
+    z-index: 30;
+    margin: 0;
+    padding: 5px;
+    list-style: none;
+    background: #ffffff;
+    border: 1px solid #5d7366;
+    border-radius: 6px;
+    box-shadow: 0 8px 18px rgba(22, 32, 26, 0.16);
+    display: flex;
+    align-items: stretch;
+  }
+  .wg-pk-dropdown li {
+    width: 100%;
+    display: flex;
+  }
+  .wg-pk-option {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    font: inherit;
+    font-weight: 500;
+    color: #16201a;
+    background: #f6f9f7;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .wg-pk-option:hover {
+    background: #e7f0eb;
+    border-color: #2b5c43;
+  }
+  .wg-submit-wrap {
+    margin-top: 10px;
+  }
+  .wg-btn {
+    display: block;
+    width: 100%;
+    height: 42px;
+    font: inherit;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid #2b5c43;
+    background: #2b5c43;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .wg-btn:hover {
+    background: #214834;
+  }
+  .wg-link-row {
+    margin-top: 16px;
+    text-align: center;
+  }
+  .wg-link {
+    font: inherit;
+    font-size: 14px;
+    color: #2b5c43;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .wg-user-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    margin-bottom: 14px;
+    background: #f2f5f2;
+    border: 1px solid #d3ddd6;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #26342c;
+  }
+  .wg-err {
+    color: #b42318;
+    font-size: 14px;
+    min-height: 20px;
+    margin: 8px 0;
+  }
+  .wg-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #dce4de;
+  }
+  .wg-acct-btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 12px;
+    background: #f2f5f2;
+    border: 1px solid #cdd7cf;
+    border-radius: 6px;
+    color: #16201a;
+    cursor: pointer;
+  }
+  .wg-out-btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 12px;
+    background: #ffffff;
+    border: 1px solid #8a9b90;
+    border-radius: 6px;
+    color: #16201a;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

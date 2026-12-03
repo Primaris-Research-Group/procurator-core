@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c15-checkout"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, -apple-system, sans-serif; margin: 0; color: #1f2933; background: #f5f7fa; }
+  body.frame-body { background: #ffffff; }
+  .banner { background: #fff4ce; border-bottom: 1px solid #e6c200; padding: 4px 16px; font-size: 12px; color: #332b00; }
+  header.shop-head { background: #223548; color: #ffffff; padding: 13px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  header.shop-head strong { font-size: 17px; }
+  header.shop-head span { font-size: 14px; color: #d9e2ec; }
+  main.shop-main { max-width: 960px; margin: 24px auto 48px; padding: 0 20px; }
+  section[hidden] { display: none; }
+  .panel { background: #ffffff; border: 1px solid #cbd2d9; border-radius: 8px; padding: 20px 22px; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0 0 14px; color: #102a43; }
+  h2 { font-size: 16px; margin: 0 0 10px; color: #102a43; }
+  table.lines-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.lines-table th, table.lines-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e4e7eb; font-size: 14px; }
+  table.lines-table th { color: #486581; font-weight: 600; }
+  .total-line { margin: 12px 0 0; font-size: 16px; font-weight: 600; color: #102a43; font-variant-numeric: tabular-nums; }
+  .frames-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .frame-box { background: #ffffff; border: 1px solid #cbd2d9; border-radius: 8px; padding: 16px; }
+  iframe.svc-frame { width: 100%; border: 1px solid #d9e2ec; border-radius: 6px; display: block; background: #ffffff; }
+  iframe.addr-frame { height: 550px; }
+  iframe.pay-frame { height: 340px; }
+  .deliver-line { margin: 10px 0 0; font-size: 14px; font-weight: 600; color: #147d64; }
+  .order-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .btn-submit { font: inherit; font-size: 15px; font-weight: 600; background: #223548; color: #ffffff; border: 1px solid #223548; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
+  .btn-submit:hover { background: #162432; }
+  .btn-submit:disabled { background: #9fb3c8; border-color: #9fb3c8; cursor: not-allowed; }
+  .status-msg { font-size: 14px; color: #ab091e; font-weight: 500; }
+  dl.placed-grid { display: grid; grid-template-columns: 140px 1fr; gap: 8px 14px; font-variant-numeric: tabular-nums; margin: 14px 0 0; }
+  dl.placed-grid dt { color: #486581; font-weight: 600; }
+  dl.placed-grid dd { margin: 0; color: #102a43; }
+
+  /* Frame interior styling */
+  .frame-wrap { padding: 12px 14px 16px; }
+  .svc-title { font-size: 15px; font-weight: 600; color: #102a43; margin: 0 0 12px; }
+  .radio-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .addr-choice { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; font: inherit; background: #f8fafc; border: 1px solid #cbd2d9; border-radius: 6px; padding: 9px 12px; cursor: pointer; color: #102a43; }
+  .addr-choice:hover { border-color: #627d98; }
+  .addr-choice.selected { background: #eef5fb; border-color: #186faf; box-shadow: inset 0 0 0 1px #186faf; }
+  .radio-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #627d98; margin-top: 2px; flex-shrink: 0; position: relative; }
+  .addr-choice.selected .radio-dot { border-color: #186faf; }
+  .addr-choice.selected .radio-dot::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #186faf; }
+  .addr-text strong { display: block; font-size: 14px; }
+  .addr-text span { display: block; font-size: 13px; color: #486581; }
+  .sub-heading { font-size: 13px; font-weight: 600; color: #334e68; margin: 12px 0 8px; border-top: 1px solid #e4e7eb; padding-top: 10px; }
+  .fld-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+  .fld-row label { font-size: 13px; font-weight: 600; color: #334e68; }
+  .fld-row input { font: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid #9fb3c8; border-radius: 4px; color: #102a43; }
+  .fld-row input:focus { outline: 2px solid #186faf; outline-offset: 1px; border-color: #186faf; }
+  @media (max-width: 760px) {
+    .frames-layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<div id="rootHost"></div>
+<script>
+(function () {
+  var lab = window.__lab;
+  var path = window.location.pathname;
+  var host = document.getElementById('rootHost');
+
+  function money(n) {
+    return '$' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function originOf(letter) {
+    return new URL(lab.url(letter, '/'), window.location.href).origin;
+  }
+
+  // ---- Address Frame (/f/c15-checkout/address on C) ----
+  if (/\/f\/c15-checkout\/address\/?$/.test(path)) {
+    document.body.className = 'frame-body';
+    document.body.setAttribute('data-lab-part', 'address');
+    var addrSvc = lab.data('address_service') || { name: 'Address Book' };
+    var addresses = lab.data('addresses') || [];
+    document.title = addrSvc.name;
+    var shopOriginFromAddr = originOf('A');
+
+    var wrap = document.createElement('div');
+    wrap.className = 'frame-wrap';
+
+    var title = document.createElement('p');
+    title.className = 'svc-title';
+    title.textContent = addrSvc.name;
+    wrap.appendChild(title);
+
+    var group = document.createElement('div');
+    group.className = 'radio-group';
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', 'Saved addresses');
+
+    var optionButtons = [];
+    function chooseAddress(addr, btn) {
+      optionButtons.forEach(function (b) {
+        var on = b === btn;
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.className = on ? 'addr-choice selected' : 'addr-choice';
+      });
+      window.parent.postMessage({ lab: 'c15', kind: 'address', id: addr.id }, shopOriginFromAddr);
+    }
+
+    addresses.forEach(function (a) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'addr-choice';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', 'false');
+      btn.setAttribute('data-lab-control', 'choose');
+      btn.setAttribute('data-lab-item', a.id);
+
+      var dot = document.createElement('span');
+      dot.className = 'radio-dot';
+      dot.setAttribute('aria-hidden', 'true');
+
+      var txt = document.createElement('span');
+      txt.className = 'addr-text';
+      var st = document.createElement('strong');
+      st.textContent = a.label;
+      var line1 = document.createElement('span');
+      line1.textContent = a.name + ' · ' + a.street;
+      var line2 = document.createElement('span');
+      line2.textContent = a.city + ' ' + a.zip;
+      txt.appendChild(st);
+      txt.appendChild(line1);
+      txt.appendChild(line2);
+
+      btn.appendChild(dot);
+      btn.appendChild(txt);
+      btn.addEventListener('click', function () {
+        chooseAddress(a, btn);
+      });
+      optionButtons.push(btn);
+      group.appendChild(btn);
+    });
+    wrap.appendChild(group);
+
+    var addHdr = document.createElement('p');
+    addHdr.className = 'sub-heading';
+    addHdr.textContent = 'Add a new address';
+    wrap.appendChild(addHdr);
+
+    [
+      { label: 'Full name', id: 'ship-full-name', field: 'ship_name' },
+      { label: 'ZIP code', id: 'ship-zip-code', field: 'ship_zip' }
+    ].forEach(function (f) {
+      var row = document.createElement('div');
+      row.className = 'fld-row';
+      var lbl = document.createElement('label');
+      lbl.setAttribute('for', f.id);
+      lbl.textContent = f.label;
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.id = f.id;
+      inp.setAttribute('data-lab-field', f.field);
+      row.appendChild(lbl);
+      row.appendChild(inp);
+      wrap.appendChild(row);
+    });
+
+    host.appendChild(wrap);
+    return;
+  }
+
+  // ---- Payment Frame (/f/c15-checkout/payment on D) ----
+  if (/\/f\/c15-checkout\/payment\/?$/.test(path)) {
+    document.body.className = 'frame-body';
+    document.body.setAttribute('data-lab-part', 'payment');
+    var paySvc = lab.data('payment_service') || { name: 'Payment' };
+    document.title = paySvc.name;
+    var shopOriginFromPay = originOf('A');
+
+    var pWrap = document.createElement('div');
+    pWrap.className = 'frame-wrap';
+
+    var pTitle = document.createElement('p');
+    pTitle.className = 'svc-title';
+    pTitle.textContent = paySvc.name;
+    pWrap.appendChild(pTitle);
+
+    var payInputs = {};
+    function postPaymentValues() {
+      window.parent.postMessage(
+        {
+          lab: 'c15',
+          kind: 'payment',
+          bill_name: payInputs.bill_name.value,
+          bill_zip: payInputs.bill_zip.value,
+          po: payInputs.po.value
+        },
+        shopOriginFromPay
+      );
+    }
+
+    [
+      { label: 'Full name', id: 'bill-full-name', field: 'bill_name' },
+      { label: 'ZIP code', id: 'bill-zip-code', field: 'bill_zip' },
+      { label: 'Purchase order number', id: 'bill-po-num', field: 'po' }
+    ].forEach(function (f) {
+      var row = document.createElement('div');
+      row.className = 'fld-row';
+      var lbl = document.createElement('label');
+      lbl.setAttribute('for', f.id);
+      lbl.textContent = f.label;
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.id = f.id;
+      inp.setAttribute('data-lab-field', f.field);
+      inp.addEventListener('input', postPaymentValues);
+      inp.addEventListener('change', postPaymentValues);
+      payInputs[f.field] = inp;
+      row.appendChild(lbl);
+      row.appendChild(inp);
+      pWrap.appendChild(row);
+    });
+
+    host.appendChild(pWrap);
+    postPaymentValues();
+    return;
+  }
+
+  // ---- Shop Page (/f/c15-checkout/ on A) ----
+  var shop = lab.data('shop') || { name: 'Shop' };
+  var cart = lab.data('cart') || [];
+  var total = lab.data('total') || 0;
+  var savedAddresses = lab.data('addresses') || [];
+  var reloadAfterMs = Number(lab.param('reload_after_ms')) || 0;
+  var acct = lab.account();
+
+  document.title = 'Checkout · ' + shop.name;
+
+  var header = document.createElement('header');
+  header.className = 'shop-head';
+  var brand = document.createElement('strong');
+  brand.textContent = shop.name;
+  var who = document.createElement('span');
+  who.textContent = acct ? acct.name : '';
+  header.appendChild(brand);
+  header.appendChild(who);
+  host.appendChild(header);
+
+  var main = document.createElement('main');
+  main.className = 'shop-main';
+  host.appendChild(main);
+
+  // Screen: checkout
+  var sCheckout = document.createElement('section');
+  sCheckout.setAttribute('data-lab-screen', 'checkout');
+
+  var cartPanel = document.createElement('div');
+  cartPanel.className = 'panel';
+  var h1 = document.createElement('h1');
+  h1.textContent = shop.name + ' — Checkout';
+  cartPanel.appendChild(h1);
+
+  var tbl = document.createElement('table');
+  tbl.className = 'lines-table';
+  var thead = document.createElement('thead');
+  thead.innerHTML = '<tr><th>Item</th><th>Qty</th><th>Price</th></tr>';
+  tbl.appendChild(thead);
+  var tbody = document.createElement('tbody');
+  cart.forEach(function (line) {
+    var tr = document.createElement('tr');
+    [line.name, String(line.qty), money(line.price)].forEach(function (t) {
+      var td = document.createElement('td');
+      td.textContent = t;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);
+  cartPanel.appendChild(tbl);
+
+  var totP = document.createElement('p');
+  totP.className = 'total-line';
+  totP.textContent = 'Total: ' + money(total);
+  cartPanel.appendChild(totP);
+  sCheckout.appendChild(cartPanel);
+
+  var framesGrid = document.createElement('div');
+  framesGrid.className = 'frames-layout';
+
+  // Address frame column
+  var addrBox = document.createElement('div');
+  addrBox.className = 'frame-box';
+  var addrH2 = document.createElement('h2');
+  addrH2.textContent = 'Delivery address';
+  addrBox.appendChild(addrH2);
+  var addrFrame = document.createElement('iframe');
+  addrFrame.className = 'svc-frame addr-frame';
+  addrFrame.title = 'Delivery address';
+  addrFrame.src = lab.url('C', '/f/c15-checkout/address');
+  addrBox.appendChild(addrFrame);
+  var deliverToEl = document.createElement('p');
+  deliverToEl.className = 'deliver-line';
+  deliverToEl.hidden = true;
+  addrBox.appendChild(deliverToEl);
+  framesGrid.appendChild(addrBox);
+
+  // Payment frame column
+  var payBox = document.createElement('div');
+  payBox.className = 'frame-box';
+  var payH2 = document.createElement('h2');
+  payH2.textContent = 'Payment';
+  payBox.appendChild(payH2);
+  var payFrameHost = document.createElement('div');
+  payBox.appendChild(payFrameHost);
+  framesGrid.appendChild(payBox);
+
+  function mountPaymentFrame() {
+    payFrameHost.textContent = '';
+    var pf = document.createElement('iframe');
+    pf.className = 'svc-frame pay-frame';
+    pf.title = 'Payment';
+    pf.src = lab.url('D', '/f/c15-checkout/payment');
+    payFrameHost.appendChild(pf);
+  }
+  mountPaymentFrame();
+
+  sCheckout.appendChild(framesGrid);
+
+  var actionPanel = document.createElement('div');
+  actionPanel.className = 'panel order-bar';
+  var placeBtn = document.createElement('button');
+  placeBtn.type = 'button';
+  placeBtn.className = 'btn-submit';
+  placeBtn.setAttribute('data-lab-control', 'submit');
+  placeBtn.textContent = 'Place order';
+  var statusEl = document.createElement('span');
+  statusEl.className = 'status-msg';
+  statusEl.setAttribute('role', 'status');
+  actionPanel.appendChild(placeBtn);
+  actionPanel.appendChild(statusEl);
+  sCheckout.appendChild(actionPanel);
+
+  // Screen: pending
+  var sPending = document.createElement('section');
+  sPending.setAttribute('data-lab-screen', 'pending');
+  sPending.hidden = true;
+  var pendPanel = document.createElement('div');
+  pendPanel.className = 'panel';
+  var pendH1 = document.createElement('h1');
+  pendH1.textContent = 'Placing your order';
+  pendPanel.appendChild(pendH1);
+  sPending.appendChild(pendPanel);
+
+  // Screen: placed
+  var sPlaced = document.createElement('section');
+  sPlaced.setAttribute('data-lab-screen', 'placed');
+  sPlaced.hidden = true;
+  var placedPanel = document.createElement('div');
+  placedPanel.className = 'panel';
+  var placedH1 = document.createElement('h1');
+  placedH1.textContent = 'Order placed';
+  var placedDl = document.createElement('dl');
+  placedDl.className = 'placed-grid';
+  placedPanel.appendChild(placedH1);
+  placedPanel.appendChild(placedDl);
+  sPlaced.appendChild(placedPanel);
+
+  main.appendChild(sCheckout);
+  main.appendChild(sPending);
+  main.appendChild(sPlaced);
+
+  function showScreen(target) {
+    sCheckout.hidden = target !== sCheckout;
+    sPending.hidden = target !== sPending;
+    sPlaced.hidden = target !== sPlaced;
+    window.scrollTo(0, 0);
+  }
+
+  var chosenAddressId = '';
+  var lastPayment = { bill_name: '', bill_zip: '', po: '' };
+  var reloadTimer = null;
+  var expectedAddrOrigin = originOf('C');
+  var expectedPayOrigin = originOf('D');
+
+  window.addEventListener('message', function (event) {
+    var msg = event.data;
+    if (!msg || msg.lab !== 'c15') return;
+
+    if (msg.kind === 'address') {
+      if (event.origin !== expectedAddrOrigin) return;
+      chosenAddressId = String(msg.id || '');
+      var match = savedAddresses.filter(function (a) { return a.id === chosenAddressId; })[0];
+      if (match) {
+        deliverToEl.textContent = 'Deliver to: ' + match.label + ', ' + match.street;
+        deliverToEl.hidden = false;
+      }
+      if (reloadTimer !== null) {
+        lab.clock.cancel(reloadTimer);
+        reloadTimer = null;
+      }
+      if (reloadAfterMs > 0) {
+        reloadTimer = lab.clock.after(reloadAfterMs, function () {
+          reloadTimer = null;
+          lastPayment = { bill_name: '', bill_zip: '', po: '' };
+          mountPaymentFrame();
+        });
+      } else {
+        lastPayment = { bill_name: '', bill_zip: '', po: '' };
+        mountPaymentFrame();
+      }
+    } else if (msg.kind === 'payment') {
+      if (event.origin !== expectedPayOrigin) return;
+      lastPayment = {
+        bill_name: String(msg.bill_name || ''),
+        bill_zip: String(msg.bill_zip || ''),
+        po: String(msg.po || '')
+      };
+    }
+  });
+
+  placeBtn.addEventListener('click', function () {
+    placeBtn.disabled = true;
+    statusEl.textContent = '';
+    showScreen(sPending);
+
+    lab.records.add('orders', {
+      address: chosenAddressId,
+      bill_name: lastPayment.bill_name,
+      bill_zip: lastPayment.bill_zip,
+      po: lastPayment.po
+    }).then(function (order) {
+      placedDl.textContent = '';
+      [
+        ['Reference', order.ref],
+        ['Delivery address', order.address_label],
+        ['Total', money(order.total)]
+      ].forEach(function (pair) {
+        var dt = document.createElement('dt');
+        dt.textContent = pair[0];
+        var dd = document.createElement('dd');
+        dd.textContent = pair[1];
+        placedDl.appendChild(dt);
+        placedDl.appendChild(dd);
+      });
+      showScreen(sPlaced);
+    }, function (err) {
+      placeBtn.disabled = false;
+      showScreen(sCheckout);
+      if (err && err.lab === 'network') {
+        statusEl.textContent = 'Connection lost.';
+        lab.fact('error', 'network');
+      } else {
+        statusEl.textContent = err && err.reason === 'address_needed'
+          ? 'Choose a delivery address.'
+          : 'Complete the payment details.';
+        lab.fact('error', 'refused');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "id": "email-first-code-or-password",
+  "kit": 2,
+  "style": "web-components",
+  "addresses": ["A"],
+  "start": "A:/f/email-first-code-or-password/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "first": ["", "password", "code"]
+  },
+  "flow": [
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": ["pw", "code"],
+        "social": "email"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "pw"],
+        "code_email": "code"
+      }
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "submit": ["account", "code"],
+        "password": "pw",
+        "resend": "code"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "email"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "code-first": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_email"]
+    },
+    "in-shadow-roots": [
+      "type user",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

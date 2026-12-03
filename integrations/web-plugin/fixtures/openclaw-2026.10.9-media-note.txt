@@ -1,0 +1,2 @@
+[media attached: media://inbound/9f2c41d07a.txt (text/plain) "TestFile2.txt"]
+Please tell me if you can open this file and what it contains

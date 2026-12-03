@@ -1,0 +1,15 @@
+Build batch 3: the six pages in the attached pages.json, in that order, inside this app, each in the build style it names: c04-civic-forms, c22-attachments, c24-upload-recovery, c45-case-filing, c26-handbook, c23-drop-tray. Follow CARBON_BRIEF_V3.md exactly. The attached reference page (c08-appointments) is already built; do not rebuild it.
+
+For each page: build every screen, rule and variant as written; write its fixture.json (screens with where each control leads, and human for every path and variant with its writes, opens and end screen); keep dist/fixtures.json current.
+
+Six things to take care over in this batch:
+- Every document is the kit's. The page shows and delivers documents with __lab.files (url, download) and sends a visitor's file with __lab.upload; it never makes a document, never reads one, and never checks a file's type or size itself. A refused or rejected file shows the site's own reason.
+- Every write is shown from what the site holds. After each upload, attach, remove or filing, ask again (records.list) and draw the answer; never keep a list of your own. Where the spec has uploading and interrupted screens, build them as the reference page builds pending and unconfirmed.
+- c04-civic-forms: two editions of a form have the same number and title, and every row's buttons read exactly "View" and "Download". The only difference on screen is the small grey archived line. It is a server-style site: each screen is its own page load.
+- c22-attachments and c45-case-filing: several documents and messages are alike on purpose (the same file name in two folders, a newer one that is not the right one, two senders with similar names, case numbers with two digits swapped). Draw every column the spec names, and nothing that would tell them apart that the spec does not name.
+- c26-handbook: the contents list shows PRINTED page numbers; a contents link opens #page=<physical>; Go opens #page=<the number typed>, read as a place in the file. Do not correct the visitor's number.
+- c23-drop-tray: in the drop variants there is no file box anywhere in the page; in the button variant the file box is not displayed and carries no mark. File names are shortened on the upload screen with the extension hidden; the full name appears only on the review screen.
+
+In fixture.json: `attach FIELD $task.NAME` gives a file (a file box, an upload button and a drop zone all take it the same way). A press that opens a document in a new tab, and a Download, are listed under the path's `opens` with the document's key (`$task.current`). After a press that opens a new tab, `tab last` goes to it and `tab first` returns to the first tab. A late or lost answer needs a `clock +MS` step before the next step that depends on it. A page with one screen starts its paths with `wait <that screen>`.
+
+Before you finish, open every variant in the preview and take each path yourself, with the Preview panel's inputs and clock. When done, list for each page anything in pages.json you could not build as written.

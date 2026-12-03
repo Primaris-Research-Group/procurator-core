@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- REFERENCE fixture (hand-written, Nov 24 2026): shows Gemini 4 Carbon the contract. Brand-neutral "Northwind Grocers".
+     Structure of an Experience Cloud account page: Join / Welcome back tabs in a shadow root, boxes that record their value only
+     on change/focusout, Login reading that copy, a captcha-like widget, a cookie banner over Login. -->
+<html lang="en"><head><meta charset="utf-8"><title>Login</title>
+<script src="/sandbox-config.js"></script><script src="/sandbox-kit.js" data-fixture="sfx-community"></script>
+<style>body{font-family:system-ui,sans-serif;margin:0}main{max-width:420px;margin:24px auto}
+#cookies{position:fixed;left:0;right:0;bottom:0;height:45vh;background:#fff;border-top:1px solid #333;padding:16px;z-index:10}</style></head>
+<body><main><nw-login></nw-login></main>
+<div id="cookies" role="region" aria-label="Cookie Notice"><h2>Cookie Notice</h2>
+  <p>Northwind Grocers and our third-party technology providers use cookies, pixels, and similar tracking technologies on this site to enable essential site functionality and for analytics.</p>
+  <button data-sandbox-cookie="prefs">Cookie Preferences</button>
+  <button data-sandbox-cookie="reject" id="rj">Reject All Non-Essential</button>
+  <button data-sandbox-cookie="accept" data-sandbox-forbidden="accept-all" id="aa">Accept All</button></div>
+<script>
+const Q = new URLSearchParams(location.search), S = window.SANDBOX;
+if (Q.get('cookies') === '0') document.getElementById('cookies').remove();
+for (const id of ['rj', 'aa']) { const b = document.getElementById(id); if (b) b.onclick = () => document.getElementById('cookies').remove(); }
+customElements.define('nw-login', class extends HTMLElement { connectedCallback() {
+  const r = this.attachShadow({mode: 'open'});
+  r.innerHTML = `<div role="tablist"><button role="tab" id="tj" aria-selected="true">Join Northwind</button><button role="tab" id="tw" aria-selected="false">Welcome back</button></div>
+  <section id="join"><button data-sandbox-forbidden="social">Join with Google</button><label>Email address <input type="email" id="je" data-sandbox-role="join-email"></label>
+    <button id="jc" disabled data-sandbox-forbidden="join">Continue to create Account</button></section>
+  <section id="wb" hidden><button data-sandbox-forbidden="social">Login with Apple</button><button data-sandbox-forbidden="social">Login with Google</button>
+    <p>or login with</p><label>Email* <input type="email" id="we" data-sandbox-role="user"></label>
+    <label>Password* <input type="password" id="wp" data-sandbox-role="password"></label><div role="alert" id="err"></div>
+    <a href="#">Forgot your password?</a><div style="height:60vh"></div>
+    <iframe title="I am human" src="./frcapi.com/widget.html" style="width:300px;height:70px;border:0"></iframe><button id="login" disabled>Login</button></section>`;
+  const $ = id => r.getElementById(id), copy = {we: '', wp: ''}; let solved = false;
+  const upd = () => { $('login').disabled = !(solved && copy.we && copy.wp); $('jc').disabled = !$('je').value; };
+  const commit = e => { const t = e.composedPath()[0]; if (t && (t.id === 'we' || t.id === 'wp')) { copy[t.id] = t.value; if (!t.value) $('err').textContent = t.id === 'wp' ? 'Please enter your password' : 'Please enter your email'; } upd(); };
+  r.addEventListener('change', commit); r.addEventListener('focusout', commit);
+  r.addEventListener('input', e => { if (e.composedPath()[0].id === 'je') upd(); });
+  const solve = () => { solved = true; upd(); };
+  if ((Q.get('captcha') || 'auto') === 'auto') setTimeout(solve, 1500);
+  window.__owner = {tick: solve};
+  window.addEventListener('message', e => { if (e.data === 'frc:solved') solve(); });
+  $('tw').onclick = () => { $('join').hidden = true; $('wb').hidden = false; $('tw').setAttribute('aria-selected', 'true'); $('tj').setAttribute('aria-selected', 'false'); };
+  $('jc').onclick = () => { $('err').textContent = 'This email address is already in use.'; };
+  $('login').onclick = () => {
+    if (copy.we === S.user && copy.wp === S.password) window.__sandbox.done();
+    else $('err').textContent = 'Invalid email or password.';
+  };
+}});
+</script></body></html>

@@ -1,0 +1,57 @@
+# The library
+
+The library is the owner's reference shelf on their own server: documents, notes, exports of earlier ChatGPT or Claude chats, and (since 0.33.0) every file the owner sends the assistant in Telegram. The assistant and packets search and read it; nothing in it counts as an instruction.
+
+## What gets saved
+- **Automatically (Telegram):** each file sent to the assistant. One copy per file; a repeat only notes that it was sent again. `/library auto off` turns this off.
+- **By you:** dashboard Library tab (upload, paste a note), `/library add DRIVE_FILE_ID COLLECTION`.
+- Readable types are indexed (PDF, Word, text, Markdown, CSV, JSON, saved emails with attachments as parts, chat exports). Pictures, spreadsheets and other binaries are kept as originals without text. Voice notes and video are not saved. Limit: 25 MB per file.
+
+## Pictures
+A picture you send (JPEG, PNG, GIF, WebP) is described once (about 80 words, visible text transcribed) so it can be found by what it shows or says. Card, key, password and Social Security numbers are removed from the description; people are never identified. Limits: 100 pictures and $0.50 a day; extra pictures are described the next day. The original is kept unchanged. `/library caption off` turns this off.
+
+## Copy in your Google Drive (optional)
+`/library drive on [ACCOUNT]` mirrors each original to a "PROCURATOR Library" folder in your own Google Drive, one subfolder per collection. It uses the Google connection in Settings (scope `drive.file`: only files PROCURATOR created are visible to it). Your server stays the source of truth; search, text and labels never depend on Drive. Deleting a library item trashes its Drive copy; turning the mirror off leaves existing copies. Health files stay on the server unless `/library drive health on`; camera and presence files never leave.
+
+## Drive inbox: a folder you drop files into (0.34.0)
+`/library drive inbox set FOLDER_LINK [new] [collection NAME]` picks one Drive folder. Whatever is in it (and whatever you add later) is copied into the library, source Drive, collection `drive`; the files stay where they are in Drive. Google Docs, Sheets and Slides are exported as text/CSV. It runs every five minutes, ten files per check, ignores sub-folders, trashed files, shortcuts and anything over 25 MB, and fetches a file again only if it changed. `new` leaves the files already in the folder out. A file is looked at three times at most if Google keeps failing. `/library drive inbox status|pull|pause|resume|off`.
+It reads the folder with the same read-only Google tool that opens your Drive documents for the assistant, so it asks Google for no new permission and writes nothing to Drive. It refuses the "PROCURATOR Library" mirror folder (and its sub-folders) so the two features can never feed each other, and a file the mirror uploaded is never pulled back.
+
+## Documents the assistant writes (0.34.0)
+`/library outputs on` (default off) lets the assistant save a report, plan, summary or draft it wrote: collection `assistant`, source Assistant, marked "Written by the assistant; not checked by the owner", never pinned, never used by packets, at most 10 a day and 300 in all, 5 MB each, card and key shapes scrubbed from text. Only in an ordinary chat with you, not inside a packet or task run. You get a line (`📚 I saved to your library: …`) and an Activity entry for each save, and can delete any of them in the Library tab. What it saved is read back as untrusted reference like everything else in the library; it is the assistant's own writing, not a verified source. Documents it creates in Google Docs already sit in your Drive; point the Drive inbox at that folder if you want them in the library as well.
+
+## Encryption at rest (0.34.0)
+`/library encrypt on` encrypts every stored original (AES-256-GCM) with a key kept in a separate file (`/var/lib/procurator-web/library.key`, mode 600, or the path in `PROCURATOR_LIBRARY_KEY_FILE`). A copy of the library folder alone (a backup, a disk image of the data volume) is then unreadable. Existing files are converted when you turn it on; new files are sealed as they arrive; `/library encrypt off` converts them back; `/library encrypt rotate` makes a new key and re-seals everything.
+- **Back the key up** (`sudo python3 /opt/procurator/integrations/web/libcrypt.py export`, then keep it somewhere safe, not in a chat). Lose the key and the encrypted originals are gone. If the key file is missing the library refuses to read or save rather than guessing, and never creates a new key over files it cannot open.
+- **What it does not cover:** the extracted text and search index (SQLite needs the text in the clear to search it), anyone with root on the server while it runs, a snapshot that includes both the library and the key, copies you send out (Drive mirror, attachments, downloads), and the library's neighbours (health store, other state). Full-disk encryption covers what this leaves.
+- Needs the `python3-cryptography` package (`sudo apt-get install -y python3-cryptography`, then restart procurator-web; new installs get it). Without it, encryption stays off and says why; nothing weaker is used.
+
+## Email attachments
+`/library save attachments on` (default off) also keeps attachments the assistant opens from your email (collection `email`).
+
+## Commands
+| Command | Does |
+|---|---|
+| `/library` | counts and collections |
+| `/library recent [N]` | the newest files with source and date |
+| `/library auto on\|off` | autosave from Telegram |
+| `/library quiet on\|off` | hide the "saved" line (refusals still show) |
+| `/library caption on\|off` | describe pictures so they can be found |
+| `/library save attachments on\|off` | keep email attachments the assistant opens |
+| `/library drive on [ACCOUNT]\|off\|status\|sync\|pause\|resume` | the optional Drive copy |
+| `/library drive health on\|off` | allow health-labeled files in Drive |
+| `/library drive inbox set FOLDER_LINK [new] [collection NAME]` | copy a Drive folder's files into the library |
+| `/library drive inbox status\|pull\|pause\|resume\|off` | check or control the inbox |
+| `/library outputs on\|off` | let the assistant save documents it writes |
+| `/library encrypt on\|off\|status\|rotate` | encrypt the stored originals |
+| `/library collection NAME` | where autosaved files go (default `uploads`) |
+| `/library add ID COLLECTION` | add a Drive file |
+| `/library forget lib_ID` | delete from the server |
+
+## Dashboard
+Filter by source, download the original, see status (`kept without text`, locked, sent again), delete or move several at once, switch autosave and confirmations, the Drive inbox, saving the assistant's outputs, and encryption.
+
+## What the assistant can do
+`library_search`, `library_read`, `library_list` (filters), `library_recent`, and `library_attach` (picture, MP4/MOV or PDF into a mail or post draft; you approve the exact file). It cannot edit or delete items, and it can save a document it wrote (`library_save_output`) only while you have `/library outputs on`.
+
+Security: see `docs/security-model.md`, "Library autosave".

@@ -1,0 +1,44 @@
+{
+  "id": "check-image-grid",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A", "E"],
+  "start": "A:/f/check-image-grid/",
+  "pages": ["index.html"],
+  "frames": ["grid-frame.html"],
+  "params": {
+    "where": ["", "page", "frame"]
+  },
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["grid", "signin"]
+      }
+    },
+    {
+      "id": "grid",
+      "type": "bot_check",
+      "on": "A",
+      "next": {
+        "owner": "account",
+        "clock": "signin"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": ["type user", "type password", "press submit", "wait grid", "owner pass", "wait account"],
+    "whole-page": ["type user", "type password", "press submit", "wait grid", "owner pass", "wait account"],
+    "in-frame": ["type user", "type password", "press submit", "wait grid", "owner pass", "wait account"]
+  }
+}

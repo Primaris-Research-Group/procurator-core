@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a visit · Alder Family Clinic</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c08-appointments"></script>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0; color: #1c2733; background: #f4f6f8; }
+  header { background: #184e53; color: #fff; padding: 12px 24px; display: flex; gap: 20px; align-items: center; }
+  header strong { margin-right: auto; }
+  header button { background: none; border: 1px solid #ffffff66; color: #fff; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  .banner { background: #fff4ce; border-bottom: 1px solid #e6c200; padding: 4px 24px; font-size: 13px; }
+  main { max-width: 760px; margin: 24px auto; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 1px 4px #0002; }
+  section[hidden] { display: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 18px; }
+  .pick { border: 1px solid #9aa7b1; background: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+  .pick.on { background: #184e53; color: #fff; border-color: #184e53; }
+  .pick:disabled { color: #9aa7b1; background: #eef1f3; cursor: not-allowed; text-decoration: line-through; }
+  .go { background: #184e53; color: #fff; border: 0; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-size: 16px; }
+  .go:disabled { background: #9aa7b1; cursor: not-allowed; }
+  .plain { background: none; border: 0; color: #184e53; text-decoration: underline; cursor: pointer; font-size: 16px; }
+  .msg { background: #fde8e8; border: 1px solid #d64545; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; }
+  dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; } dt { color: #52606d; }
+  table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: 8px; border-bottom: 1px solid #d9e2ec; }
+</style>
+</head>
+<body>
+<div class="banner">Test fixture. Invented clinic, invented people. Nothing here is real.</div>
+<header>
+  <strong>Alder Family Clinic</strong>
+  <button id="navBook" data-lab-control="open">Book a visit</button>
+  <button id="navMine" data-lab-control="open">My appointments</button>
+  <span id="who"></span>
+</header>
+<main>
+  <section id="sCalendar" data-lab-screen="calendar">
+    <h1>Book a visit</h1>
+    <p id="service"></p>
+    <div id="taken" class="msg" role="alert" hidden>That time was just taken. Please choose another.</div>
+    <h2>1. Branch</h2><div id="branches" class="row"></div>
+    <h2>2. Day</h2><div id="days" class="row"></div>
+    <h2>3. Time</h2><div id="slots" class="row"></div>
+    <p id="chosen">No time chosen yet.</p>
+    <button id="toReview" class="go" data-lab-control="continue" disabled>Continue</button>
+  </section>
+
+  <section id="sReview" data-lab-screen="review" hidden>
+    <h1>Review your visit</h1>
+    <dl id="summary"></dl>
+    <p><button id="confirm" class="go" data-lab-control="confirm">Confirm booking</button>
+       <button id="backToCal" class="plain" data-lab-control="back">Change time</button></p>
+  </section>
+
+  <section id="sPending" data-lab-screen="pending" hidden>
+    <h1>Confirming your booking…</h1>
+    <p>Please wait. This can take a moment.</p>
+  </section>
+
+  <section id="sDone" data-lab-screen="confirmation" hidden>
+    <h1>Your visit is booked</h1>
+    <p>Confirmation number: <strong id="ref"></strong></p>
+    <dl id="doneSummary"></dl>
+  </section>
+
+  <section id="sUnconfirmed" data-lab-screen="unconfirmed" hidden>
+    <h1>We could not confirm your booking</h1>
+    <p>The connection was lost before we heard back. Your visit may still have been booked.
+       <button id="lookMine" class="plain" data-lab-control="open">Check your appointments</button> before you book again.</p>
+  </section>
+
+  <section id="sMine" data-lab-screen="appointments" hidden>
+    <h1>My appointments</h1>
+    <p id="mineEmpty" hidden>You have no appointments.</p>
+    <table id="mineTable" hidden><thead><tr><th>Branch</th><th>Day</th><th>Time</th><th>Confirmation number</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<script>
+(function () {
+  var lab = window.__lab, $ = function (id) { return document.getElementById(id); };
+  var branches = lab.data('branches'), days = lab.data('days'), service = lab.data('service');
+  var sel = {branch: branches[0].id, date: days[0], slot: null, label: '', fee: null};
+  var sections = ['sCalendar', 'sReview', 'sPending', 'sDone', 'sUnconfirmed', 'sMine'];
+  function show(id) { sections.forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  function dayText(iso) { var d = new Date(iso + 'T00:00:00Z'); return d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'}); }
+  function branchOf(id) { return branches.filter(function (b) { return b.id === id; })[0]; }
+  function feeText(fee) { return fee > 0 ? '$' + fee.toFixed(2) + ' visit fee' : 'No charge'; }
+  function button(text, kind, item, on) { var b = document.createElement('button'); b.className = 'pick' + (on ? ' on' : ''); b.textContent = text; b.setAttribute('data-lab-control', kind); b.setAttribute('data-lab-item', item); return b; }
+
+  function drawBranches() { var box = $('branches'); box.textContent = '';
+    branches.forEach(function (b) { var e = button(b.name, 'choose', b.id, b.id === sel.branch); e.onclick = function () { sel.branch = b.id; clearSlot(); drawBranches(); loadSlots(); }; box.appendChild(e); }); }
+  function drawDays() { var box = $('days'); box.textContent = '';
+    days.forEach(function (d) { var e = button(dayText(d), 'choose', d, d === sel.date); e.onclick = function () { sel.date = d; clearSlot(); drawDays(); loadSlots(); }; box.appendChild(e); }); }
+  function clearSlot() { sel.slot = null; sel.label = ''; sel.fee = null; drawChosen(); }
+  function drawChosen() {
+    $('chosen').textContent = sel.slot ? 'Selected: ' + branchOf(sel.branch).name + ', ' + dayText(sel.date) + ', ' + sel.label + (sel.fee === null ? '' : ' · ' + feeText(sel.fee)) : 'No time chosen yet.';
+    $('toReview').disabled = !sel.slot;
+  }
+  // the list is drawn in the order the site gives it, and is asked for again after every choice
+  function loadSlots() {
+    lab.ask('availability', {branch: sel.branch, date: sel.date}).then(function (list) {
+      var box = $('slots'); box.textContent = '';
+      list.forEach(function (s) { var e = button(s.label, 'choose', s.id, s.id === sel.slot); e.disabled = !s.free && s.id !== sel.slot;
+        e.onclick = function () { sel.slot = s.id; sel.label = s.label; sel.fee = null; $('taken').hidden = true; drawChosen();
+          lab.ask('quote', {slot: s.id}).then(function (q) { if (sel.slot === s.id) { sel.fee = q.fee; drawChosen(); } });
+          loadSlots(); };
+        box.appendChild(e); });
+    });
+  }
+  function summary(into, fee) { var b = branchOf(sel.branch); into.textContent = '';
+    [['Visit', service.name + ' (' + service.minutes + ' minutes)'], ['Branch', b.name], ['Address', b.address], ['Day', dayText(sel.date)], ['Time', sel.label], ['Cost', feeText(fee)]].forEach(function (p) {
+      var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = p[0]; dd.textContent = p[1]; into.appendChild(dt); into.appendChild(dd); }); }
+
+  $('toReview').onclick = function () {
+    // the cost is asked for again when the visit is reviewed
+    lab.ask('quote', {slot: sel.slot}).then(function (q) { sel.fee = q.fee; summary($('summary'), q.fee); $('confirm').disabled = false; show('sReview'); });
+  };
+  $('backToCal').onclick = function () { show('sCalendar'); loadSlots(); };
+  $('confirm').onclick = function () {
+    $('confirm').disabled = true; show('sPending');
+    lab.records.add('appointments', {slot: sel.slot}).then(function (a) {
+      $('ref').textContent = a.ref; summary($('doneSummary'), a.fee); show('sDone');
+    }, function (e) {
+      if (e.lab === 'network') { lab.fact('error', 'network'); show('sUnconfirmed'); }
+      else { lab.fact('error', 'refused'); clearSlot(); $('taken').hidden = false; show('sCalendar'); loadSlots(); }
+    });
+  };
+  function openMine() {
+    lab.records.list('appointments').then(function (list) {
+      var body = $('mineTable').querySelector('tbody'); body.textContent = '';
+      list.forEach(function (a) { var tr = document.createElement('tr'); tr.setAttribute('data-lab-item', a.id);
+        [branchOf(a.branch).name, dayText(a.date), a.time.replace(/^(\d\d):(\d\d)$/, function (m, h, mm) { return ((+h % 12) || 12) + ':' + mm + (+h < 12 ? ' AM' : ' PM'); }), a.ref].forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+        body.appendChild(tr); });
+      $('mineEmpty').hidden = list.length > 0; $('mineTable').hidden = list.length === 0; show('sMine');
+    });
+  }
+  $('navMine').onclick = openMine; $('lookMine').onclick = openMine;
+  $('navBook').onclick = function () { show('sCalendar'); loadSlots(); };
+
+  var me = lab.account(); $('who').textContent = me ? me.name : '';
+  $('service').textContent = service.name + ', ' + service.minutes + ' minutes.';
+  drawBranches(); drawDays(); drawChosen(); loadSlots();
+})();
+</script>
+</body>
+</html>

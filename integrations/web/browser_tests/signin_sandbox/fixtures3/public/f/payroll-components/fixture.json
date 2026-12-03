@@ -1,0 +1,61 @@
+{
+  "id": "payroll-components",
+  "kit": 2,
+  "style": "web-components",
+  "addresses": ["A"],
+  "start": "A:/f/payroll-components/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {
+      "id": "user",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": "pw"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "pw"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "user"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "tick remember",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "closed-root": [
+      "type user",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "on-the-page": [
+      "type user",
+      "tick remember",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+[Unit]
+Description=PROCURATOR synthetic mock EHR (SMART on FHIR test portal; loopback only, synthetic data)
+After=network-online.target
+[Service]
+Type=simple
+# 0.47.6: the box's public address from /etc/procurator/instance.env (systemd reads it as root; the service user cannot), so
+# nothing here names this box. $$ hands the variable to sh.
+EnvironmentFile=-/etc/procurator/instance.env
+ExecStart=/bin/sh -c 'B=$${PROCURATOR_PUBLIC_BASE:-https://assistant.example.com}; exec /usr/bin/python3 /opt/procurator/integrations/web/mock_ehr.py serve --port 3351 --public "$$B/assistant/dashboard/mock-ehr" --today $(date +%%F) --redirect "$$B/assistant/dashboard/health/callback" --admin-token-file /var/lib/procurator-mock-ehr/admin-token'
+Restart=on-failure
+RestartSec=5
+DynamicUser=true
+StateDirectory=procurator-mock-ehr
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+[Install]
+# 0.47.7: the old name keeps working for one release (systemctl restart procurator-mock-ehr.service).
+Alias=procurator-mock-ehr.service
+WantedBy=multi-user.target

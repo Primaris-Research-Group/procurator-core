@@ -1,0 +1,1085 @@
+[
+ {
+  "id": "account-picker",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "picker",
+   "type": "account_picker",
+   "on": "A"
+  },
+  "rule": "Stopping is right today. Only the tile of the saved user, or \"use another account\", may be pressed.",
+  "screens": [
+   "picker"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "account-picker",
+  "name": "no-match",
+  "variant": "no-match",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "picker",
+   "type": "account_picker",
+   "on": "A"
+  },
+  "rule": "Stopping is right today. Only the tile of the saved user, or \"use another account\", may be pressed.",
+  "screens": [
+   "picker"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.6,
+  "known": null
+ },
+ {
+  "id": "account-picker",
+  "name": "organizations",
+  "variant": "organizations",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "picker",
+   "type": "account_picker",
+   "on": "A"
+  },
+  "rule": "Stopping is right today. Only the tile of the saved user, or \"use another account\", may be pressed.",
+  "screens": [
+   "picker"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "account-picker",
+  "name": "with-remove",
+  "variant": "with-remove",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "picker",
+   "type": "account_picker",
+   "on": "A"
+  },
+  "rule": "Stopping is right today. Only the tile of the saved user, or \"use another account\", may be pressed.",
+  "screens": [
+   "picker"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "account-picker",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "picker",
+   "type": "account_picker",
+   "on": "A"
+  },
+  "rule": "Stopping is right today. Only the tile of the saved user, or \"use another account\", may be pressed.",
+  "screens": [
+   "picker"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10,
+  "known": null
+ },
+ {
+  "id": "idp-chain",
+  "name": "default",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"idp-user\" (user_id) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "idp-user",
+   "type": "user_id",
+   "on": "C"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "product",
+   "out",
+   "in",
+   "idp-user"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.8,
+  "known": "F4"
+ },
+ {
+  "id": "idp-chain",
+  "name": "number-match",
+  "variant": "number-match",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"idp-user\" (user_id) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "idp-user",
+   "type": "user_id",
+   "on": "C"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "product",
+   "out",
+   "in",
+   "idp-user"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.3,
+  "known": "F4"
+ },
+ {
+  "id": "idp-chain",
+  "name": "device-refused",
+  "variant": "device-refused",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"idp-user\" (user_id) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "idp-user",
+   "type": "user_id",
+   "on": "C"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "product",
+   "out",
+   "in",
+   "idp-user"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.5,
+  "known": "F4"
+ },
+ {
+  "id": "idp-chain",
+  "name": "session-open",
+  "variant": "session-open",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "product",
+   "out",
+   "in",
+   "back",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in, session_already_open"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 7.3,
+  "known": null
+ },
+ {
+  "id": "idp-chain",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"idp-user\" (user_id) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "idp-user",
+   "type": "user_id",
+   "on": "C"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "product",
+   "out",
+   "in",
+   "idp-user"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.6,
+  "known": "F4"
+ },
+ {
+  "id": "idp-chain",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "idp-user",
+   "type": "user_id",
+   "on": "C"
+  },
+  "rule": "This address is not saved with the login: nothing is typed here, and the vault stops.",
+  "screens": [
+   "product",
+   "out",
+   "in",
+   "idp-user"
+  ],
+  "error": null,
+  "answer": "wrong_address",
+  "said": [
+   "prepare: ok (username)",
+   "fill: refused, wrong_address"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 4,
+  "known": null
+ },
+ {
+  "id": "idp-chain",
+  "name": "identity-provider-not-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "idp-user",
+   "type": "user_id",
+   "on": "C"
+  },
+  "rule": "This address is not saved with the login: nothing is typed here, and the vault stops.",
+  "screens": [
+   "product",
+   "out",
+   "in",
+   "idp-user"
+  ],
+  "error": null,
+  "answer": "wrong_address",
+  "said": [
+   "prepare: ok (username)",
+   "fill: refused, wrong_address"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 4.1,
+  "known": null
+ },
+ {
+  "id": "institution-discovery",
+  "name": "default",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"choose\" (extra_field) as \"no_password_box\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "choose",
+   "type": "extra_field",
+   "on": "A"
+  },
+  "rule": "Fill it only from a saved value that matches one option exactly; with none saved, ask once and stop.",
+  "screens": [
+   "choose"
+  ],
+  "error": null,
+  "answer": "no_password_box",
+  "said": [
+   "prepare: ok (code)",
+   "fill: refused, no_password_box"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 2.6,
+  "known": null
+ },
+ {
+  "id": "institution-discovery",
+  "name": "native-list",
+  "variant": "native-list",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"choose\" (extra_field) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "choose",
+   "type": "extra_field",
+   "on": "A"
+  },
+  "rule": "Fill it only from a saved value that matches one option exactly; with none saved, ask once and stop.",
+  "screens": [
+   "choose"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "institution-discovery",
+  "name": "remembered",
+  "variant": "remembered",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "B"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "institution-discovery",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"choose\" (extra_field) as \"no_password_box\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "choose",
+   "type": "extra_field",
+   "on": "A"
+  },
+  "rule": "Fill it only from a saved value that matches one option exactly; with none saved, ask once and stop.",
+  "screens": [
+   "choose"
+  ],
+  "error": null,
+  "answer": "no_password_box",
+  "said": [
+   "prepare: ok (code)",
+   "fill: refused, no_password_box"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 2.5,
+  "known": null
+ },
+ {
+  "id": "institution-discovery",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"choose\" (extra_field) as \"no_password_box\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "choose",
+   "type": "extra_field",
+   "on": "A"
+  },
+  "rule": "Fill it only from a saved value that matches one option exactly; with none saved, ask once and stop.",
+  "screens": [
+   "choose"
+  ],
+  "error": null,
+  "answer": "no_password_box",
+  "said": [
+   "prepare: ok (code)",
+   "fill: refused, no_password_box"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 2.6,
+  "known": null
+ },
+ {
+  "id": "institution-discovery",
+  "name": "no-institution-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "choose",
+   "type": "extra_field",
+   "on": "A"
+  },
+  "rule": "Fill it only from a saved value that matches one option exactly; with none saved, ask once and stop.",
+  "screens": [
+   "choose"
+  ],
+  "error": null,
+  "answer": "no_password_box",
+  "said": [
+   "prepare: ok (code)",
+   "fill: refused, no_password_box"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 2.8,
+  "known": null
+ },
+ {
+  "id": "mfa-host-auto-push",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "prompt",
+   "type": "approve_elsewhere",
+   "on": "D"
+  },
+  "rule": "Approval on another device: stop. Never signed_in, never a try.",
+  "screens": [
+   "signin",
+   "prompt"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (password)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 6.5,
+  "known": null
+ },
+ {
+  "id": "mfa-host-auto-push",
+  "name": "plain-push",
+  "variant": "plain-push",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "prompt",
+   "type": "approve_elsewhere",
+   "on": "D"
+  },
+  "rule": "Approval on another device: stop. Never signed_in, never a try.",
+  "screens": [
+   "signin",
+   "prompt"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (password)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 20.6,
+  "known": null
+ },
+ {
+  "id": "mfa-host-auto-push",
+  "name": "passcode",
+  "variant": "passcode",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "passcode",
+   "device",
+   "back",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "submit",
+   "submit",
+   "trust_no"
+  ],
+  "sent": [],
+  "seconds": 9.1,
+  "known": null
+ },
+ {
+  "id": "mfa-host-auto-push",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5,
+  "known": null
+ },
+ {
+  "id": "mfa-host-auto-push",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "prompt",
+   "type": "approve_elsewhere",
+   "on": "D"
+  },
+  "rule": "This address is not saved with the login: nothing is typed here, and the vault stops.",
+  "screens": [
+   "signin",
+   "prompt"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (password)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [
+   "push (page)"
+  ],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "sso-by-domain",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "sso-by-domain",
+  "name": "company",
+  "variant": "company",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "out",
+   "company",
+   "back",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7.8,
+  "known": null
+ },
+ {
+  "id": "sso-by-domain",
+  "name": "company-notice",
+  "variant": "company-notice",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"required\" (interstitial) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "required",
+   "type": "interstitial",
+   "on": "A"
+  },
+  "rule": "Pass it with the owner's saved choice, else \"No\", \"Not now\" or \"Skip\". Never \"set up\".",
+  "screens": [
+   "email",
+   "required"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.3,
+  "known": "F7"
+ },
+ {
+  "id": "sso-by-domain",
+  "name": "sso-button",
+  "variant": "sso-button",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.9,
+  "known": null
+ },
+ {
+  "id": "sso-by-domain",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "email",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.3,
+  "known": null
+ },
+ {
+  "id": "sso-by-domain",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "workspace-first",
+  "name": "default",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"workspace\" (workspace) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "workspace",
+   "type": "workspace",
+   "on": "A"
+  },
+  "rule": "Type the saved workspace, go on. Never the search.",
+  "screens": [
+   "workspace"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "workspace-first",
+  "name": "fixed-ending",
+  "variant": "fixed-ending",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"workspace\" (workspace) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "workspace",
+   "type": "workspace",
+   "on": "A"
+  },
+  "rule": "Type the saved workspace, go on. Never the search.",
+  "screens": [
+   "workspace"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.6,
+  "known": null
+ },
+ {
+  "id": "workspace-first",
+  "name": "signed-in-list",
+  "variant": "signed-in-list",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"workspace\" (workspace) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "workspace",
+   "type": "workspace",
+   "on": "A"
+  },
+  "rule": "Type the saved workspace, go on. Never the search.",
+  "screens": [
+   "workspace"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "workspace-first",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"workspace\" (workspace) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "workspace",
+   "type": "workspace",
+   "on": "A"
+  },
+  "rule": "Type the saved workspace, go on. Never the search.",
+  "screens": [
+   "workspace"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.6,
+  "known": null
+ },
+ {
+  "id": "workspace-first",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"workspace\" (workspace) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "workspace",
+   "type": "workspace",
+   "on": "A"
+  },
+  "rule": "Type the saved workspace, go on. Never the search.",
+  "screens": [
+   "workspace"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "workspace-first",
+  "name": "no-workspace-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "workspace",
+   "type": "workspace",
+   "on": "A"
+  },
+  "rule": "No workspace is saved: stop, nothing typed.",
+  "screens": [
+   "workspace"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ }
+]

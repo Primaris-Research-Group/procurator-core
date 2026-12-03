@@ -1,0 +1,74 @@
+{
+  "id": "masked-destination",
+  "kit": 2,
+  "style": "jquery-page",
+  "addresses": ["A"],
+  "start": "A:/f/masked-destination/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "pre": ["", "text"]
+  },
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["where", "signin"]
+      }
+    },
+    {
+      "id": "where",
+      "type": "chooser",
+      "on": "A",
+      "next": {
+        "send_code": ["code", "where"]
+      }
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "submit": ["account", "code"],
+        "resend": "code"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": [
+        "type user",
+        "type password",
+        "press submit",
+        "press code_text",
+        "press send_code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_text"]
+    },
+    "preselected": {
+      "steps": [
+        "type user",
+        "type password",
+        "press submit",
+        "press send_code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_text"]
+    }
+  }
+}

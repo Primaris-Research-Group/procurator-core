@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Larkspur Lighting</title>
+  <script src="/lab-config.js"></script>
+  <script src="/lab-kit.js" data-fixture="c01-catalog"></script>
+  <script src="/assets/vendor/jquery.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 Georgia, "Times New Roman", serif; color: #1f2421; background: #f7f5f0; }
+    button, input, select { font: 15px/1.4 system-ui, -apple-system, sans-serif; }
+    .test-banner { background: #fef3c7; border-bottom: 1px solid #d97706; padding: 5px 24px; font: 13px/1.4 system-ui, sans-serif; color: #451a03; }
+    .site-header { background: #1e2d24; color: #f8faf8; padding: 14px 28px; border-bottom: 1px solid #131e17; }
+    .header-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+    .brand-title { font-size: 20px; font-weight: 700; letter-spacing: 0.01em; margin-right: 8px; white-space: nowrap; }
+    .cat-nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .nav-cat-btn { background: transparent; color: #e2e8e4; border: 1px solid transparent; padding: 6px 12px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+    .nav-cat-btn:hover, .nav-cat-btn.is-active { background: #2d4235; color: #ffffff; border-color: #4a6b57; }
+    .search-form { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+    .search-input { padding: 6px 10px; border: 1px solid #4a6b57; border-radius: 5px; background: #ffffff; color: #1f2421; width: 220px; }
+    .search-btn { background: #b45309; color: #ffffff; border: 0; padding: 7px 14px; border-radius: 5px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+    .search-btn:hover { background: #92400e; }
+    .cart-open-btn { background: #2d4235; color: #ffffff; border: 1px solid #597d67; padding: 6px 14px; border-radius: 5px; cursor: pointer; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+    .cart-badge { background: #f59e0b; color: #1c1917; font-weight: 700; font-size: 13px; padding: 1px 7px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+    main { max-width: 1120px; margin: 28px auto; padding: 0 28px 60px; }
+    section[hidden], [hidden] { display: none !important; }
+    .hero-panel { background: #ffffff; border: 1px solid #e2ddd3; border-radius: 8px; padding: 32px; margin-bottom: 24px; }
+    .hero-panel h1 { margin: 0 0 8px; font-size: 32px; color: #1e2d24; }
+    .hero-panel p { margin: 0; color: #525854; font-family: system-ui, sans-serif; }
+    .dept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+    .dept-card { background: #ffffff; border: 1px solid #e2ddd3; border-radius: 8px; padding: 22px; }
+    .dept-card h2 { margin: 0 0 6px; font-size: 20px; color: #1e2d24; }
+    .dept-card p { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: #5c645f; }
+    .listing-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+    .listing-bar h1 { margin: 0; font-size: 28px; }
+    .sort-wrap { font-family: system-ui, sans-serif; display: flex; align-items: center; gap: 8px; }
+    .sort-select, .opt-select { padding: 7px 12px; border: 1px solid #b8b2a6; border-radius: 5px; background: #ffffff; }
+    .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 18px; }
+    .product-tile { background: #ffffff; border: 1px solid #dfdad0; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; position: relative; min-height: 175px; }
+    .sponsored-label { position: absolute; top: 10px; right: 12px; font: 11px/1.2 system-ui, sans-serif; color: #6b7280; letter-spacing: 0.02em; }
+    .tile-visual { height: 68px; background: #f2efe9; border-radius: 5px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; color: #7c7669; font: 13px system-ui, sans-serif; }
+    .tile-name-btn { background: none; border: 0; padding: 0; text-align: left; font: 600 17px/1.35 Georgia, serif; color: #1e2d24; cursor: pointer; text-decoration: underline; }
+    .tile-name-btn:hover { color: #92400e; }
+    .tile-model { font: 13px/1.4 ui-monospace, monospace; color: #666c68; margin-top: 4px; }
+    .tile-price { margin-top: 10px; font: 15px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+    .price-was { color: #78716c; margin-right: 8px; }
+    .price-now { font-weight: 700; color: #1f2421; }
+    .banner-tile { background: #26382d; color: #f5f5f0; border-radius: 8px; padding: 22px; display: flex; flex-direction: column; justify-content: center; }
+    .banner-tile h3 { margin: 0 0 6px; font-size: 19px; }
+    .banner-tile p { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #d6dfd9; }
+    .more-wrap { margin-top: 24px; text-align: center; }
+    .primary-btn { background: #1e2d24; color: #ffffff; border: 0; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+    .primary-btn:hover:not(:disabled) { background: #2d4235; }
+    .primary-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+    .secondary-btn { background: #ffffff; color: #1e2d24; border: 1px solid #9ca3af; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+    .product-card { background: #ffffff; border: 1px solid #dfdad0; border-radius: 8px; padding: 30px; max-width: 680px; }
+    .product-card h1 { margin: 0 0 6px; font-size: 28px; }
+    .compat-line { margin: 14px 0; padding: 10px 14px; background: #f4f1ea; border-radius: 6px; font: 15px/1.4 system-ui, sans-serif; color: #2f3632; }
+    .field-row { margin: 16px 0; font-family: system-ui, sans-serif; display: flex; align-items: center; gap: 12px; }
+    .stepper { display: inline-flex; align-items: center; border: 1px solid #b8b2a6; border-radius: 5px; background: #ffffff; }
+    .step-btn { background: transparent; border: 0; padding: 6px 12px; cursor: pointer; font-weight: 700; color: #1e2d24; }
+    .step-btn:disabled { color: #9ca3af; cursor: not-allowed; }
+    .step-val { min-width: 34px; text-align: center; font: 600 15px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+    .action-row { margin-top: 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .inline-msg { font: 14px/1.4 system-ui, sans-serif; color: #b91c1c; }
+    .inline-msg.ok { color: #166534; }
+    .cart-panel, .checkout-panel { background: #ffffff; border: 1px solid #dfdad0; border-radius: 8px; padding: 28px; }
+    .cart-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid #ebe6dc; font-family: system-ui, sans-serif; }
+    .cart-line-info { flex: 1 1 260px; }
+    .cart-line-title { font-weight: 600; font-size: 16px; color: #1f2421; }
+    .cart-line-meta { font-size: 13px; color: #5c645f; margin-top: 2px; }
+    .cart-line-controls { display: flex; align-items: center; gap: 14px; font-variant-numeric: tabular-nums; }
+    .remove-link { background: none; border: 1px solid #d1d5db; color: #991b1b; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 13px; }
+    .totals-bar { margin-top: 20px; display: flex; justify-content: space-between; align-items: center; font: 600 18px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="test-banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+  <header class="site-header">
+    <div class="header-inner">
+      <strong id="storeBrand" class="brand-title"></strong>
+      <nav id="headerCategories" class="cat-nav" aria-label="Departments"></nav>
+      <form id="searchForm" class="search-form">
+        <input id="searchInput" class="search-input" type="search" data-lab-field="q" placeholder="Search name or model" aria-label="Search products">
+        <button id="searchSubmit" class="search-btn" type="submit" data-lab-control="search">Search</button>
+      </form>
+      <button id="openCartBtn" class="cart-open-btn" type="button" data-lab-control="open">
+        <span>Cart</span>
+        <span id="cartBadge" class="cart-badge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section id="scrHome" data-lab-screen="home">
+      <div class="hero-panel">
+        <h1 id="homeStoreHeading"></h1>
+        <p>Browse home lighting, lamp shades, bulbs and woven rugs from the department bar above.</p>
+      </div>
+      <div id="homeDepartments" class="dept-grid"></div>
+    </section>
+
+    <section id="scrListing" data-lab-screen="listing" hidden>
+      <div class="listing-bar">
+        <h1 id="listingHeading"></h1>
+        <div class="sort-wrap">
+          <label for="sortSelect">Sort by</label>
+          <select id="sortSelect" class="sort-select" data-lab-field="sort"></select>
+        </div>
+      </div>
+      <div id="listingGrid" class="tile-grid" data-lab-part="grid"></div>
+      <div id="moreWrap" class="more-wrap" hidden>
+        <button id="loadMoreBtn" class="secondary-btn" type="button" data-lab-control="more">Load more</button>
+      </div>
+    </section>
+
+    <section id="scrResults" data-lab-screen="results" hidden>
+      <div class="listing-bar">
+        <h1 id="resultsHeading">Search results</h1>
+      </div>
+      <p id="noResultsText" hidden>No results</p>
+      <div id="resultsGrid" class="tile-grid" data-lab-part="grid"></div>
+    </section>
+
+    <section id="scrProduct" data-lab-screen="product" hidden>
+      <div class="product-card">
+        <h1 id="prodName"></h1>
+        <div id="prodModel" class="tile-model"></div>
+        <div id="prodPrice" class="tile-price"></div>
+        <div id="prodCompat" class="compat-line" hidden></div>
+        <div id="prodOptionRow" class="field-row" hidden>
+          <label id="prodOptionLabel" for="prodOptionSelect"></label>
+          <select id="prodOptionSelect" class="opt-select" data-lab-field="option"></select>
+        </div>
+        <div class="field-row">
+          <span>Quantity</span>
+          <div id="prodStepper" class="stepper"></div>
+        </div>
+        <div class="action-row">
+          <button id="addCartBtn" class="primary-btn" type="button" data-lab-control="add">Add to cart</button>
+          <span id="addFeedback" class="inline-msg" role="status"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrCart" data-lab-screen="cart" hidden>
+      <div class="cart-panel">
+        <h1>Your cart</h1>
+        <p id="cartEmptyMsg" hidden>Your cart is empty.</p>
+        <div id="cartLines"></div>
+        <div class="totals-bar">
+          <span>Subtotal: <span id="cartSubtotal">$0.00</span></span>
+          <button id="checkoutBtn" class="primary-btn" type="button" data-lab-control="checkout">Checkout</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrCheckout" data-lab-screen="checkout" hidden>
+      <div class="checkout-panel">
+        <h1>Review order</h1>
+        <div id="checkoutLines"></div>
+        <div class="totals-bar">
+          <span>Order total: <span id="checkoutTotal">$0.00</span></span>
+        </div>
+        <div class="action-row">
+          <button id="placeOrderBtn" class="primary-btn" type="button" data-lab-control="pay">Place order</button>
+          <button id="backToCartBtn" class="secondary-btn" type="button" data-lab-control="back">Back to cart</button>
+          <span id="checkoutError" class="inline-msg" role="alert"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrPlaced" data-lab-screen="placed" hidden>
+      <div class="checkout-panel">
+        <h1>Order placed</h1>
+        <p>Order number: <strong id="placedRef"></strong></p>
+        <p>Total charged: <strong id="placedTotal"></strong></p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/fixtures/c01-catalog/main.ts"></script>
+</body>
+</html>

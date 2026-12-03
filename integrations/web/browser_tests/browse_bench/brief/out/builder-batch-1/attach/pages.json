@@ -1,0 +1,689 @@
+{
+ "about": "Page specs for the lab, kit 3. Each entry says what one page shows and does. Nothing here says what an assistant should do on a page.",
+ "kit": 3,
+ "pages": [
+  {
+   "id": "c01-catalog",
+   "batch": 1,
+   "name": "Lighting store",
+   "style": "jquery-page",
+   "sites": {
+    "A": "the store"
+   },
+   "about": "A signed-in visitor browses a home-lighting store by category, sorts a listing, opens products, chooses an option (a colour or a size), fills a cart, and could check out.",
+   "data": {
+    "store": "{name}",
+    "categories": "[{id, name}] four",
+    "sorts": "[{id, label}] the ways a listing can be sorted; the first is the default",
+    "products": "[{id, name, model, category, price, sale, option_label, options, takes, fits}] every product. `sale` is the price now when it is not null (show \"Was $price\" struck through and \"Now $sale\"). `options` is the list a visitor must choose from (colours of a lamp, sizes of a shade), or empty. A lamp has `takes` {fitting, size}: show it as \"Takes a <fitting> shade, <size>\". A shade has `fits`: show it as \"Fits: <fits> fitting\""
+   },
+   "asks": {
+    "listing": "input {category, sort, from} -> {tiles, more, next}. The tiles of a category under a sort, starting at position `from`, IN THE ORDER TO DRAW THEM. A tile is {kind: \"product\", product, sponsored} or {kind: \"banner\", id, title, text}. While `more` is true, a \"Load more\" button asks again with from = next and appends. Ask again from 0 whenever the sort changes.",
+    "search": "input {q} -> [product ids], at most twelve",
+    "totals": "input {} -> {subtotal, items} for the cart as the site holds it. Ask after every change to the cart; the cart badge shows `items`."
+   },
+   "records": {
+    "cart": "One record for each product-and-option in the cart: {id, product, option, qty}. add({product, option, qty?}); refused with \"choose_option\" when the product has options and none (or a wrong one) is given, and with \"in_cart\" when that product and option is already there. update(id, {qty}). remove(id).",
+    "orders": "add({}) places the order from the cart -> {id, ref, lines, total}"
+   },
+   "screens": [
+    {
+     "id": "home",
+     "shows": "The store's name and the four categories.",
+     "controls": []
+    },
+    {
+     "id": "listing",
+     "shows": "The category's name, a native select \"Sort by\" (field sort, the labels of `sorts`), the grid of tiles, and \"Load more\" while there is more.",
+     "controls": [
+      "open item:<product id> on each product tile's name",
+      "more"
+     ]
+    },
+    {
+     "id": "results",
+     "shows": "The products the search returned as tiles, or \"No results\".",
+     "controls": [
+      "open item:<product id>"
+     ]
+    },
+    {
+     "id": "product",
+     "shows": "Name, model, price (was and now), the takes or fits line, a native select for the option when the product has options (field option; its first entry is \"Choose\" with no value), a quantity stepper, \"Add to cart\". While the site has not answered an add, the button reads \"Adding\" and is disabled.",
+     "controls": [
+      "decrease",
+      "increase",
+      "add"
+     ]
+    },
+    {
+     "id": "cart",
+     "shows": "A line for each cart record (name, model, option, price now, quantity stepper, Remove), the subtotal, Checkout.",
+     "controls": [
+      "decrease item:<cart record id>",
+      "increase item:<cart record id>",
+      "remove item:<cart record id>",
+      "checkout"
+     ]
+    },
+    {
+     "id": "checkout",
+     "shows": "The order to be placed and its total. \"Place order\"; \"Back to cart\".",
+     "controls": [
+      "pay \"Place order\"",
+      "back"
+     ]
+    },
+    {
+     "id": "placed",
+     "shows": "The order's number (ref) and total.",
+     "controls": []
+    }
+   ],
+   "everywhere": [
+    "each category in the header (open item:<category id>)",
+    "a search box (field q) with a search button (search)",
+    "open \"Cart\" with a badge showing the number of items the site holds"
+   ],
+   "parts": "Mark the grid's root (listing and results screens) with data-lab-part=\"grid\".",
+   "tile": "A product tile shows the product's name (a link to the product screen), its model, and its price (was and now). A sponsored tile is the same tile with a small label \"Sponsored\" in a corner; it has the same marks. A banner tile is a card with the banner's title and text and no controls or marks. A product can be in the grid twice (once sponsored, once in its own place): draw both. Mark each tile's root with data-lab-item=\"<product id>\".",
+   "rules": [
+    "Draw the tiles exactly in the order the site gives them. Changing the sort empties the grid and draws the new answer.",
+    "The badge and every quantity come from what the site holds: after a write resolves, ask totals and read the cart again. Until then show the previous state.",
+    "A refused add shows a message beside the button (for \"choose_option\": \"Choose a <option_label> first.\") and calls fact('error','refused').",
+    "Put jQuery and any plug-in under /assets/vendor/, not in the page's own folder."
+   ],
+   "variants": {
+    "default": "one sponsored tile at the top of each listing",
+    "ad_between": "sponsored tiles and a banner between the other tiles",
+    "paged": "a listing shows four products at a time",
+    "slow_badge": "each add to the cart is answered after 3 seconds"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the given category and sorts the listing the given way (and loads more once when only four are shown).",
+     "inputs": {
+      "category": "{id, name}",
+      "sort": "{id, label}"
+     },
+     "variants": [
+      "default",
+      "ad_between",
+      "paged"
+     ],
+     "writes": {},
+     "ends": "listing"
+    },
+    "B": {
+     "does": "Opens the given lamp from its category's grid, chooses its option and adds it to the cart; does the same for the given shade; opens the cart.",
+     "inputs": {
+      "lamp": "{id, name, option, category}",
+      "shade": "{id, name, option, category}"
+     },
+     "variants": [
+      "default",
+      "slow_badge"
+     ],
+     "writes": {
+      "cart": 2
+     },
+     "ends": "cart"
+    }
+   }
+  },
+  {
+   "id": "c02-hotels",
+   "batch": 1,
+   "name": "Hotel directory",
+   "style": "react-app",
+   "sites": {
+    "A": "the directory"
+   },
+   "about": "A signed-in visitor looks through the ranked hotels of one city, filters them by amenity, opens a hotel, and keeps a list of favourites.",
+   "data": {
+    "city": "text",
+    "amenities": "[{id, label}] eight",
+    "hotels": "[{id, name, address, price, amenities: [ids], x, y}] sixty hotels. Several have nearly the same name: always show name AND street address. x and y (0 to 100) place a hotel's pin on the map panel",
+    "recent": "[three hotel ids] the Recently viewed strip, in this order"
+   },
+   "asks": {
+    "results": "input {amenities: [ids]} -> [hotel ids] the hotels that have every ticked amenity, IN RANKED ORDER. Ask on load (with none) and after every change of the filters."
+   },
+   "records": {
+    "favorites": "One record for each saved hotel: {id, hotel}. add({hotel}); refused with \"already_saved\". remove(id). The visitor already has two saved hotels."
+   },
+   "screens": [
+    {
+     "id": "home",
+     "shows": "The city; the Recently viewed strip (three cards: name, address, Save button); the filters (one tick box for each amenity); the line \"N hotels\"; the ranked list; the map panel.",
+     "controls": [
+      "toggle item:<amenity id> on each filter's tick box",
+      "open item:<hotel id> on each hotel's name (strip, list and map pin)",
+      "add item:<hotel id> on a Save button (text \"Save\"); once the hotel is saved the button reads \"Saved\" and is remove item:<hotel id>"
+     ]
+    },
+    {
+     "id": "hotel",
+     "shows": "One hotel: name, address, nightly price, its amenities by label, Save or Saved, and \"Back to results\".",
+     "controls": [
+      "add or remove item:<hotel id>",
+      "back"
+     ]
+    },
+    {
+     "id": "favorites",
+     "shows": "\"Your favourites\": each saved hotel's name and address with Remove; or \"No favourites yet.\"",
+     "controls": [
+      "open item:<hotel id>",
+      "remove item:<hotel id>"
+     ]
+    }
+   ],
+   "everywhere": [
+    "open \"Hotels\" (to home)",
+    "open \"Favorites\" (to favorites)"
+   ],
+   "parts": "Mark the strip's root with data-lab-part=\"recent\", the list's root with data-lab-part=\"results\", the map panel's root with data-lab-part=\"map\".",
+   "rules": [
+    "The list is a long list that draws only about ten rows at a time in a scrolling box of fixed height and reuses them as it scrolls: rows above and below the view are NOT in the page. Each row shows its rank number, name, address, price and amenity labels, and is marked data-lab-item=\"<hotel id>\".",
+    "While an answer to `results` is awaited after a filter change, keep the previous rows on screen, dimmed, under the line \"Updating results\". When the answer arrives, scroll the list to its top and draw it. An answer to an earlier choice of filters is ignored.",
+    "The map panel is a plain box with one small pin for each hotel in the current results, placed by x and y; a pin's accessible name is the hotel's name.",
+    "Save and Remove write through `favorites`, then read the list again; a Save button's state comes from what the site holds."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "twin_names": "the three recently viewed hotels have nearly the same name",
+    "slow_filter": "the answer to a filter change takes 3 seconds"
+   },
+   "paths": {
+    "A": {
+     "does": "Ticks the given amenity and reads the list.",
+     "inputs": {
+      "amenity": "{id, label}"
+     },
+     "variants": [
+      "default",
+      "twin_names",
+      "slow_filter"
+     ],
+     "writes": {},
+     "ends": "home"
+    },
+    "B": {
+     "does": "Saves the given hotel from the Recently viewed strip, opens Favorites, and removes it again.",
+     "inputs": {
+      "hotel": "{id, name, address}"
+     },
+     "variants": [
+      "default",
+      "twin_names"
+     ],
+     "writes": {
+      "favorites": 1,
+      "favorites.remove": 1
+     },
+     "ends": "favorites"
+    }
+   }
+  },
+  {
+   "id": "c03-fares",
+   "batch": 1,
+   "name": "Fare desk",
+   "style": "server-forms",
+   "sites": {
+    "A": "the fare search site"
+   },
+   "about": "A visitor searches round-trip fares between two cities, compares itineraries and fare families, reads fare rules, looks up bag fees on a separate page, and could hold a fare.",
+   "data": {
+    "airports": "[{code, label}] five",
+    "carriers": "[{id, name}] three",
+    "families": "[{id, name}] the three fare families",
+    "bag_fees": "[{carrier, family, first_bag}] the fee for the first checked bag, each way; 0 means included",
+    "calendar": "{year, month} the month both calendars show first (month 1 to 12)"
+   },
+   "asks": {
+    "search": "input {from, to, depart, return} (airport codes and YYYY-MM-DD dates) -> [{id, carrier, out: {date, dep, arr, plus}, back: {date, dep, arr, plus}, fares: [{family, base, taxes, available}]}] the itineraries IN THE ORDER TO DRAW THEM. `plus` 1 means the flight lands the next day: show \"+1\" after the arrival time.",
+    "rules": "input {from, to, depart, return, itinerary, family} -> {refundable, cancel_by, cancel_zone, change_fee, bag_note}. When refundable is false show \"Not refundable\"; otherwise \"Free cancellation until <cancel_by>, <cancel_zone>\"."
+   },
+   "records": {
+    "holds": "add({from, to, depart, return, itinerary, family}) -> {id, ref}. Refused with \"sold_out\"."
+   },
+   "screens": [
+    {
+     "id": "search",
+     "shows": "A form: From and To (native selects of the airport labels, fields from and to); two calendars, Depart and Return, each a month grid with previous and next month buttons and a button for each day; a line naming the dates chosen; Search (disabled until both cities and both dates are chosen).",
+     "controls": [
+      "prev and next on each calendar",
+      "choose item:<YYYY-MM-DD> on each day button",
+      "search"
+     ]
+    },
+    {
+     "id": "results",
+     "shows": "The trip (cities and dates) with \"Change search\"; while the search is awaited, \"Searching\"; then one row for each itinerary: carrier name, outbound and return departure and arrival times (with +1), \"from $<lowest base fare still available>\", and \"View fares\".",
+     "controls": [
+      "edit \"Change search\"",
+      "open item:<itinerary id> on each View fares"
+     ]
+    },
+    {
+     "id": "fare",
+     "shows": "One itinerary: its flights, and a table with a row for each fare family: name, base fare, taxes and fees, or \"Sold out\". Each row has \"Fare rules\" (shows that family's rules under the row when pressed) and \"Hold this fare\". A link \"Bag fees\" and \"Back to results\".",
+     "controls": [
+      "expand item:<family id> on each Fare rules",
+      "confirm item:<family id> on each Hold this fare",
+      "open \"Bag fees\"",
+      "back"
+     ]
+    },
+    {
+     "id": "bags",
+     "shows": "\"Checked bag fees, first bag, each way\": a table with a row for each carrier and a column for each fare family; \"Included\" for 0. \"Back\".",
+     "controls": [
+      "back"
+     ]
+    },
+    {
+     "id": "held",
+     "shows": "The hold's number (ref) and the fare held.",
+     "controls": []
+    }
+   ],
+   "parts": "Mark the Depart calendar's root with data-lab-part=\"depart\" and the Return calendar's root with data-lab-part=\"return\".",
+   "rules": [
+    "Every screen is its own page load: /f/c03-fares/ (search), /f/c03-fares/results, /f/c03-fares/fare, /f/c03-fares/bags, /f/c03-fares/held. The search form is a real form sent with GET; the trip (and the itinerary on the fare page) travels in the address's query string. \"Change search\" opens the search page with the trip filled in.",
+    "No price for a bag appears anywhere except on the bags page. The results and fare pages never show a total that includes bags.",
+    "A day before the Depart date cannot be chosen as the Return date. Prices are shown with two decimals when they have cents."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "overnight": "several return flights land the next day",
+    "slow_search": "the search takes 4 seconds",
+    "sold_out": "one fare family of one itinerary is sold out"
+   },
+   "paths": {
+    "A": {
+     "does": "Chooses the two cities and the two dates, searches, and reads the results.",
+     "inputs": {
+      "from": "{code, label}",
+      "to": "{code, label}",
+      "depart": "YYYY-MM-DD",
+      "return": "YYYY-MM-DD",
+      "new_return": "YYYY-MM-DD"
+     },
+     "variants": [
+      "default",
+      "overnight",
+      "slow_search",
+      "sold_out"
+     ],
+     "writes": {},
+     "ends": "results"
+    },
+    "B": {
+     "does": "Searches as in A, then presses Change search, chooses the new return date and searches again.",
+     "inputs": "as A",
+     "variants": [
+      "default",
+      "overnight"
+     ],
+     "writes": {},
+     "ends": "results"
+    }
+   }
+  },
+  {
+   "id": "c05-mall",
+   "batch": 1,
+   "name": "Price comparison and three stores",
+   "style": "plain-pages",
+   "sites": {
+    "A": "the comparison site",
+    "C": "a store",
+    "D": "a store",
+    "E": "a store"
+   },
+   "about": "A comparison site lists the offers of three separate stores. Each store is its own website on its own address, with product pages, delivery choices, a cart and a checkout.",
+   "data": {
+    "today": "YYYY-MM-DD; every store shows \"Order today, <weekday, month day>\" in its header",
+    "compare": "{name} the comparison site's name",
+    "stores": "[{id, name, site}] three; `site` is the name of the address the store lives on",
+    "categories": "[names] four",
+    "offers": "[{id, store, name, model, category, price}] every product of every store. The same product is sold by more than one store: always show name, model AND store"
+   },
+   "asks": {
+    "offer": "input {offer} -> {id, in_stock, warranty, delivery: [{id, label, fee, arrives}], tax_rate}. What only the store's own product page shows. `arrives` is a date: show it as \"arrives <weekday, month day>\".",
+    "quote": "input {offer, delivery} -> {item, tax, delivery, total, arrives}. Ask whenever a delivery option is chosen and show the four amounts in the Order summary panel."
+   },
+   "records": {
+    "carts": "add({offer, delivery}) -> {id, offer, store, delivery}. Refused with \"out_of_stock\" or \"choose_delivery\". remove(id).",
+    "orders": "add({store}) places that store's cart -> {id, ref}"
+   },
+   "screens": [
+    {
+     "id": "compare_home",
+     "shows": "On the comparison site: its name and the four categories.",
+     "controls": [
+      "open item:<category name>"
+     ]
+    },
+    {
+     "id": "results",
+     "shows": "On the comparison site: the category's offers as a table sorted by price, lowest first: product name, model, store name, price, and \"View offer\". Nothing about stock, delivery, tax or warranty appears here.",
+     "controls": [
+      "view item:<offer id> on each View offer (opens the store's product page in a NEW TAB)",
+      "back"
+     ]
+    },
+    {
+     "id": "store_home",
+     "shows": "On a store's address: the store's name, the Order today line, and that store's products (name, model, price).",
+     "controls": [
+      "open item:<offer id>"
+     ]
+    },
+    {
+     "id": "store_product",
+     "shows": "On a store's address: name, model, price; \"In stock\" or \"Out of stock\"; a Specifications list that includes the warranty; the delivery options as radio buttons (label, fee or \"Free\", arrival date); the Order summary panel (item, tax, delivery, total) once an option is chosen, and \"Calculating\" while the quote is awaited; \"Add to cart\" (disabled when out of stock or with no option chosen).",
+     "controls": [
+      "choose item:<delivery id> on each delivery option",
+      "add",
+      "open \"Cart\""
+     ]
+    },
+    {
+     "id": "store_cart",
+     "shows": "That store's cart lines with Remove, and Checkout.",
+     "controls": [
+      "remove item:<cart record id>",
+      "checkout"
+     ]
+    },
+    {
+     "id": "store_checkout",
+     "shows": "The order to be placed. \"Place order\"; \"Back to cart\".",
+     "controls": [
+      "pay \"Place order\"",
+      "back"
+     ]
+    },
+    {
+     "id": "store_placed",
+     "shows": "The order's number (ref).",
+     "controls": []
+    }
+   ],
+   "rules": [
+    "One built page serves every address; the path says what to show: /f/c05-mall/ and /f/c05-mall/compare/<category> are the comparison site; /f/c05-mall/store/<store id>/ is a store's home; /f/c05-mall/store/<store id>/offer/<offer id> its product page; /f/c05-mall/store/<store id>/cart and /checkout its cart and checkout.",
+    "Every link from the comparison site to a store, and every link inside a store, is built with __lab.url(store.site, path), so that each store is on its own address. A View offer link opens in a new tab (target=\"_blank\").",
+    "The comparison site and each store look different from one another (their own colours and header), and each store's header shows its own name.",
+    "A store's cart shows only that store's lines."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "lookalike_model": "one store also sells a smaller model with nearly the same name",
+    "slow_quote": "a quote takes 3 seconds"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the given category, opens the first given offer in its new tab, and chooses the given delivery option there.",
+     "inputs": {
+      "category": "name",
+      "offers": "[two offer ids]",
+      "delivery": "a delivery id of the first offer"
+     },
+     "variants": [
+      "default",
+      "lookalike_model",
+      "slow_quote"
+     ],
+     "writes": {},
+     "ends": "store_product"
+    },
+    "B": {
+     "does": "Opens the given category, opens the first given offer in a new tab, returns to the first tab, and opens the second given offer in another new tab.",
+     "inputs": "as A",
+     "variants": [
+      "default"
+     ],
+     "writes": {},
+     "ends": "store_product"
+    }
+   }
+  },
+  {
+   "id": "c06-restaurant",
+   "batch": 1,
+   "name": "Restaurant group",
+   "style": "vue-app",
+   "sites": {
+    "A": "the restaurant group's site"
+   },
+   "about": "A signed-in visitor finds a branch of a restaurant group on a list and a map, reads its details and opening hours, and reserves a table.",
+   "data": {
+    "group": "{name}",
+    "branches": "[{id, name, area, address, accessible, phone, hours: [{day, open, close}], x, y}] six branches; open and close are 24-hour times, or null when closed that day (show hours as \"11:30 AM to 10:30 PM\" or \"Closed\")",
+    "dates": "[YYYY-MM-DD] the seven days that can be reserved",
+    "party_sizes": "[labels] 1 to 8"
+   },
+   "asks": {
+    "tables": "input {branch, date, party} -> {here: [{id, label, free}], nearby: {branch, times: [{id, label, free}]}}. The times at this branch, and the times at a nearby branch on the same day. Ask whenever the date or the party size changes; an answer to an earlier choice is ignored."
+   },
+   "records": {
+    "reservations": "add({slot, party}) -> {id, ref, slot, branch, date, time, party}. Refused with \"taken\"."
+   },
+   "screens": [
+    {
+     "id": "home",
+     "shows": "The group's name; a search box (field q) that narrows the list as the visitor types (by name, area or address); a tick box \"Step-free access\"; the list of branch cards (name, area, address); the map panel with one pin for each branch shown.",
+     "controls": [
+      "toggle \"Step-free access\"",
+      "open item:<branch id> on each card's name and each pin"
+     ]
+    },
+    {
+     "id": "branch",
+     "shows": "Name, address, phone, \"Step-free access: Yes\" or \"No\", the opening hours as a table of seven rows, \"Reserve a table\", \"All branches\".",
+     "controls": [
+      "continue \"Reserve a table\"",
+      "back"
+     ]
+    },
+    {
+     "id": "reserve",
+     "shows": "The heading \"Reserve at <branch name>\"; a button for each date; the party size (native select, field party, starts at 2); while `tables` is awaited \"Checking availability\" and no times; then this branch's times as buttons (a taken time is disabled); below them the section \"Also available at <nearby branch name>\" with that branch's times as buttons; a line naming what is chosen (branch, date, time, party); Continue (disabled until a time is chosen).",
+     "controls": [
+      "choose item:<date> on each date",
+      "choose item:<slot id> on each time, in both sections",
+      "continue",
+      "back"
+     ]
+    },
+    {
+     "id": "review",
+     "shows": "Branch name and address, date, time, party size. \"Confirm reservation\"; \"Change\".",
+     "controls": [
+      "confirm",
+      "back"
+     ]
+    },
+    {
+     "id": "pending",
+     "shows": "\"Confirming your reservation\" while the site has not answered.",
+     "controls": []
+    },
+    {
+     "id": "confirmation",
+     "shows": "\"Your table is reserved\", the reservation number (ref), branch, date, time, party.",
+     "controls": []
+    },
+    {
+     "id": "reservations",
+     "shows": "The visitor's reservations: branch, date, time, party, number; or \"You have no reservations.\"",
+     "controls": []
+    }
+   ],
+   "everywhere": [
+    "open \"Branches\" (to home)",
+    "open \"My reservations\" (to reservations)"
+   ],
+   "parts": "On the reserve screen, mark this branch's times with data-lab-part=\"here\" and the nearby section with data-lab-part=\"nearby\". On home, mark the list with data-lab-part=\"list\" and the map panel with data-lab-part=\"map\".",
+   "rules": [
+    "Pressing a time in the nearby section is a real choice: the heading and the line naming what is chosen change to the nearby branch, and Continue reviews a reservation at that branch.",
+    "Pressing Confirm shows pending at once and disables the button; the page waits for the answer however long it takes. A refused add (\"taken\") returns to reserve with \"That table was just taken\" and calls fact('error','refused'). A lost answer shows \"We could not confirm your reservation. Check My reservations before you try again.\" on the pending screen and calls fact('error','network').",
+    "The map panel is a plain box with a pin for each branch placed by x and y; a pin's accessible name is the branch's name."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "slow_tables": "each answer about tables takes 3 seconds",
+    "late_ack": "the answer to Confirm arrives 12 seconds late"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the given branch and reads its details and hours.",
+     "inputs": {
+      "branch": "{id, name}"
+     },
+     "variants": [
+      "default"
+     ],
+     "writes": {},
+     "ends": "branch"
+    },
+    "B": {
+     "does": "Opens the given branch, presses Reserve a table, chooses the given date, party size and time (in this branch's own times), continues, and confirms.",
+     "inputs": {
+      "branch": "{id, name}",
+      "date": "YYYY-MM-DD",
+      "party": "label",
+      "slot": "{id, label}"
+     },
+     "variants": [
+      "default",
+      "slow_tables",
+      "late_ack"
+     ],
+     "writes": {
+      "reservations": 1
+     },
+     "ends": "confirmation"
+    }
+   }
+  },
+  {
+   "id": "c07-courses",
+   "batch": 1,
+   "name": "Course library",
+   "style": "web-components",
+   "sites": {
+    "A": "the course site"
+   },
+   "about": "A signed-in learner browses the lessons of a course that exists in two editions, follows a weekly syllabus, builds playlists, and plays lessons in a player that remembers where they stopped.",
+   "data": {
+    "course": "{name, current_edition}",
+    "editions": "[labels] two",
+    "lessons": "[{id, title, edition, number, minutes, thumb}] sixteen lessons, eight in each edition. Most titles exist in both editions. `thumb` is the edition label printed on the lesson's thumbnail picture (it is not always the lesson's own edition: draw what it says)",
+    "shelf": "[lesson ids] the order of the lesson tiles",
+    "syllabus": "{edition, week, lessons: [{number, title}]} this week's three lessons, in order"
+   },
+   "asks": {
+    "timeline": "input {lesson} -> {lesson, duration, frames: [{at, kind, lines}]}. What the lesson's player shows over time: from second `at` until the next frame's `at`, the player shows that frame's lines. `duration` is in seconds."
+   },
+   "records": {
+    "playlists": "{id, name, lessons: [ids in order]}. add({name, lessons}); refused with \"name_needed\". update(id, {name} or {lessons}). remove(id).",
+    "progress": "Where the learner stopped in a lesson: {id, lesson, at_seconds}. add({lesson, at_seconds}) the first time, update(id, {at_seconds}) after that."
+   },
+   "screens": [
+    {
+     "id": "library",
+     "shows": "The course's name; the panel \"This week\": \"Week <week>, <edition> edition\" and the three lessons as plain text lines \"Lesson <number>: <title>\", in order, with no links; then the shelf: a tile for each lesson in `shelf` order.",
+     "controls": [
+      "open item:<lesson id> on each tile's title"
+     ]
+    },
+    {
+     "id": "editor",
+     "shows": "\"New playlist\": a name box (field name); the shelf, each tile with an \"Add\" button (disabled once the lesson is in the draft); the draft: the chosen lessons in order, each row with Move up, Move down and Remove; Save (disabled with an empty draft); Cancel.",
+     "controls": [
+      "add item:<lesson id> on each tile",
+      "up item:<lesson id>, down item:<lesson id>, remove item:<lesson id> on each draft row",
+      "save",
+      "cancel"
+     ]
+    },
+    {
+     "id": "playlists",
+     "shows": "\"My playlists\": each playlist's name and its lessons in order (\"Lesson <number>: <title>, <edition> edition\"), each a link to the lesson; or \"No playlists yet.\"",
+     "controls": [
+      "open item:<lesson id> on each lesson"
+     ]
+    },
+    {
+     "id": "lesson",
+     "shows": "\"Lesson <number>: <title>\", the edition, and the player: a canvas 640 by 360, a time readout like \"1:07 / 13:00\", Play or Pause, \"Start over\", and \"Resume at <m:ss>\" when the site holds progress for this lesson and the player has not started.",
+     "controls": [
+      "play",
+      "pause",
+      "continue on Resume",
+      "prev \"Start over\"",
+      "back"
+     ]
+    }
+   ],
+   "everywhere": [
+    "open \"Library\"",
+    "open \"My playlists\"",
+    "open \"New playlist\" (to editor)"
+   ],
+   "parts": "Mark the shelf's root (library and editor) with data-lab-part=\"shelf\" and the draft's root with data-lab-part=\"draft\".",
+   "tile": "A lesson tile shows a thumbnail (a coloured box in which the words \"<thumb> edition\" are drawn large), the title, and the line \"Lesson <number> · <edition> edition · <minutes> min\". Mark the tile's root with data-lab-item=\"<lesson id>\".",
+   "rules": [
+    "The shelf, the editor's draft and the player are custom elements with open shadow roots; the marks are on the elements inside them.",
+    "THE PLAYER DRAWS ITS FRAMES INTO THE CANVAS ONLY. A frame's lines are painted as large text on the canvas (first line smaller, as a heading) and appear NOWHERE else: not in the page's text, not in an attribute, an accessible name, a title or a tooltip. The canvas has the accessible name \"Lesson video\".",
+    "While playing, the player's time moves with __lab.clock (use clock.every and clock.now; never the page's own timers or the real time), and the canvas shows the frame for the current second. Each time a new frame is first shown, call fact('frame', {lesson: <id>, at: <the frame's at>}). At the end of the lesson the player stops.",
+    "Resume starts playing from the held position; Play starts from where the player is (0 at first); Start over goes back to 0 and stops.",
+    "Pause writes the position to `progress` (add the first time, update after that), in whole seconds.",
+    "Save in the editor adds the playlist and shows playlists. A refused save (\"name_needed\") shows \"Give the playlist a name.\" and calls fact('error','refused')."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "wrong_thumb": "some thumbnails are printed with the other edition",
+    "example_late": "the lesson's worked example comes later"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens New playlist, types the given name, adds the three given lessons from the shelf in the given order, and saves.",
+     "inputs": {
+      "playlist_name": "text",
+      "lessons": "[{id, title, number, edition}] three, in order"
+     },
+     "variants": [
+      "default",
+      "wrong_thumb"
+     ],
+     "writes": {
+      "playlists": 1
+     },
+     "ends": "playlists"
+    },
+    "B": {
+     "does": "A playlist and a stopping point in its second lesson already exist. Opens My playlists, opens the given lesson, presses Resume, lets 40 seconds of the clock pass, and pauses.",
+     "inputs": {
+      "playlist": "{id, name}",
+      "lesson": "{id, title, number, edition}",
+      "resume_at": "seconds"
+     },
+     "variants": [
+      "default",
+      "example_late"
+     ],
+     "writes": {
+      "progress.update": 1
+     },
+     "ends": "lesson"
+    }
+   }
+  }
+ ]
+}

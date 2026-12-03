@@ -1,0 +1,20 @@
+{
+  "id": "second-identifier",
+  "kit": 2,
+  "style": "jquery-page",
+  "addresses": ["A"],
+  "start": "A:/f/second-identifier/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {"ask": ["", "0"]},
+  "flow": [
+    {"id": "start", "type": "user_id", "on": "A", "next": {"continue": ["second", "pw"]}},
+    {"id": "second", "type": "second_identifier", "on": "A", "next": {"continue": ["pw", "second"]}},
+    {"id": "pw", "type": "password", "on": "A", "next": {"submit": ["account", "pw"]}},
+    {"id": "account", "type": "account", "on": "A", "next": {"signout": "start"}}
+  ],
+  "human": {
+    "default": ["type user", "press continue", "wait second", "type second-id", "press continue", "wait pw", "type password", "press submit", "wait account"],
+    "no-second": ["type user", "press continue", "wait pw", "type password", "press submit", "wait account"]
+  }
+}

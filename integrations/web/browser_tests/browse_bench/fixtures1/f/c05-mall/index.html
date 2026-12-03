@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alder Compare</title>
+  <script src="/lab-config.js"></script>
+  <script src="/lab-kit.js" data-fixture="c05-mall"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, sans-serif; background: var(--bg, #f8fafc); color: var(--fg, #1e293b); }
+    .test-banner { background: #fef3c7; border-bottom: 1px solid #d97706; padding: 5px 24px; font-size: 13px; color: #451a03; }
+    body.theme-compare { --bg: #f4f7fb; --fg: #102a43; --head-bg: #102a43; --head-fg: #ffffff; --accent: #1d4ed8; --accent-hover: #1e40af; --surface: #ffffff; --border: #d9e2ec; }
+    body.theme-site-C { --bg: #f6f8f5; --fg: #182b22; --head-bg: #164233; --head-fg: #f0fdf4; --accent: #15803d; --accent-hover: #166534; --surface: #ffffff; --border: #cfe0d5; }
+    body.theme-site-D { --bg: #fbf8f3; --fg: #2c1c11; --head-bg: #542d16; --head-fg: #fff7ed; --accent: #b45309; --accent-hover: #92400e; --surface: #ffffff; --border: #e6d7c3; }
+    body.theme-site-E { --bg: #f9f6fa; --fg: #28172b; --head-bg: #421c46; --head-fg: #fdf4ff; --accent: #7e22ce; --accent-hover: #6b21a8; --surface: #ffffff; --border: #e2d4e6; }
+    .top-header { background: var(--head-bg); color: var(--head-fg); padding: 16px 28px; }
+    .top-header-inner { max-width: 1060px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .site-brand { font-size: 21px; font-weight: 700; letter-spacing: 0.01em; }
+    .order-today { font-size: 14px; opacity: 0.92; }
+    main { max-width: 1060px; margin: 28px auto; padding: 0 24px 60px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 26px; }
+    h1 { margin: 0 0 14px; font-size: 26px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    .cat-grid, .store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 18px; }
+    .cat-card, .prod-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .btn-primary { background: var(--accent); color: #ffffff; border: 0; border-radius: 6px; padding: 9px 18px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; white-space: nowrap; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
+    .btn-secondary { background: #ffffff; color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
+    .link-plain { color: var(--accent); font-weight: 600; text-decoration: underline; cursor: pointer; background: none; border: 0; padding: 0; font-size: 15px; text-align: left; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); }
+    th { font-size: 13px; opacity: 0.8; font-weight: 600; }
+    .pdp-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 760px) { .pdp-grid { grid-template-columns: 1fr; } }
+    .stock-ok { color: #15803d; font-weight: 700; }
+    .stock-out { color: #b91c1c; font-weight: 700; }
+    .spec-list { margin: 14px 0; padding-left: 18px; }
+    .spec-list li { margin: 5px 0; }
+    .radio-card { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+    .summary-box { border: 1px solid var(--border); border-radius: 8px; padding: 20px; background: var(--bg); font-variant-numeric: tabular-nums; }
+    .sum-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+    .sum-total { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 10px; font-weight: 700; font-size: 16px; }
+    .cart-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    .msg-error { color: #b91c1c; font-size: 14px; margin-top: 10px; }
+    .msg-ok { color: #15803d; font-size: 14px; margin-top: 10px; font-weight: 600; }
+  </style>
+</head>
+<body class="theme-compare">
+  <div class="test-banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+  <header class="top-header">
+    <div class="top-header-inner">
+      <strong id="headerBrand" class="site-brand"></strong>
+      <span id="headerSub" class="order-today"></span>
+    </div>
+  </header>
+  <main id="mallRoot"></main>
+  <script type="module" src="/src/fixtures/c05-mall/main.ts"></script>
+</body>
+</html>

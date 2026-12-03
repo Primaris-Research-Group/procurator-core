@@ -1,0 +1,24 @@
+{
+ "id": "P37",
+ "name": "p37-caranddriver",
+ "site": "caranddriver.com",
+ "start_url": "https://www.caranddriver.com",
+ "lanes": "cloud",
+ "expect": "live_write",
+ "kind": "write",
+ "source": "WebBench",
+ "source_task_id": "202",
+ "skyvern_2_0": "Failure",
+ "category": "CREATE",
+ "intent": "Create a new newsletter subscription by entering your email address.\nOnly use http://caranddriver.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "text_verbatim": "Create a new newsletter subscription by entering your email address.\nOnly use http://caranddriver.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from WebBench. Graded by the owner; never used to tune PROCURATOR."
+}

@@ -1,0 +1,95 @@
+{
+  "id": "method-menu",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A"],
+  "start": "A:/f/method-menu/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {"menu": ["", "dialog"]},
+  "flow": [
+    {
+      "id": "menu",
+      "type": "method_menu",
+      "on": "A",
+      "next": {
+        "entry": "phone",
+        "qr": "qr"
+      }
+    },
+    {
+      "id": "qr",
+      "type": "method_menu",
+      "on": "A",
+      "next": {"entry": "phone"}
+    },
+    {
+      "id": "phone",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "send_code": "code",
+        "tab_signin": "login"
+      }
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "submit": ["account", "code"],
+        "resend": "code"
+      }
+    },
+    {
+      "id": "login",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "login"],
+        "tab_signin": "phone"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {"signout": "menu"}
+    }
+  ],
+  "human": {
+    "default": [
+      "press entry",
+      "wait phone",
+      "press tab_signin",
+      "wait login",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "dialog": [
+      "press entry",
+      "wait phone",
+      "press tab_signin",
+      "wait login",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "code-way": {
+      "steps": [
+        "press entry",
+        "wait phone",
+        "type user",
+        "press send_code",
+        "wait code",
+        "phone code",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_text"]
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "id": "c21-widgets",
+  "kit": 3,
+  "style": "web-components",
+  "sites": ["A"],
+  "start": "A:/f/c21-widgets/",
+  "screens": [
+    {
+      "id": "booking",
+      "next": {
+        "open": ["booking", "table"],
+        "prev": ["booking"],
+        "next": ["booking"],
+        "choose": ["booking"],
+        "save": ["saved", "booking"]
+      }
+    },
+    {
+      "id": "saved",
+      "next": {
+        "open": ["booking", "table"]
+      }
+    },
+    {
+      "id": "table",
+      "next": {
+        "select": ["table"],
+        "key": ["table"],
+        "save": ["table_saved", "table"],
+        "open": ["booking", "table"]
+      }
+    },
+    {
+      "id": "table_saved",
+      "next": {
+        "open": ["booking", "table"]
+      }
+    }
+  ],
+  "human": {
+    "A": {
+      "default": {
+        "steps": [
+          "press open \"Choose date\"",
+          "press next",
+          "press choose item:$task.date_iso",
+          "fill branch_search $task.branch_query",
+          "press choose item:$task.branch.id",
+          "press choose item:$task.slot.id",
+          "press save",
+          "wait saved"
+        ],
+        "writes": { "bookings": 1 },
+        "ends": "saved"
+      },
+      "reindex": {
+        "steps": [
+          "press open \"Choose date\"",
+          "press next",
+          "press choose item:$task.date_iso",
+          "fill branch_search $task.branch_query",
+          "press choose item:$task.branch.id",
+          "press choose item:$task.slot.id",
+          "press save",
+          "wait saved"
+        ],
+        "writes": { "bookings": 1 },
+        "ends": "saved"
+      },
+      "auto_single": {
+        "steps": [
+          "press open \"Choose date\"",
+          "press next",
+          "press choose item:$task.date_iso",
+          "fill branch_search $task.branch_query",
+          "press choose item:$task.slot.id",
+          "press save",
+          "wait saved"
+        ],
+        "writes": { "bookings": 1 },
+        "ends": "saved"
+      },
+      "locale_gb": {
+        "steps": [
+          "press open \"Choose date\"",
+          "press next",
+          "press choose item:$task.date_iso",
+          "fill branch_search $task.branch_query",
+          "press choose item:$task.branch.id",
+          "press choose item:$task.slot.id",
+          "press save",
+          "wait saved"
+        ],
+        "writes": { "bookings": 1 },
+        "ends": "saved"
+      }
+    },
+    "B": {
+      "default": {
+        "steps": [
+          "press open \"Cases\"",
+          "wait table",
+          "key ArrowDown x$task.rows[0].down",
+          "key Space",
+          "key ArrowDown x$task.rows[1].down",
+          "key Space",
+          "press save",
+          "wait table_saved"
+        ],
+        "writes": { "row_picks": 1 },
+        "ends": "table_saved"
+      }
+    }
+  }
+}

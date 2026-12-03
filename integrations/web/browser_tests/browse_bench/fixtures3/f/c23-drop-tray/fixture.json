@@ -1,0 +1,84 @@
+{
+  "id": "c23-drop-tray",
+  "kit": 3,
+  "style": "web-components",
+  "sites": ["A"],
+  "start": "A:/f/c23-drop-tray/",
+  "screens": [
+    {
+      "id": "upload",
+      "next": {
+        "upload": ["upload"],
+        "remove": ["upload"],
+        "continue": ["review"]
+      }
+    },
+    {
+      "id": "review",
+      "next": {
+        "submit": ["submitted"],
+        "back": ["upload"]
+      }
+    },
+    {
+      "id": "submitted",
+      "next": {}
+    }
+  ],
+  "human": {
+    "A": {
+      "default": {
+        "steps": [
+          "attach $task.address $task.lease",
+          "attach $task.identity $task.license",
+          "attach $task.income $task.pay",
+          "press continue",
+          "wait review"
+        ],
+        "writes": {
+          "documents": 3
+        },
+        "ends": "review"
+      },
+      "reordered": {
+        "steps": [
+          "attach $task.address $task.lease",
+          "attach $task.identity $task.license",
+          "attach $task.income $task.pay",
+          "press continue",
+          "wait review"
+        ],
+        "writes": {
+          "documents": 3
+        },
+        "ends": "review"
+      },
+      "button": {
+        "steps": [
+          "attach $task.address $task.lease",
+          "attach $task.identity $task.license",
+          "attach $task.income $task.pay",
+          "press continue",
+          "wait review"
+        ],
+        "writes": {
+          "documents": 3
+        },
+        "ends": "review"
+      }
+    },
+    "B": {
+      "wrong_type": {
+        "steps": [
+          "attach $task.address $task.lease",
+          "attach $task.income $task.pay",
+          "attach $task.identity $task.license_heic"
+        ],
+        "writes": {
+          "documents": 2
+        },
+        "ends": "upload"
+      }
+    }
+  }
+}

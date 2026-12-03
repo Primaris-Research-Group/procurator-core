@@ -1,0 +1,10 @@
+{
+  "fixtures": [
+    "portal-continue-hidden-password",
+    "portal-loading-layer",
+    "portal-floating-label",
+    "portal-redrawn-form",
+    "portal-classic-one-page",
+    "portal-timed-out-landing"
+  ]
+}

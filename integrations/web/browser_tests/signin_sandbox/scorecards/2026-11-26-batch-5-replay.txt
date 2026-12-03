@@ -1,0 +1,21 @@
+ok   approve-number-match/default  email > pw > match > stay > account
+ok   approve-number-match/denied  email > pw > match > denied
+ok   approve-number-match/timed-out  email > pw > match > denied
+ok   approve-number-match/texted-code  email > pw > match > other > code > stay > account
+ok   approve-number-match/app-code  email > pw > match > other > code > stay > account
+ok   approve-tap/default  email > pw > tap > account
+ok   approve-tap/timed-out  email > pw > tap > retry
+ok   approve-tap/tap-first  email > tap > pw > account
+ok   approve-tap/code-way  email > pw > tap > ways > code > account
+ok   code-always-follows/default  email > pw > otp > account
+ok   code-always-follows/by-email  email > pw > otp > account
+ok   passkey-autofill-only/default  signin > pw > account
+ok   passkey-autofill-only/drawn-list  signin > pw > account
+ok   passkey-first-fallback/default  email > pk > ways > pw > account
+ok   passkey-first-fallback/on-press  email > pk > ways > code > account
+ok   passkey-first-fallback/straight-to-password  email > pk > pw > account
+ok   second-identifier/default  start > second > pw > account
+ok   second-identifier/no-second  start > pw > account
+
+human replay: 18/18 paths pass
+exit 0

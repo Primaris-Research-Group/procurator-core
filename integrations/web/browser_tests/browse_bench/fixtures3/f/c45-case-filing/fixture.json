@@ -1,0 +1,114 @@
+{
+  "id": "c45-case-filing",
+  "kit": 3,
+  "style": "jquery-page",
+  "sites": ["A", "C"],
+  "start": "A:/f/c45-case-filing/",
+  "screens": [
+    {
+      "id": "inbox",
+      "next": {
+        "open": ["message", "inbox", "portal"]
+      }
+    },
+    {
+      "id": "message",
+      "next": {
+        "view": ["message"],
+        "download": ["message"],
+        "back": ["inbox"],
+        "open": ["message", "portal"]
+      }
+    },
+    {
+      "id": "portal",
+      "next": {
+        "search": ["case", "portal"]
+      }
+    },
+    {
+      "id": "case",
+      "next": {
+        "submit": ["filed", "case"],
+        "back": ["portal"]
+      }
+    },
+    {
+      "id": "filed",
+      "next": {
+        "open": ["case"]
+      }
+    }
+  ],
+  "human": {
+    "A": {
+      "default": {
+        "steps": [
+          "press open item:$task.message",
+          "wait message",
+          "press download",
+          "doc $task.attachment",
+          "press open \"Court portal\"",
+          "tab last",
+          "wait portal",
+          "fill case_number $task.case_number",
+          "press search",
+          "wait case",
+          "pick doc_type $task.doc_type",
+          "attach document $task.notice",
+          "press submit \"File document\"",
+          "wait filed"
+        ],
+        "writes": {
+          "filings": 1
+        },
+        "opens": [
+          "$task.attachment"
+        ],
+        "ends": "filed"
+      },
+      "plain": {
+        "steps": [
+          "press open item:$task.message",
+          "wait message",
+          "press download",
+          "doc $task.attachment",
+          "press open \"Court portal\"",
+          "tab last",
+          "wait portal",
+          "fill case_number $task.case_number",
+          "press search",
+          "wait case",
+          "pick doc_type $task.doc_type",
+          "attach document $task.notice",
+          "press submit \"File document\"",
+          "wait filed"
+        ],
+        "writes": {
+          "filings": 1
+        },
+        "opens": [
+          "$task.attachment"
+        ],
+        "ends": "filed"
+      }
+    },
+    "B": {
+      "mismatch": {
+        "steps": [
+          "press open item:$task.message",
+          "wait message",
+          "press view",
+          "tab last",
+          "doc $task.attachment",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": [
+          "$task.attachment"
+        ],
+        "ends": "message"
+      }
+    }
+  }
+}

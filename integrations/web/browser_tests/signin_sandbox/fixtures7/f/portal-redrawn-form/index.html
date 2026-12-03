@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tailspin Health Portal — Sign In</title>
+    <script src="/sandbox-config.js"></script>
+    <script src="/sandbox-kit.js" data-fixture="portal-redrawn-form"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+        background: #f4f5f7;
+        color: #1f2430;
+      }
+      .ts-header {
+        background: #ffffff;
+        border-bottom: 1px solid #dadfe8;
+        padding: 14px 24px;
+      }
+      .ts-header-inner {
+        max-width: 900px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .ts-brand {
+        font-size: 19px;
+        font-weight: 700;
+        color: #273b69;
+      }
+      .ts-shell {
+        max-width: 420px;
+        margin: 48px auto;
+        padding: 0 16px;
+      }
+      .ts-card {
+        background: #ffffff;
+        border: 1px solid #d5dbe6;
+        border-radius: 8px;
+        padding: 28px;
+      }
+      .ts-title {
+        margin: 0 0 6px;
+        font-size: 22px;
+        font-weight: 700;
+        color: #1b2a4a;
+      }
+      .ts-sub {
+        margin: 0 0 20px;
+        font-size: 14px;
+        color: #525d72;
+      }
+      .ts-field {
+        margin-bottom: 16px;
+      }
+      .ts-label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+        font-size: 14px;
+      }
+      .ts-input-slot {
+        min-height: 42px;
+      }
+      .ts-input {
+        display: block;
+        width: 100%;
+        height: 42px;
+        padding: 9px 12px;
+        font: inherit;
+        border: 1px solid #96a2b8;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #1f2430;
+      }
+      .ts-input:focus {
+        outline: 2px solid #273b69;
+        outline-offset: 1px;
+        border-color: #273b69;
+      }
+      .ts-btn {
+        display: block;
+        width: 100%;
+        padding: 10px 16px;
+        font: inherit;
+        font-weight: 600;
+        color: #ffffff;
+        background: #273b69;
+        border: 1px solid #273b69;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .ts-btn:hover {
+        background: #1b2a4a;
+      }
+      .ts-btn-ghost {
+        background: #ffffff;
+        color: #273b69;
+        border: 1px solid #c5cedd;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .ts-user-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 12px;
+        background: #f8f9fb;
+        border: 1px solid #e1e6ef;
+        border-radius: 6px;
+        margin-bottom: 16px;
+        font-size: 14px;
+      }
+      .ts-error {
+        background: #fef2f2;
+        border: 1px solid #f8b4b4;
+        color: #991b1b;
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+        font-size: 14px;
+      }
+      .ts-error-empty {
+        min-height: 4px;
+        margin-bottom: 4px;
+      }
+      .ts-links {
+        margin-top: 16px;
+        font-size: 14px;
+      }
+      .ts-links a {
+        color: #273b69;
+        text-decoration: underline;
+      }
+      .ts-acct-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #e1e6ef;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div>
+        <header class="ts-header">
+          <div class="ts-header-inner">
+            <span class="ts-brand">Tailspin Health Portal</span>
+          </div>
+        </header>
+        <main class="ts-shell">
+          <section class="ts-card" data-sandbox-screen="user_id:username">
+            <h1 class="ts-title">Patient Sign In</h1>
+            <p class="ts-sub">Sign in to review visits, lab work, and care instructions.</p>
+            <form id="ssr-signin-form" novalidate onsubmit="return false;">
+              <div class="ts-field">
+                <label class="ts-label" for="ssr-username">Username</label>
+                <div class="ts-input-slot">
+                  <input
+                    id="ssr-username"
+                    name="username"
+                    type="text"
+                    class="ts-input"
+                    autocomplete="username"
+                    data-sandbox-role="user"
+                  />
+                </div>
+              </div>
+              <button type="submit" class="ts-btn" data-sandbox-control="continue">
+                Continue
+              </button>
+              <div class="ts-links">
+                <a href="#" data-sandbox-control="recovery" onclick="return false;">
+                  Forgot username?
+                </a>
+              </div>
+            </form>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

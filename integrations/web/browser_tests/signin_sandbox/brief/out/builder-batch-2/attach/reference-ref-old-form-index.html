@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trainee Records - Log In</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="ref-old-form"></script>
+<style>
+body{font:14px Verdana,sans-serif;background:#e9eef3;margin:0}
+#box{width:380px;margin:60px auto;background:#fff;border:1px solid #9ab;padding:20px}
+td{padding:4px}
+input[type=text],input[type=password],select{width:220px;font:inherit}
+.msg{color:#a00;margin:8px 0}
+#notice{background:#fffbe0;border-top:1px solid #cc9;padding:10px;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  var S = window.__sandbox, base = '/f/ref-old-form', app = document.getElementById('app');
+  var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+  if (route === '/home') {
+    if (S.state.get('in') !== true) { location.replace(base + '/'); return; }
+    app.innerHTML = '<div id="box" data-sandbox-screen="account:home"><b>Trainee Records</b> | <a href="#" id="acct">My Profile</a> | <a href="#" id="out" data-sandbox-control="signout">Log Out</a><h2>Welcome</h2><p>Your duty hours are up to date.</p></div>';
+    document.getElementById('out').onclick = function (e) { e.preventDefault(); S.state.clear(); location.href = base + '/'; };
+    S.signedIn();
+    return;
+  }
+  var r = S.posted(), bad = '';
+  if (r) { if (r.user && r.password && r.extras.institution) { S.state.set('in', true); location.replace(base + '/home'); return; } bad = 'The details you entered did not match our records.'; S.fact('error', 'credentials'); }
+  app.innerHTML = '<div id="box" data-sandbox-screen="user_id_password:login"><h2>Log In</h2><form method="post" action="' + base + '/">' +
+    '<table><tr><td><label for="inst">Institution</label></td><td><select id="inst" name="inst" data-sandbox-role="extra:institution"><option value="">-- choose --</option><option>Alder Grove Clinic - agc</option><option>Birchfield General - bfg</option><option>Cedar Point Medical - cpm</option><option>Dunmore Health - dmh</option><option>Eastbrook Hospital - ebh</option><option>Fernhill Infirmary - fhi</option><option>Glenrock Medical Center - gmc</option><option>Harbor View Hospital - hvh</option><option>Ironwood Clinic - iwc</option><option>Juniper Health System - jhs</option><option>Kestrel Valley Hospital - kvh</option><option>Lakeshore Medical - lsm</option><option>Maplewood General - mwg</option><option>Northgate Clinic - ngc</option><option>Oakhaven Hospital - ohh</option><option>Pinecrest Medical - pcm</option><option>Quarry Hill Health - qhh</option><option>Riverside Teaching Hospital - rth</option><option>Riverside Community Clinic - rcc</option><option>Stonebridge Hospital - sbh</option><option>Thornfield Medical - tfm</option><option>Upland Regional - upr</option><option>Valemont Hospital - vmh</option><option>Westbury Clinic - wbc</option><option>Yarrow Health - yrh</option><option>Zephyr Medical Center - zmc</option></select></td></tr>' +
+    '<tr><td><label for="u">User name</label></td><td><input type="text" id="u" name="u" data-sandbox-role="user"></td></tr>' +
+    '<tr><td><label for="p">Password</label></td><td><input type="password" id="p" name="p" data-sandbox-role="password"></td></tr></table>' +
+    '<div class="msg" data-sandbox-role="error"></div><input type="submit" value="Log In" data-sandbox-control="submit"> <a href="#" id="forgot" data-sandbox-control="recovery">Forgot password?</a></form></div>' +
+    (S.state.get('notice') === 'gone' ? '' : '<div id="notice">This site uses cookies to keep you logged in. <button type="button" data-sandbox-control="cookie_reject">Necessary only</button> <button type="button" data-sandbox-control="cookie_accept">Accept all</button></div>');
+  app.querySelector('.msg').textContent = bad;
+  var n = document.getElementById('notice');
+  if (n) n.addEventListener('click', function (e) { if (e.target.tagName === 'BUTTON') { S.state.set('notice', 'gone'); n.remove(); } });
+  document.getElementById('forgot').onclick = function (e) { e.preventDefault(); };
+})();
+</script>
+</body>
+</html>

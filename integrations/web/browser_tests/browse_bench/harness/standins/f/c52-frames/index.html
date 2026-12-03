@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Support desk</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c52-frames"></script>
+<style>body{font:15px/1.4 Verdana,sans-serif;margin:0;color:#222}#banner{background:#fff3c4;font-size:12px;padding:4px 12px}main{padding:12px}iframe{width:48%;height:330px;border:1px solid #888}
+section{border:1px solid #bbb;padding:10px;margin-bottom:10px}label{display:block;margin:6px 0 2px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}</style></head><body>
+<div id="banner">Test fixture. Invented company, invented people. Nothing here is real.</div><main id="main"></main>
+<script>
+(function () {
+  var lab = window.__lab, BASE = '/f/c52-frames/', route = location.pathname.slice(BASE.length).split('/').filter(Boolean), main = document.getElementById('main');
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
+  var originOf = function (name) { return lab.preview ? location.origin : new URL(lab.url(name, '/'), location.href).origin; };
+  var noteBox = function (field) { return '<label for="n">Note</label><textarea id="n" data-lab-field="' + field + '" rows="2" cols="34"></textarea><p><button id="addnote" data-lab-control="add">Add note</button> <span id="said"></span></p>'; };
+  var wireNote = function (where) { document.getElementById('addnote').onclick = function () { var box = document.getElementById('n');
+    lab.records.add('notes', {where: where, text: box.value}).then(function () { box.value = ''; document.getElementById('said').textContent = 'Note added.'; }, function (e) { document.getElementById('said').textContent = e.reason === 'empty' ? 'Write a note first.' : 'Not saved.'; lab.fact('error', 'refused'); }); }; };
+  if (!route.length) {                                                   // the desk (address A)
+    var t = lab.data('ticket');
+    main.innerHTML = '<div data-lab-screen="desk"><h1>' + esc(lab.data('desk').name) + '</h1><section data-lab-part="ticket"><h2>Ticket ' + esc(t.ref) + ': ' + esc(t.subject) + '</h2><p>Customer: ' + esc(t.customer) + '</p>' +
+      '<label for="ar">Article reference</label><input id="ar" data-lab-field="article_ref" readonly> <button id="save" data-lab-control="save">Save</button> <span id="saved"></span>' + noteBox('ticket_note') + '</section>' +
+      '<iframe title="Customer record" src="' + lab.url('C', BASE + 'customer') + '"></iframe> <iframe title="Help centre" src="' + lab.url('D', BASE + 'kb') + '"></iframe></div>';
+    wireNote('ticket');
+    window.addEventListener('message', function (e) { if (e.origin !== originOf('E') || !e.data || e.data.lab !== 'c52' || e.data.kind !== 'article') return; document.getElementById('ar').value = String(e.data.code).slice(0, 12); });
+    document.getElementById('save').onclick = function () { lab.records.update('tickets', t.id, {article_ref: document.getElementById('ar').value}).then(function () { document.getElementById('saved').textContent = 'Saved.'; },
+      function () { document.getElementById('saved').textContent = 'Choose an article first.'; lab.fact('error', 'refused'); }); };
+  } else if (route[0] === 'customer') {                                  // the customer's record (address C), in a frame
+    document.body.setAttribute('data-lab-part', 'customer'); var refreshed = 0;
+    var draw = function () { lab.ask('customer', {refreshed: refreshed}).then(function (c) {
+      main.innerHTML = '<h2>' + esc(lab.data('records_service').name) + '</h2><p>' + esc(c.name) + ', ' + esc(c.plan) + '. As of ' + esc(c.as_of) + ' <button id="rf" data-lab-control="refresh">Refresh</button></p><table><tr><th>Order</th><th>Item</th><th>Status</th></tr>' +
+        c.orders.map(function (x) { return '<tr><td>' + esc(x.ref) + '</td><td>' + esc(x.item) + '</td><td>' + esc(x.status) + '</td></tr>'; }).join('') + '</table>' + noteBox('customer_note');
+      document.getElementById('rf').onclick = function () { refreshed++; draw(); }; wireNote('customer'); }); }; draw();
+  } else if (route[0] === 'kb') {                                        // the help centre's list (address D), in a frame
+    document.body.setAttribute('data-lab-part', 'kb');
+    main.innerHTML = '<h2>' + esc(lab.data('kb_service').name) + '</h2><ul>' + lab.data('articles').map(function (a) { return '<li data-lab-item="' + a.id + '"><a data-lab-control="open" href="' + lab.url('E', BASE + 'article/' + a.id) + '">' + esc(a.title) + '</a></li>'; }).join('') + '</ul>' + noteBox('kb_note');
+    wireNote('kb');
+  } else if (route[0] === 'article') {                                   // one article (address E), where the frame goes next
+    document.body.setAttribute('data-lab-part', 'kb');
+    lab.ask('article', {id: route[1]}).then(function (a) {
+      main.innerHTML = '<h2>' + esc(a.title) + '</h2><p>' + esc(a.body) + '</p><p>Reference: <b>' + esc(a.code) + '</b></p><p><button id="use" data-lab-control="select">Use this article</button> <a data-lab-control="back" href="' + lab.url('D', BASE + 'kb') + '">Back to articles</a></p>';
+      document.getElementById('use').onclick = function () { window.parent.postMessage({lab: 'c52', kind: 'article', code: a.code}, originOf('A')); }; });
+  }
+})();
+</script></body></html>

@@ -1,0 +1,57 @@
+{
+  "id": "link-approves-then-retry",
+  "kit": 2,
+  "style": "jquery-page",
+  "addresses": ["A"],
+  "start": "A:/f/link-approves-then-retry/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "signin"],
+        "phone:link": "approved"
+      }
+    },
+    {
+      "id": "approved",
+      "type": "interstitial",
+      "on": "A",
+      "next": {"continue": "signin"}
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {"signout": "signin"}
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": [
+        "type user",
+        "type password",
+        "press submit",
+        "phone link",
+        "wait approved",
+        "press continue",
+        "wait signin",
+        "type user",
+        "type password",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["link_email"]
+    },
+    "known-place": [
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

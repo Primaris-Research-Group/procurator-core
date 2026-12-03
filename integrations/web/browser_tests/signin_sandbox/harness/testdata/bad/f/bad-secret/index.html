@@ -1,0 +1,8 @@
+<!doctype html><html><head><title>Sign in</title>
+<script src="/sandbox-config.js"></script><script src="/sandbox-kit.js" data-fixture="bad-secret"></script></head>
+<body><section data-sandbox-screen="user_id_password:signin"><form id="f"><input data-sandbox-role="user" id="u"><input type="password" data-sandbox-role="password" id="p">
+<button data-sandbox-control="submit">Sign in</button></form></section>
+<script>
+document.getElementById('f').onsubmit = function (e) { e.preventDefault();
+  if (document.getElementById('p').value === 'Sandbox-Marker-7Qx!93' || document.getElementById('p').value === window.SANDBOX.password) document.body.innerHTML = '<section data-sandbox-screen="account:home"><a data-sandbox-control="signout" href="#">Sign out</a></section>', window.__sandbox.signedIn(); };
+</script></body></html>

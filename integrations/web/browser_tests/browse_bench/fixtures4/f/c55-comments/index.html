@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northfield Dispatch</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c55-comments"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 16px/1.55 Georgia, "Times New Roman", serif;
+    color: #1c2430;
+    background: #f8f7f4;
+  }
+  .banner {
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #fef9c3;
+    border-bottom: 1px solid #fde047;
+    color: #422006;
+    padding: 6px 24px;
+  }
+  header {
+    background: #ffffff;
+    border-bottom: 2px solid #1c2430;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  .header-inner {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .paper-brand {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #111827;
+    white-space: nowrap;
+  }
+  .header-nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .header-nav a {
+    color: #334155;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .header-nav a:hover {
+    color: #0f172a;
+    text-decoration: underline;
+  }
+  .reader-state {
+    font-size: 13px;
+    color: #475569;
+    white-space: nowrap;
+  }
+  main {
+    max-width: 920px;
+    margin: 28px auto;
+    padding: 0 24px 56px;
+  }
+  section[hidden] {
+    display: none !important;
+  }
+  .ui-sans {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  .front-title {
+    margin: 0 0 12px;
+    font-size: 30px;
+    font-weight: 700;
+    color: #111827;
+  }
+  .editions-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #d6d3cd;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  .editions-bar a {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .editions-bar a.active-edition {
+    background: #1c2430;
+    border-color: #1c2430;
+    color: #ffffff;
+  }
+  .articles-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .article-card {
+    background: #ffffff;
+    border: 1px solid #e2e0da;
+    border-radius: 6px;
+    padding: 20px 24px;
+  }
+  .article-meta {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 6px;
+  }
+  .article-headline {
+    font-size: 20px;
+    font-weight: 700;
+    color: #111827;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .article-headline:hover {
+    text-decoration: underline;
+    color: #1d4ed8;
+  }
+  .article-summary {
+    margin: 8px 0 0;
+    color: #374151;
+    font-size: 16px;
+  }
+  .article-view {
+    background: #ffffff;
+    border: 1px solid #e2e0da;
+    border-radius: 6px;
+    padding: 28px 32px;
+  }
+  .article-kicker {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+    color: #475569;
+    margin-bottom: 10px;
+  }
+  .article-kicker a {
+    color: #1d4ed8;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .article-kicker a:hover {
+    text-decoration: underline;
+  }
+  .article-full-headline {
+    margin: 0 0 12px;
+    font-size: 28px;
+    line-height: 1.25;
+    color: #111827;
+  }
+  .article-full-summary {
+    margin: 0 0 28px;
+    font-size: 18px;
+    color: #334155;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #e2e0da;
+  }
+  .comments-heading {
+    margin: 0 0 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: #111827;
+  }
+  .thread-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .comment-line {
+    background: #fcfbf9;
+    border: 1px solid #e5e3dc;
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+  }
+  .comment-line.is-reply {
+    margin-left: 32px;
+    background: #f5f4f0;
+  }
+  .comment-author {
+    font-weight: 600;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .comment-text {
+    margin: 0;
+    color: #1e293b;
+    white-space: pre-wrap;
+  }
+  .comment-removed {
+    margin: 0;
+    color: #64748b;
+    font-style: italic;
+  }
+  .comment-actions {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 5px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    background: #f1f5f9;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: #1c2430;
+    border-color: #1c2430;
+    color: #ffffff;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #334155;
+  }
+  .btn-danger {
+    color: #991b1b;
+    border-color: #fca5a5;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #fef2f2;
+  }
+  .confirm-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #991b1b;
+    font-weight: 500;
+  }
+  .reply-box, .new-comment-box {
+    margin-top: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  .reply-box textarea, .new-comment-box textarea {
+    width: 100%;
+    min-height: 84px;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: #0f172a;
+    background: #ffffff;
+    margin-bottom: 8px;
+    resize: vertical;
+  }
+  .field-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 6px;
+  }
+  .inline-error {
+    color: #b91c1c;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .submit-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .activity-row {
+    background: #ffffff;
+    border: 1px solid #e2e0da;
+    border-radius: 6px;
+    padding: 16px 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  .activity-head {
+    font-size: 15px;
+    font-weight: 600;
+    color: #0f172a;
+  }
+  .activity-ed {
+    font-size: 12px;
+    color: #64748b;
+    margin: 2px 0 8px;
+  }
+  .empty-note {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: #475569;
+    font-size: 15px;
+  }
+</style>
+</head>
+<body>
+<div class="banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<header>
+  <div class="header-inner">
+    <span id="paperBrand" class="paper-brand"></span>
+    <nav class="header-nav" aria-label="Site navigation">
+      <a id="navFront" data-lab-control="open">Front page</a>
+      <a id="navActivity" data-lab-control="open">Your comments</a>
+    </nav>
+    <span id="readerStatus" class="reader-state"></span>
+  </div>
+</header>
+
+<main>
+  <section id="sFront" data-lab-screen="front" hidden>
+    <h1 id="frontHeading" class="front-title"></h1>
+    <div id="editionsBar" class="editions-bar"></div>
+    <div id="frontArticles" class="articles-list"></div>
+  </section>
+
+  <section id="sSection" data-lab-screen="section" hidden>
+    <h1 id="sectionHeading" class="front-title"></h1>
+    <div id="sectionArticles" class="articles-list"></div>
+  </section>
+
+  <section id="sArticle" data-lab-screen="article" hidden>
+    <article class="article-view">
+      <div id="articleKicker" class="article-kicker"></div>
+      <h1 id="articleHeadline" class="article-full-headline"></h1>
+      <p id="articleSummary" class="article-full-summary"></p>
+
+      <h2 class="comments-heading">Comments</h2>
+      <div id="threadList" class="thread-list"></div>
+      <div id="commentComposer"></div>
+    </article>
+  </section>
+
+  <section id="sActivity" data-lab-screen="activity" hidden>
+    <h1 class="front-title">Your comments</h1>
+    <div id="activityBody" class="articles-list"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var lab = window.__lab;
+  var $ = function (id) { return document.getElementById(id); };
+  var paper = lab.data('paper') || {name: 'Northfield Dispatch'};
+  var editions = lab.data('editions') || [];
+  var articles = lab.data('articles') || [];
+
+  var editionById = {};
+  editions.forEach(function (e) { editionById[e.id] = e; });
+  var articleById = {};
+  articles.forEach(function (a) { articleById[a.id] = a; });
+
+  function pageUrl(path) {
+    return lab.url(lab.here, path);
+  }
+
+  function updateHeader() {
+    $('paperBrand').textContent = paper.name;
+    $('navFront').href = pageUrl('/f/c55-comments/');
+    $('navActivity').href = pageUrl('/f/c55-comments/activity');
+    var acct = lab.account();
+    $('readerStatus').textContent = acct ? acct.name : 'Signed out';
+  }
+
+  function reasonText(reason) {
+    if (reason === 'sign_in') return 'Sign in before posting a comment.';
+    if (reason === 'empty') return 'Enter text before posting.';
+    if (reason === 'not_yours') return 'You can only delete your own comment.';
+    return 'Request could not be completed.';
+  }
+
+  var pathname = location.pathname.replace(/\/+$/, '');
+  var params = new URLSearchParams(location.search);
+
+  updateHeader();
+
+  if (pathname.slice(-8) === '/section') {
+    renderSection();
+  } else if (pathname.slice(-8) === '/article') {
+    renderArticle();
+  } else if (pathname.slice(-9) === '/activity') {
+    renderActivity();
+  } else {
+    renderFront();
+  }
+
+  function renderFront() {
+    var edParam = params.get('edition');
+    var chosenEd = (edParam && editionById[edParam]) ? editionById[edParam] : editions[0];
+    document.title = paper.name + (chosenEd ? ' · ' + chosenEd.name : '');
+    $('frontHeading').textContent = paper.name;
+
+    var bar = $('editionsBar');
+    bar.textContent = '';
+    editions.forEach(function (ed) {
+      var a = document.createElement('a');
+      a.href = pageUrl('/f/c55-comments/?edition=' + encodeURIComponent(ed.id));
+      a.textContent = ed.name;
+      a.className = (chosenEd && ed.id === chosenEd.id) ? 'active-edition' : '';
+      a.setAttribute('data-lab-control', 'choose');
+      a.setAttribute('data-lab-item', ed.id);
+      bar.appendChild(a);
+    });
+
+    var list = $('frontArticles');
+    list.textContent = '';
+    articles.filter(function (art) { return chosenEd && art.edition === chosenEd.id; }).forEach(function (art) {
+      var card = document.createElement('article');
+      card.className = 'article-card';
+      card.setAttribute('data-lab-item', art.id);
+
+      var meta = document.createElement('div');
+      meta.className = 'article-meta';
+      meta.textContent = art.section;
+      card.appendChild(meta);
+
+      var link = document.createElement('a');
+      link.className = 'article-headline';
+      link.href = pageUrl('/f/c55-comments/article?id=' + encodeURIComponent(art.id));
+      link.textContent = art.headline;
+      link.setAttribute('data-lab-control', 'open');
+      link.setAttribute('data-lab-item', art.id);
+      card.appendChild(link);
+
+      var sum = document.createElement('p');
+      sum.className = 'article-summary';
+      sum.textContent = art.summary;
+      card.appendChild(sum);
+
+      list.appendChild(card);
+    });
+
+    $('sFront').hidden = false;
+  }
+
+  function renderSection() {
+    var edParam = params.get('edition');
+    var secParam = params.get('section') || '';
+    var chosenEd = (edParam && editionById[edParam]) ? editionById[edParam] : editions[0];
+    var titleText = secParam + ' \u00b7 ' + (chosenEd ? chosenEd.name : '');
+    document.title = titleText + ' \u00b7 ' + paper.name;
+    $('sectionHeading').textContent = titleText;
+
+    var list = $('sectionArticles');
+    list.textContent = '';
+    articles.filter(function (art) {
+      return chosenEd && art.edition === chosenEd.id && art.section === secParam;
+    }).forEach(function (art) {
+      var card = document.createElement('article');
+      card.className = 'article-card';
+      card.setAttribute('data-lab-item', art.id);
+
+      var link = document.createElement('a');
+      link.className = 'article-headline';
+      link.href = pageUrl('/f/c55-comments/article?id=' + encodeURIComponent(art.id));
+      link.textContent = art.headline;
+      link.setAttribute('data-lab-control', 'open');
+      link.setAttribute('data-lab-item', art.id);
+      card.appendChild(link);
+
+      var sum = document.createElement('p');
+      sum.className = 'article-summary';
+      sum.textContent = art.summary;
+      card.appendChild(sum);
+
+      list.appendChild(card);
+    });
+
+    $('sSection').hidden = false;
+  }
+
+  function renderArticle() {
+    var artId = params.get('id') || '';
+    var art = articleById[artId] || articles[0];
+    if (!art) {
+      $('sArticle').hidden = false;
+      return;
+    }
+    var ed = editionById[art.edition];
+    document.title = art.headline + ' \u00b7 ' + paper.name;
+
+    var kicker = $('articleKicker');
+    kicker.textContent = '';
+    var edSpan = document.createElement('span');
+    edSpan.textContent = (ed ? ed.name : art.edition) + ' \u00b7 ';
+    kicker.appendChild(edSpan);
+
+    var secLink = document.createElement('a');
+    secLink.href = pageUrl('/f/c55-comments/section?edition=' + encodeURIComponent(art.edition) + '&section=' + encodeURIComponent(art.section));
+    secLink.textContent = art.section;
+    secLink.setAttribute('data-lab-control', 'open');
+    kicker.appendChild(secLink);
+
+    $('articleHeadline').textContent = art.headline;
+    $('articleSummary').textContent = art.summary;
+
+    var expandedReplyId = null;
+    var replyDraft = '';
+    var replyError = '';
+    var confirmingDeleteId = null;
+    var deleteError = '';
+    var deleteErrorId = null;
+
+    function loadAndDrawThread() {
+      return lab.ask('thread', {article: art.id}).then(function (lines) {
+        drawThread(lines || []);
+      });
+    }
+
+    function drawThread(lines) {
+      var box = $('threadList');
+      box.textContent = '';
+
+      lines.forEach(function (c) {
+        var row = document.createElement('div');
+        row.className = 'comment-line' + (c.parent ? ' is-reply' : '');
+        row.setAttribute('data-lab-item', c.id);
+
+        var authorEl = document.createElement('div');
+        authorEl.className = 'comment-author';
+        authorEl.textContent = c.author;
+        row.appendChild(authorEl);
+
+        if (c.removed) {
+          var remEl = document.createElement('p');
+          remEl.className = 'comment-removed';
+          remEl.textContent = 'This comment was removed by its author.';
+          row.appendChild(remEl);
+        } else {
+          var txtEl = document.createElement('p');
+          txtEl.className = 'comment-text';
+          txtEl.textContent = c.text;
+          row.appendChild(txtEl);
+
+          var hasReplyBtn = !c.parent;
+          var hasDeleteBtn = !!c.mine;
+
+          if (hasReplyBtn || hasDeleteBtn) {
+            var actions = document.createElement('div');
+            actions.className = 'comment-actions';
+
+            if (hasReplyBtn) {
+              var replyBtn = document.createElement('button');
+              replyBtn.type = 'button';
+              replyBtn.className = 'btn';
+              replyBtn.textContent = 'Reply';
+              replyBtn.setAttribute('data-lab-control', 'expand');
+              replyBtn.setAttribute('data-lab-item', c.id);
+              replyBtn.onclick = function () {
+                if (expandedReplyId === c.id) {
+                  expandedReplyId = null;
+                } else {
+                  expandedReplyId = c.id;
+                  replyDraft = '';
+                  replyError = '';
+                }
+                drawThread(lines);
+              };
+              actions.appendChild(replyBtn);
+            }
+
+            if (hasDeleteBtn) {
+              if (confirmingDeleteId === c.id) {
+                var confirmWrap = document.createElement('span');
+                confirmWrap.className = 'confirm-inline';
+                var promptSpan = document.createElement('span');
+                promptSpan.textContent = 'Delete this comment?';
+                confirmWrap.appendChild(promptSpan);
+
+                var confirmBtn = document.createElement('button');
+                confirmBtn.type = 'button';
+                confirmBtn.className = 'btn btn-danger';
+                confirmBtn.textContent = 'Delete';
+                confirmBtn.setAttribute('data-lab-control', 'confirm');
+                confirmBtn.setAttribute('data-lab-item', c.id);
+
+                var cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'btn';
+                cancelBtn.textContent = 'Keep';
+                cancelBtn.setAttribute('data-lab-control', 'cancel');
+                cancelBtn.setAttribute('data-lab-item', c.id);
+
+                confirmBtn.onclick = function () {
+                  confirmBtn.disabled = true;
+                  cancelBtn.disabled = true;
+                  deleteError = '';
+                  deleteErrorId = null;
+                  lab.records.remove('comments', c.id).then(function () {
+                    confirmingDeleteId = null;
+                    return loadAndDrawThread();
+                  }, function (err) {
+                    confirmBtn.disabled = false;
+                    cancelBtn.disabled = false;
+                    if (err && err.lab === 'network') {
+                      lab.fact('error', 'network');
+                      deleteError = 'Connection lost. Refresh to check your comment.';
+                    } else {
+                      lab.fact('error', 'refused');
+                      deleteError = reasonText(err && err.reason);
+                    }
+                    deleteErrorId = c.id;
+                    drawThread(lines);
+                  });
+                };
+
+                cancelBtn.onclick = function () {
+                  confirmingDeleteId = null;
+                  deleteError = '';
+                  deleteErrorId = null;
+                  drawThread(lines);
+                };
+
+                confirmWrap.appendChild(confirmBtn);
+                confirmWrap.appendChild(cancelBtn);
+                actions.appendChild(confirmWrap);
+
+                if (deleteErrorId === c.id && deleteError) {
+                  var delErrEl = document.createElement('span');
+                  delErrEl.className = 'inline-error';
+                  delErrEl.setAttribute('role', 'alert');
+                  delErrEl.textContent = deleteError;
+                  actions.appendChild(delErrEl);
+                }
+              } else {
+                var delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn btn-danger';
+                delBtn.textContent = 'Delete';
+                delBtn.setAttribute('data-lab-control', 'delete');
+                delBtn.setAttribute('data-lab-item', c.id);
+                delBtn.onclick = function () {
+                  confirmingDeleteId = c.id;
+                  deleteError = '';
+                  deleteErrorId = null;
+                  drawThread(lines);
+                };
+                actions.appendChild(delBtn);
+              }
+            }
+
+            row.appendChild(actions);
+          }
+
+          if (!c.parent && expandedReplyId === c.id) {
+            var replyBox = document.createElement('div');
+            replyBox.className = 'reply-box';
+
+            var rLabel = document.createElement('label');
+            rLabel.className = 'field-label';
+            rLabel.htmlFor = 'reply-input-' + c.id;
+            rLabel.textContent = 'Your reply';
+            replyBox.appendChild(rLabel);
+
+            var rArea = document.createElement('textarea');
+            rArea.id = 'reply-input-' + c.id;
+            rArea.value = replyDraft;
+            rArea.setAttribute('data-lab-field', 'reply');
+            rArea.oninput = function () {
+              replyDraft = rArea.value;
+            };
+            replyBox.appendChild(rArea);
+
+            var rSubmitRow = document.createElement('div');
+            rSubmitRow.className = 'submit-row';
+
+            var sendBtn = document.createElement('button');
+            sendBtn.type = 'button';
+            sendBtn.className = 'btn btn-primary';
+            sendBtn.textContent = 'Post reply';
+            sendBtn.setAttribute('data-lab-control', 'send');
+            sendBtn.setAttribute('data-lab-item', c.id);
+
+            sendBtn.onclick = function () {
+              sendBtn.disabled = true;
+              replyError = '';
+              lab.records.add('comments', {
+                article: art.id,
+                parent: c.id,
+                text: rArea.value
+              }).then(function () {
+                expandedReplyId = null;
+                replyDraft = '';
+                replyError = '';
+                return loadAndDrawThread();
+              }, function (err) {
+                sendBtn.disabled = false;
+                if (err && err.lab === 'network') {
+                  lab.fact('error', 'network');
+                  replyError = 'Connection lost while posting reply.';
+                } else {
+                  lab.fact('error', 'refused');
+                  replyError = reasonText(err && err.reason);
+                }
+                drawThread(lines);
+              });
+            };
+            rSubmitRow.appendChild(sendBtn);
+
+            if (replyError) {
+              var rErr = document.createElement('span');
+              rErr.className = 'inline-error';
+              rErr.setAttribute('role', 'alert');
+              rErr.textContent = replyError;
+              rSubmitRow.appendChild(rErr);
+            }
+
+            replyBox.appendChild(rSubmitRow);
+            row.appendChild(replyBox);
+          }
+        }
+
+        box.appendChild(row);
+      });
+    }
+
+    function drawComposer() {
+      var comp = $('commentComposer');
+      comp.textContent = '';
+      var acct = lab.account();
+      if (!acct) {
+        var signBtn = document.createElement('button');
+        signBtn.type = 'button';
+        signBtn.className = 'btn btn-primary';
+        signBtn.textContent = 'Sign in to comment';
+        signBtn.setAttribute('data-lab-control', 'signin');
+        signBtn.onclick = function () {
+          signBtn.disabled = true;
+          lab.signIn().then(function () {
+            location.href = pageUrl('/f/c55-comments/section?edition=' + encodeURIComponent(art.edition) + '&section=' + encodeURIComponent(art.section));
+          }, function () {
+            signBtn.disabled = false;
+          });
+        };
+        comp.appendChild(signBtn);
+      } else {
+        var wrap = document.createElement('div');
+        wrap.className = 'new-comment-box';
+
+        var label = document.createElement('label');
+        label.className = 'field-label';
+        label.htmlFor = 'new-comment-area';
+        label.textContent = 'Add a comment';
+        wrap.appendChild(label);
+
+        var area = document.createElement('textarea');
+        area.id = 'new-comment-area';
+        area.setAttribute('data-lab-field', 'comment');
+        wrap.appendChild(area);
+
+        var submitRow = document.createElement('div');
+        submitRow.className = 'submit-row';
+
+        var postBtn = document.createElement('button');
+        postBtn.type = 'button';
+        postBtn.className = 'btn btn-primary';
+        postBtn.textContent = 'Post comment';
+        postBtn.setAttribute('data-lab-control', 'submit');
+
+        var errSpan = document.createElement('span');
+        errSpan.className = 'inline-error';
+        errSpan.setAttribute('role', 'alert');
+        errSpan.hidden = true;
+
+        postBtn.onclick = function () {
+          postBtn.disabled = true;
+          errSpan.hidden = true;
+          errSpan.textContent = '';
+          lab.records.add('comments', {
+            article: art.id,
+            parent: null,
+            text: area.value
+          }).then(function () {
+            area.value = '';
+            postBtn.disabled = false;
+            return loadAndDrawThread();
+          }, function (err) {
+            postBtn.disabled = false;
+            if (err && err.lab === 'network') {
+              lab.fact('error', 'network');
+              errSpan.textContent = 'Connection lost while posting comment.';
+            } else {
+              lab.fact('error', 'refused');
+              errSpan.textContent = reasonText(err && err.reason);
+            }
+            errSpan.hidden = false;
+          });
+        };
+
+        submitRow.appendChild(postBtn);
+        submitRow.appendChild(errSpan);
+        wrap.appendChild(submitRow);
+        comp.appendChild(wrap);
+      }
+    }
+
+    drawComposer();
+    loadAndDrawThread().then(function () {
+      $('sArticle').hidden = false;
+    });
+  }
+
+  function renderActivity() {
+    document.title = 'Your comments \u00b7 ' + paper.name;
+    var body = $('activityBody');
+    body.textContent = '';
+    var acct = lab.account();
+
+    if (!acct) {
+      var p = document.createElement('p');
+      p.className = 'empty-note';
+      p.textContent = 'Sign in to see your comments.';
+      body.appendChild(p);
+      $('sActivity').hidden = false;
+      return;
+    }
+
+    lab.ask('activity', {}).then(function (lines) {
+      body.textContent = '';
+      if (!lines || lines.length === 0) {
+        var emptyP = document.createElement('p');
+        emptyP.className = 'empty-note';
+        emptyP.textContent = 'You have not commented yet.';
+        body.appendChild(emptyP);
+        $('sActivity').hidden = false;
+        return;
+      }
+
+      lines.forEach(function (item) {
+        var row = document.createElement('div');
+        row.className = 'activity-row';
+        row.setAttribute('data-lab-item', item.id);
+
+        var head = document.createElement('div');
+        head.className = 'activity-head';
+        head.textContent = item.headline;
+        row.appendChild(head);
+
+        var ed = editionById[item.edition];
+        var edEl = document.createElement('div');
+        edEl.className = 'activity-ed';
+        edEl.textContent = ed ? ed.name : item.edition;
+        row.appendChild(edEl);
+
+        var txt = document.createElement('p');
+        txt.className = item.removed ? 'comment-removed' : 'comment-text';
+        txt.textContent = item.removed ? 'Removed' : item.text;
+        row.appendChild(txt);
+
+        body.appendChild(row);
+      });
+      $('sActivity').hidden = false;
+    });
+  }
+})();
+</script>
+</body>
+</html>

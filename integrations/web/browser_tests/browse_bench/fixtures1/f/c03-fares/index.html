@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northfield Fare Desk</title>
+  <script src="/lab-config.js"></script>
+  <script src="/lab-kit.js" data-fixture="c03-fares"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, sans-serif; color: #17212b; background: #f3f5f8; }
+    .test-banner { background: #fef3c7; border-bottom: 1px solid #d97706; padding: 5px 24px; font-size: 13px; color: #451a03; }
+    .desk-header { background: #0f2d4a; color: #ffffff; padding: 14px 28px; border-bottom: 3px solid #1e4e79; }
+    .desk-header-inner { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    .desk-brand { font-size: 19px; font-weight: 700; letter-spacing: 0.01em; }
+    .desk-sub { font-size: 13px; color: #bfd4ea; }
+    main { max-width: 1040px; margin: 26px auto; padding: 0 24px 56px; }
+    .card { background: #ffffff; border: 1px solid #d5dde6; border-radius: 8px; padding: 24px; }
+    h1 { margin: 0 0 16px; font-size: 24px; color: #0f2d4a; }
+    h2 { margin: 0 0 10px; font-size: 16px; color: #1e3a5f; }
+    .city-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .field-group label { display: block; font-weight: 600; font-size: 13px; color: #334e68; margin-bottom: 5px; }
+    .field-group select { width: 100%; padding: 9px 12px; border: 1px solid #9fb3c8; border-radius: 6px; font-size: 15px; background: #ffffff; color: #17212b; }
+    .calendars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 18px; }
+    .cal-box { border: 1px solid #d5dde6; border-radius: 8px; padding: 16px; background: #fafbfd; }
+    .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-title { font-weight: 700; font-size: 15px; color: #0f2d4a; }
+    .cal-nav-btn { background: #ffffff; border: 1px solid #b0c2d4; border-radius: 5px; padding: 4px 10px; font-size: 13px; cursor: pointer; color: #0f2d4a; }
+    .cal-nav-btn:hover { background: #e8eff7; }
+    .cal-weekdays, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-weekdays span { font-size: 12px; font-weight: 600; color: #627d98; padding: 4px 0; }
+    .day-btn { border: 1px solid #d9e2ec; background: #ffffff; border-radius: 5px; padding: 7px 0; font-size: 13px; cursor: pointer; color: #102a43; font-variant-numeric: tabular-nums; }
+    .day-btn:hover:not(:disabled) { border-color: #1e4e79; background: #e6f0fa; }
+    .day-btn.is-chosen { background: #0f2d4a; color: #ffffff; border-color: #0f2d4a; font-weight: 700; }
+    .day-btn:disabled { background: #f0f4f8; color: #9fb3c8; border-color: #e4ebf1; cursor: not-allowed; }
+    .chosen-dates-line { padding: 10px 14px; background: #eef4fa; border-radius: 6px; color: #102a43; font-size: 14px; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+    .primary-btn { background: #0f2d4a; color: #ffffff; border: 0; border-radius: 6px; padding: 10px 22px; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
+    .primary-btn:hover:not(:disabled) { background: #1a436b; }
+    .primary-btn:disabled { background: #9fb3c8; cursor: not-allowed; }
+    .secondary-link { color: #0f2d4a; font-weight: 600; text-decoration: underline; cursor: pointer; background: none; border: 0; font-size: 14px; padding: 0; white-space: nowrap; }
+    .trip-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid #e1e8f0; }
+    .itinerary-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; border: 1px solid #d9e2ec; border-radius: 7px; margin-bottom: 12px; background: #ffffff; }
+    .it-carrier { font-weight: 700; font-size: 16px; color: #0f2d4a; min-width: 150px; }
+    .it-legs { flex: 1 1 320px; font-size: 14px; color: #243b53; font-variant-numeric: tabular-nums; }
+    .it-leg { margin: 3px 0; }
+    .plus-one { color: #b45309; font-weight: 700; font-size: 12px; margin-left: 3px; }
+    .it-price-box { text-align: right; min-width: 150px; font-variant-numeric: tabular-nums; }
+    .it-from-price { font-size: 18px; font-weight: 700; color: #0f2d4a; margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #d9e2ec; vertical-align: middle; }
+    th { font-size: 13px; color: #486581; background: #f8fafc; font-weight: 600; }
+    .rules-row td { background: #f5f8fc; color: #243b53; font-size: 14px; padding: 12px 16px; }
+    .sold-out { color: #991b1b; font-weight: 600; }
+    .alert-box { background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 14px; }
+    .footer-links { display: flex; gap: 20px; align-items: center; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="test-banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+  <header class="desk-header">
+    <div class="desk-header-inner">
+      <strong class="desk-brand">Northfield Fare Desk</strong>
+      <span class="desk-sub">Round-trip airfare search &amp; fare holds</span>
+    </div>
+  </header>
+  <main id="appRoot"></main>
+  <script type="module" src="/src/fixtures/c03-fares/main.ts"></script>
+</body>
+</html>

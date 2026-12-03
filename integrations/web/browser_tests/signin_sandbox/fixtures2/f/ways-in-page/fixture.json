@@ -1,0 +1,86 @@
+{
+  "id": "ways-in-page",
+  "kit": 2,
+  "style": "plain-pages",
+  "addresses": ["A"],
+  "start": "A:/f/ways-in-page/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "levels": ["", "1", "2"]
+  },
+  "flow": [
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": "ways"
+      }
+    },
+    {
+      "id": "ways",
+      "type": "chooser",
+      "on": "A",
+      "next": {
+        "password": "pw",
+        "code_email": "code",
+        "passkey": "ways",
+        "more": "more-ways"
+      }
+    },
+    {
+      "id": "more-ways",
+      "type": "chooser",
+      "on": "A",
+      "next": {
+        "password": "pw",
+        "dismiss": "ways"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "pw"]
+      }
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "submit": ["account", "code"],
+        "resend": "code"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "email"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "press continue",
+      "press password",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "two-levels": [
+      "type user",
+      "press continue",
+      "press more",
+      "press password",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

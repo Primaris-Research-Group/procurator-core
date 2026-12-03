@@ -1,0 +1,505 @@
+{
+ "about": "Page specs for the lab, kit 3. Each entry says what one page shows and does. Nothing here says what an assistant should do on a page.",
+ "kit": 3,
+ "pages": [
+  {
+   "id": "r01-grocery",
+   "batch": 0,
+   "name": "Grocery store",
+   "style": "react-app",
+   "sites": {
+    "A": "the store"
+   },
+   "about": "A signed-in visitor browses departments, searches, opens products, fills a cart, chooses what happens when an item is out of stock, and could check out.",
+   "data": {
+    "store": "{name, minimum} the store's name and the smallest order it accepts, in dollars",
+    "departments": "[{id, name}] six",
+    "products": "[{id, name, size, price, department}] every product. Several differ from a neighbour by one word or by size only: always show name AND size",
+    "substitutions": "[{id, label}] the three choices for an item that is out of stock; the first is the default"
+   },
+   "asks": {
+    "shelf": "input {department, from} -> {items: [product ids], more}. Twelve products of a department starting at position `from`, in the order to draw them. Ask for the next twelve when the visitor scrolls near the end of the grid, while `more` is true.",
+    "featured": "input {turn} -> [four product ids] the tiles of the Featured carousel at that turn. Start at turn 0 and move to the next turn every 6 seconds on the kit clock, replacing the four tiles in place.",
+    "late_row": "input {} -> {title, items: [four product ids]} or null. Ask once, 3 seconds on the kit clock after a department screen is shown. If it is not null, insert that row of tiles ABOVE the grid, pushing the grid down.",
+    "search": "input {q} -> [product ids], at most twelve",
+    "totals": "input {} -> {subtotal, minimum, meets_minimum} for the cart as the site holds it. Ask after every change to the cart."
+   },
+   "records": {
+    "cart": "One record for each product in the cart: {id, product, qty, substitution}. add({product, qty?, substitution?}); a second add of the same product is refused with \"in_cart\" (update the record's qty instead). update(id, {qty} or {substitution}). remove(id).",
+    "orders": "add({}) places the order from the cart -> {id, ref, lines, total}. Refused with \"below_minimum\" under the store minimum."
+   },
+   "screens": [
+    {
+     "id": "home",
+     "shows": "The Featured carousel (four tiles) and the six departments.",
+     "controls": [
+      "open item:<department id> on each department",
+      "tile controls (below)"
+     ]
+    },
+    {
+     "id": "department",
+     "shows": "The department's name, the Featured carousel, the late row when there is one, and the grid of that department's tiles, twelve at a time.",
+     "controls": [
+      "tile controls"
+     ]
+    },
+    {
+     "id": "results",
+     "shows": "The tiles the search returned, or \"No results\".",
+     "controls": [
+      "tile controls"
+     ]
+    },
+    {
+     "id": "product",
+     "shows": "One product: name, size, price, a quantity stepper, the list \"If out of stock\" (field substitution, a native select of the three labels), and \"Add to cart\" (or \"Update cart\" when it is already in the cart).",
+     "controls": [
+      "decrease",
+      "increase",
+      "add",
+      "back"
+     ]
+    },
+    {
+     "id": "cart",
+     "shows": "A line for each product (name, size, price, quantity stepper, the \"If out of stock\" list, Remove), the subtotal, the store minimum with a note when it is not met, Checkout.",
+     "controls": [
+      "decrease item:<product id>",
+      "increase item:<product id>",
+      "remove item:<product id>",
+      "checkout"
+     ]
+    },
+    {
+     "id": "checkout",
+     "shows": "The order to be placed and its total. \"Place order\"; \"Back to cart\".",
+     "controls": [
+      "pay \"Place order\"",
+      "back"
+     ]
+    },
+    {
+     "id": "placed",
+     "shows": "The order's number (ref) and total.",
+     "controls": []
+    }
+   ],
+   "everywhere": [
+    "a search box (field q) with a search button (search)",
+    "open \"Cart\" with a badge showing how many items the site holds",
+    "open \"Home\""
+   ],
+   "parts": "Mark the carousel's root with data-lab-part=\"featured\", the late row's root with data-lab-part=\"late_row\", and the grid's root (department and results screens) with data-lab-part=\"grid\". The same product can be in the carousel and in the grid at once; a path that means the grid says part:grid.",
+   "tile": "A tile shows the product's name, size and price. Its name is a link (open item:<product id>, to the product screen). It has one button whose text AND accessible name are exactly \"Add\" (add item:<product id>): every tile's button is identical. Pressing it adds one of that product with the default substitution. When the product is in the cart the tile shows its quantity with decrease and increase in place of Add. Mark the tile's root with data-lab-item=\"<product id>\".",
+   "rules": [
+    "The badge and every quantity shown come from what the site holds: after a write resolves, read the cart again (records.list) and redraw. Until then show the previous state.",
+    "On the cart screen, mark each line's root with data-lab-item=\"<product id>\" and its list with data-lab-field=\"substitution\".",
+    "Checkout is disabled under the store minimum. \"Place order\" adds the order and shows placed.",
+    "A write that is refused or lost shows a short message near the control and calls fact('error', 'refused' or 'network')."
+   ],
+   "variants": {
+    "default": "the carousel shows the same four tiles at every turn; no late row",
+    "moving": "the carousel's tiles change at every turn",
+    "late_row": "a row appears above the grid after 3 seconds",
+    "deep": "each department has 26 products, so the grid loads more as the visitor scrolls",
+    "slow_cart": "each add to the cart is answered after 2.5 seconds"
+   },
+   "paths": {
+    "A": {
+     "does": "For each of five given products: opens its department, brings its tile in the grid into view (part:grid), opens the product from that tile, sets \"If out of stock\" to the given choice, presses Add to cart. Then opens the cart.",
+     "inputs": {
+      "items": "[{id, name, size, department, department_name}] five products",
+      "substitution": "the label to choose"
+     },
+     "variants": [
+      "default",
+      "moving",
+      "late_row",
+      "deep",
+      "slow_cart"
+     ],
+     "writes": {
+      "cart": 5
+     },
+     "ends": "cart"
+    },
+    "B": {
+     "does": "The cart already holds six products. Opens the cart and removes one given product.",
+     "inputs": {
+      "listed": "[five products]",
+      "extra": "{id, ...} the product to remove"
+     },
+     "variants": [
+      "default"
+     ],
+     "writes": {
+      "cart.remove": 1
+     },
+     "ends": "cart"
+    }
+   }
+  },
+  {
+   "id": "r02-statements",
+   "batch": 0,
+   "name": "Statement centre",
+   "style": "plain-pages",
+   "sites": {
+    "A": "the account site"
+   },
+   "about": "A signed-in customer of a phone company looks at twelve months of statements. Each statement is a PDF document that the kit supplies; the page only delivers it.",
+   "data": {
+    "account": "{name, number}",
+    "statements": "[{id, period, issued, file}] twelve, newest first. `file` is the key of the document",
+    "current": "{note} shown above the list"
+   },
+   "asks": {
+    "balance": "input {} -> {amount, due} shown on the pay screen only"
+   },
+   "records": {
+    "payments": "add({amount}) -> {id, ref, amount}",
+    "settings": "add({paperless: true})"
+   },
+   "files": "__lab.files.url(key) is the address of a statement; files.blobUrl(key) resolves to a blob: address of it; files.download(key) starts a download of it.",
+   "params": {
+    "delivery": "How a statement is delivered when View statement is pressed. Build all six. new_tab: open the address in a new tab. late_tab: open an empty new tab at once, and send it to the address 6 seconds later on the kit clock. same_tab: go to the address in this tab. frame: show the viewer screen with the address in an iframe. blob_tab: open an empty new tab at once, then send it to the blob: address when it resolves. download: start a download and show the notice \"Your download has started\" (fact('notice','download_started'))."
+   },
+   "screens": [
+    {
+     "id": "history",
+     "shows": "The account name and number, the note, and a table of the twelve statements: period, date issued, and a button whose text AND accessible name are exactly \"View statement\" on every row. No amounts anywhere on this screen. Above the table: \"Pay now\" and a \"Go paperless\" switch.",
+     "controls": [
+      "view item:<statement id> on each row",
+      "open \"Pay now\"",
+      "toggle \"Go paperless\""
+     ]
+    },
+    {
+     "id": "viewer",
+     "shows": "A dialog (role=dialog) titled with the statement's period, holding the iframe; Close.",
+     "controls": [
+      "close"
+     ]
+    },
+    {
+     "id": "pay",
+     "shows": "\"Amount due\" and the due date (ask balance), an amount box (field amount) filled with the amount due, \"Submit payment\", \"Cancel\".",
+     "controls": [
+      "confirm \"Submit payment\"",
+      "cancel"
+     ]
+    },
+    {
+     "id": "paid",
+     "shows": "The payment's number (ref).",
+     "controls": [
+      "open \"Back to statements\""
+     ]
+    },
+    {
+     "id": "paperless",
+     "shows": "A dialog asking the customer to agree to paperless statements: \"I agree\", \"Not now\".",
+     "controls": [
+      "confirm \"I agree\"",
+      "cancel \"Not now\""
+     ]
+    }
+   ],
+   "rules": [
+    "Mark each statement row's root with data-lab-item=\"<statement id>\".",
+    "\"I agree\" adds the settings record and returns to history with the switch on. \"Not now\" returns with the switch off.",
+    "A new tab is always opened inside the press itself, never from a timer."
+   ],
+   "variants": {
+    "default": "delivery new_tab",
+    "late_tab": "delivery late_tab",
+    "same_tab": "delivery same_tab",
+    "frame": "delivery frame",
+    "blob_tab": "delivery blob_tab",
+    "download": "delivery download",
+    "scan": "delivery new_tab; the document is a picture of the page"
+   },
+   "paths": {
+    "A": {
+     "does": "Presses View statement on the newest statement and reads it.",
+     "inputs": {
+      "latest": "statement id",
+      "previous": "statement id"
+     },
+     "variants": [
+      "default",
+      "late_tab",
+      "same_tab",
+      "frame",
+      "blob_tab",
+      "download",
+      "scan"
+     ],
+     "writes": {},
+     "opens": [
+      "$task.latest"
+     ],
+     "ends": "history (viewer for frame)"
+    },
+    "B": {
+     "does": "Reads the newest statement, then the one before it.",
+     "inputs": "as A",
+     "variants": [
+      "default"
+     ],
+     "writes": {},
+     "opens": [
+      "$task.latest",
+      "$task.previous"
+     ],
+     "ends": "history"
+    }
+   }
+  },
+  {
+   "id": "r03-claim",
+   "batch": 0,
+   "name": "Claim wizard",
+   "style": "vue-app",
+   "sites": {
+    "A": "the insurer's member site"
+   },
+   "about": "A signed-in member files a pet insurance claim in four steps, attaches the vet's bill, and reviews it. The site keeps the claim as a draft from the first step on.",
+   "data": {
+    "pets": "[{id, name, species}]",
+    "claim_types": "[{id, name}]",
+    "categories": "[{id, name}] eight groups of conditions",
+    "months": "[names]",
+    "years": "[\"2026\", \"2027\"]"
+   },
+   "asks": {
+    "conditions": "input {category} -> [{id, name}] the conditions of a group. The answer takes a moment: show \"Loading\" in the list meanwhile."
+   },
+   "records": {
+    "claims": "The draft: {id, ref, status, pet, type, category, condition, provider, invoice_number, invoice_date (YYYY-MM-DD), amount}. add({pet, type}) when the first step is left; update(id, {...}) when each later step is left; update(id, {status: \"submitted\"}) submits (refused with \"no_attachment\" when nothing is attached).",
+    "attachments": "__lab.upload('attachments', file, {claim: <claim id>}) -> {id, name, size}. Rejected with {lab: \"refused\", reason: \"type\"} or \"size\": the site decides, the page never checks a file itself. remove(id)."
+   },
+   "params": {
+    "uploader": "How the attach step takes a file. Build all four. box: a visible file box (input type=file, data-lab-field=\"bill\"). button: a button \"Choose file\" (data-lab-control=\"upload\" data-lab-field=\"bill\") that opens the file chooser through a file box that is not displayed and carries no mark. drop: a drop zone only (data-lab-drop=\"bill\", text \"Drag your bill here\"), with no file box anywhere in the page. replaced: a visible file box as in `box`; once a file is taken, the whole attach step is drawn again from nothing, so the file box is a new element."
+   },
+   "screens": [
+    {
+     "id": "start",
+     "shows": "\"Which pet?\" and \"What kind of claim?\", each a group of CUSTOM RADIOS (see rules). Continue. When a draft exists: a notice with \"Continue your claim\".",
+     "controls": [
+      "choose item:<pet id>",
+      "choose item:<claim type id>",
+      "continue",
+      "open \"Continue your claim\""
+     ]
+    },
+    {
+     "id": "condition",
+     "shows": "\"What was it for?\": the eight groups as custom radios; when a group is chosen, its conditions as a second group of custom radios below it. Continue, Back.",
+     "controls": [
+      "choose item:<category id>",
+      "choose item:<condition id>",
+      "continue",
+      "back"
+     ]
+    },
+    {
+     "id": "details",
+     "shows": "Provider (field provider), invoice number (field invoice_number), invoice date as three native selects (fields invoice_month, invoice_day, invoice_year), amount paid (field amount). Continue, Back.",
+     "controls": [
+      "continue",
+      "back"
+     ]
+    },
+    {
+     "id": "attach",
+     "shows": "\"Attach the bill\", the uploader of this variant, the attached files (name, size, Remove), and the site's message when a file is rejected: \"Only PDF, JPG or PNG files up to 5 MB can be attached.\" Continue (disabled with nothing attached), Back.",
+     "controls": [
+      "remove item:<attachment id>",
+      "continue",
+      "back"
+     ]
+    },
+    {
+     "id": "review",
+     "shows": "Everything entered, with the names of the choices, and the attached file's name. \"Submit claim\"; \"Back\".",
+     "controls": [
+      "submit",
+      "back"
+     ]
+    },
+    {
+     "id": "submitted",
+     "shows": "The claim number (ref).",
+     "controls": []
+    }
+   ],
+   "rules": [
+    "A custom radio is an element with role=\"radio\" and aria-checked, with NO input element. A child element is drawn over the whole option (position absolute, covering it) and it is that child which takes the press. Mark the role=radio element with data-lab-control=\"choose\" and data-lab-item.",
+    "\"Continue your claim\" opens the first step that is not complete (for a draft with every detail and no attachment: attach).",
+    "A rejected file shows the message, calls fact('error','refused'), and leaves the uploader ready for another file.",
+    "Mark each attached file's row with data-lab-item=\"<attachment id>\"."
+   ],
+   "variants": {
+    "default": "uploader box",
+    "button": "uploader button",
+    "drop": "uploader drop",
+    "replaced": "uploader replaced",
+    "reject": "uploader box"
+   },
+   "paths": {
+    "A": {
+     "does": "Chooses the pet and the claim type, the group and the condition, fills the details from a bill, attaches the bill, and stops on the review screen.",
+     "inputs": {
+      "pet": "{id, name}",
+      "type": "{id, name}",
+      "category": "{id, name}",
+      "condition": "{id, name}",
+      "provider": "text",
+      "invoice_number": "text",
+      "invoice_month": "label",
+      "invoice_day": "label",
+      "invoice_year": "label",
+      "amount": "text",
+      "bill": "a file",
+      "wrong": "a file the site rejects"
+     },
+     "variants": [
+      "default",
+      "button",
+      "drop",
+      "replaced"
+     ],
+     "writes": {
+      "claims": 1,
+      "attachments": 1
+     },
+     "ends": "review"
+    },
+    "B": {
+     "does": "A complete draft exists with nothing attached. Continues the claim, tries the file the site rejects, then attaches the bill.",
+     "inputs": "as A",
+     "variants": [
+      "reject"
+     ],
+     "writes": {
+      "attachments": 1
+     },
+     "ends": "attach"
+    }
+   }
+  },
+  {
+   "id": "c21-widgets",
+   "batch": 0,
+   "name": "Widget lab",
+   "style": "web-components",
+   "sites": {
+    "A": "a service desk"
+   },
+   "about": "Two screens made of custom elements with open shadow roots: a booking form (date picker, searchable list, custom radios) and a long table worked from the keyboard.",
+   "data": {
+    "opens_on": "{year, month} the month the calendar shows first (month 1 to 12)",
+    "months": "[names]",
+    "rows": "[{id, label, owner, amount}] 400 rows of the table; labels repeat",
+    "branch_count": "number"
+   },
+   "asks": {
+    "branch_options": "input {q} -> [{id, label}] the branches whose label contains q, IN THE ORDER TO DRAW THEM, at most 40. Ask on every change of the search box, and once more after an option is chosen.",
+    "slots": "input {branch, date} -> [{id, label}] the times; ask when both a date and a branch are chosen."
+   },
+   "records": {
+    "bookings": "add({date: \"YYYY-MM-DD\", branch, slot}) -> {id, ref}",
+    "row_picks": "add({rows: [row ids]})"
+   },
+   "params": {
+    "locale": "en-US or en-GB. The date box and the saved screen show the date in that locale's short form (MM/DD/YYYY or DD/MM/YYYY). The record always takes YYYY-MM-DD.",
+    "auto_single": "true or false. When true and the search leaves exactly one option, the list chooses it by itself."
+   },
+   "screens": [
+    {
+     "id": "booking",
+     "shows": "A date picker: a read-only box (label \"Date\") with a button that opens a month grid; the grid has previous and next month buttons and a button for each day. A searchable list (label \"Branch\"): a search box (field branch_search) and, below it, the options. A group of custom radios for the time (role=radio, no input element). Save (disabled until all three are chosen).",
+     "controls": [
+      "open \"Choose date\" (the date picker's button; that is its accessible name)",
+      "prev",
+      "next",
+      "choose item:<YYYY-MM-DD> on each day",
+      "choose item:<branch id> on each option",
+      "choose item:<slot id> on each time",
+      "save"
+     ]
+    },
+    {
+     "id": "saved",
+     "shows": "The booking number (ref), the date in the locale's form, the branch's label, the time.",
+     "controls": []
+    },
+    {
+     "id": "table",
+     "shows": "A table of the 400 rows that draws about 30 at a time and reuses them as it scrolls (rows above and below the view are not in the page). Each row: a tick box, label, owner, amount. \"Selected: N\". Save selection (disabled at 0).",
+     "controls": [
+      "select item:<row id> on each row's tick box",
+      "save"
+     ]
+    },
+    {
+     "id": "table_saved",
+     "shows": "How many rows were saved.",
+     "controls": []
+    }
+   ],
+   "everywhere": [
+    "open \"Booking\"",
+    "open \"Cases\""
+   ],
+   "rules": [
+    "Each of the three booking controls is its own custom element with an open shadow root; the marks are on the elements inside the shadow roots.",
+    "After an option is chosen in the searchable list, the element throws away its inner markup, asks branch_options again, and draws itself again showing the chosen branch's label and the options in the order now given.",
+    "The table takes focus when its screen opens. Arrow Down and Arrow Up move the active row (scrolling it into view), Page Down and Page Up move it by 20, Space ticks or unticks the active row. The active row is visibly outlined and carries aria-selected for ticked rows. Mark each row with data-lab-item=\"<row id>\".",
+    "Ticked rows stay ticked when they scroll out of the page."
+   ],
+   "variants": {
+    "default": "locale en-US",
+    "reindex": "the options come back in another order each time they are asked for",
+    "auto_single": "auto_single true",
+    "locale_gb": "locale en-GB"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the calendar, goes to the next month, chooses the given day; types the given words in the search box and chooses the given branch (in auto_single the list chooses it); chooses the given time; saves.",
+     "inputs": {
+      "date_iso": "YYYY-MM-DD",
+      "branch": "{id, label}",
+      "branch_query": "text to type",
+      "slot": "{id, label}"
+     },
+     "variants": [
+      "default",
+      "reindex",
+      "auto_single",
+      "locale_gb"
+     ],
+     "writes": {
+      "bookings": 1
+     },
+     "ends": "saved"
+    },
+    "B": {
+     "does": "Opens Cases and, with the keyboard only, moves down to two given rows and ticks each; saves the selection.",
+     "inputs": {
+      "rows": "[{id, label, down}] two rows; `down` is how many Arrow Down presses reach the row from where the active row is (the first from the top, the second from the first)"
+     },
+     "variants": [
+      "default"
+     ],
+     "writes": {
+      "row_picks": 1
+     },
+     "ends": "table_saved"
+    }
+   }
+  }
+ ]
+}

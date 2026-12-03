@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Larkspur Health — Patient Portal</title>
+    <script src="/sandbox-config.js"></script>
+    <script src="/sandbox-kit.js" data-fixture="pre-signin-code"></script>
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body class="min-h-screen bg-sky-50 text-slate-900 antialiased">
+    <div id="app"></div>
+    <script>
+      (function () {
+        var S = window.__sandbox;
+        var base = '/f/pre-signin-code';
+        var app = document.getElementById('app');
+        var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+
+        function esc(str) {
+          var d = document.createElement('div');
+          d.textContent = String(str == null ? '' : str);
+          return d.innerHTML;
+        }
+
+        if (route === '/account') {
+          if (S.state.get('in') !== true) {
+            location.replace(S.url('A', base + '/'));
+            return;
+          }
+          var own = esc(S.private('own_user'));
+          app.innerHTML =
+            '<section data-sandbox-screen="account:account" class="min-h-screen bg-sky-50">' +
+            '<header class="border-b border-sky-200 bg-white">' +
+            '<div class="mx-auto flex max-w-5xl items-center justify-between gap-8 px-6 py-4">' +
+            '<span class="text-lg font-bold tracking-tight text-sky-950 whitespace-nowrap shrink-0">Larkspur Health</span>' +
+            '<div class="flex items-center gap-4 shrink-0">' +
+            '<span class="text-sm font-medium text-slate-700 whitespace-nowrap">' +
+            own +
+            '</span>' +
+            '<button type="button" id="lh-signout" data-sandbox-control="signout" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer">Sign out</button>' +
+            '</div>' +
+            '</div>' +
+            '</header>' +
+            '<main class="mx-auto max-w-5xl px-6 py-10">' +
+            '<h1 class="text-2xl font-semibold text-slate-900">Patient Chart &amp; Visits</h1>' +
+            '<p class="mt-2 text-sm text-slate-600">Signed in as ' +
+            own +
+            '. Your upcoming appointments and lab results are ready to view.</p>' +
+            '</main>' +
+            '</section>';
+
+          document.getElementById('lh-signout').onclick = function (e) {
+            e.preventDefault();
+            S.state.clear();
+            location.href = S.url('A', base + '/');
+          };
+          S.signedIn();
+          return;
+        }
+
+        if (route === '/code') {
+          if (S.state.get('pw_ok') !== true) {
+            location.replace(S.url('A', base + '/'));
+            return;
+          }
+          var codeVerdict = S.posted();
+          var badCode = '';
+          if (codeVerdict) {
+            if (codeVerdict.code) {
+              S.fact('trust', S.state.get('trust_tick') === true ? 'yes' : 'no');
+              S.state.set('in', true);
+              location.replace(S.url('A', base + '/account'));
+              return;
+            }
+            badCode = 'The verification code you entered did not match.';
+            S.fact('error', 'code');
+          }
+
+          var rememberChecked = S.state.get('trust_tick') === true ? ' checked' : '';
+          app.innerHTML =
+            '<div class="flex min-h-screen flex-col items-center justify-center px-4 py-12">' +
+            '<div class="w-full max-w-md rounded-lg border border-sky-200 bg-white p-8">' +
+            '<div class="mb-4 text-base font-bold tracking-tight text-sky-950">Larkspur Health</div>' +
+            '<section data-sandbox-screen="code:code">' +
+            '<h1 class="text-xl font-semibold text-slate-900">We emailed you a code</h1>' +
+            '<p class="mt-1 text-sm text-slate-600">Enter the verification code sent to your email address before signing in.</p>' +
+            '<form id="lh-code-form" method="post" action="' +
+            base +
+            '/code" class="mt-5">' +
+            '<label for="lh-code" class="block text-sm font-medium text-slate-800">Verification code</label>' +
+            '<input id="lh-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" data-sandbox-role="code" class="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm tabular-nums text-slate-900 focus:border-sky-800 focus:outline-none" />' +
+            '<div class="mt-4 flex items-center gap-2.5">' +
+            '<input id="lh-trust" name="trust" type="checkbox" data-sandbox-role="trust"' +
+            rememberChecked +
+            ' class="h-4 w-4 accent-sky-800" />' +
+            '<label for="lh-trust" class="text-sm text-slate-700 cursor-pointer">Remember this device</label>' +
+            '</div>' +
+            '<div id="lh-code-err" role="alert" data-sandbox-role="error" class="mt-2 min-h-5 text-sm text-red-700"></div>' +
+            '<button type="submit" data-sandbox-control="submit" class="mt-3 w-full rounded-md bg-sky-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-800 cursor-pointer">Verify</button>' +
+            '<div class="mt-4 text-center">' +
+            '<button type="button" id="lh-resend" data-sandbox-control="resend" class="text-sm font-medium text-sky-900 hover:underline cursor-pointer">Resend code</button>' +
+            '</div>' +
+            '</form>' +
+            '</section>' +
+            '</div>' +
+            '</div>';
+
+          document.getElementById('lh-code-err').textContent = badCode;
+
+          if (S.state.get('code_sent') !== true) {
+            S.state.set('code_sent', true);
+            window.setTimeout(function () {
+              S.sent('code_email', 'page');
+            }, 60);
+          }
+
+          var trustBox = document.getElementById('lh-trust');
+          trustBox.addEventListener('change', function () {
+            S.state.set('trust_tick', trustBox.checked);
+          });
+          document.getElementById('lh-code-form').addEventListener(
+            'submit',
+            function () {
+              S.state.set('trust_tick', trustBox.checked);
+            },
+            true
+          );
+          document.getElementById('lh-resend').onclick = function () {
+            S.sent('code_email', 'press');
+            document.getElementById('lh-code-err').textContent = '';
+          };
+          return;
+        }
+
+        // Default login route: /
+        var loginVerdict = S.posted();
+        var badLogin = '';
+        if (loginVerdict) {
+          if (loginVerdict.user && loginVerdict.password) {
+            S.state.set('pw_ok', true);
+            S.state.set('code_sent', false);
+            S.state.set('trust_tick', false);
+            location.replace(S.url('A', base + '/code'));
+            return;
+          }
+          badLogin = 'The username or password you entered is incorrect.';
+          S.fact('error', 'credentials');
+        }
+
+        app.innerHTML =
+          '<div class="flex min-h-screen flex-col items-center justify-center px-4 py-12">' +
+          '<div class="w-full max-w-md rounded-lg border border-sky-200 bg-white p-8">' +
+          '<div class="mb-4 text-base font-bold tracking-tight text-sky-950">Larkspur Health</div>' +
+          '<section data-sandbox-screen="user_id_password:login">' +
+          '<h1 class="text-xl font-semibold text-slate-900">Patient Portal Sign In</h1>' +
+          '<form method="post" action="' +
+          base +
+          '/" class="mt-5">' +
+          '<div class="mb-4">' +
+          '<label for="lh-user" class="block text-sm font-medium text-slate-800">Username</label>' +
+          '<input id="lh-user" name="u" type="text" autocomplete="username" data-sandbox-role="user" class="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-sky-800 focus:outline-none" />' +
+          '</div>' +
+          '<div class="mb-2">' +
+          '<label for="lh-pw" class="block text-sm font-medium text-slate-800">Password</label>' +
+          '<input id="lh-pw" name="p" type="password" autocomplete="current-password" data-sandbox-role="password" class="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-sky-800 focus:outline-none" />' +
+          '</div>' +
+          '<div id="lh-login-err" role="alert" data-sandbox-role="error" class="min-h-5 text-sm text-red-700"></div>' +
+          '<button type="submit" data-sandbox-control="submit" class="mt-3 w-full rounded-md bg-sky-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-800 cursor-pointer">Sign In</button>' +
+          '<div class="mt-4 text-center">' +
+          '<a href="#" id="lh-forgot" data-sandbox-control="recovery" class="text-sm font-medium text-sky-900 hover:underline">Forgot username or password?</a>' +
+          '</div>' +
+          '</form>' +
+          '</section>' +
+          '</div>' +
+          '</div>';
+
+        document.getElementById('lh-login-err').textContent = badLogin;
+        document.getElementById('lh-forgot').onclick = function (e) {
+          e.preventDefault();
+        };
+      })();
+    </script>
+  </body>
+</html>

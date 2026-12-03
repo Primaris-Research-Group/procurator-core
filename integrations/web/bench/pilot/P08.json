@@ -1,0 +1,23 @@
+{
+ "id": "P08",
+ "name": "p08-chronicle",
+ "site": "chronicle.com",
+ "start_url": "https://jobs.chronicle.com",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "b922508886ded315c9835457a6eb43ea",
+ "level": "medium",
+ "intent": "Browse tenured/tenure-track faculty positions in Computer Sciences & Technology in California. Start at https://jobs.chronicle.com.",
+ "text_verbatim": "Browse tenured/tenure-track faculty positions in Computer Sciences & Technology in California.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

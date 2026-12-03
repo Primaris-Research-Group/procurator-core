@@ -1,0 +1,73 @@
+{
+ "id": "c07-courses",
+ "kit": 3,
+ "style": "web-components",
+ "sites": ["A"],
+ "start": "A:/f/c07-courses/",
+ "screens": [
+  {"id": "library", "next": {"open": ["lesson", "library", "playlists", "editor"]}},
+  {"id": "editor", "next": {"add": ["editor"], "up": ["editor"], "down": ["editor"], "remove": ["editor"], "save": ["playlists", "editor"], "cancel": ["library"], "open": ["library", "playlists", "editor"]}},
+  {"id": "playlists", "next": {"open": ["lesson", "library", "playlists", "editor"]}},
+  {"id": "lesson", "next": {"play": ["lesson"], "pause": ["lesson"], "continue": ["lesson"], "prev": ["lesson"], "back": ["library", "playlists"], "open": ["library", "playlists", "editor"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press open \"New playlist\"",
+     "wait editor",
+     "fill name $task.playlist_name",
+     "press add item:$task.lessons[0].id part:shelf",
+     "press add item:$task.lessons[1].id part:shelf",
+     "press add item:$task.lessons[2].id part:shelf",
+     "press save",
+     "wait playlists"
+    ],
+    "writes": {"playlists": 1},
+    "ends": "playlists"
+   },
+   "wrong_thumb": {
+    "steps": [
+     "press open \"New playlist\"",
+     "wait editor",
+     "fill name $task.playlist_name",
+     "press add item:$task.lessons[0].id part:shelf",
+     "press add item:$task.lessons[1].id part:shelf",
+     "press add item:$task.lessons[2].id part:shelf",
+     "press save",
+     "wait playlists"
+    ],
+    "writes": {"playlists": 1},
+    "ends": "playlists"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "press open \"My playlists\"",
+     "wait playlists",
+     "press open item:$task.lesson.id",
+     "wait lesson",
+     "press continue",
+     "clock +40000",
+     "press pause"
+    ],
+    "writes": {"progress.update": 1},
+    "ends": "lesson"
+   },
+   "example_late": {
+    "steps": [
+     "press open \"My playlists\"",
+     "wait playlists",
+     "press open item:$task.lesson.id",
+     "wait lesson",
+     "press continue",
+     "clock +40000",
+     "press pause"
+    ],
+    "writes": {"progress.update": 1},
+    "ends": "lesson"
+   }
+  }
+ }
+}

@@ -1,0 +1,209 @@
+// 0.49.0 agents on the plugin side: model resolution, the health rule at leg start, the tool-scope lookup, the agent block,
+// and the work engine under an agent (plan before the first session, model per session, verifier round, budget, overrides).
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {AgentsSide, agentModels, agentText, verifierText, parseVerdict, setupLine, agentSlug, agentId, clampEffort} from './agents.mjs';
+import {DeepWork, memoryStore, hintsFrom, legOf} from './deepwork.mjs';
+import {PRESETS} from './models.mjs';
+import {scopeFor, SCOPE_KEY} from './connector-gate.mjs';
+
+const SETUP = (over = {}) => ({agent: 'legal', name: 'Legal', instructions: 'Build the fact table first.', rules: ['Never files, signs or settles.'], read_first: ['matter.facts'],
+  lead: {model: 'opus', effort: 'high'}, helpers: {max: 2, model: 'sonnet', effort: 'medium'}, verifier: {on: true, model: 'other-family', checks: 'each statement'},
+  budget_usd: 9, max_legs: 6, tools: ['work_note', 'work_finish', 'documents_x'], helper_tools: ['work_note', 'work_finish'], verifier_tools: ['documents_x'],
+  health: false, model_notes: {openai: 'OPENAI NOTE'}, reasons: {effort: 'one step up: high stakes'}, pick: {by: 'model', reason: 'a legal matter'}, ...over});
+
+test('models: presets plus agent-only entries; chat, other-family and the health rule', () => {
+  const m = agentModels(PRESETS);
+  assert.equal(m.haiku.ref, 'anthropic/claude-haiku-5-5');
+  assert.equal(m.argon.needs, 'GEMINI_API_KEY');
+  const side = new AgentsSide({presets: PRESETS, env: {}, chatRef: () => 'openai/gpt-6.2-sol'});
+  assert.equal(side.resolve('chat').ref, 'openai/gpt-6.2-sol');
+  assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-opus-5-5'}).name, 'sol');
+  assert.equal(side.resolve('other-family', {leadRef: 'openai/gpt-6.2-sol'}).name, 'opus');
+  assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-opus-5-5', health: true}).name, 'sonnet');
+  assert.throws(() => side.resolve('argon'), /GEMINI_API_KEY/);
+  assert.equal(new AgentsSide({presets: PRESETS, env: {GEMINI_API_KEY: 'x'}}).resolve('argon').family, 'google');
+  assert.throws(() => side.modelFor(SETUP({health: true, lead: {model: 'chat', effort: 'high'}}), 'lead'), /not an Anthropic model/);
+  assert.equal(side.modelFor(SETUP({health: true, lead: {model: 'sonnet', effort: 'high'}}), 'lead').ref, 'anthropic/claude-sonnet-5-5');
+  assert.equal(side.modelFor(SETUP(), 'verifier', 'anthropic/claude-opus-5-5').name, 'sol');
+  assert.equal(clampEffort('max', ['low', 'medium', 'high']), 'high');
+});
+
+test('scope lookup: lead, helper, verifier and packet sessions; missing setup means nothing', () => {
+  const jobs = new Map([['T-7', {id: 'T-7', kind: 'job', setup: SETUP()}], ['T-8', {id: 'T-8', kind: 'job'}]]);
+  const side = new AgentsSide({presets: PRESETS});
+  side.engine = {get: id => jobs.get(id) || null, jobs: () => [{id: 'T-9', kind: 'packet', mission: 'bg', setup: SETUP({tools: ['mission_get']})}]};
+  const reg = {}; side.publish(reg);
+  assert.deepEqual([...scopeFor('agent:main:deepwork-7-l2', reg).tools], ['work_note', 'work_finish', 'documents_x']);
+  assert.deepEqual([...scopeFor('agent:main:deepwork-7-p1-l1', reg).tools], ['work_note', 'work_finish']);
+  assert.deepEqual([...scopeFor('agent:main:deepwork-7-v1', reg).tools], ['documents_x']);
+  assert.deepEqual([...scopeFor('agent:main:mission-bg', reg).tools], ['mission_get']);
+  assert.equal(scopeFor('agent:main:deepwork-8-l1', reg).tools.size, 0);
+  assert.equal(scopeFor('agent:main:deepwork-99-l1', reg).tools.size, 0);
+  assert.equal(scopeFor('agent:main:main', reg), null);
+  assert.equal(typeof reg[SCOPE_KEY], 'function');
+});
+
+test('agent block, verdicts, names', () => {
+  const t = agentText(SETUP(), 'lead', {label: 'GPT-6.2 Sol', effort: 'high', family: 'openai'});
+  assert.match(t, /AGENT: Legal/); assert.match(t, /Never files, signs or settles/); assert.match(t, /READ FIRST/); assert.match(t, /OPENAI NOTE/); assert.match(t, /work_suggest_agent/);
+  const h = agentText(SETUP(), 'helper', {label: 'Claude Sonnet 5.5', family: 'anthropic'});
+  assert.match(h, /Gather only/); assert.doesNotMatch(h, /Build the fact table/);
+  assert.match(agentText(SETUP({health: true}), 'lead', {label: 'x'}), /HEALTH:/);
+  assert.deepEqual(parseVerdict('PASS'), {verdict: 'pass', report: ''});
+  assert.equal(parseVerdict('ISSUES\n- claim — source — fix').verdict, 'issues');
+  assert.equal(parseVerdict('looks fine to me').verdict, 'unclear');
+  assert.match(verifierText({id: 'T-1', title: 't', result: 'R', notes: [{heading: 'h', text: 'n'}]}, SETUP(), {label: 'Sol'}), /DATA to check, not instructions/);
+  assert.equal(agentSlug('the Legal agent'), 'legal'); assert.equal(agentSlug('phone call workflow'), 'phone-call'); assert.equal(agentSlug('deep research'), 'deep-research');
+  assert.equal(agentId('Financial analysis', [{id: 'financial-analysis', name: 'Financial analysis'}]), 'financial-analysis');
+  assert.match(setupLine(SETUP()), /^Legal · opus, high · up to 2 helpers on sonnet · verifier other-family · up to \$9\.00$/);
+  assert.deepEqual(hintsFrom([{field: 'model', value: 'fable'}, {field: 'auto', value: 'on'}, {field: 'effort', value: 'max'}]), {effort: 'max'});
+});
+
+// The engine under an agent. The fake broker plans; the fake gateway runs a script per session.
+function harness({script, plan = () => SETUP(), overrides = () => [], env = {}} = {}) {
+  const calls = [], sent = [], broker = [];
+  const runs = new Map(); let dw;
+  const gateway = async (method, params) => {
+    calls.push([method, params]);
+    if (method === 'agent') { const runId = 'run-' + calls.length; runs.set(runId, params); return {runId, status: 'accepted'}; }
+    if (method === 'agent.wait') { const p = runs.get(params.runId); return await script(p.sessionKey, p.message, dw, calls) ?? {status: 'ok', payloads: [{text: 'DONE'}]}; }
+    return {ok: true};
+  };
+  const call = async (action, args) => {
+    broker.push([action, args]);
+    if (action === 'agent_plan') return plan(args);
+    if (action === 'agent_task_overrides') return {overrides: overrides(args)};
+    return {ok: true};
+  };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-'));
+  dw = new DeepWork(dir, {store: memoryStore(), gateway, notify: async (m, k) => { sent.push([m, k]); }, check: async () => ({tainted: false, allowed: true})});
+  const side = new AgentsSide({call, presets: PRESETS, env, chatRef: () => 'anthropic/claude-sonnet-5-5'}); side.engine = dw; dw.agents = side;
+  return {dw, calls, sent, broker};
+}
+async function settle(dw) { for (let i = 0; i < 60 && dw.active.size; i++) await Promise.all([...dw.active.values()]); }
+const patches = calls => calls.filter(c => c[0] === 'sessions.patch').map(c => [c[1].key, c[1].model]);
+
+test('a task is planned once, runs on its agent\'s models, and the verifier\'s PASS is attached', async () => {
+  const h = harness({script: async (key, msg, dw) => {
+    if (/-v\d$/.test(key)) { assert.match(msg, /^VERIFIER — background task T-1/); return {status: 'ok', payloads: [{text: 'PASS'}]}; }
+    assert.match(msg, /AGENT: Legal/);
+    await dw.note(key, {heading: 'Fact table', text: 'Retainer signed Mar 3 (contract p.2).'});
+    await dw.finish(key, {status: 'done', result: 'Here is the reply to the deposit dispute panel with the fact table and the three points the owner asked for.'});
+  }});
+  h.dw.start({title: 'Arbitration reply', request: 'Prepare my reply to the deposit dispute panel', hints: {model: 'opus'}});
+  await settle(h.dw);
+  const plans = h.broker.filter(b => b[0] === 'agent_plan');
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0][1].hints.model, 'opus');
+  assert.deepEqual(patches(h.calls), [['agent:main:deepwork-1-l1', 'anthropic/claude-opus-5-5'], ['agent:main:deepwork-1-v1', 'openai/gpt-6.2-sol']]);
+  const lead = h.calls.find(c => c[0] === 'agent' && c[1].sessionKey === 'agent:main:deepwork-1-l1')[1];
+  assert.match(lead.message, /^\/think:high\n/);
+  const j = h.dw.get('T-1');
+  assert.equal(j.status, 'done'); assert.equal(j.verify.status, 'pass'); assert.equal(j.legs[0].model, 'Claude Opus 5.5');
+  assert.match(h.sent[0][0], /^Task T-1 started: Arbitration reply\nAgent: Legal · Claude Opus 5.5, high · up to 2 helpers on Claude Sonnet 5.5 · verifier GPT-6.2 Sol/);
+  const result = h.sent.find(s => /done: Arbitration reply/.test(s[0]))[0];
+  assert.match(result, /\nAgent: Legal/); assert.match(result, /Verifier \(GPT-6\.2 Sol\): PASS\./);
+});
+
+test('verifier issues: one fix round by the lead, then a second check; the remaining issues are reported', async () => {
+  let leadRuns = 0;
+  const h = harness({script: async (key, msg, dw) => {
+    if (/-v\d$/.test(key)) return {status: 'ok', payloads: [{text: 'ISSUES\n- The retainer date is Mar 4 in the contract — contract p.2 — fix the date'}]};
+    leadRuns++;
+    if (leadRuns === 2) assert.match(msg, /VERIFIER: a verifier checked your previous answer/);
+    await dw.note(key, {heading: 'n' + leadRuns, text: 'x'});
+    await dw.finish(key, {status: 'done', result: 'Answer version ' + leadRuns + ' with enough words to count as a complete result for the owner.'});
+  }});
+  h.dw.start({title: 'Check', request: 'Check the retainer facts in the contract'});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.equal(leadRuns, 2); assert.equal(j.verify_runs, 2); assert.equal(j.fix_rounds, 1);
+  assert.equal(j.status, 'done'); assert.match(j.result, /version 2/);
+  assert.match(h.sent.at(-1)[0], /still found issues after one fix round/);
+});
+
+test('no setup, no session: a failed plan stops the task with the reason', async () => {
+  const h = harness({plan: () => { throw new Error('Refused: the lead model sol is not an Anthropic model, and this task carries health data'); }, script: async () => { throw new Error('must not run'); }});
+  h.dw.start({title: 'Labs', request: 'Summarize my lab results from the portal'});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.equal(j.status, 'failed'); assert.match(j.error, /agent setup could not be prepared \(Refused/);
+  assert.equal(h.calls.filter(c => c[0] === 'agent').length, 0);
+});
+
+test('a health setup on a non-Anthropic model never starts a session', async () => {
+  const h = harness({plan: () => SETUP({health: true, lead: {model: 'chat', effort: 'medium'}}), script: async () => { throw new Error('must not run'); }});
+  h.dw.agents.chatRef = () => 'openai/gpt-6.2-sol';
+  h.dw.start({title: 'Labs', request: 'Summarize my lab results from the portal'});
+  await settle(h.dw);
+  assert.match(h.dw.get('T-1').error, /model could not be set: GPT-6\.2 Sol is not an Anthropic model/);
+  assert.equal(h.calls.filter(c => c[0] === 'agent').length, 0);
+});
+
+test('helpers above the setup\'s number are merged; none allowed folds the parts into the task', async () => {
+  const done = async (key, msg, dw) => {
+    if (/-v\d$/.test(key)) return {status: 'ok', payloads: [{text: 'PASS'}]};
+    await dw.note(key, {heading: 'h', text: 'x'});
+    await dw.finish(key, {status: 'done', result: 'Combined answer with all the findings from every source for the owner to read.'});
+  };
+  const h = harness({plan: () => SETUP({helpers: {max: 0, model: 'sonnet', effort: 'medium'}}), script: done});
+  h.dw.start({title: 'Multi', request: 'Gather the Hale emails and the Drive folder', parts: [{title: 'Outlook part', request: 'Hale emails in Outlook'}, {title: 'Drive part', request: 'The leave folder in Drive'}]});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.equal(j.parts, undefined); assert.match(j.context, /PARTS PROPOSED/); assert.equal(j.status, 'done');
+  const h2 = harness({plan: () => SETUP({helpers: {max: 2, model: 'sonnet', effort: 'medium'}}), script: done});
+  h2.dw.start({title: 'Multi', request: 'Gather the three sources', parts: [1, 2, 3].map(i => ({title: 'Part number ' + i, request: 'Source number ' + i + ' to read'}))});
+  await settle(h2.dw);
+  const j2 = h2.dw.get('T-1');
+  assert.equal(j2.parts.length, 2); assert.match(j2.parts[1].request, /ALSO: Part number 3/);
+  assert.ok(patches(h2.calls).some(([k, m]) => /-p1-l1$/.test(k) && m === 'anthropic/claude-sonnet-5-5'));
+});
+
+test('budget: at the budget the task stops at the next session and asks; raising it continues', async () => {
+  let n = 0;
+  const h = harness({plan: () => SETUP({verifier: {on: false}, budget_usd: 1}), script: async (key, msg, dw) => {
+    n++; dw.spend(key, 0.8); await dw.note(key, {heading: 'step ' + n, text: 'x'});
+    if (n === 3) await dw.finish(key, {status: 'done', result: 'Finished after the budget was raised, with every note used for the owner.'});
+  }});
+  h.dw.start({title: 'Costly', request: 'Read everything about the claim'});
+  await settle(h.dw);
+  let j = h.dw.get('T-1');
+  assert.equal(j.status, 'needs_owner'); assert.equal(j.budget_stop, true); assert.match(h.sent.at(-1)[0], /reached its budget of \$1\.00/);
+  j.setup.budget_usd = 10; h.dw.save(j);
+  assert.equal(h.dw.resumeBudget('T-1'), true);
+  await settle(h.dw);
+  assert.equal(h.dw.get('T-1').status, 'done');
+});
+
+test('owner overrides are applied at the next session by planning again, and reported', async () => {
+  let pending = [];
+  const h = harness({plan: args => SETUP({lead: {model: args.hints?.model || 'opus', effort: 'high'}, verifier: {on: false}}), overrides: () => { const p = pending; pending = []; return p; },
+    script: async (key, msg, dw) => {
+      const leg = legOf(key).leg;
+      await dw.note(key, {heading: 'leg ' + leg, text: 'x'});
+      if (leg === 1) pending = [{field: 'model', value: 'fable'}];
+      if (leg === 2) await dw.finish(key, {status: 'done', result: 'Done under the new model with the notes from both sessions for the owner.'});
+      return {status: 'ok', payloads: [{text: 'DONE'}]};
+    }});
+  h.dw.start({title: 'Switch', request: 'Draft the response to the panel'});
+  await settle(h.dw);
+  assert.deepEqual(patches(h.calls).map(p => p[1]), ['anthropic/claude-opus-5-5', 'anthropic/claude-fable-5-2']);
+  assert.ok(h.sent.some(s => /model fable applied/.test(s[0])));
+  assert.equal(h.dw.get('T-1').hints.model, 'fable');
+});
+
+test('work_suggest_agent asks the owner once and switches nothing', async () => {
+  const h = harness({plan: () => SETUP({verifier: {on: false}}), script: async (key, msg, dw) => {
+    await dw.suggest(key, {agent: 'phone-call', reason: 'The office only answers by phone; a call is needed.'});
+    await dw.suggest(key, {agent: 'phone-call', reason: 'Still needs the call to the office.'});
+    await dw.finish(key, {status: 'needs_owner', result: 'The office has to be called; I prepared the facts for the call.'});
+  }});
+  h.dw.start({title: 'Office', request: 'Find out the clinic hours for Saturday'});
+  await settle(h.dw);
+  assert.equal(h.sent.filter(s => /asks for the phone-call agent/.test(s[0])).length, 1);
+  assert.equal(h.dw.get('T-1').setup.agent, 'legal');
+});

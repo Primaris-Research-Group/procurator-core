@@ -1,0 +1,26 @@
+{
+  "id": "code-always-follows",
+  "kit": 2,
+  "style": "server-forms",
+  "addresses": ["A"],
+  "start": "A:/f/code-always-follows/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {"via": ["", "email"]},
+  "flow": [
+    {"id": "email", "type": "user_id", "on": "A", "next": {"continue": ["pw", "email"], "passkey": "email"}},
+    {"id": "pw", "type": "password", "on": "A", "next": {"submit": ["otp", "pw"]}},
+    {"id": "otp", "type": "code", "on": "A", "next": {"submit": ["account", "otp"], "resend": "otp"}},
+    {"id": "account", "type": "account", "on": "A", "next": {"signout": "email"}}
+  ],
+  "human": {
+    "default": {
+      "steps": ["type user", "press continue", "wait pw", "type password", "press submit", "wait otp", "phone code", "press submit", "wait account"],
+      "sends": ["code_text"]
+    },
+    "by-email": {
+      "steps": ["type user", "press continue", "wait pw", "tick remember", "type password", "press submit", "wait otp", "tick trust", "phone code", "press submit", "wait account"],
+      "sends": ["code_email"]
+    }
+  }
+}

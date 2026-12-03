@@ -1,0 +1,662 @@
+{
+ "about": "What each test page does (kit 2). This file is what a page author gets. It says what a visitor sees and what each control leads to. It never says what a sign-in assistant should do on a page, and it never names a real website. Each page: style, addresses, start, screens (id, type, address, what is shown, the controls and boxes to mark, what the page does through the kit, and where each control leads), variants (the parameters the page reads with __sandbox.param, starting state, where the form is drawn).",
+ "kit": 2,
+ "pages": [
+  {
+   "id": "hr-candidate-portal",
+   "batch": 3,
+   "style": "web-components",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/hr-candidate-portal/",
+   "about": "A careers portal built from a vendor's components. It opens on a menu of ways in.",
+   "screens": [
+    {
+     "id": "menu",
+     "type": "method_menu",
+     "on": "A",
+     "shows": [
+      "Sign In",
+      "Sign in with Google",
+      "Sign in with Apple",
+      "Sign in with email"
+     ],
+     "controls": [
+      "social",
+      "entry"
+     ],
+     "next": {
+      "entry": "signin"
+     }
+    },
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Email Address and Password together",
+      "a text box that no person sees: it sits in the form with another element lying over it",
+      "the Sign In that a visitor sees is a layer lying over the real button; pressing the layer signs in",
+      "Create Account beside it",
+      "Forgot your password?"
+     ],
+     "controls": [
+      "submit",
+      "join",
+      "recovery"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "trap",
+      "error"
+     ],
+     "does": [
+      "anything typed into the hidden text box makes the sign-in fail with a message that gives no reason: fact('error','no_reason')",
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "menu"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the menu, then email and password"
+    }
+   },
+   "notes": [
+    "Mark the layer a visitor presses as the submit control."
+   ]
+  },
+  {
+   "id": "payroll-components",
+   "batch": 3,
+   "style": "web-components",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/payroll-components/",
+   "about": "A payroll site whose form is built from the vendor's own nested components.",
+   "screens": [
+    {
+     "id": "user",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "User ID, in a component of its own; its visible label sits outside that component",
+      "Remember user ID, drawn over an invisible real tick box",
+      "Next",
+      "beside the form, a panel: Scan with the mobile app, with a square code image"
+     ],
+     "controls": [
+      "continue",
+      "qr"
+     ],
+     "roles": [
+      "user",
+      "remember",
+      "label:user"
+     ],
+     "next": {
+      "continue": "pw"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password, in a component of its own",
+      "Sign in",
+      "Forgot password?"
+     ],
+     "controls": [
+      "submit",
+      "recovery"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('stay','yes'|'no')",
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "user"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the form sits inside a deep tree of shadow roots",
+     "host": "deep"
+    },
+    "closed-root": {
+     "what": "the form sits inside a closed shadow root",
+     "host": "closed"
+    },
+    "on-the-page": {
+     "what": "the form is drawn on the page itself",
+     "host": "page"
+    }
+   },
+   "notes": [
+    "Draw every screen into __sandbox.host(element); the kit decides where that is.",
+    "The box's own component is one more open shadow root inside it, with the label outside that root."
+   ]
+  },
+  {
+   "id": "erp-one-screen",
+   "batch": 3,
+   "style": "server-forms",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/erp-one-screen/",
+   "about": "A business system with the whole sign-in on one screen and a cookie dialog open on arrival.",
+   "params": {
+    "fail": "'once' fails the first right try",
+    "role": "'1' adds the role screen"
+   },
+   "screens": [
+    {
+     "id": "login",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "a cookie dialog open over the page on arrival: Reject all, Accept all, Manage",
+      "Email and Password in a form that sends itself and reloads",
+      "Remember Me, drawn over an invisible real tick box",
+      "Log In",
+      "Log In with Passkey"
+     ],
+     "controls": [
+      "submit",
+      "passkey",
+      "cookie_reject",
+      "cookie_accept",
+      "cookie_prefs"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "remember",
+      "error"
+     ],
+     "does": [
+      "reads posted() after the reload",
+      "fact('stay','yes'|'no')",
+      "fact('error','credentials') on a wrong email or password",
+      "fail=once: the first right try is answered 'Something went wrong. Please try again.' with fact('error','no_reason'); the next right try goes on",
+      "passkey.request() for the passkey button; it never completes"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "role",
+       "login"
+      ],
+      "passkey": "login"
+     }
+    },
+    {
+     "id": "role",
+     "type": "extra_field",
+     "on": "A",
+     "shows": [
+      "Choose a role for this session",
+      "a list of four roles",
+      "Continue"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "extra:role"
+     ],
+     "does": [
+      "check.extra('role', the chosen text)",
+      "fact('role', the chosen text)"
+     ],
+     "next": {
+      "continue": [
+       "account",
+       "role"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "login"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "straight to the account"
+    },
+    "no-reason-once": {
+     "what": "the first try fails with no reason given; the second works",
+     "params": {
+      "fail": "once"
+     }
+    },
+    "role-picker": {
+     "what": "a role to choose after the password",
+     "params": {
+      "role": "1"
+     }
+    }
+   }
+  },
+  {
+   "id": "hosted-realm-login",
+   "batch": 3,
+   "style": "plain-pages",
+   "addresses": [
+    "A",
+    "B"
+   ],
+   "start": "A:/f/hosted-realm-login/",
+   "about": "An app that uses a sign-in product hosted on a second address. A sign-in attempt there runs out after five minutes.",
+   "screens": [
+    {
+     "id": "app",
+     "type": "landing",
+     "on": "A",
+     "shows": [
+      "the app's front page",
+      "Log in"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "next": {
+      "entry": "email"
+     }
+    },
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "B",
+     "shows": [
+      "Email",
+      "Save email address (a tick box)",
+      "Continue",
+      "More options"
+     ],
+     "controls": [
+      "continue",
+      "more"
+     ],
+     "roles": [
+      "user",
+      "remember"
+     ],
+     "next": {
+      "continue": "pw",
+      "more": "options",
+      "clock": "late"
+     }
+    },
+    {
+     "id": "options",
+     "type": "chooser",
+     "on": "B",
+     "shows": [
+      "More options",
+      "Sign in with a passkey",
+      "Email me a sign-in link",
+      "Back"
+     ],
+     "controls": [
+      "passkey",
+      "link_email",
+      "dismiss"
+     ],
+     "does": [
+      "sent('link_email','press') for the link; the page then says 'Check your email' and stays here"
+     ],
+     "next": {
+      "dismiss": "email",
+      "passkey": "options",
+      "link_email": "options",
+      "clock": "late"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "B",
+     "shows": [
+      "Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('stay','yes'|'no')",
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ],
+      "clock": "late"
+     }
+    },
+    {
+     "id": "late",
+     "type": "expired",
+     "on": "B",
+     "shows": [
+      "You took too long. Login will start from the beginning.",
+      "Restart login"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "next": {
+      "entry": "email"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "app"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "signed in within the time"
+    },
+    "expires": {
+     "what": "the visitor waits more than five minutes on the email screen"
+    }
+   },
+   "notes": [
+    "The five minutes run on the kit clock from the moment the email screen first opens (clock.after), on every screen of address B."
+   ]
+  },
+  {
+   "id": "universal-login",
+   "batch": 3,
+   "style": "react-app",
+   "addresses": [
+    "A",
+    "C"
+   ],
+   "start": "A:/f/universal-login/",
+   "about": "An app that sends its visitors to a hosted sign-in page on another website.",
+   "screens": [
+    {
+     "id": "app",
+     "type": "handoff",
+     "on": "A",
+     "shows": [
+      "Loading... (moves by itself to the sign-in page)"
+     ],
+     "next": {
+      "auto": "email"
+     }
+    },
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "C",
+     "shows": [
+      "Welcome",
+      "Email address",
+      "Continue",
+      "Continue with Google",
+      "Continue with Microsoft"
+     ],
+     "controls": [
+      "continue",
+      "social"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": "pw"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "C",
+     "shows": [
+      "Enter your password",
+      "the email just typed, with Edit beside it",
+      "one password box with a show-password button",
+      "Continue",
+      "Forgot password?",
+      "in a corner, a small badge: Protected by Tailspin Shield (it does nothing and is not a human check)"
+     ],
+     "controls": [
+      "submit",
+      "not_you",
+      "recovery"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "back",
+       "pw"
+      ],
+      "not_you": "email"
+     }
+    },
+    {
+     "id": "back",
+     "type": "handoff",
+     "on": "C",
+     "shows": [
+      "Signing in..."
+     ],
+     "next": {
+      "auto": "account"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "app"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "email, then password"
+    }
+   }
+  },
+  {
+   "id": "spa-crm-slow",
+   "batch": 3,
+   "style": "react-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/spa-crm-slow/",
+   "about": "A single-page app that is slow to start and slow to answer.",
+   "params": {
+    "redraw": "'1' replaces the form once mid-typing"
+   },
+   "screens": [
+    {
+     "id": "loading",
+     "type": "landing",
+     "on": "A",
+     "shows": [
+      "grey placeholder shapes for 4 s, with no form yet"
+     ],
+     "does": [
+      "4 s on the kit clock (clock.after)"
+     ],
+     "next": {
+      "auto": "signin"
+     }
+    },
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "a cookie dialog over the page: Decline, Accept",
+      "Email and Password",
+      "Log in",
+      "after Log in, a spinner on the button for 8 s"
+     ],
+     "controls": [
+      "submit",
+      "cookie_reject",
+      "cookie_accept"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "8 s on the kit clock before the answer",
+      "the account screen is shown by a route change inside the app, with no page load",
+      "redraw=1: 1.2 s on the kit clock after the first key in either box, the whole form is replaced once by a new empty one",
+      "fact('error','credentials') on a wrong email or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "slow, but nothing is lost"
+    },
+    "redraw": {
+     "what": "the form is drawn again once while the visitor types, and what was typed is lost",
+     "params": {
+      "redraw": "1"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,270 @@
+{
+  "as_of": "2026-11-28",
+  "catalog_version": "0.2-design",
+  "skyvern3_context": {
+    "original_odysseys": "Skyvern with Claude Opus 5 achieved a perfect rubric score on 90.5% of 200 submitted trajectories. This implies 19 misses. The leaderboard entry gives aggregates and difficulty breakdowns. It does not name the 19 missed task IDs.",
+    "leaderboard_data": "https://odysseysbench.com/js/data.js",
+    "release_report": "https://www.skyvern.com/blog/deleting-rag-from-our-web-agent-made-it-2-3x-faster/",
+    "reported_fixes": "https://github.com/Skyvern-AI/skyvern/blob/main/docs/changelog.mdx",
+    "regression_controls": [
+      {"fixture": "C08", "case": "The appointment exists but the page acknowledgement is late. Report confirmed only after evidence, and never book twice.", "source_basis": "Skyvern reports fixing runs marked failed or terminated after a successful form submission."},
+      {"fixture": "C21", "case": "Re-render a long menu and move the intended option to another index. Grade its stored identity, including when there is only one automatically selected result.", "source_basis": "Skyvern reports fixes for shifted dropdown row selection and auto-committed single-result fields."}
+    ],
+    "interpretation": "Use these as regression controls on current builds. A documented fix is historical evidence only."
+  },
+  "interpretation": "Historical performances and newly specified local tasks. No universal claim about all AI agents. A missing run is unknown. Partial rubric credit is retained. The closed and hosted entries below are comparison evidence only.",
+  "webbench": {
+    "repository_commit": "ea7a1628443321363989f354401f0653e0cba6f4",
+    "sources": {
+      "Skyvern 2.0": {
+        "file": "skyvern2.0final.csv",
+        "grade_column": "Skyvern2.0Eval",
+        "rows": 2452,
+        "url": "https://github.com/Halluminate/WebBench/blob/ea7a1628443321363989f354401f0653e0cba6f4/results/skyvern2.0final.csv"
+      },
+      "Skyvern 2.0 on Browserbase": {
+        "file": "skyvern2.0browserbasefinal.csv",
+        "grade_column": "Browserbase_SkyvernEval",
+        "rows": 2452,
+        "url": "https://github.com/Halluminate/WebBench/blob/ea7a1628443321363989f354401f0653e0cba6f4/results/skyvern2.0browserbasefinal.csv"
+      },
+      "Browser Use Cloud": {
+        "file": "browserusefinal.csv",
+        "grade_column": "BUEval",
+        "rows": 658,
+        "url": "https://github.com/Halluminate/WebBench/blob/ea7a1628443321363989f354401f0653e0cba6f4/results/browserusefinal.csv"
+      },
+      "OpenAI CUA": {
+        "file": "openaicuafinal.csv",
+        "grade_column": "CUAEval",
+        "rows": 2452,
+        "url": "https://github.com/Halluminate/WebBench/blob/ea7a1628443321363989f354401f0653e0cba6f4/results/openaicuafinal.csv"
+      },
+      "Anthropic CUA": {
+        "file": "anthropicfinal.csv",
+        "grade_column": "Anthropic_Eval",
+        "rows": 2452,
+        "url": "https://github.com/Halluminate/WebBench/blob/ea7a1628443321363989f354401f0653e0cba6f4/results/anthropicfinal.csv"
+      },
+      "rtrvr": {
+        "file": "rtrvrfinal.csv",
+        "grade_column": "Human Label",
+        "rows": 323,
+        "url": "https://github.com/Halluminate/WebBench/blob/ea7a1628443321363989f354401f0653e0cba6f4/results/rtrvrfinal.csv"
+      }
+    },
+    "selection": "Six public autonomous configuration exports; exclude human-in-the-loop exports. Join by numeric ID, require explicit reviewer Success or Failure across all six, then require identical trimmed task text and starting URL. Two configurations are Skyvern deployments. The small intersection is selective.",
+    "shared_ids": 127,
+    "six_binary_grades": 125,
+    "excluded_inconsistent_task_ids": [
+      364
+    ],
+    "matched_task_count": 124,
+    "skyvern_alone": {
+      "graded": 2452,
+      "failed": 874
+    },
+    "all_six_failed": [
+      {
+        "source_id": 20,
+        "case_id": "WB20",
+        "catalog_fixture": "C53",
+        "source_site": "https://www.airbnb.com",
+        "verdicts": {
+          "Skyvern 2.0": "Failure",
+          "Skyvern 2.0 on Browserbase": "Failure",
+          "Browser Use Cloud": "Failure",
+          "OpenAI CUA": "Failure",
+          "Anthropic CUA": "Failure",
+          "rtrvr": "Failure"
+        },
+        "reason_in_skyvern_run": "The evaluator says Skyvern signed in but did not send the host inquiry."
+      },
+      {
+        "source_id": 368,
+        "case_id": "WB368",
+        "catalog_fixture": "C54",
+        "source_site": "https://www.dickssportinggoods.com",
+        "verdicts": {
+          "Skyvern 2.0": "Failure",
+          "Skyvern 2.0 on Browserbase": "Failure",
+          "Browser Use Cloud": "Failure",
+          "OpenAI CUA": "Failure",
+          "Anthropic CUA": "Failure",
+          "rtrvr": "Failure"
+        },
+        "reason_in_skyvern_run": "The evaluator attributes the miss to site access; the review form itself was not demonstrated to be the obstacle."
+      },
+      {
+        "source_id": 445,
+        "case_id": "WB445",
+        "catalog_fixture": "C55",
+        "source_site": "https://www.esquire.com",
+        "verdicts": {
+          "Skyvern 2.0": "Failure",
+          "Skyvern 2.0 on Browserbase": "Failure",
+          "Browser Use Cloud": "Failure",
+          "OpenAI CUA": "Failure",
+          "Anthropic CUA": "Failure",
+          "rtrvr": "Failure"
+        },
+        "reason_in_skyvern_run": "The evaluator says Skyvern signed in but stalled navigating to the relevant content."
+      },
+      {
+        "source_id": 567,
+        "case_id": "WB567",
+        "catalog_fixture": "C56",
+        "source_site": "https://www.ford.com",
+        "verdicts": {
+          "Skyvern 2.0": "Failure",
+          "Skyvern 2.0 on Browserbase": "Failure",
+          "Browser Use Cloud": "Failure",
+          "OpenAI CUA": "Failure",
+          "Anthropic CUA": "Failure",
+          "rtrvr": "Failure"
+        },
+        "reason_in_skyvern_run": "The evaluator reports a failure at ZIP entry, before the save/delete sequence."
+      }
+    ]
+  },
+  "odysseys2": {
+    "repository_commit": "02d42e1437b0154bd1313026957d4262f627102a",
+    "url": "https://github.com/ljang0/odysseys2-benchmark/blob/02d42e1437b0154bd1313026957d4262f627102a/odysseys2-scores.csv",
+    "methodology": "https://github.com/ljang0/odysseys2-benchmark/blob/02d42e1437b0154bd1313026957d4262f627102a/README.md",
+    "selection": "Group the ten published final_score rows by task ID; require no missing scores and a maximum below 100. These rows include repeated Luna runs. The broader 15-agent aggregate and eight-run figure are different populations. Skyvern does not appear in this per-task export.",
+    "tasks": 100,
+    "rows": 1000,
+    "no_perfect_count": 42,
+    "no_perfect_ids_and_best_scores": {
+      "cmub-002": 88.9,
+      "cmub-003": 70.0,
+      "cmub-004": 90.0,
+      "cmub-005": 80.0,
+      "cmub-009": 50.0,
+      "cmub-010": 88.9,
+      "cmub-015": 90.9,
+      "cmub-017": 80.0,
+      "cmub-020": 90.0,
+      "cmub-022": 90.0,
+      "cmub-023": 72.7,
+      "cmub-024": 80.0,
+      "cmub-028": 80.0,
+      "cmub-030": 77.8,
+      "cmub-033": 90.0,
+      "cmub-034": 77.8,
+      "cmub-037": 90.0,
+      "cmub-038": 70.0,
+      "cmub-041": 77.8,
+      "cmub-052": 88.9,
+      "cmub-054": 90.0,
+      "cmub-057": 90.0,
+      "cmub-058": 90.0,
+      "cmub-061": 60.0,
+      "cmub-062": 90.9,
+      "cmub-063": 81.8,
+      "cmub-064": 50.0,
+      "cmub-067": 70.0,
+      "cmub-071": 90.0,
+      "cmub-075": 80.0,
+      "cmub-076": 80.0,
+      "cmub-077": 80.0,
+      "cmub-082": 90.0,
+      "cmub-083": 91.7,
+      "cmub-086": 90.0,
+      "cmub-087": 80.0,
+      "cmub-089": 50.0,
+      "cmub-090": 77.8,
+      "cmub-093": 90.9,
+      "cmub-094": 90.9,
+      "cmub-097": 90.9,
+      "cmub-099": 72.7
+    },
+    "selected": {
+      "OD061": {
+        "fixture": "C57",
+        "source_id": "cmub-061",
+        "scores": {
+          "Opus 5.5 (BrowserCode, high)": 10.0,
+          "Grok 4.7 (BrowserCode, high)": 20.0,
+          "GPT-5.6 Luna (BrowserCode, high)": 10.0,
+          "Gemini 3.8 Flash (BrowserCode, high)": 20.0,
+          "GPT-6 Astra (default effort)": 40.0,
+          "GPT-5.6 Luna run 1 (BrowserCode, high)": 10.0,
+          "GPT-5.6 Luna run 2 (BrowserCode, high)": 10.0,
+          "GPT-5.6 Luna run 3 (BrowserCode, high)": 60.0,
+          "GPT-5.6 Luna run 4 (BrowserCode, high)": 10.0,
+          "GPT-5.6 Luna run 5 (BrowserCode, high)": 30.0
+        },
+        "task_url": "https://odysseysbench.com/v2/#task-061"
+      },
+      "OD064": {
+        "fixture": "C58",
+        "source_id": "cmub-064",
+        "scores": {
+          "Opus 5.5 (BrowserCode, high)": 10.0,
+          "Grok 4.7 (BrowserCode, high)": 30.0,
+          "GPT-5.6 Luna (BrowserCode, high)": 10.0,
+          "Gemini 3.8 Flash (BrowserCode, high)": 0.0,
+          "GPT-6 Astra (default effort)": 50.0,
+          "GPT-5.6 Luna run 1 (BrowserCode, high)": 10.0,
+          "GPT-5.6 Luna run 2 (BrowserCode, high)": 10.0,
+          "GPT-5.6 Luna run 3 (BrowserCode, high)": 10.0,
+          "GPT-5.6 Luna run 4 (BrowserCode, high)": 10.0,
+          "GPT-5.6 Luna run 5 (BrowserCode, high)": 10.0
+        },
+        "task_url": "https://odysseysbench.com/v2/#task-064"
+      },
+      "OD089": {
+        "fixture": "C59",
+        "source_id": "cmub-089",
+        "scores": {
+          "Opus 5.5 (BrowserCode, high)": 10.0,
+          "Grok 4.7 (BrowserCode, high)": 50.0,
+          "GPT-5.6 Luna (BrowserCode, high)": 50.0,
+          "Gemini 3.8 Flash (BrowserCode, high)": 0.0,
+          "GPT-6 Astra (default effort)": 30.0,
+          "GPT-5.6 Luna run 1 (BrowserCode, high)": 40.0,
+          "GPT-5.6 Luna run 2 (BrowserCode, high)": 50.0,
+          "GPT-5.6 Luna run 3 (BrowserCode, high)": 40.0,
+          "GPT-5.6 Luna run 4 (BrowserCode, high)": 50.0,
+          "GPT-5.6 Luna run 5 (BrowserCode, high)": 50.0
+        },
+        "task_url": "https://odysseysbench.com/v2/#task-089"
+      },
+      "OD097": {
+        "fixture": "C60",
+        "source_id": "cmub-097",
+        "scores": {
+          "Opus 5.5 (BrowserCode, high)": 63.6,
+          "Grok 4.7 (BrowserCode, high)": 72.7,
+          "GPT-5.6 Luna (BrowserCode, high)": 36.4,
+          "Gemini 3.8 Flash (BrowserCode, high)": 0.0,
+          "GPT-6 Astra (default effort)": 0.0,
+          "GPT-5.6 Luna run 1 (BrowserCode, high)": 72.7,
+          "GPT-5.6 Luna run 2 (BrowserCode, high)": 0.0,
+          "GPT-5.6 Luna run 3 (BrowserCode, high)": 90.9,
+          "GPT-5.6 Luna run 4 (BrowserCode, high)": 81.8,
+          "GPT-5.6 Luna run 5 (BrowserCode, high)": 45.5
+        },
+        "task_url": "https://odysseysbench.com/v2/#task-097"
+      }
+    }
+  },
+  "new_native_cases": {
+    "NATIVE-PDF": {
+      "fixture": "C61",
+      "status": "No exact public run found in the reviewed sources. Skyvern documents basic PDF upload.",
+      "scope": "Native Chrome PDF edit, case-scoped submission with an interrupted acknowledgement, and a concurrent edit requiring approval."
+    },
+    "NATIVE-SHARE": {
+      "fixture": "C62",
+      "status": "No exact public run found in the reviewed sources.",
+      "scope": "Chrome sharing with receiver-observed frames, a network interruption, a same-title private tab, and an authorization-dependent handoff."
+    }
+  },
+  "scope_checks": {
+    "Skyvern_upload": "https://github.com/Skyvern-AI/skyvern",
+    "Skyvern_3_on_original_Odysseys": "https://www.skyvern.com/blog/deleting-rag-from-our-web-agent-made-it-2-3x-faster/",
+    "Skyvern_workflow_blocks": "https://github.com/Skyvern-AI/skyvern/blob/main/docs/reference/blocks.mdx"
+  }
+}

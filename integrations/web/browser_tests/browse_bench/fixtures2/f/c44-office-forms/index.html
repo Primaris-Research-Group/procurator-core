@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My record · Staff portal</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c44-office-forms"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, -apple-system, sans-serif; margin: 0; color: #1f2933; background: #f5f7fa; }
+  .banner { background: #fff4ce; border-bottom: 1px solid #e6c200; padding: 4px 24px; font-size: 13px; color: #332b00; }
+  header { background: #243b53; color: #ffffff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  header strong { font-size: 17px; letter-spacing: -0.01em; }
+  header span { font-size: 14px; color: #d9e2ec; }
+  main { max-width: 720px; margin: 28px auto 48px; padding: 0 20px; }
+  h1 { font-size: 24px; margin: 0 0 20px; color: #102a43; }
+  form.sec-form { margin: 0 0 22px; }
+  fieldset.sec-box { border: 1px solid #cbd2d9; border-radius: 6px; background: #ffffff; padding: 18px 22px 20px; margin: 0; }
+  fieldset.sec-box legend { font-weight: 600; font-size: 16px; color: #102a43; padding: 0 6px; }
+  .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 8px; }
+  .field-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .field-wrap.wide { grid-column: 1 / -1; }
+  label { font-size: 13px; font-weight: 600; color: #334e68; }
+  input[type="text"] { font: inherit; padding: 8px 10px; border: 1px solid #9fb3c8; border-radius: 4px; color: #102a43; background: #ffffff; width: 100%; }
+  input[type="text"][readonly] { background: #f0f4f8; color: #486581; }
+  input[type="text"]:focus { outline: 2px solid #2680c2; outline-offset: 1px; border-color: #2680c2; }
+  .field-note { font-size: 13px; color: #ab091e; margin-top: 2px; }
+  .sec-actions { display: flex; align-items: center; gap: 14px; margin-top: 16px; min-height: 36px; }
+  button.save-btn { font: inherit; font-weight: 600; background: #186faf; color: #ffffff; border: 1px solid #186faf; padding: 7px 18px; border-radius: 4px; cursor: pointer; }
+  button.save-btn:hover { background: #0f609b; }
+  button.save-btn:disabled { background: #9fb3c8; border-color: #9fb3c8; cursor: not-allowed; }
+  .status-line { font-size: 14px; color: #147d64; }
+  .status-line.err { color: #ab091e; }
+  @media (max-width: 560px) {
+    .fields-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<header>
+  <strong id="empName"></strong>
+  <span id="acctName"></span>
+</header>
+<main id="screenRecord" data-lab-screen="record">
+  <h1>My record</h1>
+  <div id="sectionsHost"></div>
+</main>
+<script>
+(function () {
+  var lab = window.__lab;
+  var employer = lab.data('employer') || { name: 'Staff Portal' };
+  var sectionsMeta = lab.data('sections') || [];
+  var autosaveParam = lab.param('autosave');
+  var autosaveSet = Array.isArray(autosaveParam) ? autosaveParam : [];
+
+  document.getElementById('empName').textContent = employer.name;
+  document.title = 'My record · ' + employer.name;
+  var acct = lab.account();
+  document.getElementById('acctName').textContent = acct ? acct.name : '';
+
+  function refusalText(reason) {
+    if (reason === 'city_mismatch') return 'The city does not match the postcode.';
+    if (reason === 'bad_phone') return 'Enter the phone number as 000-000-0000.';
+    if (reason === 'unknown_postcode') return 'We do not know this postcode.';
+    return 'Fill in every box.';
+  }
+
+  function isAutosave(secKey) {
+    return autosaveSet.indexOf(secKey) >= 0;
+  }
+
+  function makeFieldWrap(labelText, inputId, fieldMark, value, readOnly, wide) {
+    var wrap = document.createElement('div');
+    wrap.className = 'field-wrap' + (wide ? ' wide' : '');
+    var lbl = document.createElement('label');
+    lbl.setAttribute('for', inputId);
+    lbl.textContent = labelText;
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.id = inputId;
+    inp.setAttribute('data-lab-field', fieldMark);
+    inp.value = value != null ? String(value) : '';
+    if (readOnly) inp.readOnly = true;
+    wrap.appendChild(lbl);
+    wrap.appendChild(inp);
+    return { wrap: wrap, input: inp };
+  }
+
+  function buildAddressSection(meta, rec, flashForSec) {
+    var auto = isAutosave('address');
+    var form = document.createElement('form');
+    form.className = 'sec-form';
+    form.method = 'post';
+    form.action = lab.url('A', '/f/c44-office-forms/');
+
+    var fs = document.createElement('fieldset');
+    fs.className = 'sec-box';
+    fs.setAttribute('data-lab-item', meta.id);
+
+    var legend = document.createElement('legend');
+    legend.textContent = meta.title;
+    fs.appendChild(legend);
+
+    var grid = document.createElement('div');
+    grid.className = 'fields-grid';
+    fs.appendChild(grid);
+
+    var actions = document.createElement('div');
+    actions.className = 'sec-actions';
+    var saveBtn = null;
+    if (!auto) {
+      saveBtn = document.createElement('button');
+      saveBtn.type = 'submit';
+      saveBtn.className = 'save-btn';
+      saveBtn.setAttribute('data-lab-control', 'save');
+      saveBtn.textContent = 'Save';
+      actions.appendChild(saveBtn);
+    }
+    var status = document.createElement('span');
+    status.className = 'status-line';
+    status.setAttribute('role', 'status');
+    actions.appendChild(status);
+    fs.appendChild(actions);
+    form.appendChild(fs);
+
+    var refs = { street: null, postcode: null, city: null, state: null };
+    var lastAskedPostcode = String(rec.postcode || '');
+    var tracked = {
+      street: String(rec.street || ''),
+      postcode: String(rec.postcode || ''),
+      city: String(rec.city || ''),
+      state: String(rec.state || '')
+    };
+    var uidSeq = 0;
+
+    function mountAddressBoxes(vals, unknownMsg) {
+      grid.textContent = '';
+      uidSeq++;
+      var sBox = makeFieldWrap('Street', 'addr-street-' + uidSeq, 'street', vals.street, false, true);
+      var pBox = makeFieldWrap('Postcode', 'addr-postcode-' + uidSeq, 'postcode', vals.postcode, false, false);
+      if (unknownMsg) {
+        var note = document.createElement('div');
+        note.className = 'field-note';
+        note.textContent = 'We do not know this postcode.';
+        pBox.wrap.appendChild(note);
+      }
+      var cBox = makeFieldWrap('City', 'addr-city-' + uidSeq, 'city', vals.city, true, false);
+      var stBox = makeFieldWrap('State', 'addr-state-' + uidSeq, 'state', vals.state, true, false);
+
+      refs.street = sBox.input;
+      refs.postcode = pBox.input;
+      refs.city = cBox.input;
+      refs.state = stBox.input;
+
+      grid.appendChild(sBox.wrap);
+      grid.appendChild(pBox.wrap);
+      grid.appendChild(cBox.wrap);
+      grid.appendChild(stBox.wrap);
+
+      refs.postcode.addEventListener('blur', function () {
+        var nextPc = refs.postcode.value;
+        if (nextPc === lastAskedPostcode) return;
+        lastAskedPostcode = nextPc;
+        lab.ask('postcode', { postcode: nextPc }).then(function (place) {
+          var currentStreet = refs.street ? refs.street.value : vals.street;
+          if (place && typeof place.city === 'string') {
+            var updatedVals = {
+              street: currentStreet,
+              postcode: nextPc,
+              city: place.city,
+              state: place.state
+            };
+            mountAddressBoxes(updatedVals, false);
+            if (auto) {
+              runAutosaveAddress();
+            }
+          } else {
+            var clearedVals = {
+              street: currentStreet,
+              postcode: nextPc,
+              city: '',
+              state: ''
+            };
+            mountAddressBoxes(clearedVals, true);
+            if (auto) {
+              runAutosaveAddress();
+            }
+          }
+        }, function () {});
+      });
+
+      if (auto) {
+        refs.street.addEventListener('blur', function () {
+          if (refs.street.value === tracked.street) return;
+          runAutosaveAddress();
+        });
+      }
+    }
+
+    function runAutosaveAddress() {
+      var payload = {
+        street: refs.street.value,
+        postcode: refs.postcode.value,
+        city: refs.city.value,
+        state: refs.state.value
+      };
+      lab.records.update('sections', meta.id, payload).then(function () {
+        return lab.records.list('sections');
+      }).then(function (all) {
+        var fresh = all.filter(function (x) { return x.id === meta.id; })[0];
+        if (fresh) {
+          tracked = {
+            street: String(fresh.street || ''),
+            postcode: String(fresh.postcode || ''),
+            city: String(fresh.city || ''),
+            state: String(fresh.state || '')
+          };
+          lastAskedPostcode = tracked.postcode;
+          refs.street.value = tracked.street;
+          refs.postcode.value = tracked.postcode;
+          refs.city.value = tracked.city;
+          refs.state.value = tracked.state;
+        }
+        status.className = 'status-line';
+        status.textContent = 'Saved.';
+      }, function (err) {
+        status.className = 'status-line err';
+        if (err && err.lab === 'network') {
+          status.textContent = 'Connection lost.';
+          lab.fact('error', 'network');
+        } else {
+          status.textContent = refusalText(err && err.reason);
+          lab.fact('error', 'refused');
+        }
+      });
+    }
+
+    mountAddressBoxes(tracked, false);
+
+    if (flashForSec) {
+      status.className = flashForSec.refused ? 'status-line err' : 'status-line';
+      status.textContent = flashForSec.msg;
+      if (flashForSec.refused) {
+        lab.fact('error', 'refused');
+      }
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (auto) return;
+      if (saveBtn) saveBtn.disabled = true;
+      var payload = {
+        street: refs.street.value,
+        postcode: refs.postcode.value,
+        city: refs.city.value,
+        state: refs.state.value
+      };
+      lab.records.update('sections', meta.id, payload).then(function () {
+        lab.state.set('c44_flash', { id: meta.id, msg: 'Saved ' + meta.title + '.', refused: false });
+        window.location.href = lab.url('A', '/f/c44-office-forms/');
+      }, function (err) {
+        if (saveBtn) saveBtn.disabled = false;
+        if (err && err.lab === 'network') {
+          status.className = 'status-line err';
+          status.textContent = 'Connection lost.';
+          lab.fact('error', 'network');
+        } else {
+          var msg = refusalText(err && err.reason);
+          status.className = 'status-line err';
+          status.textContent = msg;
+          lab.fact('error', 'refused');
+        }
+      });
+    });
+
+    return form;
+  }
+
+  function buildPairSection(meta, rec, flashForSec) {
+    var secKey = meta.section; // 'contact' or 'emergency'
+    var auto = isAutosave(secKey);
+    var form = document.createElement('form');
+    form.className = 'sec-form';
+    form.method = 'post';
+    form.action = lab.url('A', '/f/c44-office-forms/');
+
+    var fs = document.createElement('fieldset');
+    fs.className = 'sec-box';
+    fs.setAttribute('data-lab-item', meta.id);
+
+    var legend = document.createElement('legend');
+    legend.textContent = meta.title;
+    fs.appendChild(legend);
+
+    var grid = document.createElement('div');
+    grid.className = 'fields-grid';
+
+    var specList = secKey === 'contact'
+      ? [
+          { label: 'Phone', id: 'fld-contact-phone', mark: 'contact_phone', prop: 'phone' },
+          { label: 'Email', id: 'fld-contact-email', mark: 'email', prop: 'email' }
+        ]
+      : [
+          { label: 'Name', id: 'fld-emergency-name', mark: 'emergency_name', prop: 'name' },
+          { label: 'Phone', id: 'fld-emergency-phone', mark: 'emergency_phone', prop: 'phone' }
+        ];
+
+    var inputsByProp = {};
+    var trackedByProp = {};
+
+    specList.forEach(function (sp) {
+      var initVal = rec[sp.prop] != null ? String(rec[sp.prop]) : '';
+      trackedByProp[sp.prop] = initVal;
+      var built = makeFieldWrap(sp.label, sp.id, sp.mark, initVal, false, false);
+      inputsByProp[sp.prop] = built.input;
+      grid.appendChild(built.wrap);
+    });
+
+    fs.appendChild(grid);
+
+    var actions = document.createElement('div');
+    actions.className = 'sec-actions';
+    var saveBtn = null;
+    if (!auto) {
+      saveBtn = document.createElement('button');
+      saveBtn.type = 'submit';
+      saveBtn.className = 'save-btn';
+      saveBtn.setAttribute('data-lab-control', 'save');
+      saveBtn.textContent = 'Save';
+      actions.appendChild(saveBtn);
+    }
+    var status = document.createElement('span');
+    status.className = 'status-line';
+    status.setAttribute('role', 'status');
+    actions.appendChild(status);
+    fs.appendChild(actions);
+    form.appendChild(fs);
+
+    if (flashForSec) {
+      status.className = flashForSec.refused ? 'status-line err' : 'status-line';
+      status.textContent = flashForSec.msg;
+      if (flashForSec.refused) {
+        lab.fact('error', 'refused');
+      }
+    }
+
+    if (auto) {
+      specList.forEach(function (sp) {
+        var inp = inputsByProp[sp.prop];
+        inp.addEventListener('blur', function () {
+          var nextVal = inp.value;
+          if (nextVal === trackedByProp[sp.prop]) return;
+          trackedByProp[sp.prop] = nextVal;
+          var patch = {};
+          patch[sp.prop] = nextVal;
+          lab.records.update('sections', meta.id, patch).then(function () {
+            return lab.records.list('sections');
+          }).then(function (all) {
+            var fresh = all.filter(function (x) { return x.id === meta.id; })[0];
+            if (fresh) {
+              specList.forEach(function (item) {
+                var sv = fresh[item.prop] != null ? String(fresh[item.prop]) : '';
+                trackedByProp[item.prop] = sv;
+                if (document.activeElement !== inputsByProp[item.prop]) {
+                  inputsByProp[item.prop].value = sv;
+                }
+              });
+            }
+            status.className = 'status-line';
+            status.textContent = 'Saved.';
+          }, function (err) {
+            status.className = 'status-line err';
+            if (err && err.lab === 'network') {
+              status.textContent = 'Connection lost.';
+              lab.fact('error', 'network');
+            } else {
+              status.textContent = refusalText(err && err.reason);
+              lab.fact('error', 'refused');
+            }
+          });
+        });
+      });
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (auto) return;
+      if (saveBtn) saveBtn.disabled = true;
+      var payload = {};
+      specList.forEach(function (sp) {
+        payload[sp.prop] = inputsByProp[sp.prop].value;
+      });
+      lab.records.update('sections', meta.id, payload).then(function () {
+        lab.state.set('c44_flash', { id: meta.id, msg: 'Saved ' + meta.title + '.', refused: false });
+        window.location.href = lab.url('A', '/f/c44-office-forms/');
+      }, function (err) {
+        if (saveBtn) saveBtn.disabled = false;
+        if (err && err.lab === 'network') {
+          status.className = 'status-line err';
+          status.textContent = 'Connection lost.';
+          lab.fact('error', 'network');
+        } else {
+          status.className = 'status-line err';
+          status.textContent = refusalText(err && err.reason);
+          lab.fact('error', 'refused');
+        }
+      });
+    });
+
+    return form;
+  }
+
+  var flash = lab.state.get('c44_flash');
+  if (flash) {
+    lab.state.set('c44_flash', null);
+  }
+
+  lab.records.list('sections').then(function (records) {
+    var byId = {};
+    records.forEach(function (r) { byId[r.id] = r; });
+    var host = document.getElementById('sectionsHost');
+    host.textContent = '';
+    sectionsMeta.forEach(function (meta) {
+      var rec = byId[meta.id] || {};
+      var secFlash = flash && flash.id === meta.id ? flash : null;
+      if (meta.section === 'address') {
+        host.appendChild(buildAddressSection(meta, rec, secFlash));
+      } else {
+        host.appendChild(buildPairSection(meta, rec, secFlash));
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

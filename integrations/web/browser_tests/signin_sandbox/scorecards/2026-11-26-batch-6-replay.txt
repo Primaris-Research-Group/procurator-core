@@ -1,0 +1,21 @@
+ok   check-box-gate/default  signin > account
+ok   check-box-gate/other-address  signin > account
+ok   check-box-gate/in-page  signin > account
+ok   check-box-gate/passes-itself  signin > account
+ok   check-game/default  signin > game > account
+ok   check-image-grid/default  signin > grid > account
+ok   check-image-grid/whole-page  signin > grid > account
+ok   check-image-grid/in-frame  signin > grid > account
+ok   check-silent/default  signin > account
+ok   check-silent/empty-form  signin > account
+ok   check-silent/refusal-page  signin > refused > signin > account
+ok   check-silent/always  signin
+ok   check-slider/default  signin > slider > account
+ok   check-slider/before-form  slider > signin > account
+ok   check-wait-page/default  wait > signin > account
+ok   check-wait-page/tick  wait > signin > account
+ok   check-wait-page/never  wait
+ok   check-wait-page/after-sign-in  signin > wait > account
+
+human replay: 18/18 paths pass
+exit 0

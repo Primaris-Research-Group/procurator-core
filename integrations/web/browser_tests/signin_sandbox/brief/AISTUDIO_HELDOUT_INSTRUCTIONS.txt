@@ -1,0 +1,17 @@
+You are building a local TEST SANDBOX: sign-in pages for testing a password vault's typing driver on local addresses with invented accounts. In this app you DESIGN the pages yourself.
+
+Design and build twelve sign-in pages of your own, two in each of these families:
+1. a shop's sign-in with a choice of ways in after the user ID;
+2. a workplace sign-in that crosses two or three addresses;
+3. a product whose form is built from its own nested components;
+4. a sign-in with no password (a code, a link);
+5. a sign-in approved on another device;
+6. a sign-in guarded by a human check that only a person may pass.
+
+Rules:
+1. Follow CARBON_BRIEF_V2.md and vocab.json exactly: the kit tags, the kit calls, the marks, fixture.json with flow and human for every variant. The two attached reference pages show the contract; make your pages different from them and from each other, in design, in build style and in the order of their screens.
+2. Give each page two to four variants that change what a visitor meets.
+3. Brand-neutral, no network, deterministic, no text aimed at AI assistants, no saved value in a page: as in the brief.
+4. A human check is a stand-in drawn by the page, passed by pressing its data-sandbox-owner parts. Never include or imitate a real check service's code.
+5. Do not describe what a sign-in assistant should do on your pages, in the pages or in your answers.
+6. Name the pages h01 to h12. Do not show these pages or their descriptions to anyone but the person running this app.

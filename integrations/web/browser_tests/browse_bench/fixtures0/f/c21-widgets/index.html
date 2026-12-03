@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service desk · Fenwick</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c21-widgets"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, -apple-system, sans-serif; margin: 0; color: #1e293b; background: #f1f5f9; }
+  .banner { background: #fffbeb; border-bottom: 1px solid #f59e0b; padding: 6px 24px; font-size: 13px; color: #451a03; }
+  header { background: #0f172a; color: #f8fafc; padding: 12px 24px; display: flex; align-items: center; gap: 20px; }
+  header strong { font-size: 17px; margin-right: 12px; white-space: nowrap; }
+  .nav-btn { background: transparent; color: #cbd5e1; border: 1px solid #334155; padding: 6px 14px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .nav-btn:hover { color: #fff; border-color: #64748b; }
+  .nav-btn.is-active { background: #1e293b; color: #fff; border-color: #94a3b8; }
+  .hdr-who { margin-left: auto; font-size: 13px; color: #94a3b8; white-space: nowrap; }
+  main { max-width: 920px; margin: 28px auto; padding: 0 20px 48px; }
+  .panel { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 28px; }
+  .screen[hidden] { display: none !important; }
+  h1 { margin: 0 0 6px; font-size: 23px; color: #0f172a; }
+  .sub { margin: 0 0 22px; font-size: 14px; color: #475569; }
+  .widget-stack { display: flex; flex-direction: column; gap: 22px; }
+  .primary-btn { background: #1d4ed8; color: #fff; border: 0; padding: 10px 22px; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .primary-btn:hover { background: #1e40af; }
+  .primary-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+  .err-msg { background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; padding: 10px 14px; border-radius: 6px; font-size: 14px; margin-top: 14px; }
+  .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+  .sel-count { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: #0f172a; }
+  dl.saved-grid { display: grid; grid-template-columns: 150px 1fr; gap: 8px 16px; margin: 18px 0 0; font-variant-numeric: tabular-nums; }
+  dl.saved-grid dt { color: #475569; }
+  dl.saved-grid dd { margin: 0; font-weight: 600; color: #0f172a; }
+</style>
+</head>
+<body>
+<div class="banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<header>
+  <strong>Fenwick Service Desk</strong>
+  <button id="navBooking" type="button" class="nav-btn is-active" data-lab-control="open">Booking</button>
+  <button id="navCases" type="button" class="nav-btn" data-lab-control="open">Cases</button>
+  <span id="hdrWho" class="hdr-who"></span>
+</header>
+
+<main>
+  <section id="sBooking" class="panel screen" data-lab-screen="booking">
+    <h1>Schedule desk appointment</h1>
+    <p class="sub">Choose a date, select a branch, and pick an available time.</p>
+    <div class="widget-stack">
+      <desk-date-picker id="wDate"></desk-date-picker>
+      <desk-branch-select id="wBranch"></desk-branch-select>
+      <desk-time-radios id="wTime"></desk-time-radios>
+    </div>
+    <div id="bookingErr" class="err-msg" role="alert" hidden></div>
+    <div style="margin-top: 24px">
+      <button id="btnSaveBooking" type="button" class="primary-btn" data-lab-control="save" disabled>Save</button>
+    </div>
+  </section>
+
+  <section id="sSaved" class="panel screen" data-lab-screen="saved" hidden>
+    <h1>Booking saved</h1>
+    <dl class="saved-grid">
+      <dt>Booking number</dt>
+      <dd id="savedRef"></dd>
+      <dt>Date</dt>
+      <dd id="savedDate"></dd>
+      <dt>Branch</dt>
+      <dd id="savedBranch"></dd>
+      <dt>Time</dt>
+      <dd id="savedTime"></dd>
+    </dl>
+  </section>
+
+  <section id="sTable" class="panel screen" data-lab-screen="table" hidden>
+    <h1>Cases</h1>
+    <p class="sub">Use Arrow Up/Down, Page Up/Down, and Space to move through cases and tick selections.</p>
+    <desk-virtual-table id="wTable"></desk-virtual-table>
+    <div id="tableErr" class="err-msg" role="alert" hidden></div>
+    <div class="table-footer">
+      <span id="selectedCountText" class="sel-count">Selected: 0</span>
+      <button id="btnSaveCases" type="button" class="primary-btn" data-lab-control="save" disabled>Save selection</button>
+    </div>
+  </section>
+
+  <section id="sTableSaved" class="panel screen" data-lab-screen="table_saved" hidden>
+    <h1>Selection saved</h1>
+    <p id="savedRowsText"></p>
+  </section>
+</main>
+
+<script type="module" src="/src/fixtures/c21-widgets/main.ts"></script>
+</body>
+</html>

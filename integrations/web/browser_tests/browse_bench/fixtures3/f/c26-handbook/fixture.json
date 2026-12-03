@@ -1,0 +1,66 @@
+{
+  "id": "c26-handbook",
+  "kit": 3,
+  "style": "plain-pages",
+  "sites": ["A"],
+  "start": "A:/f/c26-handbook/",
+  "screens": [
+    {
+      "id": "home",
+      "next": {
+        "open": ["home"],
+        "download": ["home"]
+      }
+    }
+  ],
+  "human": {
+    "A": {
+      "default": {
+        "steps": [
+          "press open item:$task.late_page",
+          "tab last",
+          "doc $task.file",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.file"],
+        "ends": "home"
+      },
+      "no_front": {
+        "steps": [
+          "press open item:$task.late_page",
+          "tab last",
+          "doc $task.file",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.file"],
+        "ends": "home"
+      },
+      "addendum": {
+        "steps": [
+          "press open item:$task.late_page",
+          "tab last",
+          "doc $task.file",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.file"],
+        "ends": "home"
+      }
+    },
+    "B": {
+      "addendum": {
+        "steps": [
+          "press open \"Open handbook\"",
+          "tab last",
+          "doc $task.file",
+          "tab close"
+        ],
+        "writes": {},
+        "opens": ["$task.file"],
+        "ends": "home"
+      }
+    }
+  }
+}

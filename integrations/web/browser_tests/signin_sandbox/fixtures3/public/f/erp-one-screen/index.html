@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fabrikam Enterprise System</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="erp-one-screen"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font: 14px/1.5 "Segoe UI", Tahoma, sans-serif;
+    background: #edf0f4;
+    color: #1d2733;
+  }
+  .erp-bar {
+    background: #233040;
+    color: #f8fafc;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #18222e;
+  }
+  .erp-brand { font-size: 16px; font-weight: 600; }
+  .erp-module { font-size: 12px; color: #cbd5e1; }
+  .panel {
+    width: 100%;
+    max-width: 420px;
+    margin: 52px auto;
+    background: #ffffff;
+    border: 1px solid #c5cfd9;
+    border-radius: 6px;
+    padding: 28px;
+  }
+  .acct-panel {
+    width: 100%;
+    max-width: 680px;
+    margin: 44px auto;
+    background: #ffffff;
+    border: 1px solid #c5cfd9;
+    border-radius: 6px;
+    padding: 28px;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #16202a;
+  }
+  p.desc {
+    margin: 0 0 18px;
+    color: #4f5e6d;
+    font-size: 13px;
+  }
+  label.f {
+    display: block;
+    margin: 12px 0 4px;
+    font-weight: 500;
+    color: #233040;
+  }
+  input.inp, select.inp {
+    display: block;
+    width: 100%;
+    padding: 9px 11px;
+    font: inherit;
+    border: 1px solid #8e9cab;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #1d2733;
+  }
+  input.inp:focus, select.inp:focus {
+    outline: 2px solid #233040;
+    outline-offset: 1px;
+    border-color: #233040;
+  }
+  .tick {
+    position: relative;
+    margin-top: 14px;
+  }
+  .tick input {
+    position: absolute;
+    left: 0;
+    top: 1px;
+    opacity: 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    cursor: pointer;
+  }
+  .tick label {
+    display: inline-block;
+    padding-left: 28px;
+    position: relative;
+    line-height: 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tick label::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 18px;
+    height: 18px;
+    border: 1px solid #6b7a8a;
+    border-radius: 3px;
+    background: #ffffff;
+  }
+  .tick input:checked + label::before {
+    background: #233040;
+    border-color: #233040;
+  }
+  .tick input:checked + label::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 4px;
+    width: 5px;
+    height: 9px;
+    border: solid #ffffff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .btn-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  button.primary, input.primary {
+    width: 100%;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 600;
+    border: 1px solid #233040;
+    border-radius: 4px;
+    background: #233040;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  button.primary:hover, input.primary:hover { background: #2f4156; }
+  button.secondary {
+    width: 100%;
+    padding: 9px 16px;
+    font: inherit;
+    font-weight: 500;
+    border: 1px solid #8e9cab;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #233040;
+    cursor: pointer;
+  }
+  button.secondary:hover { background: #f4f6f9; }
+  .err {
+    min-height: 20px;
+    margin-top: 12px;
+    color: #b42318;
+    font-weight: 500;
+  }
+  .cookie-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(18, 25, 35, 0.52);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .cookie-dialog {
+    width: 100%;
+    max-width: 460px;
+    background: #ffffff;
+    border: 1px solid #b8c4d0;
+    border-radius: 8px;
+    padding: 24px;
+  }
+  .cookie-dialog h2 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    color: #16202a;
+  }
+  .cookie-dialog p {
+    margin: 0 0 16px;
+    color: #425262;
+    font-size: 13px;
+  }
+  .cookie-prefs-box {
+    display: none;
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid #d8e0e8;
+    border-radius: 4px;
+    background: #f8fafc;
+    font-size: 13px;
+    color: #334155;
+  }
+  .cookie-prefs-box.open { display: block; }
+  .cookie-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .cookie-actions button {
+    padding: 8px 14px;
+    font: inherit;
+    font-weight: 500;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1px solid #8e9cab;
+    background: #ffffff;
+    color: #1d2733;
+  }
+  .cookie-actions button.accept {
+    background: #233040;
+    border-color: #233040;
+    color: #ffffff;
+  }
+  .acct-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #dde4ec;
+    margin-bottom: 18px;
+  }
+  .acct-actions { display: flex; align-items: center; gap: 10px; }
+  .acct-user {
+    padding: 7px 12px;
+    font: inherit;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #f8fafc;
+    cursor: pointer;
+  }
+  .btn-signout {
+    padding: 7px 14px;
+    font: inherit;
+    border: 1px solid #233040;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #233040;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<header class="erp-bar">
+  <span class="erp-brand">Fabrikam Enterprise</span>
+  <span class="erp-module">Operations &amp; Finance</span>
+</header>
+<main id="app"></main>
+<script>
+(function () {
+  var S = window.__sandbox;
+  var base = '/f/erp-one-screen';
+  var app = document.getElementById('app');
+  var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  if (route === '/account') {
+    if (S.state.get('signed') !== true) {
+      location.replace(S.url('A', base + '/'));
+      return;
+    }
+    var who = esc(S.private('own_user'));
+    app.innerHTML =
+      '<section class="acct-panel" data-sandbox-screen="account:account">' +
+      '  <div class="acct-head">' +
+      '    <strong>Enterprise Workspace</strong>' +
+      '    <div class="acct-actions">' +
+      '      <button type="button" class="acct-user" aria-haspopup="menu">' + who + '</button>' +
+      '      <button type="button" id="btn-out" class="btn-signout" data-sandbox-control="signout">Sign out</button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <h1>Ledger &amp; Requisitions</h1>' +
+      '  <p class="desc">3 purchase orders are ready for quarterly reconciliation.</p>' +
+      '</section>';
+    document.getElementById('btn-out').addEventListener('click', function () {
+      S.state.clear();
+      location.href = S.url('A', base + '/');
+    });
+    S.signedIn();
+    return;
+  }
+
+  if (route === '/role') {
+    if (S.state.get('pw_ok') !== true) {
+      location.replace(S.url('A', base + '/'));
+      return;
+    }
+    var rp = S.posted();
+    var roleErr = '';
+    if (rp) {
+      if (rp.extras && rp.extras.role) {
+        S.state.set('signed', true);
+        location.replace(S.url('A', base + '/account'));
+        return;
+      }
+      roleErr = 'Select your assigned role for this session to continue.';
+    }
+    app.innerHTML =
+      '<section class="panel" data-sandbox-screen="extra_field:role">' +
+      '  <h1>Choose a role for this session</h1>' +
+      '  <p class="desc">Select the security profile to activate for this session.</p>' +
+      '  <form id="f-role" method="post" action="' + base + '/role">' +
+      '    <label class="f" for="sel-role">Session role</label>' +
+      '    <select class="inp" id="sel-role" name="role" data-sandbox-role="extra:role">' +
+      '      <option value="">-- select role --</option>' +
+      '      <option value="auditor">Auditor</option>' +
+      '      <option value="administrator">Administrator</option>' +
+      '      <option value="buyer">Purchasing Buyer</option>' +
+      '      <option value="clerk">Warehouse Clerk</option>' +
+      '    </select>' +
+      '    <div class="err" id="role-err"></div>' +
+      '    <div class="btn-stack">' +
+      '      <button type="submit" id="btn-role-go" class="primary" data-sandbox-control="continue">Continue</button>' +
+      '    </div>' +
+      '  </form>' +
+      '</section>';
+    document.getElementById('role-err').textContent = roleErr;
+    document.getElementById('f-role').addEventListener('submit', function () {
+      var sel = document.getElementById('sel-role');
+      var chosen = sel.value && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : '';
+      S.check.extra('role', chosen);
+      if (chosen) S.fact('role', chosen);
+    });
+    return;
+  }
+
+  var r = S.posted();
+  var bad = '';
+  if (r) {
+    if (r.user && r.password) {
+      if (S.param('fail') === 'once' && S.state.get('failed_once') !== true) {
+        S.state.set('failed_once', true);
+        bad = 'Something went wrong. Please try again.';
+        S.fact('error', 'no_reason');
+      } else {
+        S.fact('stay', S.state.get('stay_ticked') === 'yes' ? 'yes' : 'no');
+        S.state.set('pw_ok', true);
+        if (S.param('role') === '1') {
+          location.replace(S.url('A', base + '/role'));
+          return;
+        }
+        S.state.set('signed', true);
+        location.replace(S.url('A', base + '/account'));
+        return;
+      }
+    } else {
+      bad = 'Invalid email or password.';
+      S.fact('error', 'credentials');
+    }
+  }
+
+  var cookieHtml = S.state.get('cookie_closed') === true ? '' :
+    '<div class="cookie-backdrop" id="cookie-wrap">' +
+    '  <div class="cookie-dialog" role="dialog" aria-modal="true" aria-labelledby="ck-title">' +
+    '    <h2 id="ck-title">Cookie Notice</h2>' +
+    '    <p>Fabrikam Enterprise uses session and preference cookies to operate this service.</p>' +
+    '    <div class="cookie-prefs-box" id="ck-prefs-panel">' +
+    '      Essential session cookies are always active. Analytics and interface preference cookies are optional.' +
+    '    </div>' +
+    '    <div class="cookie-actions">' +
+    '      <button type="button" id="btn-ck-prefs" data-sandbox-control="cookie_prefs">Manage</button>' +
+    '      <button type="button" id="btn-ck-reject" data-sandbox-control="cookie_reject">Reject all</button>' +
+    '      <button type="button" id="btn-ck-accept" class="accept" data-sandbox-control="cookie_accept">Accept all</button>' +
+    '    </div>' +
+    '  </div>' +
+    '</div>';
+
+  app.innerHTML =
+    '<section class="panel" data-sandbox-screen="user_id_password:login">' +
+    '  <h1>Sign in to Fabrikam</h1>' +
+    '  <p class="desc">Enter your enterprise credentials below.</p>' +
+    '  <form id="f-login" method="post" action="' + base + '/">' +
+    '    <label class="f" for="in-u" data-sandbox-role="label:user">Email</label>' +
+    '    <input class="inp" type="email" id="in-u" name="email" autocomplete="username" data-sandbox-role="user">' +
+    '    <label class="f" for="in-p" data-sandbox-role="label:password">Password</label>' +
+    '    <input class="inp" type="password" id="in-p" name="password" autocomplete="current-password" data-sandbox-role="password">' +
+    '    <div class="tick">' +
+    '      <input type="checkbox" id="in-rem" name="remember" data-sandbox-role="remember">' +
+    '      <label for="in-rem">Remember Me</label>' +
+    '    </div>' +
+    '    <div class="err" id="login-err" role="alert" data-sandbox-role="error"></div>' +
+    '    <div class="btn-stack">' +
+    '      <button type="submit" id="btn-login" class="primary" data-sandbox-control="submit">Log In</button>' +
+    '      <button type="button" id="btn-passkey" class="secondary" data-sandbox-control="passkey">Log In with Passkey</button>' +
+    '    </div>' +
+    '  </form>' +
+    cookieHtml +
+    '</section>';
+
+  document.getElementById('login-err').textContent = bad;
+  var remBox = document.getElementById('in-rem');
+  if (S.state.get('stay_ticked') === 'yes') remBox.checked = true;
+
+  remBox.addEventListener('change', function () {
+    S.state.set('stay_ticked', remBox.checked ? 'yes' : 'no');
+  });
+  document.getElementById('f-login').addEventListener('submit', function () {
+    S.state.set('stay_ticked', remBox.checked ? 'yes' : 'no');
+  });
+  document.getElementById('btn-passkey').addEventListener('click', function () {
+    S.passkey.request().catch(function () {});
+  });
+
+  var ckWrap = document.getElementById('cookie-wrap');
+  if (ckWrap) {
+    document.getElementById('btn-ck-prefs').addEventListener('click', function () {
+      document.getElementById('ck-prefs-panel').classList.toggle('open');
+    });
+    var closeCookie = function () {
+      S.state.set('cookie_closed', true);
+      ckWrap.remove();
+    };
+    document.getElementById('btn-ck-reject').addEventListener('click', closeCookie);
+    document.getElementById('btn-ck-accept').addEventListener('click', closeCookie);
+  }
+})();
+</script>
+</body>
+</html>

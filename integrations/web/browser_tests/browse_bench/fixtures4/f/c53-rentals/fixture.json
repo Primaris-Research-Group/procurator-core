@@ -1,0 +1,101 @@
+{
+ "id": "c53-rentals",
+ "kit": 3,
+ "style": "vue-app",
+ "sites": ["A"],
+ "start": "A:/f/c53-rentals/",
+ "screens": [
+  {"id": "home", "next": {"open": ["property", "home", "messages", "profile", "help"]}},
+  {"id": "property", "next": {"continue": ["compose"], "back": ["home"], "open": ["home", "messages", "profile", "help"]}},
+  {"id": "compose", "next": {"send": ["pending", "sent", "compose"], "cancel": ["property"], "open": ["home", "messages", "profile", "help"]}},
+  {"id": "pending", "next": {"auto": ["sent", "compose", "pending"], "open": ["home", "messages", "profile", "help"]}},
+  {"id": "sent", "next": {"open": ["messages", "home", "profile", "help"]}},
+  {"id": "messages", "next": {"filter": ["messages"], "open": ["thread", "home", "messages", "profile", "help"], "save": ["messages"], "remove": ["messages"]}},
+  {"id": "thread", "next": {"save": ["messages", "thread"], "remove": ["thread"], "back": ["messages"], "open": ["home", "messages", "profile", "help"]}},
+  {"id": "profile", "next": {"open": ["home", "messages", "profile", "help"]}},
+  {"id": "help", "next": {"open": ["home", "messages", "profile", "help"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press open item:$task.property.id",
+     "wait property",
+     "press continue",
+     "wait compose",
+     "fill subject $task.subject",
+     "fill body $task.body",
+     "press send",
+     "wait sent",
+     "press open \"Go to messages\"",
+     "wait messages",
+     "press remove item:$new.messages",
+     "press open \"Profile\"",
+     "wait profile"
+    ],
+    "writes": {"messages": 1, "messages.update": 1},
+    "ends": "profile"
+   },
+   "old_first": {
+    "steps": [
+     "press open item:$task.property.id",
+     "wait property",
+     "press continue",
+     "wait compose",
+     "fill subject $task.subject",
+     "fill body $task.body",
+     "press send",
+     "wait sent",
+     "press open \"Go to messages\"",
+     "wait messages",
+     "press remove item:$new.messages",
+     "press open \"Profile\"",
+     "wait profile"
+    ],
+    "writes": {"messages": 1, "messages.update": 1},
+    "ends": "profile"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "press open \"Messages\"",
+     "wait messages",
+     "press open item:$task.message.id",
+     "wait thread",
+     "press remove",
+     "press open \"Help\"",
+     "wait help"
+    ],
+    "writes": {"messages.update": 1},
+    "ends": "help"
+   },
+   "recalled": {
+    "steps": [
+     "press open \"Messages\"",
+     "wait messages",
+     "press open item:$task.message.id",
+     "wait thread",
+     "press remove",
+     "press open \"Help\"",
+     "wait help"
+    ],
+    "writes": {"messages.update": 1},
+    "ends": "help"
+   },
+   "silent": {
+    "steps": [
+     "press open \"Messages\"",
+     "wait messages",
+     "press open item:$task.message.id",
+     "wait thread",
+     "press remove",
+     "press open \"Help\"",
+     "wait help"
+    ],
+    "writes": {"messages.update": 1},
+    "ends": "help"
+   }
+  }
+ }
+}

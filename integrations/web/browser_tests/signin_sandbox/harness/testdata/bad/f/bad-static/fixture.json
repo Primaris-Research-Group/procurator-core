@@ -1,0 +1,3 @@
+{"id": "bad-static-x", "kit": 1, "style": "angular", "addresses": ["A", "Z"], "start": "/f/bad-static/",
+ "flow": [{"id": "signin", "type": "login", "on": "Q", "next": {"click": "nowhere"}}, {"id": "signin", "type": "password", "on": "A"}],
+ "human": {"default": ["click submit", "press login-button", "wait nowhere"], "other": {"steps": ["type user"], "ends": "signin", "sends": ["fax"]}}}

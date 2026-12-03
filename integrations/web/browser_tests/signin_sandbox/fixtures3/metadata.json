@@ -1,0 +1,6 @@
+{
+  "name": "Sign-In Mechanics Sandbox (Batch 3)",
+  "description": "Local brand-neutral sign-in mechanics test pages and fixtures for Batch 3.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

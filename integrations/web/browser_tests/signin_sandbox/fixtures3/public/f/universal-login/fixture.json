@@ -1,0 +1,63 @@
+{
+  "id": "universal-login",
+  "kit": 2,
+  "style": "react-app",
+  "addresses": ["A", "C"],
+  "start": "A:/f/universal-login/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {
+      "id": "app",
+      "type": "handoff",
+      "on": "A",
+      "next": {
+        "auto": "email"
+      }
+    },
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "C",
+      "next": {
+        "continue": "pw"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "C",
+      "next": {
+        "submit": ["back", "pw"],
+        "not_you": "email"
+      }
+    },
+    {
+      "id": "back",
+      "type": "handoff",
+      "on": "C",
+      "next": {
+        "auto": "account"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "app"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "wait email",
+      "type user",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

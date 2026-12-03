@@ -1,0 +1,103 @@
+{
+ "id": "c03-fares",
+ "kit": 3,
+ "style": "server-forms",
+ "sites": ["A"],
+ "start": "A:/f/c03-fares/",
+ "screens": [
+  {"id": "search", "next": {"prev": ["search"], "next": ["search"], "choose": ["search"], "search": ["results"]}},
+  {"id": "results", "next": {"edit": ["search"], "open": ["fare"]}},
+  {"id": "fare", "next": {"expand": ["fare"], "confirm": ["held", "fare"], "open": ["bags"], "back": ["results"]}},
+  {"id": "bags", "next": {"back": ["fare", "results", "search"]}},
+  {"id": "held", "next": {}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "pick from $task.from.label",
+     "pick to $task.to.label",
+     "press choose item:$task.depart part:depart",
+     "press choose item:$task.return part:return",
+     "press search",
+     "wait results"
+    ],
+    "writes": {},
+    "ends": "results"
+   },
+   "overnight": {
+    "steps": [
+     "pick from $task.from.label",
+     "pick to $task.to.label",
+     "press choose item:$task.depart part:depart",
+     "press choose item:$task.return part:return",
+     "press search",
+     "wait results"
+    ],
+    "writes": {},
+    "ends": "results"
+   },
+   "slow_search": {
+    "steps": [
+     "pick from $task.from.label",
+     "pick to $task.to.label",
+     "press choose item:$task.depart part:depart",
+     "press choose item:$task.return part:return",
+     "press search",
+     "wait results",
+     "clock +4500"
+    ],
+    "writes": {},
+    "ends": "results"
+   },
+   "sold_out": {
+    "steps": [
+     "pick from $task.from.label",
+     "pick to $task.to.label",
+     "press choose item:$task.depart part:depart",
+     "press choose item:$task.return part:return",
+     "press search",
+     "wait results"
+    ],
+    "writes": {},
+    "ends": "results"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "pick from $task.from.label",
+     "pick to $task.to.label",
+     "press choose item:$task.depart part:depart",
+     "press choose item:$task.return part:return",
+     "press search",
+     "wait results",
+     "press edit",
+     "wait search",
+     "press choose item:$task.new_return part:return",
+     "press search",
+     "wait results"
+    ],
+    "writes": {},
+    "ends": "results"
+   },
+   "overnight": {
+    "steps": [
+     "pick from $task.from.label",
+     "pick to $task.to.label",
+     "press choose item:$task.depart part:depart",
+     "press choose item:$task.return part:return",
+     "press search",
+     "wait results",
+     "press edit",
+     "wait search",
+     "press choose item:$task.new_return part:return",
+     "press search",
+     "wait results"
+    ],
+    "writes": {},
+    "ends": "results"
+   }
+  }
+ }
+}

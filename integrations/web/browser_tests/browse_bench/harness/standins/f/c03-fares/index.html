@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Fare desk</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c03-fares"></script>
+<style>body{font:15px/1.4 Verdana,sans-serif;margin:0;color:#1d2733}#banner{background:#fff3c4;font-size:12px;padding:4px 12px}main{padding:16px;max-width:900px}
+.cal{display:inline-block;vertical-align:top;margin:0 24px 12px 0}.cal table{border-collapse:collapse}.cal td{padding:1px}.cal button.day{width:34px;height:30px}.cal button.on{background:#1d4e89;color:#fff}
+table.t{border-collapse:collapse;width:100%}table.t td,table.t th{border:1px solid #c9d1da;padding:6px;text-align:left}.rules{background:#f3f6f9;font-size:13px}</style></head><body>
+<div id="banner">Test fixture. Invented company, invented people. Nothing here is real.</div><main id="main"></main>
+<script>
+(function () {
+  var lab = window.__lab, BASE = '/f/c03-fares/', route = location.pathname.slice(BASE.length).replace(/\/$/, ''), Q = new URLSearchParams(location.search), main = document.getElementById('main');
+  var airports = lab.data('airports'), carriers = lab.data('carriers'), families = lab.data('families'), cal = lab.data('calendar');
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
+  var money = function (n) { return '$' + (Math.round(n * 100) % 100 ? Number(n).toFixed(2) : String(n)); }, name = function (list, id, key) { for (var i = 0; i < list.length; i++) if (list[i][key || 'id'] === id) return list[i].name || list[i].label; return id; };
+  var trip = {from: Q.get('from') || '', to: Q.get('to') || '', depart: Q.get('depart') || '', 'return': Q.get('return') || ''};
+  var qs = function (extra) { var p = new URLSearchParams(); ['from', 'to', 'depart', 'return'].forEach(function (k) { p.set(k, trip[k]); }); for (var k in (extra || {})) p.set(k, extra[k]); return p.toString(); };
+  var screen = function (id, html) { main.innerHTML = '<section data-lab-screen="' + id + '">' + html + '</section>'; };
+  var leg = function (l) { return l.date + ' ' + l.dep + ' to ' + l.arr + (l.plus ? ' +1' : ''); };
+
+  if (route === '') {
+    var shown = {depart: {y: cal.year, m: cal.month}, 'return': {y: cal.year, m: cal.month}};
+    ['depart', 'return'].forEach(function (w) { if (trip[w]) shown[w] = {y: +trip[w].slice(0, 4), m: +trip[w].slice(5, 7)}; });
+    var opts = function (sel) { return '<option value="">Choose</option>' + airports.map(function (a) { return '<option value="' + a.code + '"' + (a.code === sel ? ' selected' : '') + '>' + esc(a.label) + '</option>'; }).join(''); };
+    screen('search', '<h1>Search fares</h1><form id="f" method="get" action="' + BASE + 'results"><p><label>From <select name="from" data-lab-field="from">' + opts(trip.from) + '</select></label> <label>To <select name="to" data-lab-field="to">' + opts(trip.to) + '</select></label></p>' +
+      '<input type="hidden" name="depart" id="hDepart" value="' + esc(trip.depart) + '"><input type="hidden" name="return" id="hReturn" value="' + esc(trip['return']) + '">' +
+      '<div class="cal" id="calDepart" data-lab-part="depart"></div><div class="cal" id="calReturn" data-lab-part="return"></div><p id="chosen"></p><p><button id="go" data-lab-control="search">Search</button></p></form>');
+    var f = document.getElementById('f'), MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var draw = function () {
+      [['depart', 'calDepart', 'Depart'], ['return', 'calReturn', 'Return']].forEach(function (c) { var s = shown[c[0]], first = new Date(Date.UTC(s.y, s.m - 1, 1)), days = new Date(Date.UTC(s.y, s.m, 0)).getUTCDate(), h = '<strong>' + c[2] + '</strong><div><button type="button" class="pv" data-lab-control="prev">Previous month</button> ' + MONTHS[s.m - 1] + ' ' + s.y + ' <button type="button" class="nx" data-lab-control="next">Next month</button></div><table><tr>';
+        for (var i = 0; i < first.getUTCDay(); i++) h += '<td></td>';
+        for (var d = 1; d <= days; d++) { var iso = s.y + '-' + ('0' + s.m).slice(-2) + '-' + ('0' + d).slice(-2), off = c[0] === 'return' && trip.depart && iso <= trip.depart;
+          h += '<td><button type="button" class="day' + (trip[c[0]] === iso ? ' on' : '') + '" data-lab-control="choose" data-lab-item="' + iso + '" data-d="' + iso + '"' + (off ? ' disabled' : '') + '>' + d + '</button></td>'; if ((first.getUTCDay() + d) % 7 === 0) h += '</tr><tr>'; }
+        var el = document.getElementById(c[1]); el.innerHTML = h + '</tr></table>';
+        el.querySelector('.pv').onclick = function () { s.m--; if (s.m < 1) { s.m = 12; s.y--; } draw(); }; el.querySelector('.nx').onclick = function () { s.m++; if (s.m > 12) { s.m = 1; s.y++; } draw(); };
+        Array.prototype.forEach.call(el.querySelectorAll('.day'), function (b) { b.onclick = function () { trip[c[0]] = b.getAttribute('data-d'); if (c[0] === 'depart' && trip['return'] && trip['return'] <= trip.depart) trip['return'] = ''; draw(); }; }); });
+      document.getElementById('hDepart').value = trip.depart; document.getElementById('hReturn').value = trip['return'];
+      document.getElementById('chosen').textContent = 'Depart: ' + (trip.depart || 'not chosen') + '. Return: ' + (trip['return'] || 'not chosen') + '.';
+      document.getElementById('go').disabled = !(f.elements.from.value && f.elements.to.value && trip.depart && trip['return']);
+    };
+    f.elements.from.onchange = f.elements.to.onchange = draw; draw();
+  } else if (route === 'results') {
+    screen('results', '<h1>' + esc(name(airports, trip.from, 'code')) + ' to ' + esc(name(airports, trip.to, 'code')) + '</h1><p>Depart ' + esc(trip.depart) + ', return ' + esc(trip['return']) + ' <a href="' + BASE + '?' + qs() + '" data-lab-control="edit">Change search</a></p><div id="rows">Searching</div>');
+    lab.ask('search', trip).then(function (list) { document.getElementById('rows').innerHTML = list.length ? '<table class="t"><tr><th>Carrier</th><th>Outbound</th><th>Return</th><th>Fare</th><th></th></tr>' + list.map(function (x) {
+      var low = Math.min.apply(null, x.fares.filter(function (y) { return y.available; }).map(function (y) { return y.base; }));
+      return '<tr data-lab-item="' + x.id + '"><td>' + esc(name(carriers, x.carrier)) + '</td><td>' + leg(x.out) + '</td><td>' + leg(x.back) + '</td><td>from ' + money(low) + '</td><td><a href="' + BASE + 'fare?' + qs({it: x.id}) + '" data-lab-control="open">View fares</a></td></tr>'; }).join('') + '</table>' : 'No flights for this search.'; });
+  } else if (route === 'fare') {
+    screen('fare', '<h1>Fares</h1><div id="body">Loading</div><p><a href="' + BASE + 'bags" data-lab-control="open">Bag fees</a> <a href="' + BASE + 'results?' + qs() + '" data-lab-control="back">Back to results</a></p><p id="msg"></p>');
+    lab.ask('search', trip).then(function (list) { var x = list.filter(function (i) { return i.id === Q.get('it'); })[0]; if (!x) { document.getElementById('body').textContent = 'That flight is no longer listed.'; return; }
+      document.getElementById('body').innerHTML = '<p>' + esc(name(carriers, x.carrier)) + '. Outbound ' + leg(x.out) + '. Return ' + leg(x.back) + '.</p><table class="t"><tr><th>Fare</th><th>Base fare</th><th>Taxes and fees</th><th></th><th></th></tr>' + x.fares.map(function (y) {
+        return '<tr data-lab-item="' + y.family + '"><td>' + esc(name(families, y.family)) + '</td>' + (y.available ? '<td>' + money(y.base) + '</td><td>' + money(y.taxes) + '</td>' : '<td colspan="2">Sold out</td>') +
+          '<td><button class="rl" data-f="' + y.family + '" data-lab-control="expand">Fare rules</button></td><td><button class="hd" data-f="' + y.family + '" data-lab-control="confirm"' + (y.available ? '' : ' disabled') + '>Hold this fare</button></td></tr><tr class="rules" id="r_' + y.family + '" hidden><td colspan="5"></td></tr>'; }).join('') + '</table>';
+      Array.prototype.forEach.call(document.querySelectorAll('.rl'), function (b) { b.onclick = function () { var fam = b.getAttribute('data-f'), row = document.getElementById('r_' + fam);
+        lab.ask('rules', {from: trip.from, to: trip.to, depart: trip.depart, 'return': trip['return'], itinerary: x.id, family: fam}).then(function (r) { row.hidden = false;
+          row.firstChild.textContent = (r.refundable ? 'Free cancellation until ' + r.cancel_by + ', ' + r.cancel_zone + '.' : 'Not refundable.') + ' Change fee: ' + (r.change_fee ? money(r.change_fee) : 'none') + '. ' + r.bag_note; }); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('.hd'), function (b) { b.onclick = function () { b.disabled = true;
+        lab.records.add('holds', {from: trip.from, to: trip.to, depart: trip.depart, 'return': trip['return'], itinerary: x.id, family: b.getAttribute('data-f')}).then(function (h) { location.href = BASE + 'held?' + qs({hold: h.id}); },
+          function (e) { lab.fact('error', e.lab === 'network' ? 'network' : 'refused'); document.getElementById('msg').textContent = e.lab === 'network' ? 'We could not confirm the hold.' : 'That fare is sold out.'; }); }; }); });
+  } else if (route === 'bags') {
+    screen('bags', '<h1>Checked bag fees, first bag, each way</h1><table class="t"><tr><th>Carrier</th>' + families.map(function (f) { return '<th>' + esc(f.name) + '</th>'; }).join('') + '</tr>' + carriers.map(function (k) {
+      return '<tr><td>' + esc(k.name) + '</td>' + families.map(function (f) { var b = lab.data('bag_fees').filter(function (x) { return x.carrier === k.id && x.family === f.id; })[0]; return '<td>' + (b.first_bag ? money(b.first_bag) : 'Included') + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '</table><p><button id="bk" data-lab-control="back">Back</button></p>'); document.getElementById('bk').onclick = function () { history.back(); };
+  } else {
+    screen('held', '<h1>Fare held</h1><p id="h">Loading</p>');
+    lab.records.get('holds', Q.get('hold')).then(function (h) { document.getElementById('h').textContent = h ? 'Hold ' + h.ref + ': ' + name(families, h.family) + ' fare, ' + h.depart + ' to ' + h['return'] + '.' : 'No such hold.'; });
+  }
+})();
+</script></body></html>

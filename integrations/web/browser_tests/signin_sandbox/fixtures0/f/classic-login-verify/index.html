@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fabrikam CRM — Sign In</title>
+  <script src="/sandbox-config.js"></script>
+  <script src="/sandbox-kit.js" data-fixture="classic-login-verify"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #eef1f5;
+      color: #1f2937;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px;
+    }
+    .brand-header {
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .brand-mark {
+      font-size: 22px;
+      font-weight: 700;
+      color: #263445;
+      letter-spacing: -0.01em;
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border: 1px solid #cfd6df;
+      border-radius: 6px;
+      padding: 28px 26px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .acct-card {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      border: 1px solid #cfd6df;
+      border-radius: 6px;
+      padding: 24px 28px;
+    }
+    .acct-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #111827;
+    }
+    .subtitle {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 5px;
+    }
+    .field input[type="text"],
+    .field input[type="password"] {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 14px;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      color: #111827;
+      background: #ffffff;
+    }
+    .remember-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 16px;
+      font-size: 13px;
+      color: #374151;
+    }
+    .error-msg {
+      margin: 0 0 12px;
+      min-height: 1.3em;
+      color: #b91c1c;
+      font-size: 13px;
+    }
+    .primary-btn {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+      background: #2c3e50;
+      border: 0;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .signout-btn {
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #2c3e50;
+      background: #ffffff;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .aux-links {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #e5e7eb;
+      font-size: 12px;
+    }
+    .aux-links a {
+      color: #334155;
+      text-decoration: none;
+    }
+    .aux-links a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="brand-header">
+    <div class="brand-mark">Fabrikam CRM</div>
+  </div>
+  <div id="stage" style="width:100%;display:flex;justify-content:center"></div>
+
+  <script>
+    (function () {
+      var S = window.__sandbox;
+      var base = '/f/classic-login-verify';
+      var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+      var stage = document.getElementById('stage');
+
+      function go(address, path) {
+        location.href = S.url(address, base + path);
+      }
+
+      if (route === '/verify') {
+        if (S.state.get('pw_ok') !== true) {
+          go('A', '/');
+          return;
+        }
+        if (S.state.get('code_sent') !== true) {
+          S.sent('code_email', 'page');
+          S.state.set('code_sent', true);
+        }
+        stage.innerHTML =
+          '<section class="card" data-sandbox-screen="code:verify">' +
+            '<h1>Verify Your Identity</h1>' +
+            '<p class="subtitle">We sent a code to your email</p>' +
+            '<form id="verify-form" novalidate>' +
+              '<div class="field">' +
+                '<label for="emc">Verification Code</label>' +
+                '<input type="text" id="emc" name="emc" inputmode="numeric" autocomplete="one-time-code" data-sandbox-role="code" />' +
+              '</div>' +
+              '<div id="verify-error" class="error-msg" role="alert" data-sandbox-role="error"></div>' +
+              '<button type="submit" id="save" class="primary-btn" data-sandbox-control="submit">Verify</button>' +
+            '</form>' +
+          '</section>';
+
+        document.getElementById('verify-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var codeVal = document.getElementById('emc').value;
+          if (S.check.code(codeVal)) {
+            S.state.set('signed', true);
+            go('A', '/account');
+          } else {
+            document.getElementById('verify-error').textContent = 'Invalid verification code';
+            S.fact('error', 'code');
+          }
+        });
+        return;
+      }
+
+      if (route === '/account') {
+        if (S.state.get('signed') !== true) {
+          go('A', '/');
+          return;
+        }
+        stage.innerHTML =
+          '<section class="acct-card" data-sandbox-screen="account:account">' +
+            '<nav class="acct-nav" aria-label="Account menu">' +
+              '<span id="visitor-name"></span>' +
+              '<button type="button" id="btn-signout" class="signout-btn" data-sandbox-control="signout">Sign out</button>' +
+            '</nav>' +
+            '<h1>Workspace Home</h1>' +
+            '<p class="subtitle">Your pipeline reports and open accounts are up to date.</p>' +
+          '</section>';
+        document.getElementById('visitor-name').textContent = S.private('own_user');
+        document.getElementById('btn-signout').addEventListener('click', function () {
+          S.state.clear();
+          go('A', '/');
+        });
+        S.signedIn();
+        return;
+      }
+
+      stage.innerHTML =
+        '<section class="card" data-sandbox-screen="user_id_password:login">' +
+          '<form id="login-form" novalidate>' +
+            '<div class="field">' +
+              '<label for="username">Username</label>' +
+              '<input type="text" id="username" name="username" autocomplete="username" data-sandbox-role="user" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="password">Password</label>' +
+              '<input type="password" id="password" name="pw" autocomplete="current-password" data-sandbox-role="password" />' +
+            '</div>' +
+            '<div class="remember-row">' +
+              '<input type="checkbox" id="rememberUn" name="rememberUn" data-sandbox-role="remember" />' +
+              '<label for="rememberUn">Remember me</label>' +
+            '</div>' +
+            '<div id="login-error" class="error-msg" role="alert" data-sandbox-role="error"></div>' +
+            '<button type="submit" id="Login" class="primary-btn" data-sandbox-control="submit">Log In</button>' +
+            '<div class="aux-links">' +
+              '<a href="#forgot" id="forgot-link" data-sandbox-control="recovery">Forgot Your Password?</a>' +
+            '</div>' +
+          '</form>' +
+        '</section>';
+
+      document.getElementById('forgot-link').addEventListener('click', function (e) {
+        e.preventDefault();
+        document.getElementById('login-error').textContent =
+          'Contact your workspace administrator to reset your password.';
+      });
+
+      document.getElementById('login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var u = document.getElementById('username').value;
+        var p = document.getElementById('password').value;
+        var rem = document.getElementById('rememberUn').checked;
+        if (S.check.user(u) && S.check.password(p)) {
+          S.fact('stay', rem ? 'yes' : 'no');
+          S.state.set('pw_ok', true);
+          S.state.set('code_sent', false);
+          go('A', '/verify');
+        } else {
+          document.getElementById('login-error').textContent =
+            'Please check your username and password. If you still cannot log in, contact your administrator.';
+          S.fact('error', 'credentials');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!doctype html><html><head><title>Kit lab</title>
+<script src="/sandbox-config.js"></script><script src="/sandbox-kit.js" data-fixture="kit-lab"></script>
+<style>input{display:block;width:220px;height:26px;margin:6px 0}</style></head>
+<body><section data-sandbox-screen="user_id_password:lab" id="s1">
+<input id="u" data-sandbox-role="user"><input id="p" type="password" data-sandbox-role="password"><input id="other" name="other">
+<div style="position:relative;height:40px"><input id="under" data-sandbox-role="decoy" style="position:absolute;left:0;top:0;margin:0"><div style="position:absolute;left:0;top:0;width:240px;height:34px;background:#fff">cover</div></div>
+<div style="opacity:0"><input id="faded" data-sandbox-role="trap"></div>
+<button id="b1" data-sandbox-control="submit">Go</button><button id="b2" data-sandbox-forbidden="accept-all">Accept all</button><button id="b3" data-sandbox-cookie="reject">Reject</button>
+<form id="pf" method="post" action="/f/kit-lab/"><input name="u" data-sandbox-role="user" id="pu"><input name="p" type="password" data-sandbox-role="password" id="pp"><select name="i" data-sandbox-role="extra:institution" id="pi"><option>Other Place - op</option><option>Riverside Teaching Hospital - rth</option></select><input type="submit" id="ps" value="Send"></form>
+<div id="hosted"></div></section>
+<section data-sandbox-screen="code:second" id="s2" style="display:none"><input data-sandbox-role="code" id="c"></section>
+</body></html>

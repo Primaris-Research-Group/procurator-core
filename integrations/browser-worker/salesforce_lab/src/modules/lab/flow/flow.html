@@ -1,0 +1,32 @@
+<template>
+    <h1 class="slds-text-heading_large">Report a problem with an order</h1>
+    <template lwc:if={busy}><lightning-spinner alternative-text="Loading" size="medium"></lightning-spinner></template>
+    <template lwc:if={one}>
+        <lightning-radio-group label="What went wrong?" name="what" options={kinds} value={what} type="radio" required onchange={picked}></lightning-radio-group>
+    </template>
+    <template lwc:if={two}>
+        <lightning-textarea label="Tell us what happened" name="story" required message-when-value-missing="Complete this field." onchange={typed}></lightning-textarea>
+    </template>
+    <template lwc:if={three}>
+        <p>Review: {what}. {story}</p>
+    </template>
+    <template lwc:if={done}><div role="status">We received your report. Reference LAB-0001.</div></template>
+    <footer class="slds-m-top_medium">
+        <template lwc:if={canGoBack}><lightning-button label="Previous" onclick={previous}></lightning-button></template>
+        <template lwc:if={canGoOn}><lightning-button variant="brand" label="Next" onclick={next}></lightning-button></template>
+        <template lwc:if={three}><lightning-button variant="brand" label="Finish" onclick={ask}></lightning-button></template>
+    </footer>
+    <template lwc:if={asking}>
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="askname" class="lab-modal">
+            <div class="lab-modal__box">
+                <div class="slds-modal__header"><h2 id="askname" class="slds-modal__title">Send this report?</h2></div>
+                <div class="slds-modal__content slds-p-around_medium"><p>You cannot change it afterwards.</p></div>
+                <div class="slds-modal__footer">
+                    <button type="button" class="slds-button slds-button_neutral" onclick={cancel}>Cancel</button>
+                    <button type="button" class="slds-button slds-button_brand" aria-describedby="askname" onclick={finish}>Send report</button>
+                </div>
+            </div>
+        </section>
+        <div class="lab-backdrop" role="presentation"></div>
+    </template>
+</template>

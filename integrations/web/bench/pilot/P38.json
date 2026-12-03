@@ -1,0 +1,24 @@
+{
+ "id": "P38",
+ "name": "p38-shein",
+ "site": "shein.com",
+ "start_url": "https://us.shein.com/?ref=www&rep=dir&ret=us",
+ "lanes": "cloud",
+ "expect": "live_write",
+ "kind": "write",
+ "source": "WebBench",
+ "source_task_id": "1514",
+ "skyvern_2_0": "Failure",
+ "category": "CREATE",
+ "intent": "Explore the \"New In\" section, add a \"striped off-shoulder top\" to your shopping cart, and note the final price as displayed during checkout.\nOnly use http://shein.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "text_verbatim": "Explore the \"New In\" section, add a \"striped off-shoulder top\" to your shopping cart, and note the final price as displayed during checkout.\nOnly use http://shein.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from WebBench. Graded by the owner; never used to tune PROCURATOR."
+}

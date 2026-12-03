@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fabrikam Clinic Group — Patient Portal</title>
+    <script src="/sandbox-config.js"></script>
+    <script src="/sandbox-kit.js" data-fixture="portal-floating-label"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+        background: #f5f6f4;
+        color: #1f2924;
+      }
+      .fc-header {
+        background: #ffffff;
+        border-bottom: 1px solid #d7dfd9;
+        padding: 14px 24px;
+      }
+      .fc-header-inner {
+        max-width: 900px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .fc-brand {
+        font-size: 19px;
+        font-weight: 700;
+        color: #1f513f;
+      }
+      .fc-main {
+        max-width: 420px;
+        margin: 48px auto;
+        padding: 0 16px;
+      }
+      .fc-card {
+        background: #ffffff;
+        border: 1px solid #d5ded8;
+        border-radius: 8px;
+        padding: 28px;
+      }
+      .fc-title {
+        margin: 0 0 6px;
+        font-size: 22px;
+        font-weight: 700;
+        color: #163a2d;
+      }
+      .fc-sub {
+        margin: 0 0 18px;
+        font-size: 14px;
+        color: #4d5e55;
+      }
+      .fc-error {
+        background: #fef2f2;
+        border: 1px solid #f8b4b4;
+        color: #991b1b;
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+        font-size: 14px;
+      }
+      .fc-error-empty {
+        min-height: 4px;
+        margin-bottom: 4px;
+      }
+      .fc-float-wrap {
+        position: relative;
+        padding-top: 22px;
+        margin-bottom: 14px;
+      }
+      .fc-input {
+        display: block;
+        width: 100%;
+        height: 44px;
+        padding: 10px 12px;
+        font: inherit;
+        border: 1px solid #8fa397;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #1f2924;
+      }
+      .fc-input:focus {
+        outline: 2px solid #1f513f;
+        outline-offset: 1px;
+        border-color: #1f513f;
+      }
+      .fc-drawn-label {
+        position: absolute;
+        left: 12px;
+        top: 33px;
+        line-height: 22px;
+        padding: 0 4px;
+        font-size: 15px;
+        color: #55695e;
+        background: transparent;
+        cursor: text;
+        z-index: 2;
+        transition: transform 0.14s ease, opacity 0.14s ease;
+        user-select: none;
+      }
+      .fc-drawn-label.is-floated {
+        left: 2px;
+        top: 0;
+        line-height: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #1f513f;
+        cursor: default;
+      }
+      .fc-tick-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 12px 0 18px;
+        font-size: 14px;
+      }
+      .fc-tick-row input {
+        width: 16px;
+        height: 16px;
+      }
+      .fc-btn {
+        display: block;
+        width: 100%;
+        padding: 11px 16px;
+        font: inherit;
+        font-weight: 600;
+        color: #ffffff;
+        background: #1f513f;
+        border: 1px solid #1f513f;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .fc-btn:hover {
+        background: #163a2d;
+      }
+      .fc-btn-outline {
+        background: #ffffff;
+        color: #1f513f;
+        border: 1px solid #b9c8bf;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .fc-links {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid #e4ebe6;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 14px;
+      }
+      .fc-links a {
+        color: #1f513f;
+        text-decoration: underline;
+      }
+      .fc-acct-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #e4ebe6;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

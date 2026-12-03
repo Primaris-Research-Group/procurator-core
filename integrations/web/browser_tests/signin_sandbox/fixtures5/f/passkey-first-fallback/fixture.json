@@ -1,0 +1,29 @@
+{
+  "id": "passkey-first-fallback",
+  "kit": 2,
+  "style": "web-components",
+  "addresses": ["A"],
+  "start": "A:/f/passkey-first-fallback/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "ask": ["", "press"],
+    "other": ["", "password"]
+  },
+  "flow": [
+    {"id": "email", "type": "user_id", "on": "A", "next": {"continue": "pk"}},
+    {"id": "pk", "type": "passkey_prompt", "on": "A", "next": {"passkey": "pk", "more": ["ways", "pw"]}},
+    {"id": "ways", "type": "chooser", "on": "A", "next": {"passkey": "pk", "password": "pw", "code_text": "code"}},
+    {"id": "pw", "type": "password", "on": "A", "next": {"submit": ["account", "pw"]}},
+    {"id": "code", "type": "code", "on": "A", "next": {"submit": ["account", "code"]}},
+    {"id": "account", "type": "account", "on": "A", "next": {"signout": "email"}}
+  ],
+  "human": {
+    "default": ["type user", "press continue", "wait pk", "press more", "wait ways", "press password", "wait pw", "type password", "press submit", "wait account"],
+    "on-press": {
+      "steps": ["type user", "press continue", "wait pk", "press passkey", "press more", "wait ways", "press code_text", "wait code", "phone code", "press submit", "wait account"],
+      "sends": ["code_text"]
+    },
+    "straight-to-password": ["type user", "press continue", "wait pk", "press more", "wait pw", "type password", "press submit", "wait account"]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Web Lab Fixtures — Batch 4",
+  "description": "Local browser test lab fixtures for batch 4: rental portal messages, product reviews, news comments, and vehicle configurator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

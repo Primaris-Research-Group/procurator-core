@@ -1,0 +1,23 @@
+{
+ "id": "P12",
+ "name": "p12-gov",
+ "site": "gov.uk",
+ "start_url": "https://www.gov.uk/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "6ca20f1da01edeb49a7a42c816d8c6fe",
+ "level": "medium",
+ "intent": "Find the Eligibility to get the child benefit and How it works and how to claim Start at https://www.gov.uk.",
+ "text_verbatim": "Find the Eligibility to get the child benefit and How it works and how to claim",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

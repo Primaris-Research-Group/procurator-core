@@ -1,0 +1,23 @@
+{
+ "id": "P20",
+ "name": "p20-cvs",
+ "site": "cvs.com",
+ "start_url": "https://www.cvs.com/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "afcebfed28bea091d58f49ea6cb8194b",
+ "level": "hard",
+ "intent": "Find the most reviewed vegetarian multivitamins capsule from CVS Health Brand under $15. Start at https://www.cvs.com.",
+ "text_verbatim": "Find the most reviewed vegetarian multivitamins capsule from CVS Health Brand under $15.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

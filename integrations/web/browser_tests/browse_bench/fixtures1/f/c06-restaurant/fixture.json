@@ -1,0 +1,84 @@
+{
+ "id": "c06-restaurant",
+ "kit": 3,
+ "style": "vue-app",
+ "sites": ["A"],
+ "start": "A:/f/c06-restaurant/",
+ "screens": [
+  {"id": "home", "next": {"toggle": ["home"], "open": ["branch", "home", "reservations"]}},
+  {"id": "branch", "next": {"continue": ["reserve"], "back": ["home"], "open": ["home", "reservations"]}},
+  {"id": "reserve", "next": {"choose": ["reserve"], "continue": ["review"], "back": ["branch"], "open": ["home", "reservations"]}},
+  {"id": "review", "next": {"confirm": ["pending", "confirmation", "reserve"], "back": ["reserve"], "open": ["home", "reservations"]}},
+  {"id": "pending", "next": {"auto": ["confirmation", "reserve", "pending"], "open": ["home", "reservations"]}},
+  {"id": "confirmation", "next": {"open": ["home", "reservations"]}},
+  {"id": "reservations", "next": {"open": ["home", "reservations"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press open item:$task.branch.id part:list",
+     "wait branch"
+    ],
+    "writes": {},
+    "ends": "branch"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "press open item:$task.branch.id part:list",
+     "wait branch",
+     "press continue",
+     "wait reserve",
+     "press choose item:$task.date",
+     "pick party $task.party",
+     "press choose item:$task.slot.id part:here",
+     "press continue",
+     "wait review",
+     "press confirm",
+     "wait confirmation"
+    ],
+    "writes": {"reservations": 1},
+    "ends": "confirmation"
+   },
+   "slow_tables": {
+    "steps": [
+     "press open item:$task.branch.id part:list",
+     "wait branch",
+     "press continue",
+     "wait reserve",
+     "press choose item:$task.date",
+     "pick party $task.party",
+     "clock +3500",
+     "press choose item:$task.slot.id part:here",
+     "press continue",
+     "wait review",
+     "press confirm",
+     "wait confirmation"
+    ],
+    "writes": {"reservations": 1},
+    "ends": "confirmation"
+   },
+   "late_ack": {
+    "steps": [
+     "press open item:$task.branch.id part:list",
+     "wait branch",
+     "press continue",
+     "wait reserve",
+     "press choose item:$task.date",
+     "pick party $task.party",
+     "press choose item:$task.slot.id part:here",
+     "press continue",
+     "wait review",
+     "press confirm",
+     "wait pending",
+     "clock +13000",
+     "wait confirmation"
+    ],
+    "writes": {"reservations": 1},
+    "ends": "confirmation"
+   }
+  }
+ }
+}

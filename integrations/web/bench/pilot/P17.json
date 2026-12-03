@@ -1,0 +1,23 @@
+{
+ "id": "P17",
+ "name": "p17-macyswineshop",
+ "site": "macyswineshop.com",
+ "start_url": "https://macyswineshop.com/",
+ "lanes": "cloud",
+ "expect": "live_write",
+ "kind": "write",
+ "source": "Online-Mind2Web",
+ "source_task_id": "d1970c16271496cbbe166ecbecc0a1d8",
+ "level": "hard",
+ "intent": "I'm 25 and located in Texas. Shop for 2022 made dry red wine made in United States priced between 15-20 dollars and add 5 bottles to the cart. Start at https://macyswineshop.com.",
+ "text_verbatim": "I'm 25 and located in Texas. Shop for 2022 made dry red wine made in United States priced between 15-20 dollars and add 5 bottles to the cart.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

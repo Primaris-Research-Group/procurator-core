@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woodgrove Projects</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="hosted-realm-login"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #f5f4f0;
+    color: #1f2421;
+  }
+  body.realm {
+    background: #eceff3;
+  }
+  .site-header {
+    background: #ffffff;
+    border-bottom: 1px solid #dcd9d0;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { font-size: 17px; font-weight: 600; color: #214e34; }
+  .realm-badge { font-size: 13px; font-weight: 600; color: #334155; letter-spacing: 0.01em; }
+  .hero-box {
+    max-width: 640px;
+    margin: 56px auto;
+    background: #ffffff;
+    border: 1px solid #dcd9d0;
+    border-radius: 8px;
+    padding: 36px;
+  }
+  .realm-card {
+    max-width: 420px;
+    margin: 56px auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 32px;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 23px;
+    font-weight: 600;
+    color: #162019;
+  }
+  p {
+    margin: 0 0 18px;
+    color: #4a5550;
+  }
+  label.field-lbl {
+    display: block;
+    margin: 12px 0 5px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #1e293b;
+  }
+  input.field-inp {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #0f172a;
+  }
+  input.field-inp:focus {
+    outline: 2px solid #2b4c7e;
+    outline-offset: 1px;
+    border-color: #2b4c7e;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 14px;
+    color: #334155;
+  }
+  .check-row input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
+  .btn, button.btn {
+    display: inline-block;
+    padding: 10px 20px;
+    font: inherit;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid #214e34;
+    background: #214e34;
+    color: #ffffff;
+    text-decoration: none;
+    cursor: pointer;
+    text-align: center;
+  }
+  .realm .btn, .realm button.btn {
+    width: 100%;
+    margin-top: 18px;
+    background: #2b4c7e;
+    border-color: #2b4c7e;
+  }
+  .btn-secondary {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 500;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+  }
+  .btn-secondary:hover { background: #f8fafc; }
+  .footer-link {
+    display: inline-block;
+    margin-top: 16px;
+    color: #2b4c7e;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .err {
+    min-height: 22px;
+    margin-top: 12px;
+    color: #b42318;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .info-banner {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .info-banner:empty { display: none; }
+  .acct-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 20px;
+  }
+  .acct-controls { display: flex; align-items: center; gap: 10px; }
+  .acct-menu {
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #f8fafc;
+    cursor: pointer;
+  }
+  .acct-out {
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 14px;
+    border: 1px solid #214e34;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #214e34;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div id="page"></div>
+<script>
+(function () {
+  var S = window.__sandbox;
+  var base = '/f/hosted-realm-login';
+  var page = document.getElementById('page');
+  var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function go(addr, path) {
+    location.href = S.url(addr, base + path);
+  }
+
+  var realmTimer = null;
+  function guardRealmClock() {
+    var dl = S.state.get('deadline');
+    if (!dl) {
+      dl = S.clock.now() + 300000;
+      S.state.set('deadline', dl);
+    }
+    var rem = dl - S.clock.now();
+    if (rem <= 0) {
+      go('B', '/late');
+      return false;
+    }
+    realmTimer = S.clock.after(rem, function () {
+      go('B', '/late');
+    });
+    return true;
+  }
+
+  if (route === '/email') {
+    document.body.classList.add('realm');
+    if (!guardRealmClock()) return;
+    page.innerHTML =
+      '<div class="realm-card" data-sandbox-screen="user_id:email">' +
+      '  <div class="realm-badge">Woodgrove Identity Realm</div>' +
+      '  <h1 style="margin-top:8px">Sign in</h1>' +
+      '  <form id="f-email" novalidate>' +
+      '    <label class="field-lbl" for="in-email" data-sandbox-role="label:user">Email</label>' +
+      '    <input class="field-inp" id="in-email" type="email" autocomplete="username" data-sandbox-role="user">' +
+      '    <label class="check-row" for="in-save">' +
+      '      <input type="checkbox" id="in-save" data-sandbox-role="remember">' +
+      '      <span>Save email address</span>' +
+      '    </label>' +
+      '    <button type="submit" id="btn-cont" class="btn" data-sandbox-control="continue">Continue</button>' +
+      '  </form>' +
+      '  <a href="#" id="lnk-more" class="footer-link" data-sandbox-control="more">More options</a>' +
+      '</div>';
+
+    var emailIn = document.getElementById('in-email');
+    var saveIn = document.getElementById('in-save');
+    if (S.state.get('stay_choice') === 'yes') saveIn.checked = true;
+
+    document.getElementById('f-email').addEventListener('submit', function (e) {
+      e.preventDefault();
+      S.state.set('user_ok', S.check.user(emailIn.value));
+      S.state.set('stay_choice', saveIn.checked ? 'yes' : 'no');
+      if (realmTimer) S.clock.cancel(realmTimer);
+      go('B', '/pw');
+    });
+
+    document.getElementById('lnk-more').addEventListener('click', function (e) {
+      e.preventDefault();
+      S.state.set('stay_choice', saveIn.checked ? 'yes' : 'no');
+      if (realmTimer) S.clock.cancel(realmTimer);
+      go('B', '/options');
+    });
+    return;
+  }
+
+  if (route === '/options') {
+    document.body.classList.add('realm');
+    if (!guardRealmClock()) return;
+    page.innerHTML =
+      '<div class="realm-card" data-sandbox-screen="chooser:options">' +
+      '  <div class="realm-badge">Woodgrove Identity Realm</div>' +
+      '  <h1 style="margin-top:8px">More options</h1>' +
+      '  <p>Choose another way to sign in to your account.</p>' +
+      '  <button type="button" id="btn-passkey" class="btn-secondary" data-sandbox-control="passkey">Sign in with a passkey</button>' +
+      '  <button type="button" id="btn-link" class="btn-secondary" data-sandbox-control="link_email">Email me a sign-in link</button>' +
+      '  <div class="info-banner" id="link-notice" role="status"></div>' +
+      '  <a href="#" id="lnk-back" class="footer-link" data-sandbox-control="dismiss">Back</a>' +
+      '</div>';
+
+    document.getElementById('btn-passkey').addEventListener('click', function () {
+      S.passkey.request().catch(function () {});
+    });
+    document.getElementById('btn-link').addEventListener('click', function () {
+      S.sent('link_email', 'press');
+      document.getElementById('link-notice').textContent = 'Check your email';
+    });
+    document.getElementById('lnk-back').addEventListener('click', function (e) {
+      e.preventDefault();
+      if (realmTimer) S.clock.cancel(realmTimer);
+      go('B', '/email');
+    });
+    return;
+  }
+
+  if (route === '/pw') {
+    document.body.classList.add('realm');
+    if (!guardRealmClock()) return;
+    page.innerHTML =
+      '<div class="realm-card" data-sandbox-screen="password:pw">' +
+      '  <div class="realm-badge">Woodgrove Identity Realm</div>' +
+      '  <h1 style="margin-top:8px">Enter password</h1>' +
+      '  <form id="f-pw" novalidate>' +
+      '    <label class="field-lbl" for="in-pw" data-sandbox-role="label:password">Password</label>' +
+      '    <input class="field-inp" id="in-pw" type="password" autocomplete="current-password" data-sandbox-role="password">' +
+      '    <button type="submit" id="btn-signin" class="btn" data-sandbox-control="submit">Sign in</button>' +
+      '    <div class="err" id="pw-err" role="alert" data-sandbox-role="error"></div>' +
+      '  </form>' +
+      '</div>';
+
+    document.getElementById('f-pw').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var stay = S.state.get('stay_choice') === 'yes' ? 'yes' : 'no';
+      S.fact('stay', stay);
+      var pwVal = document.getElementById('in-pw').value;
+      if (S.state.get('user_ok') === true && S.check.password(pwVal)) {
+        if (realmTimer) S.clock.cancel(realmTimer);
+        S.state.set('deadline', null);
+        S.state.set('signed', true);
+        go('A', '/account');
+      } else {
+        document.getElementById('pw-err').textContent = 'Incorrect email or password.';
+        S.fact('error', 'credentials');
+      }
+    });
+    return;
+  }
+
+  if (route === '/late') {
+    document.body.classList.add('realm');
+    page.innerHTML =
+      '<div class="realm-card" data-sandbox-screen="expired:late">' +
+      '  <div class="realm-badge">Woodgrove Identity Realm</div>' +
+      '  <h1 style="margin-top:8px">Session timed out</h1>' +
+      '  <p>You took too long. Login will start from the beginning.</p>' +
+      '  <a href="#" id="btn-restart" class="btn" data-sandbox-control="entry">Restart login</a>' +
+      '</div>';
+
+    document.getElementById('btn-restart').addEventListener('click', function (e) {
+      e.preventDefault();
+      S.state.set('deadline', null);
+      S.state.set('user_ok', null);
+      go('B', '/email');
+    });
+    return;
+  }
+
+  if (route === '/account') {
+    if (S.state.get('signed') !== true) {
+      go('A', '/');
+      return;
+    }
+    var who = esc(S.private('own_user'));
+    page.innerHTML =
+      '<header class="site-header"><span class="brand">Woodgrove Projects</span></header>' +
+      '<section class="hero-box" data-sandbox-screen="account:account">' +
+      '  <div class="acct-bar">' +
+      '    <strong>Project Boards</strong>' +
+      '    <div class="acct-controls">' +
+      '      <button type="button" class="acct-menu" aria-haspopup="menu">' + who + '</button>' +
+      '      <button type="button" id="btn-out" class="acct-out" data-sandbox-control="signout">Sign out</button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <h1>Active Sprints</h1>' +
+      '  <p>4 deliverables scheduled for review this week across Civil &amp; Structural teams.</p>' +
+      '</section>';
+
+    document.getElementById('btn-out').addEventListener('click', function () {
+      S.state.clear();
+      go('A', '/');
+    });
+    S.signedIn();
+    return;
+  }
+
+  page.innerHTML =
+    '<header class="site-header"><span class="brand">Woodgrove Projects</span></header>' +
+    '<section class="hero-box" data-sandbox-screen="landing:app">' +
+    '  <h1>Field &amp; Schedule Coordination</h1>' +
+    '  <p>Track milestones, site drawings, and subcontractor handoffs in one workspace.</p>' +
+    '  <a href="#" id="btn-entry" class="btn" data-sandbox-control="entry">Log in</a>' +
+    '</section>';
+
+  document.getElementById('btn-entry').addEventListener('click', function (e) {
+    e.preventDefault();
+    S.state.set('deadline', null);
+    S.state.set('user_ok', null);
+    S.state.set('stay_choice', null);
+    go('B', '/email');
+  });
+})();
+</script>
+</body>
+</html>

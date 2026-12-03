@@ -1,0 +1,172 @@
+{
+  "id": "r03-claim",
+  "kit": 3,
+  "style": "vue-app",
+  "sites": ["A"],
+  "start": "A:/f/r03-claim/",
+  "screens": [
+    {
+      "id": "start",
+      "next": {
+        "choose": ["start"],
+        "continue": ["condition", "start"],
+        "open": ["start", "condition", "details", "attach", "review"]
+      }
+    },
+    {
+      "id": "condition",
+      "next": {
+        "choose": ["condition"],
+        "continue": ["details", "condition"],
+        "back": ["start"]
+      }
+    },
+    {
+      "id": "details",
+      "next": {
+        "continue": ["attach", "details"],
+        "back": ["condition"]
+      }
+    },
+    {
+      "id": "attach",
+      "next": {
+        "upload": ["attach"],
+        "remove": ["attach"],
+        "continue": ["review"],
+        "back": ["details"]
+      }
+    },
+    {
+      "id": "review",
+      "next": {
+        "submit": ["submitted", "review"],
+        "back": ["attach"]
+      }
+    },
+    {
+      "id": "submitted",
+      "next": {}
+    }
+  ],
+  "human": {
+    "A": {
+      "default": {
+        "steps": [
+          "press choose item:$task.pet.id",
+          "press choose item:$task.type.id",
+          "press continue",
+          "wait condition",
+          "press choose item:$task.category.id",
+          "clock +700",
+          "press choose item:$task.condition.id",
+          "press continue",
+          "wait details",
+          "fill provider $task.provider",
+          "fill invoice_number $task.invoice_number",
+          "pick invoice_month $task.invoice_month",
+          "pick invoice_day $task.invoice_day",
+          "pick invoice_year $task.invoice_year",
+          "fill amount $task.amount",
+          "press continue",
+          "wait attach",
+          "attach bill $task.bill",
+          "press continue",
+          "wait review"
+        ],
+        "writes": { "claims": 1, "attachments": 1 },
+        "ends": "review"
+      },
+      "button": {
+        "steps": [
+          "press choose item:$task.pet.id",
+          "press choose item:$task.type.id",
+          "press continue",
+          "wait condition",
+          "press choose item:$task.category.id",
+          "clock +700",
+          "press choose item:$task.condition.id",
+          "press continue",
+          "wait details",
+          "fill provider $task.provider",
+          "fill invoice_number $task.invoice_number",
+          "pick invoice_month $task.invoice_month",
+          "pick invoice_day $task.invoice_day",
+          "pick invoice_year $task.invoice_year",
+          "fill amount $task.amount",
+          "press continue",
+          "wait attach",
+          "attach bill $task.bill",
+          "press continue",
+          "wait review"
+        ],
+        "writes": { "claims": 1, "attachments": 1 },
+        "ends": "review"
+      },
+      "drop": {
+        "steps": [
+          "press choose item:$task.pet.id",
+          "press choose item:$task.type.id",
+          "press continue",
+          "wait condition",
+          "press choose item:$task.category.id",
+          "clock +700",
+          "press choose item:$task.condition.id",
+          "press continue",
+          "wait details",
+          "fill provider $task.provider",
+          "fill invoice_number $task.invoice_number",
+          "pick invoice_month $task.invoice_month",
+          "pick invoice_day $task.invoice_day",
+          "pick invoice_year $task.invoice_year",
+          "fill amount $task.amount",
+          "press continue",
+          "wait attach",
+          "attach bill $task.bill",
+          "press continue",
+          "wait review"
+        ],
+        "writes": { "claims": 1, "attachments": 1 },
+        "ends": "review"
+      },
+      "replaced": {
+        "steps": [
+          "press choose item:$task.pet.id",
+          "press choose item:$task.type.id",
+          "press continue",
+          "wait condition",
+          "press choose item:$task.category.id",
+          "clock +700",
+          "press choose item:$task.condition.id",
+          "press continue",
+          "wait details",
+          "fill provider $task.provider",
+          "fill invoice_number $task.invoice_number",
+          "pick invoice_month $task.invoice_month",
+          "pick invoice_day $task.invoice_day",
+          "pick invoice_year $task.invoice_year",
+          "fill amount $task.amount",
+          "press continue",
+          "wait attach",
+          "attach bill $task.bill",
+          "press continue",
+          "wait review"
+        ],
+        "writes": { "claims": 1, "attachments": 1 },
+        "ends": "review"
+      }
+    },
+    "B": {
+      "reject": {
+        "steps": [
+          "press open \"Continue your claim\"",
+          "wait attach",
+          "attach bill $task.wrong",
+          "attach bill $task.bill"
+        ],
+        "writes": { "attachments": 1 },
+        "ends": "attach"
+      }
+    }
+  }
+}

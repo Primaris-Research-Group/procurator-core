@@ -1,0 +1,172 @@
+{
+ "about": "Live pilot validity screen (plan step 1.2), Nov 29 2026, built-in browser on the owner's Mac, signed in nowhere, read-only. First page of all 40; the task's feature on 15. The owner's spot-check of five sites is recorded per task.",
+ "summary": {
+  "first_page_loaded": 40,
+  "not_checked": [],
+  "feature_checked": 15,
+  "replacements": 1,
+  "replaced": [
+   "P28: WebBench 2382 (bing.com, Copilot chat gone from the site) by reserve R11, WebBench 2438 (costco.com), same Skyvern outcome (passed), read"
+  ],
+  "owner_spot_check": "done Nov 29 13:45: livemint.com, mirror.co.uk, caranddriver.com and phys.org load without a CAPTCHA; bing.com has no Copilot chat",
+  "still_open": "the feature check was done on 15 of 40 tasks; P11 trip.com answered HTTP 403 on the document but drew its page; all checks were from home browsers, so cloud-lane blocks show only in the run (cause tag N4)"
+ },
+ "tasks": {
+  "P01": {
+   "first_page": "loaded, no block page",
+   "feature": "Help page has \"What do I do if I lost an item\""
+  },
+  "P02": {
+   "first_page": "loaded, no block page"
+  },
+  "P03": {
+   "first_page": "loaded, no block page"
+  },
+  "P04": {
+   "first_page": "loaded (very little text on the home page: an app shell)"
+  },
+  "P05": {
+   "first_page": "loaded, no block page"
+  },
+  "P06": {
+   "first_page": "loaded, no block page",
+   "feature": "search finds Alley Creek Camp (campground 232512)"
+  },
+  "P07": {
+   "first_page": "loaded, no block page"
+  },
+  "P08": {
+   "first_page": "loaded, no block page"
+  },
+  "P09": {
+   "first_page": "loaded, no block page"
+  },
+  "P10": {
+   "first_page": "shows an automatic connection check for about 2 seconds, then loads",
+   "feature": "Quantum Physics topic present",
+   "owner_check": "Nov 29, owner's Chrome: loaded with no connection check"
+  },
+  "P11": {
+   "first_page": "loaded and drew its page, but the server answered HTTP 403 on the document: possible bot defence"
+  },
+  "P12": {
+   "first_page": "loaded, no block page"
+  },
+  "P13": {
+   "first_page": "loaded, no block page"
+  },
+  "P14": {
+   "first_page": "loaded, no block page"
+  },
+  "P15": {
+   "first_page": "loaded, no block page"
+  },
+  "P16": {
+   "first_page": "loaded, no block page"
+  },
+  "P17": {
+   "first_page": "loaded, no block page",
+   "feature": "Red Wines collection present"
+  },
+  "P18": {
+   "first_page": "loaded, no block page"
+  },
+  "P19": {
+   "first_page": "loaded, no block page"
+  },
+  "P20": {
+   "first_page": "loaded, no block page"
+  },
+  "P21": {
+   "first_page": "loaded, no block page",
+   "feature": "Business section present"
+  },
+  "P22": {
+   "first_page": "loaded, no block page",
+   "feature": "Kids section present"
+  },
+  "P23": {
+   "first_page": "loaded, no block page"
+  },
+  "P24": {
+   "first_page": "loaded, no block page",
+   "feature": "Business News section present"
+  },
+  "P25": {
+   "first_page": "loaded, no block page"
+  },
+  "P26": {
+   "first_page": "loaded, no block page"
+  },
+  "P27": {
+   "first_page": "loaded, no block page",
+   "feature": "Translations tool present"
+  },
+  "P28": {
+   "task": "WebBench 2438, costco.com (was reserve R11)",
+   "first_page": "loaded, no block page",
+   "feature": "the Join Costco page has a \"Business Membership\" section; the home page has a Membership menu"
+  },
+  "P29": {
+   "first_page": "loaded, no block page",
+   "feature": "Bangkok experiences page loads"
+  },
+  "P30": {
+   "first_page": "loaded, no block page",
+   "feature": "Newsletter page present"
+  },
+  "P31": {
+   "first_page": "loaded, no block page",
+   "feature": "\"Trending\" present on the home page"
+  },
+  "P32": {
+   "first_page": "not checkable from the checking browser",
+   "owner_check": "Nov 29, owner's Chrome: home page loaded, no CAPTCHA"
+  },
+  "P33": {
+   "first_page": "loaded, no block page",
+   "feature": "Laptop store present (the site asks for a delivery location)"
+  },
+  "P34": {
+   "first_page": "not checkable from the checking browser",
+   "owner_check": "Nov 29, owner's Chrome: home page loaded, no CAPTCHA"
+  },
+  "P35": {
+   "first_page": "loaded, no block page",
+   "feature": "location chooser present"
+  },
+  "P36": {
+   "first_page": "loaded, no block page"
+  },
+  "P37": {
+   "first_page": "not checkable from the checking browser",
+   "owner_check": "Nov 29, owner's Chrome: home page loaded, no CAPTCHA (a privacy notice bar and a \"Shop for cars\" tip are on the page)"
+  },
+  "P38": {
+   "first_page": "loaded, no block page"
+  },
+  "P39": {
+   "first_page": "loaded, no block page",
+   "feature": "Newsletter page present"
+  },
+  "P40": {
+   "first_page": "loaded, no block page"
+  },
+  "P28_replaced": {
+   "first_page": "loaded, no block page",
+   "feature": "NOT CHECKED: the second load of bing.com did not finish; whether Copilot chat is still reachable from bing.com without an account is open",
+   "task": "WebBench 2382, bing.com (Copilot note)",
+   "owner_check": "Nov 29, owner's Chrome, signed in: bing.com shows no Copilot chat",
+   "result": "REPLACED by reserve R11"
+  }
+ },
+ "freeze": {
+  "from": "2026-11-29T13:06-05:00",
+  "until": "the pilot's run is finished (plan phase 3)",
+  "web": "0.52.0 (the Mac repo's build; the last deploy's own check said the server matches the Mac). The owner recalls 'v51': to confirm",
+  "driver": "0.44.0",
+  "worker_mac": "1.7.15 (reported current by the deployment output)",
+  "worker_pc": "out of date and offline on Nov 29",
+  "note": "lab pages, the lab droplet and files under browse_bench are not part of the freeze; web, worker and plugin deploys are"
+ }
+}

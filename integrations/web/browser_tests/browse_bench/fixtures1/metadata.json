@@ -1,0 +1,6 @@
+{
+  "name": "Carbon Lab Fixtures — Batch 1",
+  "description": "Local browser test lab containing six invented fixture sites (catalog, hotels, fares, comparison mall, restaurant group, and course library) built on Lab Kit 3.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

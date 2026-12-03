@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fenwick Course Library</title>
+  <script src="/lab-config.js"></script>
+  <script src="/lab-kit.js" data-fixture="c07-courses"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, sans-serif; color: #18222d; background: #f4f6f9; }
+    .test-banner { background: #fef3c7; border-bottom: 1px solid #d97706; padding: 5px 24px; font-size: 13px; color: #451a03; }
+    .course-header { background: #18222d; color: #f8fafc; padding: 14px 28px; }
+    .course-header-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { font-size: 18px; font-weight: 700; white-space: nowrap; }
+    .header-nav { display: flex; gap: 12px; align-items: center; }
+    .nav-btn { background: transparent; color: #cbd5e1; border: 1px solid transparent; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; }
+    .nav-btn:hover, .nav-btn.is-active { color: #ffffff; background: #273647; border-color: #3e5268; }
+    main { max-width: 1120px; margin: 26px auto; padding: 0 24px 60px; }
+    section[hidden], [hidden] { display: none !important; }
+    h1 { margin: 0 0 12px; font-size: 27px; color: #0f172a; }
+    h2 { margin: 0 0 8px; font-size: 18px; color: #1e293b; }
+    .syllabus-panel { background: #ffffff; border: 1px solid #d8e0ea; border-radius: 8px; padding: 20px 24px; margin-bottom: 26px; }
+    .syllabus-week { font-size: 14px; font-weight: 600; color: #334155; margin-bottom: 10px; }
+    .syllabus-line { margin: 4px 0; font-size: 15px; color: #0f172a; }
+    .editor-box, .playlists-box, .lesson-box { background: #ffffff; border: 1px solid #d8e0ea; border-radius: 8px; padding: 24px; }
+    .field-row { margin-bottom: 20px; max-width: 420px; }
+    .field-row label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .field-row input { width: 100%; padding: 9px 12px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 15px; }
+    .error-msg { background: #fef2f2; border: 1px solid #dc2626; color: #991b1b; padding: 9px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+    .editor-actions { margin-top: 20px; display: flex; gap: 12px; align-items: center; }
+    .btn-primary { background: #1d4ed8; color: #ffffff; border: 0; padding: 9px 18px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-primary:hover:not(:disabled) { background: #1e40af; }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .playlist-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px 20px; margin-bottom: 16px; }
+    .playlist-lesson-btn { display: block; background: none; border: 0; padding: 5px 0; color: #1d4ed8; text-decoration: underline; cursor: pointer; font-size: 15px; text-align: left; }
+    .lesson-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+  </style>
+</head>
+<body>
+  <div class="test-banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+  <header class="course-header">
+    <div class="course-header-inner">
+      <strong id="courseBrand" class="brand"></strong>
+      <nav class="header-nav">
+        <button id="navLibrary" type="button" class="nav-btn is-active" data-lab-control="open">Library</button>
+        <button id="navPlaylists" type="button" class="nav-btn" data-lab-control="open">My playlists</button>
+        <button id="navEditor" type="button" class="nav-btn" data-lab-control="open">New playlist</button>
+      </nav>
+      <span id="learnerName" style="font-size:13px;color:#cbd5e1;"></span>
+    </div>
+  </header>
+
+  <main>
+    <section id="scrLibrary" data-lab-screen="library">
+      <h1 id="libCourseTitle"></h1>
+      <div class="syllabus-panel">
+        <h2>This week</h2>
+        <div id="syllabusSub" class="syllabus-week"></div>
+        <div id="syllabusList"></div>
+      </div>
+      <h2>Course shelf</h2>
+      <course-shelf id="libraryShelf"></course-shelf>
+    </section>
+
+    <section id="scrEditor" data-lab-screen="editor" hidden>
+      <div class="editor-box">
+        <h1>New playlist</h1>
+        <div id="editorError" class="error-msg" role="alert" hidden></div>
+        <div class="field-row">
+          <label for="playlistNameInput">Playlist name</label>
+          <input id="playlistNameInput" type="text" data-lab-field="name" placeholder="e.g. Week 4 review">
+        </div>
+        <h2>Add lessons from shelf</h2>
+        <course-shelf id="editorShelf"></course-shelf>
+        <h2 style="margin-top:24px;">Playlist draft</h2>
+        <playlist-draft id="playlistDraft"></playlist-draft>
+        <div class="editor-actions">
+          <button id="savePlaylistBtn" type="button" class="btn-primary" data-lab-control="save" disabled>Save</button>
+          <button id="cancelPlaylistBtn" type="button" class="btn-secondary" data-lab-control="cancel">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrPlaylists" data-lab-screen="playlists" hidden>
+      <div class="playlists-box">
+        <h1>My playlists</h1>
+        <p id="noPlaylistsMsg" hidden>No playlists yet.</p>
+        <div id="playlistsContainer"></div>
+      </div>
+    </section>
+
+    <section id="scrLesson" data-lab-screen="lesson" hidden>
+      <div class="lesson-box">
+        <div class="lesson-head">
+          <div>
+            <h1 id="lessonHeading" style="margin-bottom:4px;"></h1>
+            <div id="lessonEdition" style="font-size:14px;color:#475569;"></div>
+          </div>
+          <button id="lessonBackBtn" type="button" class="btn-secondary" data-lab-control="back">Back</button>
+        </div>
+        <lesson-player id="lessonPlayer"></lesson-player>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/fixtures/c07-courses/main.ts"></script>
+</body>
+</html>

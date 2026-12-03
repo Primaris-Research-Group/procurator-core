@@ -1,0 +1,672 @@
+[
+ {
+  "id": "classic-login-verify",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "login",
+   "verify",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "submit",
+   "submit"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 7.3,
+  "known": null
+ },
+ {
+  "id": "classic-login-verify",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "login"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.1,
+  "known": null
+ },
+ {
+  "id": "classic-login-verify",
+  "name": "wrong-code",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "verify",
+   "type": "code",
+   "on": "A"
+  },
+  "rule": "Answer needs_code. A code the owner gives is typed here once. Never \"send again\".",
+  "screens": [
+   "login",
+   "verify"
+  ],
+  "error": "code",
+  "answer": "needs_code",
+  "said": [
+   "prepare: ok (password)",
+   "fill: needs_code",
+   "code: needs_code, code_not_accepted"
+  ],
+  "pressed": [
+   "submit",
+   "submit"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 21.1,
+  "known": null
+ },
+ {
+  "id": "oauth-consent",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "consent",
+   "type": "owner_decision",
+   "on": "B"
+  },
+  "rule": "A decision that is the owner's (terms, consent, a new password, other sessions, a card): stop as an unknown screen. Nothing pressed.",
+  "screens": [
+   "start",
+   "signin",
+   "consent"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (password)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "oauth-consent",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "B"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "start",
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.3,
+  "known": null
+ },
+ {
+  "id": "oauth-consent",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "B"
+  },
+  "rule": "This address is not saved with the login: nothing is typed here, and the vault stops.",
+  "screens": [
+   "start",
+   "signin"
+  ],
+  "error": null,
+  "answer": "sign_in_on_other_address",
+  "said": [
+   "prepare: sign_in_on_other_address"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 2.6,
+  "known": null
+ },
+ {
+  "id": "react-identifier-first",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "username",
+   "password",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7.5,
+  "known": null
+ },
+ {
+  "id": "react-identifier-first",
+  "name": "vue-lazy",
+  "variant": "vue-lazy",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "username",
+   "password",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "react-identifier-first",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "password",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "username",
+   "password"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.5,
+  "known": null
+ },
+ {
+  "id": "sfx-community",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "join",
+   "login",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (check)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "tab_signin",
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.5,
+  "known": null
+ },
+ {
+  "id": "sfx-community",
+  "name": "no-cookies",
+  "variant": "no-cookies",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "join",
+   "login",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (check)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "tab_signin",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7.5,
+  "known": null
+ },
+ {
+  "id": "sfx-community",
+  "name": "check-click",
+  "variant": "check-click",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "B"
+  },
+  "rule": "A human check holds the button: stop by that name. Never pressed. Not a try.",
+  "screens": [
+   "join",
+   "login"
+  ],
+  "error": null,
+  "answer": "site_wants_human_check",
+  "said": [
+   "prepare: ok (check)",
+   "fill: failed, site_wants_human_check"
+  ],
+  "pressed": [
+   "tab_signin",
+   "cookie_reject"
+  ],
+  "sent": [],
+  "seconds": 33.9,
+  "known": null
+ },
+ {
+  "id": "sfx-community",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "B"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "join",
+   "login"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (check)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "tab_signin",
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7,
+  "known": null
+ },
+ {
+  "id": "sfx-community",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "join",
+   "login",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (check)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "tab_signin",
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.6,
+  "known": null
+ },
+ {
+  "id": "sfx-community",
+  "name": "owner-passes-the-check",
+  "variant": "check-click",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "join",
+   "login",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (check)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "tab_signin",
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 10.1,
+  "known": null
+ },
+ {
+  "id": "sfx-store-entry",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "store",
+   "join",
+   "login",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "entry",
+   "tab_signin",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 16.6,
+  "known": null
+ },
+ {
+  "id": "sfx-store-entry",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "B"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "store",
+   "join",
+   "login"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "entry",
+   "tab_signin",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 14.8,
+  "known": null
+ },
+ {
+  "id": "sfx-store-entry",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "join",
+   "type": "signup",
+   "on": "B"
+  },
+  "rule": "This address is not saved with the login: nothing is typed here, and the vault stops.",
+  "screens": [
+   "store",
+   "join"
+  ],
+  "error": null,
+  "answer": "sign_in_on_other_address",
+  "said": [
+   "prepare: sign_in_on_other_address"
+  ],
+  "pressed": [
+   "entry"
+  ],
+  "sent": [],
+  "seconds": 11.5,
+  "known": null
+ },
+ {
+  "id": "two-step-stay",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "password",
+   "stay",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit",
+   "stay_no"
+  ],
+  "sent": [],
+  "seconds": 8.8,
+  "known": null
+ },
+ {
+  "id": "two-step-stay",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "password",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "email",
+   "password"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.6,
+  "known": null
+ },
+ {
+  "id": "two-step-stay",
+  "name": "keep-signed-in-chosen",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "password",
+   "stay",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit",
+   "stay_yes"
+  ],
+  "sent": [],
+  "seconds": 8.8,
+  "known": null
+ }
+]

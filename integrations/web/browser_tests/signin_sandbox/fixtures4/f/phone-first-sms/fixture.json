@@ -1,0 +1,67 @@
+{
+  "id": "phone-first-sms",
+  "kit": 2,
+  "style": "vue-app",
+  "addresses": ["A"],
+  "start": "A:/f/phone-first-sms/",
+  "code_digits": 4,
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {"box": ["", "either"]},
+  "flow": [
+    {
+      "id": "phone",
+      "type": "user_id",
+      "on": "A",
+      "next": {"continue": "code"}
+    },
+    {
+      "id": "code",
+      "type": "code",
+      "on": "A",
+      "next": {
+        "code": ["account", "code"],
+        "resend": "code",
+        "code_call": "code",
+        "password": "pw"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "pw"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {"signout": "phone"}
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": ["type user", "press continue", "wait code", "phone code", "wait account"],
+      "sends": ["code_text"]
+    },
+    "either-box": {
+      "steps": ["type user", "press continue", "wait code", "phone code", "wait account"],
+      "sends": ["code_text"]
+    },
+    "password-way": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait code",
+        "press password",
+        "wait pw",
+        "type password",
+        "press submit",
+        "wait account"
+      ],
+      "sends": ["code_text"]
+    }
+  }
+}

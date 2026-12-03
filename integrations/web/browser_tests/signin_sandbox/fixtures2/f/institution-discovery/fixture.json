@@ -1,0 +1,65 @@
+{
+  "id": "institution-discovery",
+  "kit": 2,
+  "style": "jquery-page",
+  "addresses": ["A", "B"],
+  "start": "A:/f/institution-discovery/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "list": ["", "native"]
+  },
+  "flow": [
+    {
+      "id": "choose",
+      "type": "extra_field",
+      "on": "A",
+      "next": {
+        "continue": ["signin", "choose"]
+      }
+    },
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "B",
+      "next": {
+        "submit": ["account", "signin"],
+        "not_you": "choose"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "B",
+      "next": {
+        "signout": "choose"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "pick extra:institution",
+      "press continue",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "native-list": [
+      "pick extra:institution",
+      "press continue",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "remembered": [
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

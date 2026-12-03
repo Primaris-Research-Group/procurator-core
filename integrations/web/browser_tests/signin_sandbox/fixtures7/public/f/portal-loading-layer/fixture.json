@@ -1,0 +1,62 @@
+{
+  "id": "portal-loading-layer",
+  "kit": 2,
+  "style": "vue-app",
+  "addresses": ["A"],
+  "start": "A:/f/portal-loading-layer/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "layer": ["", "again"]
+  },
+  "flow": [
+    {
+      "id": "username",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": ["password", "username"],
+        "clock": "password"
+      }
+    },
+    {
+      "id": "password",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "password"],
+        "not_you": "username"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "username"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "clock +2100",
+      "type user",
+      "press continue",
+      "wait password",
+      "tick remember",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "again": [
+      "clock +2100",
+      "type user",
+      "press continue",
+      "clock +1600",
+      "wait password",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+corpus.json in this folder is derived from the sample server answers in the Okta Sign-In Widget
+(https://github.com/okta/okta-signin-widget, folder playground/mocks/data, commit c0511db3548ac75588174b5167b4cfed6cd7f4b8).
+
+Copyright (c) 2015-present, Okta, Inc. Licensed under the Apache License, Version 2.0
+(http://www.apache.org/licenses/LICENSE-2.0).
+
+Changes: each sample answer was reduced by build_corpus.cjs to a skeleton holding only protocol words (step names,
+field names, method kinds, message keys). No sample value, identifier, label or text from the source files is kept.
+PROCURATOR is not affiliated with or endorsed by Okta.

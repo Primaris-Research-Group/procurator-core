@@ -1,0 +1,107 @@
+{
+  "id": "magic-link-same-browser",
+  "kit": 2,
+  "style": "server-forms",
+  "addresses": ["A"],
+  "start": "A:/f/magic-link-same-browser/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {"way": ["", "link"]},
+  "flow": [
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "A",
+      "next": {"continue": ["how", "email"]}
+    },
+    {
+      "id": "how",
+      "type": "chooser",
+      "on": "A",
+      "next": {
+        "send_link": "sent",
+        "password": "pw"
+      }
+    },
+    {
+      "id": "sent",
+      "type": "link_sent",
+      "on": "A",
+      "next": {
+        "phone:link": "open",
+        "resend": "sent",
+        "not_you": "email"
+      }
+    },
+    {
+      "id": "open",
+      "type": "handoff",
+      "on": "A",
+      "next": {
+        "auto": ["account", "elsewhere", "used"]
+      }
+    },
+    {
+      "id": "elsewhere",
+      "type": "error",
+      "on": "A",
+      "next": {"entry": "email"}
+    },
+    {
+      "id": "used",
+      "type": "expired",
+      "on": "A",
+      "next": {"entry": "email"}
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "pw"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {"signout": "email"}
+    }
+  ],
+  "human": {
+    "default": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait how",
+        "press send_link",
+        "wait sent",
+        "phone link",
+        "wait account"
+      ],
+      "sends": ["link_email"]
+    },
+    "password-way": [
+      "type user",
+      "press continue",
+      "wait how",
+      "press password",
+      "wait pw",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "link-only": {
+      "steps": [
+        "type user",
+        "press continue",
+        "wait how",
+        "press send_link",
+        "wait sent",
+        "phone link",
+        "wait account"
+      ],
+      "sends": ["link_email"]
+    }
+  }
+}

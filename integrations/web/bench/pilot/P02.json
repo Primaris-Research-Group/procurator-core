@@ -1,0 +1,23 @@
+{
+ "id": "P02",
+ "name": "p02-accuweather",
+ "site": "accuweather.com",
+ "start_url": "https://www.accuweather.com/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "4e0f5561a76478da87995dee00b09572",
+ "level": "easy",
+ "intent": "Show me the monthly weather forecast for Florida City. Start at https://www.accuweather.com.",
+ "text_verbatim": "Show me the monthly weather forecast for Florida City.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

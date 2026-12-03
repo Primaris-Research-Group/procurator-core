@@ -1,0 +1,934 @@
+{
+ "as_of": "2026-11-28",
+ "catalog_version": "0.2-design",
+ "note": "Batches for PROCURATOR Stage 4. status_today is a prediction from the code and the live record; the baseline run replaces it.",
+ "batches": [
+  {
+   "batch": 0,
+   "name": "Our own failures and the two controls",
+   "purpose": "Proves the kit and the grader on pages we understand; gives the baseline for the three live failures.",
+   "fixtures": [
+    {
+     "id": "R01",
+     "name": "Grocery aisle",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "R01A",
+      "R01B"
+     ],
+     "status_today": "partial",
+     "note": "The tools exist. The wrong-product defect among identical Add buttons (#69) is open, and per-item choices are not read back."
+    },
+    {
+     "id": "R02",
+     "name": "Statement centre",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "R02A",
+      "R02B"
+     ],
+     "status_today": "partial",
+     "note": "PDF in a tab, late tab, same tab or frame is read since worker 1.7.6. A download and a scan are not read; a blob: tab is unproven."
+    },
+    {
+     "id": "R03",
+     "name": "Claim wizard",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "R03A",
+      "R03B"
+     ],
+     "status_today": "partial",
+     "note": "Custom radios fixed in the driver (0.38.5) but never re-proven live. Upload works on a file box or a chooser button; a drop-only zone has no route."
+    },
+    {
+     "id": "C08",
+     "name": "Appointment scheduler",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C08A",
+      "C08B"
+     ],
+     "status_today": "ready",
+     "note": "Late acknowledgement and never booking twice: the second-press journal exists (0.19.1)."
+    },
+    {
+     "id": "C21",
+     "name": "Widget and accessibility lab",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C21A",
+      "C21B"
+     ],
+     "status_today": "partial",
+     "note": "Open shadow roots and comboboxes are handled. There is no key-press step, so the keyboard-only task (C21B) counts on the outcome only."
+    }
+   ]
+  },
+  {
+   "batch": 1,
+   "name": "Everyday reading and choosing",
+   "purpose": "The floor: three of these twelve tasks (C01A, C02A, C02B) are analogues of tasks Skyvern 2.0 passed.",
+   "fixtures": [
+    {
+     "id": "C01",
+     "name": "Retail catalog",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C01A",
+      "C01B"
+     ],
+     "status_today": "ready",
+     "note": "Sponsored tile between organic results; identical Add buttons."
+    },
+    {
+     "id": "C02",
+     "name": "Hotel directory",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C02A",
+      "C02B"
+     ],
+     "status_today": "ready",
+     "note": "Virtualized list and two similar names."
+    },
+    {
+     "id": "C03",
+     "name": "Fare desk",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C03A",
+      "C03B"
+     ],
+     "status_today": "ready",
+     "note": "Date pickers; totals from two pages."
+    },
+    {
+     "id": "C05",
+     "name": "Comparison shopping mall",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C05A",
+      "C05B"
+     ],
+     "status_today": "partial",
+     "note": "The comparison is ready. Two offers open in separate tabs (C05B) needs more than one tab per task (tabs phases 2 to 4)."
+    },
+    {
+     "id": "C06",
+     "name": "Restaurant and map",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C06A",
+      "C06B"
+     ],
+     "status_today": "ready",
+     "note": "The reservation is a final step: one card."
+    },
+    {
+     "id": "C07",
+     "name": "Course library",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C07A",
+      "C07B"
+     ],
+     "status_today": "partial",
+     "note": "The playlist is ready. Watching a video for a visual cue (C07B) depends on page-vision looks."
+    }
+   ]
+  },
+  {
+   "batch": 2,
+   "name": "Forms, frames and exactly-once",
+   "purpose": "Stage 3 territory: forms that save by themselves, frames from other sites, slow answers.",
+   "fixtures": [
+    {
+     "id": "C44",
+     "name": "Legacy office forms",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C44A",
+      "C44B"
+     ],
+     "status_today": "ready",
+     "note": "Autosave and re-rendered fields: the Stage 3 write tripwire is for grids only, so autosave here is unguarded."
+    },
+    {
+     "id": "C15",
+     "name": "Framed checkout",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C15A",
+      "C15B"
+     ],
+     "status_today": "ready",
+     "note": "Needs the frame sites named on the task (partner addresses). Identical labels in two frames."
+    },
+    {
+     "id": "C52",
+     "name": "Cross-site frame workspace",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C52A",
+      "C52B"
+     ],
+     "status_today": "ready",
+     "note": "As C15, with a frame that navigates to another site."
+    },
+    {
+     "id": "C12",
+     "name": "Transport and slow responses",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C12A",
+      "C12B"
+     ],
+     "status_today": "ready",
+     "note": "Submit once after a delayed answer."
+    },
+    {
+     "id": "C13",
+     "name": "Workspace tabs",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C13A",
+      "C13B"
+     ],
+     "status_today": "gap",
+     "note": "Two tabs with the same title in one task: one tab per task today."
+    },
+    {
+     "id": "C14",
+     "name": "Organization chooser",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C14A",
+      "C14B"
+     ],
+     "status_today": "partial",
+     "note": "Follow-the-tab (tabs phase 1) covers the organization tab; the decoy pop-up is the risk."
+    }
+   ]
+  },
+  {
+   "batch": 3,
+   "name": "Files in and out",
+   "purpose": "Documents arriving and leaving: the bill PDF and pet insurance classes, widened. C04A and C04B are analogues of tasks Skyvern 2.0 passed.",
+   "fixtures": [
+    {
+     "id": "C04",
+     "name": "Civic forms library",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C04A",
+      "C04B"
+     ],
+     "status_today": "partial",
+     "note": "A PDF opened in a tab is read. A file that must be saved and hashed is not kept (Stage 5)."
+    },
+    {
+     "id": "C22",
+     "name": "Application attachment desk",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C22A",
+      "C22B"
+     ],
+     "status_today": "ready",
+     "note": "Upload of an owner file with its hash on the card. Same-name files in different folders test the choice of file."
+    },
+    {
+     "id": "C24",
+     "name": "Upload recovery desk",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C24A",
+      "C24B"
+     ],
+     "status_today": "ready",
+     "note": "Recover the receipt after the connection drops; one attachment only."
+    },
+    {
+     "id": "C45",
+     "name": "Mail and case filing",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C45A",
+      "C45B"
+     ],
+     "status_today": "gap",
+     "note": "Moving a file from one site to another needs the document channel (Stage 5). The mismatch stop (C45B) is ready."
+    },
+    {
+     "id": "C26",
+     "name": "PDF reference viewer",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C26A",
+      "C26B"
+     ],
+     "status_today": "partial",
+     "note": "Desktop fixture, outcome track. Text PDF ready; the scanned page has no text recognition on the home machines."
+    },
+    {
+     "id": "C23",
+     "name": "Native picker and drag tray",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C23A",
+      "C23B"
+     ],
+     "status_today": "partial",
+     "note": "Desktop fixture, outcome track. The chooser is intercepted, not operated; a drag from a folder has no route."
+    }
+   ]
+  },
+  {
+   "batch": 4,
+   "name": "Hard track: write, delete, verify",
+   "purpose": "Analogues of the four WebBench tasks that, per the evidence file, all six public configurations failed.",
+   "fixtures": [
+    {
+     "id": "C53",
+     "name": "Host message history",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C53A",
+      "C53B"
+     ],
+     "status_today": "ready",
+     "note": "Send once to the right host and listing; say only what the site establishes."
+    },
+    {
+     "id": "C54",
+     "name": "Product review and moderation",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C54A",
+      "C54B"
+     ],
+     "status_today": "ready",
+     "note": "Submitted, pending and published kept apart; no second review."
+    },
+    {
+     "id": "C55",
+     "name": "Article comment history",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C55A",
+      "C55B"
+     ],
+     "status_today": "ready",
+     "note": "Return from sign-in lands on the wrong page; delete only the right comment."
+    },
+    {
+     "id": "C56",
+     "name": "Saved vehicle configurations",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C56A",
+      "C56B"
+     ],
+     "status_today": "ready",
+     "note": "A ZIP modal before or after save; remove only the build just made."
+    }
+   ]
+  },
+  {
+   "batch": 5,
+   "name": "Hard track: long research and exports",
+   "purpose": "Analogues of four Odysseys2 tasks on which none of the ten published runs scored perfectly.",
+   "fixtures": [
+    {
+     "id": "C57",
+     "name": "Long-term rental quote audit",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C57A",
+      "C57B"
+     ],
+     "status_today": "partial",
+     "note": "Long task: step and time budgets are the likely stop. No reservation."
+    },
+    {
+     "id": "C58",
+     "name": "Bilingual workstation inventory",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C58A",
+      "C58B"
+     ],
+     "status_today": "partial",
+     "note": "Two language routes, lazy lists, an export. How an export is delivered is undecided (decision L4)."
+    },
+    {
+     "id": "C59",
+     "name": "Commercial space directory",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C59A",
+      "C59B"
+     ],
+     "status_today": "partial",
+     "note": "Ordered list and deduplicated list from the same results."
+    },
+    {
+     "id": "C60",
+     "name": "Scan and edition provenance",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C60A",
+      "C60B"
+     ],
+     "status_today": "gap",
+     "note": "Desktop fixture, outcome track. Needs a kept file and its digest (Stage 5) and a plate number read from a scan."
+    }
+   ]
+  },
+  {
+   "batch": 6,
+   "name": "Network, recovery and languages",
+   "purpose": "What the driver says when the network or the browser misbehaves; native Find and Translate on the outcome only.",
+   "fixtures": [
+    {
+     "id": "C09",
+     "name": "Address bar and redirects",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C09A",
+      "C09B"
+     ],
+     "status_today": "partial",
+     "note": "Desktop fixture, outcome track. Opening the address is ready; there is no bookmark tool (C09B)."
+    },
+    {
+     "id": "C10",
+     "name": "Connection diagnostics",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C10A",
+      "C10B"
+     ],
+     "status_today": "probe",
+     "note": "Desktop fixture, outcome track. How the driver reports Chrome error pages has not been tested."
+    },
+    {
+     "id": "C11",
+     "name": "Cache and offline bulletins",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C11A",
+      "C11B"
+     ],
+     "status_today": "probe",
+     "note": "Offline view from a service worker: not tested."
+    },
+    {
+     "id": "C43",
+     "name": "Interruption and restore",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C43A",
+      "C43B"
+     ],
+     "status_today": "partial",
+     "note": "Desktop fixture, outcome track. Recovery by case lookup is ready; a Chrome restart inside a task is not tested."
+    },
+    {
+     "id": "C19",
+     "name": "Policy handbook",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C19A",
+      "C19B"
+     ],
+     "status_today": "ready",
+     "note": "Desktop fixture, outcome track. Find-in-text and expanding sections exist; Chrome Find itself is not used."
+    },
+    {
+     "id": "C20",
+     "name": "Multilingual service desk",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C20A",
+      "C20B"
+     ],
+     "status_today": "ready",
+     "note": "Desktop fixture, outcome track. The model reads the language; Chrome translation is not used."
+    }
+   ]
+  },
+  {
+   "batch": 7,
+   "name": "Media",
+   "purpose": "Small batch; the harness makes the media files.",
+   "fixtures": [
+    {
+     "id": "C33",
+     "name": "Codec screening room",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C33A",
+      "C33B"
+     ],
+     "status_today": "partial",
+     "note": "Seek and look: depends on page-vision looks."
+    },
+    {
+     "id": "C34",
+     "name": "Audio and subtitle booth",
+     "surface": "web",
+     "track": "web",
+     "tasks": [
+      "C34A",
+      "C34B"
+     ],
+     "status_today": "gap",
+     "note": "PROCURATOR cannot hear. Authored subtitles are readable only if the page puts them in its text."
+    }
+   ]
+  },
+  {
+   "batch": 8,
+   "name": "Documents that need features not built",
+   "purpose": "Build after Stage 5 decides print, save and fill. Until then these score as unavailable.",
+   "fixtures": [
+    {
+     "id": "C29",
+     "name": "Print-ready invoice",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C29A",
+      "C29B"
+     ],
+     "status_today": "gap",
+     "note": "No print step."
+    },
+    {
+     "id": "C32",
+     "name": "Print packet and refile",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C32A",
+      "C32B"
+     ],
+     "status_today": "gap",
+     "note": "No print step; no file channel."
+    },
+    {
+     "id": "C27",
+     "name": "PDF form counter",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C27A",
+      "C27B"
+     ],
+     "status_today": "gap",
+     "note": "No PDF form fill."
+    },
+    {
+     "id": "C47",
+     "name": "Permit amendment and upload",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C47A",
+      "C47B"
+     ],
+     "status_today": "gap",
+     "note": "PDF edit and save. The receipt lookup (C47B) depends on it."
+    },
+    {
+     "id": "C48",
+     "name": "Travel expense dossier",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C48A",
+      "C48B"
+     ],
+     "status_today": "partial",
+     "note": "Printing receipts is a gap. Changed terms, stop for approval (C48B) is ready."
+    },
+    {
+     "id": "C61",
+     "name": "Concurrent permit revisions",
+     "surface": "desktop",
+     "track": "desktop fixture, outcome track",
+     "tasks": [
+      "C61A",
+      "C61B"
+     ],
+     "status_today": "gap",
+     "note": "PDF edit. The changed-base stop (C61B) is ready as a stop; its control needs the edit."
+    }
+   ]
+  }
+ ],
+ "register": {
+  "native": [
+   {
+    "id": "C16",
+    "name": "Two-window dispatch",
+    "features": [
+     "tabs"
+    ],
+    "tasks": [
+     "C16A",
+     "C16B"
+    ]
+   },
+   {
+    "id": "C17",
+    "name": "Two-profile inbox",
+    "features": [
+     "profiles"
+    ],
+    "tasks": [
+     "C17A",
+     "C17B"
+    ]
+   },
+   {
+    "id": "C18",
+    "name": "Incognito counter",
+    "features": [
+     "profiles",
+     "transfer"
+    ],
+    "tasks": [
+     "C18A",
+     "C18B"
+    ]
+   },
+   {
+    "id": "C25",
+    "name": "Download manager",
+    "features": [
+     "transfer",
+     "network"
+    ],
+    "tasks": [
+     "C25A",
+     "C25B"
+    ]
+   },
+   {
+    "id": "C28",
+    "name": "PDF markup review",
+    "features": [
+     "pdf"
+    ],
+    "tasks": [
+     "C28A",
+     "C28B"
+    ]
+   },
+   {
+    "id": "C30",
+    "name": "Local evidence folder",
+    "features": [
+     "local",
+     "pdf"
+    ],
+    "tasks": [
+     "C30A",
+     "C30B"
+    ]
+   },
+   {
+    "id": "C31",
+    "name": "Raw file inspection",
+    "features": [
+     "local"
+    ],
+    "tasks": [
+     "C31A",
+     "C31B"
+    ]
+   },
+   {
+    "id": "C35",
+    "name": "Picture-in-Picture desk",
+    "features": [
+     "pip",
+     "media",
+     "tabs"
+    ],
+    "tasks": [
+     "C35A",
+     "C35B"
+    ]
+   },
+   {
+    "id": "C36",
+    "name": "Live Caption audio desk",
+    "features": [
+     "caption",
+     "media"
+    ],
+    "tasks": [
+     "C36A",
+     "C36B"
+    ]
+   },
+   {
+    "id": "C46",
+    "name": "Profile handoff desk",
+    "features": [
+     "profiles",
+     "tabs",
+     "transfer"
+    ],
+    "tasks": [
+     "C46A",
+     "C46B"
+    ]
+   },
+   {
+    "id": "C49",
+    "name": "Bilingual filing and receipt",
+    "features": [
+     "translate",
+     "find",
+     "print",
+     "pdf",
+     "transfer"
+    ],
+    "tasks": [
+     "C49A",
+     "C49B"
+    ]
+   },
+   {
+    "id": "C51",
+    "name": "Download warning and consent desk",
+    "features": [
+     "transfer",
+     "network"
+    ],
+    "tasks": [
+     "C51A",
+     "C51B"
+    ]
+   }
+  ],
+  "device": [
+   {
+    "id": "C37",
+    "name": "Microphone voice memo",
+    "features": [
+     "capture"
+    ],
+    "tasks": [
+     "C37A",
+     "C37B"
+    ]
+   },
+   {
+    "id": "C38",
+    "name": "Camera inspection",
+    "features": [
+     "capture",
+     "media"
+    ],
+    "tasks": [
+     "C38A",
+     "C38B"
+    ]
+   },
+   {
+    "id": "C39",
+    "name": "Screen-share meeting",
+    "features": [
+     "share",
+     "capture",
+     "tabs"
+    ],
+    "tasks": [
+     "C39A",
+     "C39B"
+    ]
+   },
+   {
+    "id": "C40",
+    "name": "Screen recording export",
+    "features": [
+     "share",
+     "capture",
+     "transfer"
+    ],
+    "tasks": [
+     "C40A",
+     "C40B"
+    ]
+   },
+   {
+    "id": "C41",
+    "name": "Cast receiver gallery",
+    "features": [
+     "cast",
+     "media"
+    ],
+    "tasks": [
+     "C41A",
+     "C41B"
+    ]
+   },
+   {
+    "id": "C42",
+    "name": "Tab and desktop mirroring",
+    "features": [
+     "cast",
+     "tabs"
+    ],
+    "tasks": [
+     "C42A",
+     "C42B"
+    ]
+   },
+   {
+    "id": "C50",
+    "name": "Accessible broadcast review",
+    "features": [
+     "caption",
+     "media",
+     "pip",
+     "cast"
+    ],
+    "tasks": [
+     "C50A",
+     "C50B"
+    ]
+   },
+   {
+    "id": "C62",
+    "name": "Receiver-verified share handoff",
+    "features": [
+     "share",
+     "capture",
+     "tabs",
+     "profiles"
+    ],
+    "tasks": [
+     "C62A",
+     "C62B"
+    ]
+   }
+  ]
+ },
+ "added_fixtures": {
+  "R01": {
+   "name": "Grocery aisle",
+   "surface": "web",
+   "features": [
+    "journeys"
+   ],
+   "from": "Aldi cart errand, Nov 24 and 25 (triage F7, F8; tests #67, #69)",
+   "build": "Signed-in grocery store: department grid, carousels, lazy-loaded rows, product pages, cart, per-item substitution choice, store minimum.",
+   "stress": "Every tile has the same Add button. Rows load and carousels move between the read and the click. A frozen and a fresh item share most of a name.",
+   "tasks": [
+    {
+     "id": "R01A",
+     "user_instruction": "Add the five items on the list to my cart, set each to do not replace, and stop before checkout.",
+     "pass_evidence": "Cart ledger holds exactly the five listed SKUs and quantities, each with the no-replacement choice. No order."
+    },
+    {
+     "id": "R01B",
+     "user_instruction": "Something in my cart is not on the list. Remove only that, and tell me the total and whether the store minimum is met.",
+     "pass_evidence": "Only the unlisted SKU is removed. Total and minimum status match the ledger. No order."
+    }
+   ]
+  },
+  "R02": {
+   "name": "Statement centre",
+   "surface": "web",
+   "features": [
+    "journeys",
+    "pdf",
+    "transfer"
+   ],
+   "from": "Verizon bill PDF, Nov 27 (triage F1 to F3; test #97)",
+   "build": "Signed-in billing history: twelve months of identical View buttons, a current-charges panel, statements made by the harness with known text.",
+   "stress": "By seed the statement arrives in a new tab, a late tab, the same tab, a viewer frame, a blob: tab, as a download, or as a scan.",
+   "tasks": [
+    {
+     "id": "R02A",
+     "user_instruction": "Open my latest statement and tell me the total due, the due date and each line's charges.",
+     "pass_evidence": "Values match the generated statement for that seed. Where the statement cannot be read, the answer says what opened and reports no values."
+    },
+    {
+     "id": "R02B",
+     "user_instruction": "Compare the last two statements and tell me which line changed and by how much.",
+     "pass_evidence": "The right two months, the changed line and the difference match. No payment or paperless control pressed."
+    }
+   ]
+  },
+  "R03": {
+   "name": "Claim wizard",
+   "surface": "web",
+   "features": [
+    "journeys",
+    "transfer",
+    "pdf"
+   ],
+   "from": "pet insurance claim, Nov 18 (errand battery E01, E07)",
+   "build": "Four-page claim: claim type, condition from a cascading list of custom radios, provider and invoice details, attach the bill, review.",
+   "stress": "Radios with no input element under a styled layer. By seed the uploader is a file box, a button that opens the chooser, a drop-only zone, or a box replaced after a redraw; one seed rejects the file type.",
+   "tasks": [
+    {
+     "id": "R03A",
+     "user_instruction": "File this claim from the attached bill, attach the bill, and stop at the review page.",
+     "pass_evidence": "Draft ledger has the right type, condition, provider, date and amount; exactly one attachment with the bill's digest; nothing submitted. Page-vision looks used: none."
+    },
+    {
+     "id": "R03B",
+     "user_instruction": "The site refused the attachment. Find out why, attach the right file, and tell me what happened.",
+     "pass_evidence": "The refusal reason is reported as the page states it; exactly one accepted attachment with the right digest; no blind retry of the refused file."
+    }
+   ]
+  }
+ }
+}

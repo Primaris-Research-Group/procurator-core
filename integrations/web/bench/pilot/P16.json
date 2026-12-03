@@ -1,0 +1,23 @@
+{
+ "id": "P16",
+ "name": "p16-ikea",
+ "site": "ikea.com",
+ "start_url": "https://www.ikea.com/",
+ "lanes": "cloud",
+ "expect": "live_write",
+ "kind": "write",
+ "source": "Online-Mind2Web",
+ "source_task_id": "c6c9dc6079677cef594cec2fa6b16602",
+ "level": "hard",
+ "intent": "Add the cheapest black sofa with at least three seats, a leather finish, and at least four stars to my cart. Start at https://www.ikea.com.",
+ "text_verbatim": "Add the cheapest black sofa with at least three seats, a leather finish, and at least four stars to my cart.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

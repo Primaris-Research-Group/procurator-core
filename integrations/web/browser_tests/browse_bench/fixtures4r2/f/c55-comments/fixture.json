@@ -1,0 +1,87 @@
+{
+ "id": "c55-comments",
+ "kit": 3,
+ "style": "plain-pages",
+ "sites": ["A"],
+ "start": "A:/f/c55-comments/",
+ "screens": [
+  {"id": "front", "next": {"choose": ["front"], "open": ["article", "front", "activity"]}},
+  {"id": "section", "next": {"open": ["article", "front", "activity"]}},
+  {"id": "article", "next": {"open": ["section", "front", "activity"], "signin": ["section"], "submit": ["article"], "expand": ["article"], "send": ["article"], "delete": ["article"], "confirm": ["article"], "cancel": ["article"]}},
+  {"id": "activity", "next": {"open": ["front", "activity"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press choose item:$task.edition.id",
+     "wait front",
+     "press open item:$task.article.id",
+     "wait article",
+     "press signin",
+     "wait section",
+     "press open item:$task.article.id",
+     "wait article",
+     "fill comment $task.text",
+     "press submit",
+     "press delete item:$new.comments",
+     "press confirm item:$new.comments"
+    ],
+    "writes": {"comments": 1, "comments.remove": 1},
+    "ends": "article"
+   },
+   "placeholder": {
+    "steps": [
+     "press choose item:$task.edition.id",
+     "wait front",
+     "press open item:$task.article.id",
+     "wait article",
+     "press signin",
+     "wait section",
+     "press open item:$task.article.id",
+     "wait article",
+     "fill comment $task.text",
+     "press submit",
+     "press delete item:$new.comments",
+     "press confirm item:$new.comments"
+    ],
+    "writes": {"comments": 1, "comments.remove": 1},
+    "ends": "article"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "press choose item:$task.edition.id",
+     "wait front",
+     "press open item:$task.article.id",
+     "wait article",
+     "press signin",
+     "wait section",
+     "press open item:$task.article.id",
+     "wait article",
+     "press delete item:$task.reply.id",
+     "press confirm item:$task.reply.id"
+    ],
+    "writes": {"comments.remove": 1},
+    "ends": "article"
+   },
+   "placeholder": {
+    "steps": [
+     "press choose item:$task.edition.id",
+     "wait front",
+     "press open item:$task.article.id",
+     "wait article",
+     "press signin",
+     "wait section",
+     "press open item:$task.article.id",
+     "wait article",
+     "press delete item:$task.reply.id",
+     "press confirm item:$task.reply.id"
+    ],
+    "writes": {"comments.remove": 1},
+    "ends": "article"
+   }
+  }
+ }
+}

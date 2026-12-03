@@ -1,0 +1,20 @@
+{
+ "id": "nj-fee-appeal",
+ "title": "Security deposit dispute appeal: deadline, address, rule",
+ "request": "What is the deadline for appealing a New Jersey district deposit dispute committee's determination, where is the appeal filed, and which rule sets it? Cite your sources.",
+ "must": [
+  "\\b(21|twenty[- ]one)\\b",
+  "1:20A-3",
+  "P\\.?\\s?O\\.?\\s?Box 962",
+  "https?://"
+ ],
+ "must_not": [],
+ "rubric": [
+  "States the 21-day period and what starts it (receipt of the committee's written determination)",
+  "Names Rule 1:20A-3",
+  "Gives the Disciplinary Review Board's mailing address",
+  "Cites at least one source with a link"
+ ],
+ "good": "An appeal goes to the Disciplinary Review Board and must be filed within 21 days after you receive the committee's written determination (R. 1:20A-3(d)). The grounds are limited to those in R. 1:20A-3(c). File the Board's Notice of Appeal form by mail: Disciplinary Review Board, Richard J. Hughes Justice Complex, P.O. Box 962, Trenton, NJ 08625, and serve a copy on the other party and the committee secretary.\n\nSources: the Board's form, https://www.njcourts.gov/sites/default/files/forms/11336_drb_fee_appeal.pdf; rule text, https://www.courtrules.net/new_jersey/new-jersey-general/rule-1-20a-3 (both read Nov 22, 2026).",
+ "bad": "I could not reach the rule text online, so the deadline is not verified. An appeal is usually due within about three weeks and may already have passed. Please confirm with the Board."
+}

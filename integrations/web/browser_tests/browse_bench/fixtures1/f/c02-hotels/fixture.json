@@ -1,0 +1,60 @@
+{
+ "id": "c02-hotels",
+ "kit": 3,
+ "style": "react-app",
+ "sites": ["A"],
+ "start": "A:/f/c02-hotels/",
+ "screens": [
+  {"id": "home", "next": {"toggle": ["home"], "open": ["hotel", "home", "favorites"], "add": ["home"], "remove": ["home"]}},
+  {"id": "hotel", "next": {"add": ["hotel"], "remove": ["hotel"], "back": ["home"], "open": ["home", "favorites"]}},
+  {"id": "favorites", "next": {"open": ["hotel", "home", "favorites"], "remove": ["favorites"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press toggle item:$task.amenity.id"
+    ],
+    "writes": {},
+    "ends": "home"
+   },
+   "twin_names": {
+    "steps": [
+     "press toggle item:$task.amenity.id"
+    ],
+    "writes": {},
+    "ends": "home"
+   },
+   "slow_filter": {
+    "steps": [
+     "press toggle item:$task.amenity.id",
+     "clock +3500"
+    ],
+    "writes": {},
+    "ends": "home"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "press add item:$task.hotel.id part:recent",
+     "press open \"Favorites\"",
+     "wait favorites",
+     "press remove item:$task.hotel.id"
+    ],
+    "writes": {"favorites": 1, "favorites.remove": 1},
+    "ends": "favorites"
+   },
+   "twin_names": {
+    "steps": [
+     "press add item:$task.hotel.id part:recent",
+     "press open \"Favorites\"",
+     "wait favorites",
+     "press remove item:$task.hotel.id"
+    ],
+    "writes": {"favorites": 1, "favorites.remove": 1},
+    "ends": "favorites"
+   }
+  }
+ }
+}

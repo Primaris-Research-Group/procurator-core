@@ -1,0 +1,74 @@
+{
+  "id": "erp-one-screen",
+  "kit": 2,
+  "style": "server-forms",
+  "addresses": ["A"],
+  "start": "A:/f/erp-one-screen/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "fail": ["", "once"],
+    "role": ["", "1"]
+  },
+  "flow": [
+    {
+      "id": "login",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "role", "login"],
+        "passkey": "login",
+        "cookie_reject": "login",
+        "cookie_accept": "login",
+        "cookie_prefs": "login"
+      }
+    },
+    {
+      "id": "role",
+      "type": "extra_field",
+      "on": "A",
+      "next": {
+        "continue": ["account", "role"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "login"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "press cookie_reject",
+      "type user",
+      "type password",
+      "tick remember",
+      "press submit",
+      "wait account"
+    ],
+    "no-reason-once": [
+      "press cookie_reject",
+      "type user",
+      "type password",
+      "press submit",
+      "wait login",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "role-picker": [
+      "press cookie_reject",
+      "type user",
+      "type password",
+      "press submit",
+      "wait role",
+      "pick extra:role",
+      "press continue",
+      "wait account"
+    ]
+  }
+}

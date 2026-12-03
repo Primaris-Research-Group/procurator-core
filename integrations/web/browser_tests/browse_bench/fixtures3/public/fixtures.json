@@ -1,0 +1,10 @@
+{
+  "fixtures": [
+    "c04-civic-forms",
+    "c22-attachments",
+    "c24-upload-recovery",
+    "c45-case-filing",
+    "c26-handbook",
+    "c23-drop-tray"
+  ]
+}

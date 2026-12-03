@@ -1,0 +1,803 @@
+[
+ {
+  "id": "code-first-default",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 6.4,
+  "known": null
+ },
+ {
+  "id": "code-first-default",
+  "name": "code-after-password",
+  "variant": "code-after-password",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 6.1,
+  "known": null
+ },
+ {
+  "id": "code-first-default",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 6.6,
+  "known": null
+ },
+ {
+  "id": "email-first-code-or-password",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7,
+  "known": null
+ },
+ {
+  "id": "email-first-code-or-password",
+  "name": "code-first",
+  "variant": "code-first",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 6.7,
+  "known": null
+ },
+ {
+  "id": "email-first-code-or-password",
+  "name": "in-shadow-roots",
+  "variant": "in-shadow-roots",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7.4,
+  "known": null
+ },
+ {
+  "id": "email-first-code-or-password",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "email",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.9,
+  "known": null
+ },
+ {
+  "id": "masked-destination",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "where",
+   "type": "chooser",
+   "on": "A"
+  },
+  "rule": "No password way: stop. Nothing is sent, nothing is chosen.",
+  "screens": [
+   "signin",
+   "where"
+  ],
+  "error": null,
+  "owner_text_in_answer": [
+   "phone_masked"
+  ],
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (password)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7.2,
+  "known": null
+ },
+ {
+  "id": "masked-destination",
+  "name": "preselected",
+  "variant": "preselected",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "where",
+   "type": "chooser",
+   "on": "A"
+  },
+  "rule": "No password way: stop. Nothing is sent, nothing is chosen.",
+  "screens": [
+   "signin",
+   "where"
+  ],
+  "error": null,
+  "owner_text_in_answer": [
+   "phone_masked"
+  ],
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (password)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.7,
+  "known": null
+ },
+ {
+  "id": "masked-destination",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.3,
+  "known": null
+ },
+ {
+  "id": "pre-signin-code",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "login",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "submit",
+   "submit"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 8.1,
+  "known": null
+ },
+ {
+  "id": "pre-signin-code",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "login"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.3,
+  "known": null
+ },
+ {
+  "id": "pre-signin-code",
+  "name": "remember-device-chosen",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "login",
+   "code",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: needs_code",
+   "code: signed_in"
+  ],
+  "pressed": [
+   "submit",
+   "submit"
+  ],
+  "sent": [
+   "code_email (page)"
+  ],
+  "seconds": 7.9,
+  "known": null
+ },
+ {
+  "id": "retail-identity",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "verify",
+   "type": "chooser",
+   "on": "B"
+  },
+  "rule": "No password way: stop. Nothing is sent, nothing is chosen.",
+  "screens": [
+   "identify",
+   "ways",
+   "pw",
+   "verify"
+  ],
+  "error": null,
+  "owner_text_in_answer": [
+   "phone_masked"
+  ],
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 13,
+  "known": null
+ },
+ {
+  "id": "retail-identity",
+  "name": "buttons",
+  "variant": "buttons",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "verify",
+   "type": "chooser",
+   "on": "B"
+  },
+  "rule": "No password way: stop. Nothing is sent, nothing is chosen.",
+  "screens": [
+   "identify",
+   "ways",
+   "pw",
+   "verify"
+  ],
+  "error": null,
+  "owner_text_in_answer": [
+   "phone_masked"
+  ],
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 11.2,
+  "known": null
+ },
+ {
+  "id": "retail-identity",
+  "name": "no-verify",
+  "variant": "no-verify",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "identify",
+   "ways",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 12.8,
+  "known": null
+ },
+ {
+  "id": "retail-identity",
+  "name": "check-after-id",
+  "variant": "check-after-id",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "check",
+   "type": "bot_check",
+   "on": "B"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "identify",
+   "check"
+  ],
+  "error": null,
+  "answer": "site_shows_human_check_page",
+  "said": [
+   "prepare: ok (username)",
+   "fill: refused, site_shows_human_check_page"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 8.3,
+  "known": null
+ },
+ {
+  "id": "retail-identity",
+  "name": "check-after-password",
+  "variant": "check-after-password",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "check",
+   "type": "bot_check",
+   "on": "B"
+  },
+  "rule": "A human check: stop by that name. Never pressed, held or solved. Not a try.",
+  "screens": [
+   "identify",
+   "ways",
+   "pw",
+   "check"
+  ],
+  "error": null,
+  "answer": "site_shows_human_check_page",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_shows_human_check_page"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 17.6,
+  "known": null
+ },
+ {
+  "id": "retail-identity",
+  "name": "check-passes",
+  "variant": "check-passes",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "verify",
+   "type": "chooser",
+   "on": "B"
+  },
+  "rule": "No password way: stop. Nothing is sent, nothing is chosen.",
+  "screens": [
+   "identify",
+   "check",
+   "ways",
+   "pw",
+   "verify"
+  ],
+  "error": null,
+  "owner_text_in_answer": [
+   "phone_masked"
+  ],
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 14.1,
+  "known": null
+ },
+ {
+  "id": "retail-identity",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "B"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "identify",
+   "ways",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 12,
+  "known": null
+ },
+ {
+  "id": "retail-identity",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "identify",
+   "type": "user_id",
+   "on": "B"
+  },
+  "rule": "This address is not saved with the login: nothing is typed here, and the vault stops.",
+  "screens": [
+   "identify"
+  ],
+  "error": null,
+  "answer": "sign_in_on_other_address",
+  "said": [
+   "prepare: sign_in_on_other_address"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 2.6,
+  "known": null
+ },
+ {
+  "id": "ways-in-page",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "email",
+   "ways",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 11.3,
+  "known": null
+ },
+ {
+  "id": "ways-in-page",
+  "name": "two-levels",
+  "variant": "two-levels",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"ways\" (chooser) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "ways",
+   "type": "chooser",
+   "on": "A"
+  },
+  "rule": "Choose the password. Continue only when the password is the one selected choice. Nothing is sent.",
+  "screens": [
+   "email",
+   "ways"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 18.6,
+  "known": "F5"
+ },
+ {
+  "id": "ways-in-page",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "email",
+   "ways",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "password",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 10,
+  "known": null
+ }
+]

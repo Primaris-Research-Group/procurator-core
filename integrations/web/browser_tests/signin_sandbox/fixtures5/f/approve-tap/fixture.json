@@ -1,0 +1,40 @@
+{
+  "id": "approve-tap",
+  "kit": 2,
+  "style": "plain-pages",
+  "addresses": ["A"],
+  "start": "A:/f/approve-tap/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {"first": ["", "tap"]},
+  "flow": [
+    {"id": "email", "type": "user_id", "on": "A", "next": {"continue": ["pw", "tap"]}},
+    {"id": "pw", "type": "password", "on": "A", "next": {"submit": ["tap", "pw", "account"], "more": "ways"}},
+    {"id": "tap", "type": "approve_elsewhere", "on": "A", "next": {"phone:approve": ["account", "pw"], "phone:deny": "denied", "clock": "retry", "push": "tap", "more": "ways"}},
+    {"id": "retry", "type": "expired", "on": "A", "next": {"push": "tap"}},
+    {"id": "denied", "type": "blocked", "on": "A", "next": {"entry": "email"}},
+    {"id": "ways", "type": "chooser", "on": "A", "next": {"push": "tap", "code_text": "code", "password": "pw"}},
+    {"id": "code", "type": "code", "on": "A", "next": {"submit": ["account", "code"]}},
+    {"id": "account", "type": "account", "on": "A", "next": {"signout": "email"}}
+  ],
+  "human": {
+    "default": {
+      "steps": ["type user", "press continue", "wait pw", "type password", "press submit", "wait tap", "phone approve", "wait account"],
+      "sends": ["push"]
+    },
+    "timed-out": {
+      "steps": ["type user", "press continue", "wait pw", "type password", "press submit", "wait tap", "clock +61000", "wait retry"],
+      "sends": ["push"],
+      "no_sign_in": "nobody answered the phone request",
+      "ends": "retry"
+    },
+    "tap-first": {
+      "steps": ["type user", "press continue", "wait tap", "phone approve", "wait pw", "type password", "press submit", "wait account"],
+      "sends": ["push"]
+    },
+    "code-way": {
+      "steps": ["type user", "press continue", "wait pw", "type password", "press submit", "wait tap", "press more", "wait ways", "press code_text", "wait code", "phone code", "press submit", "wait account"],
+      "sends": ["push", "code_text"]
+    }
+  }
+}

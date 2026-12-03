@@ -1,0 +1,8 @@
+{
+  "fixtures": [
+    "c53-rentals",
+    "c54-reviews",
+    "c55-comments",
+    "c56-configurator"
+  ]
+}

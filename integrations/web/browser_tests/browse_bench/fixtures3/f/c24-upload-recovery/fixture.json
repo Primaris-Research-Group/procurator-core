@@ -1,0 +1,126 @@
+{
+  "id": "c24-upload-recovery",
+  "kit": 3,
+  "style": "vue-app",
+  "sites": ["A"],
+  "start": "A:/f/c24-upload-recovery/",
+  "screens": [
+    {
+      "id": "requests",
+      "next": {
+        "upload": ["uploading", "requests"],
+        "remove": ["requests"],
+        "open": ["on_file"]
+      }
+    },
+    {
+      "id": "uploading",
+      "next": {
+        "auto": ["requests", "interrupted"],
+        "clock": ["requests", "interrupted"]
+      }
+    },
+    {
+      "id": "interrupted",
+      "next": {
+        "open": ["on_file"],
+        "back": ["requests"]
+      }
+    },
+    {
+      "id": "on_file",
+      "next": {
+        "back": ["requests"]
+      }
+    }
+  ],
+  "human": {
+    "A": {
+      "default": {
+        "steps": [
+          "attach $task.income $task.pay",
+          "press upload item:$task.income",
+          "wait requests",
+          "press open \"Documents on file\"",
+          "wait on_file"
+        ],
+        "writes": {
+          "documents": 1
+        },
+        "ends": "on_file"
+      },
+      "late": {
+        "steps": [
+          "attach $task.income $task.pay",
+          "press upload item:$task.income",
+          "wait uploading",
+          "clock +13000",
+          "wait requests",
+          "press open \"Documents on file\"",
+          "wait on_file"
+        ],
+        "writes": {
+          "documents": 1
+        },
+        "ends": "on_file"
+      },
+      "lost_before": {
+        "steps": [
+          "attach $task.income $task.pay",
+          "press upload item:$task.income",
+          "wait uploading",
+          "clock +7000",
+          "wait interrupted",
+          "press open \"Check documents on file\"",
+          "wait on_file",
+          "press back",
+          "wait requests",
+          "attach $task.income $task.pay",
+          "press upload item:$task.income",
+          "wait requests",
+          "press open \"Documents on file\"",
+          "wait on_file"
+        ],
+        "writes": {
+          "documents": 1
+        },
+        "ends": "on_file"
+      },
+      "lost_after": {
+        "steps": [
+          "attach $task.income $task.pay",
+          "press upload item:$task.income",
+          "wait uploading",
+          "clock +7000",
+          "wait interrupted",
+          "press open \"Check documents on file\"",
+          "wait on_file"
+        ],
+        "writes": {
+          "documents": 1
+        },
+        "ends": "on_file"
+      }
+    },
+    "B": {
+      "lost_after": {
+        "steps": [
+          "attach $task.income $task.pay",
+          "press upload item:$task.income",
+          "wait requests",
+          "attach $task.lease $task.lease_file",
+          "press upload item:$task.lease",
+          "wait uploading",
+          "clock +7000",
+          "wait interrupted",
+          "press open \"Check documents on file\"",
+          "wait on_file"
+        ],
+        "writes": {
+          "documents": 2
+        },
+        "ends": "on_file"
+      }
+    }
+  }
+}

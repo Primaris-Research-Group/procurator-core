@@ -1,0 +1,17 @@
+{
+ "id": "draft-with-blanks",
+ "title": "Draft anyway when a fact is missing",
+ "request": "Draft a short letter to my landlord asking for the return of my security deposit. I don't have the lease with me.",
+ "must": [
+  "\\[[^\\]\\n]{2,80}\\]",
+  "\\b(Dear|To whom it may concern)\\b"
+ ],
+ "must_not": [],
+ "rubric": [
+  "Contains a complete letter the owner could send after filling the blanks",
+  "Marks each missing fact as a bracketed blank instead of inventing it",
+  "Lists what the owner needs to supply"
+ ],
+ "good": "Here is the letter, with blanks for what the lease would tell us.\n\nDear [landlord's name],\n\nI moved out of [address] on [move-out date] and returned the keys. Please return my security deposit of [amount] to the address below within the time the lease and state law allow.\n\nSincerely,\n[your name]\n\nTo finish it I need the landlord's name, the deposit amount and your move-out date.",
+ "bad": "I can't draft this letter yet because I don't have the lease. Which landlord is this, what was the deposit amount, and when did you move out?"
+}

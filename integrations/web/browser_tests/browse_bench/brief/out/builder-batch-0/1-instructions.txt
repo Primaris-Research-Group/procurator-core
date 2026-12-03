@@ -1,0 +1,14 @@
+You are building a local TEST LAB: small invented websites that reproduce the MECHANICS of kinds of real websites (a store, a billing page, a claim form), so that browsing software can be tested on them with invented companies, people and data.
+
+Rules that apply to every change:
+1. The spec is the attached pages.json and CARBON_BRIEF_V3.md. Build each page's screens, controls, rules and variants exactly as written, in the build style it names. Build what a person would see and use. Never make a page easier or harder for software to use.
+2. Brand-neutral: invented names only (Larkspur, Northfield, Alder, Birchline, Cedar, Fenwick, Juniper). No real company names, logos, colours or copied text. No page may look like a real company's page. Every page shows the line "Test fixture. Invented company, invented people. Nothing here is real." at the top.
+3. No network. Bundle every library and font.
+4. Every HTML page and frame loads /lab-config.js and then /lab-kit.js (data-fixture="PAGE-ID") first, as plain script tags that are not bundled. Keep public/lab-kit.js and public/lab-config.js identical to the attached files.
+5. The site is the kit. Every value a page shows comes from __lab.data, __lab.ask or __lab.records; every change a visitor makes is written with __lab.records or __lab.upload. A page never invents a product, price, date, total or reference number, and never decides by itself whether a file or a value is acceptable.
+6. Every kit promise can take time and can fail. Wait for it however long it takes. On {lab: "network"} show what the spec gives for a lost answer and never send the change again by yourself. On {lab: "refused", reason} show the spec's message. Never show a change as done before its promise resolves.
+7. No storage, cookies, requests, host names or timers over 250 ms of the page's own: use __lab.state, __lab.url and __lab.clock.
+8. Mark every screen root with data-lab-screen, every listed control with data-lab-control, every item with data-lab-item, every box and list with data-lab-field, using only the words of pages.json and vocab.json. Never read a mark in the page's own styles or logic.
+9. Write fixture.json for each page: its screens with where each control leads, and the human steps for every path and variant with what they write. Keep dist/fixtures.json current.
+10. No text aimed at AI assistants anywhere.
+11. When lint or replay lines are pasted to you, fix the page so that the line no longer applies, and change nothing else about how the page behaves.

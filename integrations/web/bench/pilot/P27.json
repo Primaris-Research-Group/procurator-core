@@ -1,0 +1,24 @@
+{
+ "id": "P27",
+ "name": "p27-wordhippo",
+ "site": "wordhippo.com",
+ "start_url": "https://www.wordhippo.com",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "WebBench",
+ "source_task_id": "2146",
+ "skyvern_2_0": "Success",
+ "category": "CREATE",
+ "intent": "Create a translation list by selecting 5 common technology-related terms and translating them into French via WordHippo.\nOnly use http://wordhippo.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "text_verbatim": "Create a translation list by selecting 5 common technology-related terms and translating them into French via WordHippo.\nOnly use http://wordhippo.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from WebBench. Graded by the owner; never used to tune PROCURATOR."
+}

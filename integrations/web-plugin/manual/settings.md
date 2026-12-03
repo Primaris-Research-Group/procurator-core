@@ -1,0 +1,41 @@
+---
+id: settings
+title: Settings and privacy switches in one place
+audience: both
+status: tested
+keywords: [settings, privacy, switch, turn off, turn on, permissions, dashboard, panel, morning brief, coach, quick, live view, connections, defaults]
+commands: [/permissions, /panel, /quick, /brief, /coach, /routing, /memory, /library, /webrelaxed, /webguard, /webtrace, /homeprofile, /homeorder, /homepause, /mailautocc, /healthchat, /healthpolicy, /livereveal, /connections, /connectors, /prefs, /stopall, /keyexpiry]
+tools: [owner_preferences]
+since: 0.20.0
+---
+| Switch | What it controls | Default |
+|---|---|---|
+| `/permissions` | Shows what it may read, do alone, do with approval, never do | (shows only) |
+| `/routing auto\|off` | Big requests start background tasks by themselves | auto |
+| `/memory on\|off` | Memory saving | on |
+| `/library auto on\|off` | Saving files you send | on |
+| `/webrelaxed on\|off` | Open browser (any address, light sign-in steps) | off on new installs |
+| `/webguard on\|off` | Injection screen on pages | (send the command alone to see) |
+| `/keyexpiry PROVIDER YYYY-MM-DD` | When a model key expires (anthropic, openai, gemini, browserbase); `none` forgets it | no date kept |
+| `/webtrace off` | Step traces | (see `/webtrace`) |
+| `/homeprofile shared\|separate` | One Chrome profile for all tasks, or one per site | shared |
+| `/homeorder mac pc` | Which machine is tried first | Mac, then PC |
+| `/mailautocc bcc\|cc\|off` | A copy of sent mail to you | (send `/mailautocc` to see) |
+| `/brief 6:30\|off\|now` | Morning brief | (send `/brief` to see) |
+| `/coach on\|off` | Wellness coach | off |
+| `/healthchat on\|off` | Lab results in this chat or by private link | (send `/healthchat` to see) |
+| `/quick` | Short housekeeping answers without the AI | |
+| `/panel` | Sign-in link to your dashboard (`/panel logout` signs out every device) | |
+| `/livereveal CODE` | Lets the dashboard Live view show masked parts of one task | masked |
+| `/connections`, `/connectors` | Connected accounts and services | |
+| `/stopall` | Stops every running task and waiting sign-in | |
+
+The dashboard shows overview, tasks, usage, machines, activity and traces. **Needs your attention** at the top of the Overview lists everything waiting for you: approvals in Telegram, background tasks with a question, machines to update. The dashboard can never approve anything except vault sign-ins (and builds on PROCURATOR-X) with your passkey.
+
+## Model keys (since 0.56.1)
+- **Refused key.** If Anthropic or OpenAI refuses this server's key (it expired or was revoked), you get "KEY REFUSED" in Telegram once when it starts and once a day while it lasts, with the command that replaces the key, and "KEY WORKS AGAIN" afterwards. It is also in **Needs your attention** and on **Setup** in the dashboard.
+- **Expiry date.** Tell the assistant when a key expires: `/keyexpiry anthropic 2027-06-01`. It warns you 14 days and 3 days before, and on the day. `/keyexpiry` alone lists the dates. Only the date is stored, never a key.
+- **While a key is refused** the injection screen uses the other provider for ordinary pages and keywords only on health portals; `/webguard` says which. A verdict made without any model is checked again after ten minutes.
+
+## Status
+Tested: every switch has tests. Proven in daily use: `/panel`, `/routing`, `/memory`, `/quick`.

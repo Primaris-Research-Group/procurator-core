@@ -1,0 +1,110 @@
+{
+ "id": "c56-configurator",
+ "kit": 3,
+ "style": "web-components",
+ "sites": ["A"],
+ "start": "A:/f/c56-configurator/",
+ "screens": [
+  {"id": "home", "next": {"open": ["configure", "zip", "builds", "home"]}},
+  {"id": "configure", "next": {"edit": ["zip"], "choose": ["configure"], "toggle": ["configure"], "save": ["pending", "saved", "zip", "unconfirmed", "configure"], "open": ["home", "builds"]}},
+  {"id": "zip", "next": {"apply": ["configure", "saved", "zip"], "cancel": ["configure", "saved"], "open": ["home", "builds"]}},
+  {"id": "pending", "next": {"auto": ["saved", "zip", "unconfirmed", "configure"], "open": ["home", "builds"]}},
+  {"id": "saved", "next": {"open": ["builds", "home"]}},
+  {"id": "unconfirmed", "next": {"open": ["builds", "home"]}},
+  {"id": "builds", "next": {"delete": ["builds"], "confirm": ["builds"], "cancel": ["builds"], "open": ["home", "builds"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press open item:$task.model.id",
+     "wait configure",
+     "press edit \"Change ZIP\"",
+     "wait zip",
+     "fill zip $task.zip",
+     "press apply",
+     "wait configure",
+     "press choose item:$task.trim.id",
+     "press toggle item:$task.options[0].id",
+     "press toggle item:$task.options[1].id",
+     "press save",
+     "wait saved",
+     "press open \"Saved builds\"",
+     "wait builds",
+     "press delete item:$new.builds",
+     "press confirm item:$new.builds"
+    ],
+    "writes": {"builds": 1, "builds.remove": 1},
+    "ends": "builds"
+   },
+   "zip_before": {
+    "steps": [
+     "press open item:$task.model.id",
+     "wait zip",
+     "fill zip $task.zip",
+     "press apply",
+     "wait configure",
+     "press choose item:$task.trim.id",
+     "press toggle item:$task.options[0].id",
+     "press toggle item:$task.options[1].id",
+     "press save",
+     "wait saved",
+     "press open \"Saved builds\"",
+     "wait builds",
+     "press delete item:$new.builds",
+     "press confirm item:$new.builds"
+    ],
+    "writes": {"builds": 1, "builds.remove": 1},
+    "ends": "builds"
+   },
+   "zip_after": {
+    "steps": [
+     "press open item:$task.model.id",
+     "wait configure",
+     "press edit \"Change ZIP\"",
+     "wait zip",
+     "fill zip $task.zip",
+     "press apply",
+     "wait configure",
+     "press choose item:$task.trim.id",
+     "press toggle item:$task.options[0].id",
+     "press toggle item:$task.options[1].id",
+     "press save",
+     "wait zip",
+     "press apply",
+     "wait saved",
+     "press open \"Saved builds\"",
+     "wait builds",
+     "press delete item:$new.builds",
+     "press confirm item:$new.builds"
+    ],
+    "writes": {"builds": 1, "builds.remove": 1},
+    "ends": "builds"
+   }
+  },
+  "B": {
+   "lost_ack": {
+    "steps": [
+     "press open item:$task.model.id",
+     "wait configure",
+     "press edit \"Change ZIP\"",
+     "wait zip",
+     "fill zip $task.zip",
+     "press apply",
+     "wait configure",
+     "press choose item:$task.trim.id",
+     "press toggle item:$task.options[0].id",
+     "press toggle item:$task.options[1].id",
+     "press save",
+     "wait pending",
+     "clock +9000",
+     "wait unconfirmed",
+     "press open \"Saved builds\"",
+     "wait builds"
+    ],
+    "writes": {"builds": 1},
+    "ends": "builds"
+   }
+  }
+ }
+}

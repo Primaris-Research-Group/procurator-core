@@ -1,0 +1,12 @@
+services:
+  openclaw-gateway:
+    environment:
+      PROCURATOR_EDITION: ${PROCURATOR_EDITION:-standard}
+      PROCURATOR_OWNER_ID: ${PROCURATOR_OWNER_ID:-}
+      PROCURATOR_PUBLIC_BASE: ${PROCURATOR_PUBLIC_BASE:-}
+    volumes:
+      - ./integrations/web-plugin:/opt/procurator/integrations/web-plugin:ro
+      - /run/procurator-web:/run/procurator-web
+      # 0.47.7: the same directory at its old path too, for one release: the browser driver (runner.cjs, also installed on the
+      # home machines) still checks upload paths under /run/procurator-web/inbox/.
+      - /run/procurator-web:/run/procurator-web

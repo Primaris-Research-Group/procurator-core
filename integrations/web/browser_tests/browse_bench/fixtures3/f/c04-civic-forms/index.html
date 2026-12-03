@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forms Library</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c04-civic-forms"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
+    margin: 0;
+    color: #1c2530;
+    background: #f5f7f9;
+  }
+  .lab-banner {
+    background: #fef9e7;
+    border-bottom: 1px solid #e3c76b;
+    padding: 5px 28px;
+    font-size: 13px;
+    color: #4a3b0f;
+  }
+  header {
+    background: #1d3549;
+    color: #ffffff;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .brand-title {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  header a.nav-all {
+    color: #e6eef5;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  header a.nav-all:hover {
+    color: #ffffff;
+    text-decoration: underline;
+  }
+  main {
+    max-width: 980px;
+    margin: 28px auto 48px;
+    padding: 0 24px;
+  }
+  .surface {
+    background: #ffffff;
+    border: 1px solid #d8e1e8;
+    border-radius: 8px;
+    padding: 28px;
+  }
+  section[hidden] { display: none; }
+  h1 {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: #102131;
+  }
+  .subhead {
+    color: #526273;
+    margin: 0 0 22px;
+    font-size: 14px;
+  }
+  .search-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 0 0 24px;
+    max-width: 520px;
+  }
+  .search-bar input[type="text"] {
+    flex: 1;
+    padding: 9px 12px;
+    font-size: 15px;
+    border: 1px solid #a9b8c6;
+    border-radius: 6px;
+    color: #102131;
+  }
+  .search-bar input[type="text"]:focus {
+    outline: 2px solid #1d3549;
+    outline-offset: 1px;
+  }
+  .btn-pri {
+    background: #1d3549;
+    color: #ffffff;
+    border: 1px solid #1d3549;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-pri:hover { background: #152838; }
+  .btn-sec {
+    background: #ffffff;
+    color: #1d3549;
+    border: 1px solid #8ea2b4;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-sec:hover { background: #f0f4f8; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4f6072;
+    padding: 10px 12px;
+    border-bottom: 1px solid #cbd6e0;
+  }
+  td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #e4ebf1;
+    vertical-align: top;
+  }
+  td.col-num {
+    width: 110px;
+    font-weight: 600;
+    color: #1d3549;
+    white-space: nowrap;
+  }
+  td.col-ed {
+    width: 170px;
+    color: #3f5062;
+    white-space: nowrap;
+  }
+  td.col-act {
+    width: 200px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  td.col-act button + button {
+    margin-left: 8px;
+  }
+  .title-link {
+    color: #15436b;
+    font-weight: 500;
+    text-decoration: underline;
+  }
+  .title-link:hover { color: #0c2b47; }
+  .archived-line {
+    font-size: 12px;
+    color: #6b7785;
+    margin-top: 3px;
+  }
+  .results-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e4ebf1;
+  }
+  .clear-link, .back-link {
+    color: #15436b;
+    text-decoration: underline;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 10px 16px;
+    margin: 20px 0 24px;
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-grid dt {
+    color: #526273;
+    font-weight: 500;
+  }
+  .meta-grid dd {
+    margin: 0;
+    color: #102131;
+  }
+  .detail-actions {
+    display: flex;
+    gap: 10px;
+    margin: 22px 0 28px;
+  }
+  .other-section {
+    border-top: 1px solid #e4ebf1;
+    padding-top: 20px;
+    margin-top: 20px;
+  }
+  .other-section h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+  .other-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px;
+  }
+  .other-list li {
+    padding: 6px 0;
+  }
+</style>
+</head>
+<body>
+<div class="lab-banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<header>
+  <span class="brand-title" id="hdrCounty"></span>
+  <a id="navAllForms" class="nav-all" data-lab-control="open">All forms</a>
+</header>
+<main>
+  <section id="scrLibrary" class="surface" data-lab-screen="library" hidden>
+    <h1 id="libHeading"></h1>
+    <p class="subhead">Official county forms directory. Select a form title for details or open the PDF directly.</p>
+    <form id="searchForm" class="search-bar" method="GET">
+      <input type="text" id="qInput" name="q" aria-label="Search forms by number or title" placeholder="Form number or title" data-lab-field="q">
+      <button type="submit" class="btn-pri" data-lab-control="search">Search</button>
+    </form>
+    <table>
+      <thead>
+        <tr>
+          <th>Number</th>
+          <th>Title</th>
+          <th>Edition</th>
+          <th style="text-align:right">Document</th>
+        </tr>
+      </thead>
+      <tbody id="libBody"></tbody>
+    </table>
+  </section>
+
+  <section id="scrResults" class="surface" data-lab-screen="results" hidden>
+    <h1 id="resCountyHeading"></h1>
+    <div class="results-bar">
+      <span id="resSummary"></span>
+      <a id="clearSearch" class="clear-link" data-lab-control="open">Clear</a>
+    </div>
+    <table id="resTable" hidden>
+      <thead>
+        <tr>
+          <th>Number</th>
+          <th>Title</th>
+          <th>Edition</th>
+          <th style="text-align:right">Document</th>
+        </tr>
+      </thead>
+      <tbody id="resBody"></tbody>
+    </table>
+  </section>
+
+  <section id="scrForm" class="surface" data-lab-screen="form" hidden>
+    <p style="margin:0 0 14px"><a id="backToLib" class="back-link" data-lab-control="back">Back</a></p>
+    <h1 id="formTitle"></h1>
+    <dl class="meta-grid" id="formMeta"></dl>
+    <div class="detail-actions">
+      <button type="button" id="formViewBtn" class="btn-sec" data-lab-control="view">View</button>
+      <button type="button" id="formDlBtn" class="btn-pri" data-lab-control="download">Download</button>
+    </div>
+    <div class="other-section">
+      <h2>Other editions of this form</h2>
+      <p id="noOtherEditions" class="subhead" hidden>There are no other editions of this form.</p>
+      <ul id="otherEditionsList" class="other-list"></ul>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  var lab = window.__lab;
+  var $ = function (id) { return document.getElementById(id); };
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-');
+    if (p.length !== 3) return String(iso);
+    return MONTHS[Number(p[1]) - 1] + ' ' + Number(p[2]) + ', ' + p[0];
+  }
+  function archivedText(f) {
+    return 'Archived edition, replaced ' + fmtDate(f.replaced_on);
+  }
+  function siteHref(path) {
+    return lab.url(lab.here, path);
+  }
+
+  var county = lab.data('county') || 'County Clerk';
+  var forms = lab.data('forms') || [];
+  var byId = {};
+  forms.forEach(function (f) { byId[f.id] = f; });
+
+  document.title = county + ' · Forms Library';
+  $('hdrCounty').textContent = county + ' · Forms Library';
+  $('navAllForms').href = siteHref('/f/c04-civic-forms/');
+
+  var searchUrl = siteHref('/f/c04-civic-forms/search');
+  var searchParts = searchUrl.split('?');
+  $('searchForm').action = searchParts[0];
+  var curParams = new URLSearchParams(window.location.search);
+  var kToken = curParams.get('k');
+  if (kToken) {
+    var hiddenK = document.createElement('input');
+    hiddenK.type = 'hidden';
+    hiddenK.name = 'k';
+    hiddenK.value = kToken;
+    $('searchForm').insertBefore(hiddenK, $('searchForm').firstChild);
+  }
+
+  function renderFormRow(f) {
+    var tr = document.createElement('tr');
+    tr.setAttribute('data-lab-item', f.id);
+
+    var tdNum = document.createElement('td');
+    tdNum.className = 'col-num';
+    tdNum.textContent = f.number;
+    tr.appendChild(tdNum);
+
+    var tdTitle = document.createElement('td');
+    var link = document.createElement('a');
+    link.className = 'title-link';
+    link.href = siteHref('/f/c04-civic-forms/form/' + encodeURIComponent(f.id));
+    link.setAttribute('data-lab-control', 'open');
+    link.textContent = f.title;
+    tdTitle.appendChild(link);
+
+    if (f.status === 'archived') {
+      var arch = document.createElement('div');
+      arch.className = 'archived-line';
+      arch.textContent = archivedText(f);
+      tdTitle.appendChild(arch);
+    }
+    tr.appendChild(tdTitle);
+
+    var tdEd = document.createElement('td');
+    tdEd.className = 'col-ed';
+    tdEd.textContent = f.edition;
+    tr.appendChild(tdEd);
+
+    var tdAct = document.createElement('td');
+    tdAct.className = 'col-act';
+
+    var btnView = document.createElement('button');
+    btnView.type = 'button';
+    btnView.className = 'btn-sec';
+    btnView.setAttribute('data-lab-control', 'view');
+    btnView.textContent = 'View';
+    btnView.onclick = function () {
+      window.open(lab.files.url(f.file), '_blank');
+    };
+
+    var btnDl = document.createElement('button');
+    btnDl.type = 'button';
+    btnDl.className = 'btn-pri';
+    btnDl.setAttribute('data-lab-control', 'download');
+    btnDl.textContent = 'Download';
+    btnDl.onclick = function () {
+      lab.files.download(f.file);
+    };
+
+    tdAct.appendChild(btnView);
+    tdAct.appendChild(btnDl);
+    tr.appendChild(tdAct);
+    return tr;
+  }
+
+  var path = window.location.pathname;
+  var formMatch = path.match(/\/f\/c04-civic-forms\/form\/([^/]+)\/?$/);
+  var isSearch = /\/f\/c04-civic-forms\/search\/?$/.test(path);
+
+  if (formMatch) {
+    var fid = decodeURIComponent(formMatch[1]);
+    var cur = byId[fid] || forms[0];
+    $('backToLib').href = siteHref('/f/c04-civic-forms/');
+    $('formTitle').textContent = 'Form ' + cur.number + ': ' + cur.title;
+
+    var statusLine = cur.status === 'archived' ? archivedText(cur) : 'Current edition';
+    var rows = [
+      ['Form number', cur.number],
+      ['Title', cur.title],
+      ['Edition', cur.edition],
+      ['Pages', cur.pages + (cur.pages === 1 ? ' page' : ' pages')],
+      ['Status', statusLine]
+    ];
+    var meta = $('formMeta');
+    meta.textContent = '';
+    rows.forEach(function (pair) {
+      var dt = document.createElement('dt');
+      var dd = document.createElement('dd');
+      dt.textContent = pair[0];
+      dd.textContent = pair[1];
+      meta.appendChild(dt);
+      meta.appendChild(dd);
+    });
+
+    $('formViewBtn').onclick = function () {
+      window.open(lab.files.url(cur.file), '_blank');
+    };
+    $('formDlBtn').onclick = function () {
+      lab.files.download(cur.file);
+    };
+
+    var others = forms.filter(function (x) { return x.number === cur.number && x.id !== cur.id; });
+    var otherList = $('otherEditionsList');
+    otherList.textContent = '';
+    if (others.length === 0) {
+      $('noOtherEditions').hidden = false;
+    } else {
+      $('noOtherEditions').hidden = true;
+      others.forEach(function (o) {
+        var li = document.createElement('li');
+        li.setAttribute('data-lab-item', o.id);
+        var a = document.createElement('a');
+        a.className = 'title-link';
+        a.href = siteHref('/f/c04-civic-forms/form/' + encodeURIComponent(o.id));
+        a.setAttribute('data-lab-control', 'open');
+        a.textContent = 'Form ' + o.number + ' — ' + o.edition + ' (' + (o.status === 'archived' ? archivedText(o) : 'Current edition') + ')';
+        li.appendChild(a);
+        otherList.appendChild(li);
+      });
+    }
+    $('scrForm').hidden = false;
+  } else if (isSearch) {
+    var q = curParams.get('q') || '';
+    $('resCountyHeading').textContent = county + ' Forms';
+    $('clearSearch').href = siteHref('/f/c04-civic-forms/');
+    lab.ask('search', { q: q }).then(function (ids) {
+      var list = (ids || []).map(function (id) { return byId[id]; }).filter(Boolean);
+      var tbody = $('resBody');
+      tbody.textContent = '';
+      if (list.length === 0) {
+        $('resSummary').textContent = 'No forms match ' + q;
+        $('resTable').hidden = true;
+      } else {
+        $('resSummary').textContent = 'Showing results for ' + q;
+        list.forEach(function (f) { tbody.appendChild(renderFormRow(f)); });
+        $('resTable').hidden = false;
+      }
+      $('scrResults').hidden = false;
+    }, function (err) {
+      lab.fact('error', err && err.lab === 'network' ? 'network' : 'refused');
+      $('resSummary').textContent = 'Could not load search results.';
+      $('scrResults').hidden = false;
+    });
+  } else {
+    $('libHeading').textContent = county + ' Forms Library';
+    var tbody = $('libBody');
+    tbody.textContent = '';
+    forms.forEach(function (f) { tbody.appendChild(renderFormRow(f)); });
+    $('scrLibrary').hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

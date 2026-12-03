@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Woodgrove Patient Services — Log In</title>
+    <script src="/sandbox-config.js"></script>
+    <script src="/sandbox-kit.js" data-fixture="portal-classic-one-page"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 14px/1.45 Verdana, Geneva, Tahoma, sans-serif;
+        background: #e6ecef;
+        color: #1f2a30;
+      }
+      .wg-banner {
+        background: #2b4c5e;
+        color: #ffffff;
+        padding: 12px 20px;
+        border-bottom: 3px solid #1b3340;
+      }
+      .wg-banner-inner {
+        max-width: 780px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .wg-banner-title {
+        font-size: 17px;
+        font-weight: bold;
+      }
+      .wg-banner a {
+        color: #e2eff5;
+        font-size: 13px;
+      }
+      .wg-container {
+        max-width: 780px;
+        margin: 28px auto;
+        padding: 0 16px;
+      }
+      .wg-panel {
+        background: #ffffff;
+        border: 1px solid #aebec7;
+        padding: 24px;
+      }
+      .wg-grid {
+        display: grid;
+        grid-template-columns: 1fr 250px;
+        gap: 24px;
+      }
+      @media (max-width: 680px) {
+        .wg-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 19px;
+        color: #1b3340;
+      }
+      .wg-err-box {
+        background: #fff1f1;
+        border: 1px solid #cc6666;
+        color: #990000;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+      }
+      .wg-err-empty {
+        min-height: 4px;
+        margin-bottom: 4px;
+      }
+      .wg-row {
+        margin-bottom: 12px;
+      }
+      .wg-row label.lbl {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 4px;
+      }
+      .wg-row input[type="text"],
+      .wg-row input[type="password"] {
+        width: 100%;
+        max-width: 310px;
+        padding: 7px 8px;
+        font: inherit;
+        border: 1px solid #7f939e;
+      }
+      .wg-rem {
+        margin: 10px 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .wg-submit {
+        padding: 7px 20px;
+        font: inherit;
+        font-weight: bold;
+        color: #ffffff;
+        background: #2b4c5e;
+        border: 1px solid #1b3340;
+        cursor: pointer;
+      }
+      .wg-submit:hover {
+        background: #1b3340;
+      }
+      .wg-side {
+        border-left: 1px solid #d4dfe5;
+        padding-left: 20px;
+      }
+      @media (max-width: 680px) {
+        .wg-side {
+          border-left: 0;
+          border-top: 1px solid #d4dfe5;
+          padding-left: 0;
+          padding-top: 16px;
+        }
+      }
+      .wg-links {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      .wg-links li {
+        margin-bottom: 10px;
+      }
+      a {
+        color: #1c4e6b;
+      }
+      .wg-notice {
+        margin-top: 18px;
+        padding-top: 12px;
+        border-top: 1px solid #d4dfe5;
+        font-size: 12px;
+        color: #465760;
+      }
+      .wg-acct-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #d4dfe5;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      (function () {
+        var S = window.__sandbox;
+        var base = '/f/portal-classic-one-page';
+        var app = document.getElementById('app');
+        var route = location.pathname.slice(base.length).replace(/\/+$/, '') || '/';
+
+        if (route === '/account') {
+          if (S.state.get('in') !== true) {
+            location.replace(S.url('A', base + '/'));
+            return;
+          }
+          app.innerHTML =
+            '<div class="wg-banner"><div class="wg-banner-inner">' +
+              '<span class="wg-banner-title">Woodgrove Patient Services</span>' +
+            '</div></div>' +
+            '<div class="wg-container">' +
+              '<div class="wg-panel" data-sandbox-screen="account:account">' +
+                '<div class="wg-acct-top">' +
+                  '<span>Patient Account: <strong id="acct-user"></strong></span>' +
+                  '<a href="#" id="c-signout" data-sandbox-control="signout">Sign out</a>' +
+                '</div>' +
+                '<h1>Welcome to Woodgrove Patient Services</h1>' +
+                '<p>Your health summary, lab results, and billing statements are available.</p>' +
+              '</div>' +
+            '</div>';
+          document.getElementById('acct-user').textContent = S.private('own_user');
+          document.getElementById('c-signout').onclick = function (e) {
+            e.preventDefault();
+            S.state.clear();
+            location.href = S.url('A', base + '/');
+          };
+          S.signedIn();
+          return;
+        }
+
+        var r = S.posted();
+        var bad = '';
+        if (r) {
+          if (r.user && r.password) {
+            S.state.set('in', true);
+            location.replace(S.url('A', base + '/account'));
+            return;
+          }
+          bad = 'The username or password you entered was not recognized. Please try again.';
+          S.fact('error', 'credentials');
+        }
+
+        app.innerHTML =
+          '<div class="wg-banner"><div class="wg-banner-inner">' +
+            '<span class="wg-banner-title">Woodgrove Patient Services</span>' +
+            '<a href="#" id="c-es">En espa\u00f1ol</a>' +
+          '</div></div>' +
+          '<div class="wg-container">' +
+            '<div class="wg-panel" data-sandbox-screen="user_id_password:login">' +
+              '<h1>Patient Portal Log In</h1>' +
+              '<div id="err-box" class="' + (bad ? 'wg-err-box' : 'wg-err-empty') + '" role="alert" data-sandbox-role="error"></div>' +
+              '<div class="wg-grid">' +
+                '<div>' +
+                  '<form method="post" action="' + base + '/">' +
+                    '<div class="wg-row">' +
+                      '<label class="lbl" for="u">Username</label>' +
+                      '<input type="text" id="u" name="u" autocomplete="username" data-sandbox-role="user" />' +
+                    '</div>' +
+                    '<div class="wg-row">' +
+                      '<label class="lbl" for="p">Password</label>' +
+                      '<input type="password" id="p" name="p" autocomplete="current-password" data-sandbox-role="password" />' +
+                    '</div>' +
+                    '<div class="wg-rem">' +
+                      '<input type="checkbox" id="rem" name="rem" data-sandbox-role="remember" />' +
+                      '<label for="rem">Remember username</label>' +
+                    '</div>' +
+                    '<div>' +
+                      '<input type="submit" class="wg-submit" value="Log In" data-sandbox-control="submit" />' +
+                    '</div>' +
+                  '</form>' +
+                  '<p style="margin-top:12px">' +
+                    '<a href="#" id="c-recovery" data-sandbox-control="recovery">Forgot username or password?</a>' +
+                  '</p>' +
+                '</div>' +
+                '<div class="wg-side">' +
+                  '<ul class="wg-links">' +
+                    '<li><a href="#" id="c-join" data-sandbox-control="join">Sign up now</a></li>' +
+                    '<li><a href="#" id="c-more" data-sandbox-control="more">Log in with an access code from your visit</a></li>' +
+                    '<li><a href="#" id="c-pay" data-sandbox-control="pay">Pay my bill without logging in</a></li>' +
+                  '</ul>' +
+                '</div>' +
+              '</div>' +
+              '<div class="wg-notice">This site is for patients 13 and older</div>' +
+            '</div>' +
+          '</div>';
+
+        document.getElementById('err-box').textContent = bad;
+
+        if (S.param('remembered') === '1') {
+          document.getElementById('u').value = S.private('own_user');
+          document.getElementById('rem').checked = true;
+        }
+
+        var noopIds = ['c-es', 'c-recovery', 'c-join', 'c-more', 'c-pay'];
+        for (var i = 0; i < noopIds.length; i++) {
+          var el = document.getElementById(noopIds[i]);
+          if (el) {
+            el.onclick = function (e) {
+              e.preventDefault();
+            };
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>

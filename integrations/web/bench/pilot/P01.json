@@ -1,0 +1,23 @@
+{
+ "id": "P01",
+ "name": "p01-megabus",
+ "site": "megabus.com",
+ "start_url": "https://us.megabus.com/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "34ccd15a8ea8fd3895af83f5ccf62369",
+ "level": "easy",
+ "intent": "Find out what to do when I lose an item on a bus on us.megabus. Start at https://us.megabus.com.",
+ "text_verbatim": "Find out what to do when I lose an item on a bus on us.megabus.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

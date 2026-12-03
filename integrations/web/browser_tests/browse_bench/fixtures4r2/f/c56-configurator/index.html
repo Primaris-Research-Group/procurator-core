@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Larkspur Motors · Vehicle Configurator</title>
+  <script src="/lab-config.js"></script>
+  <script src="/lab-kit.js" data-fixture="c56-configurator"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .test-banner {
+      background: #fef9c3;
+      border-bottom: 1px solid #fde047;
+      color: #422006;
+      padding: 6px 24px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="test-banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+  <larkspur-shell></larkspur-shell>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

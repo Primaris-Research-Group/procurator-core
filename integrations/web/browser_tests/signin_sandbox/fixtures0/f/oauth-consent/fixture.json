@@ -1,0 +1,77 @@
+{
+  "id": "oauth-consent",
+  "kit": 2,
+  "style": "plain-pages",
+  "addresses": ["A", "B"],
+  "start": "A:/f/oauth-consent/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {
+      "id": "start",
+      "type": "handoff",
+      "on": "A",
+      "next": {
+        "auto": "signin"
+      }
+    },
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "B",
+      "next": {
+        "submit": ["consent", "signin"]
+      }
+    },
+    {
+      "id": "consent",
+      "type": "owner_decision",
+      "on": "B",
+      "next": {
+        "allow": "account",
+        "deny": "denied"
+      }
+    },
+    {
+      "id": "denied",
+      "type": "error",
+      "on": "B",
+      "next": {
+        "entry": "signin"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "start"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait consent",
+      "press allow",
+      "wait account"
+    ],
+    "deny": {
+      "steps": [
+        "wait signin",
+        "type user",
+        "type password",
+        "press submit",
+        "wait consent",
+        "press deny",
+        "wait denied"
+      ],
+      "ends": "denied",
+      "no_sign_in": "the visitor denied access on the consent screen"
+    }
+  }
+}

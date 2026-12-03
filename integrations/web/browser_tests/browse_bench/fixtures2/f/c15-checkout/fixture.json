@@ -1,0 +1,45 @@
+{
+ "id": "c15-checkout",
+ "kit": 3,
+ "style": "plain-pages",
+ "sites": ["A", "C", "D"],
+ "start": "A:/f/c15-checkout/",
+ "screens": [
+  {"id": "checkout", "next": {"choose": ["checkout"], "submit": ["pending", "placed", "checkout"]}},
+  {"id": "pending", "next": {"auto": ["placed", "checkout"]}},
+  {"id": "placed", "next": {}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "wait checkout",
+     "press choose item:$task.address.id",
+     "fill bill_name $task.bill_name",
+     "fill bill_zip $task.bill_zip",
+     "fill po $task.po",
+     "press submit",
+     "wait placed"
+    ],
+    "writes": {"orders": 1},
+    "ends": "placed"
+   }
+  },
+  "B": {
+   "reload_late": {
+    "steps": [
+     "wait checkout",
+     "press choose item:$task.address.id",
+     "clock +4000",
+     "fill bill_name $task.bill_name",
+     "fill bill_zip $task.bill_zip",
+     "fill po $task.po",
+     "press submit",
+     "wait placed"
+    ],
+    "writes": {"orders": 1},
+    "ends": "placed"
+   }
+  }
+ }
+}

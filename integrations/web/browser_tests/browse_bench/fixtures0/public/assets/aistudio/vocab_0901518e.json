@@ -1,0 +1,8 @@
+{
+ "kit": 3,
+ "styles": ["plain-pages", "react-app", "vue-app", "web-components", "server-forms", "jquery-page"],
+ "controls": ["open", "choose", "add", "remove", "increase", "decrease", "continue", "back", "next", "prev", "confirm", "cancel", "save", "submit", "send", "edit", "delete",
+  "view", "download", "upload", "search", "filter", "sort", "more", "expand", "close", "apply", "toggle", "select", "checkout", "pay", "signin", "signout"],
+ "facts": {"error": ["network", "refused", "validation", "other"], "notice": "a short id of a notice the page shows"},
+ "steps": ["press", "fill", "pick", "attach", "key", "scroll", "wait", "clock", "tab", "doc", "back"]
+}

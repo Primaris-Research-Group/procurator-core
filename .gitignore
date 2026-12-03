@@ -1,0 +1,40 @@
+# private state and secrets (never committed)
+.env
+*.env
+!*.example.env
+state/
+auth-profiles/
+backups/
+secrets/
+google/
+vendor/
+config/owner.json
+config/procurator.toml
+*.sqlite3
+*.sqlite3-journal
+*.key
+*.pem
+
+# build and OS artefacts
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+integrations/web/bench/results/
+integrations/web/compat/results/
+
+# release tooling that must stay local
+release/denylist.local.txt
+
+# kept from the working tree (clean-up repository; reviewed again in step 2.10)
+release/export-report.local.md
+release/paths.local.md
+V1.27 release/
+config/local.env
+Claude outputs/pilot-evidence/
+battery-results/
+vendor/browserbase-private/
+!config/*.example*
+*.pyc
+# the Salesforce lab's built pages (node build.mjs)
+integrations/browser-worker/salesforce_lab/dist/

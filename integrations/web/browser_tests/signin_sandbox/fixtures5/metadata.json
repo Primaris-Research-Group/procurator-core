@@ -1,0 +1,6 @@
+{
+  "name": "Sign-In Mechanics Sandbox",
+  "description": "Local test sandbox reproducing batch 5 sign-in mechanics across six framework styles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

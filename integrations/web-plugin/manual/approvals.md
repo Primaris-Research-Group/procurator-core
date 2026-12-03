@@ -1,0 +1,56 @@
+---
+id: approvals
+title: Approvals and safety: what needs you, and how to approve
+audience: both
+status: proven
+keywords: [approve, approval, card, copy button, review, confirm, hash, code, expired, cancel, safety, security, takeover, webapprove, webresolve, press again, unconfirmed, submitting, twice, note, not seen]
+commands: [/webapprove, /webtask, /mailsend, /mailtrash, /callapprove, /calapprove, /smssend, /buildapprove, /homeapprove, /healthgrant, /postsend, /webcancel, /mailcancel, /callcancel, /webresolve, /webtakeover, /mailreview, /callreview, /buildreview]
+tools: [web_browser_review, web_task_review, mail_request_review, phone_review_call]
+since: 0.1.0
+---
+## How approvals work
+1. The assistant prepares the exact action: the email, the call brief, the browser steps, the task scope.
+2. You get a **review card** in Telegram showing exactly what will happen, with a **Copy approval line** button.
+3. Tap Copy, paste, send. The line is a command with two codes, for example `/webapprove ID CODE`. Nothing happens until you send it.
+4. The server checks the code against the **full fingerprint** (SHA-256) of exactly what is about to run. If anything changed after the review, the approval is refused and you get a fresh review.
+
+| What | Approve with | Valid for |
+|---|---|---|
+| Browser steps (a final or commit button, a form send) | `/webapprove` | 10 minutes |
+| A browser task's scope (what it may do by itself) | `/webtask` | until the task ends |
+| An email | `/mailsend` (moving mail to Trash: `/mailtrash`) | 30 minutes |
+| A phone call | `/callapprove` | 10 minutes |
+| A calendar change that notifies others, or a deletion | `/calapprove` | 30 minutes |
+| A text message | `/smssend` | |
+| A code build, a home device action, a health grant, a social post | `/buildapprove`, `/homeapprove`, `/healthgrant`, `/postsend` | |
+
+Re-show a pending review: `/mailreview`, `/callreview`, `/buildreview`. Cancel: `/webcancel`, `/mailcancel`, `/callcancel`.
+
+## Only you can approve
+- Approvals come only from your own Telegram account, through the gateway itself. Since 0.55.1 the server checks which process is asking (a shell or script on the server is refused).
+- Web pages, emails, documents, memory and this manual can never approve anything. The dashboard approves only vault sign-ins (and builds on PROCURATOR-X), each with your passkey; everything else is approved in Telegram.
+
+## What runs without a card
+Reading pages, scrolling, searching, closing pop-ups and cookie banners, ordinary links, typing facts you gave into a task you approved, and a free booking when the task you approved allows it and nothing costs money. In the open browser, ordinary sign-in steps such as "Next" or "Send notification" also run without a card.
+
+## Unconfirmed actions
+If a press may or may not have happened (the page did not answer), the assistant never presses it again by itself.
+- **What you get.** "BROWSER ACTION UNCONFIRMED", then within 45 seconds "UNCONFIRMED PRESS, WHAT THE PAGE SHOWS": the page is read again (never reloaded) 5, 15 and 45 seconds after the press, and you are told whether the button is still busy, whether the form is back as it was, and any result or error.
+- **`/webresolve ID`** unblocks the browser. It presses nothing and does not allow a second press.
+- **Press again (since 0.56.1).** If you want it pressed again, say so. You get a card that starts with **PRESS AGAIN**: which button, when it was pressed, that it may send twice, and what the page shows now. Approve it with its `/webapprove` line like any card. One repeat per press; a third press is not offered.
+- **Never offered** on an order or payment, a page that shows a price or a checkout, a health portal, a sign-in or account page, a site where you press the final button yourself, or a button that cancels, deletes or removes. There you press it yourself (`/webtakeover` on the cloud browser; at the computer for your Mac or PC).
+- In a browser task, send `/webresolve ID` and `/webcontinue TASK_ID` first, then ask for the press.
+- Sending the same `/webapprove` line twice does nothing the second time; the reply says "Already done at …, nothing was pressed again".
+
+## What a card can carry
+Above the literal steps a card may show one line from the assistant ("Assistant's note"): what it chose and why. It is not part of what you approve. "NOT SEEN by the assistant" means the step was chosen without something it could not look at (a picture, an attachment); look yourself before approving. Health portal cards never carry either line.
+
+## Troubleshooting
+| You see | What it means | What to do |
+|---|---|---|
+| "does not match" | The action changed after the review, or the line was cut | Ask for a fresh review; use the Copy button |
+| "expired" | The time window passed | Ask for the review again |
+| "not from the owner" | The line did not come through your own Telegram chat | Send it yourself in the chat with the assistant |
+
+## Status
+Proven: review cards, copy buttons and `/webapprove`, `/webtask`, `/mailsend`, `/callapprove` are in daily use. Tested (0.55.1): full-fingerprint checks and the owner-socket check; the live check is that `/webstats` answers after the deploy.

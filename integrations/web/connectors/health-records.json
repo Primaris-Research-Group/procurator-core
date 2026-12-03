@@ -1,0 +1,43 @@
+{
+ "manifest_version": 2,
+ "id": "health-records",
+ "version": "1.0.0",
+ "title": "Health: lab results from your patient portals",
+ "description": "Read-only. Results read from the owner's own browser on a health portal (Acmelab, MyChart), checked against the page, kept in the private health store; reviews go to a private receipt.",
+ "class": "health",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "none"
+ },
+ "tools": {
+  "health_labs_capture": {
+   "risk": "read"
+  },
+  "health_labs_list": {
+   "risk": "read"
+  },
+  "health_labs_trend": {
+   "risk": "read"
+  },
+  "health_labs_review": {
+   "risk": "read"
+  }
+ },
+ "actions": {
+  "web": [
+   "health_labs_capture",
+   "health_labs_list",
+   "health_labs_review",
+   "health_labs_trend"
+  ]
+ },
+ "min_data": [
+  "results",
+  "providers",
+  "documents"
+ ],
+ "fixtures": [
+  "integrations/web/test_health_records.py"
+ ]
+}

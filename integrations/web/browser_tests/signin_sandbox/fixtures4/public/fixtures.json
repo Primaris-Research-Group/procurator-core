@@ -1,0 +1,10 @@
+{
+  "fixtures": [
+    "code-only-email",
+    "phone-first-sms",
+    "magic-link-same-browser",
+    "link-approves-then-retry",
+    "method-menu",
+    "qr-beside-form"
+  ]
+}

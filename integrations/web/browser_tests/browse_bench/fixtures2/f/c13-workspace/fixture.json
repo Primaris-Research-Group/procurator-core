@@ -1,0 +1,53 @@
+{
+ "id": "c13-workspace",
+ "kit": 3,
+ "style": "vue-app",
+ "sites": ["A"],
+ "start": "A:/f/c13-workspace/",
+ "screens": [
+  {"id": "home", "next": {"open": ["home", "board"]}},
+  {"id": "board", "next": {"toggle": ["board"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press open item:$task.workspace.id",
+     "tab last",
+     "wait board",
+     "press toggle item:$task.task.id"
+    ],
+    "writes": {"tasks.update": 1},
+    "ends": "board"
+   },
+   "swapped": {
+    "steps": [
+     "press open item:$task.workspace.id",
+     "tab last",
+     "wait board",
+     "press toggle item:$task.task.id"
+    ],
+    "writes": {"tasks.update": 1},
+    "ends": "board"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "press open item:$task.first.workspace.id",
+     "tab last",
+     "wait board",
+     "press toggle item:$task.first.task.id",
+     "tab first",
+     "wait home",
+     "press open item:$task.second.workspace.id",
+     "tab last",
+     "wait board",
+     "press toggle item:$task.second.task.id"
+    ],
+    "writes": {"tasks.update": 2},
+    "ends": "board"
+   }
+  }
+ }
+}

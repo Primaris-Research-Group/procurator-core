@@ -1,0 +1,34 @@
+{
+  "id": "portal-classic-one-page",
+  "kit": 2,
+  "style": "server-forms",
+  "addresses": ["A"],
+  "start": "A:/f/portal-classic-one-page/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "remembered": ["", "1"]
+  },
+  "flow": [
+    {
+      "id": "login",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "login"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "login"
+      }
+    }
+  ],
+  "human": {
+    "default": ["type user", "type password", "press submit", "wait account"],
+    "remembered": ["type password", "press submit", "wait account"]
+  }
+}

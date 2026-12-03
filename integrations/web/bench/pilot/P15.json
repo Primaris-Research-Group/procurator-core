@@ -1,0 +1,23 @@
+{
+ "id": "P15",
+ "name": "p15-adoptapet",
+ "site": "adoptapet.com",
+ "start_url": "https://www.adoptapet.com/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "e4e097222d13a2560db6f6892612dab6",
+ "level": "medium",
+ "intent": "Search for a young spayed male dog cared for by a private owner within 50 miles of zip 33109. Start at https://www.adoptapet.com.",
+ "text_verbatim": "Search for a young spayed male dog cared for by a private owner within 50 miles of zip 33109.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

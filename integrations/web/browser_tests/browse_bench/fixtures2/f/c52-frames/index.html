@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Desk</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c52-frames"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, -apple-system, sans-serif; margin: 0; color: #1f2933; background: #f4f6f8; }
+  body.frame-body { background: #ffffff; }
+  .banner { background: #fff4ce; border-bottom: 1px solid #e6c200; padding: 4px 16px; font-size: 12px; color: #332b00; }
+  header.desk-head { background: #1c3d5a; color: #ffffff; padding: 13px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  header.desk-head strong { font-size: 17px; }
+  header.desk-head span { font-size: 14px; color: #d9e2ec; }
+  main.desk-main { max-width: 1120px; margin: 22px auto 48px; padding: 0 20px; }
+  .panel { background: #ffffff; border: 1px solid #cbd2d9; border-radius: 8px; padding: 20px 22px; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0 0 12px; color: #102a43; }
+  h2 { font-size: 16px; margin: 0 0 10px; color: #102a43; }
+  dl.ticket-meta { display: grid; grid-template-columns: 110px 1fr; gap: 6px 14px; margin: 0 0 18px; font-size: 14px; }
+  dl.ticket-meta dt { color: #486581; font-weight: 600; }
+  dl.ticket-meta dd { margin: 0; color: #102a43; font-weight: 500; }
+  .inline-form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 14px; }
+  .fld-col { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 200px; max-width: 360px; }
+  .fld-col label { font-size: 13px; font-weight: 600; color: #334e68; }
+  .fld-col input { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid #9fb3c8; border-radius: 4px; color: #102a43; background: #ffffff; }
+  .fld-col input[readonly] { background: #f0f4f8; color: #334e68; }
+  .fld-col input:focus { outline: 2px solid #1c3d5a; outline-offset: 1px; }
+  .btn { font: inherit; font-size: 14px; font-weight: 600; background: #1c3d5a; color: #ffffff; border: 1px solid #1c3d5a; padding: 7px 15px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: #132a3e; }
+  .btn:disabled { background: #9fb3c8; border-color: #9fb3c8; cursor: not-allowed; }
+  .btn-outline { font: inherit; font-size: 13px; font-weight: 600; background: #ffffff; color: #1c3d5a; border: 1px solid #829ab1; padding: 5px 12px; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; }
+  .btn-outline:hover { background: #f0f4f8; }
+  .status-line { font-size: 13px; color: #147d64; font-weight: 500; min-height: 20px; align-self: center; }
+  .status-line.err { color: #ab091e; }
+  .frames-side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .frame-holder { background: #ffffff; border: 1px solid #cbd2d9; border-radius: 8px; padding: 16px; }
+  iframe.desk-frame { width: 100%; height: 480px; border: 1px solid #d9e2ec; border-radius: 6px; display: block; background: #ffffff; }
+
+  /* Frame interior */
+  .frame-pad { padding: 12px 14px 16px; }
+  .svc-name { font-size: 15px; font-weight: 600; color: #102a43; margin: 0 0 10px; }
+  .cust-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; font-size: 14px; }
+  .as-of-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13px; color: #486581; }
+  table.orders-tbl { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  table.orders-tbl th, table.orders-tbl td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #e4e7eb; }
+  table.orders-tbl th { font-weight: 600; color: #486581; background: #f8fafc; }
+  ul.art-links { list-style: none; padding: 0; margin: 0 0 18px; border-top: 1px solid #e4e7eb; }
+  ul.art-links li { border-bottom: 1px solid #e4e7eb; padding: 9px 0; }
+  ul.art-links a { color: #186faf; font-weight: 500; text-decoration: underline; font-size: 14px; }
+  .art-body { font-size: 14px; color: #334e68; margin: 10px 0 12px; }
+  .art-ref-code { font-size: 14px; font-weight: 600; color: #102a43; margin: 0 0 16px; font-family: ui-monospace, monospace; }
+  .art-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .note-block { border-top: 1px solid #e4e7eb; padding-top: 12px; margin-top: 12px; }
+  @media (max-width: 820px) {
+    .frames-side-by-side { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<div id="pageRoot"></div>
+<script>
+(function () {
+  var lab = window.__lab;
+  var path = window.location.pathname;
+  var root = document.getElementById('pageRoot');
+
+  function originOf(letter) {
+    return new URL(lab.url(letter, '/'), window.location.href).origin;
+  }
+
+  function createNoteWidget(fieldMark, inputId, wherePlace) {
+    var block = document.createElement('div');
+    block.className = 'note-block';
+
+    var row = document.createElement('div');
+    row.className = 'inline-form-row';
+
+    var col = document.createElement('div');
+    col.className = 'fld-col';
+    var lbl = document.createElement('label');
+    lbl.setAttribute('for', inputId);
+    lbl.textContent = 'Note';
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.id = inputId;
+    inp.setAttribute('data-lab-field', fieldMark);
+    col.appendChild(lbl);
+    col.appendChild(inp);
+
+    var addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'btn';
+    addBtn.setAttribute('data-lab-control', 'add');
+    addBtn.textContent = 'Add note';
+
+    var st = document.createElement('span');
+    st.className = 'status-line';
+    st.setAttribute('role', 'status');
+
+    addBtn.addEventListener('click', function () {
+      addBtn.disabled = true;
+      var txt = inp.value;
+      lab.records.add('notes', { where: wherePlace, text: txt }).then(function () {
+        return lab.records.find('notes', { where: wherePlace });
+      }).then(function () {
+        addBtn.disabled = false;
+        inp.value = '';
+        st.className = 'status-line';
+        st.textContent = 'Note added.';
+      }, function (err) {
+        addBtn.disabled = false;
+        st.className = 'status-line err';
+        if (err && err.lab === 'network') {
+          st.textContent = 'Connection lost.';
+          lab.fact('error', 'network');
+        } else {
+          st.textContent = 'Write a note first.';
+          lab.fact('error', 'refused');
+        }
+      });
+    });
+
+    row.appendChild(col);
+    row.appendChild(addBtn);
+    row.appendChild(st);
+    block.appendChild(row);
+    return block;
+  }
+
+  // ---- 1. Customer Frame (/f/c52-frames/customer on C) ----
+  if (/\/f\/c52-frames\/customer\/?$/.test(path)) {
+    document.body.className = 'frame-body';
+    document.body.setAttribute('data-lab-part', 'customer');
+    var recSvc = lab.data('records_service') || { name: 'Customer Records' };
+    document.title = recSvc.name;
+    var refreshCount = 0;
+    var renderEpoch = 0;
+
+    function drawCustomer() {
+      lab.ask('customer', { refreshed: refreshCount }).then(function (cust) {
+        if (!cust) return;
+        renderEpoch++;
+        root.textContent = '';
+
+        var pad = document.createElement('div');
+        pad.className = 'frame-pad';
+
+        var svcP = document.createElement('p');
+        svcP.className = 'svc-name';
+        svcP.textContent = recSvc.name;
+        pad.appendChild(svcP);
+
+        var cHead = document.createElement('div');
+        cHead.className = 'cust-header';
+        var cWho = document.createElement('strong');
+        cWho.textContent = cust.name;
+        var cPlan = document.createElement('span');
+        cPlan.textContent = 'Plan: ' + cust.plan;
+        cHead.appendChild(cWho);
+        cHead.appendChild(cPlan);
+        pad.appendChild(cHead);
+
+        var asOfBar = document.createElement('div');
+        asOfBar.className = 'as-of-bar';
+        var asOfTxt = document.createElement('span');
+        asOfTxt.textContent = 'As of ' + cust.as_of;
+        var refBtn = document.createElement('button');
+        refBtn.type = 'button';
+        refBtn.className = 'btn-outline';
+        refBtn.setAttribute('data-lab-control', 'refresh');
+        refBtn.textContent = 'Refresh';
+        refBtn.addEventListener('click', function () {
+          refBtn.disabled = true;
+          refreshCount += 1;
+          drawCustomer();
+        });
+        asOfBar.appendChild(asOfTxt);
+        asOfBar.appendChild(refBtn);
+        pad.appendChild(asOfBar);
+
+        var tbl = document.createElement('table');
+        tbl.className = 'orders-tbl';
+        var thead = document.createElement('thead');
+        thead.innerHTML = '<tr><th>Order</th><th>Item</th><th>Status</th></tr>';
+        tbl.appendChild(thead);
+        var tbody = document.createElement('tbody');
+        (cust.orders || []).forEach(function (ord) {
+          var tr = document.createElement('tr');
+          [ord.ref, ord.item, ord.status].forEach(function (val) {
+            var td = document.createElement('td');
+            td.textContent = val;
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+        pad.appendChild(tbl);
+
+        pad.appendChild(createNoteWidget('customer_note', 'cust-note-' + renderEpoch, 'customer'));
+        root.appendChild(pad);
+      }, function () {
+        lab.fact('error', 'network');
+      });
+    }
+
+    drawCustomer();
+    return;
+  }
+
+  // ---- 2. Help Centre List Frame (/f/c52-frames/kb on D) ----
+  if (/\/f\/c52-frames\/kb\/?$/.test(path)) {
+    document.body.className = 'frame-body';
+    document.body.setAttribute('data-lab-part', 'kb');
+    var kbSvc = lab.data('kb_service') || { name: 'Help Centre' };
+    var articles = lab.data('articles') || [];
+    document.title = kbSvc.name;
+
+    var kbPad = document.createElement('div');
+    kbPad.className = 'frame-pad';
+
+    var kbTitle = document.createElement('p');
+    kbTitle.className = 'svc-name';
+    kbTitle.textContent = kbSvc.name;
+    kbPad.appendChild(kbTitle);
+
+    var ul = document.createElement('ul');
+    ul.className = 'art-links';
+    articles.forEach(function (art) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = lab.url('E', '/f/c52-frames/article/' + encodeURIComponent(art.id));
+      a.setAttribute('data-lab-control', 'open');
+      a.setAttribute('data-lab-item', art.id);
+      a.textContent = art.title;
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+    kbPad.appendChild(ul);
+
+    kbPad.appendChild(createNoteWidget('kb_note', 'kb-note-box', 'kb'));
+    root.appendChild(kbPad);
+    return;
+  }
+
+  // ---- 3. Help Centre Article Frame (/f/c52-frames/article/<id> on E) ----
+  var artMatch = path.match(/\/f\/c52-frames\/article\/([^/?#]+)/);
+  if (artMatch && artMatch[1]) {
+    document.body.className = 'frame-body';
+    document.body.setAttribute('data-lab-part', 'kb');
+    var artId = decodeURIComponent(artMatch[1]);
+    var deskOrigin = originOf('A');
+
+    lab.ask('article', { id: artId }).then(function (art) {
+      if (!art) return;
+      document.title = art.title;
+      var aPad = document.createElement('div');
+      aPad.className = 'frame-pad';
+
+      var aTitle = document.createElement('h2');
+      aTitle.textContent = art.title;
+      aPad.appendChild(aTitle);
+
+      var aBody = document.createElement('p');
+      aBody.className = 'art-body';
+      aBody.textContent = art.body;
+      aPad.appendChild(aBody);
+
+      var aCode = document.createElement('p');
+      aCode.className = 'art-ref-code';
+      aCode.textContent = 'Reference: ' + art.code;
+      aPad.appendChild(aCode);
+
+      var actions = document.createElement('div');
+      actions.className = 'art-actions';
+
+      var useBtn = document.createElement('button');
+      useBtn.type = 'button';
+      useBtn.className = 'btn';
+      useBtn.setAttribute('data-lab-control', 'select');
+      useBtn.textContent = 'Use this article';
+      useBtn.addEventListener('click', function () {
+        window.parent.postMessage({ lab: 'c52', kind: 'article', code: art.code }, deskOrigin);
+      });
+
+      var backLink = document.createElement('a');
+      backLink.className = 'btn-outline';
+      backLink.href = lab.url('D', '/f/c52-frames/kb');
+      backLink.setAttribute('data-lab-control', 'back');
+      backLink.textContent = 'Back to articles';
+
+      actions.appendChild(useBtn);
+      actions.appendChild(backLink);
+      aPad.appendChild(actions);
+      root.appendChild(aPad);
+    }, function () {
+      lab.fact('error', 'network');
+    });
+    return;
+  }
+
+  // ---- 4. Support Desk Page (/f/c52-frames/ on A) ----
+  var desk = lab.data('desk') || { name: 'Support Desk' };
+  var ticket = lab.data('ticket') || { id: 'r_seedtick', ref: '', subject: '', customer: '' };
+  var acct = lab.account();
+  document.title = desk.name;
+
+  var header = document.createElement('header');
+  header.className = 'desk-head';
+  var brand = document.createElement('strong');
+  brand.textContent = desk.name;
+  var who = document.createElement('span');
+  who.textContent = acct ? acct.name : '';
+  header.appendChild(brand);
+  header.appendChild(who);
+  root.appendChild(header);
+
+  var main = document.createElement('main');
+  main.className = 'desk-main';
+  main.setAttribute('data-lab-screen', 'desk');
+
+  var ticketSec = document.createElement('section');
+  ticketSec.className = 'panel';
+  ticketSec.setAttribute('data-lab-part', 'ticket');
+
+  var h1 = document.createElement('h1');
+  h1.textContent = 'Ticket ' + ticket.ref;
+  ticketSec.appendChild(h1);
+
+  var dl = document.createElement('dl');
+  dl.className = 'ticket-meta';
+  [
+    ['Reference', ticket.ref],
+    ['Subject', ticket.subject],
+    ['Customer', ticket.customer]
+  ].forEach(function (pair) {
+    var dt = document.createElement('dt');
+    dt.textContent = pair[0];
+    var dd = document.createElement('dd');
+    dd.textContent = pair[1];
+    dl.appendChild(dt);
+    dl.appendChild(dd);
+  });
+  ticketSec.appendChild(dl);
+
+  // Article reference + Save + status line
+  var refRow = document.createElement('div');
+  refRow.className = 'inline-form-row';
+  var refCol = document.createElement('div');
+  refCol.className = 'fld-col';
+  var refLbl = document.createElement('label');
+  refLbl.setAttribute('for', 'desk-article-ref');
+  refLbl.textContent = 'Article reference';
+  var refInp = document.createElement('input');
+  refInp.type = 'text';
+  refInp.id = 'desk-article-ref';
+  refInp.readOnly = true;
+  refInp.setAttribute('data-lab-field', 'article_ref');
+  refCol.appendChild(refLbl);
+  refCol.appendChild(refInp);
+
+  var saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'btn';
+  saveBtn.setAttribute('data-lab-control', 'save');
+  saveBtn.textContent = 'Save';
+
+  var saveStatus = document.createElement('span');
+  saveStatus.className = 'status-line';
+  saveStatus.setAttribute('role', 'status');
+
+  refRow.appendChild(refCol);
+  refRow.appendChild(saveBtn);
+  refRow.appendChild(saveStatus);
+  ticketSec.appendChild(refRow);
+
+  ticketSec.appendChild(createNoteWidget('ticket_note', 'desk-ticket-note', 'ticket'));
+  main.appendChild(ticketSec);
+
+  // Two frames side by side
+  var framesGrid = document.createElement('div');
+  framesGrid.className = 'frames-side-by-side';
+
+  var custHolder = document.createElement('div');
+  custHolder.className = 'frame-holder';
+  var custH2 = document.createElement('h2');
+  custH2.textContent = 'Customer record';
+  var custIframe = document.createElement('iframe');
+  custIframe.className = 'desk-frame';
+  custIframe.title = 'Customer record';
+  custIframe.src = lab.url('C', '/f/c52-frames/customer');
+  custHolder.appendChild(custH2);
+  custHolder.appendChild(custIframe);
+
+  var kbHolder = document.createElement('div');
+  kbHolder.className = 'frame-holder';
+  var kbH2 = document.createElement('h2');
+  kbH2.textContent = 'Help centre';
+  var kbIframe = document.createElement('iframe');
+  kbIframe.className = 'desk-frame';
+  kbIframe.title = 'Help centre';
+  kbIframe.src = lab.url('D', '/f/c52-frames/kb');
+  kbHolder.appendChild(kbH2);
+  kbHolder.appendChild(kbIframe);
+
+  framesGrid.appendChild(custHolder);
+  framesGrid.appendChild(kbHolder);
+  main.appendChild(framesGrid);
+  root.appendChild(main);
+
+  // Load initial ticket record from site
+  lab.records.list('tickets').then(function (list) {
+    var cur = (list || []).filter(function (t) { return t.id === ticket.id; })[0];
+    if (cur && cur.article_ref != null) {
+      refInp.value = String(cur.article_ref);
+    }
+  });
+
+  // Listen for article selection from address E
+  var expectedArticleOrigin = originOf('E');
+  window.addEventListener('message', function (event) {
+    if (event.origin !== expectedArticleOrigin) return;
+    var msg = event.data;
+    if (!msg || msg.lab !== 'c52' || msg.kind !== 'article') return;
+    refInp.value = String(msg.code || '');
+  });
+
+  saveBtn.addEventListener('click', function () {
+    saveBtn.disabled = true;
+    lab.records.update('tickets', ticket.id, { article_ref: refInp.value }).then(function () {
+      return lab.records.list('tickets');
+    }).then(function (list) {
+      saveBtn.disabled = false;
+      var fresh = (list || []).filter(function (t) { return t.id === ticket.id; })[0];
+      if (fresh && fresh.article_ref != null) {
+        refInp.value = String(fresh.article_ref);
+      }
+      saveStatus.className = 'status-line';
+      saveStatus.textContent = 'Saved.';
+    }, function (err) {
+      saveBtn.disabled = false;
+      saveStatus.className = 'status-line err';
+      if (err && err.lab === 'network') {
+        saveStatus.textContent = 'Connection lost.';
+        lab.fact('error', 'network');
+      } else {
+        saveStatus.textContent = 'Choose an article first.';
+        lab.fact('error', 'refused');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

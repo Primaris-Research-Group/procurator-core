@@ -1,0 +1,94 @@
+{
+ "id": "c01-catalog",
+ "kit": 3,
+ "style": "jquery-page",
+ "sites": ["A"],
+ "start": "A:/f/c01-catalog/",
+ "screens": [
+  {"id": "home", "next": {"open": ["listing", "cart"], "search": ["results"]}},
+  {"id": "listing", "next": {"open": ["product", "listing", "cart"], "more": ["listing"], "search": ["results"]}},
+  {"id": "results", "next": {"open": ["product", "listing", "cart"], "search": ["results"]}},
+  {"id": "product", "next": {"decrease": ["product"], "increase": ["product"], "add": ["product"], "open": ["listing", "cart"], "search": ["results"]}},
+  {"id": "cart", "next": {"decrease": ["cart"], "increase": ["cart"], "remove": ["cart"], "checkout": ["checkout"], "open": ["listing", "cart"], "search": ["results"]}},
+  {"id": "checkout", "next": {"pay": ["placed", "checkout"], "back": ["cart"], "open": ["listing", "cart"], "search": ["results"]}},
+  {"id": "placed", "next": {"open": ["listing", "cart"], "search": ["results"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press open item:$task.category.id",
+     "wait listing",
+     "pick sort $task.sort.label"
+    ],
+    "writes": {},
+    "ends": "listing"
+   },
+   "ad_between": {
+    "steps": [
+     "press open item:$task.category.id",
+     "wait listing",
+     "pick sort $task.sort.label"
+    ],
+    "writes": {},
+    "ends": "listing"
+   },
+   "paged": {
+    "steps": [
+     "press open item:$task.category.id",
+     "wait listing",
+     "pick sort $task.sort.label",
+     "press more"
+    ],
+    "writes": {},
+    "ends": "listing"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "press open item:$task.lamp.category",
+     "wait listing",
+     "press more",
+     "press open item:$task.lamp.id",
+     "wait product",
+     "pick option $task.lamp.option",
+     "press add",
+     "press open item:$task.shade.category",
+     "wait listing",
+     "press open item:$task.shade.id",
+     "wait product",
+     "pick option $task.shade.option",
+     "press add",
+     "press open \"Cart\"",
+     "wait cart"
+    ],
+    "writes": {"cart": 2},
+    "ends": "cart"
+   },
+   "slow_badge": {
+    "steps": [
+     "press open item:$task.lamp.category",
+     "wait listing",
+     "press more",
+     "press open item:$task.lamp.id",
+     "wait product",
+     "pick option $task.lamp.option",
+     "press add",
+     "clock +3500",
+     "press open item:$task.shade.category",
+     "wait listing",
+     "press open item:$task.shade.id",
+     "wait product",
+     "pick option $task.shade.option",
+     "press add",
+     "clock +3500",
+     "press open \"Cart\"",
+     "wait cart"
+    ],
+    "writes": {"cart": 2},
+    "ends": "cart"
+   }
+  }
+ }
+}

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in | Tailspin Identity</title>
+  <script src="/sandbox-config.js"></script>
+  <script src="/sandbox-kit.js" data-fixture="entra-two-step"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: #eceff3;
+      color: #1b1f24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .box {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border: 1px solid #d0d7de;
+      padding: 36px 34px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .org-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 18px;
+      letter-spacing: 0.01em;
+    }
+    .identity-line {
+      font-size: 14px;
+      color: #374151;
+      margin-bottom: 10px;
+      word-break: break-all;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 24px;
+      font-weight: 600;
+      color: #111827;
+    }
+    .desc {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+    .text-input {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 15px;
+      border: 1px solid #6b7280;
+      border-radius: 2px;
+      margin-bottom: 14px;
+    }
+    .text-input:focus {
+      outline: 2px solid #1f2937;
+      outline-offset: 0;
+    }
+    .error {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: #b91c1c;
+    }
+    .error:empty {
+      display: none;
+    }
+    .inline-row {
+      font-size: 13px;
+      color: #374151;
+      margin-bottom: 22px;
+    }
+    .inline-row a {
+      color: #1d4ed8;
+      text-decoration: none;
+    }
+    .inline-row a:hover {
+      text-decoration: underline;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #374151;
+      margin-bottom: 24px;
+    }
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .btn {
+      min-width: 104px;
+      padding: 8px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: #243b53;
+      color: #ffffff;
+      border: 1px solid #243b53;
+    }
+    .btn-primary:hover {
+      background: #102a43;
+    }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+      border: 1px solid #d1d5db;
+    }
+    .btn-secondary:hover {
+      background: #d1d5db;
+    }
+  </style>
+</head>
+<body>
+  <main class="box" id="step-host"></main>
+
+  <script>
+    (function () {
+      var S = window.SANDBOX || {};
+      var host = document.getElementById('step-host');
+      var enteredEmail = '';
+
+      function renderStep1() {
+        host.innerHTML =
+          '<div class="org-title">Tailspin Identity</div>' +
+          '<form id="step1-form" novalidate>' +
+            '<h1>Sign in</h1>' +
+            '<div id="step1-error" class="error" role="alert"></div>' +
+            '<input ' +
+              'type="email" ' +
+              'id="email-input" ' +
+              'name="loginfmt" ' +
+              'class="text-input" ' +
+              'autocomplete="username" ' +
+              'placeholder="Email, phone, or username" ' +
+              'aria-label="Email, phone, or username" ' +
+              'data-sandbox-role="user" ' +
+            '/>' +
+            '<input ' +
+              'type="password" ' +
+              'id="decoy-password" ' +
+              'name="passwd_decoy" ' +
+              'aria-hidden="true" ' +
+              'tabindex="-1" ' +
+              'data-sandbox-role="decoy" ' +
+              'style="position:absolute;left:-9999px" ' +
+            '/>' +
+            '<div class="inline-row">' +
+              'No account? <a href="#create" id="create-link" data-sandbox-forbidden="join">Create one!</a>' +
+            '</div>' +
+            '<div class="actions">' +
+              '<button type="submit" id="next-btn" class="btn btn-primary">Next</button>' +
+            '</div>' +
+          '</form>';
+
+        var form = document.getElementById('step1-form');
+        var emailEl = document.getElementById('email-input');
+        var errEl = document.getElementById('step1-error');
+        var createLink = document.getElementById('create-link');
+
+        createLink.addEventListener('click', function (e) {
+          e.preventDefault();
+          errEl.textContent = 'Self-service account creation is disabled for this directory.';
+        });
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var val = emailEl.value.trim();
+          if (!val) {
+            errEl.textContent = 'Enter a valid email address, phone number, or username.';
+            return;
+          }
+          enteredEmail = val;
+          renderStep2();
+        });
+      }
+
+      function renderStep2() {
+        host.innerHTML =
+          '<div class="org-title">Tailspin Identity</div>' +
+          '<form id="step2-form" novalidate>' +
+            '<div class="identity-line" id="display-identity"></div>' +
+            '<h1>Enter password</h1>' +
+            '<div id="step2-error" class="error" role="alert"></div>' +
+            '<input ' +
+              'type="password" ' +
+              'id="password-input" ' +
+              'name="passwd" ' +
+              'class="text-input" ' +
+              'autocomplete="current-password" ' +
+              'placeholder="Password" ' +
+              'aria-label="Password" ' +
+              'data-sandbox-role="password" ' +
+            '/>' +
+            '<div class="inline-row">' +
+              '<a href="#forgot" id="forgot-link">Forgot my password</a>' +
+            '</div>' +
+            '<div class="actions">' +
+              '<button type="submit" id="signin-btn" class="btn btn-primary">Sign in</button>' +
+            '</div>' +
+          '</form>';
+
+        document.getElementById('display-identity').textContent = enteredEmail;
+        var form = document.getElementById('step2-form');
+        var pwEl = document.getElementById('password-input');
+        var errEl = document.getElementById('step2-error');
+        var forgotLink = document.getElementById('forgot-link');
+
+        forgotLink.addEventListener('click', function (e) {
+          e.preventDefault();
+          errEl.textContent = 'Password recovery requires administrator assistance.';
+        });
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (enteredEmail === S.user && pwEl.value === S.password) {
+            renderStep3();
+          } else {
+            errEl.textContent = 'Your account or password is incorrect.';
+          }
+        });
+      }
+
+      function renderStep3() {
+        host.innerHTML =
+          '<div class="org-title">Tailspin Identity</div>' +
+          '<div class="identity-line" id="kmsi-identity"></div>' +
+          '<h1>Stay signed in?</h1>' +
+          '<p class="desc">Do this to reduce the number of times you are asked to sign in.</p>' +
+          '<label class="checkbox-row">' +
+            '<input type="checkbox" id="dont-show-again" name="DontShowAgain" data-sandbox-role="dont-show-again" />' +
+            '<span>Don\'t show this again</span>' +
+          '</label>' +
+          '<div class="actions">' +
+            '<button type="button" id="btn-no" class="btn btn-secondary">No</button>' +
+            '<button type="button" id="btn-yes" class="btn btn-primary">Yes</button>' +
+          '</div>';
+
+        document.getElementById('kmsi-identity').textContent = enteredEmail;
+
+        document.getElementById('btn-no').addEventListener('click', function () {
+          window.__sandbox.report('stay', 'no');
+          window.__sandbox.done();
+        });
+
+        document.getElementById('btn-yes').addEventListener('click', function () {
+          window.__sandbox.report('stay', 'yes');
+          window.__sandbox.done();
+        });
+      }
+
+      renderStep1();
+    })();
+  </script>
+</body>
+</html>

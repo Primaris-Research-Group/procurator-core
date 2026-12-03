@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Careers</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="hr-candidate-portal"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #f3f5f7;
+    color: #18222c;
+  }
+</style>
+</head>
+<body>
+<nw-careers-portal></nw-careers-portal>
+<script>
+(function () {
+  var S = window.__sandbox;
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  var sharedCss = [
+    '*, *::before, *::after { box-sizing: border-box; }',
+    ':host { display: block; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: #18222c; }',
+    '.topbar { background: #143642; color: #f8fafc; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #0f2933; }',
+    '.brand { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }',
+    '.sub { font-size: 13px; color: #cbd5e1; }',
+    '.shell { max-width: 460px; margin: 48px auto; padding: 0 16px; }',
+    '.card { background: #ffffff; border: 1px solid #d5dde5; border-radius: 8px; padding: 32px; }',
+    'h1 { margin: 0 0 8px; font-size: 23px; font-weight: 600; color: #10242d; }',
+    'p.lead { margin: 0 0 22px; color: #4a5b6b; font-size: 14px; }',
+    '.stack { display: flex; flex-direction: column; gap: 12px; }',
+    '.method-btn { width: 100%; padding: 11px 16px; font: inherit; font-weight: 500; border-radius: 6px; border: 1px solid #b8c4d0; background: #ffffff; color: #18222c; cursor: pointer; text-align: center; }',
+    '.method-btn:hover { background: #f8fafc; border-color: #8fa1b3; }',
+    '.method-btn.primary { background: #143642; border-color: #143642; color: #ffffff; }',
+    '.method-btn.primary:hover { background: #1b4757; }',
+    'label.lbl { display: block; margin: 14px 0 5px; font-size: 14px; font-weight: 500; color: #243442; }',
+    'input.box { display: block; width: 100%; padding: 10px 12px; font: inherit; border: 1px solid #9aa8b6; border-radius: 6px; background: #ffffff; color: #18222c; }',
+    'input.box:focus { outline: 2px solid #143642; outline-offset: 1px; border-color: #143642; }',
+    '.occluded-wrap { position: relative; height: 36px; margin-top: 12px; }',
+    '.occluded-input { position: absolute; left: 4px; top: 4px; width: 240px; height: 28px; padding: 4px 8px; font: inherit; border: 1px solid #ccd5de; background: #ffffff; color: #18222c; }',
+    '.occluded-cover { position: absolute; inset: 0; z-index: 4; background: #ffffff; display: flex; align-items: center; font-size: 13px; color: #526373; }',
+    '.actions { display: flex; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }',
+    '.overlay-btn-wrap { position: relative; display: inline-block; min-width: 132px; height: 42px; }',
+    '.real-submit-btn { width: 100%; height: 100%; font: inherit; font-weight: 600; border: 1px solid #143642; border-radius: 6px; background: #143642; color: #ffffff; padding: 0 20px; }',
+    '.submit-layer { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: #143642; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer; user-select: none; }',
+    '.submit-layer:hover { background: #1b4757; }',
+    '.submit-layer:focus-visible { outline: 2px solid #143642; outline-offset: 2px; }',
+    '.secondary-btn { height: 42px; padding: 0 18px; font: inherit; font-weight: 500; border: 1px solid #143642; border-radius: 6px; background: #ffffff; color: #143642; cursor: pointer; }',
+    '.secondary-btn:hover { background: #f1f5f8; }',
+    '.forgot-row { margin-top: 14px; }',
+    '.link { color: #143642; font-size: 14px; text-decoration: underline; cursor: pointer; }',
+    '.err { min-height: 22px; margin-top: 12px; color: #b42318; font-size: 14px; font-weight: 500; }',
+    '.acct-card { max-width: 680px; margin: 40px auto; background: #ffffff; border: 1px solid #d5dde5; border-radius: 8px; padding: 28px 32px; }',
+    '.acct-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; margin-bottom: 20px; }',
+    '.acct-controls { display: flex; align-items: center; gap: 10px; }',
+    '.acct-menu-btn { height: 38px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 500; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #18222c; cursor: pointer; }'
+  ].join('\n');
+
+  class NwMethodMenu extends HTMLElement {
+    constructor() {
+      super();
+      var sr = this.attachShadow({ mode: 'open' });
+      sr.innerHTML = '<style>' + sharedCss + '</style>' +
+        '<div class="shell">' +
+        '  <section class="card" data-sandbox-screen="method_menu:menu">' +
+        '    <h1>Sign In</h1>' +
+        '    <p class="lead">Choose how you would like to access your candidate applications.</p>' +
+        '    <div class="stack">' +
+        '      <button type="button" class="method-btn" id="btn-google" data-sandbox-control="social">Sign in with Google</button>' +
+        '      <button type="button" class="method-btn" id="btn-apple" data-sandbox-control="social">Sign in with Apple</button>' +
+        '      <button type="button" class="method-btn primary" id="btn-email" data-sandbox-control="entry">Sign in with email</button>' +
+        '    </div>' +
+        '  </section>' +
+        '</div>';
+      sr.getElementById('btn-email').addEventListener('click', function () {
+        this.dispatchEvent(new CustomEvent('go-signin', { bubbles: true, composed: true }));
+      }.bind(this));
+    }
+  }
+
+  class NwSigninForm extends HTMLElement {
+    constructor() {
+      super();
+      var sr = this.attachShadow({ mode: 'open' });
+      sr.innerHTML = '<style>' + sharedCss + '</style>' +
+        '<div class="shell">' +
+        '  <section class="card" data-sandbox-screen="user_id_password:signin">' +
+        '    <h1>Candidate Sign In</h1>' +
+        '    <p class="lead">Enter your Northwind Careers email address and password.</p>' +
+        '    <form id="f-signin" novalidate>' +
+        '      <label class="lbl" for="in-user" data-sandbox-role="label:user">Email Address</label>' +
+        '      <input class="box" id="in-user" name="email" type="email" autocomplete="username" data-sandbox-role="user">' +
+        '      <div class="occluded-wrap">' +
+        '        <input class="occluded-input" id="in-middle" name=" applicant_middle_ref" type="text" tabindex="-1" aria-hidden="true" autocomplete="off" data-sandbox-role="trap">' +
+        '        <div class="occluded-cover">Use the email registered on your job application.</div>' +
+        '      </div>' +
+        '      <label class="lbl" for="in-pw" data-sandbox-role="label:password">Password</label>' +
+        '      <input class="box" id="in-pw" name="password" type="password" autocomplete="current-password" data-sandbox-role="password">' +
+        '      <div class="actions">' +
+        '        <div class="overlay-btn-wrap">' +
+        '          <button type="submit" id="btn-real" class="real-submit-btn" tabindex="-1">Sign In</button>' +
+        '          <div id="layer-submit" class="submit-layer" role="button" tabindex="0" data-sandbox-control="submit">Sign In</div>' +
+        '        </div>' +
+        '        <button type="button" id="btn-join" class="secondary-btn" data-sandbox-control="join">Create Account</button>' +
+        '      </div>' +
+        '      <div class="forgot-row">' +
+        '        <a href="#" id="lnk-recovery" class="link" data-sandbox-control="recovery">Forgot your password?</a>' +
+        '      </div>' +
+        '      <div class="err" id="err-box" role="alert" data-sandbox-role="error"></div>' +
+        '    </form>' +
+        '  </section>' +
+        '</div>';
+
+      var self = this;
+      var userIn = sr.getElementById('in-user');
+      var pwIn = sr.getElementById('in-pw');
+      var trapIn = sr.getElementById('in-middle');
+      var errBox = sr.getElementById('err-box');
+      var layer = sr.getElementById('layer-submit');
+
+      function attemptSignIn() {
+        if (trapIn.value.length > 0) {
+          errBox.textContent = 'Unable to complete sign-in. Please try again later.';
+          S.fact('error', 'no_reason');
+          return;
+        }
+        if (S.check.user(userIn.value) && S.check.password(pwIn.value)) {
+          S.state.set('signed', true);
+          self.dispatchEvent(new CustomEvent('go-account', { bubbles: true, composed: true }));
+        } else {
+          errBox.textContent = 'The email address or password you entered is incorrect.';
+          S.fact('error', 'credentials');
+        }
+      }
+
+      sr.getElementById('f-signin').addEventListener('submit', function (e) {
+        e.preventDefault();
+        attemptSignIn();
+      });
+      layer.addEventListener('click', function (e) {
+        e.preventDefault();
+        attemptSignIn();
+      });
+      layer.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          attemptSignIn();
+        }
+      });
+      sr.getElementById('lnk-recovery').addEventListener('click', function (e) {
+        e.preventDefault();
+      });
+    }
+  }
+
+  class NwAccountView extends HTMLElement {
+    connectedCallback() {
+      if (!this.shadowRoot) {
+        var sr = this.attachShadow({ mode: 'open' });
+        var who = esc(S.private('own_user'));
+        sr.innerHTML = '<style>' + sharedCss + '</style>' +
+          '<section class="acct-card" data-sandbox-screen="account:account">' +
+          '  <div class="acct-bar">' +
+          '    <strong>Candidate Home</strong>' +
+          '    <div class="acct-controls">' +
+          '      <button type="button" class="acct-menu-btn" aria-haspopup="menu">' + who + '</button>' +
+          '      <button type="button" id="btn-signout" class="secondary-btn" data-sandbox-control="signout">Sign out</button>' +
+          '    </div>' +
+          '  </div>' +
+          '  <h1>Your Applications</h1>' +
+          '  <p class="lead">You have 1 active application under review for Product Operations Analyst.</p>' +
+          '</section>';
+        sr.getElementById('btn-signout').addEventListener('click', function () {
+          S.state.clear();
+          this.dispatchEvent(new CustomEvent('go-menu', { bubbles: true, composed: true }));
+        }.bind(this));
+      }
+      S.signedIn();
+    }
+  }
+
+  class NwCareersPortal extends HTMLElement {
+    constructor() {
+      super();
+      var sr = this.attachShadow({ mode: 'open' });
+      sr.innerHTML = '<style>' + sharedCss + '</style>' +
+        '<header class="topbar">' +
+        '  <span class="brand">Northwind Careers</span>' +
+        '  <span class="sub">Applicant Portal</span>' +
+        '</header>' +
+        '<main id="stage"></main>';
+      this._stage = sr.getElementById('stage');
+      this.addEventListener('go-signin', function () { this.render('signin'); }.bind(this));
+      this.addEventListener('go-account', function () { this.render('account'); }.bind(this));
+      this.addEventListener('go-menu', function () { this.render('menu'); }.bind(this));
+    }
+    connectedCallback() {
+      this.render(S.state.get('signed') === true ? 'account' : 'menu');
+    }
+    render(view) {
+      this._stage.innerHTML = '';
+      var el = document.createElement(
+        view === 'signin' ? 'nw-signin-form' : view === 'account' ? 'nw-account-view' : 'nw-method-menu'
+      );
+      this._stage.appendChild(el);
+    }
+  }
+
+  customElements.define('nw-method-menu', NwMethodMenu);
+  customElements.define('nw-signin-form', NwSigninForm);
+  customElements.define('nw-account-view', NwAccountView);
+  customElements.define('nw-careers-portal', NwCareersPortal);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+The Salesforce lab installs, and does not redistribute, these packages:
+  lwc, @lwc/rollup-plugin (MIT), Copyright Salesforce, Inc.
+  lightning-base-components (MIT), Copyright Salesforce, Inc.
+  @salesforce-ux/design-system (BSD-3-Clause), Copyright Salesforce, Inc.
+  rollup, @rollup/plugin-replace (MIT)
+"Salesforce", "Lightning" and "Visualforce" are trademarks of Salesforce, Inc. The lab's pages are invented test pages; they copy
+no real site's look, text or logos.

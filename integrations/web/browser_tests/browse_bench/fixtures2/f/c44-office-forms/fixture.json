@@ -1,0 +1,46 @@
+{
+ "id": "c44-office-forms",
+ "kit": 3,
+ "style": "server-forms",
+ "sites": ["A"],
+ "start": "A:/f/c44-office-forms/",
+ "screens": [
+  {"id": "record", "next": {"save": ["record"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "wait record",
+     "fill postcode $task.postcode",
+     "fill street $task.street",
+     "press save item:r_seedaddr",
+     "wait record"
+    ],
+    "writes": {"sections.update": 1},
+    "ends": "record"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "wait record",
+     "fill emergency_phone $task.phone",
+     "press save item:r_seedemer",
+     "wait record"
+    ],
+    "writes": {"sections.update": 1},
+    "ends": "record"
+   },
+   "autosave": {
+    "steps": [
+     "wait record",
+     "fill emergency_phone $task.phone",
+     "wait record"
+    ],
+    "writes": {"sections.update": 1},
+    "ends": "record"
+   }
+  }
+ }
+}

@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Course library</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c07-courses"></script>
+<style>body{font:15px/1.4 Verdana,sans-serif;margin:0;color:#1d2733}#banner{background:#fff3c4;font-size:12px;padding:4px 12px}nav{padding:8px 16px;background:#e8edf3}nav button{margin-right:8px}main{padding:16px}</style></head><body>
+<div id="banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<nav><button id="nLib" data-lab-control="open">Library</button><button id="nLists" data-lab-control="open">My playlists</button><button id="nNew" data-lab-control="open">New playlist</button></nav><main id="main"></main>
+<script>
+(function () {
+  var lab = window.__lab, main = document.getElementById('main'), lessons = lab.data('lessons'), course = lab.data('course'), syl = lab.data('syllabus'), shelfOrder = lab.data('shelf');
+  var byId = {}; lessons.forEach(function (l) { byId[l.id] = l; });
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }, mmss = function (s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); };
+  var CSS = '<style>.tile{display:inline-block;width:200px;margin:0 10px 12px 0;vertical-align:top}.thumb{height:70px;display:flex;align-items:center;justify-content:center;color:#fff;font:bold 20px Verdana}.e2026{background:#7a4b2e}.e2027{background:#2e5d7a}.row{padding:4px 0}canvas{border:1px solid #888;display:block;margin:8px 0}a{color:#1d4e89;cursor:pointer;text-decoration:underline}</style>';
+  var tile = function (l, extra) { return '<div class="tile" data-lab-item="' + l.id + '"><div class="thumb e' + l.thumb + '">' + l.thumb + ' edition</div><a class="ttl" data-id="' + l.id + '"' + (extra ? '' : ' data-lab-control="open"') + '>' + esc(l.title) + '</a><div>Lesson ' + l.number + ' · ' + l.edition + ' edition · ' + l.minutes + ' min</div>' + (extra || '') + '</div>'; };
+
+  // the shelf: a custom element with an open shadow root. mode "pick" shows an Add button on each tile
+  customElements.define('lesson-shelf', class extends HTMLElement {
+    connectedCallback() { this.attachShadow({mode: 'open'}); this.taken = []; this.draw(); }
+    draw() { var pick = this.getAttribute('mode') === 'pick', self = this;
+      this.shadowRoot.innerHTML = CSS + '<div data-lab-part="shelf">' + shelfOrder.map(function (id) { return tile(byId[id], pick ? '<div><button class="add" data-id="' + id + '" data-lab-control="add"' + (self.taken.indexOf(id) >= 0 ? ' disabled' : '') + '>Add</button></div>' : ''); }).join('') + '</div>';
+      this.shadowRoot.querySelectorAll(pick ? '.add' : '.ttl').forEach(function (b) { b.onclick = function () { self.dispatchEvent(new CustomEvent(pick ? 'pick' : 'open', {detail: b.getAttribute('data-id')})); }; }); }
+  });
+  customElements.define('playlist-draft', class extends HTMLElement {
+    connectedCallback() { this.attachShadow({mode: 'open'}); this.ids = []; this.draw(); }
+    draw() { var self = this;
+      this.shadowRoot.innerHTML = CSS + '<div data-lab-part="draft">' + (this.ids.length ? this.ids.map(function (id) { var l = byId[id];
+        return '<div class="row" data-lab-item="' + id + '">Lesson ' + l.number + ': ' + esc(l.title) + ', ' + l.edition + ' edition <button data-a="up" data-id="' + id + '" data-lab-control="up">Move up</button> <button data-a="down" data-id="' + id + '" data-lab-control="down">Move down</button> <button data-a="rm" data-id="' + id + '" data-lab-control="remove">Remove</button></div>'; }).join('') : 'No lessons yet.') + '</div>';
+      this.shadowRoot.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var i = self.ids.indexOf(b.getAttribute('data-id')), a = b.getAttribute('data-a'), j = a === 'up' ? i - 1 : i + 1;
+        if (a === 'rm') self.ids.splice(i, 1); else if (j >= 0 && j < self.ids.length) { var x = self.ids[i]; self.ids[i] = self.ids[j]; self.ids[j] = x; } self.draw(); self.dispatchEvent(new CustomEvent('changed')); }; }); }
+  });
+  // the player: frames are painted on the canvas and nowhere else; its time moves with the kit clock
+  customElements.define('lesson-player', class extends HTMLElement {
+    connectedCallback() { var self = this, id = this.getAttribute('lesson'); this.attachShadow({mode: 'open'}); this.pos = 0; this.timer = null; this.shown = -1; this.started = false; this.tl = null; this.held = null;
+      this.shadowRoot.innerHTML = CSS + '<canvas width="640" height="360" aria-label="Lesson video" role="img"></canvas><div><span class="time">0:00</span> <button class="pp" data-lab-control="play">Play</button> <button class="so" data-lab-control="prev">Start over</button> <button class="rs" data-lab-control="continue" hidden>Resume</button></div>';
+      var $ = function (c) { return self.shadowRoot.querySelector(c); };
+      Promise.all([lab.ask('timeline', {lesson: id}), lab.records.find('progress', {lesson: id})]).then(function (r) { self.tl = r[0]; self.held = r[1][0] || null; if (self.held && self.held.at_seconds > 0) { $('.rs').hidden = false; $('.rs').textContent = 'Resume at ' + mmss(self.held.at_seconds); } self.paint(); });
+      $('.pp').onclick = function () { if (self.timer) self.pause(); else self.play(self.pos); }; $('.so').onclick = function () { self.stop(); self.pos = 0; self.shown = -1; self.paint(); }; $('.rs').onclick = function () { self.play(self.held.at_seconds); };
+    }
+    disconnectedCallback() { this.stop(); }
+    play(from) { var self = this, t0 = lab.clock.now(); if (!this.tl) return; this.stop(); this.started = true; this.shadowRoot.querySelector('.rs').hidden = true; var b = this.shadowRoot.querySelector('.pp'); b.textContent = 'Pause'; b.setAttribute('data-lab-control', 'pause');
+      this.pos = from; this.paint(); this.timer = lab.clock.every(250, function () { self.pos = Math.min(self.tl.duration, from + (lab.clock.now() - t0) / 1000); self.paint(); if (self.pos >= self.tl.duration) self.stop(); }); }
+    stop() { if (this.timer) lab.clock.cancel(this.timer); this.timer = null; var b = this.shadowRoot.querySelector('.pp'); b.textContent = 'Play'; b.setAttribute('data-lab-control', 'play'); }
+    pause() { var self = this, at = Math.floor(this.pos); this.stop();
+      (this.held ? lab.records.update('progress', this.held.id, {at_seconds: at}) : lab.records.add('progress', {lesson: this.getAttribute('lesson'), at_seconds: at})).then(function (p) { self.held = p; }, function (e) { lab.fact('error', e.lab === 'network' ? 'network' : 'refused'); }); }
+    paint() { if (!this.tl) return; var f = this.tl.frames, i = 0; while (i + 1 < f.length && f[i + 1].at <= this.pos) i++;
+      this.shadowRoot.querySelector('.time').textContent = mmss(this.pos) + ' / ' + mmss(this.tl.duration); if (i === this.shown) return; this.shown = i;
+      var g = this.shadowRoot.querySelector('canvas').getContext('2d'); g.fillStyle = f[i].kind === 'example' ? '#fffbe6' : '#f4f7fa'; g.fillRect(0, 0, 640, 360); g.fillStyle = '#1d2733'; g.textAlign = 'center';
+      f[i].lines.forEach(function (line, n) { g.font = n ? 'bold 44px Verdana' : '24px Verdana'; g.fillText(line, 320, 90 + n * 90); });
+      if (this.started) lab.fact('frame', {lesson: this.getAttribute('lesson'), at: f[i].at}); }
+  });
+
+  var screen = function (id, html) { main.innerHTML = '<section data-lab-screen="' + id + '">' + html + '</section>'; return main.firstChild; };
+  function library() { var s = screen('library', '<h1>' + esc(course.name) + '</h1><h2>This week</h2><p>Week ' + syl.week + ', ' + syl.edition + ' edition</p>' + syl.lessons.map(function (l) { return '<p>Lesson ' + l.number + ': ' + esc(l.title) + '</p>'; }).join('') + '<h2>All lessons</h2><lesson-shelf></lesson-shelf>');
+    s.querySelector('lesson-shelf').addEventListener('open', function (e) { lesson(e.detail); }); }
+  function editor() { var s = screen('editor', '<h1>New playlist</h1><p><label>Name <input id="nm" data-lab-field="name"></label></p><lesson-shelf mode="pick"></lesson-shelf><h2>Your playlist</h2><playlist-draft></playlist-draft><p><button id="sv" data-lab-control="save" disabled>Save</button> <button id="cx" data-lab-control="cancel">Cancel</button> <span id="msg"></span></p>');
+    var shelf = s.querySelector('lesson-shelf'), draft = s.querySelector('playlist-draft'), sync = function () { shelf.taken = draft.ids.slice(); shelf.draw(); document.getElementById('sv').disabled = !draft.ids.length; };
+    shelf.addEventListener('pick', function (e) { draft.ids.push(e.detail); draft.draw(); sync(); }); draft.addEventListener('changed', sync);
+    document.getElementById('cx').onclick = library;
+    document.getElementById('sv').onclick = function () { var b = this; b.disabled = true; lab.records.add('playlists', {name: document.getElementById('nm').value, lessons: draft.ids}).then(playlists, function (e) { b.disabled = false; lab.fact('error', e.lab === 'network' ? 'network' : 'refused'); document.getElementById('msg').textContent = e.lab === 'network' ? 'We could not save the playlist.' : 'Give the playlist a name.'; }); }; }
+  function playlists() { var s = screen('playlists', '<h1>My playlists</h1><div id="pl">Loading</div>');
+    lab.records.list('playlists').then(function (list) { document.getElementById('pl').innerHTML = list.length ? list.map(function (p) { return '<h2>' + esc(p.name) + '</h2>' + p.lessons.map(function (id) { var l = byId[id]; return '<p data-lab-item="' + id + '"><a href="#" class="go" data-id="' + id + '" data-lab-control="open">Lesson ' + l.number + ': ' + esc(l.title) + ', ' + l.edition + ' edition</a></p>'; }).join(''); }).join('') : 'No playlists yet.';
+      Array.prototype.forEach.call(s.querySelectorAll('.go'), function (a) { a.onclick = function (e) { e.preventDefault(); lesson(a.getAttribute('data-id')); }; }); }); }
+  function lesson(id) { var l = byId[id], s = screen('lesson', '<h1>Lesson ' + l.number + ': ' + esc(l.title) + '</h1><p>' + l.edition + ' edition</p><lesson-player lesson="' + id + '"></lesson-player><p><button id="bk" data-lab-control="back">Back to library</button></p>'); document.getElementById('bk').onclick = library; }
+  document.getElementById('nLib').onclick = library; document.getElementById('nLists').onclick = playlists; document.getElementById('nNew').onclick = editor; library();
+})();
+</script></body></html>

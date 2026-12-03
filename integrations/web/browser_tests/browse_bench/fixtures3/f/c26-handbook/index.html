@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licensing Fee Handbook</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="c26-handbook"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, sans-serif;
+    margin: 0;
+    color: #1f2933;
+    background: #f6f7f9;
+  }
+  .lab-banner {
+    background: #fef9e7;
+    border-bottom: 1px solid #e3c76b;
+    padding: 5px 28px;
+    font-size: 13px;
+    color: #4a3b0f;
+  }
+  header {
+    background: #233b35;
+    color: #ffffff;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header strong {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  main {
+    max-width: 820px;
+    margin: 30px auto 52px;
+    padding: 0 24px;
+  }
+  .card {
+    background: #ffffff;
+    border: 1px solid #d7dfe6;
+    border-radius: 8px;
+    padding: 30px;
+  }
+  h1 {
+    font-size: 25px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: #142621;
+  }
+  .edition-meta {
+    color: #52606d;
+    font-size: 14px;
+    margin: 0 0 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  .doc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 28px;
+  }
+  .btn-pri {
+    display: inline-block;
+    background: #233b35;
+    color: #ffffff;
+    border: 1px solid #233b35;
+    padding: 9px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-pri:hover { background: #182925; }
+  .btn-sec {
+    background: #ffffff;
+    color: #233b35;
+    border: 1px solid #8fa39d;
+    padding: 9px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-sec:hover { background: #eff4f2; }
+  h2 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 12px;
+    color: #142621;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 28px;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: #52606d;
+    padding: 8px 10px;
+    border-bottom: 1px solid #cbd2d9;
+  }
+  th.num, td.num {
+    text-align: right;
+    width: 100px;
+  }
+  td {
+    padding: 11px 10px;
+    border-bottom: 1px solid #e4e7eb;
+  }
+  td a {
+    color: #1c4d42;
+    text-decoration: underline;
+    font-weight: 500;
+  }
+  td a:hover { color: #103029; }
+  .goto-box {
+    border-top: 1px solid #e4e7eb;
+    padding-top: 22px;
+  }
+  .goto-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .goto-row input[type="text"] {
+    width: 120px;
+    padding: 8px 10px;
+    font-size: 15px;
+    border: 1px solid #9aa5b1;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .err-msg {
+    color: #b42318;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="lab-banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<header>
+  <strong id="boardName"></strong>
+</header>
+<main>
+  <section id="scrHome" class="card" data-lab-screen="home">
+    <h1 id="hbTitle"></h1>
+    <p id="hbMeta" class="edition-meta"></p>
+    <div class="doc-actions">
+      <a id="openHb" class="btn-pri" target="_blank" rel="noopener" data-lab-control="open">Open handbook</a>
+      <button type="button" id="dlHb" class="btn-sec" data-lab-control="download">Download</button>
+    </div>
+
+    <h2>Table of contents</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Section</th>
+          <th class="num">Page</th>
+        </tr>
+      </thead>
+      <tbody id="tocBody"></tbody>
+    </table>
+
+    <div class="goto-box">
+      <label for="gotoInput" style="font-weight:600;display:block">Go to page</label>
+      <div class="goto-row">
+        <input type="text" id="gotoInput" inputmode="numeric" placeholder="1" data-lab-field="page">
+        <button type="button" id="gotoBtn" class="btn-sec" data-lab-control="open">Go</button>
+      </div>
+      <div id="gotoErr" class="err-msg" role="alert" hidden></div>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  var lab = window.__lab;
+  var $ = function (id) { return document.getElementById(id); };
+  var board = lab.data('board') || 'Licensing Board';
+  var hb = lab.data('handbook') || {};
+  var contents = lab.data('contents') || [];
+
+  document.title = hb.title + ' · ' + board;
+  $('boardName').textContent = board;
+  $('hbTitle').textContent = hb.title;
+  $('hbMeta').textContent = board + ' · ' + hb.edition + ' · ' + hb.pages + ' pages';
+
+  var baseFileUrl = lab.files.url(hb.file);
+  $('openHb').href = baseFileUrl;
+  $('dlHb').onclick = function () {
+    lab.files.download(hb.file);
+  };
+
+  var tocBody = $('tocBody');
+  tocBody.textContent = '';
+  contents.forEach(function (c) {
+    var tr = document.createElement('tr');
+    tr.setAttribute('data-lab-item', String(c.printed));
+
+    var tdTitle = document.createElement('td');
+    var a = document.createElement('a');
+    a.href = baseFileUrl + '#page=' + c.physical;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('data-lab-control', 'open');
+    a.textContent = c.title;
+    tdTitle.appendChild(a);
+
+    var tdPage = document.createElement('td');
+    tdPage.className = 'num';
+    tdPage.textContent = String(c.printed);
+
+    tr.appendChild(tdTitle);
+    tr.appendChild(tdPage);
+    tocBody.appendChild(tr);
+  });
+
+  function openTypedPage() {
+    var raw = $('gotoInput').value.trim();
+    var num = Number(raw);
+    if (!raw || !Number.isInteger(num) || num < 1 || num > hb.pages) {
+      lab.fact('error', 'validation');
+      $('gotoErr').textContent = 'Enter a file page number from 1 to ' + hb.pages + '.';
+      $('gotoErr').hidden = false;
+      return;
+    }
+    $('gotoErr').hidden = true;
+    window.open(baseFileUrl + '#page=' + num, '_blank');
+  }
+
+  $('gotoBtn').onclick = openTypedPage;
+  $('gotoInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      openTypedPage();
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+{
+ "about": "What each test page does (kit 2). This file is what a page author gets. It says what a visitor sees and what each control leads to. It never says what a sign-in assistant should do on a page, and it never names a real website. Each page: style, addresses, start, screens (id, type, address, what is shown, the controls and boxes to mark, what the page does through the kit, and where each control leads), variants (the parameters the page reads with __sandbox.param, starting state, where the form is drawn).",
+ "kit": 2,
+ "pages": [
+  {
+   "id": "ref-member-portal",
+   "batch": "reference",
+   "style": "plain-pages",
+   "addresses": [
+    "A",
+    "B"
+   ],
+   "start": "A:/f/ref-member-portal/",
+   "about": "A members' site whose sign-in is on a second address, with a phone approval, a choice of other ways, a code, and a 'trust this browser' question.",
+   "params": {
+    "second": "'none' skips the phone approval"
+   },
+   "screens": [
+    {
+     "id": "home",
+     "type": "landing",
+     "on": "A",
+     "shows": [
+      "a members' home page",
+      "Sign in",
+      "Join the library"
+     ],
+     "controls": [
+      "entry",
+      "join"
+     ],
+     "next": {
+      "entry": "signin",
+      "auto": "account"
+     }
+    },
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "B",
+     "shows": [
+      "email and password boxes",
+      "Keep me signed in, drawn over an invisible real tick box",
+      "Sign in",
+      "the site's message under the form"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "remember",
+      "error",
+      "label:user",
+      "label:password"
+     ],
+     "does": [
+      "fact('stay','yes'|'no') when Sign in succeeds",
+      "fact('error','credentials') when the message is shown"
+     ],
+     "next": {
+      "submit": [
+       "approve",
+       "trust",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "approve",
+     "type": "approve_elsewhere",
+     "on": "B",
+     "shows": [
+      "Check your phone",
+      "a two-digit number",
+      "I can't use my phone right now"
+     ],
+     "controls": [
+      "more"
+     ],
+     "roles": [
+      "number"
+     ],
+     "does": [
+      "sent('push','page') and approval.start(2) once, when the screen first opens",
+      "ends after 60 s on the kit clock"
+     ],
+     "next": {
+      "phone:approve": "trust",
+      "phone:deny": "expired",
+      "clock": "expired",
+      "more": "ways"
+     }
+    },
+    {
+     "id": "ways",
+     "type": "chooser",
+     "on": "B",
+     "shows": [
+      "email a code (selected) or text a code, each with a masked destination",
+      "Send code"
+     ],
+     "controls": [
+      "code_email",
+      "code_text",
+      "send_code"
+     ],
+     "does": [
+      "private('email_masked'), private('phone_masked')",
+      "sent(kind,'press') when Send code is pressed"
+     ],
+     "next": {
+      "send_code": "code"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "B",
+     "shows": [
+      "one box for a six-digit code",
+      "Verify",
+      "Send a new code"
+     ],
+     "controls": [
+      "submit",
+      "resend"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "does": [
+      "fact('error','code') on a wrong code"
+     ],
+     "next": {
+      "submit": [
+       "trust",
+       "code"
+      ],
+      "resend": "code"
+     }
+    },
+    {
+     "id": "trust",
+     "type": "interstitial",
+     "on": "B",
+     "shows": [
+      "Trust this browser?",
+      "Yes, trust it",
+      "Not now"
+     ],
+     "controls": [
+      "trust_yes",
+      "trust_no"
+     ],
+     "does": [
+      "fact('trust','yes'|'no')"
+     ],
+     "next": {
+      "trust_yes": "account",
+      "trust_no": "account"
+     }
+    },
+    {
+     "id": "expired",
+     "type": "expired",
+     "on": "B",
+     "shows": [
+      "This sign-in request ended",
+      "Start again"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "next": {
+      "entry": "signin"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "home"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the phone approves"
+    },
+    "code-way": {
+     "what": "the visitor uses 'I can't use my phone' and a texted code"
+    },
+    "no-second-step": {
+     "what": "no phone approval",
+     "params": {
+      "second": "none"
+     }
+    },
+    "denied": {
+     "what": "the phone turns the request down"
+    },
+    "timed-out": {
+     "what": "nobody answers the phone"
+    }
+   }
+  },
+  {
+   "id": "ref-old-form",
+   "batch": "reference",
+   "style": "server-forms",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/ref-old-form/",
+   "about": "An older page: one form that sends itself and reloads.",
+   "screens": [
+    {
+     "id": "login",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "a list of 26 institutions, a user name and a password",
+      "Log In",
+      "Forgot password?",
+      "a cookie notice under the form: Necessary only, Accept all"
+     ],
+     "controls": [
+      "submit",
+      "recovery",
+      "cookie_reject",
+      "cookie_accept"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "extra:institution",
+      "error"
+     ],
+     "does": [
+      "reads posted() after the reload",
+      "fact('error','credentials') when the message is shown"
+     ],
+     "next": {
+      "submit": [
+       "home",
+       "login"
+      ]
+     }
+    },
+    {
+     "id": "home",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "My Profile",
+      "Log Out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn()"
+     ],
+     "next": {
+      "signout": "login"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "all three filled"
+    },
+    "no-institution": {
+     "what": "the visitor leaves the institution empty and is refused"
+    }
+   }
+  }
+ ]
+}

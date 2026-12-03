@@ -1,0 +1,6 @@
+{
+  "name": "PROCURATOR Sign-In Sandbox",
+  "description": "Local hermetic sign-in fixture testbed reproducing shadow DOM, iframes, OAuth redirects, OTP verification, and React/Vue controlled inputs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

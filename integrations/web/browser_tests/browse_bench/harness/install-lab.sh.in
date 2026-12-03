@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# PROCURATOR browsing benchmark: installer of the LAB SERVER (kit 3). Built __BUILT__; pages inside: __PAGES__.
+# For a spare Ubuntu machine on the internet. The lab serves invented test pages, and only to a request that carries the token of
+# a running case; cases are started only with the control key this installer makes. It holds no task wording and no checks.
+#
+#   bash install-procurator-lab.sh check                       read-only: what is on this machine, and whether the lab fits
+#   bash install-procurator-lab.sh install HOST_A [HOST_B ... HOST_H]
+#                                                              install or update. Host names are the lab's addresses A to H;
+#                                                              give them the first time, leave them out to update files only
+#   bash install-procurator-lab.sh remove                      stop the lab and take its files, service and web rule away
+#   bash install-procurator-lab.sh selftest DIR                no root: unpack into DIR, start the lab there, ask its health, stop
+#
+# It touches only: /opt/procurator-lab, /etc/procurator-lab, the service procurator-lab, the user proclab,
+# /etc/caddy/procurator-lab.caddy and one "import" line in /etc/caddy/Caddyfile (a copy of the old file is kept beside it).
+set -euo pipefail
+# (the LAB_* variables exist for the installer's own test, which runs it against stand-in folders)
+PREFIX=${LAB_PREFIX:-/opt/procurator-lab}; ETC=${LAB_ETC:-/etc/procurator-lab}; PORT=${LAB_PORT:-8600}; WHO=proclab
+UNIT=${LAB_UNIT:-/etc/systemd/system/procurator-lab.service}; RULE=${LAB_RULE:-/etc/caddy/procurator-lab.caddy}; CADDYFILE=${LAB_CADDYFILE:-/etc/caddy/Caddyfile}
+say() { printf '%s\n' "$*"; }
+die() { printf '\nSTOPPED: %s\n' "$*" >&2; exit 1; }
+unpack() { mkdir -p "$1"; sed '1,/^__LAB_ARCHIVE__$/d' "$0" | base64 -d | tar xz -C "$1"; }
+users_of() { { ss -ltnpH "sport = :$1" 2>/dev/null || true; } | sed -nE 's/.*users:\(\("([^"]+)".*/\1/p' | sort -u | tr '\n' ' ' | sed 's/ $//'; }
+available_mb() { awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
+
+facts() {
+  say "machine     $(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-unknown}"), $(nproc) CPU"
+  say "memory      $(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo) MB total, $(available_mb) MB available"
+  say "disk        $(df -h / | awk 'NR==2{print $4" free of "$2}')"
+  say "node        $(command -v node >/dev/null 2>&1 && node -v || echo 'not installed')"
+  say "caddy       $(command -v caddy >/dev/null 2>&1 && (caddy version 2>/dev/null | cut -d' ' -f1) || echo 'not installed')"
+  for p in 80 443 "$PORT"; do u=$(users_of "$p"); say "port $p     ${u:-free}"; done
+  say "containers  $( (command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' 2>/dev/null | tr '\n' ' ') || true)"
+  say "top memory  $({ ps -eo rss,comm --sort=-rss 2>/dev/null || true; } | awk 'NR>1 && NR<=6{printf "%s %dMB; ", $2, $1/1024}')"
+  say "firewall    $( (command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | head -1) || echo 'ufw not installed')"
+  say "lab         $([ -f "$UNIT" ] && systemctl is-active procurator-lab 2>/dev/null || echo 'not installed')"
+}
+# READY=1 when the lab fits beside what is already here
+verdict() {
+  READY=1; local a; a=$(available_mb)
+  [ "$a" -ge 300 ] || { say "NOT READY: $a MB of memory is available; the lab wants 300 MB."; READY=0; }
+  for p in 80 443; do u=$(users_of "$p"); case "$u" in ''|caddy) ;; *) say "NOT READY: port $p is in use by \"$u\". The lab's web server (Caddy) needs ports 80 and 443 for its certificates."; READY=0 ;; esac; done
+  u=$(users_of "$PORT"); case "$u" in ''|node|MainThread) ;; *) say "NOT READY: port $PORT is in use by \"$u\"."; READY=0 ;; esac
+  [ "$READY" = 1 ] && say "READY: the lab fits on this machine."
+  return 0
+}
+
+case "${1:-}" in
+check)
+  facts; say; verdict ;;
+
+selftest)
+  dir="${2:?selftest DIR}"; unpack "$dir"; port=$((18600 + RANDOM % 300)); key=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  printf '%s\n' "$key" > "$dir/control.key"
+  printf '{"port": %s, "names": {"A": "localhost"}, "roots": ["%s/pages"], "control_key_file": "%s/control.key"}\n' "$port" "$dir" "$dir" > "$dir/lab.json"
+  node "$dir/harness/serve.cjs" "$dir/lab.json" > "$dir/selftest.log" 2>&1 & pid=$!
+  out=$(LAB_KEY="$key" node -e 'const p=process.argv[1];(async()=>{for(let i=0;i<40;i++){try{const r=await fetch("http://localhost:"+p+"/__control/health",{headers:{"x-lab-key":process.env.LAB_KEY}});const j=await r.json();console.log("selftest ok: "+j.fixtures.join(", "));return}catch(e){await new Promise(r=>setTimeout(r,150))}}console.log("selftest FAILED")})()' "$port") || true
+  kill "$pid" 2>/dev/null || true; say "$out"; case "$out" in "selftest ok"*) exit 0 ;; *) cat "$dir/selftest.log" >&2; exit 1 ;; esac ;;
+
+install)
+  [ "$(id -u)" = 0 ] || die "run this as root."
+  shift; hosts=("$@"); [ "${#hosts[@]}" -le 8 ] || die "at most eight host names (addresses A to H)."
+  # Bash 3.2 (macOS) treats an empty array as unbound under set -u, hence ${hosts[@]+...} (0.55.1, Codex pass 1).
+  for h in ${hosts[@]+"${hosts[@]}"}; do [[ "$h" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || die "\"$h\" is not a host name."; done
+  [ "${#hosts[@]}" -gt 0 ] || [ -s "$ETC/lab.json" ] || die "give the host name of address A the first time: install HOST_A [HOST_B ...]"
+  facts; say; verdict; [ "$READY" = 1 ] || die "this machine is not ready for the lab (lines above). Nothing was changed."
+  export DEBIAN_FRONTEND=noninteractive; need=()
+  command -v node >/dev/null 2>&1 || need+=(nodejs); command -v caddy >/dev/null 2>&1 || need+=(caddy)
+  if [ "${#need[@]}" -gt 0 ]; then say "installing: ${need[*]}"; apt-get update -qq; apt-get install -y -qq "${need[@]}" >/dev/null; fi
+  [ "$(node -p 'Number(process.versions.node.split(".")[0])')" -ge 18 ] || die "node 18 or newer is needed; this machine has $(node -v)."
+  id "$WHO" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$WHO"
+  # the files: unpacked beside the old ones, then swapped in
+  rm -rf "$PREFIX.new"; unpack "$PREFIX.new"; chown -R root:root "$PREFIX.new"; chmod -R a+rX,go-w "$PREFIX.new"
+  rm -rf "$PREFIX.old"; [ -d "$PREFIX" ] && mv "$PREFIX" "$PREFIX.old"; mv "$PREFIX.new" "$PREFIX"; rm -rf "$PREFIX.old"
+  # the control key: made once, never shown
+  mkdir -p "$ETC"; chmod 755 "$ETC"
+  [ -s "$ETC/control.key" ] || (umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$ETC/control.key")
+  chown "$WHO": "$ETC/control.key"; chmod 400 "$ETC/control.key"
+  if [ "${#hosts[@]}" -gt 0 ]; then
+    names=""; i=0; for l in A B C D E F G H; do [ "$i" -lt "${#hosts[@]}" ] || break; names="$names${names:+, }\"$l\": \"${hosts[$i]}\""; i=$((i + 1)); done
+    printf '{"port": %s, "names": {%s}, "roots": ["%s/pages"], "control_key_file": "%s/control.key", "case_hours": 6}\n' "$PORT" "$names" "$PREFIX" "$ETC" > "$ETC/lab.json"; chmod 644 "$ETC/lab.json"
+    printf '# PROCURATOR lab pages (written by install-procurator-lab.sh)\n%s {\n\tencode gzip\n\treverse_proxy 127.0.0.1:%s\n}\n' "$(IFS=,; echo "${hosts[*]}" | sed 's/,/, /g')" "$PORT" > "$RULE.new"
+  fi
+  cat > "$UNIT" <<UNITEOF
+[Unit]
+Description=PROCURATOR browsing benchmark lab server
+After=network.target
+
+[Service]
+User=$WHO
+ExecStart=$(command -v node) $PREFIX/harness/serve.cjs $ETC/lab.json
+Restart=on-failure
+RestartSec=3
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
+UNITEOF
+  systemctl daemon-reload; systemctl enable procurator-lab >/dev/null 2>&1; systemctl restart procurator-lab
+  # the web server in front: our rule in its own file, one import line in the main file, checked before it is used
+  if [ -f "$RULE.new" ]; then
+    mv "$RULE.new" "$RULE"
+    if [ -f "$CADDYFILE" ] && ! grep -qF "import $RULE" "$CADDYFILE"; then cp -p "$CADDYFILE" "$CADDYFILE.before-procurator-lab"; printf '\nimport %s\n' "$RULE" >> "$CADDYFILE"; fi
+    [ -f "$CADDYFILE" ] || printf 'import %s\n' "$RULE" > "$CADDYFILE"
+    if ! caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1; then
+      [ -f "$CADDYFILE.before-procurator-lab" ] && cp -p "$CADDYFILE.before-procurator-lab" "$CADDYFILE"; rm -f "$RULE"
+      die "the web server did not accept the lab's rule; its old configuration was put back. The lab itself is running on 127.0.0.1:$PORT."
+    fi
+    systemctl enable caddy >/dev/null 2>&1 || true; systemctl reload caddy 2>/dev/null || systemctl restart caddy
+  fi
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; say "firewall: 80 and 443 opened (ufw)."; fi
+  a=$(sed -nE 's/.*"A": "([^"]+)".*/\1/p' "$ETC/lab.json"); ok=""
+  for _ in $(seq 1 30); do
+    ok=$(LAB_KEY="$(cat "$ETC/control.key")" node -e 'require("http").get({host:"127.0.0.1",port:Number(process.argv[2]),path:"/__control/health",headers:{host:process.argv[1],"x-lab-key":process.env.LAB_KEY}},r=>{let b="";r.on("data",d=>b+=d);r.on("end",()=>{try{console.log(JSON.parse(b).fixtures.join(", "))}catch(e){}})}).on("error",()=>{})' "$a" "$PORT" 2>/dev/null || true)
+    [ -n "$ok" ] && break; sleep 0.3
+  done
+  [ -n "$ok" ] || die "the lab service did not answer. See: journalctl -u procurator-lab -n 30"
+  say; say "The lab is running. Pages: $ok"
+  say "Addresses: $(sed -nE 's/.*"names": \{([^}]*)\}.*/\1/p' "$ETC/lab.json")"
+  say "Each host name needs a DNS A record pointing at this machine; its certificate is fetched by itself once the record is live."
+  say "The control key is in $ETC/control.key and was not shown. Do not paste it into a chat." ;;
+
+remove)
+  [ "$(id -u)" = 0 ] || die "run this as root."
+  systemctl disable --now procurator-lab >/dev/null 2>&1 || true; rm -f "$UNIT"; systemctl daemon-reload
+  if [ -f "$CADDYFILE" ] && grep -qF "import $RULE" "$CADDYFILE"; then sed -i "\|^import $RULE\$|d" "$CADDYFILE"; fi
+  rm -f "$RULE"; command -v caddy >/dev/null 2>&1 && (systemctl reload caddy 2>/dev/null || true)
+  rm -rf "$PREFIX" "$ETC"; id "$WHO" >/dev/null 2>&1 && userdel "$WHO" 2>/dev/null || true
+  say "The lab is removed. Node and Caddy were left installed." ;;
+
+*)
+  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
+exit 0
+__LAB_ARCHIVE__

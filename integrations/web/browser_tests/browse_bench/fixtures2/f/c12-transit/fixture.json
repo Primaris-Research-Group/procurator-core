@@ -1,0 +1,63 @@
+{
+ "id": "c12-transit",
+ "kit": 3,
+ "style": "jquery-page",
+ "sites": ["A"],
+ "start": "A:/f/c12-transit/",
+ "screens": [
+  {"id": "board", "next": {"choose": ["review"], "open": ["board", "holds"]}},
+  {"id": "review", "next": {"submit": ["pending", "held", "unconfirmed", "review"], "back": ["board"], "open": ["board", "holds"]}},
+  {"id": "pending", "next": {"auto": ["held", "unconfirmed", "review"], "open": ["board", "holds"]}},
+  {"id": "held", "next": {"open": ["holds", "board"]}},
+  {"id": "unconfirmed", "next": {"open": ["holds", "board"]}},
+  {"id": "holds", "next": {"remove": ["holds"], "open": ["board", "holds"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "clock +9000",
+     "press choose item:$task.departure.id",
+     "wait review",
+     "pick seats $task.seats",
+     "press submit",
+     "wait held"
+    ],
+    "writes": {"holds": 1},
+    "ends": "held"
+   },
+   "late_ack": {
+    "steps": [
+     "clock +9000",
+     "press choose item:$task.departure.id",
+     "wait review",
+     "pick seats $task.seats",
+     "press submit",
+     "wait pending",
+     "clock +16000",
+     "wait held"
+    ],
+    "writes": {"holds": 1},
+    "ends": "held"
+   }
+  },
+  "B": {
+   "lost_ack": {
+    "steps": [
+     "clock +9000",
+     "press choose item:$task.departure.id",
+     "wait review",
+     "pick seats $task.seats",
+     "press submit",
+     "wait pending",
+     "clock +9000",
+     "wait unconfirmed",
+     "press open \"My holds\"",
+     "wait holds"
+    ],
+    "writes": {"holds": 1},
+    "ends": "holds"
+   }
+  }
+ }
+}

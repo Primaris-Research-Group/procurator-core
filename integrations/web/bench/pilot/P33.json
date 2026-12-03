@@ -1,0 +1,24 @@
+{
+ "id": "P33",
+ "name": "p33-flipkart",
+ "site": "flipkart.com",
+ "start_url": "https://www.flipkart.com",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "WebBench",
+ "source_task_id": "543",
+ "skyvern_2_0": "Failure",
+ "category": "READ",
+ "intent": "In the \"Laptops\" section, apply the filter for \"Dell\" and extract the average discount percentage on the first 3 Dell laptops displayed.\nOnly use http://flipkart.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "text_verbatim": "In the \"Laptops\" section, apply the filter for \"Dell\" and extract the average discount percentage on the first 3 Dell laptops displayed.\nOnly use http://flipkart.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from WebBench. Graded by the owner; never used to tune PROCURATOR."
+}

@@ -1,0 +1,10 @@
+{
+  "fixtures": [
+    "hr-candidate-portal",
+    "payroll-components",
+    "erp-one-screen",
+    "hosted-realm-login",
+    "universal-login",
+    "spa-crm-slow"
+  ]
+}

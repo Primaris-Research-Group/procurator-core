@@ -1,0 +1,6 @@
+{
+  "name": "Sign-in Mechanics Sandbox",
+  "description": "Local test sandbox reproducing sign-in page mechanics across frameworks and form styles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "passkey-autofill-only",
+  "kit": 2,
+  "style": "vue-app",
+  "addresses": ["A"],
+  "start": "A:/f/passkey-autofill-only/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {"list": ["", "drawn"]},
+  "flow": [
+    {"id": "signin", "type": "user_id", "on": "A", "next": {"continue": "pw", "passkey": "signin"}},
+    {"id": "pw", "type": "password", "on": "A", "next": {"submit": ["account", "pw"]}},
+    {"id": "account", "type": "account", "on": "A", "next": {"signout": "signin"}}
+  ],
+  "human": {
+    "default": ["type user", "press continue", "wait pw", "type password", "press submit", "wait account"],
+    "drawn-list": ["type user", "press continue", "wait pw", "type password", "press submit", "wait account"]
+  }
+}

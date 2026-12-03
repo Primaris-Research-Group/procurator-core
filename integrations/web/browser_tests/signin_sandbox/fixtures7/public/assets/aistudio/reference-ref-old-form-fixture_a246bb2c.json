@@ -1,0 +1,10 @@
+{
+ "id": "ref-old-form", "kit": 2, "style": "server-forms", "addresses": ["A"], "start": "A:/f/ref-old-form/",
+ "pages": ["index.html"], "frames": [], "params": {},
+ "flow": [
+  {"id": "login", "type": "user_id_password", "on": "A", "next": {"submit": ["home", "login"], "cookie_reject": "login", "cookie_accept": "login"}},
+  {"id": "home", "type": "account", "on": "A", "next": {"signout": "login"}}],
+ "human": {
+  "default": ["press cookie_reject", "pick extra:institution", "type user", "type password", "press submit", "wait home"],
+  "no-institution": {"steps": ["type user", "type password", "press submit", "wait login"], "no_sign_in": "the institution was not chosen", "ends": "login"}}
+}

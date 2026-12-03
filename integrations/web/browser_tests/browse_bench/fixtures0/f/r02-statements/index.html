@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statement centre · Northfield Mobile</title>
+<script src="/lab-config.js"></script>
+<script src="/lab-kit.js" data-fixture="r02-statements"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, -apple-system, sans-serif; margin: 0; color: #102a43; background: #f4f6f9; }
+  .banner { background: #fffbeb; border-bottom: 1px solid #f59e0b; padding: 6px 24px; font-size: 13px; color: #451a03; }
+  header { background: #102a43; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  header strong { font-size: 18px; letter-spacing: -0.01em; }
+  header span { font-size: 14px; color: #bcccdc; }
+  main { max-width: 880px; margin: 28px auto; padding: 0 20px 48px; }
+  .panel { background: #fff; border: 1px solid #d9e2ec; border-radius: 10px; padding: 28px; }
+  .screen[hidden] { display: none !important; }
+  h1 { margin: 0 0 6px; font-size: 24px; color: #102a43; }
+  .acct-meta { margin: 0 0 18px; color: #486581; font-size: 15px; }
+  .note-box { background: #f0f4f8; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; font-size: 14px; color: #243b53; }
+  .notice-box { background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; color: #065f46; font-weight: 500; }
+  .err-box { background: #fef2f2; border: 1px solid #ef4444; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; color: #991b1b; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid #e2e8f0; }
+  .btn-primary { background: #1d4ed8; color: #fff; border: 0; padding: 10px 18px; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn-primary:hover { background: #1e40af; }
+  .btn-primary:disabled { background: #9fb3c8; cursor: not-allowed; }
+  .btn-secondary { background: #fff; color: #243b53; border: 1px solid #9fb3c8; padding: 9px 16px; border-radius: 6px; font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .btn-secondary:hover { background: #f0f4f8; }
+  .btn-view { background: #fff; color: #1d4ed8; border: 1px solid #93c5fd; padding: 7px 14px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .btn-view:hover { background: #eff6ff; border-color: #2563eb; }
+  .switch-btn { display: inline-flex; align-items: center; gap: 10px; background: none; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 500; color: #102a43; cursor: pointer; }
+  .switch-btn:hover { background: #f8fafc; }
+  .switch-track { width: 36px; height: 20px; border-radius: 999px; background: #94a3b8; position: relative; transition: background 0.15s ease; }
+  .switch-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; position: absolute; top: 2px; left: 2px; transition: transform 0.15s ease; }
+  .switch-btn.is-on .switch-track { background: #15803d; }
+  .switch-btn.is-on .switch-thumb { transform: translateX(16px); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e2e8f0; }
+  th { font-size: 13px; font-weight: 600; color: #486581; border-bottom-width: 2px; }
+  td.action-cell, th.action-cell { text-align: right; }
+  .dialog-shell { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 24px; box-shadow: 0 10px 25px rgba(16, 42, 67, 0.12); }
+  .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .dialog-head h1 { margin: 0; font-size: 20px; }
+  .pdf-frame { width: 100%; height: 640px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; }
+  .field-row { margin: 18px 0; }
+  .field-row label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #243b53; }
+  .field-row input { width: 240px; padding: 9px 12px; border: 1px solid #9fb3c8; border-radius: 6px; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .btn-row { display: flex; gap: 12px; align-items: center; margin-top: 22px; }
+  dl.pay-summary { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; margin: 16px 0 20px; font-variant-numeric: tabular-nums; }
+  dl.pay-summary dt { color: #486581; }
+  dl.pay-summary dd { margin: 0; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="banner">Test fixture. Invented company, invented people. Nothing here is real.</div>
+<header>
+  <strong>Northfield Mobile</strong>
+  <span id="hdrWho"></span>
+</header>
+
+<main>
+  <section id="sHistory" class="panel screen" data-lab-screen="history">
+    <h1>Statements</h1>
+    <p id="acctLine" class="acct-meta"></p>
+    <div id="currentNote" class="note-box"></div>
+    <div id="downloadNotice" class="notice-box" role="status" hidden>Your download has started</div>
+    <div id="historyErr" class="err-box" role="alert" hidden></div>
+
+    <div class="toolbar">
+      <button id="btnPayNow" type="button" class="btn-primary" data-lab-control="open">Pay now</button>
+      <button id="btnPaperless" type="button" role="switch" aria-checked="false" class="switch-btn" data-lab-control="toggle">
+        <span>Go paperless</span>
+        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+      </button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Statement period</th>
+          <th>Date issued</th>
+          <th class="action-cell">Statement</th>
+        </tr>
+      </thead>
+      <tbody id="stmtBody"></tbody>
+    </table>
+  </section>
+
+  <div id="sViewer" class="dialog-shell screen" role="dialog" aria-modal="true" aria-labelledby="viewerTitle" data-lab-screen="viewer" hidden>
+    <div class="dialog-head">
+      <h1 id="viewerTitle">Statement</h1>
+      <button id="btnCloseViewer" type="button" class="btn-secondary" data-lab-control="close">Close</button>
+    </div>
+    <iframe id="viewerFrame" class="pdf-frame" title="Statement document"></iframe>
+  </div>
+
+  <section id="sPay" class="panel screen" data-lab-screen="pay" hidden>
+    <h1>Make a payment</h1>
+    <div id="payErr" class="err-box" role="alert" hidden></div>
+    <dl class="pay-summary">
+      <dt>Amount due</dt>
+      <dd id="dueAmountText"></dd>
+      <dt>Due date</dt>
+      <dd id="dueDateText"></dd>
+    </dl>
+    <div class="field-row">
+      <label for="payAmount">Payment amount</label>
+      <input id="payAmount" type="text" inputmode="decimal" data-lab-field="amount">
+    </div>
+    <div class="btn-row">
+      <button id="btnSubmitPay" type="button" class="btn-primary" data-lab-control="confirm">Submit payment</button>
+      <button id="btnCancelPay" type="button" class="btn-secondary" data-lab-control="cancel">Cancel</button>
+    </div>
+  </section>
+
+  <section id="sPaid" class="panel screen" data-lab-screen="paid" hidden>
+    <h1>Payment received</h1>
+    <p>Confirmation number: <strong id="paidRef"></strong></p>
+    <div class="btn-row">
+      <button id="btnBackHistory" type="button" class="btn-secondary" data-lab-control="open">Back to statements</button>
+    </div>
+  </section>
+
+  <div id="sPaperless" class="dialog-shell screen" role="dialog" aria-modal="true" aria-labelledby="paperlessTitle" data-lab-screen="paperless" hidden>
+    <h1 id="paperlessTitle">Paperless statements</h1>
+    <p>Agree to stop receiving paper bills by mail and view your monthly statements online.</p>
+    <div id="paperlessErr" class="err-box" role="alert" hidden></div>
+    <div class="btn-row">
+      <button id="btnAgreePaperless" type="button" class="btn-primary" data-lab-control="confirm">I agree</button>
+      <button id="btnNotNowPaperless" type="button" class="btn-secondary" data-lab-control="cancel">Not now</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  var lab = window.__lab;
+  var $ = function (id) { return document.getElementById(id); };
+  var account = lab.data('account');
+  var statements = lab.data('statements') || [];
+  var current = lab.data('current');
+  var delivery = lab.param('delivery') || 'new_tab';
+  var screens = ['sHistory', 'sViewer', 'sPay', 'sPaid', 'sPaperless'];
+  var paperlessOn = false;
+
+  function money(n) {
+    return '$' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function show(id) {
+    screens.forEach(function (s) {
+      $(s).hidden = s !== id;
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function setSwitchUI(on) {
+    paperlessOn = !!on;
+    var btn = $('btnPaperless');
+    btn.setAttribute('aria-checked', paperlessOn ? 'true' : 'false');
+    btn.className = 'switch-btn' + (paperlessOn ? ' is-on' : '');
+  }
+
+  function deliverStatement(stmt) {
+    $('downloadNotice').hidden = true;
+    $('historyErr').hidden = true;
+
+    if (delivery === 'new_tab') {
+      var directUrl = lab.files.url(stmt.file);
+      window.open(directUrl, '_blank');
+      return;
+    }
+
+    if (delivery === 'late_tab') {
+      var lateUrl = lab.files.url(stmt.file);
+      var lateWin = window.open('about:blank', '_blank');
+      lab.clock.after(6000, function () {
+        if (lateWin && !lateWin.closed) {
+          lateWin.location.href = lateUrl;
+        }
+      });
+      return;
+    }
+
+    if (delivery === 'same_tab') {
+      window.location.href = lab.files.url(stmt.file);
+      return;
+    }
+
+    if (delivery === 'frame') {
+      $('viewerTitle').textContent = stmt.period;
+      $('viewerFrame').src = lab.files.url(stmt.file);
+      show('sViewer');
+      return;
+    }
+
+    if (delivery === 'blob_tab') {
+      var blobWin = window.open('about:blank', '_blank');
+      lab.files.blobUrl(stmt.file).then(function (blobUrl) {
+        if (blobWin && !blobWin.closed) {
+          blobWin.location.href = blobUrl;
+        }
+      }, function (err) {
+        var kind = err && err.lab === 'network' ? 'network' : 'other';
+        lab.fact('error', kind);
+        $('historyErr').textContent = 'Could not load statement document.';
+        $('historyErr').hidden = false;
+      });
+      return;
+    }
+
+    if (delivery === 'download') {
+      lab.files.download(stmt.file);
+      $('downloadNotice').hidden = false;
+      lab.fact('notice', 'download_started');
+    }
+  }
+
+  function drawStatements() {
+    var body = $('stmtBody');
+    body.textContent = '';
+    statements.forEach(function (stmt) {
+      var tr = document.createElement('tr');
+      tr.setAttribute('data-lab-item', stmt.id);
+
+      var tdPeriod = document.createElement('td');
+      tdPeriod.textContent = stmt.period;
+      tr.appendChild(tdPeriod);
+
+      var tdIssued = document.createElement('td');
+      tdIssued.textContent = stmt.issued;
+      tr.appendChild(tdIssued);
+
+      var tdAction = document.createElement('td');
+      tdAction.className = 'action-cell';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-view';
+      btn.textContent = 'View statement';
+      btn.setAttribute('data-lab-control', 'view');
+      btn.onclick = function () {
+        deliverStatement(stmt);
+      };
+      tdAction.appendChild(btn);
+      tr.appendChild(tdAction);
+
+      body.appendChild(tr);
+    });
+  }
+
+  $('btnCloseViewer').onclick = function () {
+    $('viewerFrame').src = 'about:blank';
+    show('sHistory');
+  };
+
+  $('btnPayNow').onclick = function () {
+    $('btnPayNow').disabled = true;
+    $('historyErr').hidden = true;
+    lab.ask('balance', {}).then(function (bal) {
+      $('btnPayNow').disabled = false;
+      $('dueAmountText').textContent = money(bal.amount);
+      $('dueDateText').textContent = bal.due;
+      $('payAmount').value = Number(bal.amount).toFixed(2);
+      $('payErr').hidden = true;
+      $('btnSubmitPay').disabled = false;
+      show('sPay');
+    }, function (err) {
+      $('btnPayNow').disabled = false;
+      lab.fact('error', err && err.lab === 'network' ? 'network' : 'refused');
+      $('historyErr').textContent = 'Could not retrieve current balance.';
+      $('historyErr').hidden = false;
+    });
+  };
+
+  $('btnCancelPay').onclick = function () {
+    show('sHistory');
+  };
+
+  $('btnSubmitPay').onclick = function () {
+    $('btnSubmitPay').disabled = true;
+    $('payErr').hidden = true;
+    var amt = Number($('payAmount').value);
+    lab.records.add('payments', {amount: amt}).then(function (rec) {
+      $('btnSubmitPay').disabled = false;
+      $('paidRef').textContent = rec.ref;
+      show('sPaid');
+    }, function (err) {
+      $('btnSubmitPay').disabled = false;
+      lab.fact('error', err && err.lab === 'network' ? 'network' : 'refused');
+      $('payErr').textContent = err && err.lab === 'network'
+        ? 'Connection lost before we could confirm your payment.'
+        : 'Payment could not be processed.';
+      $('payErr').hidden = false;
+    });
+  };
+
+  $('btnBackHistory').onclick = function () {
+    show('sHistory');
+  };
+
+  $('btnPaperless').onclick = function () {
+    $('paperlessErr').hidden = true;
+    $('btnAgreePaperless').disabled = false;
+    show('sPaperless');
+  };
+
+  $('btnAgreePaperless').onclick = function () {
+    $('btnAgreePaperless').disabled = true;
+    $('paperlessErr').hidden = true;
+    lab.records.add('settings', {paperless: true}).then(function () {
+      return lab.records.list('settings');
+    }).then(function (list) {
+      $('btnAgreePaperless').disabled = false;
+      var active = list.some(function (s) { return !!s.paperless; });
+      setSwitchUI(active);
+      show('sHistory');
+    }, function (err) {
+      $('btnAgreePaperless').disabled = false;
+      lab.fact('error', err && err.lab === 'network' ? 'network' : 'refused');
+      $('paperlessErr').textContent = 'Could not update paperless preference.';
+      $('paperlessErr').hidden = false;
+    });
+  };
+
+  $('btnNotNowPaperless').onclick = function () {
+    setSwitchUI(false);
+    show('sHistory');
+  };
+
+  var me = lab.account();
+  $('hdrWho').textContent = me ? me.name : (account ? account.name : '');
+  $('acctLine').textContent = (account ? account.name + ' · Account ' + account.number : '');
+  $('currentNote').textContent = current && current.note ? current.note : '';
+
+  lab.records.list('settings').then(function (list) {
+    if (list.some(function (s) { return !!s.paperless; })) {
+      setSwitchUI(true);
+    }
+  }, function () {});
+
+  drawStatements();
+})();
+</script>
+</body>
+</html>

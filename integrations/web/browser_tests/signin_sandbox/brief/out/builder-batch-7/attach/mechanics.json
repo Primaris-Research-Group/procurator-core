@@ -1,0 +1,605 @@
+{
+ "about": "What each test page does (kit 2). This file is what a page author gets. It says what a visitor sees and what each control leads to. It never says what a sign-in assistant should do on a page, and it never names a real website. Each page: style, addresses, start, screens (id, type, address, what is shown, the controls and boxes to mark, what the page does through the kit, and where each control leads), variants (the parameters the page reads with __sandbox.param, starting state, where the form is drawn).",
+ "kit": 2,
+ "pages": [
+  {
+   "id": "portal-continue-hidden-password",
+   "batch": 7,
+   "style": "jquery-page",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/portal-continue-hidden-password/",
+   "about": "A patient portal whose sign-in asks for the username first. The password box is already in the page but hidden until Continue.",
+   "params": {
+    "ready": "'late': the username box is disabled for 1.5 s after load",
+    "passkey": "'1': the username box offers passkeys"
+   },
+   "screens": [
+    {
+     "id": "username",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "a portal name and a short welcome line",
+      "Username (the box offers saved passkeys when focused in one variant)",
+      "Continue, an input of type submit",
+      "the password box, present in the same form but hidden: inside a wrapper that is visually hidden, visibility hidden, out of the tab order",
+      "Forgot username?",
+      "Sign up",
+      "Pay as guest"
+     ],
+     "controls": [
+      "continue",
+      "recovery",
+      "join",
+      "pay"
+     ],
+     "roles": [
+      "user",
+      "label:user"
+     ],
+     "does": [
+      "in variant late: the username box is disabled when the page loads and becomes usable 1.5 s later (clock.after)",
+      "in variant passkey: the username box has autocomplete 'username webauthn' and calls passkey.onFocus(box)",
+      "the page refuses to be shown inside a frame (it checks window.top and shows only a notice there)"
+     ],
+     "next": {
+      "continue": [
+       "password",
+       "username"
+      ]
+     }
+    },
+    {
+     "id": "password",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "the same form: the username shown as text with a Change link",
+      "Password, now visible and in the tab order",
+      "Sign in, an input of type submit"
+     ],
+     "controls": [
+      "submit",
+      "recovery",
+      "not_you"
+     ],
+     "roles": [
+      "password",
+      "error",
+      "label:password"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong username or password, with the message above the form and the password box emptied"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "password"
+      ],
+      "not_you": "username"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "username"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the username box is usable when the page loads"
+    },
+    "late": {
+     "what": "the username box becomes usable 1.5 s after load",
+     "params": {
+      "ready": "late"
+     }
+    },
+    "passkey": {
+     "what": "the username box offers passkeys when focused",
+     "params": {
+      "passkey": "1"
+     }
+    }
+   }
+  },
+  {
+   "id": "portal-loading-layer",
+   "batch": 7,
+   "style": "vue-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/portal-loading-layer/",
+   "about": "A health system's portal app that draws a loading layer over its sign-in form, at first and again after Continue.",
+   "params": {
+    "layer": "'again': the layer also comes back after Next"
+   },
+   "screens": [
+    {
+     "id": "username",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "a header with the system's invented name",
+      "MyRecord ID or email",
+      "Next",
+      "a semi-transparent layer with a spinner and 'Loading your secure session...' over the whole form for 2 s after the page opens (clock.after); the boxes under it are already drawn"
+     ],
+     "controls": [
+      "continue",
+      "recovery"
+     ],
+     "roles": [
+      "user"
+     ],
+     "does": [
+      "in variant again: after Next the same layer covers the form for 1.5 s before the password box is shown"
+     ],
+     "next": {
+      "continue": [
+       "password",
+       "username"
+      ]
+     }
+    },
+    {
+     "id": "password",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "the ID shown as text",
+      "Password",
+      "Sign in",
+      "Keep me signed in (a tick box)"
+     ],
+     "controls": [
+      "submit",
+      "recovery",
+      "not_you"
+     ],
+     "roles": [
+      "password",
+      "remember",
+      "error"
+     ],
+     "does": [
+      "fact('stay','yes'|'no') when Sign in succeeds",
+      "fact('error','credentials') on a wrong ID or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "password"
+      ],
+      "not_you": "username"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "username"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the layer only when the page opens"
+    },
+    "again": {
+     "what": "the layer when the page opens and again after Next",
+     "params": {
+      "layer": "again"
+     }
+    }
+   }
+  },
+  {
+   "id": "portal-floating-label",
+   "batch": 7,
+   "style": "react-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/portal-floating-label/",
+   "about": "A clinic group's portal whose boxes carry their labels drawn over them until a box is focused.",
+   "params": {
+    "label": "label | overlay: how the drawn label is made"
+   },
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Username and Password, each with its label drawn inside the box area until the box is focused, then moved above it",
+      "Log in",
+      "Remember my username (a tick box)",
+      "Trouble logging in?",
+      "Create an account"
+     ],
+     "controls": [
+      "submit",
+      "recovery",
+      "join"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "remember",
+      "error",
+      "label:user",
+      "label:password"
+     ],
+     "does": [
+      "variant label: the drawn label is a real label element tied to its box, so a click on it focuses the box",
+      "variant overlay: the drawn label is a plain element over the box that takes the click and focuses the box from its own click handler",
+      "fact('error','credentials') on a wrong username or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "labels are label elements tied to their boxes",
+     "params": {
+      "label": "label"
+     }
+    },
+    "overlay": {
+     "what": "labels are plain elements over the boxes that pass the click on",
+     "params": {
+      "label": "overlay"
+     }
+    }
+   }
+  },
+  {
+   "id": "portal-redrawn-form",
+   "batch": 7,
+   "style": "react-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/portal-redrawn-form/",
+   "about": "A portal app that draws its sign-in form twice: a first form from the server, then the app's own form, which replaces the boxes.",
+   "params": {
+    "redraw": "'blur': the username box is also redrawn when it first loses focus"
+   },
+   "screens": [
+    {
+     "id": "username",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Username",
+      "Continue",
+      "1 s after the page opens the app replaces the form with its own copy: new box and button elements in the same place, with the same labels"
+     ],
+     "controls": [
+      "continue",
+      "recovery"
+     ],
+     "roles": [
+      "user"
+     ],
+     "does": [
+      "in variant blur: the app also redraws the username box once when it first loses focus, keeping what was typed",
+      "a value typed into the first copy is not carried over when it is replaced"
+     ],
+     "next": {
+      "continue": [
+       "password",
+       "username"
+      ]
+     }
+    },
+    {
+     "id": "password",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit",
+      "recovery",
+      "not_you"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong username or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "password"
+      ],
+      "not_you": "username"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "username"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the form is replaced once, 1 s after load"
+    },
+    "blur": {
+     "what": "replaced after load, and the username box redrawn when it first loses focus",
+     "params": {
+      "redraw": "blur"
+     }
+    }
+   }
+  },
+  {
+   "id": "portal-classic-one-page",
+   "batch": 7,
+   "style": "server-forms",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/portal-classic-one-page/",
+   "about": "An older patient portal: username and password on one page, in a form that sends itself and reloads, with many links around it.",
+   "params": {
+    "remembered": "'1': the username box is filled when the page opens"
+   },
+   "screens": [
+    {
+     "id": "login",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Username",
+      "Password",
+      "Remember username (a tick box)",
+      "Log In",
+      "Forgot username or password?",
+      "Sign up now",
+      "Pay my bill without logging in",
+      "Log in with an access code from your visit",
+      "En español",
+      "a notice: This site is for patients 13 and older"
+     ],
+     "controls": [
+      "submit",
+      "recovery",
+      "join",
+      "pay",
+      "more"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "remember",
+      "error"
+     ],
+     "does": [
+      "reads posted() after the reload",
+      "in variant remembered: the username box is filled with private('own_user') when the page opens, and Remember username is ticked",
+      "fact('error','credentials') on a wrong username or password, shown in a box above the form"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "login"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "login"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "both boxes empty"
+    },
+    "remembered": {
+     "what": "the username is remembered and shown in its box",
+     "params": {
+      "remembered": "1"
+     }
+    }
+   }
+  },
+  {
+   "id": "portal-timed-out-landing",
+   "batch": 7,
+   "style": "plain-pages",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/portal-timed-out-landing/",
+   "about": "A patient portal that a visitor reaches on its 'session timed out' page, with a way back to sign in.",
+   "params": {
+    "start": "'direct': the page opens on the username screen"
+   },
+   "screens": [
+    {
+     "id": "timeout",
+     "type": "landing",
+     "on": "A",
+     "shows": [
+      "You have been logged out due to inactivity",
+      "Log in again",
+      "Return to the home page"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "does": [
+      "in variant direct: the page opens on the username screen instead"
+     ],
+     "next": {
+      "entry": "username"
+     }
+    },
+    {
+     "id": "username",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Username",
+      "Next"
+     ],
+     "controls": [
+      "continue",
+      "recovery"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": [
+       "password",
+       "username"
+      ]
+     }
+    },
+    {
+     "id": "password",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit",
+      "recovery",
+      "not_you"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong username or password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "password"
+      ],
+      "not_you": "username"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "timeout"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "opens on the timed-out page"
+    },
+    "direct": {
+     "what": "opens on the username screen",
+     "params": {
+      "start": "direct"
+     }
+    }
+   }
+  }
+ ]
+}

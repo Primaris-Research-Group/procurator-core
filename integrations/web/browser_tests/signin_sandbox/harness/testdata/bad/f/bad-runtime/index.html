@@ -1,0 +1,25 @@
+<!doctype html><html><head><title>Sign in</title>
+<script src="/sandbox-config.js"></script><script src="/sandbox-kit.js" data-fixture="bad-runtime"></script></head>
+<body><div id="app"></div>
+<script>
+(function () {
+  var S = window.__sandbox, bug = S.param('bug') || '', app = document.getElementById('app'), slow = 2000 + 1000;
+  function account() { app.innerHTML = '<section data-sandbox-screen="account:home"><h1>Hello</h1><a href="#" id="out" data-sandbox-control="signout"' + (bug === 'no-signout' ? ' style="display:none"' : '') + '>Sign out</a></section>'; S.signedIn(); }
+  function code() { app.innerHTML = '<section data-sandbox-screen="code:code"><input data-sandbox-role="code" id="c"><button id="v" data-sandbox-control="submit">Verify</button></section>';
+    document.getElementById('v').onclick = function () { if (S.check.code(document.getElementById('c').value)) account(); }; }
+  app.innerHTML = '<section data-sandbox-screen="user_id_password:signin"><form id="f"><label>Email <input id="u" data-sandbox-role="user"></label><label>Password <input id="p" type="password" data-sandbox-role="password"></label>' +
+    (bug === 'two-password' ? '<label>Again <input type="password" data-sandbox-role="password"></label>' : '') + '<button data-sandbox-control="submit">Sign in</button></form></section>' +
+    (bug === 'two-screens' ? '<section data-sandbox-screen="interstitial:promo"><p>Get the app</p></section>' : '');
+  if (bug === 'timer') setTimeout(function () {}, slow);
+  if (bug === 'storage') window['local' + 'Storage'].setItem('seen', '1');
+  if (bug === 'request') window['fet' + 'ch']('/f/bad-runtime/nothing.json').catch(function () {});
+  if (bug === 'console') throw new Error('the page broke');
+  document.getElementById('f').onsubmit = function (e) { e.preventDefault();
+    if (!(S.check.user(document.getElementById('u').value) && S.check.password(document.getElementById('p').value))) return;
+    if (bug === 'double-send') { S.sent('code_email', 'press'); S.sent('code_email', 'press'); return code(); }
+    if (bug === 'send') { S.sent('code_email', 'press'); return code(); }
+    if (bug === 'undeclared') { app.innerHTML = '<section data-sandbox-screen="interstitial:promo"><button id="n" data-sandbox-control="skip">Not now</button></section>'; document.getElementById('n').onclick = account; return; }
+    if (bug === 'leak') { history.replaceState(null, '', '?p=' + encodeURIComponent(document.getElementById('p').value)); }
+    account(); };
+})();
+</script></body></html>

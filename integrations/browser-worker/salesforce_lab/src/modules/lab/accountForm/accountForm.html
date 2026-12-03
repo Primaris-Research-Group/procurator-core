@@ -1,0 +1,29 @@
+<template>
+    <h1 class="slds-text-heading_large">Your profile</h1>
+    <lightning-tabset>
+        <lightning-tab label="Details">
+            <lightning-input label="First name" name="first" onchange={changed}></lightning-input>
+            <lightning-input type="tel" label="Mobile phone" name="phone" onchange={changed}></lightning-input>
+            <lightning-input type="date" label="Date of birth" name="dob" onchange={changed}></lightning-input>
+            <lightning-input type="number" label="Household size" name="size" onchange={changed}></lightning-input>
+            <lightning-combobox label="State" name="state" placeholder="Select a state" options={states} value={state} onchange={picked}></lightning-combobox>
+            <lightning-select label="Preferred store" name="store" options={stores} value={store} onchange={picked}></lightning-select>
+            <lightning-textarea label="Delivery notes" name="notes" onchange={changed}></lightning-textarea>
+        </lightning-tab>
+        <lightning-tab label="Preferences">
+            <lightning-radio-group label="Contact me by" name="contact" options={contacts} value={contact} type="radio" onchange={picked}></lightning-radio-group>
+            <lightning-checkbox-group label="Send me" name="topics" options={topics} value={topic} onchange={picked}></lightning-checkbox-group>
+            <lightning-input type="toggle" label="Paperless" name="paperless" onchange={ticked}></lightning-input>
+            <lightning-input type="checkbox" label="Leave at the door" name="door" onchange={ticked}></lightning-input>
+        </lightning-tab>
+    </lightning-tabset>
+    <lightning-accordion allow-multiple-sections-open>
+        <lightning-accordion-section name="more" label="More about your orders">
+            <p>Orders arrive between 9 and 5.</p>
+            <lightning-input label="Gate code" name="gate" onchange={changed}></lightning-input>
+        </lightning-accordion-section>
+    </lightning-accordion>
+    <lightning-button variant="brand" label="Save" onclick={save}></lightning-button>
+    <template lwc:if={saved}><div role="status" class="slds-m-top_small">Your profile was saved.</div></template>
+    <lab-light-card></lab-light-card>
+</template>

@@ -1,0 +1,6 @@
+{
+  "summary": "Approved implementation plan for Batch 1 of the PROCURATOR sign-in sandbox incorporating all five user refinements: recursive frame HTML entries, real dialog semantics on sfx-store-entry, strict workbench/fixture separation with dev-only middleware, sfdc-classic-verify unchecked remember-me & persistent OTP error, and entra-two-step step-1-only decoy & report-before-done ordering.",
+  "updatedAt": "2026-11-24T22:48:11.438182931Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

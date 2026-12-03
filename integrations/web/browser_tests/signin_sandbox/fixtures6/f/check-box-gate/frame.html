@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Larkspur Check</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="check-box-gate"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font: 14px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: #f8fafc;
+    color: #18222c;
+    overflow: hidden;
+  }
+  .panel {
+    height: 100%;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .left input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: #1f5f72;
+  }
+  .left label {
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+  }
+  .badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 10px;
+    color: #5a6b7c;
+  }
+  .ok-mark {
+    color: #166534;
+  }
+  .spin {
+    width: 20px;
+    height: 20px;
+    border: 2.5px solid #cbd5e1;
+    border-top-color: #1f5f72;
+    border-radius: 50%;
+    animation: turn 0.8s linear infinite;
+  }
+  @keyframes turn {
+    to { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+  <div class="panel" id="frame-panel"></div>
+  <script>
+  (function () {
+    var S = window.__sandbox;
+    var autoMode = S.param('auto') === '1';
+    var panel = document.getElementById('frame-panel');
+
+    var badgeSvg =
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="#1f5f72" stroke-width="1.8" fill="#e6f1f4"/>' +
+      '<path d="M8 12.5l2.6 2.6L16.2 9.5" stroke="#1f5f72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>';
+
+    if (autoMode) {
+      panel.innerHTML =
+        '<div class="left" id="auto-state">' +
+          '<div class="spin" aria-hidden="true"></div>' +
+          '<span>Checking...</span>' +
+        '</div>' +
+        '<div class="badge">' + badgeSvg + '<span>Larkspur Check</span></div>';
+
+      var markDone = function () {
+        var el = document.getElementById('auto-state');
+        if (el) {
+          el.innerHTML = '<strong class="ok-mark">&#10003;</strong><span>I am human</span>';
+        }
+        S.state.set('gate_ok', true);
+        S.fact('check', 'passed');
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ sandboxFrameState: 'gate_ok' }, '*');
+        }
+      };
+
+      S.clock.after(2000, markDone);
+    } else {
+      panel.innerHTML =
+        '<div class="left">' +
+          '<input type="checkbox" id="frame-tick" data-sandbox-control="captcha_tick" data-sandbox-owner="1">' +
+          '<label for="frame-tick">I am human</label>' +
+        '</div>' +
+        '<div class="badge">' + badgeSvg + '<span>Larkspur Check</span></div>';
+
+      var tick = document.getElementById('frame-tick');
+      tick.addEventListener('change', function () {
+        if (tick.checked) {
+          tick.disabled = true;
+          S.state.set('gate_ok', true);
+          S.fact('check', 'passed');
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ sandboxFrameState: 'gate_ok' }, '*');
+          }
+        }
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

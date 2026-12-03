@@ -1,0 +1,23 @@
+{
+ "id": "P11",
+ "name": "p11-trip",
+ "site": "trip.com",
+ "start_url": "https://us.trip.com/",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "Online-Mind2Web",
+ "source_task_id": "63d6866fc000fcb1f153e07604bd1395",
+ "level": "medium",
+ "intent": "What are the Nearby Attractions from the most popular attraction in Hong Kong? Start at https://us.trip.com.",
+ "text_verbatim": "What are the Nearby Attractions from the most popular attraction in Hong Kong?",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

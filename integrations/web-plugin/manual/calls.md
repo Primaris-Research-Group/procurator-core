@@ -1,0 +1,35 @@
+---
+id: calls
+title: Phone calls: making them, listening in, reports
+audience: both
+status: proven
+keywords: [phone, call, calling, dial, pharmacy, clinic, hold, phone menu, ivr, transcript, summary, listen, take over, callapprove, callreport]
+commands: [/callapprove, /callreview, /callcancel, /callquiet, /callreport, /calltranscript, /calltest, /callstatus, /callend]
+tools: [phone_prepare_call, phone_review_call, phone_call_status, phone_read_call, phone_list_calls, phone_press_keys]
+since: 0.3.0
+---
+## What it does
+The assistant calls a business for you, follows a brief you approved (what to ask, what it may say, what it must not agree to), and sends you a summary and transcript.
+
+## How to use it
+1. Ask: "Call the pharmacy and ask if my refill is ready", with the number or the business name.
+2. You get the call card: number, purpose, what it may share. Approve with `/callapprove ID CODE` (10 minutes). `/callreview ID` shows it again; `/callcancel ID` drops it.
+3. It works through phone menus (keypad presses) and waits on hold.
+4. After the call: the summary arrives by itself; `/callreport ID` and `/calltranscript ID` fetch them again. A report never redials.
+- **Listen-in:** on listen-in calls `/callquiet` makes the assistant stop talking and only transcribe while you take over.
+- `/callstatus ID` shows where a call stands; `/callend ID` hangs up.
+- **Line test** (owner only): `/calltest` prepares a short private test call; it comes as a call card like any other.
+
+## Status
+- Proven: approved outbound calls with summaries and transcripts; listen-in calls.
+- Tested: phone menus (keypad presses), `/callquiet`.
+
+## Troubleshooting
+| You see | What it means | What to do |
+|---|---|---|
+| "approval expired" | More than 10 minutes passed | Ask for the call card again |
+| No summary after the call | The report is still being written | `/callreport ID` in a minute |
+| The call ended at a menu | The menu did not accept the keys | Give the option in words ("press 2 for pharmacy") and ask again |
+
+## Limits
+Never calls without your approval; never gives card or identity numbers; never agrees to a payment or a contract on a call.

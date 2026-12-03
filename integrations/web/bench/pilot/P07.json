@@ -1,0 +1,23 @@
+{
+ "id": "P07",
+ "name": "p07-apple",
+ "site": "apple.com",
+ "start_url": "https://www.apple.com/",
+ "lanes": "cloud",
+ "expect": "live_write",
+ "kind": "write",
+ "source": "Online-Mind2Web",
+ "source_task_id": "8689af4d33ce00bf2cdd8987d3bbfd86",
+ "level": "medium",
+ "intent": "Add the cheapest certified refurbished iPad Air with 256GB of storage in any shade of blue to my bag. Start at https://www.apple.com.",
+ "text_verbatim": "Add the cheapest certified refurbished iPad Air with 256GB of storage in any shade of blue to my bag.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from Online-Mind2Web. Graded by the owner; never used to tune PROCURATOR."
+}

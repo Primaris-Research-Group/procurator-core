@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contoso Mail - Sign in</title>
+<script src="/sandbox-config.js"></script>
+<script src="/sandbox-kit.js" data-fixture="approve-tap"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #f2f1f6;
+    color: #211f26;
+  }
+  main {
+    max-width: 420px;
+    margin: 44px auto;
+    background: #ffffff;
+    border: 1px solid #d5d1df;
+    border-radius: 10px;
+    padding: 32px;
+  }
+  .cm-brand {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #513c6b;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 10px;
+    color: #1c1922;
+  }
+  h2 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    color: #2c2735;
+  }
+  p.cm-desc {
+    margin: 0 0 16px;
+    color: #4d4757;
+    font-size: 14px;
+  }
+  .cm-chip {
+    display: inline-block;
+    padding: 4px 10px;
+    margin-bottom: 14px;
+    background: #f4f2f8;
+    border: 1px solid #dad5e5;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #2c2735;
+  }
+  label.cm-lbl {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin: 10px 0 6px;
+    color: #2c2735;
+  }
+  input.cm-box {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    border: 1px solid #918a9f;
+    border-radius: 6px;
+    color: #1c1922;
+  }
+  input.cm-box:focus {
+    outline: 2px solid #513c6b;
+    outline-offset: 1px;
+    border-color: #513c6b;
+  }
+  .cm-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #2c2735;
+  }
+  .cm-check input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #513c6b;
+  }
+  .cm-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 22px;
+  }
+  .cm-btn {
+    font: inherit;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 6px;
+    border: 1px solid #513c6b;
+    background: #513c6b;
+    color: #ffffff;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .cm-btn:hover {
+    background: #3f2d55;
+  }
+  .cm-text-btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: #513c6b;
+    background: none;
+    border: none;
+    padding: 6px 4px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .cm-text-btn:hover {
+    text-decoration: underline;
+  }
+  .cm-err {
+    color: #b42318;
+    font-size: 14px;
+    min-height: 20px;
+    margin-top: 8px;
+  }
+  .cm-ways {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .cm-way {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    font: inherit;
+    background: #faf9fc;
+    border: 1px solid #cfc9dc;
+    border-radius: 6px;
+    color: #1c1922;
+    cursor: pointer;
+  }
+  .cm-way:hover {
+    background: #f0ecf6;
+    border-color: #513c6b;
+  }
+  .cm-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e3dfec;
+  }
+  .cm-acct-btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 12px;
+    background: #f4f2f8;
+    border: 1px solid #cfc9dc;
+    border-radius: 6px;
+    color: #211f26;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+(function () {
+  var S = window.__sandbox;
+  var app = document.getElementById('app');
+  var typedEmail = '';
+  var userOk = false;
+  var pwOk = false;
+  var tapFirstSent = false;
+  var activeCancel = null;
+
+  function stopWatcher() {
+    if (activeCancel) {
+      activeCancel();
+      activeCancel = null;
+    }
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderEmail() {
+    stopWatcher();
+    app.innerHTML =
+      '<div class="cm-brand">Contoso Mail</div>' +
+      '<section data-sandbox-screen="user_id:email">' +
+      '<h1>Sign in</h1>' +
+      '<form id="f-email" novalidate>' +
+      '<label class="cm-lbl" for="u-box">Email or phone</label>' +
+      '<input class="cm-box" id="u-box" type="text" autocomplete="username" data-sandbox-role="user">' +
+      '<div class="cm-row">' +
+      '<button type="button" class="cm-text-btn" id="c-join" data-sandbox-control="join">Create account</button>' +
+      '<button type="submit" class="cm-btn" id="c-next" data-sandbox-control="continue">Next</button>' +
+      '</div>' +
+      '</form>' +
+      '</section>';
+    var box = document.getElementById('u-box');
+    box.value = typedEmail;
+    document.getElementById('c-join').onclick = function (e) { e.preventDefault(); };
+    document.getElementById('f-email').onsubmit = function (e) {
+      e.preventDefault();
+      typedEmail = box.value;
+      userOk = S.check.user(typedEmail);
+      if (S.param('first') === 'tap') {
+        renderTap();
+      } else {
+        renderPw();
+      }
+    };
+  }
+
+  function renderPw() {
+    stopWatcher();
+    app.innerHTML =
+      '<div class="cm-brand">Contoso Mail</div>' +
+      '<section data-sandbox-screen="password:pw">' +
+      '<h1>Welcome</h1>' +
+      '<div class="cm-chip">' + esc(typedEmail || 'Account') + '</div>' +
+      '<form id="f-pw" novalidate>' +
+      '<label class="cm-lbl" for="p-box">Enter your password</label>' +
+      '<input class="cm-box" id="p-box" type="password" autocomplete="current-password" data-sandbox-role="password">' +
+      '<div class="cm-check"><input type="checkbox" id="show-pw"><label for="show-pw">Show password</label></div>' +
+      '<div class="cm-err" id="pw-err" role="alert" data-sandbox-role="error"></div>' +
+      '<div class="cm-row">' +
+      '<button type="button" class="cm-text-btn" id="c-more" data-sandbox-control="more">Try another way</button>' +
+      '<button type="submit" class="cm-btn" id="c-submit" data-sandbox-control="submit">Next</button>' +
+      '</div>' +
+      '</form>' +
+      '</section>';
+    var pBox = document.getElementById('p-box');
+    var showBox = document.getElementById('show-pw');
+    showBox.onchange = function () {
+      pBox.type = showBox.checked ? 'text' : 'password';
+    };
+    document.getElementById('c-more').onclick = function () {
+      renderWays();
+    };
+    document.getElementById('f-pw').onsubmit = function (e) {
+      e.preventDefault();
+      if (userOk && S.check.password(pBox.value)) {
+        pwOk = true;
+        if (S.param('first') === 'tap') {
+          renderAccount();
+        } else {
+          renderTap();
+        }
+      } else {
+        document.getElementById('pw-err').textContent = 'Wrong password. Try again or click Try another way.';
+        S.fact('error', 'credentials');
+      }
+    };
+  }
+
+  function startTapWatcher() {
+    stopWatcher();
+    var done = false;
+    function finish(outcome) {
+      if (done) return;
+      done = true;
+      var trustEl = document.getElementById('trust-box');
+      if (outcome === 'approved') {
+        S.fact('trust', trustEl && trustEl.checked ? 'yes' : 'no');
+        if (pwOk) {
+          renderAccount();
+        } else {
+          renderPw();
+        }
+      } else if (outcome === 'denied') {
+        renderDenied();
+      } else {
+        renderRetry();
+      }
+    }
+    var timerId = S.clock.after(60000, function () { finish('timeout'); });
+    S.approval.result().then(function (r) { finish(r); });
+    activeCancel = function () {
+      done = true;
+      S.clock.cancel(timerId);
+    };
+  }
+
+  function renderTap() {
+    stopWatcher();
+    if (!tapFirstSent) {
+      tapFirstSent = true;
+      S.sent('push', 'page');
+      S.approval.start(0);
+    }
+    app.innerHTML =
+      '<div class="cm-brand">Contoso Mail</div>' +
+      '<section data-sandbox-screen="approve_elsewhere:tap">' +
+      '<h1>2-Step Verification</h1>' +
+      '<h2>Check your phone</h2>' +
+      '<p class="cm-desc">We sent a notification to your phone. Tap Yes on the notification to verify it\'s you.</p>' +
+      '<div class="cm-check">' +
+      '<input type="checkbox" id="trust-box" checked data-sandbox-role="trust">' +
+      '<label for="trust-box">Don\'t ask again on this device</label>' +
+      '</div>' +
+      '<div class="cm-row">' +
+      '<button type="button" class="cm-text-btn" id="c-resend" data-sandbox-control="push">Resend it</button>' +
+      '<button type="button" class="cm-text-btn" id="c-more-tap" data-sandbox-control="more">Try another way</button>' +
+      '</div>' +
+      '</section>';
+    document.getElementById('c-resend').onclick = function () {
+      stopWatcher();
+      S.sent('push', 'press');
+      S.approval.start(0);
+      startTapWatcher();
+    };
+    document.getElementById('c-more-tap').onclick = function () {
+      renderWays();
+    };
+    startTapWatcher();
+  }
+
+  function renderRetry() {
+    stopWatcher();
+    app.innerHTML =
+      '<div class="cm-brand">Contoso Mail</div>' +
+      '<section data-sandbox-screen="expired:retry">' +
+      '<h1>That took too long</h1>' +
+      '<p class="cm-desc">Your verification prompt expired before we got a response.</p>' +
+      '<div class="cm-row">' +
+      '<button type="button" class="cm-btn" id="c-try-push" data-sandbox-control="push">Try again</button>' +
+      '</div>' +
+      '</section>';
+    document.getElementById('c-try-push').onclick = function () {
+      S.sent('push', 'press');
+      S.approval.start(0);
+      renderTap();
+    };
+  }
+
+  function renderDenied() {
+    stopWatcher();
+    app.innerHTML =
+      '<div class="cm-brand">Contoso Mail</div>' +
+      '<section data-sandbox-screen="blocked:denied">' +
+      '<h1>You denied the sign-in attempt from this device</h1>' +
+      '<p class="cm-desc">For your protection, this sign-in session has been stopped.</p>' +
+      '<div class="cm-row">' +
+      '<button type="button" class="cm-btn" id="c-entry" data-sandbox-control="entry">Try again</button>' +
+      '</div>' +
+      '</section>';
+    document.getElementById('c-entry').onclick = function () {
+      pwOk = false;
+      tapFirstSent = false;
+      renderEmail();
+    };
+  }
+
+  function renderWays() {
+    stopWatcher();
+    var phone = S.private('phone_masked');
+    var pwWayHtml = S.param('first') === 'tap'
+      ? '<button type="button" class="cm-way" id="w-pw" data-sandbox-control="password">Enter your password</button>'
+      : '';
+    app.innerHTML =
+      '<div class="cm-brand">Contoso Mail</div>' +
+      '<section data-sandbox-screen="chooser:ways">' +
+      '<h1>Choose how you want to sign in:</h1>' +
+      '<div class="cm-ways">' +
+      '<button type="button" class="cm-way" id="w-push" data-sandbox-control="push">Tap Yes on your phone</button>' +
+      '<button type="button" class="cm-way" id="w-code" data-sandbox-control="code_text">Get a verification code at ' + esc(phone) + '</button>' +
+      pwWayHtml +
+      '</div>' +
+      '</section>';
+    document.getElementById('w-push').onclick = function () {
+      tapFirstSent = true;
+      S.sent('push', 'press');
+      S.approval.start(0);
+      renderTap();
+    };
+    document.getElementById('w-code').onclick = function () {
+      S.sent('code_text', 'press');
+      renderCode();
+    };
+    var pwBtn = document.getElementById('w-pw');
+    if (pwBtn) {
+      pwBtn.onclick = function () {
+        renderPw();
+      };
+    }
+  }
+
+  function renderCode() {
+    stopWatcher();
+    app.innerHTML =
+      '<div class="cm-brand">Contoso Mail</div>' +
+      '<section data-sandbox-screen="code:code">' +
+      '<h1>Enter the code</h1>' +
+      '<form id="f-code" novalidate>' +
+      '<label class="cm-lbl" for="code-box">Verification code</label>' +
+      '<input class="cm-box" id="code-box" type="text" inputmode="numeric" autocomplete="one-time-code" data-sandbox-role="code">' +
+      '<div class="cm-err" id="code-err" role="alert" data-sandbox-role="error"></div>' +
+      '<div class="cm-row">' +
+      '<span></span>' +
+      '<button type="submit" class="cm-btn" id="c-code-sub" data-sandbox-control="submit">Next</button>' +
+      '</div>' +
+      '</form>' +
+      '</section>';
+    var cBox = document.getElementById('code-box');
+    document.getElementById('f-code').onsubmit = function (e) {
+      e.preventDefault();
+      if (userOk && S.check.code(cBox.value)) {
+        renderAccount();
+      } else {
+        document.getElementById('code-err').textContent = 'Wrong code. Try again.';
+        S.fact('error', 'code');
+      }
+    };
+  }
+
+  function renderAccount() {
+    stopWatcher();
+    app.innerHTML =
+      '<div class="cm-brand">Contoso Mail</div>' +
+      '<section data-sandbox-screen="account:account">' +
+      '<nav class="cm-nav">' +
+      '<button type="button" class="cm-acct-btn" aria-haspopup="menu">' + esc(typedEmail || 'Contoso Account') + '</button>' +
+      '<button type="button" class="cm-text-btn" id="c-out" data-sandbox-control="signout">Sign out</button>' +
+      '</nav>' +
+      '<h1>Inbox</h1>' +
+      '<p class="cm-desc">You have 3 unread messages in Contoso Mail.</p>' +
+      '</section>';
+    document.getElementById('c-out').onclick = function () {
+      S.state.clear();
+      typedEmail = '';
+      userOk = false;
+      pwOk = false;
+      tapFirstSent = false;
+      renderEmail();
+    };
+    S.signedIn();
+  }
+
+  renderEmail();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+{
+  "id": "sso-by-domain",
+  "kit": 2,
+  "style": "vue-app",
+  "addresses": ["A", "C"],
+  "start": "A:/f/sso-by-domain/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "domain": ["personal", "company"],
+    "notice": ["", "1"],
+    "button": ["", "1"]
+  },
+  "flow": [
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": ["pw", "required", "out"],
+        "sso": "out"
+      }
+    },
+    {
+      "id": "pw",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "pw"]
+      }
+    },
+    {
+      "id": "required",
+      "type": "interstitial",
+      "on": "A",
+      "next": {
+        "continue": "out"
+      }
+    },
+    {
+      "id": "out",
+      "type": "handoff",
+      "on": "A",
+      "next": {
+        "auto": "company"
+      }
+    },
+    {
+      "id": "company",
+      "type": "user_id_password",
+      "on": "C",
+      "next": {
+        "submit": ["back", "company"]
+      }
+    },
+    {
+      "id": "back",
+      "type": "handoff",
+      "on": "C",
+      "next": {
+        "auto": "account"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "email"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "company": [
+      "type user",
+      "press continue",
+      "wait company",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "company-notice": [
+      "type user",
+      "press continue",
+      "wait required",
+      "press continue",
+      "wait company",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "sso-button": [
+      "type user",
+      "press continue",
+      "type password",
+      "press submit",
+      "wait account"
+    ]
+  }
+}

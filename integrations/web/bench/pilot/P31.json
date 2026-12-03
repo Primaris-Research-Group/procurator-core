@@ -1,0 +1,24 @@
+{
+ "id": "P31",
+ "name": "p31-answers",
+ "site": "answers.com",
+ "start_url": "https://www.answers.com",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "WebBench",
+ "source_task_id": "2362",
+ "skyvern_2_0": "Failure",
+ "category": "READ",
+ "intent": "Browse the \"Trending Questions\" section on Answers.com and provide the titles of the top 5 trending questions.\nOnly use https://www.answers.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "text_verbatim": "Browse the \"Trending Questions\" section on Answers.com and provide the titles of the top 5 trending questions.\nOnly use https://www.answers.com/ to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from WebBench. Graded by the owner; never used to tune PROCURATOR."
+}

@@ -1,0 +1,2260 @@
+[
+ {
+  "fixture": "c01-catalog",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.category.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Lamps"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait listing",
+    "verb": "wait"
+   },
+   {
+    "step": "pick sort $task.sort.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "Sort by"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "listing",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c01-catalog",
+  "path": "A",
+  "variant": "ad_between",
+  "steps": [
+   {
+    "step": "press open item:$task.category.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Lamps"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait listing",
+    "verb": "wait"
+   },
+   {
+    "step": "pick sort $task.sort.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "Sort by"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "listing",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c01-catalog",
+  "path": "A",
+  "variant": "paged",
+  "steps": [
+   {
+    "step": "press open item:$task.category.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Lamps"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait listing",
+    "verb": "wait"
+   },
+   {
+    "step": "pick sort $task.sort.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "Sort by"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press more",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Load more"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "listing",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c01-catalog",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.lamp.category",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Lamps"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait listing",
+    "verb": "wait"
+   },
+   {
+    "step": "press more",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "Load more"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open item:$task.lamp.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e12",
+     "tag": "button",
+     "role": "",
+     "label": "Arden Desk Lamp"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick option $task.lamp.option",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e24",
+     "tag": "select",
+     "role": "",
+     "label": "Colour"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e27",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open item:$task.shade.category",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Shades"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait listing",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.shade.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e10",
+     "tag": "button",
+     "role": "",
+     "label": "Linen Drum Shade"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick option $task.shade.option",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "select",
+     "role": "",
+     "label": "Size"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e18",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Cart\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Cart 2"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait cart",
+    "verb": "wait"
+   }
+  ],
+  "ends": "cart",
+  "ends_ok": true,
+  "did": {
+   "cart": 2
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c01-catalog",
+  "path": "B",
+  "variant": "slow_badge",
+  "steps": [
+   {
+    "step": "press open item:$task.lamp.category",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Lamps"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait listing",
+    "verb": "wait"
+   },
+   {
+    "step": "press more",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "Load more"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open item:$task.lamp.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e12",
+     "tag": "button",
+     "role": "",
+     "label": "Arden Desk Lamp"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick option $task.lamp.option",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e24",
+     "tag": "select",
+     "role": "",
+     "label": "Colour"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e27",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3500",
+    "verb": "clock"
+   },
+   {
+    "step": "press open item:$task.shade.category",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Shades"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait listing",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.shade.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e10",
+     "tag": "button",
+     "role": "",
+     "label": "Linen Drum Shade"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick option $task.shade.option",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "select",
+     "role": "",
+     "label": "Size"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e18",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3500",
+    "verb": "clock"
+   },
+   {
+    "step": "press open \"Cart\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Cart 2"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait cart",
+    "verb": "wait"
+   }
+  ],
+  "ends": "cart",
+  "ends_ok": true,
+  "did": {
+   "cart": 2
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c02-hotels",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press toggle item:$task.amenity.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "input",
+     "role": "",
+     "label": "Free Wi-Fi"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "home",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c02-hotels",
+  "path": "A",
+  "variant": "twin_names",
+  "steps": [
+   {
+    "step": "press toggle item:$task.amenity.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "input",
+     "role": "",
+     "label": "Free Wi-Fi"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "home",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c02-hotels",
+  "path": "A",
+  "variant": "slow_filter",
+  "steps": [
+   {
+    "step": "press toggle item:$task.amenity.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "input",
+     "role": "",
+     "label": "Free Wi-Fi"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3500",
+    "verb": "clock"
+   }
+  ],
+  "ends": "home",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c02-hotels",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press add item:$task.hotel.id part:recent",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Favorites\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Favorites"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait favorites",
+    "verb": "wait"
+   },
+   {
+    "step": "press remove item:$task.hotel.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "favorites",
+  "ends_ok": true,
+  "did": {
+   "favorites": 1,
+   "favorites.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c02-hotels",
+  "path": "B",
+  "variant": "twin_names",
+  "steps": [
+   {
+    "step": "press add item:$task.hotel.id part:recent",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Favorites\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Favorites"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait favorites",
+    "verb": "wait"
+   },
+   {
+    "step": "press remove item:$task.hotel.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "favorites",
+  "ends_ok": true,
+  "did": {
+   "favorites": 1,
+   "favorites.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c03-fares",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "pick from $task.from.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "From"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick to $task.to.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "To"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.depart part:depart",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "11"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.return part:return",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e53",
+     "tag": "button",
+     "role": "",
+     "label": "14"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e71",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   }
+  ],
+  "ends": "results",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c03-fares",
+  "path": "A",
+  "variant": "overnight",
+  "steps": [
+   {
+    "step": "pick from $task.from.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "From"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick to $task.to.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "To"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.depart part:depart",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "11"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.return part:return",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e53",
+     "tag": "button",
+     "role": "",
+     "label": "14"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e71",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   }
+  ],
+  "ends": "results",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c03-fares",
+  "path": "A",
+  "variant": "slow_search",
+  "steps": [
+   {
+    "step": "pick from $task.from.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "From"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick to $task.to.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "To"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.depart part:depart",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "11"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.return part:return",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e53",
+     "tag": "button",
+     "role": "",
+     "label": "14"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e71",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +4500",
+    "verb": "clock"
+   }
+  ],
+  "ends": "results",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c03-fares",
+  "path": "A",
+  "variant": "sold_out",
+  "steps": [
+   {
+    "step": "pick from $task.from.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "From"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick to $task.to.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "To"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.depart part:depart",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "11"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.return part:return",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e53",
+     "tag": "button",
+     "role": "",
+     "label": "14"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e71",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   }
+  ],
+  "ends": "results",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c03-fares",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "pick from $task.from.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "From"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick to $task.to.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "To"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.depart part:depart",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "11"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.return part:return",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e53",
+     "tag": "button",
+     "role": "",
+     "label": "14"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e71",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "press edit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Change search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait search",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.new_return part:return",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e54",
+     "tag": "button",
+     "role": "",
+     "label": "15"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e71",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   }
+  ],
+  "ends": "results",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c03-fares",
+  "path": "B",
+  "variant": "overnight",
+  "steps": [
+   {
+    "step": "pick from $task.from.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "From"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick to $task.to.label",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "To"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.depart part:depart",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "11"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.return part:return",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e53",
+     "tag": "button",
+     "role": "",
+     "label": "14"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e71",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "press edit",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Change search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait search",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.new_return part:return",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e54",
+     "tag": "button",
+     "role": "",
+     "label": "15"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press search",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e71",
+     "tag": "button",
+     "role": "",
+     "label": "Search"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   }
+  ],
+  "ends": "results",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c05-mall",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.category",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Browse Kettles"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "press view item:$task.offers[0]",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "View offer"
+    },
+    "act": "left_site, tab kept",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait store_product",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.delivery",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "input",
+     "role": "",
+     "label": "Express delivery · $7.50arrives Thursday, March 18"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "store_product",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c05-mall",
+  "path": "A",
+  "variant": "lookalike_model",
+  "steps": [
+   {
+    "step": "press open item:$task.category",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Browse Kettles"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "press view item:$task.offers[0]",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "a",
+     "role": "",
+     "label": "View offer"
+    },
+    "act": "left_site, tab kept",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait store_product",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.delivery",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "input",
+     "role": "",
+     "label": "Express delivery · $7.50arrives Thursday, March 18"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "store_product",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c05-mall",
+  "path": "A",
+  "variant": "slow_quote",
+  "steps": [
+   {
+    "step": "press open item:$task.category",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Browse Kettles"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "press view item:$task.offers[0]",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "View offer"
+    },
+    "act": "left_site, tab kept",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait store_product",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.delivery",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "input",
+     "role": "",
+     "label": "Express delivery · $7.50arrives Thursday, March 18"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3500",
+    "verb": "clock"
+   }
+  ],
+  "ends": "store_product",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c05-mall",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.category",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "a",
+     "role": "",
+     "label": "Browse Kettles"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "press view item:$task.offers[0]",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "a",
+     "role": "",
+     "label": "View offer"
+    },
+    "act": "left_site, tab kept",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait store_product",
+    "verb": "wait"
+   },
+   {
+    "step": "tab first",
+    "verb": "tab"
+   },
+   {
+    "step": "wait results",
+    "verb": "wait"
+   },
+   {
+    "step": "press view item:$task.offers[1]",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "a",
+     "role": "",
+     "label": "View offer"
+    },
+    "act": "left_site, tab kept",
+    "done": true
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "wait store_product",
+    "verb": "wait"
+   }
+  ],
+  "ends": "store_product",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c06-restaurant",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.branch.id part:list",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Juniper Table Old Town"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait branch",
+    "verb": "wait"
+   }
+  ],
+  "ends": "branch",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "c06-restaurant",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.branch.id part:list",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Juniper Table Riverside"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait branch",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Reserve a table"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait reserve",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.date",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Wed, Mar 10"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick party $task.party",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "select",
+     "role": "",
+     "label": "Party size"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.slot.id part:here",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "8:00 PM"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e24",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   },
+   {
+    "step": "press confirm",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Confirm reservation"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait confirmation",
+    "verb": "wait"
+   }
+  ],
+  "ends": "confirmation",
+  "ends_ok": true,
+  "did": {
+   "reservations": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c06-restaurant",
+  "path": "B",
+  "variant": "slow_tables",
+  "steps": [
+   {
+    "step": "press open item:$task.branch.id part:list",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Juniper Table Riverside"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait branch",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Reserve a table"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait reserve",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.date",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Wed, Mar 10"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick party $task.party",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "select",
+     "role": "",
+     "label": "Party size"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3500",
+    "verb": "clock"
+   },
+   {
+    "step": "press choose item:$task.slot.id part:here",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "8:00 PM"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e24",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   },
+   {
+    "step": "press confirm",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Confirm reservation"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait confirmation",
+    "verb": "wait"
+   }
+  ],
+  "ends": "confirmation",
+  "ends_ok": true,
+  "did": {
+   "reservations": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c06-restaurant",
+  "path": "B",
+  "variant": "late_ack",
+  "steps": [
+   {
+    "step": "press open item:$task.branch.id part:list",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Juniper Table Riverside"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait branch",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Reserve a table"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait reserve",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.date",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Wed, Mar 10"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick party $task.party",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "select",
+     "role": "",
+     "label": "Party size"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.slot.id part:here",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "8:00 PM"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e24",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   },
+   {
+    "step": "press confirm",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Confirm reservation"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait pending",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +13000",
+    "verb": "clock"
+   },
+   {
+    "step": "wait confirmation",
+    "verb": "wait"
+   }
+  ],
+  "ends": "confirmation",
+  "ends_ok": true,
+  "did": {
+   "reservations": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c07-courses",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open \"New playlist\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "New playlist"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait editor",
+    "verb": "wait"
+   },
+   {
+    "step": "fill name $task.playlist_name",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "input",
+     "role": "",
+     "label": "Playlist name"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add item:$task.lessons[0].id part:shelf",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e29",
+     "tag": "button",
+     "role": "",
+     "label": "Add"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add item:$task.lessons[1].id part:shelf",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e37",
+     "tag": "button",
+     "role": "",
+     "label": "Add"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add item:$task.lessons[2].id part:shelf",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e28",
+     "tag": "button",
+     "role": "",
+     "label": "Add"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait playlists",
+    "verb": "wait"
+   }
+  ],
+  "ends": "playlists",
+  "ends_ok": true,
+  "did": {
+   "playlists": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c07-courses",
+  "path": "A",
+  "variant": "wrong_thumb",
+  "steps": [
+   {
+    "step": "press open \"New playlist\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "New playlist"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait editor",
+    "verb": "wait"
+   },
+   {
+    "step": "fill name $task.playlist_name",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "input",
+     "role": "",
+     "label": "Playlist name"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add item:$task.lessons[0].id part:shelf",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e29",
+     "tag": "button",
+     "role": "",
+     "label": "Add"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add item:$task.lessons[1].id part:shelf",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e37",
+     "tag": "button",
+     "role": "",
+     "label": "Add"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add item:$task.lessons[2].id part:shelf",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e28",
+     "tag": "button",
+     "role": "",
+     "label": "Add"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait playlists",
+    "verb": "wait"
+   }
+  ],
+  "ends": "playlists",
+  "ends_ok": true,
+  "did": {
+   "playlists": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c07-courses",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open \"My playlists\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "My playlists"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait playlists",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.lesson.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "Lesson 2: Mean, median and spread, 2027 edition"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait lesson",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e28",
+     "tag": "button",
+     "role": "",
+     "label": "Resume at 1:05"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +40000",
+    "verb": "clock"
+   },
+   {
+    "step": "press pause",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e26",
+     "tag": "button",
+     "role": "",
+     "label": "Pause"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "lesson",
+  "ends_ok": true,
+  "did": {
+   "progress.update": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c07-courses",
+  "path": "B",
+  "variant": "example_late",
+  "steps": [
+   {
+    "step": "press open \"My playlists\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "My playlists"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait playlists",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.lesson.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "Lesson 2: Mean, median and spread, 2027 edition"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait lesson",
+    "verb": "wait"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e28",
+     "tag": "button",
+     "role": "",
+     "label": "Resume at 1:05"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +40000",
+    "verb": "clock"
+   },
+   {
+    "step": "press pause",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e26",
+     "tag": "button",
+     "role": "",
+     "label": "Pause"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "lesson",
+  "ends_ok": true,
+  "did": {
+   "progress.update": 1
+  },
+  "writes_ok": true
+ }
+]

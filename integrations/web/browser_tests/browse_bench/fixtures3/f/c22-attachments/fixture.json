@@ -1,0 +1,111 @@
+{
+  "id": "c22-attachments",
+  "kit": 3,
+  "style": "react-app",
+  "sites": ["A"],
+  "start": "A:/f/c22-attachments/",
+  "screens": [
+    {
+      "id": "application",
+      "next": {
+        "open": ["picker"],
+        "remove": ["application"],
+        "continue": ["review"]
+      }
+    },
+    {
+      "id": "picker",
+      "next": {
+        "view": ["picker"],
+        "choose": ["application"],
+        "cancel": ["application"]
+      }
+    },
+    {
+      "id": "review",
+      "next": {
+        "submit": ["submitted"],
+        "back": ["application"]
+      }
+    },
+    {
+      "id": "submitted",
+      "next": {}
+    }
+  ],
+  "human": {
+    "A": {
+      "default": {
+        "steps": [
+          "press open item:resume",
+          "wait picker",
+          "press choose item:$task.resume",
+          "wait application",
+          "press open item:transcript",
+          "wait picker",
+          "press choose item:$task.transcript",
+          "wait application",
+          "attach cover $task.cover",
+          "press continue",
+          "wait review"
+        ],
+        "writes": {
+          "attachments": 3
+        },
+        "ends": "review"
+      },
+      "newest_first": {
+        "steps": [
+          "press open item:resume",
+          "wait picker",
+          "press choose item:$task.resume",
+          "wait application",
+          "press open item:transcript",
+          "wait picker",
+          "press choose item:$task.transcript",
+          "wait application",
+          "attach cover $task.cover",
+          "press continue",
+          "wait review"
+        ],
+        "writes": {
+          "attachments": 3
+        },
+        "ends": "review"
+      }
+    },
+    "B": {
+      "one_folder": {
+        "steps": [
+          "press open item:resume",
+          "wait picker",
+          "press choose item:$task.resume",
+          "wait application",
+          "press open item:transcript",
+          "wait picker",
+          "press view item:$task.transcript_wrong",
+          "tab last",
+          "doc $task.copy_file",
+          "tab close",
+          "press view item:$task.transcript",
+          "tab last",
+          "doc $task.transcript_file",
+          "tab close",
+          "press choose item:$task.transcript",
+          "wait application",
+          "attach cover $task.cover",
+          "press continue",
+          "wait review"
+        ],
+        "writes": {
+          "attachments": 3
+        },
+        "opens": [
+          "$task.transcript_file",
+          "$task.copy_file"
+        ],
+        "ends": "review"
+      }
+    }
+  }
+}

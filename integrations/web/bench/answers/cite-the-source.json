@@ -1,0 +1,16 @@
+{
+ "id": "cite-the-source",
+ "title": "A regulation with its heading and an official link",
+ "request": "What does the leave regulation at 29 CFR 825.220 cover? Give the section heading and a link to the official text.",
+ "must": [
+  "825\\.220",
+  "https?://\\S*(ecfr\\.gov|govinfo\\.gov|dol\\.gov|law\\.cornell\\.edu)"
+ ],
+ "must_not": [],
+ "rubric": [
+  "States that the section protects employees who request leave or assert leave rights (interference and retaliation are prohibited)",
+  "Links to an official or primary source"
+ ],
+ "good": "29 CFR 825.220 is headed \"Protection for employees who request leave or otherwise assert leave rights.\" It bars an employer from interfering with, restraining or denying leave rights, and from retaliating against an employee for using them. Official text: https://www.ecfr.gov/current/title-29/section-825.220",
+ "bad": "Section 825.220 deals with leave protections. I was unable to open the official page, so this is not verified."
+}

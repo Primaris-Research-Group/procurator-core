@@ -1,0 +1,56 @@
+{
+ "manifest_version": 2,
+ "id": "background-work",
+ "version": "1.2.0",
+ "title": "Background work (work engine tasks)",
+ "description": "Heavy multi-source work runs as a durable background task in bounded, checkpointed work sessions, and its result is sent to the owner. Tasks and task packets share one pool of work sessions; the browser is held by the task that opened it, and others wait for it. Same tools and approvals as the chat; nothing is sent without approval. The deep_work_* names are kept for one release.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "local"
+ },
+ "tools": {
+  "deep_work_start": {
+   "risk": "own_write"
+  },
+  "deep_work_status": {
+   "risk": "read"
+  },
+  "deep_work_get": {
+   "risk": "read"
+  },
+  "deep_work_note": {
+   "risk": "own_write"
+  },
+  "deep_work_finish": {
+   "risk": "own_write"
+  },
+  "work_start": {
+   "risk": "own_write"
+  },
+  "work_status": {
+   "risk": "read"
+  },
+  "work_get": {
+   "risk": "read"
+  },
+  "work_note": {
+   "risk": "own_write"
+  },
+  "work_finish": {
+   "risk": "own_write"
+  },
+  "work_wait": {
+   "risk": "own_write"
+  },
+  "work_suggest_agent": {
+   "risk": "own_write"
+  }
+ },
+ "actions": {
+  "web": [
+   "health_taint_check"
+  ]
+ }
+}

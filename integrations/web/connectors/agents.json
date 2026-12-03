@@ -1,0 +1,24 @@
+{
+ "manifest_version": 2,
+ "id": "agents",
+ "version": "1.0.0",
+ "title": "Agents",
+ "description": "The agents tasks run under (0.49.0): which one fits a request, its models, helpers, verifier and tools. Read-only for the assistant; the owner changes agents in Telegram and on the dashboard.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "local"
+ },
+ "tools": {
+  "agents_info": {
+   "risk": "read"
+  }
+ },
+ "actions": {
+  "web": [
+   "agents_list",
+   "agent_get"
+  ]
+ }
+}

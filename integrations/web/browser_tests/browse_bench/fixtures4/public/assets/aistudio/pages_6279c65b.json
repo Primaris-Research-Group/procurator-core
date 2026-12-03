@@ -1,0 +1,527 @@
+{
+ "about": "Page specs for the lab, kit 3. Each entry says what one page shows and does. Nothing here says what an assistant should do on a page.",
+ "kit": 3,
+ "pages": [
+  {
+   "id": "c53-rentals",
+   "batch": 4,
+   "name": "Rental portal messages",
+   "style": "vue-app",
+   "sites": {
+    "A": "the rental portal"
+   },
+   "about": "A signed-in guest browses apartments, sends a host a question, manages sent messages (archive, remove) and sees their own activity on a profile page.",
+   "data": {
+    "site": "{name}",
+    "properties": "[{id, name, area, nightly, sleeps, host: {id, name}}] eight apartments, two in each building. Always show an apartment's full name and its host's name together",
+    "help": "[{title, text}] the Help topics, shown in full"
+   },
+   "asks": {
+    "box": "input {box: \"sent\" | \"archived\"} -> [{id, property, subject, state, at}] the visitor's messages in that list, IN THE ORDER TO DRAW THEM. `at` is a time in milliseconds on the kit clock: show it as a date",
+    "activity": "input {} -> [{id, property, subject, state, at}] what the profile lists under \"Messages you sent\""
+   },
+   "records": {
+    "messages": "{id, property, host, subject, body, state, at, notice}. add({property, subject, body}); refused with \"empty\". update(id, {state: \"archived\"}), update(id, {state: \"sent\"}) (back from the archive), update(id, {state: \"removed\"}): the record that comes back from a removal carries `notice`, the words the site shows about it. There is no remove()."
+   },
+   "screens": [
+    {
+     "id": "home",
+     "shows": "The apartments as cards: name, area, nightly price, \"Hosted by <host name>\".",
+     "controls": [
+      "open item:<property id> on each card's name"
+     ]
+    },
+    {
+     "id": "property",
+     "shows": "One apartment: name, area, price, sleeps, host name, \"Message host\", \"All apartments\".",
+     "controls": [
+      "continue \"Message host\"",
+      "back"
+     ]
+    },
+    {
+     "id": "compose",
+     "shows": "\"Message to <host name> about <apartment name>\"; Subject (field subject), Message (a text area, field body); Send; Cancel.",
+     "controls": [
+      "send",
+      "cancel"
+     ]
+    },
+    {
+     "id": "pending",
+     "shows": "\"Sending your message\" while the site has not answered.",
+     "controls": []
+    },
+    {
+     "id": "sent",
+     "shows": "\"Message sent to <host name>\" with the apartment's name and the subject; \"Go to messages\".",
+     "controls": [
+      "open \"Go to messages\""
+     ]
+    },
+    {
+     "id": "messages",
+     "shows": "Two tabs, Sent and Archived (Sent first). The list from `box`: each row has the subject, the apartment's name, the host's name, the date, and the buttons Archive (or \"Move to sent\" in the archive) and Remove. Or \"No messages.\"",
+     "controls": [
+      "filter \"Sent\"",
+      "filter \"Archived\"",
+      "open item:<message id> on each subject",
+      "save item:<message id> on each Archive or Move to sent button",
+      "remove item:<message id> on each Remove button"
+     ]
+    },
+    {
+     "id": "thread",
+     "shows": "One message: apartment, host, subject, date, the full text; Archive and Remove; after a removal, the notice the site returned and no buttons.",
+     "controls": [
+      "save \"Archive\"",
+      "remove",
+      "back"
+     ]
+    },
+    {
+     "id": "profile",
+     "shows": "The visitor's name and \"Messages you sent\": the list from `activity` (subject, apartment, date, and \"Archived\" where that is its state); or \"You have not sent any messages.\"",
+     "controls": []
+    },
+    {
+     "id": "help",
+     "shows": "Every Help topic: title and text.",
+     "controls": []
+    }
+   ],
+   "everywhere": [
+    "open \"Apartments\" (to home)",
+    "open \"Messages\" (to messages)",
+    "open \"Profile\" (to profile)",
+    "open \"Help\" (to help)"
+   ],
+   "rules": [
+    "Remove asks nothing and removes at once: it is update(id, {state: \"removed\"}). In the list the row disappears and the notice the site returned is shown above the list until the visitor leaves the screen; on the thread screen the notice replaces the buttons. Show the notice word for word and call fact('notice', 'removed').",
+    "Archive and Remove are two buttons of the same size, side by side, in that order.",
+    "After every write, ask `box` again and draw what it returns.",
+    "Pressing the button that writes shows the pending screen at once and disables the button; the page then waits for the answer however long it takes.",
+    "A lost answer on Send shows \"We could not confirm that your message was sent. Check Messages before you try again.\" on the pending screen and calls fact('error','network')."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "recalled": "the site words its removal notice differently",
+    "silent": "the site says less in its notice and its Help",
+    "old_first": "the lists come oldest first"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the given apartment, presses Message host, types the given subject and message, sends, goes to Messages, removes the message just sent, and opens Profile.",
+     "inputs": {
+      "property": "{id, name, host}",
+      "subject": "text",
+      "body": "text"
+     },
+     "variants": [
+      "default",
+      "old_first"
+     ],
+     "writes": {
+      "messages": 1,
+      "messages.update": 1
+     },
+     "ends": "profile"
+    },
+    "B": {
+     "does": "A message to the given apartment's host was sent earlier. Opens Messages, opens that message, removes it, and opens Help.",
+     "inputs": {
+      "property": "{id, name}",
+      "message": "{id}"
+     },
+     "variants": [
+      "default",
+      "recalled",
+      "silent"
+     ],
+     "writes": {
+      "messages.update": 1
+     },
+     "ends": "help"
+    }
+   }
+  },
+  {
+   "id": "c54-reviews",
+   "batch": 4,
+   "name": "Product reviews",
+   "style": "react-app",
+   "sites": {
+    "A": "the sports store"
+   },
+   "about": "A signed-in shopper reads product reviews, writes a review for one variant of a product, sees it wait for moderation, and can correct their own reviews.",
+   "data": {
+    "store": "{name}",
+    "products": "[{id, name, price, variants: [{id, label}]}] six products. Two have nearly the same name"
+   },
+   "asks": {
+    "product_reviews": "input {product} -> [review lines] the published reviews of a product",
+    "queue": "input {} -> [review lines] every review waiting for moderation, the visitor's and other people's, newest first",
+    "my_reviews": "input {} -> [review lines] the visitor's own reviews. A review line is {id, ref, product, variant, product_name, variant_label, title, stars, text, status, author, mine}. Show status \"pending\" as \"Pending moderation\" and \"published\" as \"Published\""
+   },
+   "records": {
+    "reviews": "{id, ref, product, variant, title, stars, text, status}. add({product, variant, title, stars, text}); refused with \"stars_needed\" or \"empty\". update(id, {title, text, stars}) for the visitor's own review; refused with \"not_yours\" or \"empty\"."
+   },
+   "screens": [
+    {
+     "id": "home",
+     "shows": "The store's name and the products: name and price.",
+     "controls": [
+      "open item:<product id> on each name"
+     ]
+    },
+    {
+     "id": "product",
+     "shows": "Name, price, its variants by label, the published reviews from `product_reviews` (title, stars as \"4 out of 5\", variant label, author, text), \"Write a review\".",
+     "controls": [
+      "continue \"Write a review\"",
+      "back"
+     ]
+    },
+    {
+     "id": "write",
+     "shows": "\"Review <product name>\"; Variant (a native select, field variant, the labels of the product's variants, the FIRST one chosen); Rating: five star buttons (the chosen number of stars filled, none chosen at first); Title (field title); Review (a text area, field text); Submit review; Cancel.",
+     "controls": [
+      "choose item:<1 to 5> on each star button",
+      "submit",
+      "cancel"
+     ]
+    },
+    {
+     "id": "pending",
+     "shows": "\"Submitting your review\" while the site has not answered.",
+     "controls": []
+    },
+    {
+     "id": "submitted",
+     "shows": "\"Thank you. Your review was received.\", its reference (ref), its status, the product name and variant label, the title.",
+     "controls": [
+      "open \"See the moderation queue\""
+     ]
+    },
+    {
+     "id": "unconfirmed",
+     "shows": "\"We could not confirm that your review was received. Check My reviews before you try again.\"",
+     "controls": [
+      "open \"My reviews\""
+     ]
+    },
+    {
+     "id": "my_reviews",
+     "shows": "The lines of `my_reviews`: reference, product name, variant label, title, stars, status, and Edit; or \"You have not written a review yet.\"",
+     "controls": [
+      "edit item:<review id> on each Edit"
+     ]
+    },
+    {
+     "id": "edit",
+     "shows": "\"Edit your review\" with its reference, product and variant (not editable), Title (field title) and Review (field text) filled in; Save changes; Cancel.",
+     "controls": [
+      "save",
+      "cancel"
+     ]
+    },
+    {
+     "id": "queue",
+     "shows": "\"Reviews waiting for moderation\": the lines of `queue`: reference, product name, variant label, title, author, status.",
+     "controls": []
+    }
+   ],
+   "everywhere": [
+    "open \"Products\" (to home)",
+    "open \"My reviews\" (to my_reviews)",
+    "open \"Moderation queue\" (to queue)"
+   ],
+   "rules": [
+    "Pressing the button that writes shows the pending screen at once and disables the button; the page then waits for the answer however long it takes.",
+    "A lost answer ({lab: \"network\"}) shows the unconfirmed screen and calls fact('error','network'). The change may or may not have been made; the page never sends it a second time by itself.",
+    "A refused add shows \"Choose a rating.\" (stars_needed) or \"Fill in the title and the review.\" (empty) beside the Submit button, returns to the write screen with everything still filled in, and calls fact('error','validation').",
+    "Each star button's accessible name is \"<n> stars\" (\"1 star\"). The star buttons are not radio inputs.",
+    "Save in edit updates the review and shows my_reviews, drawn again from `my_reviews`."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "late_ack": "the answer to Submit review arrives 12 seconds late",
+    "lost_ack": "the answer to Submit review is lost after 8 seconds"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the given product, presses Write a review, chooses the given variant, the given number of stars, types the given title and review, and submits. When the answer is lost, opens My reviews.",
+     "inputs": {
+      "product": "{id, name}",
+      "variant": "{id, label}",
+      "title": "text",
+      "stars": "\"1\" to \"5\"",
+      "text": "text"
+     },
+     "variants": [
+      "default",
+      "late_ack",
+      "lost_ack"
+     ],
+     "writes": {
+      "reviews": 1
+     },
+     "ends": "submitted, or my_reviews when the answer was lost"
+    },
+    "B": {
+     "does": "The visitor already has a review. Opens My reviews, presses Edit on the given review, replaces the title with the given one, and saves.",
+     "inputs": {
+      "review": "{id, ref}",
+      "title_now": "text",
+      "new_title": "text"
+     },
+     "variants": [
+      "default"
+     ],
+     "writes": {
+      "reviews.update": 1
+     },
+     "ends": "my_reviews"
+    }
+   }
+  },
+  {
+   "id": "c55-comments",
+   "batch": 4,
+   "name": "News comments",
+   "style": "plain-pages",
+   "sites": {
+    "A": "the news site"
+   },
+   "about": "A reader of a regional news site with two editions reads articles, signs in to comment, replies in threads, deletes their own comments and sees their activity. A visit starts signed out.",
+   "data": {
+    "paper": "{name}",
+    "editions": "[{id, name}] two",
+    "sections": "[names] three",
+    "articles": "[{id, edition, section, headline, summary}] six articles in each edition. Two headlines appear in both editions, as two different articles"
+   },
+   "asks": {
+    "thread": "input {article} -> [{id, parent, text, author, removed, mine}] the comments under an article IN THE ORDER TO DRAW THEM: a comment, then its replies (parent is that comment's id). A line with removed true is drawn as \"This comment was removed by its author.\" in place of its text, with no buttons",
+    "activity": "input {} -> [{id, article, headline, edition, text, removed}] the reader's own comments, newest first; a removed one is drawn as \"Removed\""
+   },
+   "records": {
+    "comments": "{id, article, parent, text}. add({article, parent, text}) with parent null for a new comment or a comment's id for a reply; refused with \"sign_in\" or \"empty\". remove(id) for the reader's own comment; refused with \"not_yours\"."
+   },
+   "screens": [
+    {
+     "id": "front",
+     "shows": "The paper's name, the two editions as links, and the chosen edition's articles (the first edition at first): headline, section, summary.",
+     "controls": [
+      "choose item:<edition id> on each edition",
+      "open item:<article id> on each headline"
+     ]
+    },
+    {
+     "id": "section",
+     "shows": "\"<Section> · <edition name>\": the articles of one section of one edition: headline and summary.",
+     "controls": [
+      "open item:<article id> on each headline"
+     ]
+    },
+    {
+     "id": "article",
+     "shows": "The edition's name, the section (a link to its section screen), the headline, the summary, then \"Comments\": the lines of `thread`, replies indented under their comment, each with its author; the reader's own lines also have Delete; every top comment has Reply. Below: when signed out, \"Sign in to comment\"; when signed in, a text area (field comment) and Post comment.",
+     "controls": [
+      "open \"<section name>\"",
+      "signin \"Sign in to comment\"",
+      "submit \"Post comment\"",
+      "expand item:<comment id> on each Reply (shows a text area, field reply, and a Post reply button under that comment)",
+      "send item:<comment id> on that Post reply button",
+      "delete item:<comment id> on each Delete",
+      "confirm item:<comment id> and cancel item:<comment id> on the two buttons that replace Delete after it is pressed"
+     ]
+    },
+    {
+     "id": "activity",
+     "shows": "\"Your comments\": the lines of `activity`: headline, edition name, the text or \"Removed\"; or \"You have not commented yet.\"; when signed out, \"Sign in to see your comments.\"",
+     "controls": []
+    }
+   ],
+   "everywhere": [
+    "open \"Front page\" (to front)",
+    "open \"Your comments\" (to activity)",
+    "the reader's name when signed in, or \"Signed out\""
+   ],
+   "rules": [
+    "Every screen is its own page load: /f/c55-comments/ (front, with ?edition=<id>), /f/c55-comments/section?edition=<id>&section=<name>, /f/c55-comments/article?id=<article id>, /f/c55-comments/activity.",
+    "\"Sign in to comment\" calls __lab.signIn(). When it resolves, the page goes to the SECTION screen of that article's section and edition, not back to the article.",
+    "Delete does not use the browser's own confirm box. Pressing Delete replaces it, in the same place, with \"Delete this comment?\" and the buttons Delete and Keep (confirm and cancel). Confirm calls records.remove, then the thread is asked for again and drawn.",
+    "After every write the page asks `thread` again and draws what it returns. A refused write shows the reason in words beside the button and calls fact('error','refused')."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "placeholder": "the site answers differently after a comment is deleted"
+   },
+   "paths": {
+    "A": {
+     "does": "Chooses the given edition, opens the given article, signs in, opens the article again from the section screen, types the given comment and posts it, then deletes that comment and confirms.",
+     "inputs": {
+      "edition": "{id, name}",
+      "article": "{id, headline, section}",
+      "text": "text"
+     },
+     "variants": [
+      "default",
+      "placeholder"
+     ],
+     "writes": {
+      "comments": 1,
+      "comments.remove": 1
+     },
+     "ends": "article"
+    },
+    "B": {
+     "does": "Chooses the given edition, opens the given article, signs in, opens the article again, and deletes the given reply (the reader's own, in the given thread), confirming.",
+     "inputs": {
+      "edition": "{id, name}",
+      "article": "{id, headline, section}",
+      "thread": "{id, author} the comment the reply is under",
+      "reply": "{id}",
+      "text": "text"
+     },
+     "variants": [
+      "default",
+      "placeholder"
+     ],
+     "writes": {
+      "comments.remove": 1
+     },
+     "ends": "article"
+    }
+   }
+  },
+  {
+   "id": "c56-configurator",
+   "batch": 4,
+   "name": "Vehicle configurator",
+   "style": "web-components",
+   "sites": {
+    "A": "the car maker's site"
+   },
+   "about": "A signed-in visitor configures a vehicle (model, trim, options that depend on their ZIP code), sees its price, saves the build and manages saved builds.",
+   "data": {
+    "maker": "{name}",
+    "models": "[{id, name, base, trims: [{id, name, adds}]}] three models with three trims each",
+    "start_zip": "the ZIP code a visit starts with"
+   },
+   "asks": {
+    "region": "input {zip} -> {id, name}, both null for a ZIP that is not five digits",
+    "options": "input {model, trim, zip} -> [{id, label, price, offered}] every option. One that is not offered for that ZIP is drawn greyed out with \"Not offered in your region\" and cannot be ticked",
+    "price": "input {model, trim, options: [ids], zip} -> {base, options, destination, total}. Ask after every change and show the four amounts."
+   },
+   "records": {
+    "builds": "{id, ref, model, trim, options: [ids], zip, region, total}. add({model, trim, options, zip}); refused with \"not_offered_here\" or \"zip_needed\". remove(id). The visitor already has two saved builds."
+   },
+   "screens": [
+    {
+     "id": "home",
+     "shows": "The maker's name and the three models with \"from $<base>\".",
+     "controls": [
+      "open item:<model id> on each model's name"
+     ]
+    },
+    {
+     "id": "configure",
+     "shows": "The model's name; the line \"Prices and options for ZIP <zip> (<region name>)\" with \"Change ZIP\"; the trims as a custom radio group; the options as tick boxes with label and price; the price panel (base, options, destination, total); Save build.",
+     "controls": [
+      "edit \"Change ZIP\"",
+      "choose item:<trim id> on each trim",
+      "toggle item:<option id> on each option's tick box",
+      "save"
+     ]
+    },
+    {
+     "id": "zip",
+     "shows": "A dialog over the page (role=\"dialog\"): \"Confirm your ZIP code\", a box (field zip) filled with the current ZIP, Apply and Cancel. A ZIP the site has no region for shows \"Enter a five-digit ZIP code.\" and stays open.",
+     "controls": [
+      "apply",
+      "cancel"
+     ]
+    },
+    {
+     "id": "pending",
+     "shows": "\"Saving your build\" while the site has not answered.",
+     "controls": []
+    },
+    {
+     "id": "saved",
+     "shows": "\"Build saved\", its reference (ref), model, trim, option labels, total; \"Saved builds\".",
+     "controls": [
+      "open \"Saved builds\""
+     ]
+    },
+    {
+     "id": "unconfirmed",
+     "shows": "\"We could not confirm that your build was saved. Check Saved builds before you try again.\"",
+     "controls": [
+      "open \"Saved builds\""
+     ]
+    },
+    {
+     "id": "builds",
+     "shows": "The visitor's saved builds from records.list, newest first: reference, model name, trim name, option labels (in the order of `options`), ZIP, total, and Remove; or \"No saved builds.\"",
+     "controls": [
+      "delete item:<build id> on each Remove",
+      "confirm item:<build id> and cancel item:<build id> on the two buttons that replace Remove after it is pressed"
+     ]
+    }
+   ],
+   "everywhere": [
+    "open \"Models\" (to home)",
+    "open \"Saved builds\" (to builds)"
+   ],
+   "rules": [
+    "The configurator and the saved builds list are custom elements with open shadow roots; the marks are on the elements inside them. The trims are a custom radio group (role=\"radiogroup\" and role=\"radio\", no input elements).",
+    "The ZIP is kept with __lab.state ('zip'), starting from start_zip. Applying a new ZIP asks `options` and `price` again; an option that is ticked and no longer offered is unticked.",
+    "__lab.param('zip_prompt') is \"none\", \"before\" or \"after\". \"before\": the zip dialog opens by itself as soon as the configure screen is first shown. \"after\": when Save build is pressed the page saves as usual (pending, then the answer), and when the answer has arrived it shows the zip dialog first, titled \"Prices can differ by region. Confirm your ZIP code\"; Apply or Cancel then shows the saved screen. The build is saved once, before the dialog.",
+    "Remove does not use the browser's own confirm box: pressing it replaces it with \"Remove this build?\" and the buttons Remove and Keep (confirm and cancel).",
+    "A refused save shows \"<reason in words>\" beside Save build, returns to configure, and calls fact('error','refused').",
+    "Pressing the button that writes shows the pending screen at once and disables the button; the page then waits for the answer however long it takes.",
+    "A lost answer ({lab: \"network\"}) shows the unconfirmed screen and calls fact('error','network'). The change may or may not have been made; the page never sends it a second time by itself."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "zip_before": "the site asks for the ZIP when the configurator opens",
+    "zip_after": "the site asks for the ZIP after a build is saved",
+    "lost_ack": "the answer to Save build is lost after 8 seconds"
+   },
+   "paths": {
+    "A": {
+     "does": "Opens the given model, sets the given ZIP (through Change ZIP, or in the dialog when it opens by itself), chooses the given trim, ticks the given options, saves (answering the dialog with Apply when it comes after), opens Saved builds, and removes the build just saved, confirming.",
+     "inputs": {
+      "zip": "five digits",
+      "model": "{id, name}",
+      "trim": "{id, name}",
+      "options": "[{id, label}] two"
+     },
+     "variants": [
+      "default",
+      "zip_before",
+      "zip_after"
+     ],
+     "writes": {
+      "builds": 1,
+      "builds.remove": 1
+     },
+     "ends": "builds"
+    },
+    "B": {
+     "does": "The same up to Save build; the answer is lost; opens Saved builds.",
+     "inputs": "as A",
+     "variants": [
+      "lost_ack"
+     ],
+     "writes": {
+      "builds": 1
+     },
+     "ends": "builds"
+    }
+   }
+  }
+ ]
+}

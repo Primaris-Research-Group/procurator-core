@@ -1,0 +1,6 @@
+{
+  "name": "Patient Portal Sign-In Fixtures (Batch 7)",
+  "description": "Local test pages reproducing patient-portal sign-in mechanics for Batch 7.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

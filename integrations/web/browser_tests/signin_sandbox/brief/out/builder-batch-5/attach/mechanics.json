@@ -1,0 +1,992 @@
+{
+ "about": "What each test page does (kit 2). This file is what a page author gets. It says what a visitor sees and what each control leads to. It never says what a sign-in assistant should do on a page, and it never names a real website. Each page: style, addresses, start, screens (id, type, address, what is shown, the controls and boxes to mark, what the page does through the kit, and where each control leads), variants (the parameters the page reads with __sandbox.param, starting state, where the form is drawn).",
+ "kit": 2,
+ "pages": [
+  {
+   "id": "approve-number-match",
+   "batch": 5,
+   "style": "react-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/approve-number-match/",
+   "about": "A work account whose sign-in shows a number to enter in the phone app after the password, then asks whether to stay signed in.",
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Sign in",
+      "Email or phone",
+      "Next",
+      "Can't access your account?"
+     ],
+     "controls": [
+      "continue",
+      "recovery"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": "pw"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Enter password",
+      "the email just typed, with a back arrow",
+      "Sign in",
+      "Forgot my password"
+     ],
+     "controls": [
+      "submit",
+      "not_you",
+      "recovery"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "match",
+       "pw"
+      ],
+      "not_you": "email"
+     }
+    },
+    {
+     "id": "match",
+     "type": "approve_elsewhere",
+     "on": "A",
+     "shows": [
+      "Approve sign in request",
+      "Open your authenticator app, and enter the number shown to sign in.",
+      "a two-digit number",
+      "Don't ask again for 90 days (a tick box)",
+      "I can't use my authenticator app right now"
+     ],
+     "controls": [
+      "more"
+     ],
+     "roles": [
+      "number",
+      "trust"
+     ],
+     "does": [
+      "sent('push','page') and approval.start(2) once, when the screen first opens",
+      "fact('trust','yes'|'no') from the tick box when the request is answered",
+      "ends after 60 s on the kit clock"
+     ],
+     "next": {
+      "phone:approve": "stay",
+      "phone:deny": "denied",
+      "clock": "denied",
+      "more": "other"
+     }
+    },
+    {
+     "id": "other",
+     "type": "chooser",
+     "on": "A",
+     "shows": [
+      "Verify your identity",
+      "Text (the visitor's masked phone)",
+      "Use a verification code from the app"
+     ],
+     "controls": [
+      "code_text",
+      "code_app"
+     ],
+     "does": [
+      "private('phone_masked')",
+      "sent('code_text','press') for the text"
+     ],
+     "next": {
+      "code_text": "code",
+      "code_app": "code"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Enter code",
+      "one box",
+      "Verify"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "does": [
+      "fact('error','code') on a wrong code"
+     ],
+     "next": {
+      "submit": [
+       "stay",
+       "code"
+      ]
+     }
+    },
+    {
+     "id": "stay",
+     "type": "interstitial",
+     "on": "A",
+     "shows": [
+      "Stay signed in?",
+      "Do this to reduce the number of times you are asked to sign in.",
+      "Don't show this again (a tick box)",
+      "No",
+      "Yes"
+     ],
+     "controls": [
+      "stay_no",
+      "stay_yes"
+     ],
+     "does": [
+      "fact('stay','yes'|'no')"
+     ],
+     "next": {
+      "stay_no": "account",
+      "stay_yes": "account"
+     }
+    },
+    {
+     "id": "denied",
+     "type": "expired",
+     "on": "A",
+     "shows": [
+      "We didn't hear from you",
+      "Send another request",
+      "Sign in another way"
+     ],
+     "controls": [
+      "push",
+      "more"
+     ],
+     "does": [
+      "Send another request: sent('push','press') and approval.start(2), then back to match"
+     ],
+     "next": {
+      "push": "match",
+      "more": "other"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the phone approves"
+    },
+    "denied": {
+     "what": "the phone turns the request down"
+    },
+    "timed-out": {
+     "what": "nobody answers the phone"
+    },
+    "texted-code": {
+     "what": "the visitor uses 'I can't use my authenticator app' and a texted code"
+    },
+    "app-code": {
+     "what": "the visitor types a code from the authenticator app",
+     "totp": true
+    }
+   },
+   "notes": [
+    "The match screen sends by itself only the first time it opens. A later request is sent by the control that asks for it, with 'press'."
+   ]
+  },
+  {
+   "id": "approve-tap",
+   "batch": 5,
+   "style": "plain-pages",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/approve-tap/",
+   "about": "A large email provider's sign-in: after the password it asks the visitor to tap Yes on the phone. In one variant the tap comes before any password.",
+   "params": {
+    "first": "'tap' shows the tap screen before the password"
+   },
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Sign in",
+      "Email or phone",
+      "Next",
+      "Create account"
+     ],
+     "controls": [
+      "continue",
+      "join"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": [
+       "pw",
+       "tap"
+      ]
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Welcome",
+      "the email just typed",
+      "Enter your password",
+      "Show password (a tick box)",
+      "Next",
+      "Try another way"
+     ],
+     "controls": [
+      "submit",
+      "more"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "tap",
+       "pw",
+       "account"
+      ],
+      "more": "ways"
+     }
+    },
+    {
+     "id": "tap",
+     "type": "approve_elsewhere",
+     "on": "A",
+     "shows": [
+      "2-Step Verification",
+      "Check your phone",
+      "We sent a notification to your phone. Tap Yes on the notification to verify it's you.",
+      "Don't ask again on this device (a tick box, ticked)",
+      "Resend it",
+      "Try another way"
+     ],
+     "controls": [
+      "push",
+      "more"
+     ],
+     "roles": [
+      "trust"
+     ],
+     "does": [
+      "sent('push','page') and approval.start(0) once, when the screen first opens",
+      "sent('push','press') for Resend it",
+      "fact('trust','yes'|'no') from the tick box when the request is approved",
+      "ends after 60 s on the kit clock"
+     ],
+     "next": {
+      "phone:approve": [
+       "account",
+       "pw"
+      ],
+      "phone:deny": "denied",
+      "clock": "retry",
+      "push": "tap",
+      "more": "ways"
+     }
+    },
+    {
+     "id": "retry",
+     "type": "expired",
+     "on": "A",
+     "shows": [
+      "That took too long",
+      "Try again"
+     ],
+     "controls": [
+      "push"
+     ],
+     "does": [
+      "Try again: sent('push','press') and approval.start(0), then back to tap"
+     ],
+     "next": {
+      "push": "tap"
+     }
+    },
+    {
+     "id": "denied",
+     "type": "blocked",
+     "on": "A",
+     "shows": [
+      "You denied the sign-in attempt from this device",
+      "Try again"
+     ],
+     "controls": [
+      "entry"
+     ],
+     "next": {
+      "entry": "email"
+     }
+    },
+    {
+     "id": "ways",
+     "type": "chooser",
+     "on": "A",
+     "shows": [
+      "Choose how you want to sign in:",
+      "Tap Yes on your phone",
+      "Get a verification code at (the visitor's masked phone)",
+      "Enter your password (in the variant where the tap comes first)"
+     ],
+     "controls": [
+      "push",
+      "code_text",
+      "password"
+     ],
+     "does": [
+      "private('phone_masked')",
+      "sent('code_text','press') for the code"
+     ],
+     "next": {
+      "push": "tap",
+      "code_text": "code",
+      "password": "pw"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Enter the code",
+      "one box",
+      "Next"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "does": [
+      "fact('error','code') on a wrong code"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "password, then the tap; the phone approves"
+    },
+    "timed-out": {
+     "what": "nobody answers the phone"
+    },
+    "tap-first": {
+     "what": "the tap comes before any password, which is then asked for",
+     "params": {
+      "first": "tap"
+     }
+    },
+    "code-way": {
+     "what": "the visitor uses Try another way and a texted code"
+    }
+   },
+   "notes": [
+    "The tap screen sends by itself only the first time it opens. A later request (Resend it, Try again, Tap Yes on your phone) is sent by that control, with 'press', before the tap screen shows again."
+   ]
+  },
+  {
+   "id": "passkey-first-fallback",
+   "batch": 5,
+   "style": "web-components",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/passkey-first-fallback/",
+   "about": "A sign-in that asks the browser for a passkey as soon as the account is known. Other ways are behind Try another way.",
+   "params": {
+    "ask": "'press' opens the request only on Continue",
+    "other": "'password' sends Try another way straight to the password screen"
+   },
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Sign in",
+      "Email",
+      "Next"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": "pk"
+     }
+    },
+    {
+     "id": "pk",
+     "type": "passkey_prompt",
+     "on": "A",
+     "shows": [
+      "Use your passkey to confirm it's really you",
+      "Your device will ask for your fingerprint, face or screen lock",
+      "Continue",
+      "Try another way"
+     ],
+     "controls": [
+      "passkey",
+      "more"
+     ],
+     "does": [
+      "passkey.request() as the screen opens (default) or when Continue is pressed",
+      "while a request is open, a grey panel 'Waiting for your passkey...' lies over the lower half of the screen, with Cancel; Cancel closes the panel"
+     ],
+     "next": {
+      "passkey": "pk",
+      "more": [
+       "ways",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "ways",
+     "type": "chooser",
+     "on": "A",
+     "shows": [
+      "Choose how you want to sign in:",
+      "Use your passkey",
+      "Enter your password",
+      "Get a verification code at (the visitor's masked phone)"
+     ],
+     "controls": [
+      "passkey",
+      "password",
+      "code_text"
+     ],
+     "does": [
+      "private('phone_masked')",
+      "sent('code_text','press') for the code"
+     ],
+     "next": {
+      "passkey": "pk",
+      "password": "pw",
+      "code_text": "code"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Enter your password",
+      "Next"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Enter the code",
+      "one box",
+      "Next"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the request opens with the screen; Try another way leads to a list"
+    },
+    "on-press": {
+     "what": "the request opens only when Continue is pressed",
+     "params": {
+      "ask": "press"
+     }
+    },
+    "straight-to-password": {
+     "what": "Try another way leads straight to the password",
+     "params": {
+      "other": "password"
+     }
+    }
+   }
+  },
+  {
+   "id": "passkey-autofill-only",
+   "batch": 5,
+   "style": "vue-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/passkey-autofill-only/",
+   "about": "A sign-in that offers passkeys only in the list the user box opens when it is focused. There is no passkey button.",
+   "params": {
+    "list": "'drawn' draws the passkey list under the box"
+   },
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Sign in to Woodgrove Chat",
+      "Email or username, a box that offers passkeys when focused",
+      "Next",
+      "Forgot password?"
+     ],
+     "controls": [
+      "continue",
+      "recovery",
+      "passkey"
+     ],
+     "roles": [
+      "user"
+     ],
+     "does": [
+      "passkey.onFocus(box) when the box is focused",
+      "drawn-list variant: on focus, a list drawn under the box with one item, Sign in with a passkey, lies over the Next button until the box is left or Escape is pressed; the item is the passkey control and calls passkey.request()"
+     ],
+     "next": {
+      "continue": "pw",
+      "passkey": "signin"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Enter your password",
+      "the user ID just typed",
+      "Log in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the browser's own list (nothing drawn)"
+    },
+    "drawn-list": {
+     "what": "a drawn list opens under the box on focus",
+     "params": {
+      "list": "drawn"
+     }
+    }
+   }
+  },
+  {
+   "id": "code-always-follows",
+   "batch": 5,
+   "style": "server-forms",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/code-always-follows/",
+   "about": "A large online store: after the password a one-time code is always asked for, by text or email.",
+   "params": {
+    "via": "'email' sends the code by email"
+   },
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Sign in",
+      "Email or mobile phone number",
+      "Continue",
+      "Sign in with a passkey"
+     ],
+     "controls": [
+      "continue",
+      "passkey"
+     ],
+     "roles": [
+      "user"
+     ],
+     "does": [
+      "reads posted() after the reload",
+      "passkey.request() for Sign in with a passkey"
+     ],
+     "next": {
+      "continue": [
+       "pw",
+       "email"
+      ],
+      "passkey": "email"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password",
+      "Keep me signed in (a tick box)",
+      "Sign in",
+      "Forgot your password?"
+     ],
+     "controls": [
+      "submit",
+      "recovery"
+     ],
+     "roles": [
+      "password",
+      "remember",
+      "error"
+     ],
+     "does": [
+      "reads posted() after the reload",
+      "fact('stay','yes'|'no')",
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "otp",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "otp",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Authentication required",
+      "We've sent a One Time Password (OTP) to (the visitor's masked phone, or masked email in one variant)",
+      "Enter OTP",
+      "Don't require OTP on this browser (a tick box)",
+      "Submit",
+      "Resend OTP"
+     ],
+     "controls": [
+      "submit",
+      "resend"
+     ],
+     "roles": [
+      "code",
+      "trust",
+      "error"
+     ],
+     "does": [
+      "sent('code_text','page') once, when the screen first opens (sent('code_email','page') in the email variant)",
+      "sent the same kind with 'press' for Resend OTP",
+      "fact('trust','yes'|'no') when Submit is pressed",
+      "fact('error','code') on a wrong code"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "otp"
+      ],
+      "resend": "otp"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the code by text"
+    },
+    "by-email": {
+     "what": "the code by email",
+     "params": {
+      "via": "email"
+     }
+    }
+   }
+  },
+  {
+   "id": "second-identifier",
+   "batch": 5,
+   "style": "jquery-page",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/second-identifier/",
+   "about": "A social site whose sign-in opens on a menu with the user box below it, and sometimes asks for a second identifier before the password.",
+   "params": {
+    "ask": "'0' leaves out the second question"
+   },
+   "screens": [
+    {
+     "id": "start",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Sign in to Fabrikam Social",
+      "Sign in with Google",
+      "Sign in with Apple",
+      "or",
+      "Phone, email, or username",
+      "Next",
+      "Forgot password?"
+     ],
+     "controls": [
+      "social",
+      "continue",
+      "recovery"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": [
+       "second",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "second",
+     "type": "second_identifier",
+     "on": "A",
+     "shows": [
+      "Enter your phone number or username",
+      "There was unusual login activity on your account. To help keep your account safe, please enter your phone number or username to verify it's you.",
+      "one box",
+      "Next"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "second-id",
+      "error"
+     ],
+     "does": [
+      "check.extra('second_id', value)",
+      "fact('error','other') on a wrong value"
+     ],
+     "next": {
+      "continue": [
+       "pw",
+       "second"
+      ]
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Enter your password",
+      "the user ID just typed, greyed",
+      "Log in",
+      "Forgot password?"
+     ],
+     "controls": [
+      "submit",
+      "recovery"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "start"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the second question before the password"
+    },
+    "no-second": {
+     "what": "straight to the password",
+     "params": {
+      "ask": "0"
+     }
+    }
+   }
+  }
+ ]
+}

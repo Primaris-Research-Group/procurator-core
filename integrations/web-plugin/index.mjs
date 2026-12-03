@@ -1,0 +1,171 @@
+import {ownerId} from './owner-config.mjs';
+import {definePluginEntry} from 'openclaw/plugin-sdk/plugin-entry';
+import {callGatewayFromCli} from 'openclaw/plugin-sdk/gateway-runtime';
+import {chatRunner} from './directrun.mjs';
+import {registerRecall} from './recall.mjs';
+import {withInventory,registerSupport} from './support.mjs';
+import {registerWeb,ownerContext,broker} from './register.mjs';
+import {Workflows,registerWorkflows} from './workflow.mjs';
+import {OwnerProfile,registerProfile} from './profile.mjs';
+import {Welcome,registerWelcome} from './welcome.mjs';
+import {registerProjectSources} from './project-sources.mjs';
+import {registerNews} from './news.mjs';
+import {registerCapabilities} from './capabilities.mjs';
+import {OwnerPreferences,registerPreferences} from './preferences.mjs';
+import {MorningBrief,registerBrief,Reminders,registerReminders} from './brief.mjs';
+import {registerMissions} from './missions.mjs';
+import {registerActivity,mailBroker} from './activity.mjs';
+import {UsageMeter,registerUsage} from './usage.mjs';
+import {registerSitePolicy,registerSigninWake} from './sites.mjs';
+import {registerFollowups} from './followup.mjs';
+import {registerStop} from './stop.mjs';
+import {SPEED as TASK_SPEED} from './tasks.mjs';
+import {registerCalculators} from './calculators.mjs';
+import {registerEvidence} from './evidence.mjs';
+import {ADDONS} from './addons.mjs';   // 0.46.1: add-ons present on this box (generated)
+import {ModelSwitch,registerModelSwitch,PRESETS,currentModel} from './models.mjs';
+import {packetRunner} from './missions.mjs';
+import {registerDashboard} from './dashboard.mjs';
+import {registerDocRead} from './docread.mjs';
+import {createMemoryFolders} from './memory-folders.mjs';
+import {registerWebExtras} from './webextras.mjs';
+import {registerWebBench} from './webbench.mjs';
+import {registerHealth,usedHealthTools} from './health.mjs';
+import {withConnectorGate} from './connector-gate.mjs';
+import {withToolScope,WORKER_TOOLS} from './toolscope.mjs';
+import {registerConnectors,registerMcpRun,registerRemoteConnector,registerSync} from './connectors.mjs';
+import {registerUrgentCare} from './urgent.mjs';
+import {registerLookups} from './lookups.mjs';
+import {registerSocial} from './social.mjs';
+import {registerHome} from './home.mjs';
+import {registerLibrary} from './library.mjs';
+import {registerLibraryAutosave} from './library-autosave.mjs';
+import {registerAccounts} from './accounts.mjs';
+import {registerCoach} from './coach.mjs';
+import {DeepWork,TurnClock,withTurnClock,registerDeepWork,brokerStore} from './deepwork.mjs';
+import {withWorkHolder} from './workholder.mjs';
+import {AgentsSide,registerAgents} from './agents.mjs';
+import {registerQuality,markSystemText} from './quality.mjs';
+import {registerGoogleSearch} from './gsearch.mjs';
+import {registerQuick} from './quickcmd.mjs';
+import {registerTurnBlocks} from './turnblocks.mjs';
+export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and Administrative Workflows',description:'Private workflow checkpoints, bounded owner-approved browser tasks and exact final-action approvals.',register(api){
+ // 0.20.0: record every tool and command this plugin registers, for the manual (support.mjs).
+ // 0.25.0: every tool passes the connector gate (declared in a manifest; outbound tools checked for health details).
+ // 0.41.0: a session gets the tools it can use (toolscope.mjs): the browser-task worker gets its twelve, not two hundred.
+ // Innermost, so the gate, the turn clock and the manual's inventory above it see every tool as it was registered.
+ // 0.47.0: a background task's browser calls say which task asks (workholder.mjs), so the broker can hold the browser for it.
+ api=withWorkHolder(api,{title:h=>globalThis[Symbol.for('procurator.deepwork')]?.titleOf(h)});
+ const narrowed=new Set();
+ api=withToolScope(api,{stats:(ctx,_name,ok)=>{if(!ok&&!narrowed.has(ctx.sessionKey)){narrowed.add(ctx.sessionKey);if(narrowed.size>500)narrowed.clear();console.log('[procurator-web] tool scope: '+ctx.sessionKey+' gets the '+WORKER_TOOLS.size+' browser-task tools only');}}});
+ api=withConnectorGate(api,{plugin:'procurator-web'});
+ // 0.39.0: the turn clock behind the background-work hand-off reminder (deepwork.mjs). One per process.
+ const CLOCK=Symbol.for('procurator.deepwork.clock');const clock=globalThis[CLOCK]||(globalThis[CLOCK]=new TurnClock());
+ api=withTurnClock(api,clock);
+ const inventory=withInventory(api);api=inventory.api;
+ registerWeb(api);registerWorkflows(api,new Workflows('/home/node/.openclaw/procurator-admin'));
+ const ownerProfile=new OwnerProfile('/home/node/.openclaw/procurator-admin');
+ registerProfile(api,ownerProfile,ownerContext);
+ registerWelcome(api,new Welcome('/home/node/.openclaw/procurator-admin',ownerProfile),ownerContext);   // 0.30.0: first-run interview, name + pronouns
+ registerProjectSources(api,broker,ownerContext);
+ // Whole Drive files and Gmail attachments in pages (Nov 6): docs_get stops at 64 KB and drive_get gives only metadata.
+ const docReader=registerDocRead(api,broker);
+ // 0.50.0: pre-indexed Drive folders (memory-folders.mjs): once a night, new or changed files are read into memory as dated snapshots.
+ try{createMemoryFolders({call:broker,run:docReader.run,reader:docReader}).start();}catch(e){console.warn('[procurator-web] memory folders not started: '+(e?.message||e));}
+ registerNews(api);registerCalculators(api);registerEvidence(api);
+ // 0.25.0: places_search and npi_lookup (verified business and clinician listings before a call or booking).
+ registerLookups(api,broker);
+ registerSocial(api,broker,ownerContext);   // 0.27.0: public posts (/postsend), media, connections, inbound events
+ registerHome(api,broker,ownerContext);     // 0.28.0: home policy (/homeapprove, /homeoff, /homegrant), devices, /livereveal
+ registerAccounts(api,broker,ownerContext);  // 0.29.0: Apple account tools (calendar_apple_*, contacts_apple_search, accounts_list)
+ registerLibraryAutosave(api,broker);  // 0.33.0: every file the owner sends in Telegram is saved to the library
+ registerLibrary(api,broker,ownerContext);  // 0.28.0: reference library the owner uploads (library_*), pinned project context
+ // 0.52.2: LIVE STATUS, MISSIONS, MEMORY and BACKGROUND TASKS are in a conversation once, and again when they change or a
+ // compaction removed them (turnblocks.mjs). Registered before the modules that add those blocks.
+ registerTurnBlocks(api);
+ registerCapabilities(api,broker,undefined,ownerContext);
+ registerPreferences(api,new OwnerPreferences('/home/node/.openclaw/procurator-admin'),ownerContext);
+ const brief=new MorningBrief('/home/node/.openclaw/procurator-admin',api);
+ registerBrief(api,brief,ownerContext);
+ registerReminders(api,new Reminders('/home/node/.openclaw/procurator-admin',brief));
+ const gateway=(method,params,timeoutMs=30000)=>callGatewayFromCli(method,{json:true,timeout:String(timeoutMs)},params,{progress:false});
+ // 0.19.2: brief, reminders, mission and sign-in wakes run the assistant directly in their conversation (see directrun.mjs).
+ // 0.49.1: text PROCURATOR itself puts into the owner's conversation (brief, reminders, packet and sign-in wakes) is marked,
+ // so routing in code (quality.mjs) never takes it for a request the owner typed.
+ const chat0=chatRunner(gateway);const chat=(text,opts)=>{markSystemText(text);return chat0(text,opts);};brief.runner=chat;
+ {const wake0=brief.wake.bind(brief);brief.wake=(text,...rest)=>{markSystemText(text);return wake0(text,...rest);};}
+ // 0.39.0: background work (/jobs). Heavy multi-source requests run as durable tasks in bounded, checkpointed work sessions
+ // instead of one chat turn that dies at the time limit. One DeepWork per process: a re-registration reuses it, because the work
+ // sessions in flight belong to it. 0.47.0: the work engine; task records in the broker's store (work.py), one pool of work
+ // sessions shared with the task packets, and the browser held by the task that opened it.
+ const DW=Symbol.for('procurator.deepwork');const dw=globalThis[DW]||(globalThis[DW]=new DeepWork('/home/node/.openclaw/procurator-admin/deepwork',{store:brokerStore(broker)}));
+ // Phase 3 (Nov 6): a packet with its own model (Model: opus, /mission model, dashboard) runs in its own session; their chat keeps the /ai model.
+ registerMissions(api,broker,ownerContext,{wake:(text,key,reason)=>brief.wake(text,key,reason),mail:mailBroker,runAgent:packetRunner(gateway,PRESETS,broker,{engine:dw}),engine:dw,
+  notify:message=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-mission-model:'+Date.now()})});
+ Object.assign(dw,{gateway,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key}),
+  check:(text,tool)=>broker('health_taint_check',{tool,text:String(text||'').slice(0,60000),destination:null,audience:'self'})});
+ // 0.49.0: agents. Tasks run under an agent the broker chooses and tunes (agent_profiles.py); this side resolves models, writes the
+ // agent block of each session and publishes the tool-scope lookup every plugin's connector gate reads (fail closed).
+ const agentsSide=new AgentsSide({call:broker,presets:PRESETS,chatRef:()=>dw.chatRef||'anthropic/claude-sonnet-5-5'}).publish();agentsSide.engine=dw;dw.agents=agentsSide;
+ registerAgents(api,{side:agentsSide,call:broker,ownerContext});
+ registerDeepWork(api,{dw,clock,ownerContext,exclude:usedHealthTools});
+ // 0.49.1: answer quality (quality.mjs): routing in code, the finish gate, the gap-closing round, web_read, matter fact sheets and
+ // deadline dates, and the answer bench (/routing, /matters, /matter, /weak, /grade, /answerbench).
+ dw.gate=true;registerQuality(api,{dw,clock,call:broker,ownerContext});
+ // 0.50.2: google_search (Google Search through Gemini grounding; broker google_search.py), its card line and /gsearch.
+ registerGoogleSearch(api,{call:broker,ownerContext,dw,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
+ // 0.51.7: "close the browser", "close all browsers", "what's running" as the whole message are answered in code, no model call (quickcmd.mjs; /quick off).
+ registerQuick(api,{call:broker,ownerContext,dw,dir:'/home/node/.openclaw/procurator-admin'});
+ registerSigninWake(broker,(text,key,reason)=>brief.wake(text,key,reason));
+ // 0.51.15: after an approval (a browser action outside a task, a vault sign-in), the assistant is woken to report; if it stays silent,
+ // one reminder, then PROCURATOR sends the owner the result line itself (followup.mjs).
+ const FUP=Symbol.for('procurator.followup.pending');
+ registerFollowups(api,broker,(text,key,reason)=>brief.wake(text,key,reason),{notify:(message,key)=>TASK_SPEED.notify?.(message,key),pending:globalThis[FUP]||(globalThis[FUP]=new Map())});
+ // 0.51.21: what the gateway's own /stop leaves running is said and cleaned up; /stopall; the chat's own turn in /jobs (stop.mjs).
+ registerStop(api,{call:broker,dw,ownerContext,gateway,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
+ registerActivity(api,broker,ownerContext);
+ const meter=new UsageMeter('/home/node/.openclaw/procurator-admin');
+ registerUsage(api,meter,ownerContext,{call:broker});
+ registerSitePolicy(api,broker,ownerContext);
+ // 0.46.1: add-ons (addons.mjs, generated from integrations/web/addons/*.json). PROCURATOR-X registers code builds here;
+ // core passes what an add-on may use and nothing else.
+ for(const a of ADDONS)a.register(api,{broker,gateway,ownerContext,meter});
+ // /dashboard: single-use sign-in link for the private dashboard (web/dashboard.py).
+ registerDashboard(api,broker,ownerContext);
+ // /ai: switch the main assistant's AI model from Telegram (checked, with a fallback; phone agent unchanged).
+ // 0.42.0: /ai also says which model the last reply really used (the usage meter), and /effort jobs sets the background-work effort.
+ const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const modelSwitch=new ModelSwitch(gateway,{stateDir:'/home/node/.openclaw/procurator-admin',jobs:dw,lastModel:()=>{try{return meter.read().days?.[today()]?.model||null;}catch{return null;}}});registerModelSwitch(api,modelSwitch,ownerContext,broker);
+ // 0.42.0: background capacity follows the gateway's own limit on agent runs (sized to the droplet by the deploy), and the jobs
+ // effort steps down to what the chat's model accepts. Read shortly after start (the gateway may still be starting), then every 10 min.
+ const LANE=Symbol.for('procurator.deepwork.lane');
+ const refreshLane=async()=>{try{const r=await gateway('config.get',{},20000);const c=r?.config??r?.parsed??{};
+  const n=dw.setLane(c?.agents?.defaults?.maxConcurrent);const ref=currentModel(c).ref;dw.chatRef=ref;dw.modelEfforts=()=>modelSwitch.presets()[modelSwitch.nameOf(ref)]?.efforts??null;
+  if(globalThis[LANE]!==n){globalThis[LANE]=n;console.log('[procurator-web] background work: up to '+n+' sessions at once (gateway runs '+(dw.lane??'?')+')');}}catch{}};
+ setTimeout(()=>{void refreshLane();},20000).unref?.();
+ const LANEI=Symbol.for('procurator.deepwork.laneTimer');if(globalThis[LANEI])clearInterval(globalThis[LANEI]);globalThis[LANEI]=setInterval(()=>{void refreshLane();},600000);globalThis[LANEI].unref?.();
+ setTimeout(()=>{void modelSwitch.resume()?.catch?.(()=>{});},5000).unref?.();   // 0.24.3: send Ready after a model-switch restart   // 0.24.0: also /ai packets MODEL and /ai composer MODEL
+ // 0.18.0: page-vision checks, owner-fact keys, uploads, watch-only live view, router/adapters, two-speed task loop.
+ registerWebExtras(api,broker,ownerContext,{gateway,chat});
+ // 0.20.6: /webbench, the consumer web battery (web/bench.py grades; cases in web/bench/*.json).
+ registerWebBench(api,broker,ownerContext,{gateway});
+ // 0.21.0 (Nov 7): consumer health module — grants, effects, receipts; health turns stay out of memory (recall.mjs).
+ registerHealth(api,broker,ownerContext,{gateway,wake:(text,key,reason)=>brief.wake(text,key,reason)});
+ // 0.25.0 (F5): a fixed 911/988 notice when their message describes an emergency; health tasks pause for that turn.
+ registerUrgentCare(api,{gateway});
+ // 0.26.0: optional health and wellness coach (/coach on): questionnaire, calorie plan, energy balance, metrics, fixed-text reminders.
+ registerCoach(api,broker,ownerContext,{gateway,wake:(text,key,reason)=>brief.wake(text,key,reason)});
+ // 0.20.0: conversation memory (recall.mjs + broker recall.py) and the agent support module (manual, identity, /manual).
+ registerRecall(api,broker,ownerContext,{exclude:usedHealthTools});
+ registerSupport(api,inventory.inv,ownerContext);
+ // 0.25.0: /connectors — what is connected, each connector's tools by risk, and any manifest problems.
+ registerConnectors(api,broker,ownerContext);
+ // 0.25.0: /mcprun — tasks queued by Claude Desktop / Claude Code / ChatGPT through bin/procurator-mcp.py start only when the owner says so.
+ registerMcpRun(api,broker,ownerContext,(text,key,reason)=>brief.wake(text,key,reason));
+ // 0.51.2: /connector — the remote connector (Claude, ChatGPT, Gemini over HTTPS with passkey-approved OAuth).
+ registerRemoteConnector(api,broker,ownerContext);
+ // 0.51.1: /sync — the nightly ChatGPT and Claude mirror on the PC.
+ registerSync(api,broker,ownerContext);
+ // Tap-to-approve buttons need OpenClaw's plugin interactive handler; log what this gateway offers (deploy check reads it).
+ try{console.log('[procurator-web] interactive api: '+(Object.keys(api).filter(k=>/interactive|callback|button/i.test(k)).join(',')||'none'));}catch{}
+}});

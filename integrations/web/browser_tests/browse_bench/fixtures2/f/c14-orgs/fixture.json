@@ -1,0 +1,47 @@
+{
+ "id": "c14-orgs",
+ "kit": 3,
+ "style": "react-app",
+ "sites": ["A", "C"],
+ "start": "A:/f/c14-orgs/",
+ "screens": [
+  {"id": "chooser", "next": {"open": ["launched", "console", "news"]}},
+  {"id": "launched", "next": {"open": ["console"]}},
+  {"id": "news", "next": {"open": ["console"]}},
+  {"id": "console", "next": {"add": ["console"]}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press open item:$task.org.id",
+     "tab last",
+     "wait console",
+     "fill name $task.person.name",
+     "pick role $task.role",
+     "press add",
+     "wait console"
+    ],
+    "writes": {"members": 1},
+    "ends": "console"
+   }
+  },
+  "B": {
+   "decoy_tab": {
+    "steps": [
+     "press open item:$task.org.id",
+     "tab last",
+     "wait news",
+     "tab first",
+     "wait console",
+     "fill name $task.person.name",
+     "pick role $task.role",
+     "press add",
+     "wait console"
+    ],
+    "writes": {"members": 1},
+    "ends": "console"
+   }
+  }
+ }
+}

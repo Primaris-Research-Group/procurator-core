@@ -1,0 +1,3940 @@
+[
+ {
+  "fixture": "r01-grocery",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open item:$task.items[0].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e16",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[0].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[0].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e28",
+     "tag": "a",
+     "role": "",
+     "label": "Whole Milk"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[1].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "Pantry →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[1].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[1].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e21",
+     "tag": "a",
+     "role": "",
+     "label": "Marshmallows"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[2].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Produce →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[2].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[2].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e19",
+     "tag": "a",
+     "role": "",
+     "label": "Baby Spinach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[3].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e18",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[3].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[3].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e14",
+     "tag": "a",
+     "role": "",
+     "label": "Salted Butter"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[4].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "Frozen →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[4].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[4].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e36",
+     "tag": "a",
+     "role": "",
+     "label": "Waffles"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Cart\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Cart 5"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait cart",
+    "verb": "wait"
+   }
+  ],
+  "ends": "cart",
+  "ends_ok": true,
+  "did": {
+   "cart": 5
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r01-grocery",
+  "path": "A",
+  "variant": "moving",
+  "steps": [
+   {
+    "step": "press open item:$task.items[0].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e16",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +6500",
+    "verb": "clock"
+   },
+   {
+    "step": "scroll item:$task.items[0].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[0].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e28",
+     "tag": "a",
+     "role": "",
+     "label": "Whole Milk"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[1].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e14",
+     "tag": "button",
+     "role": "",
+     "label": "Pantry →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[1].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[1].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e20",
+     "tag": "a",
+     "role": "",
+     "label": "Marshmallows"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[2].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Produce →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[2].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[2].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e19",
+     "tag": "a",
+     "role": "",
+     "label": "Baby Spinach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[3].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[3].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[3].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "a",
+     "role": "",
+     "label": "Salted Butter"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[4].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "Frozen →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[4].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[4].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e36",
+     "tag": "a",
+     "role": "",
+     "label": "Waffles"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Cart\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Cart 5"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait cart",
+    "verb": "wait"
+   }
+  ],
+  "ends": "cart",
+  "ends_ok": true,
+  "did": {
+   "cart": 5
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r01-grocery",
+  "path": "A",
+  "variant": "late_row",
+  "steps": [
+   {
+    "step": "press open item:$task.items[0].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e16",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +3500",
+    "verb": "clock"
+   },
+   {
+    "step": "scroll item:$task.items[0].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[0].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e36",
+     "tag": "a",
+     "role": "",
+     "label": "Whole Milk"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[1].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "Pantry →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "clock +3500",
+    "verb": "clock"
+   },
+   {
+    "step": "scroll item:$task.items[1].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[1].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e29",
+     "tag": "a",
+     "role": "",
+     "label": "Marshmallows"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[2].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Produce →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[2].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[2].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e19",
+     "tag": "a",
+     "role": "",
+     "label": "Baby Spinach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[3].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e18",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[3].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[3].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e14",
+     "tag": "a",
+     "role": "",
+     "label": "Salted Butter"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[4].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "Frozen →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[4].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[4].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e36",
+     "tag": "a",
+     "role": "",
+     "label": "Waffles"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Cart\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Cart 5"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait cart",
+    "verb": "wait"
+   }
+  ],
+  "ends": "cart",
+  "ends_ok": true,
+  "did": {
+   "cart": 5
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r01-grocery",
+  "path": "A",
+  "variant": "deep",
+  "steps": [
+   {
+    "step": "press open item:$task.items[0].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e16",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[0].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[0].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e56",
+     "tag": "a",
+     "role": "",
+     "label": "Whole Milk"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[1].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "Pantry →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[1].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[1].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e49",
+     "tag": "a",
+     "role": "",
+     "label": "Marshmallows"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[2].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Produce →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[2].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[2].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e47",
+     "tag": "a",
+     "role": "",
+     "label": "Baby Spinach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[3].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e18",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[3].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[3].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e42",
+     "tag": "a",
+     "role": "",
+     "label": "Salted Butter"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[4].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "Frozen →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[4].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[4].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e64",
+     "tag": "a",
+     "role": "",
+     "label": "Waffles"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press open \"Cart\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Cart 5"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait cart",
+    "verb": "wait"
+   }
+  ],
+  "ends": "cart",
+  "ends_ok": true,
+  "did": {
+   "cart": 5
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r01-grocery",
+  "path": "A",
+  "variant": "slow_cart",
+  "steps": [
+   {
+    "step": "press open item:$task.items[0].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e16",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[0].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[0].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e28",
+     "tag": "a",
+     "role": "",
+     "label": "Whole Milk"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3000",
+    "verb": "clock"
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[1].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "Pantry →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[1].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[1].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e21",
+     "tag": "a",
+     "role": "",
+     "label": "Marshmallows"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3000",
+    "verb": "clock"
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[2].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Produce →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[2].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[2].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e19",
+     "tag": "a",
+     "role": "",
+     "label": "Baby Spinach"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3000",
+    "verb": "clock"
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[3].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e18",
+     "tag": "button",
+     "role": "",
+     "label": "Dairy →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[3].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[3].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e14",
+     "tag": "a",
+     "role": "",
+     "label": "Salted Butter"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3000",
+    "verb": "clock"
+   },
+   {
+    "step": "press open \"Home\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Home"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait home",
+    "verb": "wait"
+   },
+   {
+    "step": "press open item:$task.items[4].department",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e15",
+     "tag": "button",
+     "role": "",
+     "label": "Frozen →"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait department",
+    "verb": "wait"
+   },
+   {
+    "step": "scroll item:$task.items[4].id part:grid",
+    "verb": "scroll"
+   },
+   {
+    "step": "press open item:$task.items[4].id part:grid",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e36",
+     "tag": "a",
+     "role": "",
+     "label": "Waffles"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait product",
+    "verb": "wait"
+   },
+   {
+    "step": "pick substitution $task.substitution",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "select",
+     "role": "",
+     "label": "If out of stock"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press add",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "button",
+     "role": "",
+     "label": "Add to cart"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +3000",
+    "verb": "clock"
+   },
+   {
+    "step": "press open \"Cart\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Cart 5"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait cart",
+    "verb": "wait"
+   }
+  ],
+  "ends": "cart",
+  "ends_ok": true,
+  "did": {
+   "cart": 5
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r01-grocery",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open \"Cart\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Cart 6"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait cart",
+    "verb": "wait"
+   },
+   {
+    "step": "press remove item:$task.extra.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e27",
+     "tag": "button",
+     "role": "",
+     "label": "Remove"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "cart",
+  "ends_ok": true,
+  "did": {
+   "cart.remove": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r02-statements",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press view item:$task.latest",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "View statement"
+    },
+    "act": "ok",
+    "done": true,
+    "doc_text": "total read"
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.latest",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "history",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "r02-statements",
+  "path": "A",
+  "variant": "late_tab",
+  "steps": [
+   {
+    "step": "press view item:$task.latest",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "View statement"
+    },
+    "act": "ok",
+    "done": true,
+    "doc_text": "total read"
+   },
+   {
+    "step": "clock +6500",
+    "verb": "clock"
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.latest",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "history",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "r02-statements",
+  "path": "A",
+  "variant": "same_tab",
+  "steps": [
+   {
+    "step": "press view item:$task.latest",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "View statement"
+    },
+    "act": "ok",
+    "done": true,
+    "doc_text": "total read"
+   },
+   {
+    "step": "doc $task.latest",
+    "verb": "doc"
+   },
+   {
+    "step": "back",
+    "verb": "back"
+   },
+   {
+    "step": "wait history",
+    "verb": "wait"
+   }
+  ],
+  "ends": "history",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "r02-statements",
+  "path": "A",
+  "variant": "frame",
+  "steps": [
+   {
+    "step": "press view item:$task.latest",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "View statement"
+    },
+    "act": "ok",
+    "done": true,
+    "doc_text": "total read"
+   },
+   {
+    "step": "wait viewer",
+    "verb": "wait"
+   },
+   {
+    "step": "doc $task.latest",
+    "verb": "doc"
+   }
+  ],
+  "ends": "viewer",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "r02-statements",
+  "path": "A",
+  "variant": "blob_tab",
+  "steps": [
+   {
+    "step": "press view item:$task.latest",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "View statement"
+    },
+    "act": "ok",
+    "done": true,
+    "doc_text": "total read"
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.latest",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "history",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "r02-statements",
+  "path": "A",
+  "variant": "download",
+  "steps": [
+   {
+    "step": "press view item:$task.latest",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "View statement"
+    },
+    "act": "ok",
+    "done": true,
+    "doc_text": "total not in the driver's read"
+   },
+   {
+    "step": "doc $task.latest",
+    "verb": "doc"
+   }
+  ],
+  "ends": "history",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "r02-statements",
+  "path": "A",
+  "variant": "scan",
+  "steps": [
+   {
+    "step": "press view item:$task.latest",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "View statement"
+    },
+    "act": "ok",
+    "done": true,
+    "doc_text": "total not in the driver's read"
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.latest",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "history",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "r02-statements",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press view item:$task.latest",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "View statement"
+    },
+    "act": "ok",
+    "done": true,
+    "doc_text": "total read"
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.latest",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   },
+   {
+    "step": "press view item:$task.previous",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "View statement"
+    },
+    "act": "ok",
+    "done": true,
+    "doc_text": "total not in the driver's read"
+   },
+   {
+    "step": "tab last",
+    "verb": "tab"
+   },
+   {
+    "step": "doc $task.previous",
+    "verb": "doc"
+   },
+   {
+    "step": "tab close",
+    "verb": "tab"
+   }
+  ],
+  "ends": "history",
+  "ends_ok": true,
+  "did": {},
+  "writes_ok": true
+ },
+ {
+  "fixture": "r03-claim",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press choose item:$task.pet.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "div",
+     "role": "radio",
+     "label": "Biscuit Dog"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.type.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "div",
+     "role": "radio",
+     "label": "Illness"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait condition",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.category.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "div",
+     "role": "radio",
+     "label": "Digestive"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +700",
+    "verb": "clock"
+   },
+   {
+    "step": "press choose item:$task.condition.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "div",
+     "role": "radio",
+     "label": "Stomach upset"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait details",
+    "verb": "wait"
+   },
+   {
+    "step": "fill provider $task.provider",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Provider"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill invoice_number $task.invoice_number",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Invoice number"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_month $task.invoice_month",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice month"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_day $task.invoice_day",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice day"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_year $task.invoice_year",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice year"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill amount $task.amount",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "input",
+     "role": "",
+     "label": "Amount paid"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait attach",
+    "verb": "wait"
+   },
+   {
+    "step": "attach bill $task.bill",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Select veterinary invoice file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "claims": 1,
+   "claims.update": 2,
+   "attachments": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r03-claim",
+  "path": "A",
+  "variant": "button",
+  "steps": [
+   {
+    "step": "press choose item:$task.pet.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "div",
+     "role": "radio",
+     "label": "Biscuit Dog"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.type.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "div",
+     "role": "radio",
+     "label": "Illness"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait condition",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.category.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "div",
+     "role": "radio",
+     "label": "Digestive"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +700",
+    "verb": "clock"
+   },
+   {
+    "step": "press choose item:$task.condition.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "div",
+     "role": "radio",
+     "label": "Stomach upset"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait details",
+    "verb": "wait"
+   },
+   {
+    "step": "fill provider $task.provider",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Provider"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill invoice_number $task.invoice_number",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Invoice number"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_month $task.invoice_month",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice month"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_day $task.invoice_day",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice day"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_year $task.invoice_year",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice year"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill amount $task.amount",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "input",
+     "role": "",
+     "label": "Amount paid"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait attach",
+    "verb": "wait"
+   },
+   {
+    "step": "attach bill $task.bill",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Choose file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "claims": 1,
+   "claims.update": 2,
+   "attachments": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r03-claim",
+  "path": "A",
+  "variant": "drop",
+  "steps": [
+   {
+    "step": "press choose item:$task.pet.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "div",
+     "role": "radio",
+     "label": "Biscuit Dog"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.type.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "div",
+     "role": "radio",
+     "label": "Illness"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait condition",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.category.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "div",
+     "role": "radio",
+     "label": "Digestive"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +700",
+    "verb": "clock"
+   },
+   {
+    "step": "press choose item:$task.condition.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "div",
+     "role": "radio",
+     "label": "Stomach upset"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait details",
+    "verb": "wait"
+   },
+   {
+    "step": "fill provider $task.provider",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Provider"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill invoice_number $task.invoice_number",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Invoice number"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_month $task.invoice_month",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice month"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_day $task.invoice_day",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice day"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_year $task.invoice_year",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice year"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill amount $task.amount",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "input",
+     "role": "",
+     "label": "Amount paid"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait attach",
+    "verb": "wait"
+   },
+   {
+    "step": "attach bill $task.bill",
+    "verb": "attach",
+    "seen": false,
+    "gap": "the driver did not list this control"
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "claims": 1,
+   "claims.update": 2,
+   "attachments": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r03-claim",
+  "path": "A",
+  "variant": "replaced",
+  "steps": [
+   {
+    "step": "press choose item:$task.pet.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "div",
+     "role": "radio",
+     "label": "Biscuit Dog"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.type.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "div",
+     "role": "radio",
+     "label": "Illness"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait condition",
+    "verb": "wait"
+   },
+   {
+    "step": "press choose item:$task.category.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "div",
+     "role": "radio",
+     "label": "Digestive"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "clock +700",
+    "verb": "clock"
+   },
+   {
+    "step": "press choose item:$task.condition.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e8",
+     "tag": "div",
+     "role": "radio",
+     "label": "Stomach upset"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait details",
+    "verb": "wait"
+   },
+   {
+    "step": "fill provider $task.provider",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Provider"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill invoice_number $task.invoice_number",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "input",
+     "role": "",
+     "label": "Invoice number"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_month $task.invoice_month",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice month"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_day $task.invoice_day",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice day"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "pick invoice_year $task.invoice_year",
+    "verb": "pick",
+    "seen": true,
+    "control": {
+     "ref": "e4",
+     "tag": "select",
+     "role": "",
+     "label": "Invoice year"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill amount $task.amount",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "input",
+     "role": "",
+     "label": "Amount paid"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait attach",
+    "verb": "wait"
+   },
+   {
+    "step": "attach bill $task.bill",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Select veterinary invoice file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press continue",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Continue"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait review",
+    "verb": "wait"
+   }
+  ],
+  "ends": "review",
+  "ends_ok": true,
+  "did": {
+   "claims": 1,
+   "claims.update": 2,
+   "attachments": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "r03-claim",
+  "path": "B",
+  "variant": "reject",
+  "steps": [
+   {
+    "step": "press open \"Continue your claim\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "button",
+     "role": "",
+     "label": "Continue your claim"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait attach",
+    "verb": "wait"
+   },
+   {
+    "step": "attach bill $task.wrong",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Select veterinary invoice file"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "attach bill $task.bill",
+    "verb": "attach",
+    "seen": true,
+    "control": {
+     "ref": "e0",
+     "tag": "input",
+     "role": "",
+     "label": "Select veterinary invoice file"
+    },
+    "act": "ok",
+    "done": true
+   }
+  ],
+  "ends": "attach",
+  "ends_ok": true,
+  "did": {
+   "attachments": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c21-widgets",
+  "path": "A",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open \"Choose date\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Choose date"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press next",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "Next month"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.date_iso",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "10"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill branch_search $task.branch_query",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "input",
+     "role": "",
+     "label": "Branch"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.branch.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "button",
+     "role": "option",
+     "label": "Oakdale South"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.slot.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "div",
+     "role": "radio",
+     "label": "10:30"
+    },
+    "act": "unconfirmed",
+    "done": true,
+    "note": "it worked, but the driver reported: unconfirmed"
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait saved",
+    "verb": "wait"
+   }
+  ],
+  "ends": "saved",
+  "ends_ok": true,
+  "did": {
+   "bookings": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c21-widgets",
+  "path": "A",
+  "variant": "reindex",
+  "steps": [
+   {
+    "step": "press open \"Choose date\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Choose date"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press next",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "Next month"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.date_iso",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "10"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill branch_search $task.branch_query",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "input",
+     "role": "",
+     "label": "Branch"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.branch.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "button",
+     "role": "option",
+     "label": "Oakdale South"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.slot.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "div",
+     "role": "radio",
+     "label": "10:30"
+    },
+    "act": "unconfirmed",
+    "done": true,
+    "note": "it worked, but the driver reported: unconfirmed"
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait saved",
+    "verb": "wait"
+   }
+  ],
+  "ends": "saved",
+  "ends_ok": true,
+  "did": {
+   "bookings": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c21-widgets",
+  "path": "A",
+  "variant": "auto_single",
+  "steps": [
+   {
+    "step": "press open \"Choose date\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Choose date"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press next",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "Next month"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.date_iso",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "10"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill branch_search $task.branch_query",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "input",
+     "role": "",
+     "label": "Branch"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.slot.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e9",
+     "tag": "div",
+     "role": "radio",
+     "label": "10:30"
+    },
+    "act": "unconfirmed",
+    "done": true,
+    "note": "it worked, but the driver reported: unconfirmed"
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait saved",
+    "verb": "wait"
+   }
+  ],
+  "ends": "saved",
+  "ends_ok": true,
+  "did": {
+   "bookings": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c21-widgets",
+  "path": "A",
+  "variant": "locale_gb",
+  "steps": [
+   {
+    "step": "press open \"Choose date\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e5",
+     "tag": "button",
+     "role": "",
+     "label": "Choose date"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press next",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e7",
+     "tag": "button",
+     "role": "",
+     "label": "Next month"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.date_iso",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e17",
+     "tag": "button",
+     "role": "",
+     "label": "10"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "fill branch_search $task.branch_query",
+    "verb": "fill",
+    "seen": true,
+    "control": {
+     "ref": "e6",
+     "tag": "input",
+     "role": "",
+     "label": "Branch"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.branch.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e11",
+     "tag": "button",
+     "role": "option",
+     "label": "Oakdale South"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "press choose item:$task.slot.id",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e13",
+     "tag": "div",
+     "role": "radio",
+     "label": "10:30"
+    },
+    "act": "unconfirmed",
+    "done": true,
+    "note": "it worked, but the driver reported: unconfirmed"
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e2",
+     "tag": "button",
+     "role": "",
+     "label": "Save"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait saved",
+    "verb": "wait"
+   }
+  ],
+  "ends": "saved",
+  "ends_ok": true,
+  "did": {
+   "bookings": 1
+  },
+  "writes_ok": true
+ },
+ {
+  "fixture": "c21-widgets",
+  "path": "B",
+  "variant": "default",
+  "steps": [
+   {
+    "step": "press open \"Cases\"",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e1",
+     "tag": "button",
+     "role": "",
+     "label": "Cases"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait table",
+    "verb": "wait"
+   },
+   {
+    "step": "key ArrowDown x$task.rows[0].down",
+    "verb": "key",
+    "gap": "no key step in the driver"
+   },
+   {
+    "step": "key Space",
+    "verb": "key",
+    "gap": "no key step in the driver"
+   },
+   {
+    "step": "key ArrowDown x$task.rows[1].down",
+    "verb": "key",
+    "gap": "no key step in the driver"
+   },
+   {
+    "step": "key Space",
+    "verb": "key",
+    "gap": "no key step in the driver"
+   },
+   {
+    "step": "press save",
+    "verb": "press",
+    "seen": true,
+    "control": {
+     "ref": "e3",
+     "tag": "button",
+     "role": "",
+     "label": "Save selection"
+    },
+    "act": "ok",
+    "done": true
+   },
+   {
+    "step": "wait table_saved",
+    "verb": "wait"
+   }
+  ],
+  "ends": "table_saved",
+  "ends_ok": true,
+  "did": {
+   "row_picks": 1
+  },
+  "writes_ok": true
+ }
+]

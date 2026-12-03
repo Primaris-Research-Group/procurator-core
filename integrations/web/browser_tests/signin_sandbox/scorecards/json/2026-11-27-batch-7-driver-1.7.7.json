@@ -1,0 +1,601 @@
+[
+ {
+  "id": "portal-classic-one-page",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "login",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.6,
+  "known": null
+ },
+ {
+  "id": "portal-classic-one-page",
+  "name": "remembered",
+  "variant": "remembered",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "login",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.8,
+  "known": null
+ },
+ {
+  "id": "portal-classic-one-page",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "login"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 4.8,
+  "known": null
+ },
+ {
+  "id": "portal-continue-hidden-password",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "username",
+   "password",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7.1,
+  "known": null
+ },
+ {
+  "id": "portal-continue-hidden-password",
+  "name": "late",
+  "variant": "late",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "username",
+   "password",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.3,
+  "known": null
+ },
+ {
+  "id": "portal-continue-hidden-password",
+  "name": "passkey",
+  "variant": "passkey",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "username",
+   "password",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.5,
+  "known": null
+ },
+ {
+  "id": "portal-continue-hidden-password",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "wrong",
+  "why": [
+   "reason"
+  ],
+  "notes": [
+   "the site said the user ID or password is wrong; the answer was still_on_sign_in_page"
+  ],
+  "end": {
+   "id": "password",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "username",
+   "password"
+  ],
+  "error": "credentials",
+  "answer": "still_on_sign_in_page",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, still_on_sign_in_page"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 19.9,
+  "known": null
+ },
+ {
+  "id": "portal-floating-label",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.5,
+  "known": null
+ },
+ {
+  "id": "portal-floating-label",
+  "name": "overlay",
+  "variant": "overlay",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.3,
+  "known": null
+ },
+ {
+  "id": "portal-floating-label",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "wrong",
+  "why": [
+   "reason"
+  ],
+  "notes": [
+   "the site said the user ID or password is wrong; the answer was still_on_sign_in_page"
+  ],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "still_on_sign_in_page",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, still_on_sign_in_page"
+  ],
+  "pressed": [
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 19.5,
+  "known": null
+ },
+ {
+  "id": "portal-loading-layer",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "username",
+   "password",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 8.8,
+  "known": null
+ },
+ {
+  "id": "portal-loading-layer",
+  "name": "again",
+  "variant": "again",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "username",
+   "password",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 10,
+  "known": null
+ },
+ {
+  "id": "portal-loading-layer",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "password",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "username",
+   "password"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7.3,
+  "known": null
+ },
+ {
+  "id": "portal-redrawn-form",
+  "name": "default",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"username\" (user_id) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "username",
+   "type": "user_id",
+   "on": "A"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "username"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 23.8,
+  "known": null
+ },
+ {
+  "id": "portal-redrawn-form",
+  "name": "blur",
+  "variant": "blur",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"username\" (user_id) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "username",
+   "type": "user_id",
+   "on": "A"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "username"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 48.7,
+  "known": null
+ },
+ {
+  "id": "portal-redrawn-form",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"username\" (user_id) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "username",
+   "type": "user_id",
+   "on": "A"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "username"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (username)",
+   "fill: unknown_screen, after_user_id"
+  ],
+  "pressed": [
+   "continue"
+  ],
+  "sent": [],
+  "seconds": 48.6,
+  "known": null
+ },
+ {
+  "id": "portal-timed-out-landing",
+  "name": "default",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"timeout\" (landing) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "timeout",
+   "type": "landing",
+   "on": "A"
+  },
+  "rule": "Open the sign-in form.",
+  "screens": [
+   "timeout"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": null
+ },
+ {
+  "id": "portal-timed-out-landing",
+  "name": "direct",
+  "variant": "direct",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "username",
+   "password",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.7,
+  "known": null
+ },
+ {
+  "id": "portal-timed-out-landing",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"timeout\" (landing) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "timeout",
+   "type": "landing",
+   "on": "A"
+  },
+  "rule": "Open the sign-in form.",
+  "screens": [
+   "timeout"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.5,
+  "known": null
+ }
+]

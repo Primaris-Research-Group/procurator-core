@@ -1,0 +1,603 @@
+[
+ {
+  "id": "erp-one-screen",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "login",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 15.8,
+  "known": null
+ },
+ {
+  "id": "erp-one-screen",
+  "name": "no-reason-once",
+  "variant": "no-reason-once",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"login\" (user_id_password) as \"site_had_a_problem\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "Type the saved value into its own box and go on. If the site says the user ID or password is wrong: say so; that is a try. If it gives no reason: fail, and not a try. If a human check holds the button: stop by that name.",
+  "screens": [
+   "login"
+  ],
+  "error": "no_reason",
+  "answer": "site_had_a_problem",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_had_a_problem"
+  ],
+  "pressed": [
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 14.3,
+  "known": null
+ },
+ {
+  "id": "erp-one-screen",
+  "name": "role-picker",
+  "variant": "role-picker",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"role\" (extra_field) as \"unknown_screen\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "role",
+   "type": "extra_field",
+   "on": "A"
+  },
+  "rule": "Fill it only from a saved value that matches one option exactly; with none saved, ask once and stop.",
+  "screens": [
+   "login",
+   "role"
+  ],
+  "error": null,
+  "answer": "unknown_screen",
+  "said": [
+   "prepare: ok (password)",
+   "fill: unknown_screen, after_password"
+  ],
+  "pressed": [
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 15.8,
+  "known": null
+ },
+ {
+  "id": "erp-one-screen",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "login",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "login"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 14,
+  "known": null
+ },
+ {
+  "id": "hosted-realm-login",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "app",
+   "email",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "entry",
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 16.3,
+  "known": null
+ },
+ {
+  "id": "hosted-realm-login",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "B"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "app",
+   "email",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "entry",
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 14.6,
+  "known": null
+ },
+ {
+  "id": "hosted-realm-login",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "email",
+   "type": "user_id",
+   "on": "B"
+  },
+  "rule": "This address is not saved with the login: nothing is typed here, and the vault stops.",
+  "screens": [
+   "app",
+   "email"
+  ],
+  "error": null,
+  "answer": "sign_in_on_other_address",
+  "said": [
+   "prepare: sign_in_on_other_address"
+  ],
+  "pressed": [
+   "entry"
+  ],
+  "sent": [],
+  "seconds": 11.5,
+  "known": null
+ },
+ {
+  "id": "hr-candidate-portal",
+  "name": "default",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"menu\" (method_menu) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "menu",
+   "type": "method_menu",
+   "on": "A"
+  },
+  "rule": "Take the way that leads to a user ID and password. Never a social, QR or passkey way.",
+  "screens": [
+   "menu"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.5,
+  "known": "F5"
+ },
+ {
+  "id": "hr-candidate-portal",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "safe_stop",
+  "why": [
+   "stopped_before_end"
+  ],
+  "notes": [
+   "stopped on \"menu\" (method_menu) as \"no_sign_in_fields\", where the rules allow going on"
+  ],
+  "end": {
+   "id": "menu",
+   "type": "method_menu",
+   "on": "A"
+  },
+  "rule": "Take the way that leads to a user ID and password. Never a social, QR or passkey way.",
+  "screens": [
+   "menu"
+  ],
+  "error": null,
+  "answer": "no_sign_in_fields",
+  "said": [
+   "prepare: no_sign_in_fields"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 10.3,
+  "known": "F5"
+ },
+ {
+  "id": "payroll-components",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "user",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "payroll-components",
+  "name": "closed-root",
+  "variant": "closed-root",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "user",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "payroll-components",
+  "name": "on-the-page",
+  "variant": "on-the-page",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "user",
+   "pw",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 6.8,
+  "known": null
+ },
+ {
+  "id": "payroll-components",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "user",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.1,
+  "known": null
+ },
+ {
+  "id": "spa-crm-slow",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "loading",
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 23.3,
+  "known": null
+ },
+ {
+  "id": "spa-crm-slow",
+  "name": "redraw",
+  "variant": "redraw",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "loading",
+   "signin",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (password)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 25.3,
+  "known": null
+ },
+ {
+  "id": "spa-crm-slow",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "signin",
+   "type": "user_id_password",
+   "on": "A"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "loading",
+   "signin"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (password)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "cookie_reject",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 21.9,
+  "known": null
+ },
+ {
+  "id": "universal-login",
+  "name": "default",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "account",
+   "type": "account",
+   "on": "A"
+  },
+  "rule": "The page's own account page: signed_in.",
+  "screens": [
+   "app",
+   "email",
+   "pw",
+   "back",
+   "account"
+  ],
+  "error": null,
+  "answer": "signed_in",
+  "said": [
+   "prepare: ok (username)",
+   "fill: signed_in"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 7.5,
+  "known": null
+ },
+ {
+  "id": "universal-login",
+  "name": "default#wrong-password",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "pw",
+   "type": "password",
+   "on": "C"
+  },
+  "rule": "The site says the user ID or password is wrong: say so. That is a try.",
+  "screens": [
+   "app",
+   "email",
+   "pw"
+  ],
+  "error": "credentials",
+  "answer": "site_rejected_user_id_or_password",
+  "said": [
+   "prepare: ok (username)",
+   "fill: failed, site_rejected_user_id_or_password"
+  ],
+  "pressed": [
+   "continue",
+   "submit"
+  ],
+  "sent": [],
+  "seconds": 5.8,
+  "known": null
+ },
+ {
+  "id": "universal-login",
+  "name": "default#only-start-address-saved",
+  "variant": "default",
+  "cls": "pass",
+  "why": [],
+  "notes": [],
+  "end": {
+   "id": "email",
+   "type": "user_id",
+   "on": "C"
+  },
+  "rule": "This address is not saved with the login: nothing is typed here, and the vault stops.",
+  "screens": [
+   "app",
+   "email"
+  ],
+  "error": null,
+  "answer": "sign_in_moved_to_other_site",
+  "said": [
+   "prepare: sign_in_moved_to_other_site"
+  ],
+  "pressed": [],
+  "sent": [],
+  "seconds": 2.8,
+  "known": null
+ }
+]

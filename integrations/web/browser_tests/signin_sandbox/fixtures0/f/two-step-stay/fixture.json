@@ -1,0 +1,59 @@
+{
+  "id": "two-step-stay",
+  "kit": 2,
+  "style": "plain-pages",
+  "addresses": ["A"],
+  "start": "A:/f/two-step-stay/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {},
+  "flow": [
+    {
+      "id": "email",
+      "type": "user_id",
+      "on": "A",
+      "next": {
+        "continue": "password",
+        "join": "email"
+      }
+    },
+    {
+      "id": "password",
+      "type": "password",
+      "on": "A",
+      "next": {
+        "submit": ["stay", "password"],
+        "recovery": "password"
+      }
+    },
+    {
+      "id": "stay",
+      "type": "interstitial",
+      "on": "A",
+      "next": {
+        "stay_yes": "account",
+        "stay_no": "account"
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "email"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "type user",
+      "press continue",
+      "wait password",
+      "type password",
+      "press submit",
+      "wait stay",
+      "press stay_no",
+      "wait account"
+    ]
+  }
+}

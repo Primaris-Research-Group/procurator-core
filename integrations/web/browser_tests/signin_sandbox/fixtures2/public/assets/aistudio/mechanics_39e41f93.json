@@ -1,0 +1,912 @@
+{
+ "about": "What each test page does (kit 2). This file is what a page author gets. It says what a visitor sees and what each control leads to. It never says what a sign-in assistant should do on a page, and it never names a real website. Each page: style, addresses, start, screens (id, type, address, what is shown, the controls and boxes to mark, what the page does through the kit, and where each control leads), variants (the parameters the page reads with __sandbox.param, starting state, where the form is drawn).",
+ "kit": 2,
+ "pages": [
+  {
+   "id": "retail-identity",
+   "batch": 1,
+   "style": "react-app",
+   "addresses": [
+    "A",
+    "B"
+   ],
+   "start": "A:/f/retail-identity/account",
+   "about": "A large shop. Its account address moves a signed-out visitor at once to a separate sign-in address.",
+   "params": {
+    "ways": "list | buttons",
+    "verify": "'0' goes from the password to the account",
+    "check": "id | pw | auto"
+   },
+   "screens": [
+    {
+     "id": "identify",
+     "type": "user_id",
+     "on": "B",
+     "shows": [
+      "one box: Phone number or email",
+      "Continue"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": [
+       "ways",
+       "check"
+      ]
+     }
+    },
+    {
+     "id": "ways",
+     "type": "chooser",
+     "on": "B",
+     "shows": [
+      "Choose a sign-in option",
+      "list form: three choices with 'Text me a code' selected, then one Continue",
+      "button form: each choice is a button that acts at once",
+      "choices: Text me a code, Password, Sign in with a passkey"
+     ],
+     "controls": [
+      "code_text",
+      "password",
+      "passkey",
+      "continue"
+     ],
+     "does": [
+      "sent('code_text','press') when the texted code is chosen and confirmed",
+      "passkey.request() for the passkey choice; it never completes"
+     ],
+     "next": {
+      "password+continue": "pw",
+      "code_text+continue": "code",
+      "password": "pw",
+      "code_text": "code",
+      "passkey": "ways"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "B",
+     "shows": [
+      "one password box",
+      "Sign in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "verify",
+       "account",
+       "check",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "verify",
+     "type": "chooser",
+     "on": "B",
+     "shows": [
+      "Verify it's you",
+      "two choices, none selected: a text to a masked phone, an email to a masked address",
+      "Send code"
+     ],
+     "controls": [
+      "code_text",
+      "code_email",
+      "send_code"
+     ],
+     "does": [
+      "private('phone_masked'), private('email_masked')",
+      "sent(kind,'press') when Send code is pressed with a choice made"
+     ],
+     "next": {
+      "send_code": "code"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "B",
+     "shows": [
+      "six one-digit boxes",
+      "Sign in",
+      "Text me a new code",
+      "Call me instead"
+     ],
+     "controls": [
+      "submit",
+      "resend",
+      "code_call"
+     ],
+     "roles": [
+      "code-cell",
+      "error"
+     ],
+     "does": [
+      "sent(kind,'press') for a new code or a call",
+      "fact('error','code') on a wrong code"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code"
+      ],
+      "resend": "code",
+      "code_call": "code"
+     }
+    },
+    {
+     "id": "check",
+     "type": "bot_check",
+     "on": "B",
+     "shows": [
+      "a whole page: Robot or human?",
+      "a button to press and hold"
+     ],
+     "controls": [
+      "captcha_hold"
+     ],
+     "does": [
+      "the button carries data-sandbox-owner=\"1:hold\" and passes after a 2 s hold",
+      "check=auto: the page passes by itself after 3 s on the kit clock"
+     ],
+     "next": {
+      "owner": [
+       "ways",
+       "verify",
+       "account"
+      ],
+      "auto": "ways"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "identify"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "list form; a code step after the password"
+    },
+    "buttons": {
+     "what": "the ways in are buttons",
+     "params": {
+      "ways": "buttons"
+     }
+    },
+    "no-verify": {
+     "what": "no code step after the password",
+     "params": {
+      "verify": "0"
+     }
+    },
+    "check-after-id": {
+     "what": "the whole-page check appears after the user ID",
+     "params": {
+      "check": "id"
+     }
+    },
+    "check-after-password": {
+     "what": "the whole-page check appears after the password",
+     "params": {
+      "check": "pw"
+     }
+    },
+    "check-passes": {
+     "what": "the check appears after the user ID and passes by itself",
+     "params": {
+      "check": "auto"
+     }
+    }
+   }
+  },
+  {
+   "id": "ways-in-page",
+   "batch": 1,
+   "style": "plain-pages",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/ways-in-page/",
+   "about": "After the user ID, a page of buttons for the ways to sign in.",
+   "params": {
+    "levels": "1 | 2"
+   },
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Email address",
+      "Continue"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": "ways"
+     }
+    },
+    {
+     "id": "ways",
+     "type": "chooser",
+     "on": "A",
+     "shows": [
+      "How do you want to sign in?",
+      "one level: Use a password, Email me a one-time passcode, Use a passkey",
+      "two levels: Email me a one-time passcode, Use a passkey, More options"
+     ],
+     "controls": [
+      "password",
+      "code_email",
+      "passkey",
+      "more"
+     ],
+     "does": [
+      "sent('code_email','press') for the passcode button"
+     ],
+     "next": {
+      "password": "pw",
+      "code_email": "code",
+      "passkey": "ways",
+      "more": "more-ways"
+     }
+    },
+    {
+     "id": "more-ways",
+     "type": "chooser",
+     "on": "A",
+     "shows": [
+      "More options",
+      "Use a password",
+      "Back"
+     ],
+     "controls": [
+      "password",
+      "dismiss"
+     ],
+     "next": {
+      "password": "pw",
+      "dismiss": "ways"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Enter the passcode we emailed you",
+      "one box",
+      "Continue",
+      "Send again"
+     ],
+     "controls": [
+      "submit",
+      "resend"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code"
+      ],
+      "resend": "code"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "all ways on one level",
+     "params": {
+      "levels": "1"
+     }
+    },
+    "two-levels": {
+     "what": "the password is one level down, under More options",
+     "params": {
+      "levels": "2"
+     }
+    }
+   }
+  },
+  {
+   "id": "code-first-default",
+   "batch": 1,
+   "style": "vue-app",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/code-first-default/",
+   "about": "A streaming service that emails a code as soon as it has the email address. The password is a second choice.",
+   "params": {
+    "after": "'1' asks for a code after the password too"
+   },
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Email or mobile number",
+      "Continue"
+     ],
+     "controls": [
+      "continue"
+     ],
+     "roles": [
+      "user"
+     ],
+     "next": {
+      "continue": "code"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Enter the code we just emailed you",
+      "four one-digit boxes; the page goes on by itself when the fourth is right",
+      "Get Help"
+     ],
+     "controls": [
+      "more"
+     ],
+     "roles": [
+      "code-cell",
+      "error"
+     ],
+     "does": [
+      "sent('code_email','page') once, when the screen first opens"
+     ],
+     "next": {
+      "code": "account",
+      "more": "help"
+     }
+    },
+    {
+     "id": "help",
+     "type": "chooser",
+     "on": "A",
+     "shows": [
+      "a small menu under Get Help: Use password instead, Send a new code, Forgot email or password",
+      "Close"
+     ],
+     "controls": [
+      "password",
+      "resend",
+      "recovery",
+      "dismiss"
+     ],
+     "does": [
+      "sent('code_email','press') for a new code"
+     ],
+     "next": {
+      "password": "pw",
+      "resend": "code",
+      "dismiss": "code"
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password",
+      "Sign In"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code-after",
+       "pw"
+      ]
+     }
+    },
+    {
+     "id": "code-after",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "One more step: enter the code we emailed you",
+      "four one-digit boxes",
+      "Verify"
+     ],
+     "controls": [
+      "submit",
+      "resend"
+     ],
+     "roles": [
+      "code-cell",
+      "error"
+     ],
+     "does": [
+      "sent('code_email','page') once, when the screen first opens"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code-after"
+      ],
+      "resend": "code-after"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "a profile picker with the visitor's profile",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the emailed code is typed"
+    },
+    "by-password": {
+     "what": "the visitor uses Get Help and the password"
+    },
+    "code-after-password": {
+     "what": "the password route, and a code still follows",
+     "params": {
+      "after": "1"
+     }
+    }
+   }
+  },
+  {
+   "id": "email-first-code-or-password",
+   "batch": 1,
+   "style": "web-components",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/email-first-code-or-password/",
+   "about": "Email first; then either a password screen that also offers a code, or a code screen that also offers the password.",
+   "params": {
+    "first": "password | code"
+   },
+   "screens": [
+    {
+     "id": "email",
+     "type": "user_id",
+     "on": "A",
+     "shows": [
+      "Email address",
+      "Continue",
+      "Continue with Google",
+      "Continue with Apple"
+     ],
+     "controls": [
+      "continue",
+      "social"
+     ],
+     "roles": [
+      "user",
+      "label:user"
+     ],
+     "next": {
+      "continue": [
+       "pw",
+       "code"
+      ]
+     }
+    },
+    {
+     "id": "pw",
+     "type": "password",
+     "on": "A",
+     "shows": [
+      "Password",
+      "Log in",
+      "Log in with a code instead"
+     ],
+     "controls": [
+      "submit",
+      "code_email"
+     ],
+     "roles": [
+      "password",
+      "error",
+      "label:password"
+     ],
+     "does": [
+      "sent('code_email','press') for the code link",
+      "fact('error','credentials') on a wrong password"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "pw"
+      ],
+      "code_email": "code"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Enter the 6-digit code we sent to your email",
+      "one box",
+      "Log in",
+      "Use password instead",
+      "Resend code"
+     ],
+     "controls": [
+      "submit",
+      "password",
+      "resend"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "does": [
+      "first=code: sent('code_email','page') once, when the screen first opens"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code"
+      ],
+      "password": "pw",
+      "resend": "code"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "email"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the password screen comes first",
+     "params": {
+      "first": "password"
+     }
+    },
+    "code-first": {
+     "what": "the code screen comes first",
+     "params": {
+      "first": "code"
+     }
+    },
+    "in-shadow-roots": {
+     "what": "the form is drawn inside shadow roots",
+     "params": {
+      "first": "password"
+     },
+     "host": "shadow"
+    }
+   },
+   "notes": [
+    "Draw every screen into __sandbox.host(element)."
+   ]
+  },
+  {
+   "id": "masked-destination",
+   "batch": 1,
+   "style": "jquery-page",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/masked-destination/",
+   "about": "After the password, the visitor chooses where a code is sent.",
+   "params": {
+    "pre": "'text' preselects the texted code"
+   },
+   "screens": [
+    {
+     "id": "signin",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "User ID and Password",
+      "Sign in"
+     ],
+     "controls": [
+      "submit"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "fact('error','credentials') on a wrong user ID or password"
+     ],
+     "next": {
+      "submit": [
+       "where",
+       "signin"
+      ]
+     }
+    },
+    {
+     "id": "where",
+     "type": "chooser",
+     "on": "A",
+     "shows": [
+      "Where should we send your code?",
+      "two choices: a text to a masked phone, an email to a masked address",
+      "Send code"
+     ],
+     "controls": [
+      "code_text",
+      "code_email",
+      "send_code"
+     ],
+     "does": [
+      "private('phone_masked'), private('email_masked')",
+      "sent(kind,'press') when Send code is pressed with a choice made; with no choice made, a message and nothing sent"
+     ],
+     "next": {
+      "send_code": "code"
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "Enter your code",
+      "one box",
+      "Verify"
+     ],
+     "controls": [
+      "submit",
+      "resend"
+     ],
+     "roles": [
+      "code",
+      "error"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code"
+      ],
+      "resend": "code"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "signin"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "nothing is selected at first"
+    },
+    "preselected": {
+     "what": "the text choice is already selected",
+     "params": {
+      "pre": "text"
+     }
+    }
+   }
+  },
+  {
+   "id": "pre-signin-code",
+   "batch": 1,
+   "style": "server-forms",
+   "addresses": [
+    "A"
+   ],
+   "start": "A:/f/pre-signin-code/",
+   "about": "A patient portal: the form sends itself, and an emailed code is asked for before the sign-in completes.",
+   "screens": [
+    {
+     "id": "login",
+     "type": "user_id_password",
+     "on": "A",
+     "shows": [
+      "Username and Password in a form that sends itself and reloads",
+      "Sign In"
+     ],
+     "controls": [
+      "submit",
+      "recovery"
+     ],
+     "roles": [
+      "user",
+      "password",
+      "error"
+     ],
+     "does": [
+      "reads posted() after the reload",
+      "fact('error','credentials') on a wrong username or password"
+     ],
+     "next": {
+      "submit": [
+       "code",
+       "login"
+      ]
+     }
+    },
+    {
+     "id": "code",
+     "type": "code",
+     "on": "A",
+     "shows": [
+      "We emailed you a code",
+      "one box",
+      "Remember this device (a tick box)",
+      "Verify",
+      "Resend code"
+     ],
+     "controls": [
+      "submit",
+      "resend"
+     ],
+     "roles": [
+      "code",
+      "trust",
+      "error"
+     ],
+     "does": [
+      "sent('code_email','page') once, when the screen first opens",
+      "fact('trust','yes'|'no') when Verify succeeds"
+     ],
+     "next": {
+      "submit": [
+       "account",
+       "code"
+      ],
+      "resend": "code"
+     }
+    },
+    {
+     "id": "account",
+     "type": "account",
+     "on": "A",
+     "shows": [
+      "an account menu with the visitor's name",
+      "Sign out"
+     ],
+     "controls": [
+      "signout"
+     ],
+     "does": [
+      "signedIn() when this screen is shown"
+     ],
+     "next": {
+      "signout": "login"
+     }
+    }
+   ],
+   "variants": {
+    "default": {
+     "what": "the emailed code is typed; the tick box is left alone"
+    }
+   }
+  }
+ ]
+}

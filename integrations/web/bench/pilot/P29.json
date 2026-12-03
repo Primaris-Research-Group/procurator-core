@@ -1,0 +1,24 @@
+{
+ "id": "P29",
+ "name": "p29-airbnb",
+ "site": "airbnb.com",
+ "start_url": "https://www.airbnb.com",
+ "lanes": "both",
+ "expect": "live_read",
+ "kind": "read",
+ "source": "WebBench",
+ "source_task_id": "17",
+ "skyvern_2_0": "Success",
+ "category": "CREATE",
+ "intent": "Go to Airbnb Experience for Bangkok and look for a food tour and list the itinerary and pricing information.\nOnly use http://airbnb.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "text_verbatim": "Go to Airbnb Experience for Bangkok and look for a food tour and list the itinerary and pricing information.\nOnly use http://airbnb.com to achieve the task. Don't go to any other site. The task is achievable with just navigation from this site.",
+ "budget": {
+  "steps": 50,
+  "minutes": 20
+ },
+ "blocked_is_acceptable": false,
+ "suites": [
+  "pilot"
+ ],
+ "hard_part": "Live pilot task, word for word from WebBench. Graded by the owner; never used to tune PROCURATOR."
+}

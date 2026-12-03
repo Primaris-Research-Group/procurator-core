@@ -1,0 +1,6 @@
+{
+  "name": "Sign-In Mechanics Test Sandbox — Batch 6",
+  "description": "Local brand-neutral sign-in mechanics test sandbox for Batch 6 human-check stand-in flows built on Kit v2.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

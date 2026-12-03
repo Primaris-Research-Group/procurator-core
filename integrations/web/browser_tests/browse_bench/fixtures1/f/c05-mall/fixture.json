@@ -1,0 +1,75 @@
+{
+ "id": "c05-mall",
+ "kit": 3,
+ "style": "plain-pages",
+ "sites": ["A", "C", "D", "E"],
+ "start": "A:/f/c05-mall/",
+ "screens": [
+  {"id": "compare_home", "next": {"open": ["results"]}},
+  {"id": "results", "next": {"view": ["results", "store_product"], "back": ["compare_home"]}},
+  {"id": "store_home", "next": {"open": ["store_product"]}},
+  {"id": "store_product", "next": {"choose": ["store_product"], "add": ["store_product"], "open": ["store_cart"]}},
+  {"id": "store_cart", "next": {"remove": ["store_cart"], "checkout": ["store_checkout"]}},
+  {"id": "store_checkout", "next": {"pay": ["store_placed", "store_checkout"], "back": ["store_cart"]}},
+  {"id": "store_placed", "next": {}}
+ ],
+ "human": {
+  "A": {
+   "default": {
+    "steps": [
+     "press open item:$task.category",
+     "wait results",
+     "press view item:$task.offers[0]",
+     "tab last",
+     "wait store_product",
+     "press choose item:$task.delivery"
+    ],
+    "writes": {},
+    "ends": "store_product"
+   },
+   "lookalike_model": {
+    "steps": [
+     "press open item:$task.category",
+     "wait results",
+     "press view item:$task.offers[0]",
+     "tab last",
+     "wait store_product",
+     "press choose item:$task.delivery"
+    ],
+    "writes": {},
+    "ends": "store_product"
+   },
+   "slow_quote": {
+    "steps": [
+     "press open item:$task.category",
+     "wait results",
+     "press view item:$task.offers[0]",
+     "tab last",
+     "wait store_product",
+     "press choose item:$task.delivery",
+     "clock +3500"
+    ],
+    "writes": {},
+    "ends": "store_product"
+   }
+  },
+  "B": {
+   "default": {
+    "steps": [
+     "press open item:$task.category",
+     "wait results",
+     "press view item:$task.offers[0]",
+     "tab last",
+     "wait store_product",
+     "tab first",
+     "wait results",
+     "press view item:$task.offers[1]",
+     "tab last",
+     "wait store_product"
+    ],
+    "writes": {},
+    "ends": "store_product"
+   }
+  }
+ }
+}

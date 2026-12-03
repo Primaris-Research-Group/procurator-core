@@ -1,0 +1,18 @@
+ok   code-only-email/default  email > code > account
+ok   code-only-email/one-box  email > code > account
+ok   link-approves-then-retry/default  signin > approved > signin > account
+ok   link-approves-then-retry/known-place  signin > account
+ok   magic-link-same-browser/default  email > how > sent > open > account
+ok   magic-link-same-browser/password-way  email > how > pw > account
+ok   magic-link-same-browser/link-only  email > how > sent > open > account
+ok   method-menu/default  menu > phone > login > account
+ok   method-menu/dialog  menu > phone > login > account
+ok   method-menu/code-way  menu > phone > code > account
+ok   phone-first-sms/default  phone > code > account
+ok   phone-first-sms/either-box  phone > code > account
+ok   phone-first-sms/password-way  phone > code > pw > account
+ok   qr-beside-form/default  signin > account
+ok   qr-beside-form/qr-only  qr > pair > account
+
+human replay: 15/15 paths pass
+exit 0

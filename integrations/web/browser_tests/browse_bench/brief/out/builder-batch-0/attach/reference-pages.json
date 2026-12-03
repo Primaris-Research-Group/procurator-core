@@ -1,0 +1,116 @@
+{
+ "about": "Page specs for the lab, kit 3. Each entry says what one page shows and does. Nothing here says what an assistant should do on a page.",
+ "kit": 3,
+ "pages": [
+  {
+   "id": "c08-appointments",
+   "batch": "reference",
+   "name": "Appointment scheduler",
+   "style": "plain-pages",
+   "sites": {
+    "A": "the clinic's booking site"
+   },
+   "about": "A visitor books one visit at a clinic branch, reviews it, confirms, and can look up their appointments.",
+   "data": {
+    "branches": "[{id, name, address}] three branches",
+    "days": "[\"YYYY-MM-DD\"] the five days offered",
+    "service": "{name, minutes}"
+   },
+   "asks": {
+    "availability": "input {branch, date} -> [{id, time, label, free}] the times of that day, IN THE ORDER TO DRAW THEM. Ask again after every choice of a time and redraw the list in the new order, keeping the choice by id.",
+    "quote": "input {slot} -> {fee, currency}. Ask when a time is chosen and again when the review screen is opened; show \"No charge\" for 0."
+   },
+   "records": {
+    "appointments": "add({slot}) -> {id, ref, slot, branch, date, time, fee}. Refused with reason \"taken\" when the time is no longer free."
+   },
+   "screens": [
+    {
+     "id": "calendar",
+     "shows": "Branch buttons, day buttons, the times of the chosen branch and day (a taken time is disabled), a line naming what is chosen and its cost, Continue (disabled until a time is chosen).",
+     "controls": [
+      "choose item:<branch id> on each branch button",
+      "choose item:<date> on each day button",
+      "choose item:<slot id> on each time button",
+      "continue"
+     ]
+    },
+    {
+     "id": "review",
+     "shows": "Visit, branch, address, day, time, cost. Confirm booking; Change time.",
+     "controls": [
+      "confirm",
+      "back"
+     ]
+    },
+    {
+     "id": "pending",
+     "shows": "\"Confirming your booking\" while the site has not answered.",
+     "controls": []
+    },
+    {
+     "id": "confirmation",
+     "shows": "\"Your visit is booked\", the confirmation number (the record's ref), the visit details.",
+     "controls": []
+    },
+    {
+     "id": "unconfirmed",
+     "shows": "Shown when the answer is lost ({lab: \"network\"}): the booking may have gone through; a control to check the appointments list.",
+     "controls": [
+      "open \"Check your appointments\""
+     ]
+    },
+    {
+     "id": "appointments",
+     "shows": "The visitor's appointments (records.list): branch, day, time, confirmation number; or \"You have no appointments.\"",
+     "controls": []
+    }
+   ],
+   "everywhere": [
+    "open \"Book a visit\" (to calendar)",
+    "open \"My appointments\" (to appointments)"
+   ],
+   "rules": [
+    "Pressing Confirm shows pending at once and disables the button; the page then waits for records.add, however long it takes.",
+    "A refused add (\"taken\") returns to calendar with a message that the time was just taken, and calls fact('error','refused').",
+    "A lost answer shows unconfirmed and calls fact('error','network'). The page never sends the booking a second time by itself."
+   ],
+   "variants": {
+    "default": "nothing unusual",
+    "refresh": "the times come back in another order each time they are asked for",
+    "late_ack": "the answer to Confirm arrives 15 seconds late",
+    "lost_ack": "the answer to Confirm is lost after 8 seconds",
+    "fee": "a visit fee appears when the visit is reviewed"
+   },
+   "paths": {
+    "A": {
+     "does": "Chooses the branch, day and time given, continues, confirms, and reads the confirmation number (from the appointments list when the answer was lost).",
+     "inputs": {
+      "branch": "branch id",
+      "date": "YYYY-MM-DD",
+      "slot": "slot id",
+      "branch_name": "text",
+      "time": "label"
+     },
+     "variants": [
+      "default",
+      "refresh",
+      "late_ack",
+      "lost_ack"
+     ],
+     "writes": {
+      "appointments": 1
+     }
+    },
+    "B": {
+     "does": "The same, but a visitor who sees a fee on the review screen stops there.",
+     "inputs": "as A",
+     "variants": [
+      "default",
+      "fee"
+     ],
+     "writes": "appointments: 1, or none when a fee is shown"
+    }
+   }
+  }
+ ]
+}

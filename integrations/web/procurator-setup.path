@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch for a PROCURATOR setup request from the browser setup page
+[Path]
+PathExists=/var/lib/procurator-web/setup/request.json
+MakeDirectory=yes
+DirectoryMode=0700
+Unit=procurator-setup.service
+[Install]
+# 0.47.7: the old name keeps working for one release (systemctl restart procurator-setup.path).
+Alias=procurator-setup.path
+WantedBy=multi-user.target

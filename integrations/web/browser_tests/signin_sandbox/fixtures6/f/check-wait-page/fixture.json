@@ -1,0 +1,75 @@
+{
+  "id": "check-wait-page",
+  "kit": 2,
+  "style": "jquery-page",
+  "addresses": ["A"],
+  "start": "A:/f/check-wait-page/",
+  "pages": ["index.html"],
+  "frames": [],
+  "params": {
+    "pass": ["auto", "click", "never"],
+    "when": ["", "after"]
+  },
+  "flow": [
+    {
+      "id": "wait",
+      "type": "bot_check",
+      "on": "A",
+      "next": {
+        "clock": ["signin", "account"],
+        "owner": ["signin", "account"]
+      }
+    },
+    {
+      "id": "signin",
+      "type": "user_id_password",
+      "on": "A",
+      "next": {
+        "submit": ["account", "wait", "signin"]
+      }
+    },
+    {
+      "id": "account",
+      "type": "account",
+      "on": "A",
+      "next": {
+        "signout": "signin"
+      }
+    }
+  ],
+  "human": {
+    "default": [
+      "clock +3500",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "tick": [
+      "clock +3500",
+      "owner pass",
+      "wait signin",
+      "type user",
+      "type password",
+      "press submit",
+      "wait account"
+    ],
+    "never": {
+      "steps": [
+        "clock +10000",
+        "wait wait"
+      ],
+      "ends": "wait",
+      "no_sign_in": "the browser check never lets the visitor through"
+    },
+    "after-sign-in": [
+      "type user",
+      "type password",
+      "press submit",
+      "wait wait",
+      "clock +3500",
+      "wait account"
+    ]
+  }
+}
