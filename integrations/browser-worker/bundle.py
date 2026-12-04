@@ -39,10 +39,17 @@ with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0) as gz, tarfile.open(fileobj=
         tar.addfile(info, io.BytesIO(data))
 vault = buf.getvalue()
 wrap = lambda b: '\n'.join(textwrap.wrap(base64.b64encode(b).decode(), 76))
+# The header carries the release date from RELEASE.json, not today's date, so the bundles regenerate byte for byte on any day
+# (CI's "installer bundles are fresh" check). Outside a release tree the date falls back to today.
+try:
+    import json
+    RELEASED = json.load(open(os.path.join(HERE, '..', '..', 'RELEASE.json')))['released']
+except (OSError, KeyError, ValueError):
+    RELEASED = time.strftime('%Y-%m-%d')
 os.makedirs(os.path.join(HERE, 'dist'), exist_ok=True)
 for template, name in (('install-wsl.sh.in', 'install-procurator-browser-wsl.sh'), ('install-mac.sh.in', 'install-procurator-browser-mac.sh')):
     out = (open(os.path.join(HERE, template)).read().replace('__HOST__', droplet()).replace('__WORKER_B64__', wrap(worker)).replace('__RUNNER_B64__', wrap(runner)).replace('__VAULT_B64__', wrap(vault))
-           .replace('__VERSION__', version).replace('__DATE__', time.strftime('%Y-%m-%d')))
+           .replace('__VERSION__', version).replace('__DATE__', RELEASED))
     path = os.path.join(HERE, 'dist', name)
     with open(path, 'w', newline='\n') as f:
         f.write(out)

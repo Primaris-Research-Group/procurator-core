@@ -6,7 +6,7 @@ sources: ["SECURITY.md", "integrations/web-plugin/manual/testing.md"]
 # Getting help
 
 1. **Search first.** In chat, `/manual find WORDS` searches the same guide these pages are built from. On this site, use the search box, [Messages you may see](messages.md) and [Known issues](known-issues.md).
-2. **Ask a question** in the repository's Discussions once the repository is public.
+2. **Ask a question** in [GitHub Discussions](https://github.com/Primaris-Research-Group/procurator-core/discussions), in the Q&A category.
 3. **Report a defect** as an issue. Every defect becomes a test before it is fixed, so the more exact the report, the faster the fix.
 
 ## What to include

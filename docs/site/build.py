@@ -683,6 +683,34 @@ class Build:
         else:
             install = ('<a href="setup/install/" style="color: #3BB8EE">Read the install guide</a>'
                        '<span style="color: #7C869B"> · the installer opens with the first public release</span>')
+        # The waitlist (landing/waitlist.json: the Buttondown username) and the real-run clip (landing/run.mp4 with run.json)
+        # appear only when they are set up, so the page never shows a form that goes nowhere or an empty player.
+        waitlist = ''
+        try:
+            waitlist = (json.loads((SITE / 'landing' / 'waitlist.json').read_text()).get('buttondown') or '').strip()
+        except (OSError, ValueError):
+            waitlist = ''
+        if waitlist and not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', waitlist):
+            raise SystemExit('landing/waitlist.json: "buttondown" must be the Buttondown username (letters, digits, - or _)')
+        clip, clip_info = SITE / 'landing' / 'run.mp4', {}
+        if clip.exists():
+            try:
+                clip_info = json.loads((SITE / 'landing' / 'run.json').read_text())
+            except (OSError, ValueError):
+                raise SystemExit('landing/run.mp4 needs landing/run.json with its "caption" (when and where it was recorded)')
+            if not str(clip_info.get('caption') or '').strip():
+                raise SystemExit('landing/run.json: "caption" is required')
+        for name, on in (('waitlist', bool(waitlist)), ('clip', clip.exists())):
+            if on:
+                t = re.sub(r'<!--/?%s-->' % name, '', t)
+            else:
+                t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (name, name), '', t, flags=re.S)
+        if waitlist:
+            t = t.replace('@WAITLIST_ACTION@', 'https://buttondown.com/api/emails/embed-subscribe/' + waitlist)
+        if clip.exists():
+            poster = SITE / 'landing' / 'run.jpg'
+            t = t.replace('@CLIP_CAPTION@', html.escape(str(clip_info['caption']).strip()))
+            t = t.replace('@CLIP_POSTER@', 'poster="assets/run.jpg" ' if poster.exists() else '')
         n_cmd = len([c for c in self.inventory['commands'] if c['name'] not in X_COMMANDS])
         n_tool = len([x for x in self.inventory['tools'] if x['name'] not in X_TOOLS])
         for key, val in (('@SITE_URL@', SITE_URL), ('@REPO_URL@', REPO_URL), ('@INSTALL@', install), ('@RELEASE@', self.release),
@@ -690,12 +718,15 @@ class Build:
             t = t.replace(key, val)
         if self.preview:   # file URLs: no directory indexes
             t = re.sub(r'href="((?:docs|start/proven|setup/install)/)"', lambda m: 'href="%sindex.html"' % m.group(1) if m.group(1) == 'docs/' else 'href="%s.html"' % m.group(1).rstrip('/'), t)
-        left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private)-->', t)
+        left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private|waitlist|clip)-->', t)
         if left:
             raise SystemExit('landing page: unfilled %s' % sorted(set(left)))
         (built / 'index.html').write_text(t)
         shutil.copyfile(self.src / 'docs/images/procurator-logo-dark.svg', built / 'assets' / 'procurator-logo.svg')
         shutil.copyfile(SITE / 'landing' / 'procurator-social.png', built / 'assets' / 'procurator-social.png')
+        for f in ('run.mp4', 'run.jpg'):
+            if clip.exists() and (SITE / 'landing' / f).exists():
+                shutil.copyfile(SITE / 'landing' / f, built / 'assets' / f)
 
     def unlink_repository(self, built):
         """While the repository is private, a link into it is a dead end for a visitor: keep the words, drop the link."""

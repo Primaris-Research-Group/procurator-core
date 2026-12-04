@@ -10,6 +10,8 @@ Source of `https://docs.primaris-research.org/procurator/`: install, use, troubl
 | `overrides/` | Theme overrides (the preview banner) |
 | `landing/` | The site's front page (`index.html`, from the landing design) and its sharing image; the build fills in this release's figures and writes it as the site root. The documentation's own home is `docs/` |
 | `root/` | The three files at the host's root (a redirect to `/procurator/`, the not-found page, `robots.txt`); the workflow copies them beside the built site |
+| `landing/waitlist.json` | The Buttondown username for the release-news sign-up (`{"buttondown": "NAME"}`). Empty: the sign-up is left off the page. The form is plain HTML: no script from another host, and the `utm_*` values of the visitor's link are sent with the sign-up so each ad campaign can be counted |
+| `landing/run.mp4`, `run.jpg`, `run.json` | Optional: the real-run clip, its poster frame and `{"caption": "…"}` (when and where it was recorded). With no clip the section is left off |
 
 Everything else comes from files the guides and the product already use, at build time: the user guide from `integrations/web-plugin/manual/*.md`; the setup and engineering guides from `docs/setup/`, `docs/install.md` and `docs/engineering/` (the same files `bin/build_guides.py` turns into books); `SECURITY.md` and `CONTRIBUTING.md`; the logo and fonts from `docs/images/` and `docs/assets/fonts/`; and the reference pages (Commands, Tools, Connectors, Built-in agents, Versions, Messages you may see), generated from the release tree. Edit the source files, never the pages. Write links between source files as relative file links; the build turns them into site links, and a link to a file the site does not show into a link to the repository.
 

@@ -78,6 +78,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <!--public--><a href="@REPO_URL@" style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 10px; background: #F1A429; color: #0A0C12; text-decoration: none; font-size: 16px; font-weight: 600">View on GitHub</a><!--/public--><!--private--><a href="docs/" style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 10px; background: #F1A429; color: #0A0C12; text-decoration: none; font-size: 16px; font-weight: 600">Read the docs</a><!--/private-->
 <a href="#capabilities" style="display: inline-flex; align-items: center; height: 52px; padding: 0 20px; text-decoration: none; font-size: 16px; font-weight: 500; color: #EDEFF3">See what is proven</a>
 </div>
+<!--waitlist--><p style="margin: 0; font-size: 14px; line-height: 1.5; color: #7C869B">Not ready to set up a server? <a href="#updates" style="color: #3BB8EE">Get an email when the easier installer ships</a>.</p><!--/waitlist-->
 </div>
 
 <div style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 24px">
@@ -247,6 +248,16 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 </div>
 </div>
 </section>
+<!--clip-->
+<section id="watch" style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 960px; margin: 0 auto; padding: 56px 32px; display: flex; flex-direction: column; gap: 16px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">Watch a real run</div>
+<h2 style="margin: 0; font-size: clamp(26px, 2.8vw, 38px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">One errand, start to approval, unedited.</h2>
+<video controls preload="none" playsinline @CLIP_POSTER@style="width: 100%; border-radius: 14px; border: 1px solid #232938; background: #000"><source src="assets/run.mp4" type="video/mp4"></video>
+<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #7C869B">@CLIP_CAPTION@</p>
+</div>
+</section>
+<!--/clip-->
 
 <section style="border-top: 1px solid #1A1F2C; border-bottom: 1px solid #1A1F2C">
 <div style="max-width: 1200px; margin: 0 auto; padding: 36px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 24px">
@@ -292,6 +303,13 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <h3 style="margin: 0; font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Runs your inbox</h3>
 <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Gmail and iCloud: search every folder, read attachments, draft, send after you approve the exact message, mark junk, move to Trash with approval.</p>
 <div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Outlook: search and read today. Sending and filing are next.</div>
+</article>
+
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #0D2E40; color: #3BB8EE">Proven</span><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B">real calls · Nov 2026</span></div>
+<h3 style="margin: 0; font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Makes the phone call for you</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Calls a business with a brief you approve: what to ask, what it may share, what it must never agree to. It waits on hold, then sends you a summary and the full transcript. Listen in live, and take over the call whenever you want.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Phone menus (keypad presses): tested. Uses your own Twilio number and voice model key. Never agrees to a payment or a contract.</div>
 </article>
 
 <article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
@@ -455,17 +473,17 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <p style="margin: 0; font-size: 17px; line-height: 1.55; color: #9AA3B5">The dashboard shows; your phone approves. Track tokens and cost per day, build your own agents, review past tasks and export the record.</p>
 </div>
 <div style="background: #10131C; border: 1px solid #232938; border-radius: 16px; overflow: hidden; display: flex; flex-wrap: wrap">
-<nav aria-label="Dashboard pages" style="flex: 1 1 200px; max-width: 240px; border-right: 1px solid #1F2534; padding: 20px 16px; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
-<a href="#dashboard" style="padding: 10px 12px; border-radius: 8px; text-decoration: none; background: #1A1F2C; color: #EDEFF3; font-weight: 500">Overview</a>
-<a href="#dashboard" style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5">Live</a>
-<a href="#dashboard" style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5">Machines</a>
-<a href="#dashboard" style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5">Usage</a>
-<a href="#dashboard" style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5">Agents</a>
-<a href="#dashboard" style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5">Activity</a>
-<a href="#dashboard" style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5">Memory</a>
-<a href="#dashboard" style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5">Library</a>
-<a href="#dashboard" style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5">Vault</a>
-</nav>
+<div aria-hidden="true" style="flex: 1 1 200px; max-width: 240px; border-right: 1px solid #1F2534; padding: 20px 16px; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+<span style="padding: 10px 12px; border-radius: 8px; text-decoration: none; background: #1A1F2C; color: #EDEFF3; font-weight: 500; cursor: default">Overview</span>
+<span style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5; cursor: default">Live</span>
+<span style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5; cursor: default">Machines</span>
+<span style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5; cursor: default">Usage</span>
+<span style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5; cursor: default">Agents</span>
+<span style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5; cursor: default">Activity</span>
+<span style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5; cursor: default">Memory</span>
+<span style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5; cursor: default">Library</span>
+<span style="padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #9AA3B5; cursor: default">Vault</span>
+</div>
 <div style="flex: 999 1 560px; min-width: 0; padding: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 16px">
 <div style="background: #141824; border: 1px solid #1F2534; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
 <div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #7C869B">Needs your attention</div>
@@ -554,6 +572,18 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 </div>
 </div>
 <p style="margin: 40px 0 0; font-size: 14px; line-height: 1.6; color: #3B4254; max-width: 760px"><!--public-->This is a public preview. In release 0.56.1 a fresh install still needs one or two commands typed by hand; the <a href="setup/install/" style="color: #3BB8EE">install guide</a> lists them, and 0.56.2 removes them.<!--/public--><!--private-->This is a private preview: the source opens with the first public release.<!--/private--> Today it suits people who are comfortable creating a server and a Telegram bot. A guided installer and signed desktop apps are being built.</p>
+<!--waitlist--><div id="updates" style="margin-top: 40px; padding: 28px; border-radius: 14px; background: #FFFFFF; border: 1px solid #D5D9E2; max-width: 760px; display: flex; flex-direction: column; gap: 14px">
+<h3 style="margin: 0; font-size: 22px; letter-spacing: -0.015em; font-weight: 600">Not ready to install today?</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #3B4254">Leave your email and get a note when 0.56.2 ships an installer with no commands typed by hand, and again when the guided installer arrives. Release news only; every email has an unsubscribe link.</p>
+<form data-waitlist action="@WAITLIST_ACTION@" method="post" target="_blank" style="display: flex; flex-wrap: wrap; gap: 10px">
+<label for="pc-email" style="position: absolute; left: -9999px">Email address</label>
+<input id="pc-email" type="email" name="email" required autocomplete="email" placeholder="you@example.com" style="flex: 1 1 240px; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid #B8BFCC; border-radius: 8px; font-size: 16px; font-family: inherit; color: #0A0C12; background: #FFFFFF">
+<input type="hidden" name="embed" value="1"><input type="hidden" name="tag" value="landing-page">
+<button type="submit" style="height: 48px; padding: 0 22px; border: 0; border-radius: 8px; background: #0A0C12; color: #F1A429; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer">Notify me</button>
+</form>
+<p style="margin: 0; font-size: 12px; line-height: 1.6; color: #5B6475">Your address goes to Buttondown, the mailing-list service, and is used only for these release emails. Buttondown asks you to confirm it first.</p>
+</div><!--/waitlist-->
+<!--public--><p style="margin: 20px 0 0; font-size: 14px; line-height: 1.6; color: #3B4254">Questions before you install? <a href="@REPO_URL@/discussions" style="color: #0A0C12; text-decoration: underline">Ask in GitHub Discussions</a>.</p><!--/public-->
 </div>
 </section>
 
@@ -588,6 +618,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <!--public--><a href="@REPO_URL@" style="text-decoration: none; color: #9AA3B5">GitHub</a><!--/public--><!--private--><a href="docs/" style="text-decoration: none; color: #9AA3B5">Docs</a><!--/private-->
 <a href="#install" style="text-decoration: none; color: #9AA3B5">Install</a>
 <a href="start/proven/" style="text-decoration: none; color: #9AA3B5">Test record</a>
+<!--public--><a href="@REPO_URL@/discussions" style="text-decoration: none; color: #9AA3B5">Discussions</a><!--/public-->
 <span style="color: #9AA3B5">Primaris Research Group</span>
 </div>
 </div>
@@ -596,5 +627,22 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 </footer>
 
 </div>
+<!--waitlist--><script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search), keep = {}, store = null;
+    try { store = window.sessionStorage; } catch (e) {}
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach(function (k) {
+      var v = q.get(k) || (store && store.getItem(k));
+      if (v) { keep[k] = v.slice(0, 100); try { store && store.setItem(k, keep[k]); } catch (e) {} }
+    });
+    document.querySelectorAll('form[data-waitlist]').forEach(function (f) {
+      Object.keys(keep).forEach(function (k) {
+        var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = keep[k]; f.appendChild(i);
+      });
+    });
+  } catch (e) {}
+})();
+</script><!--/waitlist-->
 </body>
 </html>

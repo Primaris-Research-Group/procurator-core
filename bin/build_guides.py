@@ -311,7 +311,7 @@ TEMPLATE = '''<!doctype html>
 <section class="cover">
  <div class="lockup"><img src="assets/logo-dark.svg" alt="" width="64" height="64"><span>PROCURATOR</span></div>
  <h1>{title}</h1><p class="sub">{sub}</p>
- <div class="chips"><span>Release {release}</span><span>Apache-2.0</span><span>Private preview</span></div>
+ <div class="chips"><span>Release {release}</span><span>Apache-2.0</span><span>Public preview</span></div>
  <img class="cover-art" src="{cover}" alt="">
  <p class="fine">Status words on every chapter: Proven (ran on real sites and accounts), Partly proven, Tested (passes automated tests; not yet run live), Not proven, Reference. Illustrations use demo data.</p>
 </section>

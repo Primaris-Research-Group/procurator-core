@@ -10,7 +10,7 @@ PROCURATOR is a self-hosted autonomous administrative agent for professionals. I
 
 It runs on **your own server** (a $12–24/month Ubuntu box) with **your own model keys**, on top of the open-source [OpenClaw](https://github.com/openclaw) gateway. No PROCURATOR cloud, no training on your data, no shared account.
 
-> **Status:** private preview (0.56.1). The safety kernel and its ~2,700 automated tests are mature; the installer, the home-computer workers and multi-computer setups are new and are proven on the developer's own boxes first. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited — see [SECURITY.md](SECURITY.md).
+> **Status:** public preview (0.56.1). The safety kernel and its ~2,700 automated tests are mature; the installer, the home-computer workers and multi-computer setups are new and are proven on the developer's own boxes first. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited — see [SECURITY.md](SECURITY.md).
 
 ## What it looks like
 

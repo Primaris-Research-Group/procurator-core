@@ -17,6 +17,8 @@ import dashboard
 from dashboard import Dashboard, Sessions, Server, handler_for
 from vitals import Vitals, parse_size, cpu_percent
 
+EARLIER = dashboard.day_key(time.time() - 5 * 86400)   # a day in the usage window, five days before the test runs
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 BG = os.path.join(HERE, '..', '..', 'task-packets', 'legal-matter')
 
@@ -36,8 +38,9 @@ def seed_state(state):
     (state / 'procurator-build' / 'reports').mkdir(parents=True)
     (state / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': 'anthropic/claude-sonnet-5-5'}, 'entries': {'main': {'model': {'primary': 'openai/gpt-6.1-terra', 'fallbacks': ['anthropic/claude-sonnet-5-5']}}}}}))
     today = dashboard.day_key(time.time())
+    # An earlier day inside the 30-day usage window, relative to today (a fixed date fell out of the window on Dec 4, 2026).
     (state / 'procurator-admin' / 'usage.json').write_text(json.dumps({'version': 1, 'days': {
-        '2026-11-04': {'total': {'calls': 10, 'input': 50000, 'output': 4000, 'cacheRead': 20000, 'cacheWrite': 0, 'cost': 0.42}, 'by': {'chat': {'calls': 10, 'input': 50000, 'output': 4000, 'cacheRead': 20000, 'cacheWrite': 0, 'cost': 0.42}}, 'model': 'anthropic/claude-sonnet-5-5'},
+        EARLIER: {'total': {'calls': 10, 'input': 50000, 'output': 4000, 'cacheRead': 20000, 'cacheWrite': 0, 'cost': 0.42}, 'by': {'chat': {'calls': 10, 'input': 50000, 'output': 4000, 'cacheRead': 20000, 'cacheWrite': 0, 'cost': 0.42}}, 'model': 'anthropic/claude-sonnet-5-5'},
         today: {'total': {'calls': 3, 'input': 9000, 'output': 800, 'cacheRead': 1000, 'cacheWrite': 100, 'cost': 1.5}, 'by': {'chat': {'calls': 1, 'input': 3000, 'output': 300, 'cacheRead': 0, 'cacheWrite': 0, 'cost': 0.5}, 'missions': {'calls': 2, 'input': 6000, 'output': 500, 'cacheRead': 1000, 'cacheWrite': 100, 'cost': 1.0}},
                 'by_mission': {'bg': {'calls': 2, 'input': 6000, 'output': 500, 'cacheRead': 1000, 'cacheWrite': 100, 'cost': 1.0}}, 'builds': {'cost': 0.25}, 'model': 'openai/gpt-6.1-terra'}}}))
     (state / 'procurator-build' / 'builders' / 'windows.json').write_text(json.dumps({'label': 'Windows PC', 'seen_at': time.time() * 1000, 'version': '1.3.0', 'host': 'ryzen', 'repos': ['example-org/procurator-sandbox'], 'agents': {'claude': True, 'codex': True},
@@ -205,7 +208,7 @@ class Tests(unittest.TestCase):
         _, page = self.req('/usage')
         self.assertIn('Packet work', page); self.assertIn('>bg<', page); self.assertIn('$0.25', page)
         status, csv_text = self.req('/usage.csv')
-        self.assertEqual(status, 200); self.assertIn('day,model_replies', csv_text); self.assertIn('2026-11-04,10,', csv_text)
+        self.assertEqual(status, 200); self.assertIn('day,model_replies', csv_text); self.assertIn(EARLIER + ',10,', csv_text)
         # 0.25.0: the Health tab — off until /healthadult; then visits, read scopes, grants and connections, and visit notes save.
         _, page = self.req('/health')
         self.assertIn('/healthadult yes', page)

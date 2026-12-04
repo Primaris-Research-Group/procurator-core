@@ -1,7 +1,7 @@
 {
   "product": "PROCURATOR",
   "version": "0.56.1",
-  "channel": "private-preview",
+  "channel": "public-preview",
   "openclaw_image": "pinned in .env (OPENCLAW_IMAGE) from compose.upstream.yaml, version 2026.10.9",
   "api_version": 1,
   "manifest_version": 2,

@@ -57,7 +57,7 @@ def expected(old=None):
         components['browser-worker'] = worker
     if driver:
         components['browser-driver'] = driver
-    return {'product': old.get('product', 'PROCURATOR'), 'version': web, 'channel': old.get('channel', 'private-preview'),
+    return {'product': old.get('product', 'PROCURATOR'), 'version': web, 'channel': old.get('channel', 'public-preview'),
             'openclaw_image': old.get('openclaw_image', 'pinned in .env (OPENCLAW_IMAGE) from compose.upstream.yaml'),
             'api_version': old.get('api_version', 1), 'manifest_version': old.get('manifest_version', 2),
             'components': components, 'released': old.get('released', ''), 'addons': old.get('addons', {}),
