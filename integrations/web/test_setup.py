@@ -287,7 +287,10 @@ class WizardTests(unittest.TestCase):
         self.assertNotIn(TOKEN, json.dumps(st))
         self.assertNotIn(KEY, json.dumps(st))
         self.net.press_start('/start ' + out['link'].rsplit('=', 1)[1])
-        st = self.wait_state('done')
+        self.wait_state('done')
+        # Read the status again: wait_state may have caught "done" in the moment between the applier marking the link record
+        # done and the wizard's own state, when the page's next poll would fill in the sign-in link (seen once on CI, Dec 4).
+        st = self.w.status(self.links.check(self.tok))
         self.assertEqual(st['owner'], 'Alex')
         self.assertIn('/login/', st['next'])
         self.assertEqual(self.applied, ['save_model', 'finish'])
