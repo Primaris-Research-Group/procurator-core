@@ -1,0 +1,45 @@
+---
+title: "PROCURATOR documentation"
+level: reference
+home: true
+---
+<div class="pc-hero" markdown>
+<div class="pc-kicker">Developer documentation · release @RELEASE@</div>
+
+# A local, autonomous, and auditable <em>open-source AI agent.</em>
+
+<p class="pc-lede">PROCURATOR runs on your own server and your own computers. It reads your mail, works websites in your own browser, makes calls and runs background tasks, and every action that leaves your hands waits for an approval bound to the exact content. These pages cover installing it, using it, fixing it and building with it.</p>
+</div>
+
+## Where things stand
+
+Every feature on this site carries the proof level the product's own manual gives it. **Proven** means it worked live on real accounts and real machines; **Tested** means automated tests and the browsing lab pass, but it has not run live yet. [The full table](start/proven.md) says what the evidence is for each row.
+
+<!-- STATUS_SUMMARY -->
+
+## Start here
+
+<div class="pc-grid" markdown>
+<a class="pc-card" href="start/index.md"><strong>What it is</strong><span>The parts, the editions, the licence and what it is built on.</span></a>
+<a class="pc-card" href="setup/requirements.md"><strong>Requirements and costs</strong><span>A small Ubuntu server, a model key, a chat bot, optional computers for browsing.</span></a>
+<a class="pc-card" href="setup/index.md"><strong>Set up</strong><span>Install on a server, add your Mac or PC, and give each person in a household their own assistant.</span></a>
+<a class="pc-card" href="use/index.md"><strong>Use it</strong><span>The user guide: the same pages the assistant answers "how do I…" from.</span></a>
+<a class="pc-card" href="troubleshoot/index.md"><strong>Troubleshoot</strong><span>Symptoms, messages, known issues in this release and runbooks.</span></a>
+<a class="pc-card" href="engineering/index.md"><strong>How it works</strong><span>Architecture, approvals, browsing, agents and data.</span></a>
+<a class="pc-card" href="engineering/security-model.md"><strong>Security</strong><span>The trust boundaries, the known gaps and how to report a problem.</span></a>
+<a class="pc-card" href="engineering/remote-mcp-connector.md"><strong>Build with it</strong><span>The MCP connector, the dashboard API, custom agents, tools and site kits.</span></a>
+<a class="pc-card" href="engineering/contributing.md"><strong>Contribute</strong><span>The ground rules, the code map, the test suites and the release process.</span></a>
+</div>
+
+## This release in numbers
+
+| | |
+|---|---|
+| Release | **@RELEASE@** (browser worker @WORKER@, driver @DRIVER@) |
+| Chat commands | @COMMANDS@, every one documented in [Commands](reference/commands.md) |
+| Model tools | @TOOLS@, each declared by one of @CONNECTORS@ [connectors](reference/connectors.md) with a risk class |
+| Built-in agents | 12, listed in [Built-in agents](reference/agents.md) |
+| What it never does | Solve CAPTCHAs, sign in to banks or brokerages, or act outside without your approval. See [Principles](engineering/security-model.md#principles) |
+
+!!! note "What these pages do not cover"
+    PROCURATOR-X (code builds on your own machines) and anything still on a development branch, such as the platform kits for patient portals, HR systems and grocery delivery. Where you would look for one of them, the page says **Not in this release**. The household pages of the setup guide are written ahead of their first real run and say **Not proven**.

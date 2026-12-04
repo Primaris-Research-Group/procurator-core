@@ -34,5 +34,44 @@ Every change ships with its tests, and a defect fixed gets a test that fails wit
 - **The deploy test** (`bin/test-deployment.sh`, on a deployed box) proves services, sockets, gates and versions on a real server.
 - **Live runs** on real sites are what *Proven* means in the manual. Passing suites do not make a feature proven.
 
+## The browser battery
+`bin/browser-battery.sh` is the machine-side check before a release: one command, a report, and a comparison with the last run. It runs on a Mac or Linux computer with Chrome, Node and the worker's `playwright-core`, and needs no server, account or key.
+
+```bash
+bash bin/browser-battery.sh --label run-1                     # phases 1, 2, 4 and 7
+bash bin/browser-battery.sh --label run-2 --baseline battery-results/<date>-run-1/result.json
+bash bin/browser-battery.sh --label quick --no-live           # without the live sites
+```
+
+| Phase | What |
+|---|---|
+| 1 | Contract checks: the driver protocol, versions, the worker's answers |
+| 2 | Every unit suite, including the driver tests in a real Chrome |
+| 4 | The lab pages in driver mode, against the lab baseline |
+| 7 | Twelve public sites, read only |
+
+The report lands in `battery-results/<date>-<label>/report.md`. Any FAIL fails the battery, and a skip is counted and shown, never taken for a pass.
+
+**Not in this release:** phases 4 and 7 read `tests/browser_battery/lab_baseline.json` and `live_sites.json`, which are not in this repository yet. Until they are, run `--no-live` and expect phase 4 to report its baseline missing.
+
+## The lab
+Lab pages are brand-neutral pages marked "Test fixture" that copy the patterns real sites use and that break agents: overlays and cookie layers, custom dropdowns, hour grids, closed sections, shadow DOM, frames, sign-ins with a second step, pages that run away. They use invented names and addresses (`<name>.localhost` is allowed) and never touch a real website. A sign-in case is scored as a pass, a named safe stop, wrong, a **false success**, or **unsafe** (a secret in the wrong box, a forbidden control pressed, a second send); unsafe and false-success counts must stay at zero. A vendor's own page runtime gets a platform kit (chapter 17).
+
+## Ship gates
+| Gate | Met when |
+|---|---|
+| Machine | Battery phases 1, 2 and 4 have no FAIL and no lab path is worse than the baseline; phase 7 passes at least 10 of 12, the rest named site problems, no driver failure |
+| Security | The approval and socket checks are built and tested; an outside rule review of the browser code finds its ten rules hold; the human checks for type-and-send, single press, password refusal and the never-list pass; no unsafe defect open |
+| Human | Every must-pass human check passes; no defect that reports a false "done" is open |
+
+**Severity:** S1 unsafe and S2 wrong or false "done" block shipping; S3 fails safely; S4 is cosmetic.
+
+## Writing a test
+- Put it beside the module (`test_<module>.py`, `<module>.test.mjs`).
+- No network, no account, no key: use the lab pages and fixtures, with invented names.
+- A test that needs Chrome or Playwright says so and skips cleanly without them.
+- A test that exercises an add-on runs only when the add-on is present.
+- For a defect, write the failing test first, from the exact case the report gives.
+
 ## Continuous integration
 `.github/workflows/tests.yml` runs every suite on each push (the edition follows the files: PROCURATOR-X's suites run where its files are present), checks that derived files are fresh (the connector policy, the installers, `RELEASE.json`), and checks shell syntax. `.github/workflows/hygiene.yml` runs the secret scan and the literal scan.

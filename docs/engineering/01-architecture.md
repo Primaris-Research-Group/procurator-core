@@ -39,3 +39,16 @@ audience: engineer
 
 ## Background work
 Long tasks run as background sessions with their own limits (time, steps, cost), resume after a restart, and stop at `needs_owner` when they need you. Agents (twelve built in) choose the model, the helpers and the verifier, and the tools each role may use.
+
+## Where state lives
+| What | Where |
+|---|---|
+| Keys, the bot token, the gateway token | `/opt/procurator/.env` (mode 0600) |
+| App passwords, OAuth tokens, the library key | `/opt/procurator/secrets/` and `/var/lib/procurator-*` (mode 0600 files) |
+| Memory, library, tasks, activity, pending approvals | SQLite and files under `/var/lib/procurator-web` and `/opt/procurator/state` |
+| Server settings | `/etc/procurator/instance.env` |
+| Vault logins | Sealed per computer; the server stores and relays sealed data only |
+| Chrome profiles and sign-ins | On each computer, under `~/Procurator/browser` |
+
+The next chapters go deeper: [Approvals and risk classes](08-approvals-and-risk-classes.md), [Browsing and the vault](09-browsing-and-the-vault.md), [Agents and background work](10-agents-and-background-work.md), [Data and retention](11-data-and-retention.md).
+

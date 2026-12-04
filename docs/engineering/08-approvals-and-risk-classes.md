@@ -1,0 +1,86 @@
+---
+title: Approvals and risk classes
+product: core
+release: 0.56.1
+status: proven
+audience: engineer
+---
+# Approvals and risk classes
+
+Two rules carry PROCURATOR's safety: **every tool is declared with a risk class**, and **anything that leaves your hands waits for an approval bound to its exact content**. The approval path is proven in daily use; the full-hash check and the process check on the owner socket are Tested (0.55.1, with the 0.55.2 fix).
+
+## Risk classes
+
+Every model-facing tool belongs to a connector manifest and carries one class. A tool no manifest declares is refused at run time, and the build fails.
+
+| Class | What the tool may do | Gate |
+|---|---|---|
+| `read` | Look something up; nothing changes anywhere | none |
+| `draft` | Prepare something (a draft, a packet, a preview); nothing leaves your accounts | none |
+| `own_write` | Change your own data: your own calendar event, task, note, memory | none, within your settings |
+| `external` | Reach a third party: send, call, submit, book, share, text | an approval bound to the exact content |
+| `public` | Publish to an audience: a post, a message in a workspace channel | an approval with the publish preview (account, final text, media, visibility) |
+| `owner` | An owner-only command, or a notice to you | the owner socket; packs cannot declare these |
+
+Outbound tools also declare an **audience** (`person`, `self`, `workspace`, `public`), the argument that names the **destination**, and for multi-account connectors the **account**, which is bound into the approval. Counts per class for this release are on [Tools](../../integrations/web/connectors/).
+
+## How an approval works
+
+1. The assistant prepares the exact action: the email, the call brief, the browser steps, the task's scope.
+2. You get a **review card** showing exactly what will happen, with a button that copies the approval line.
+3. You send the line, for example `/webapprove ID CODE`. Nothing happens until you do.
+4. The broker recomputes the **full SHA-256 fingerprint** of exactly what is about to run and compares it with what you reviewed. If anything changed, the approval is refused and you get a fresh review.
+
+| What | Approve with | Valid for |
+|---|---|---|
+| Browser steps (a final or committing button, a form send) | `/webapprove` | 10 minutes |
+| A browser task's scope (what it may do by itself) | `/webtask` | until the task ends |
+| An email; moving mail to Trash | `/mailsend`; `/mailtrash` | 30 minutes |
+| A phone call | `/callapprove` | 10 minutes |
+| A calendar change that notifies others, or a deletion | `/calapprove` | 30 minutes |
+| A text message | `/smssend` | |
+| A home device action, a health grant, a social post | `/homeapprove`, `/healthgrant`, `/postsend` | |
+
+A repeated approval line does nothing a second time and says so. Media attached to an action is bound by the SHA-256 of each file.
+
+## Who can approve
+
+- Only your own chat account, through the gateway, on the owner socket. Since 0.55.1 the broker checks which process is calling and answers only the gateway process (and root on the server).
+- Web pages, emails, documents, memory, other agents' reports and this documentation can never approve anything.
+- The dashboard approves only two things, each with your passkey: vault sign-ins, and (in PROCURATOR-X) builds. There is no API endpoint that approves a send, a call, a booking or a purchase, by design.
+
+## What runs without a card
+
+Reading pages, scrolling, searching, closing pop-ups and cookie banners (with the privacy-preserving answer), ordinary links, typing facts you gave into a task you approved, a store's search box with the errand's own words, and a free booking when the task you approved allows it and nothing costs money. In the open browser (`/webrelaxed on`, off on new installs), ordinary sign-in steps such as "Next" also run without a card.
+
+Inside an approved errand, a removal the task's wording asks for ("remove the oat milk") runs under the task. Accounts, addresses, payment methods, memberships, orders and "remove all" stay yours.
+
+## Buttons and their classes
+
+The browser classes each control before it is pressed:
+
+| Class | Examples | Rule |
+|---|---|---|
+| neutral / navigate | links, tabs, "next page", search | runs |
+| commit | a submit control, or a button in a form that holds entries | needs a card |
+| final | place order, pay, send, book, sign | always reaches you; never pressed twice |
+| protected | a password, one-time code, card or ID-number box, and any control that would send one | only you fill these (the vault types its own password); the assistant never types or sends them |
+
+A warning a page attaches to a button ("This cannot be undone") travels with it and sends it to you.
+
+## Limits enforced in code
+
+These hold whatever the prompt, a card, a packet or a setting says:
+
+- **Purchases:** an order above your per-purchase cap (default $500; `/spendcap AMOUNT`, 1 to 10,000 dollars) is refused at approval time, and so is a card outside your purchase-card rule. Nothing is pressed; you can press it yourself with `/webtakeover`.
+- **Applications:** credit, store-card, financing, loan and pay-later applications are refused outright (0.56.1); a read-only task may read the offer.
+- **Sites:** banks, brokerages and payment apps are on a fixed never-list no setting can change; see [Site rules](../../integrations/web-plugin/manual/sites.md).
+- **Sign-ins:** no social sign-in ("Continue with Google"), and bot checks and CAPTCHAs are never solved; you clear them.
+- **Home devices** (`policy/hard-blocks.json`): smoke, carbon-monoxide and leak devices are never disabled, muted or removed by the assistant, and cameras are turned off only with your live approval, never from a packet, a schedule or an incoming event.
+- **Health values** never reach a public or workspace audience, whatever the grants.
+
+## When a press is unconfirmed
+
+If a page did not answer, the assistant never presses again by itself. The page is read again (never reloaded) 5, 15 and 45 seconds after the press and you are told what it shows. `/webresolve` releases the browser without pressing anything. A second press needs its own **PRESS AGAIN** card; a third is not offered.
+
+The user-side guide to all of this is [Approvals and safety](../../integrations/web-plugin/manual/approvals.md).

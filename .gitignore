@@ -39,3 +39,6 @@ vendor/browserbase-private/
 # the Salesforce lab's built pages (node build.mjs)
 integrations/browser-worker/salesforce_lab/dist/
 /dist/
+# the developer site (docs/site/build.py)
+docs/site/.work/
+docs/site/build/

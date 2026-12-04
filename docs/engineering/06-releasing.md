@@ -31,5 +31,8 @@ The first commits of both repositories were exported from the maintainers' worki
 ## The guides
 `python3 bin/build_guides.py` builds the user, setup and engineering guides as branded HTML and, where Chrome is installed, PDF, from the manual and `docs/`. `--check` fails on a page without a title, product or status, a broken link or a missing image.
 
+## The developer site
+`docs.primaris-research.org/procurator/` is built from the same files by `docs/site/build.py`: the user guide from the manual, the setup and engineering guides from `docs/`, a few site pages from `docs/site/content/`, and reference pages (commands, tools, connectors, agents, versions, messages) generated from the release tree. The build fails on a broken link or anchor, a page without a proof level, a command or tool a topic names that is not registered, a tool no connector declares, anything loaded from another host, a real-looking e-mail address, phone number or IP address, and (with `--denylist`) an owner value. `.github/workflows/docs.yml` builds it on every pull request that touches the docs or the manual and deploys it only from a release tag.
+
 ## Not in this release
 Signed release archives, a release pipeline from the tag, and `procurator upgrade`.

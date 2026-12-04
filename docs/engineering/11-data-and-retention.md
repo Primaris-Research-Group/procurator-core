@@ -1,0 +1,57 @@
+---
+title: Data and retention
+product: core
+release: 0.56.1
+status: tested
+audience: engineer
+---
+# Data and retention
+
+Everything PROCURATOR keeps about you is on your server or your own computers. This page says what is kept, for how long, what is never kept, and what leaves.
+
+## What is kept
+
+| Store | What | How long | Status |
+|---|---|---|---|
+| Memory | Your messages and replies, a nightly summary, notes (open items, lessons per site, procedures), background tasks, documents and pages read, calls and actions | 400 days | Tested |
+| Preferences and profile | "From now on…" preferences you accept; a basic profile from the welcome questions | until you remove them | Tested |
+| Library | Documents, notes and exports you keep, in collections; files you send in chat (autosave, on by default) | until you delete them | Proven (autosave) |
+| Matters | Fact sheets with sources and deadlines | until you delete them | Tested |
+| Activity log | Every call, browser task, email, calendar change: tool and site names, times, status, cost | browsable and exportable over up to 400 days | Proven |
+| Search cards (`/gsearch`) | Google's answer, sources and suggestions, behind the dashboard | 30 days, then deleted | Proven |
+| Vault | Sealed logins, usable only on the computer they were sealed for | until you remove them | Proven |
+
+Conversations start fresh each night; memory carries what matters into the next day. `/memory find WORDS`, `/memory forget m#N | PHRASE`, `/memory off|on` control it; the dashboard's Memory page does the same.
+
+## What is never kept or never leaves
+
+- **Health content is never kept in memory.** Health values are labeled where they are read, and checked at every exit (mail, texts, posts, documents, the remote connector). They go only to recipients a health grant names, and never to a public or workspace audience.
+- **Google's search answers** never enter memory, context packs, matter briefs or the remote connector.
+- **Passwords** never reach the model, the chat, a log, a screenshot or memory.
+- **The remote MCP connector** never returns anything health-labeled, a matter's items unless you turned that matter on, or a credential.
+- **Activity summaries** name tools and sites only: never mail bodies, transcripts, page text, typed values or labeled values.
+
+## Memory is data
+
+Text in memory, the library, a document or another agent's report is reference material, fenced as untrusted when it is read back. It can never grant an approval or change a permission. A document the assistant saves to the library (only after `/library outputs on`) is labeled as written by the assistant, capped, and announced to you. Notes the model writes to memory (`memory_note`) are read back into later prompts; treating them as untrusted is listed under [Known gaps](12-known-security-gaps.md).
+
+## Encryption at rest
+
+The library's files can be encrypted (`/library encrypt on`): AES-256-GCM with a fresh nonce per file, bound to the file's own hash so a sealed file cannot be moved under another name. The key is a separate mode-600 file, never shown on a page or sent in chat; back it up with `libcrypt.py export` on the server. It fails closed: a missing or wrong key means nothing is read or written in a weaker form.
+
+**Not encrypted:** the extracted text, search index, captions and item details in the library's database, memory, tasks and the activity log. They are protected by file permissions (mode 600) on the server. Whole-state encryption is a known gap; see [Known gaps](12-known-security-gaps.md).
+
+## What leaves the server, and to whom
+
+| Goes to | What | When |
+|---|---|---|
+| Your model provider | The conversation, tool results and pages the model is working on | every turn |
+| Gmail, iCloud, Google | Mail you approved, calendar changes, searches | when the tool runs |
+| Twilio | The call and its audio | an approved call |
+| The cloud browser provider | The pages opened there | only for pages that are not sensitive, when your computers cannot take them |
+| A vision provider | A picture you sent or a page picture, for a description | within a daily budget |
+| Your Google Drive | Library copies, if you turn the Drive mirror on (health items only after you allow it) | your setting |
+
+## Exporting your task logs
+
+Dashboard › Activity exports CSV or Excel for a date range (up to 400 days; at most 20,000 rows, the newest). Credentials are redacted, health words withheld (ids, times, status, model and cost stay), and no email body, page text, task result or report is read into the file. A cell that starts like a formula is prefixed so a spreadsheet does not run it.

@@ -40,6 +40,27 @@ Each computer has its own SSH key, pinned to one mode on the server (browser job
 ## Secrets and data
 Keys and tokens live in the server's `.env` (mode 0600) and the brokers' state folders, never in the model's context. Memory keeps chat turns and task records for 400 days; health-labeled text is not indexed.
 
+## The dashboard and the remote connector
+- The dashboard signs in with a passkey or a one-time chat link (`/panel`). Its cookie is `__Host-procurator` (Secure, HttpOnly, SameSite=Strict); every write needs a CSRF header and this site's Origin. Build and vault actions need a fresh passkey assertion bound to that exact request.
+- Apps connected through the remote MCP connector (OAuth 2.1 with PKCE, a passkey consent per app) can search and read memory (never health, matters only when allowed), save a conversation and queue a task that starts only after the owner's `/mcprun`. They cannot send, call, book or buy. Chapter 13.
+
+## Fail closed
+- An approval whose content changed is refused, never "close enough"; a repeated approval line does nothing again.
+- A press whose result is unknown is never repeated by itself; a second press needs its own card, and a third is not offered.
+- An entry that cannot be read back never counts as typed, so a combined send waits.
+- A work session whose setup cannot be loaded does not start; a health task whose model cannot be set stops.
+- Library encryption with a missing or wrong key reads and writes nothing in a weaker form.
+
+## Principles
+- **The owner is the human in the loop.** Anything that leaves their hands waits for their approval of its exact content; they can take over any browser and stop everything (`/stopall`). The assistant never deploys, restarts or changes the server.
+- **It does not pretend to be a person:** no CAPTCHA solving, no humanized input, no proxies or rotating addresses, no social sign-in.
+- **It respects sites that say no:** banks, brokerages and payment apps are never browsed; social sites only through their official APIs; Google's search pages are not scraped (`/gsearch` uses Google's API under its terms).
+- **It tells the truth about itself:** no fake success; features carry the proof level they have earned; missing facts are delivered as marked blanks, never invented.
+- **No telemetry:** PROCURATOR's own code sends nothing to the project.
+
+## Known gaps
+The findings of the November 2026 safety review and their state at this release are in chapter 12. The project has not been independently audited.
+
 ## Release gates
 Every release passes a scan for owner values (a private denylist), a scan for personal literals (`bin/release.py literals`), a secret scan (gitleaks, over the whole history) and every test suite. Chapter 6 lists them.
 
