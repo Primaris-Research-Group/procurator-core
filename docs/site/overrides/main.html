@@ -3,5 +3,7 @@
 {% block announce %}
 {% if config.extra.preview %}
 Preview of the 0.56.1 release line, built before the first public tag. Not published; nothing here is a support promise yet.
+{% elif config.extra.source_private %}
+Private preview: these pages document release {{ config.extra.release }}. The source code opens with the first public release.
 {% endif %}
 {% endblock %}

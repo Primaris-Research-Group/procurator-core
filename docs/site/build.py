@@ -139,7 +139,8 @@ def md_cell(s):
 
 
 class Build:
-    def __init__(self, src, preview):
+    def __init__(self, src, preview, source='public'):
+        self.source = source   # 'private' until the repository is public: no links into it, and the site says so
         self.src = Path(src).resolve()
         self.preview = preview
         self.work = SITE / '.work'
@@ -565,7 +566,7 @@ class Build:
         items = ''.join('<li>%s <strong>%d</strong></li>' % (badge(k), counts[k]) for k in ('proven', 'partly proven', 'tested', 'not proven', 'limit') if counts.get(k))
         block = ('<ul class="pc-tally">%s</ul>\n\n<p class="pc-tally-note">%d features in the status table of release %s, counted when this site was built. '
                  'Each row says what the evidence is and what is missing.</p>' % (items, total, self.release))
-        home = self.docs / 'index.md'
+        home = self.docs / 'docs' / 'index.md'   # the documentation's home; the site root is the landing page
         t = home.read_text()
         for key, val in (('<!-- STATUS_SUMMARY -->', block), ('@RELEASE@', self.release), ('@WORKER@', self.versions['worker']),
                          ('@DRIVER@', self.versions['driver']), ('@COMMANDS@', str(len([c for c in self.inventory['commands'] if c['name'] not in X_COMMANDS]))),
@@ -616,8 +617,9 @@ class Build:
         t = (SITE / 'zensical.toml').read_text()
         t = t.replace('@SITE_URL@', SITE_URL).replace('@USE_DIRECTORY_URLS@', 'false' if self.preview else 'true')
         t = t.replace('@PREVIEW@', 'true' if self.preview else 'false').replace('@RELEASE@', self.release)
-        if self.preview:
-            t = t.replace('"navigation.instant",\n', '').replace('"navigation.instant.prefetch",\n', '')
+        t = t.replace('@SOURCE_PRIVATE@', 'true' if self.source == 'private' else 'false')
+        # The site root is the landing page, not a theme page, so pages load whole (no instant navigation).
+        t = re.sub(r'\s*"navigation\.instant(?:\.prefetch)?",', '', t)
         (self.work / 'zensical.toml').write_text(t)
         shutil.copytree(SITE / 'overrides', self.work / 'overrides')
 
@@ -652,6 +654,9 @@ class Build:
             keep = [l.rstrip() for l in log.splitlines() if re.search(r'Warning|Error|\[ \S+\.md:\d+', l)]
             raise SystemExit('zensical build failed:\n  ' + '\n  '.join(keep[:80] or log.splitlines()[-40:]))
         built = self.work / 'site'
+        self.landing(built)
+        if self.source == 'private':
+            self.unlink_repository(built)
         self.check_output(built, denylist)
         out = Path(out).resolve()
         if out.exists():
@@ -661,6 +666,45 @@ class Build:
             print('NOTE: ' + n)
         print('Built %s for release %s: %d commands, %d tools, %d connectors, %d agents, %d messages -> %s'
               % (PRODUCT, self.release, n_cmd, n_tool, n_conn, n_agent, n_msg, out))
+
+    # ---------- the site root: the landing page ----------
+    def landing(self, built):
+        """docs/site/landing/index.html becomes the site's index.html, with this release's figures. The documentation's
+        own home is docs/. Its blocks <!--public-->...<!--/public--> and <!--private-->...<!--/private--> follow --source."""
+        t = (SITE / 'landing' / 'index.html').read_text()
+        keep, drop = ('public', 'private') if self.source == 'public' else ('private', 'public')
+        t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (drop, drop), '', t, flags=re.S)
+        t = re.sub(r'<!--/?%s-->' % keep, '', t)
+        if self.source == 'public':
+            install = ('curl -fsSL %s/main/bin/install.sh | sudo bash -s -- --repo %s.git'
+                       % (REPO_URL.replace('https://github.com/', 'https://raw.githubusercontent.com/'), REPO_URL))
+            install = html.escape(install)
+        else:
+            install = ('<a href="setup/install/" style="color: #3BB8EE">Read the install guide</a>'
+                       '<span style="color: #7C869B"> · the installer opens with the first public release</span>')
+        n_cmd = len([c for c in self.inventory['commands'] if c['name'] not in X_COMMANDS])
+        n_tool = len([x for x in self.inventory['tools'] if x['name'] not in X_TOOLS])
+        for key, val in (('@SITE_URL@', SITE_URL), ('@REPO_URL@', REPO_URL), ('@INSTALL@', install), ('@RELEASE@', self.release),
+                         ('@TOOLS@', str(n_tool)), ('@COMMANDS@', str(n_cmd))):
+            t = t.replace(key, val)
+        if self.preview:   # file URLs: no directory indexes
+            t = re.sub(r'href="((?:docs|start/proven|setup/install)/)"', lambda m: 'href="%sindex.html"' % m.group(1) if m.group(1) == 'docs/' else 'href="%s.html"' % m.group(1).rstrip('/'), t)
+        left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private)-->', t)
+        if left:
+            raise SystemExit('landing page: unfilled %s' % sorted(set(left)))
+        (built / 'index.html').write_text(t)
+        shutil.copyfile(self.src / 'docs/images/procurator-logo-dark.svg', built / 'assets' / 'procurator-logo.svg')
+        shutil.copyfile(SITE / 'landing' / 'procurator-social.png', built / 'assets' / 'procurator-social.png')
+
+    def unlink_repository(self, built):
+        """While the repository is private, a link into it is a dead end for a visitor: keep the words, drop the link."""
+        org = re.escape(REPO_URL.rsplit('/', 1)[0])
+        rx = re.compile(r'<a\b[^>]*\bhref="%s[^"]*"[^>]*>(.*?)</a>' % org, re.S)
+        for f in built.rglob('*.html'):
+            t = f.read_text()
+            n = rx.sub(lambda m: '<span class="pc-src">%s</span>' % m.group(1), t)
+            if n != t:
+                f.write_text(n)
 
     def check_output(self, built, denylist):
         bad = []
@@ -704,8 +748,10 @@ def main():
     ap.add_argument('--out', default=str(SITE / 'build'))
     ap.add_argument('--preview', action='store_true', help='file URLs (no server rewrites) and the preview banner')
     ap.add_argument('--denylist', help='private denylist (one literal or /regex/ per line); never committed')
+    ap.add_argument('--source', choices=('public', 'private'), default='public',
+                    help='private: the repository is not public yet; no links into it, and the landing page and banner say so')
     a = ap.parse_args()
-    Build(a.src, a.preview).run(a.out, a.denylist)
+    Build(a.src, a.preview, a.source).run(a.out, a.denylist)
 
 
 if __name__ == '__main__':

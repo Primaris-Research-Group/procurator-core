@@ -11,7 +11,7 @@ use_directory_urls = @USE_DIRECTORY_URLS@
 extra_css = ["assets/procurator.css"]
 
 nav = [
-  { "Home" = "index.md" },
+  { "Docs" = "docs/index.md" },
   { "Start" = [
     "start/index.md",
     { "What's proven" = "start/proven.md" },
@@ -103,6 +103,7 @@ nav = [
 
 [project.extra]
 preview = @PREVIEW@
+source_private = @SOURCE_PRIVATE@
 release = "@RELEASE@"
 
 [project.theme]

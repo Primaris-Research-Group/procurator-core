@@ -250,7 +250,7 @@
   {
    "name": "healthconnect",
    "plugin": "web",
-   "description": "Add a health connection: /healthconnect PROVIDER \"Institution\" [https://endpoint | tel:+1NNNNNNNNNN] [sandbox|production] [scheduling@clinic.org +1NNNNNNNNNN …]. Providers: clinic_web, clinic_phone, epic, oracle, mock_ehr, mock_pharmacy, cvs, walgreens, apple_health, fdc. Environment: production | s"
+   "description": "Add a health connection: /healthconnect PROVIDER \"Institution\" [https://endpoint | tel:+1NNNNNNNNNN] [sandbox|production] [scheduling@clinic.example.org +1NNNNNNNNNN …]. Providers: clinic_web, clinic_phone, epic, oracle, mock_ehr, mock_pharmacy, cvs, walgreens, apple_health, fdc. Environment: production | s"
   },
   {
    "name": "healthdevices",
