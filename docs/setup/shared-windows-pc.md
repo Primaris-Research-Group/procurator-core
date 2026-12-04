@@ -29,7 +29,7 @@ On a 16 GB PC, 4 GB per person leaves room for Windows and two browsers at once.
 In PowerShell, as that account: `wsl --install -d Ubuntu`, then open the Ubuntu app and create the Ubuntu user. (WSL itself is already on if the PC's first account uses it; turning it on the first time needs an administrator.)
 
 ## 4. The worker, pointed at their server
-Follow [Add a Windows PC](add-a-windows-pc.md) **inside that account's Ubuntu**. When the installer asks for the server, give **theirs** (`root@MEMBER_SERVER`). The admin registers it with `PROCURATOR_HOST=root@MEMBER_SERVER bash bin/setup-builder.sh --enroll-browser home '…'`.
+Follow [Add a Windows PC](add-a-windows-pc.md) **inside that account's Ubuntu**. When the installer asks for the server, give **theirs** (`root@MEMBER_SERVER`). The admin registers it on **their** server's console, as in [Add a Mac](add-a-mac.md), step 2, with the name and key the installer printed (from 0.56.2 also with `PROCURATOR_HOST=root@MEMBER_SERVER bash bin/setup-builder.sh --enroll-browser home '…'`).
 
 ## 5. Their sign-ins
 With the person signed in to their Windows account: `/homesignin SITE pc` from their phone opens Chrome on their desktop; they sign in and send `/homeready SITE pc`. Then the vault pairing inside their Ubuntu.

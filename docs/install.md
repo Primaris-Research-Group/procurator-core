@@ -15,21 +15,28 @@ Any provider that gives you an **Ubuntu 24.04** server with a public address wor
 
 You do **not** need your own domain: the installer gives the server a free HTTPS address (`<your-ip>.sslip.io`). If you have one, point an A record at the server and pass `--domain`.
 
-## 2. Run the installer (10 minutes, one line)
+## 2. Run the installer (10 minutes)
 
-Open the server's console (DigitalOcean: your droplet › **Console**; or `ssh root@YOUR_IP` from a Mac Terminal) and paste:
+Open the server's console (DigitalOcean: your droplet › **Console**; or `ssh root@YOUR_IP` from a Mac Terminal) and paste these two lines:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh | sudo bash -s -- --repo https://github.com/Primaris-Research-Group/procurator-core.git
+curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh -o install.sh
+sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
 ```
 
 Add `--domain box.yourdomain.com` if you have your own domain. **PROCURATOR-X** (code builds) is added afterwards from its own repository with `sudo bash install-x.sh` ([editions](editions.md)).
 
-**While the repositories are private** the one-line form cannot download them. Copy the release archive you were given to the server (`scp procurator-core-0.56.1.tar.gz root@YOUR_IP:`), then on the server (to make the archive from a checkout: `git archive --format=tar.gz -o procurator-core-0.56.1.tar.gz v0.56.1`):
+**Two known problems in 0.56.1** (both fixed in 0.56.2):
 
-```bash
-mkdir -p /root/procurator-core && tar xzf procurator-core-0.56.1.tar.gz -C /root/procurator-core && cd /root/procurator-core && sudo bash bin/install.sh --local
-```
+- **Download the script first, as above.** Piped straight into `bash` (`curl … | sudo bash`), the installer can stop silently right after *Gateway configured*, with no setup link.
+- **On a fresh server the installer stops at the gateway settings** with `PROCURATOR_OWNER_ID is missing a value`. One file needs one change; then run the installer again:
+
+  ```bash
+  sudo sed -i 's/\${PROCURATOR_OWNER_ID:?[^}]*}/${PROCURATOR_OWNER_ID:-}/' /opt/procurator/compose.private.yaml
+  cd /opt/procurator && sudo bash bin/install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
+  ```
+
+  Before you upgrade to 0.56.2, undo that edit (`cd /opt/procurator && sudo git checkout -- compose.private.yaml`); 0.56.2 makes the change itself.
 
 It installs everything, turns on HTTPS, and ends by printing a **one-time setup link**:
 
@@ -75,7 +82,7 @@ The dashboard's **Setup** tab shows what's done and the one next step for anythi
 
 ## Add a computer (Mac or Windows PC)
 
-The assistant browses on your own computers first: your sign-ins stay on them, and you can step in at the screen. On each computer, run its installer (`integrations/browser-worker/dist/install-procurator-browser-mac.sh` on a Mac; `install-procurator-browser-wsl.sh` inside Ubuntu on WSL2 on a Windows PC). It asks for **your server** (`root@YOUR_IP`) the first time and remembers it for updates, then prints one `--enroll-browser` command. Whoever manages the server (you, or your household admin) runs that command once, in their PROCURATOR folder, to register the computer.
+The assistant browses on your own computers first: your sign-ins stay on them, and you can step in at the screen. On each computer, run its installer (`integrations/browser-worker/dist/install-procurator-browser-mac.sh` on a Mac; `install-procurator-browser-wsl.sh` inside Ubuntu on WSL2 on a Windows PC). It asks for **your server** (`root@YOUR_IP`) the first time and remembers it for updates, then prints the key that registers the computer. In 0.56.1 you register it from the server's own console (three commands, in [Add a Mac](setup/add-a-mac.md), step 2); the `--enroll-browser` command the installer prints does not work from a `procurator-core` checkout until 0.56.2.
 
 A shared Windows PC works per Windows account: each person installs inside their own Windows account, so their browser profiles and sign-ins stay closed to the others, and their worker runs while they are signed in to Windows.
 
@@ -83,10 +90,12 @@ Step by step: [Add a Mac](setup/add-a-mac.md), [Add a Windows PC](setup/add-a-wi
 
 ## Status
 
-**Partly proven.** The installer ran end to end on a fresh server at an earlier release (Nov 8) and is being run again on 0.56.1; this page will be corrected from that run. Everything after the setup link is the same software that runs the maintainers' own boxes.
+**Partly proven.** On Dec 3 a household member's server was installed from this repository (0.56.1) on a fresh 4 GB DigitalOcean server and went into daily use: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. It needed the two fixes in step 2, the console registration of the Mac and the passkey command in [Connect accounts](setup/accounts-and-passkeys.md). 0.56.2 removes all four, and the install is then run again on a new server with no command typed by hand. Everything after the setup link is the same software that runs the maintainers' own boxes.
 
 ## If something goes wrong
 
+- **No setup link, and the last line is *Gateway configured*:** the script was piped into `bash`. Run `cd /opt/procurator && sudo bash bin/install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git`.
+- **`OpenClaw refused the batch … PROCURATOR_OWNER_ID is missing a value`:** the one-line fix in step 2, then the installer again.
 - **The link says it expired or was used:** `sudo bash /opt/procurator/bin/install.sh --setup-link` prints a fresh one.
 - **The page doesn't load:** wait a minute (HTTPS certificates are issued on the first visit). If you used your own domain, check that its A record points at the server.
 - **New phone or new bot:** `sudo bash /opt/procurator/bin/install.sh --setup-link --reconfigure`.

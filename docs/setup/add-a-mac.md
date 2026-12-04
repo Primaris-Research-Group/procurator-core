@@ -37,10 +37,22 @@ The installer prints a line like this:
 bash bin/setup-builder.sh --enroll-browser mac 'ssh-ed25519 AAAA… procurator-browser-mac'
 ```
 
-Run it once, in a checkout of `procurator-core` on the computer that manages your server. If that checkout serves more than one server, name the server: `PROCURATOR_HOST=root@YOUR_SERVER bash bin/setup-builder.sh --enroll-browser mac '…'`. Within a minute the Mac checks in.
+**In 0.56.1 that command stops** with *Run from the procurator-deploy folder.* in a `procurator-core` checkout (fixed in 0.56.2). Register the Mac from the **server's console** instead (DigitalOcean: the droplet › Console; you are root there), with the name and key from the printed line:
+
+```bash
+NAME=mac                      # the name in the printed line: mac on a Mac, home on a Windows PC
+KEY='ssh-ed25519 AAAA…'       # the key in quotes from the printed line
+install -m 755 /opt/procurator/integrations/builder/build-relay.py /opt/procurator/bin/build-relay.py
+install -d -m 700 /var/lib/procurator-web/lanes /root/.ssh
+echo "restrict,command=\"/usr/bin/python3 /opt/procurator/bin/build-relay.py --browser $NAME\" $KEY procurator-browser-$NAME" >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
+```
+
+The key can only fetch browser jobs for that one machine: it cannot open a shell. On the Mac, `python3 ~/Procurator/browser/browser_worker.py check` then says the relay is ok, and within a minute `/weblane` shows the Mac online.
+
+From 0.56.2 the printed command works again: run it once, in a checkout of `procurator-core` on the computer that manages your server (`PROCURATOR_HOST=root@YOUR_SERVER bash bin/setup-builder.sh --enroll-browser mac '…'` when that checkout serves more than one server).
 
 ## 3. Sign in to your sites once
-In the chat: `/homesignin SITE mac`. A Chrome window opens on the Mac; sign in and tick "remember me" if offered. Then `/homeready SITE mac`. The sign-in stays in that Chrome profile, on that Mac.
+In the chat: `/homesignin SITE mac`. A Chrome window opens on the Mac; sign in there and tick "remember me" if offered. Sign in in **that** window: PROCURATOR uses its own Chrome profile, so a sign-in in your everyday Chrome does not count. Then `/homeready SITE mac`. The sign-in stays in that Chrome profile, on that Mac.
 
 ## 4. Pair the vault (optional)
 To let the assistant sign in with logins you save from your phone, open the dashboard's **Vault** page on your phone, then on the Mac:
@@ -49,7 +61,7 @@ To let the assistant sign in with logins you save from your phone, open the dash
 python3 ~/Procurator/browser/browser_worker.py vault-pair
 ```
 
-Every vault sign-in afterwards asks for your Face ID on the phone, and the Mac types the password itself.
+If the Vault page still says *not paired* while the command waits, reload the page (in 0.56.1 it does not refresh by itself). Every vault sign-in afterwards asks for your Face ID on the phone, and the Mac types the password itself.
 
 ## Check it
 ```bash

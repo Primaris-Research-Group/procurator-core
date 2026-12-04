@@ -676,9 +676,10 @@ class Build:
         t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (drop, drop), '', t, flags=re.S)
         t = re.sub(r'<!--/?%s-->' % keep, '', t)
         if self.source == 'public':
-            install = ('curl -fsSL %s/main/bin/install.sh | sudo bash -s -- --repo %s.git'
-                       % (REPO_URL.replace('https://github.com/', 'https://raw.githubusercontent.com/'), REPO_URL))
-            install = html.escape(install)
+            # 0.56.1: download first, then run. Piped into bash the installer can stop after "Gateway configured" (I-2).
+            install = '<br>'.join(html.escape(x) for x in (
+                'curl -fsSL %s/main/bin/install.sh -o install.sh' % REPO_URL.replace('https://github.com/', 'https://raw.githubusercontent.com/'),
+                'sudo bash install.sh --repo %s.git' % REPO_URL))
         else:
             install = ('<a href="setup/install/" style="color: #3BB8EE">Read the install guide</a>'
                        '<span style="color: #7C869B"> · the installer opens with the first public release</span>')

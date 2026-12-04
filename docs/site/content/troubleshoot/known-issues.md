@@ -7,6 +7,18 @@ sources: ["integrations/web-plugin/manual/status.md", "integrations/web-plugin/m
 
 The open problems of this release, from the release's fix list, its battery runs and its own notes. Each says what you would notice and what to do. Features that are simply not proven yet are on [What's proven](../start/proven.md), not here.
 
+## Installing (fixed in 0.56.2)
+
+Found on Dec 3, installing a household member's server from this repository. Each has a short way round; the box went into daily use.
+
+| Id | What you may notice | Severity | What to do |
+|---|---|---|---|
+| I-1 | A fresh install stops at the gateway settings: `PROCURATOR_OWNER_ID is missing a value` | Blocks the install | One `sed` line, then the installer again: [Install, step 2](../setup/install.md#2-run-the-installer-10-minutes) |
+| I-2 | `curl … \| sudo bash` returns to the prompt right after *Gateway configured*, with no setup link | Blocks the install | Download the script first, then `sudo bash install.sh --repo …` (as the install page shows) |
+| I-3 | `setup-builder.sh --enroll-browser` stops with *Run from the procurator-deploy folder.* | Blocks adding a computer | Register the computer from the server's console: [Add a Mac, step 2](../setup/add-a-mac.md#2-register-it-whoever-manages-your-server) |
+| I-4 | The dashboard says no passkey is enrolled and offers no way to make the first one | Blocks the vault | Make the link on the server: [Enroll a passkey](../setup/accounts-and-passkeys.md#enroll-a-passkey) |
+| I-5 | The Vault page shows *not paired* while a computer's pairing waits | Cosmetic | Reload the page |
+
 ## Open defects
 
 | Id | What you may notice | Severity | What to do |
@@ -20,7 +32,9 @@ The open problems of this release, from the release's fix list, its battery runs
 | F22 | A paid membership pre-selected on a store's review page was not flagged | **Risk** | The final order button is always yours; read the review page before you approve |
 | F25 | A website's own scripts can run away and freeze the page | Fails safely | The page watch stops and reloads such a page on your Mac or PC and tells you. **The root cause on the site where it was seen is not known**, and the cloud browser has no watch: a hung page there ends as "unconfirmed" after about 25 seconds |
 | F17 | Whether a final "Place order" always produces a final card is not re-confirmed | Needs a retest | The run that raised it had told the assistant to stop before placing the order |
-| W-1 | The page watch did not reload a page that had been frozen for a very long time (over 1,000 seconds); it reported "busy" and did nothing | Fails safely | Ask for the page again, or reload it at the computer. Fix planned for the next release |
+| W-1 | A page that stopped answering while idle (seen on a claim form, left for hours) is not reloaded: the page watch stops only pages that also keep the processor busy. Every job for that computer is held, and the message says the page's scripts are using the whole processor, which is not what happened | Fails safely | Say "close the browser on my Mac" (or PC): closing is never held. Then ask again. Fix planned for the next release |
+| B-1 | The assistant's list of open browsers says "home computer" but not which one, so with a browser open on both the Mac and the PC, "close the browser on my Mac" may close the right one without being able to confirm it | Cosmetic | Name the site too ("close the claim browser on my Mac") |
+| S-1 | When Google Search fails, the reply says only that it was unavailable, not why (for example an empty prepaid balance on the Gemini API key, HTTP 402) | Cosmetic | `/meter 3` counts Google requests; requests with 0 searches mean Google refused them. Check the key's billing in Google AI Studio |
 | U-1 | On one site's claim form, a control was reported as not clickable although a person could press it | Fails safely | Press it yourself in the window, then say done |
 | R-1 | After a file upload the assistant sometimes sends two near-identical messages | Cosmetic | Nothing ran twice |
 | C-1 | Some completed browser tasks do not carry their own cost in the dashboard | Cosmetic | Daily spend is counted separately, on the Usage page |

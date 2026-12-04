@@ -57,19 +57,21 @@ Counted from the code (0.56.1): about **220 model tools** across **40 connector 
 Three things, about 20 minutes, no terminal skills needed:
 
 1. **Rent an Ubuntu 24.04 server** (e.g. a $24/month 4 GB DigitalOcean droplet; 8 GB for PROCURATOR-X).
-2. **Paste one line** into its console:
+2. **Paste two lines** into its console:
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh | sudo bash -s -- \
-     --repo https://github.com/Primaris-Research-Group/procurator-core.git
+   curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh -o install.sh
+   sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
    ```
-   While the repositories are private, copy a release archive to the server instead and run `sudo bash bin/install.sh --local`
-   from it ([docs/install.md](docs/install.md)). PROCURATOR-X goes on afterwards with its own `install-x.sh`.
+   In 0.56.1 a fresh install stops once at the gateway settings (`PROCURATOR_OWNER_ID is missing a value`); the one-line
+   fix is in [docs/install.md](docs/install.md), step 2, and 0.56.2 removes it. PROCURATOR-X goes on afterwards with its own `install-x.sh`.
    It installs everything, turns on HTTPS (on your domain with `--domain`, or a free `<ip>.sslip.io` name), and prints a **one-time setup link**.
 3. **Open the link.** Paste your Anthropic key, paste the token @BotFather gives you, then tap **Open my bot** on your phone and press **Start**. That's the pairing: no codes, no user ids. The page then hands you to the dashboard's **Accounts** tab, where iCloud and Gmail connect with one app password each, with step-by-step guidance.
 
 Prefer a terminal? `sudo python3 bin/connect-accounts.py` does the same three steps with hidden input. Full guide: [docs/install.md](docs/install.md). A Mac app that also rents the server for you is in development ([docs/roadmap.md](docs/roadmap.md)).
 
 ## Guides
+
+All three are published at **https://docs.primaris-research.org/procurator/**, with the command and tool reference and the known issues of each release.
 
 | Guide | For | Start at |
 |---|---|---|

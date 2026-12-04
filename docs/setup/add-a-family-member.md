@@ -2,32 +2,30 @@
 title: Add a family member
 product: core
 release: 0.56.1
-status: not proven
+status: partly proven
 audience: admin
 ---
 # Add a family member
 
 The household admin's runbook: from a new server to a member whose assistant browses on their own computer and on the shared PC. Allow about **three hours**, with the member present for parts 3, 4 and 6. Write down anything that differs from this page; the next member then is a repeat.
 
-**Status: not proven.** The installer (`install.sh`) last ran on a fresh server at an earlier release and has not yet been run on 0.56.1; part 2 may need a correction. Everything else is the same software that runs the admin's own server.
+**Status: partly proven.** Run once, on Dec 3 (0.56.1), for one member with a Mac: about an hour from the new server to a box in daily use (chat, dashboard, the Mac as a browser, the vault, Gmail and Outlook reading). Parts 2, 4 and 5 needed the hand fixes written into them below; 0.56.2 removes them. The shared PC (part 6) has not been done yet.
 
 ## 1. Before you start (with the member)
 - **Tell them, in your own words, before anything is made:** you run their server and can read its files; approvals still come only from their phone, and every vault sign-in needs their Face ID. They should agree.
 - What they will use first: the chat, the browser and the vault. Email, calendar and calls come later, with their own accounts.
 - They need: a phone with Telegram, a Mac or PC of their own (optional), and their own standard Windows account on the shared PC (for part 6).
-- You need: a checkout of `procurator-core` at the release tag on your own computer, and access to your server provider. Make the release archive in the checkout: `git archive --format=tar.gz -o procurator-core-<release>.tar.gz v<release>` (its files sit at the top level, as the commands below expect).
+- You need: access to your server provider. Everything else is downloaded from the public repository.
 
 ## 2. Make their server (admin, 30 to 45 minutes)
 1. **Create the server:** Ubuntu 24.04, 8 GB recommended (4 GB works), your SSH key, a name such as `procurator-sam`. Note its address.
 2. **Make their model key:** at your model provider, a separate workspace (or project) named for them, with a monthly spend limit, and a key in it. Keep the key for the setup page; never send it in a chat.
-3. **Install PROCURATOR from the release archive:**
+3. **Install PROCURATOR** in the server's console:
    ```bash
-   scp procurator-core-<release>.tar.gz root@MEMBER_SERVER:
-   ssh root@MEMBER_SERVER
-   mkdir -p /root/procurator-core && tar xzf procurator-core-<release>.tar.gz -C /root/procurator-core
-   cd /root/procurator-core && sudo bash bin/install.sh --local
+   curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh -o install.sh
+   sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
    ```
-   It installs Docker and the pinned gateway, starts the brokers, turns on HTTPS (a free `<address>.sslip.io` name unless you pass `--domain`), and ends with a **one-time setup link**. If it stops, keep its whole output: that is the correction this page needs.
+   It installs Docker and the pinned gateway, starts the brokers, turns on HTTPS (a free `<address>.sslip.io` name unless you pass `--domain`), and ends with a **one-time setup link**. In 0.56.1 it first stops at the gateway settings (`PROCURATOR_OWNER_ID is missing a value`): make the one-line fix in [Install, step 2](../install.md#2-run-the-installer-10-minutes) and run it again. If it stops anywhere else, keep its whole output.
 
 ## 3. The setup link (together, 10 minutes)
 Open the link in a browser, with the member beside you:
@@ -40,16 +38,12 @@ The bot then greets them and asks a few short questions (what to call them, thei
 <p align="center"><img src="../images/guides/member-first-chat.png" alt="A member's first conversation, illustrated in a generic chat app with demo data" width="320"></p>
 
 ## 4. Their passkey (member, 5 minutes)
-The member sends `/panel`, opens the link on their phone, and adds a passkey under **Settings › Sign-in and passkeys**. The passkey approves their vault sign-ins with Face ID.
+You make the first enrollment link on **their** server's console (the command is in [Connect accounts and enroll a passkey](accounts-and-passkeys.md#enroll-a-passkey)); the member opens it on their phone or Mac and creates the passkey. The passkey approves their vault sign-ins with Face ID. They keep the recovery codes offline, not in a screenshot or a chat. Later passkeys are added from **Settings › Sign-in and passkeys**.
 
 ## 5. Their own computer (member, guided, 20 minutes)
-On the member's Mac (or PC), follow [Add a Mac](add-a-mac.md) (or [Add a Windows PC](add-a-windows-pc.md)). The installer asks for **their** server: `root@MEMBER_SERVER`. When it prints the `--enroll-browser` line, you run it in your checkout, naming their server:
+On the member's Mac (or PC), follow [Add a Mac](add-a-mac.md) (or [Add a Windows PC](add-a-windows-pc.md)). The installer asks for **their** server: `root@MEMBER_SERVER`. When it prints the registration line, register the computer on **their** server's console, as in [Add a Mac](add-a-mac.md), step 2. No admin computer is needed for this.
 
-```bash
-PROCURATOR_HOST=root@MEMBER_SERVER bash bin/setup-builder.sh --enroll-browser mac 'ssh-ed25519 AAAA… procurator-browser-mac'
-```
-
-Then the member pairs the vault on their computer, and signs in once to the first sites they want (`/homesignin SITE mac`, then `/homeready SITE mac`).
+Then the member pairs the vault on their computer (reload the Vault page if the request does not show), and signs in once to the first sites they want (`/homesignin SITE mac`, then `/homeready SITE mac`), in the Chrome window that opens, not in their everyday Chrome. If they have no Windows PC, send `/sync machine mac` before setting up the nightly ChatGPT mirror: it uses the PC unless told otherwise.
 
 ## 6. The shared PC (admin and member at the PC, 45 minutes)
 Follow [A shared Windows PC](shared-windows-pc.md): their Windows account, Ubuntu in it, a memory limit for the account, the Windows worker pointed at their server, registration, their sign-ins.
