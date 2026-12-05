@@ -96,7 +96,7 @@ export function bridgeContext(plan){
 }
 export function answerRule(plan){
  return plan.answer==='menu'?'ANSWERING: this number is usually an automated line. You did not speak first: stay silent until you hear a LIVE PERSON, then say the exact opening.'
-  :'ANSWERING: a person usually answers. Give the opening when someone greets you; if a recording or menu answers instead, follow the phone-menu rules and give the opening to the first live person.';
+  :'ANSWERING: a person usually answers, but you did not speak first: stay silent and listen. When someone greets you ("Hello?", a name or the office), say the exact opening. If call screening, a recording or a menu answers instead, follow those rules and give the opening to the first live person. Never end the call before you have heard the other side.';
 }
 export function voicemailRule(plan){
  return plan.voicemail==='hang_up'?'VOICEMAIL RULE (owner): if voicemail or an answering machine answers, do NOT leave a message; end the call right away with your end-call tool.'
@@ -109,7 +109,7 @@ export function briefExtras(plan){
   +(plan.listenIn?' Do not use your consult tool on this call: everything you need is in this brief.'
     :' Use your consult tool ONLY to press keys: ask it to "press <keys>" and name the option you heard. Never consult while talking with a person; answer from this brief.')
   +' Follow the WHO ANSWERED, PHONE MENUS and CONVERSATION STYLE rules.'
-  +'\n'+answerRule(plan)+(plan.answer==='menu'?' Exact opening for the first live person: '+plan.opening:'')+'\n'+voicemailRule(plan);
+  +'\n'+answerRule(plan)+' Exact opening for the first live person: '+plan.opening+'\n'+voicemailRule(plan);
 }
 export function briefContext(plan){return (plan.context||'No other facts supplied.')+briefExtras(plan);}
 export function callInstructions(plan){
@@ -183,7 +183,9 @@ export class Assignments extends Tests {
    // voicecall.start is voicecall.initiate plus pre-connect DTMF (OpenClaw 2026.10.9).
    // Listen-first calls start with no spoken opening (the voice waits for speech); voicecall.start allows that.
    // Listen-in: ring their cell (saved test number), silent start, no pre-dialed keys; the owner merges the destination in.
-   const bridge=r.plan.listenIn===true,listenFirst=bridge||r.plan.answer==='menu',dialTo=bridge?this.settings().testNumber:r.plan.to;
+   // 0.8.12 (Dec 5): every approved call listens first. An opening queued at connect told the voice to speak before anyone had,
+   // while the 0.8.11 rules say stay silent until a live person speaks: it settled that by ending two calls after 2 s, silent.
+   const bridge=r.plan.listenIn===true,listenFirst=true,dialTo=bridge?this.settings().testNumber:r.plan.to;
    if(bridge)try{const {route}=await this.route();await this.gateway('send',{channel:'telegram',to:OWNER,...route?.accountId?{accountId:route.accountId}:{},message:bridgeSteps(r),idempotencyKey:`procurator-call-bridge:${r.id}`});}catch{}
    const result=await this.gateway(bridge||r.plan.keypad||listenFirst?'voicecall.start':'voicecall.initiate',{to:dialTo,...listenFirst?{}:{message:r.plan.opening},mode:'conversation',sessionKey:`agent:phone:voice:assignment:${r.id}`,requesterSessionKey:OWNER_SESSION,
     ...(!bridge&&r.plan.keypad)?{dtmfSequence:dtmfSequence(r.plan.keypad)}:{},

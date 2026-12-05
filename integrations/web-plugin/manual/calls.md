@@ -15,6 +15,7 @@ The assistant calls a business for you, follows a brief you approved (what to as
 1. Ask: "Call the pharmacy and ask if my refill is ready", with the number or the business name.
 2. You get the call card: number, purpose, what it may share. Approve with `/callapprove ID CODE` (10 minutes). `/callreview ID` shows it again; `/callcancel ID` drops it.
 3. It works through phone menus (keypad presses) and waits on hold.
+- **On the line:** the assistant listens first and speaks once someone answers (say "Hello?"). A phone's call screening gets one short sentence, never the message; it then waits for the person. Voicemail follows the rule on the call card. It finishes its last sentence before it hangs up.
 4. After the call: the summary arrives by itself; `/callreport ID` and `/calltranscript ID` fetch them again. A report never redials.
 - **Listen-in:** on listen-in calls `/callquiet` makes the assistant stop talking and only transcribe while you take over.
 - `/callstatus ID` shows where a call stands; `/callend ID` hangs up.
@@ -22,7 +23,7 @@ The assistant calls a business for you, follows a brief you approved (what to as
 
 ## Status
 - Proven: approved outbound calls with summaries and transcripts; listen-in calls.
-- Tested: phone menus (keypad presses), `/callquiet`.
+- Tested: phone menus (keypad presses), `/callquiet`, call screening (voice 0.8.11, 0.8.12).
 
 ## Troubleshooting
 | You see | What it means | What to do |
@@ -30,6 +31,7 @@ The assistant calls a business for you, follows a brief you approved (what to as
 | "approval expired" | More than 10 minutes passed | Ask for the call card again |
 | No summary after the call | The report is still being written | `/callreport ID` in a minute |
 | The call ended at a menu | The menu did not accept the keys | Give the option in words ("press 2 for pharmacy") and ask again |
+| You answered and heard nothing | The assistant waits for the other side to speak first | Say "Hello?" |
 
 ## Limits
 Never calls without your approval; never gives card or identity numbers; never agrees to a payment or a contract on a call.

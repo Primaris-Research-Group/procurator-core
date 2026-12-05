@@ -79,3 +79,8 @@ test('the brief tells the voice how to handle screening and how to end a call',(
  assert.match(CALL_LOGIC,/Call screening/);assert.match(CALL_LOGIC,/NOT voicemail and NOT the person/);
  assert.match(CALL_LOGIC,/never end the call during screening/);assert.match(CALL_LOGIC,/say your final words in full first/);
 });
+
+test('0.8.12: the call logic never ends a call before the other side is heard',()=>{
+ assert.match(CALL_LOGIC,/Never end the call before you have heard the other side/);
+ assert.match(CALL_LOGIC,/never end the call during screening/);
+});

@@ -85,7 +85,11 @@ SCREENING = ('CALL SCREENING (overrides everything above): "if you record your n
              'assistant, with a message from the owner."). Never give the full message or the opening to the screener, never narrate, '
              'and never end the call during screening. Then stay silent until a live person speaks ("Hello?", "Hi") and give them the '
              'opening. ENDING: say your final words in full before ending the call; on a one-way message give the whole message once to '
-             'the live person, then end the call.')
+             'the live person, then end the call. NEVER end a call before you have heard the other side (a person, screening, voicemail '
+             'or a recording); if you hear nothing yet, keep listening.')
+# Dec 5 (0.8.12): two message calls ended 2 s after connecting, before anyone had spoken; the plugin now starts every
+# approved call listening, and this line (marked by the sentence above) replaces the 0.8.11 one.
+SCREENING_0812 = 'NEVER end a call before you have heard the other side'
 AGENT = ('When asked to press keys on a phone menu ("press 2 - Admissions"), call phone_press_keys with exactly '
          'those keys and the option, then answer only "pressed" (or the error). Never press keys to confirm '
          'payments, purchases, cancellations or account changes. Calls can last up to 25 minutes when approved.')
@@ -144,7 +148,15 @@ if rt.get('enabled'):
         if oa.get('silenceDurationMs') is None:
             changes.append('realtime silenceDurationMs -> 450'); oa['silenceDurationMs'] = 450
     if 'CALL SCREENING (overrides' not in rt['instructions']:
-        rt['instructions'] = rt['instructions'].rstrip() + '\n' + SCREENING; changes.append('realtime instructions: call screening and ending rules (0.8.11)')
+        rt['instructions'] = rt['instructions'].rstrip() + '\n' + SCREENING; changes.append('realtime instructions: call screening and ending rules (0.8.11, 0.8.12)')
+    elif SCREENING_0812 not in rt['instructions']:
+        lines = rt['instructions'].split('\n')
+        at = [i for i, l in enumerate(lines) if l.startswith('CALL SCREENING (overrides')]
+        if len(at) == 1:
+            lines[at[0]] = SCREENING; rt['instructions'] = '\n'.join(lines)
+            changes.append('realtime instructions: never end a call before the other side is heard (0.8.12)')
+        else:
+            print('  NOTE: the 0.8.11 call-screening line was not found exactly once (%d); left as it is.' % len(at))
     if 'ACCURACY:' not in rt['instructions']:
         rt['instructions'] = rt['instructions'].rstrip() + '\n' + ACCURACY; changes.append('realtime instructions: recap accuracy rule added')
 prompt = v.get('responseSystemPrompt') or ''
