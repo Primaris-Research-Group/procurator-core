@@ -33,7 +33,7 @@ def handler_for(broker):
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('X-Robots-Tag', 'noindex')
-            csp = "default-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
+            csp = "default-src 'none'; img-src 'self'; font-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
             if nonce:
                 csp += f"; style-src 'nonce-{nonce}'"
             self.send_header('Content-Security-Policy', csp)

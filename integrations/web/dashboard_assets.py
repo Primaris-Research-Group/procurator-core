@@ -1,16 +1,18 @@
 """Inline CSS, JavaScript and SVG chart helpers for the PROCURATOR dashboard (Nov 6 2026).
 
-Everything is served from the page itself: no CDN, no fonts, no third-party script. Charts are plain
+Everything is served from the page itself or the box (0.56.2: the brand's fonts and mark, brand.py): no CDN, no third-party script. Charts are plain
 SVG strings built server-side so the page works with scripts disabled (the script only refreshes
 numbers and drives the packet upload and action buttons).
 """
 import html
 import math
 
+import brand as B
+
 CSS = '''img.live{width:100%;border-radius:8px;border:1px solid #ddd;min-height:60px;background:#f4f4f4}
 
-:root{color-scheme:light dark;--bg:#f4f5f7;--fg:#15171a;--muted:#5d6370;--card:#fff;--line:#d9dce2;--accent:#0b63ce;--accent2:#1d9e75;--warn:#b26a00;--bad:#b3261e;--chip:#eef1f6;--mono:ui-monospace,Menlo,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#101215;--fg:#ebedf0;--muted:#a3a9b5;--card:#1a1d22;--line:#2d323b;--accent:#5aa2ff;--accent2:#3ec28f;--warn:#f0b35a;--bad:#ff8a80;--chip:#242932}}
+''' + B.TOKENS + '''
+:root{--accent2:var(--key);--warn:var(--signal);--bad:var(--bad-fg)}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font:15px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
@@ -93,6 +95,82 @@ ul.builds .chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}ul.builds
 ul.rows li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}ul.rows li>.sub{flex:1 1 180px}
 .attention ul{margin:0;padding-left:18px}.attention li{margin:4px 0}
 form.inline>div{min-width:0;flex:1 1 180px}form.inline>button{flex:0 0 auto}input.grow{width:100%}textarea.full{width:100%}#build textarea{width:100%}
+
+/* 0.56.2 (aesthetic release): the landing page's brand. Montserrat for text, Geist Mono for labels and figures (served by the box,
+   brand.py); the ink bar with the colour mark; at 1000 px and wider the sections are a sidebar in their groups. Colours are tokens
+   (brand.TOKENS), so light and dark follow the device. */
+body{font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+a{color:var(--accent)}
+.skip:focus{background:var(--btn-bg);color:var(--btn-fg);border:0;font-weight:600}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bar);color:var(--bar-fg);border-bottom:1px solid var(--bar-line)}
+header .bar{max-width:none;min-height:60px;padding:0 20px;gap:16px}
+header .brand{display:flex;align-items:center;gap:11px;color:var(--bar-fg);text-decoration:none}
+header .brand:hover{text-decoration:none}header .brand b{font-weight:600;font-size:15px;letter-spacing:.1em}
+header .mark{display:block;flex:none}
+header .when{font:12px/1 var(--mono);color:var(--bar-muted);letter-spacing:.02em}
+header .signout{color:var(--bar-muted);font-size:13px;white-space:nowrap}header .signout:hover{color:#F1A429;text-decoration:none}
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:calc(100vh - 61px);background:linear-gradient(90deg,var(--side) 0 235px,var(--line) 235px 236px,transparent 236px)}
+nav.side{position:sticky;top:61px;align-self:start;display:block;height:calc(100vh - 61px);overflow-y:auto;max-width:none;margin:0;
+ padding:20px 12px 28px;background:transparent}
+nav.side .grp{margin:0 0 18px}
+nav.side h3{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--label);margin:0 0 8px;padding:0 12px}
+nav.side a{display:block;padding:8px 12px;margin:1px 0;border-radius:8px;color:var(--muted);font-size:14px;white-space:nowrap}
+nav.side a:hover{background:var(--chip);color:var(--fg);text-decoration:none}
+nav.side a.on{background:var(--chip);color:var(--fg);font-weight:600}
+.col{min-width:0;display:flex;flex-direction:column}
+main{max-width:1180px;width:100%;margin:0 auto;padding:24px 28px 56px}
+main.narrow{max-width:640px}
+footer{margin-top:auto;color:var(--label);font-size:12px;padding:18px 20px 24px}
+@media (max-width:600px){header .when{display:none}}
+@media (max-width:999px){
+ .shell{display:block;background:none}
+ nav.side{display:none}
+ main{padding:16px 14px 48px}
+ header .bar{min-height:56px;padding:0 14px}
+ details.menu{padding:0 14px 12px}
+ details.menu>summary{background:transparent;color:var(--bar-fg);border-color:#2B3245;border-radius:8px;font-weight:600}
+ details.menu nav{background:transparent}
+ details.menu .grp h3{font:500 11px/1 var(--mono);letter-spacing:.12em;color:#7C869B;margin:4px 0 6px}
+ details.menu .grp a{color:#C5CBD8;border-radius:8px}
+ details.menu .grp a:hover{background:#1A1F2C;color:#FFFFFF;text-decoration:none}
+ details.menu .grp a.on{background:#1A1F2C;color:#FFFFFF}
+}
+.grid{gap:16px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+section.card h2{font:500 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--label);margin:0 0 12px}
+.big{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.sub{color:var(--muted)}.kv b{color:var(--label);font-weight:500}
+.empty{font-style:normal;color:var(--muted)}
+th{font:500 11px/1.3 var(--mono);letter-spacing:.08em;color:var(--label);border-bottom-color:var(--line2)}
+td{border-bottom-color:var(--line)}td.num{font-variant-numeric:tabular-nums}
+.chip{border-radius:4px;padding:2px 7px;font:500 11px/1.45 var(--mono);letter-spacing:.06em;text-transform:uppercase;background:var(--chip);color:var(--muted)}
+.chip.active,.chip.done,.chip.online,.chip.completed,.chip.ready,.chip.ok,.chip.passed,.chip.all_gates_passed,.chip.approve{background:var(--ok-bg);color:var(--ok-fg)}
+.chip.paused,.chip.blocked,.chip.over_budget,.chip.uncertain,.chip.waiting_for_owner,.chip.waiting_for_approval,.chip.awaiting_owner,.chip.needed,
+.chip.warn,.chip.open_items,.chip.missing,.chip.timed_out,.chip.request_changes,.chip.waiting_owner{background:var(--warn-bg);color:var(--warn-fg)}
+.chip.failed,.chip.offline,.chip.cancelled,.chip.rejected,.chip.expired,.chip.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.chip.running,.chip.in_progress,.chip.claimed,.chip.preparing,.chip.testing,.chip.pushing,.chip.queued{background:transparent;color:var(--run-fg);box-shadow:inset 0 0 0 1px currentColor}
+.msg{border-radius:8px}.msg.ok{background:var(--ok-bg);color:var(--ok-fg)}.msg.warn{background:var(--warn-bg);color:var(--warn-fg)}.msg.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.gaps li.missing{color:var(--bad-fg)}
+button,.btn{font:500 14px/1.3 var(--sans);padding:9px 16px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--fg)}
+button:hover,.btn:hover{border-color:var(--label)}
+button.primary,a.button{background:var(--btn-bg);border:1px solid var(--btn-bg);color:var(--btn-fg);font-weight:600}
+button.primary:hover,a.button:hover{background:var(--btn-hover);border-color:var(--btn-hover);filter:none}
+a.button{border-radius:8px;padding:9px 16px}
+button.danger{border-color:var(--bad-fg);color:var(--bad-fg)}
+input[type=text],input[type=number],input[type=date],input[type=url],input[type=password],input[type=email],select,textarea{font:inherit;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--fg)}
+.tg,pre,code{font-family:var(--mono)}.tg{background:var(--chip);border-radius:5px}
+.bar-h{height:6px;background:var(--chip)}.bar-h i{background:var(--key)}.bar-h i.warn{background:var(--signal)}.bar-h i.bad{background:var(--bad-fg)}
+.chat .owner{background:#12699A;color:#FFFFFF}.chat .assistant{background:var(--chip)}
+details summary{color:var(--accent)}
+.plog,ul.plain li,ul.builds li{border-color:var(--line)}
+/* chart series and gauges (dashboard_assets: stacked_bars, line_chart, donut) */
+svg.chart{color:var(--muted)}
+svg.chart .s1{fill:var(--s1)}svg.chart .s2{fill:var(--s2)}svg.chart .s3{fill:var(--s3)}svg.chart .s4{fill:var(--s4)}svg.chart .s5{fill:var(--s5)}svg.chart .s6{fill:var(--s6)}
+svg.chart .l1{stroke:var(--s1)}svg.chart .l2{stroke:var(--s2)}svg.chart .l3{stroke:var(--s3)}svg.chart .l4{stroke:var(--s4)}svg.chart .l5{stroke:var(--s5)}svg.chart .l6{stroke:var(--s6)}
+.legend i.s1{background:var(--s1)}.legend i.s2{background:var(--s2)}.legend i.s3{background:var(--s3)}.legend i.s4{background:var(--s4)}.legend i.s5{background:var(--s5)}.legend i.s6{background:var(--s6)}
+.legend{font-size:12px;color:var(--muted)}
+svg.gauge .g-ok{stroke:var(--key)}svg.gauge .g-warn{stroke:var(--signal)}svg.gauge .g-bad{stroke:var(--bad-fg)}svg.gauge text{font-family:var(--mono)}
 '''
 
 JS = r'''
@@ -283,7 +361,13 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 })();
 '''
 
-PALETTE = ['#0b63ce', '#1d9e75', '#b26a00', '#7c4dff', '#b3261e', '#5d6370']
+# 0.56.2: series colours are CSS classes (s1..s6 for fills, l1..l6 for lines), so light and dark each get their own validated
+# steps (brand.TOKENS --s1..--s6). The order is fixed; a seventh series repeats from the start, as the palette did before.
+SERIES = 6
+
+
+def _s(k):
+    return k % SERIES + 1
 
 
 def esc(v):
@@ -344,13 +428,13 @@ def stacked_bars(days, series, width=600, height=160, fmt=fmt_k):
                 continue
             h = v * scale
             y -= h
-            out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1.5" fill="%s"><title>%s %s: %s</title></rect>' % (x, y, bw, h, PALETTE[k % len(PALETTE)], esc(day), esc(label), esc(fmt(v))))
+            out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1.5" class="s%d"><title>%s %s: %s</title></rect>' % (x, y, bw, max(0.5, h - 1), _s(k), esc(day), esc(label), esc(fmt(v))))
         if totals[i] and n <= 16:
             out.append('<text x="%.1f" y="%.1f" font-size="9" text-anchor="middle" fill="currentColor" opacity=".7">%s</text>' % (x + bw / 2, y - 3, esc(fmt(totals[i]))))
         if n <= 16 or i % max(1, n // 8) == 0:
             out.append('<text x="%.1f" y="%d" font-size="9" text-anchor="middle" fill="currentColor" opacity=".6">%s</text>' % (x + bw / 2, height - 7, esc(day[5:])))
     out.append('</svg>')
-    legend = ''.join('<span><i style="background:%s"></i>%s</span>' % (PALETTE[k % len(PALETTE)], esc(label)) for k, (label, vals) in enumerate(series) if any(vals))
+    legend = ''.join('<span><i class="s%d"></i>%s</span>' % (_s(k), esc(label)) for k, (label, vals) in enumerate(series) if any(vals))
     return ''.join(out) + ('<div class="legend">%s</div>' % legend if legend else '')
 
 
@@ -374,10 +458,10 @@ def line_chart(points, keys, width=600, height=130, labels=None, maxima=None, fm
             y = height - pad - (height - 2 * pad) * min(1.0, v / top)
             pts.append('%.1f,%.1f' % (x, y))
         if pts:
-            out.append('<polyline fill="none" stroke="%s" stroke-width="1.8" stroke-linejoin="round" points="%s"/>' % (PALETTE[k % len(PALETTE)], ' '.join(pts)))
+            out.append('<polyline fill="none" class="l%d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="%s"/>' % (_s(k), ' '.join(pts)))
     out.append('</svg>')
     if labels:
-        out.append('<div class="legend">%s</div>' % ''.join('<span><i style="background:%s"></i>%s</span>' % (PALETTE[k % len(PALETTE)], esc(l)) for k, l in enumerate(labels)))
+        out.append('<div class="legend">%s</div>' % ''.join('<span><i class="s%d"></i>%s</span>' % (_s(k), esc(l)) for k, l in enumerate(labels)))
     return ''.join(out)
 
 
@@ -385,8 +469,8 @@ def donut(fraction, label, size=64):
     f = max(0.0, min(1.0, fraction or 0))
     r = size / 2 - 6
     c = 2 * math.pi * r
-    color = '#b3261e' if f >= 0.9 else '#b26a00' if f >= 0.75 else '#1d9e75'
-    return ('<svg width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="%s"><circle cx="%d" cy="%d" r="%.1f" fill="none" stroke="currentColor" opacity=".12" stroke-width="8"/>'
-            '<circle cx="%d" cy="%d" r="%.1f" fill="none" stroke="%s" stroke-width="8" stroke-dasharray="%.1f %.1f" transform="rotate(-90 %d %d)" stroke-linecap="round"/>'
+    tone = 'g-bad' if f >= 0.9 else 'g-warn' if f >= 0.75 else 'g-ok'
+    return ('<svg class="gauge" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="%s"><circle cx="%d" cy="%d" r="%.1f" fill="none" stroke="currentColor" opacity=".12" stroke-width="8"/>'
+            '<circle cx="%d" cy="%d" r="%.1f" fill="none" class="%s" stroke-width="8" stroke-dasharray="%.1f %.1f" transform="rotate(-90 %d %d)" stroke-linecap="round"/>'
             '<text x="50%%" y="54%%" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">%d%%</text></svg>'
-            % (size, size, size, size, esc(label), size // 2, size // 2, r, size // 2, size // 2, r, color, c * f, c, size // 2, size // 2, round(f * 100)))
+            % (size, size, size, size, esc(label), size // 2, size // 2, r, size // 2, size // 2, r, tone, c * f, c, size // 2, size // 2, round(f * 100)))

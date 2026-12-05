@@ -23,6 +23,7 @@ Daily limits per connection: 300 searches, 100 fetches, 20 saves, 20 task reques
 short note). /connector off makes the endpoint answer 503 at once. The assistant itself cannot create, list or revoke
 connections: those broker actions are owner-only.
 """
+import brand as B
 import base64
 import hashlib
 import html
@@ -719,11 +720,13 @@ $('#ok').addEventListener('click',async e=>{e.target.disabled=true;try{say('Wait
  say('Connected. Returning to the app…');location.assign(j.go);}catch(err){say(err.name==='NotAllowedError'?'The passkey was cancelled. Nothing was connected.':err.message,true);e.target.disabled=false;}});
 $('#no').addEventListener('click',async e=>{e.target.disabled=true;try{const j=await post('deny',{});location.assign(j.go);}catch(err){say(err.message,true);}});
 '''
-CSS = ('body{font:16px/1.45 -apple-system,system-ui,sans-serif;max-width:34rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f}'
-       'h1{font-size:1.35rem}.box{border:1px solid #ddd;border-radius:12px;padding:1rem 1.2rem;margin:1rem 0}ul{padding-left:1.2rem}'
-       'button{font:inherit;padding:.65rem 1.1rem;border-radius:10px;border:1px solid #888;background:#fff;margin-right:.5rem}'
-       'button.primary{background:#1d1d1f;color:#fff;border-color:#1d1d1f}.warn{background:#fff4e5;border-color:#f0b86e}'
-       '.msg{min-height:1.4em;margin-top:1rem}.msg.bad{color:#b00020}.sub{color:#666;font-size:.9rem}')
+# 0.56.2: the brand (brand.py): fonts and tokens served by the dashboard, the ink bar with the mark, the amber approve button.
+BRAND_ROOT = '/assistant/dashboard'
+CSS = (B.css(BRAND_ROOT) + B.PLAIN_CSS +
+       '.box{border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem;margin:1rem 0;background:var(--card)}ul{padding-left:1.2rem}h1{font-size:1.45rem;letter-spacing:-.02em;font-weight:600}'
+       'button{font:500 15px var(--sans);height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--fg);margin-right:.5rem;cursor:pointer}'
+       'button.primary{background:var(--btn-bg);color:var(--btn-fg);border-color:var(--btn-bg);font-weight:600}.warn{background:var(--warn-bg);border-color:var(--warn-fg);color:var(--fg)}'
+       '.msg{min-height:1.4em;margin-top:1rem}.msg.bad{color:var(--bad-fg)}.sub{color:var(--muted);font-size:.9rem}')
 
 
 def consent_page(pid, info, nonce):
@@ -731,7 +734,8 @@ def consent_page(pid, info, nonce):
     warn = ('<div class="box warn"><b>This app returns to a program on your own computer (%s).</b> Approve only if you just started '
             'connecting PROCURATOR from Claude Code, Gemini CLI or another program you trust.</div>' % e(info['redirect_host'])) if info['loopback'] else ''
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<meta name="referrer" content="no-referrer"><title>Connect %s to PROCURATOR</title><style nonce="%s">%s</style></head><body>'
+            '<meta name="referrer" content="no-referrer"><title>Connect %s to PROCURATOR</title>%s<style nonce="%s">%s</style></head><body>'
+            '<header class="pc-bar"><div class="w">%s<b>PROCURATOR</b><span>connect</span></div></header><main class="pc-main">'
             '<h1>Connect <b>%s</b> to PROCURATOR?</h1><p>Returning to: <b>%s</b></p>%s'
             '<div class="box"><b>It will be able to</b><ul><li>search and read PROCURATOR\'s memory: your chats with the assistant, task results, '
             'notes, kept pages and documents, saved AI conversations</li><li>save a conversation into PROCURATOR when you ask it to</li>'
@@ -741,8 +745,8 @@ def consent_page(pid, info, nonce):
             '<p class="sub">Limits per day: 300 searches, 100 reads, 20 saves, 20 task requests. Revoke any time: /connector in Telegram or '
             'Settings on the dashboard.</p></div>'
             '<div id="c" data-pending="%s"><button id="ok" class="primary">Approve with passkey</button><button id="no">Decline</button></div>'
-            '<div id="msg" class="msg" role="status"></div><script nonce="%s">%s</script></body></html>') % (
-        e(info['app']), nonce, CSS, e(info['app']), e(info['redirect_host']), warn, e(pid), nonce, CONSENT_JS)
+            '<div id="msg" class="msg" role="status"></div></main><script nonce="%s">%s</script></body></html>') % (
+        e(info['app']), B.head(BRAND_ROOT), nonce, CSS, B.mark(BRAND_ROOT, 32), e(info['app']), e(info['redirect_host']), warn, e(pid), nonce, CONSENT_JS)
 
 
 def plain_page(title, text):
@@ -875,7 +879,7 @@ def handler_for(conn):
 
         def authorize(self, q):
             nonce = secrets.token_urlsafe(16)
-            csp = ("default-src 'none'; script-src 'nonce-%s'; style-src 'nonce-%s'; connect-src 'self'; img-src 'none'; form-action 'none'; "
+            csp = ("default-src 'none'; script-src 'nonce-%s'; style-src 'nonce-%s'; connect-src 'self'; img-src 'self'; font-src 'self'; form-action 'none'; "
                    "frame-ancestors 'none'; base-uri 'none'") % (nonce, nonce)
             try:
                 pid, info = conn.store.begin(q, conn.resource)

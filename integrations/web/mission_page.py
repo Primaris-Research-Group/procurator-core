@@ -4,6 +4,7 @@ Served on 127.0.0.1 only; nginx forwards /assistant/missions/<token>[/save]. The
 Telegram message the broker sends to the owner (45 minutes, one upload). Files are read in the
 browser and posted as text; nothing is executed, rendered as HTML, or logged.
 """
+import brand as B
 import html
 import http.server
 import json
@@ -21,9 +22,11 @@ PAGE = '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>Upload task packets</title>
 <style nonce="{nonce}">
-:root{{color-scheme:light dark;--bg:#f6f7f9;--fg:#111;--muted:#5a5f69;--card:#fff;--line:#d5d8de;--accent:#0b63ce;--bad:#b3261e}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#121417;--fg:#eee;--muted:#a6abb5;--card:#1d2025;--line:#333842;--accent:#5aa2ff;--bad:#ff8a80}}}}
-*{{box-sizing:border-box}}body{{margin:0;font:16px/1.45 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg)}}
+{brand}
+:root{{--bad:var(--bad-fg)}}
+*{{box-sizing:border-box}}body{{margin:0;font:16px/1.5 var(--sans);background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased}}
+.pcbar{{background:var(--bar);color:var(--bar-fg);border-bottom:1px solid var(--bar-line)}}.pcbar div{{max-width:640px;margin:0 auto;padding:0 16px;min-height:60px;display:flex;align-items:center;gap:11px}}
+.pcbar b{{font-weight:600;font-size:15px;letter-spacing:.1em}}
 main{{max-width:640px;margin:0 auto;padding:16px 16px 48px}}h1{{font-size:20px;margin:6px 0 2px}}p.sub{{margin:0 0 12px;color:var(--muted)}}
 section{{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}}
 label{{display:block;font-weight:600;font-size:15px;margin:10px 0 4px}}.hint{{color:var(--muted);font-size:14px;margin:4px 0 0}}
@@ -31,9 +34,9 @@ input[type=text]{{width:100%;font-size:17px;padding:11px;border:1px solid var(--
 input[type=file]{{width:100%;font-size:16px;padding:10px 0}}
 ol{{margin:8px 0 0;padding-left:22px}}li{{margin:2px 0;word-break:break-word}}li small{{color:var(--muted)}}
 .check{{display:flex;gap:10px;align-items:flex-start;margin-top:12px}}.check input{{width:22px;height:22px;margin-top:2px}}
-button{{width:100%;font-size:17px;padding:13px;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:#fff;margin-top:14px}}
+button{{width:100%;font:600 17px var(--sans);padding:13px;border-radius:8px;border:1px solid var(--btn-bg);background:var(--btn-bg);color:var(--btn-fg);margin-top:14px}}
 button:disabled{{opacity:.5}}label.plain{{margin:0;font-weight:400}}#status{{min-height:1.4em;margin-top:12px}}.bad{{color:var(--bad)}}
-</style></head><body><main>
+</style></head><body><header class="pcbar"><div>{mark}<b>PROCURATOR</b></div></header><main>
 <h1>Upload task packets</h1>
 <p class="sub">{heading}</p>
 <section>
@@ -109,7 +112,7 @@ def handler_for(broker):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header('X-Content-Type-Options', 'nosniff')
-            csp = "default-src 'none'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
+            csp = "default-src 'none'; connect-src 'self'; img-src 'self'; font-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
             if nonce:
                 csp += f"; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'"
             self.send_header('Content-Security-Policy', csp)
@@ -130,7 +133,7 @@ def handler_for(broker):
             heading = ('New revision for mission %s: %s (now %s, %s).' % (ex['slug'], ex['title'], ex['revision'], ex['status'])) if ex else \
                 'Private page for your assistant. The files become instructions for one mission; they cannot change approvals.'
             nonce = secrets.token_urlsafe(16)
-            page = PAGE.format(nonce=nonce, heading=html.escape(heading), mission=html.escape(info.get('mission') or ''),
+            page = PAGE.format(nonce=nonce, brand=B.css('/assistant/dashboard'), mark=B.mark('/assistant/dashboard', 28), heading=html.escape(heading), mission=html.escape(info.get('mission') or ''),
                                lock='readonly' if info.get('mission') else '')
             self.send(200, page, 'text/html; charset=utf-8', nonce)
 

@@ -26,16 +26,19 @@ import socketserver
 PATH = re.compile(r'^/assistant/signin/([A-Za-z0-9_-]{40,64})(/keys|/done|/login|/code|/shot|/tap|/scroll)?$')
 import os
 import owner_config
+import brand as B
 ORIGIN = owner_config.public_base()   # 0.46.2: from the box's settings
+B_ROOT = '/assistant/dashboard'   # 0.56.2: the brand's fonts and mark are served by the dashboard (brand.py)
 
 PAGE = '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><title>Private sign-in</title>
 <style nonce="{nonce}">
-:root{{color-scheme:light dark;--bg:#f6f7f9;--fg:#111;--muted:#5a5f69;--card:#fff;--line:#d5d8de;--accent:#0b63ce;--warn:#8a5a00;--warnbg:#fff6e0;--bad:#a4262c}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#121417;--fg:#eee;--muted:#a6abb5;--card:#1d2025;--line:#333842;--accent:#5aa2ff;--warn:#f2c66d;--warnbg:#3a2f14;--bad:#ff8a8f}}}}
-*{{box-sizing:border-box}}body{{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg)}}
-header{{padding:12px 16px 4px;font-weight:600}}header small{{display:block;font-weight:400;color:var(--muted);font-size:13px}}
+{brand}
+:root{{--warn:var(--warn-fg);--warnbg:var(--warn-bg);--bad:var(--bad-fg)}}
+*{{box-sizing:border-box}}body{{margin:0;font:16px/1.45 var(--sans);background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased}}
+header{{padding:14px 16px;font-weight:600;background:var(--bar);color:var(--bar-fg);border-bottom:1px solid var(--bar-line);display:flex;gap:12px;align-items:center}}
+header .mark{{flex:none}}header small{{display:block;font-weight:400;color:var(--bar-muted);font-size:13px}}
 main{{padding:4px 16px calc(140px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}}
 section,details{{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}}
 h2{{font-size:15px;margin:0 0 6px}}p.hint{{margin:6px 0 0;color:var(--muted);font-size:14px}}
@@ -43,10 +46,10 @@ h2{{font-size:15px;margin:0 0 6px}}p.hint{{margin:6px 0 0;color:var(--muted);fon
 #host{{color:var(--muted);font-size:13px;margin-top:4px;word-break:break-all}}
 #siteerror{{margin-top:8px;color:var(--bad);font-weight:600}}
 .notice{{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:14px}}
-#cmd{{display:flex;gap:8px;align-items:center;margin-top:8px}}#cmd code{{flex:1;font:15px ui-monospace,Menlo,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow-wrap:anywhere}}
+#cmd{{display:flex;gap:8px;align-items:center;margin-top:8px}}#cmd code{{flex:1;font:15px var(--mono);padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow-wrap:anywhere}}
 input{{width:100%;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);margin-top:8px}}
 button{{font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)}}
-button.primary{{background:var(--accent);border-color:var(--accent);color:#fff}}.wide{{width:100%;margin-top:10px}}
+button{{font-family:var(--sans);border-radius:8px}}button.primary{{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);font-weight:600}}.wide{{width:100%;margin-top:10px}}
 button:disabled{{opacity:.55}}button.link{{border:0;background:none;color:var(--accent);padding:8px 0 0;font-size:14px}}
 .opts{{display:flex;flex-direction:column;gap:8px;margin-top:4px}}.opts button{{text-align:left}}
 .row{{display:flex;gap:8px;align-items:flex-end}}.row input{{flex:1}}
@@ -58,7 +61,7 @@ summary{{font-weight:600;font-size:15px;cursor:pointer}}
 .bar{{display:flex;gap:8px;padding:8px;align-items:center}}.bar button{{padding:8px 12px;font-size:15px}}.bar span{{flex:1;color:var(--muted);font-size:13px;text-align:right}}
 #status{{min-height:1.4em;margin-top:10px;color:var(--muted)}}[hidden]{{display:none!important}}
 </style></head><body>
-<header>{heading}: {site}<small>A cloud browser only you control. The assistant never sees what you enter here.</small></header>
+<header>{mark}<div>{heading}: {site}<small>A cloud browser only you control. The assistant never sees what you enter here.</small></div></header>
 <main>
 <section id="now" aria-live="polite">
 <div id="headline">Checking what the site is asking for…</div>
@@ -174,7 +177,7 @@ def handler_for(broker):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
-            csp = ("default-src 'none'; frame-src https://www.browserbase.com; connect-src 'self'; img-src 'self'; base-uri 'none'; "
+            csp = ("default-src 'none'; frame-src https://www.browserbase.com; connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; "
                    "form-action 'none'; frame-ancestors 'none'")
             if nonce:
                 csp += f"; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'"
@@ -218,7 +221,7 @@ def handler_for(broker):
             live = info['live_view_url'] + ('&' if '?' in info['live_view_url'] else '?') + 'navbar=false'
             nonce = secrets.token_urlsafe(16)
             takeover = info.get('kind') == 'takeover'
-            page = PAGE.format(nonce=nonce, public_host=html.escape(urllib.parse.urlsplit(ORIGIN).hostname or ''), site=html.escape(info['site']), live=html.escape(live, quote=True),
+            page = PAGE.format(nonce=nonce, brand=B.css(B_ROOT), mark=B.mark(B_ROOT, 28), public_host=html.escape(urllib.parse.urlsplit(ORIGIN).hostname or ''), site=html.escape(info['site']), live=html.escape(live, quote=True),
                                heading='Private browser' if takeover else 'Private sign-in', done='I’m done' if takeover else 'I’m signed in')
             self.send(200, page, 'text/html; charset=utf-8', nonce)
 

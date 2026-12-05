@@ -30,6 +30,7 @@ import threading
 import time
 from pathlib import Path
 
+import brand as B
 import setup_core as core
 
 ROOT = '/assistant/dashboard'
@@ -257,41 +258,51 @@ def esc(s):
 
 def page(nonce, token, status):
     boot = json.dumps(status).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
-    return PAGE.replace('__NONCE__', nonce).replace('__BASE__', esc(ROOT + '/setup/' + token)).replace('__STATUS__', boot)
+    # 0.56.2: the brand's fonts, tokens, favicon and mark (brand.py), served by the box
+    return (PAGE.replace('__BRAND_HEAD__', B.head(ROOT)).replace('__BRAND_CSS__', B.css(ROOT)).replace('__MARK__', B.mark(ROOT, 32))
+            .replace('__NONCE__', nonce).replace('__BASE__', esc(ROOT + '/setup/' + token)).replace('__STATUS__', boot))
 
 
 def blocked_page(message):
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<meta name="robots" content="noindex"><title>PROCURATOR setup</title></head><body style="font:17px/1.5 -apple-system,system-ui,sans-serif;'
-            'padding:28px;max-width:560px;margin:0 auto;color:#1C2260"><h1 style="font-size:22px">PROCURATOR setup</h1><p>%s</p></body></html>') % esc(message)
+    """Shown when the setup link cannot be used. It has no style element of its own beyond the brand's (the dashboard's send()
+    gives the page a nonce for it)."""
+    return B.plain_page(ROOT, 'PROCURATOR setup', '<h1>PROCURATOR setup</h1><p>%s</p>' % esc(message), B.PLAIN_NONCE, 'setup')
 
 
 PAGE = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Set up PROCURATOR</title>
+<meta name="robots" content="noindex"><title>Set up PROCURATOR</title>__BRAND_HEAD__
 <style nonce="__NONCE__">
-:root{--ink:#1C2260;--ink2:#3B46B5;--sf:#FFB224;--sf2:#FFF1D1;--mint:#36D6B0;--mint2:#DDF8F0;--coral:#FF5A5F;--paper:#F5F6FB;--line:#DDE1F0;--muted:#5A6185}
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
-header{background:var(--ink);color:#fff;padding:22px 20px}header .w{max-width:680px;margin:0 auto}header b{font-size:19px;letter-spacing:.02em}header span{color:var(--sf);font-size:14px;margin-left:8px}
-main{max-width:680px;margin:0 auto;padding:22px 16px 60px}
-h1{font-size:28px;line-height:1.15;margin:6px 0 6px}.lede{color:var(--muted);margin:0 0 22px}
-.step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px}
-.step h2{font-size:19px;margin:0 0 6px;display:flex;gap:10px;align-items:center}
-.n{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--sf);display:inline-grid;place-items:center;font-size:15px;font-weight:800;flex:0 0 auto}
-.done .n{background:var(--mint);color:var(--ink)}.done .n::after{content:"✓"}.done .n span{display:none}
-.locked{opacity:.55}.done label,.done input,.done button{display:none}.done ol{display:none}
-ol{margin:8px 0 12px;padding-left:22px;color:var(--muted)}ol li{margin:4px 0}
-label{display:block;font-weight:600;font-size:15px;margin:10px 0 6px}
-input{width:100%;font:16px ui-monospace,SFMono-Regular,Menlo,monospace;padding:12px;border:1px solid var(--line);border-radius:10px;background:#FBFCFF}
-button,.btn{display:inline-block;margin-top:12px;font:600 16px -apple-system,system-ui,sans-serif;background:var(--sf);color:var(--ink);border:0;border-radius:999px;padding:12px 22px;cursor:pointer;text-decoration:none}
-button[disabled]{opacity:.5;cursor:wait}.btn.big{font-size:18px;padding:16px 26px}
-.ok{color:#0E7F62;font-weight:600}.bad{color:#B5282C;font-weight:600}.sub{color:var(--muted);font-size:14px}
-.msg{margin-top:10px;min-height:1px}
+__BRAND_CSS__
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+header{background:var(--bar);color:var(--bar-fg);border-bottom:1px solid var(--bar-line)}header .w{max-width:680px;margin:0 auto;padding:0 20px;min-height:68px;display:flex;align-items:center;gap:12px}
+header b{font-weight:600;font-size:16px;letter-spacing:.1em}header span{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#F1A429;margin-left:2px}header .mark{display:block}
+main{max-width:680px;margin:0 auto;padding:28px 16px 60px}
+.kicker{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--signal);margin:6px 0 12px}
+h1{font-size:32px;line-height:1.12;letter-spacing:-.03em;font-weight:600;margin:0 0 10px}.lede{color:var(--muted);margin:0 0 24px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin:0 0 16px}
+.step h2{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px;display:flex;gap:12px;align-items:center}
+.n{width:32px;height:32px;border-radius:50%;background:#0A0C12;color:#F1A429;display:inline-grid;place-items:center;font:500 14px var(--mono);flex:0 0 auto}
+@media (prefers-color-scheme:dark){.n{background:#1A1F2C;box-shadow:inset 0 0 0 1px #2B3245}}
+.done .n{background:var(--key);color:#0A0C12;box-shadow:none}.done .n::after{content:"✓";font-family:var(--sans);font-weight:700}.done .n span{display:none}
+.locked{opacity:.5}.done label,.done input,.done button{display:none}.done ol{display:none}
+ol{margin:8px 0 12px;padding-left:22px;color:var(--muted)}ol li{margin:5px 0}ol b{color:var(--fg)}
+code{font:.9em var(--mono);background:var(--chip);padding:1px 5px;border-radius:4px}
+label{display:block;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--label);margin:16px 0 8px}
+input{width:100%;font:16px var(--mono);padding:12px 14px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--fg)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+button,.btn{display:inline-flex;align-items:center;margin-top:14px;font:600 16px var(--sans);background:var(--btn-bg);color:var(--btn-fg);border:0;border-radius:8px;height:48px;padding:0 22px;cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{background:var(--btn-hover)}
+button[disabled]{opacity:.5;cursor:wait}.btn.big{font-size:17px;height:54px;padding:0 26px;border-radius:10px}
+.ok{color:var(--ok-fg);font-weight:600}.bad{color:var(--bad-fg);font-weight:600}.sub{color:var(--muted);font-size:15px}
+.msg{margin-top:10px;min-height:1px;font-size:15px}
 .wait{display:flex;gap:10px;align-items:center;margin-top:14px;color:var(--muted)}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--mint);animation:p 1.2s infinite}@keyframes p{50%{opacity:.25}}
-a{color:var(--ink2)}.final{background:var(--ink);color:#fff;border-color:var(--ink)}.final h2{color:#fff}.final .sub{color:#C9CEF5}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--key);animation:p 1.2s infinite}@keyframes p{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+a{color:var(--accent)}.final{background:#0A0C12;color:#EDEFF3;border-color:#2B3245}.final h2{color:#FFFFFF}.final .sub{color:#9AA3B5}.final code{background:#1A1F2C;color:#EDEFF3}
 </style></head><body>
-<header><div class="w"><b>PROCURATOR</b><span>setup</span></div></header>
+<header><div class="w">__MARK__<b>PROCURATOR</b><span>setup</span></div></header>
 <main>
+<div class="kicker">First run</div>
 <h1>Three steps and you're done.</h1>
 <p class="lede">About ten minutes. Keep your phone nearby — the last step happens in Telegram. Nothing you paste here is shown again or sent anywhere except to check it.</p>
 

@@ -41,7 +41,8 @@ Add `--domain box.yourdomain.com` if you have your own domain. **PROCURATOR-X** 
 It installs everything, turns on HTTPS, and ends by printing a **one-time setup link**:
 
 ```
-  PROCURATOR is installed. One step left — open this link in your browser:
+  PROCURATOR  ·  installed
+  One step left — open this link in your browser:
 
       https://203-0-113-10.sslip.io/assistant/dashboard/setup/…
 ```

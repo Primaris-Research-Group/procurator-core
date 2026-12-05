@@ -43,7 +43,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+say()  { printf '\033[1;38;5;214m==>\033[0m %s\n' "$*"; }   # 0.56.2: the brand's amber (256-colour 214)
 fail() { printf '\033[1;31mSTOP:\033[0m %s\n' "$*" >&2; exit 1; }
 
 [[ -z "$EDITION" || "$EDITION" == "standard" || "$EDITION" == "x" ]] || fail "--edition is standard (PROCURATOR) or x (PROCURATOR-X, an add-on)."
@@ -306,14 +306,16 @@ fi
 if [[ -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then
   LINK=$(mint_link)
   cat <<EOF
-==========================================================================================
-  PROCURATOR is installed. One step left — open this link in your browser:
+------------------------------------------------------------------------------------------
+  PROCURATOR  ·  installed
+------------------------------------------------------------------------------------------
+  One step left — open this link in your browser:
 
       $LINK
 
   It walks you through your AI key, your Telegram bot, and one tap on your phone.
   The link works once and expires in 24 hours (new one: sudo bash $DEST/bin/install.sh --setup-link).
-==========================================================================================
+------------------------------------------------------------------------------------------
 EOF
 else
   echo "PROCURATOR is installed. Finish setup in this terminal:  sudo python3 $DEST/bin/connect-accounts.py"

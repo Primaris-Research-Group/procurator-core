@@ -9,6 +9,7 @@ upserted by a stable key, so a retry or a later summary updates the same entry i
 The owner reads the log in Telegram (/activity) or on a private read-only page; the assistant reads it
 with activity_search / activity_get.
 """
+import brand as B
 import datetime as dt
 import hashlib
 import html
@@ -269,23 +270,24 @@ class Activity:
             up = '<section class="upcoming"><h2>Waiting, running and scheduled</h2>%s%s</section>' % (''.join(groups), ('<p class="by">%s</p>' % esc(upcoming['note'])) if upcoming.get('note') else '')
         elif upcoming is not None:
             up = '<section class="upcoming"><h2>Waiting, running and scheduled</h2><p class="empty">Nothing right now.</p></section>'
-        return PAGE.format(nonce=nonce, chips=chips, spans=spans, count=len(rows), body=up + '<h2 class="done">Done</h2>' + body)
+        return PAGE.format(nonce=nonce, brand=B.css('/assistant/dashboard'), mark=B.mark('/assistant/dashboard', 28), chips=chips, spans=spans, count=len(rows), body=up + '<h2 class="done">Done</h2>' + body)
 
 
 PAGE = '''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>Assistant activity</title><style nonce="{nonce}">
-:root{{color-scheme:light dark;--bg:#f6f7f9;--fg:#111;--muted:#5a5f69;--card:#fff;--line:#d5d8de;--accent:#0b63ce}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#121417;--fg:#eee;--muted:#a6abb5;--card:#1d2025;--line:#333842;--accent:#5aa2ff}}}}
-*{{box-sizing:border-box}}body{{margin:0;font:16px/1.45 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg)}}
+{brand}
+*{{box-sizing:border-box}}body{{margin:0;font:16px/1.5 var(--sans);background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased}}
+.pcbar{{background:var(--bar);color:var(--bar-fg);border-bottom:1px solid var(--bar-line)}}.pcbar div{{max-width:760px;margin:0 auto;padding:0 16px;min-height:60px;display:flex;align-items:center;gap:11px}}
+.pcbar b{{font-weight:600;font-size:15px;letter-spacing:.1em}}
 main{{max-width:760px;margin:0 auto;padding:16px 16px 48px}}h1{{font-size:21px;margin:4px 0}}p.sub{{color:var(--muted);margin:0 0 10px}}
 nav{{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}}a.chip{{text-decoration:none;color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:14px;background:var(--card)}}
-a.chip.on{{background:var(--accent);border-color:var(--accent);color:#fff}}
+a.chip.on{{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);font-weight:600}}
 article{{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}}
 article header{{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}}article header b{{color:var(--fg)}}article time{{margin-left:auto}}
-h2{{font-size:16px;margin:6px 0}}pre{{white-space:pre-wrap;word-break:break-word;font:14px/1.45 -apple-system,system-ui,sans-serif;margin:6px 0;color:var(--fg)}}
+h2{{font-size:16px;margin:6px 0}}pre{{white-space:pre-wrap;word-break:break-word;font:14px/1.5 var(--sans);margin:6px 0;color:var(--fg)}}
 section.upcoming{{background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:12px 14px;margin-top:12px}}
 section.upcoming h2,h2.done{{font-size:17px;margin:4px 0 6px}}h2.done{{margin-top:18px}}section.upcoming h3{{font-size:14px;color:var(--muted);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.03em}}
 ul.up{{padding-left:18px;color:var(--fg);word-break:normal}}ul.up li{{margin:4px 0}}ul.up time{{color:var(--muted);font-size:13px}}ul.up small{{color:var(--muted)}}
 ul{{margin:6px 0;padding-left:20px;font-size:14px;color:var(--muted);word-break:break-all}}p.by{{margin:6px 0 0;font-size:13px;color:var(--muted)}}p.empty{{color:var(--muted)}}
-</style></head><body><main><h1>Assistant activity</h1><p class="sub">{count} entries · read-only private page · times Eastern</p>
+</style></head><body><header class="pcbar"><div>{mark}<b>PROCURATOR</b></div></header><main><h1>Assistant activity</h1><p class="sub">{count} entries · read-only private page · times Eastern</p>
 <nav>{spans}</nav><nav>{chips}</nav>{body}</main></body></html>'''

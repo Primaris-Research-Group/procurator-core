@@ -33,6 +33,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import addons as ADD
+import brand as B   # 0.56.2: the landing page's brand on the box's pages
 import dashboard_assets as A
 import dashboard_passkeys as DP
 import dashboard_vault as DV
@@ -1008,14 +1009,18 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
         nav = ''.join(link(slug, name) for slug, name in TABS)
         groups = ''.join('<div class="grp"><h3>%s</h3>%s</div>' % (esc(g), ''.join(link(slug, dict(TABS)[slug]) for slug in slugs)) for g, slugs in MENU_GROUPS)
         title = title or '%s · PROCURATOR' % label
+        # 0.56.2 (aesthetic release): the landing page's brand. The ink bar carries the colour mark; at 1000 px and wider the sections
+        # are a sidebar in their three groups (as on the landing page's illustration); below that, the grouped menu in the bar.
+        side = ''.join('<div class="grp"><h3>%s</h3>%s</div>' % (esc(g), ''.join(link(slug, dict(TABS)[slug]) for slug in slugs)) for g, slugs in MENU_GROUPS)
         return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-                '<meta name="referrer" content="no-referrer"><meta name="csrf" content="%s"><title>%s</title><style nonce="%s">%s</style></head><body>'
+                '<meta name="referrer" content="no-referrer"><meta name="csrf" content="%s"><title>%s</title>%s<style nonce="%s">%s</style></head><body>'
                 '<a class="skip" href="#main">Skip to content</a>'
-                '<header><div class="bar"><h1>PROCURATOR <span>%s</span></h1><a href="%s/logout" class="small signout">Sign out</a></div>'
-                '<nav aria-label="Sections" class="strip">%s</nav>'
+                '<header><div class="bar"><a class="brand" href="%s/" aria-label="PROCURATOR overview">%s<b>PROCURATOR</b></a><span class="when">%s</span><a href="%s/logout" class="small signout">Sign out</a></div>'
                 '<details class="menu"><summary><span class="sr">Section: </span><span aria-current="page">%s</span><span aria-hidden="true"> ▾</span></summary><nav aria-label="All sections">%s</nav></details></header>'
+                '<div class="shell"><nav aria-label="Sections" class="strip side">%s</nav><div class="col">'
                 '<main id="main" tabindex="-1"><div id="msg" class="msg" role="status" aria-live="polite" tabindex="-1" hidden></div>%s</main><footer>Private page · ' + ('builds and ' if ADD.has('x') else '') + 'vault sign-ins are approved here with your passkey; calls, emails, purchases and submissions stay Telegram approvals.</footer>'
-                '<script nonce="%s">%s</script></body></html>') % (esc(csrf), esc(title), nonce, A.CSS + DV.CSS, esc(when(self.now())), ROOT, nav, esc(label), groups, body, nonce, A.JS + DP.JS + ADD.dashboard_js() + DV.JS)
+                '</div></div><script nonce="%s">%s</script></body></html>') % (esc(csrf), esc(title), B.head(ROOT), nonce, B.fonts(ROOT) + A.CSS + DV.CSS, ROOT, B.mark(ROOT, 30), esc(when(self.now())), ROOT,
+                                                                               esc(label), groups, side, body, nonce, A.JS + DP.JS + ADD.dashboard_js() + DV.JS)
 
     def page_overview(self):
         o = self.overview()
@@ -1901,27 +1906,29 @@ def health_post(broker, rest, headers, body):
 
 def signed_out_page(nxt):
     q = ('?next=' + urllib.parse.quote(nxt, safe='/')) if nxt and nxt != '/' else ''
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">'
-            '<title>Sign in · PROCURATOR</title></head><body style="font:17px/1.5 -apple-system,system-ui,sans-serif;padding:24px;max-width:560px;margin:0 auto">'
-            '<h1 style="font-size:20px">PROCURATOR</h1><p>You are not signed in on this device, or your sign-in expired.</p>'
-            '<p><a href="%s/signin%s" style="display:inline-block;padding:10px 16px;border-radius:10px;background:#0b5cbf;color:#fff;text-decoration:none;font-weight:600">Sign in with a passkey</a></p>'
-            '<p style="color:#555;font-size:15px">Opened from Telegram? Its built-in browser cannot use passkeys and does not share your sign-in with your browser. '
-            'Tap <b>⋯</b> at the top right, open the page in Chrome or Safari, and sign in there.</p>'
-            '<p style="color:#555;font-size:15px">Or send /panel in Telegram for a one-time link (reading and settings; approving builds and vault sign-ins still needs your passkey).</p></body></html>') % (ROOT, esc(q))
+    return B.plain_page(ROOT, 'Sign in · PROCURATOR', (
+        '<h1>Sign in</h1><p>You are not signed in on this device, or your sign-in expired.</p>'
+        '<p><a href="%s/signin%s" class="btn">Sign in with a passkey</a></p>'
+        '<p class="pc-sub">Opened from Telegram? Its built-in browser cannot use passkeys and does not share your sign-in with your browser. '
+        'Tap <b>⋯</b> at the top right, open the page in Chrome or Safari, and sign in there.</p>'
+        '<p class="pc-sub">Or send /panel in Telegram for a one-time link (reading and settings; approving builds and vault sign-ins still needs your passkey).</p>') % (ROOT, esc(q)),
+        PLAIN_NONCE, 'dashboard')
 
 
 def message_page(text, title='PROCURATOR'):
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title></head>'
-            '<body style="font:17px/1.5 -apple-system,system-ui,sans-serif;padding:24px;max-width:560px;margin:0 auto"><h1 style="font-size:20px">PROCURATOR</h1><p>%s</p></body></html>') % (esc(title), esc(text))
+    return B.plain_page(ROOT, title, '<p>%s</p>' % esc(text), PLAIN_NONCE)
 
 
 def login_page(action):
     """0.32.4: the sign-in step a person has to tap; a plain form (no script), posted to this site only."""
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<meta name="referrer" content="no-referrer"><title>Sign in · PROCURATOR</title></head>'
-            '<body><h1>PROCURATOR</h1><p>Sign in to your dashboard on this device. You stay signed in for 30 days.</p>'
-            '<form method="post" action="%s"><button type="submit">Sign in</button></form>'
-            '<p><small>This link works once. It opens the dashboard for reading and settings. Approving a build needs your passkey (Sign in with a passkey); calls, emails and purchases are approved in Telegram.</small></p></body></html>') % esc(action)
+    return B.plain_page(ROOT, 'Sign in · PROCURATOR', (
+        '<h1>Sign in</h1><p>Sign in to your dashboard on this device. You stay signed in for 30 days.</p>'
+        '<form method="post" action="%s"><button type="submit">Sign in</button></form>'
+        '<p class="pc-sub">This link works once. It opens the dashboard for reading and settings. Approving a build needs your passkey (Sign in with a passkey); calls, emails and purchases are approved in Telegram.</p>') % esc(action),
+        PLAIN_NONCE, 'dashboard')
+
+
+PLAIN_NONCE = B.PLAIN_NONCE   # 0.56.2: the plain pages above carry it in their style element; send() swaps in a fresh nonce
 
 
 def handler_for(dash):
@@ -1933,6 +1940,11 @@ def handler_for(dash):
             pass
 
         def send(self, code, body, ctype='text/html; charset=utf-8', nonce=None, headers=(), frame_src=None, ancestors=None, script_extra='', csp=None):
+            plain_nonce = None
+            if isinstance(body, str) and PLAIN_NONCE in body:
+                # 0.56.2: a plain branded page (sign-in, messages) gets a nonce for its one style element; still no scripts.
+                plain_nonce = secrets.token_urlsafe(16)
+                body = body.replace(PLAIN_NONCE, plain_nonce)
             data = body.encode() if isinstance(body, str) else body
             self.send_response(code)
             self.send_header('Content-Type', ctype)
@@ -1942,11 +1954,14 @@ def handler_for(dash):
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('X-Robots-Tag', 'noindex')
             csp_override = csp     # 0.50.2: a page with its own policy (Google's Search Suggestions frame, dashboard_searches.FRAME_CSP)
-            csp = "default-src 'none'; connect-src 'self'; img-src 'self' data: blob:; form-action 'self'; frame-ancestors %s; base-uri 'none'" % (ancestors or "'none'")
+            # 0.56.2: font-src 'self': the brand's fonts are served by the box itself (brand.py, <root>/assets/fonts/).
+            csp = "default-src 'none'; connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; form-action 'self'; frame-ancestors %s; base-uri 'none'" % (ancestors or "'none'")
             if nonce:
                 # 0.44.1: style-src-attr lets the pages' own style="…" attributes apply (they were all blocked, so spacing and alignment
                 # written into the HTML never took effect). Style elements still need the nonce; scripts are unchanged.
                 csp += "; script-src 'nonce-%s'%s; style-src 'nonce-%s'; style-src-attr 'unsafe-inline'" % (nonce, (' ' + script_extra) if script_extra else '', nonce)
+            elif plain_nonce:
+                csp += "; style-src 'nonce-%s'; style-src-attr 'unsafe-inline'" % plain_nonce
             else:
                 csp += "; style-src-attr 'unsafe-inline'"     # 0.45.1: plain pages (signed out, messages) keep their own layout; still no scripts
             if frame_src:
@@ -2024,6 +2039,20 @@ def handler_for(dash):
             if not path.startswith(ROOT):
                 return self.send(404, message_page('Not found.'))
             rest = path[len(ROOT):]
+            if rest.startswith('/assets/'):
+                # 0.56.2: the brand's files (fonts, mark, favicon) from a fixed list; public, the same for everyone, cached a day.
+                got = B.asset(rest[len('/assets/'):])
+                if not got:
+                    return self.send(404, message_page('Not found.'))
+                data, ctype = got
+                self.send_response(200)
+                self.send_header('Content-Type', ctype)
+                self.send_header('Content-Length', str(len(data)))
+                self.send_header('Cache-Control', 'public, max-age=86400')
+                self.send_header('X-Content-Type-Options', 'nosniff')
+                self.send_header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")   # an SVG opened on its own runs nothing
+                self.end_headers()
+                return self.wfile.write(data)
             m = re.fullmatch(r'/setup/([A-Za-z0-9_-]{40,64})(/status)?', rest)
             if m:
                 return self.setup_get(m.group(1), bool(m.group(2)))
@@ -2103,10 +2132,10 @@ def handler_for(dash):
                 nonce = secrets.token_urlsafe(16)
                 body = '<br>'.join(esc(line) for line in str(r['body']).split('\n'))
                 page = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
-                        '<title>Health receipt</title><style nonce="%s">body{margin:0;padding:20px;background:#fafafa;color:#222;font:16px/1.5 -apple-system,system-ui,sans-serif}'
-                        '.card{max-width:640px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:10px;padding:18px}h1{font-size:18px;margin:0 0 10px}.meta{color:#666;font-size:13px;margin-top:14px}</style></head>'
-                        '<body><div class="card"><h1>Private health receipt</h1><div>%s</div><div class="meta">Receipt %s · written %s · this page is private to you and is not kept in the assistant\'s memory.</div></div></body></html>') % (
-                            nonce, body, esc(r['id']), esc(when(r['created'])))
+                        '<title>Health receipt</title>%s<style nonce="%s">%s%s.meta{color:var(--label);font:12px/1.5 var(--mono);margin-top:16px}</style></head>'
+                        '<body><header class="pc-bar"><div class="w">%s<b>PROCURATOR</b><span>private</span></div></header><main class="pc-main"><div class="pc-card"><h1>Private health receipt</h1><div>%s</div>'
+                        '<div class="meta">Receipt %s · written %s · this page is private to you and is not kept in the assistant\'s memory.</div></div></main></body></html>') % (
+                            B.head(ROOT), nonce, B.css(ROOT), B.PLAIN_CSS, B.mark(ROOT, 32), body, esc(r['id']), esc(when(r['created'])))
                 return self.send(200, page, nonce=nonce)
             sid = dash.sessions.session(self.cookie())
             if rest == '/logout':
@@ -2124,8 +2153,9 @@ def handler_for(dash):
                                               nxt=DP.safe_next((query.get('next') or [''])[0]))
                 nonce = secrets.token_urlsafe(16)
                 page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">'
-                        '<meta name="csrf" content="%s"><title>%s · PROCURATOR</title><style nonce="%s">%s</style></head><body><main>%s</main><script nonce="%s">%s</script></body></html>') % (
-                    esc(dash.sessions.csrf(sid) if sid else ''), esc(title), nonce, A.CSS, body, nonce, DP.JS)
+                        '<meta name="csrf" content="%s"><title>%s · PROCURATOR</title>%s<style nonce="%s">%s</style></head><body>'
+                        '<header><div class="bar"><a class="brand" href="%s/" aria-label="PROCURATOR">%s<b>PROCURATOR</b></a></div></header><main class="narrow">%s</main><script nonce="%s">%s</script></body></html>') % (
+                    esc(dash.sessions.csrf(sid) if sid else ''), esc(title), B.head(ROOT), nonce, B.fonts(ROOT) + A.CSS, ROOT, B.mark(ROOT, 30), body, nonce, DP.JS)
                 return self.send(200, page, nonce=nonce)
             if not sid:
                 return self.need_login()
