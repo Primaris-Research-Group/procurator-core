@@ -37,7 +37,7 @@ The installer prints a line like this:
 bash bin/setup-builder.sh --enroll-browser mac 'ssh-ed25519 AAAA… procurator-browser-mac'
 ```
 
-**In 0.56.1 that command stops** with *Run from the procurator-deploy folder.* in a `procurator-core` checkout (fixed in 0.56.2). Register the Mac from the **server's console** instead (DigitalOcean: the droplet › Console; you are root there), with the name and key from the printed line:
+**In 0.56.1 and 0.56.2 that command stops** with *Run from the procurator-deploy folder.* in a `procurator-core` checkout (fixed in 0.56.3). Register the Mac from the **server's console** instead (DigitalOcean: the droplet › Console; you are root there), with the name and key from the printed line:
 
 ```bash
 NAME=mac                      # the name in the printed line: mac on a Mac, home on a Windows PC
@@ -49,7 +49,7 @@ echo "restrict,command=\"/usr/bin/python3 /opt/procurator/bin/build-relay.py --b
 
 The key can only fetch browser jobs for that one machine: it cannot open a shell. On the Mac, `python3 ~/Procurator/browser/browser_worker.py check` then says the relay is ok, and within a minute `/weblane` shows the Mac online.
 
-From 0.56.2 the printed command works again: run it once, in a checkout of `procurator-core` on the computer that manages your server (`PROCURATOR_HOST=root@YOUR_SERVER bash bin/setup-builder.sh --enroll-browser mac '…'` when that checkout serves more than one server).
+From 0.56.3 the printed command works again: run it once, in a checkout of `procurator-core` on the computer that manages your server (`PROCURATOR_HOST=root@YOUR_SERVER bash bin/setup-builder.sh --enroll-browser mac '…'` when that checkout serves more than one server).
 
 ## 3. Sign in to your sites once
 In the chat: `/homesignin SITE mac`. A Chrome window opens on the Mac; sign in there and tick "remember me" if offered. Sign in in **that** window: PROCURATOR uses its own Chrome profile, so a sign-in in your everyday Chrome does not count. Then `/homeready SITE mac`. The sign-in stays in that Chrome profile, on that Mac.

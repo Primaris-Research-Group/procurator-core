@@ -1,6 +1,6 @@
 #!/bin/bash
 # PROCURATOR browser node for your Mac — run in Terminal as yourself (no sudo).
-# Generated 2026-12-03 with browser worker 1.7.27 (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
+# Generated 2026-12-04 with browser worker 1.7.27 (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
 #   bash install-procurator-browser-mac.sh            install or update (keeps your site profiles and sign-ins)
 #   bash install-procurator-browser-mac.sh --remove   stop it and remove the LaunchAgent (profiles are kept)
 #   bash install-procurator-browser-mac.sh --purge    also delete ~/Procurator/browser (profiles, sign-ins) and this Mac's browser key

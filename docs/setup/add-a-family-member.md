@@ -9,7 +9,7 @@ audience: admin
 
 The household admin's runbook: from a new server to a member whose assistant browses on their own computer and on the shared PC. Allow about **three hours**, with the member present for parts 3, 4 and 6. Write down anything that differs from this page; the next member then is a repeat.
 
-**Status: partly proven.** Run once, on Dec 3 (0.56.1), for one member with a Mac: about an hour from the new server to a box in daily use (chat, dashboard, the Mac as a browser, the vault, Gmail and Outlook reading). Parts 2, 4 and 5 needed the hand fixes written into them below; 0.56.2 removes them. The shared PC (part 6) has not been done yet.
+**Status: partly proven.** Run once, on Dec 3 (0.56.1), for one member with a Mac: about an hour from the new server to a box in daily use (chat, dashboard, the Mac as a browser, the vault, Gmail and Outlook reading). Parts 2, 4 and 5 needed the hand fixes written into them below; 0.56.3 removes them. The shared PC (part 6) has not been done yet.
 
 ## 1. Before you start (with the member)
 - **Tell them, in your own words, before anything is made:** you run their server and can read its files; approvals still come only from their phone, and every vault sign-in needs their Face ID. They should agree.

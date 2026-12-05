@@ -7,7 +7,7 @@ sources: ["integrations/web-plugin/manual/status.md", "integrations/web-plugin/m
 
 The open problems of this release, from the release's fix list, its battery runs and its own notes. Each says what you would notice and what to do. Features that are simply not proven yet are on [What's proven](../start/proven.md), not here.
 
-## Installing (fixed in 0.56.2)
+## Installing (fixed in 0.56.3)
 
 Found on Dec 3, installing a household member's server from this repository. Each has a short way round; the box went into daily use.
 

@@ -26,7 +26,7 @@ sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurato
 
 Add `--domain box.yourdomain.com` if you have your own domain. **PROCURATOR-X** (code builds) is added afterwards from its own repository with `sudo bash install-x.sh` ([editions](editions.md)).
 
-**Two known problems in 0.56.1** (both fixed in 0.56.2):
+**Two known problems in 0.56.1 and 0.56.2** (both fixed in 0.56.3; 0.56.2 changed only how the dashboard and setup pages look):
 
 - **Download the script first, as above.** Piped straight into `bash` (`curl … | sudo bash`), the installer can stop silently right after *Gateway configured*, with no setup link.
 - **On a fresh server the installer stops at the gateway settings** with `PROCURATOR_OWNER_ID is missing a value`. One file needs one change; then run the installer again:
@@ -36,7 +36,7 @@ Add `--domain box.yourdomain.com` if you have your own domain. **PROCURATOR-X** 
   cd /opt/procurator && sudo bash bin/install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
   ```
 
-  Before you upgrade to 0.56.2, undo that edit (`cd /opt/procurator && sudo git checkout -- compose.private.yaml`); 0.56.2 makes the change itself.
+  Before you upgrade to 0.56.3, undo that edit (`cd /opt/procurator && sudo git checkout -- compose.private.yaml`); 0.56.3 makes the change itself. Upgrading to 0.56.2 keeps the edit; leave it in place.
 
 It installs everything, turns on HTTPS, and ends by printing a **one-time setup link**:
 
@@ -83,7 +83,7 @@ The dashboard's **Setup** tab shows what's done and the one next step for anythi
 
 ## Add a computer (Mac or Windows PC)
 
-The assistant browses on your own computers first: your sign-ins stay on them, and you can step in at the screen. On each computer, run its installer (`integrations/browser-worker/dist/install-procurator-browser-mac.sh` on a Mac; `install-procurator-browser-wsl.sh` inside Ubuntu on WSL2 on a Windows PC). It asks for **your server** (`root@YOUR_IP`) the first time and remembers it for updates, then prints the key that registers the computer. In 0.56.1 you register it from the server's own console (three commands, in [Add a Mac](setup/add-a-mac.md), step 2); the `--enroll-browser` command the installer prints does not work from a `procurator-core` checkout until 0.56.2.
+The assistant browses on your own computers first: your sign-ins stay on them, and you can step in at the screen. On each computer, run its installer (`integrations/browser-worker/dist/install-procurator-browser-mac.sh` on a Mac; `install-procurator-browser-wsl.sh` inside Ubuntu on WSL2 on a Windows PC). It asks for **your server** (`root@YOUR_IP`) the first time and remembers it for updates, then prints the key that registers the computer. In 0.56.1 and 0.56.2 you register it from the server's own console (three commands, in [Add a Mac](setup/add-a-mac.md), step 2); the `--enroll-browser` command the installer prints does not work from a `procurator-core` checkout until 0.56.3.
 
 A shared Windows PC works per Windows account: each person installs inside their own Windows account, so their browser profiles and sign-ins stay closed to the others, and their worker runs while they are signed in to Windows.
 
@@ -91,7 +91,7 @@ Step by step: [Add a Mac](setup/add-a-mac.md), [Add a Windows PC](setup/add-a-wi
 
 ## Status
 
-**Partly proven.** On Dec 3 a household member's server was installed from this repository (0.56.1) on a fresh 4 GB DigitalOcean server and went into daily use: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. It needed the two fixes in step 2, the console registration of the Mac and the passkey command in [Connect accounts](setup/accounts-and-passkeys.md). 0.56.2 removes all four, and the install is then run again on a new server with no command typed by hand. Everything after the setup link is the same software that runs the maintainers' own boxes.
+**Partly proven.** On Dec 3 a household member's server was installed from this repository (0.56.1) on a fresh 4 GB DigitalOcean server and went into daily use: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. It needed the two fixes in step 2, the console registration of the Mac and the passkey command in [Connect accounts](setup/accounts-and-passkeys.md). 0.56.3 removes all four, and the install is then run again on a new server with no command typed by hand. Everything after the setup link is the same software that runs the maintainers' own boxes.
 
 ## If something goes wrong
 

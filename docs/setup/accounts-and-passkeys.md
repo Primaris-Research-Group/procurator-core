@@ -41,7 +41,7 @@ There is nothing to connect on the server. Outlook is read in the browser on you
 
 A passkey on your phone or computer is what approves vault sign-ins on the dashboard, and what a remote app's connection is approved with.
 
-1. On the server's console (as root), with the server's settings loaded: `set -a; . /etc/procurator/instance.env; set +a; python3 /opt/procurator/integrations/web/passkeys.py link` prints a one-time enrollment link (10 minutes, single use). The dashboard has no button for the first passkey in 0.56.1; 0.56.2 adds it to the setup page.
+1. On the server's console (as root), with the server's settings loaded: `set -a; . /etc/procurator/instance.env; set +a; python3 /opt/procurator/integrations/web/passkeys.py link` prints a one-time enrollment link (10 minutes, single use). The dashboard has no button for the first passkey in 0.56.1 or 0.56.2; 0.56.3 adds it to the setup page.
 2. Open it on the device that holds the passkey (an iPhone with Face ID, a Mac with Touch ID) and follow the prompt.
 3. Keep the recovery codes the dashboard shows you somewhere safe and offline, not in a screenshot or a chat. A recovery code gives a 15-minute session that can only add a passkey.
 

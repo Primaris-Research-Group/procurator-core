@@ -3,7 +3,7 @@ id: releases
 title: Release history (what changed, when)
 audience: both
 status: reference
-keywords: [release, version, history, changelog, what is new, what changed, update, 0.55, 0.54, 0.53]
+keywords: [release, version, history, changelog, what is new, what changed, update, 0.56, 0.55, 0.54, 0.53]
 commands: [/manual]
 tools: [procurator_manual]
 since: 0.1.0
@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.56.2 | Dec 4 | The look of the landing page on the box's own pages: the dashboard (an ink bar with the colour mark; at 1000 px and wider the sections are a sidebar in their three groups), the setup page, the sign-in and message pages, the phone sign-in page, packet upload, the activity page and the connector consent page. Montserrat and Geist Mono are served by your server, no outside font host; light and dark follow the device. Chart colours checked for colour-blind readers. No change to what anything does; the install fixes listed for 0.56.2 are in 0.56.3 |
 | 0.56.1 (worker 1.7.27) | Dec 2-3 | From the practice-quiz run: PRESS AGAIN card for an unconfirmed press (one owner-approved repeat), the page read again 5, 15 and 45 s after it; refused and expiring model keys reported (`/keyexpiry`), the injection screen falls back to the other provider and keeps no weak verdict; page vision 30 per task with a per-page limit, and a figure mode for pictures; the assistant's one-line note and "NOT SEEN" on cards; a repeated `/webapprove` says nothing ran again. From the Dec 2 shop and sign-in batteries: after the vault's password the assistant finishes verification with you in chat on every site; the vault opens its own browser unread; a page that runs away is stopped and loaded again by the machine's page watch and reads say "the page is busy"; credit applications are yours alone; an errand's search words and named removals need no extra card. Dec 3: pages built with Salesforce's Lightning runtime (a grocery chain's sign-in page) are read, and the vault's sign-in map reads them; a read that fails in PROCURATOR's own reader says so ("reader_fault") and is not tried again; a button's attached warning is read again inside a form. The Salesforce kit (driver 0.46.0): PROCURATOR is tested against Salesforce's own page runtime; pages in native shadow DOM are read with their words; old-style buttons are named by their value; a field's format line is passed on; a read names the business platform that drew the page Dashboard: Activity pages through every entry, one rule for waiting tasks, Setup sees OpenAI access, templates to copy, a dashboard topic in the manual. Driver 0.46.1: a styled upload box (its file input hidden inside or beside it) takes the file directly. |
 | 0.56.0-h1 (hotfix) | Dec 2 | A completed browser task no longer closes a browser on your own Mac or PC, so the next errand on that site finds it open and signed in; cloud browsers and health portals still close |
 | 0.56.0 | Dec 2 | This manual: one source for `/manual` and the assistant, the status table, troubleshooting, drift checks. Dashboard review against the provider consoles: cost with estimates, sources and models, machines needing updates, accounts connected on the server, one attention inbox (also for PROCURATOR-X) |
