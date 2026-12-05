@@ -39,6 +39,9 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 @media (max-width:480px){
   h1{font-size:34px !important}
 }
+@media (max-width:900px){
+  .pc-shots .pc-phone{position:relative !important;right:auto !important;bottom:auto !important;margin:-60px auto 0 !important;width:min(250px,62vw) !important}
+}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -523,6 +526,35 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 </div>
 </div>
 <div style="margin-top: 14px; font-size: 12px; color: #7C869B">Illustration with demo data, drawn from the dashboard's real pages.</div>
+</div>
+</section>
+
+<section id="real-dashboard" aria-labelledby="real-dashboard-h" style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 72px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">The real dashboard</div>
+<h2 id="real-dashboard-h" style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">On your computer and on your phone.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #9AA3B5">Release @RELEASE@ as it ships. It runs on your server, signs in with your passkey, and shows what is waiting, what it cost and which machines are ready.</p>
+</div>
+<figure class="pc-shots" style="margin: 44px 0 0; position: relative">
+<div class="pc-browser" style="background: #10131C; border: 1px solid #232938; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.45)">
+<div aria-hidden="true" style="display: flex; align-items: center; gap: 14px; padding: 11px 16px; border-bottom: 1px solid #1F2534; background: #0E1119">
+<span style="display: flex; gap: 7px"><i style="width: 11px; height: 11px; border-radius: 50%; background: #2B3245; display: block"></i><i style="width: 11px; height: 11px; border-radius: 50%; background: #2B3245; display: block"></i><i style="width: 11px; height: 11px; border-radius: 50%; background: #2B3245; display: block"></i></span>
+<span style="flex: 1 1 auto; max-width: 420px; margin: 0 auto; background: #161A25; border: 1px solid #232938; border-radius: 8px; padding: 5px 12px; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center">your-server/assistant/dashboard</span>
+<span style="width: 47px"></span>
+</div>
+<img src="assets/dashboard-desktop.webp" width="1440" height="900" loading="lazy" decoding="async" style="display: block; width: 100%; height: auto" alt="The PROCURATOR dashboard on a desktop browser, with demo data: two items waiting for approval, the model in use, today's cost against a daily budget, the last 14 days by source, two browser machines online, and the active packets.">
+</div>
+<div class="pc-phone" style="position: absolute; right: -12px; bottom: -36px; width: 250px; padding: 9px; background: #05070B; border: 1px solid #2B3245; border-radius: 40px; box-shadow: 0 24px 60px rgba(0,0,0,0.6)">
+<div style="position: relative; border-radius: 31px; overflow: hidden; background: #0A0C12">
+<i aria-hidden="true" style="position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 74px; height: 21px; border-radius: 11px; background: #05070B; display: block"></i>
+<div aria-hidden="true" style="height: 36px; background: #0A0C12"></div>
+<img src="assets/dashboard-phone.webp" width="390" height="844" loading="lazy" decoding="async" style="display: block; width: 100%; height: auto" alt="The same dashboard on a phone, with demo data: the items waiting for approval, the model and today's cost.">
+</div>
+</div>
+</figure>
+<figcaption style="margin-top: 56px; font-size: 12px; color: #7C869B">Screenshots of release @RELEASE@ with invented demo data, not a real account. Proof level for the dashboard: <a href="start/proven/" style="color: #9AA3B5">Partly proven</a>.</figcaption>
+<div style="margin-top: 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 28px 36px"><div style="border-top: 1px solid #232938; padding-top: 16px; display: flex; flex-direction: column; gap: 6px"><div style="font-size: 16px; font-weight: 600; color: #EDEFF3">Needs your attention</div><div style="font-size: 15px; line-height: 1.55; color: #9AA3B5">Every approval, question and machine update in one list. Approving still happens in Telegram, bound to exactly what you approve.</div></div><div style="border-top: 1px solid #232938; padding-top: 16px; display: flex; flex-direction: column; gap: 6px"><div style="font-size: 16px; font-weight: 600; color: #EDEFF3">Cost you can check</div><div style="font-size: 15px; line-height: 1.55; color: #9AA3B5">Tokens and cost per day and per source, against a daily budget: a heads-up at 80%, and packet work pauses at 100%.</div></div><div style="border-top: 1px solid #232938; padding-top: 16px; display: flex; flex-direction: column; gap: 6px"><div style="font-size: 16px; font-weight: 600; color: #EDEFF3">Your machines</div><div style="font-size: 15px; line-height: 1.55; color: #9AA3B5">Which Mac or PC is online, which one is tried first, and whether its browser worker is up to date.</div></div><div style="border-top: 1px solid #232938; padding-top: 16px; display: flex; flex-direction: column; gap: 6px"><div style="font-size: 16px; font-weight: 600; color: #EDEFF3">Packets</div><div style="font-size: 15px; line-height: 1.55; color: #9AA3B5">Your standing errands, each with its next session and what it has spent against its own budget.</div></div><div style="border-top: 1px solid #232938; padding-top: 16px; display: flex; flex-direction: column; gap: 6px"><div style="font-size: 16px; font-weight: 600; color: #EDEFF3">The record</div><div style="font-size: 15px; line-height: 1.55; color: #9AA3B5">Every task in the activity log, with a CSV or Excel export for the dates you choose.</div></div><div style="border-top: 1px solid #232938; padding-top: 16px; display: flex; flex-direction: column; gap: 6px"><div style="font-size: 16px; font-weight: 600; color: #EDEFF3">Phone and desktop</div><div style="font-size: 15px; line-height: 1.55; color: #9AA3B5">Served by your own server, fonts included, nothing from elsewhere. Light or dark follows your device.</div></div></div>
 </div>
 </section>
 

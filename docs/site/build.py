@@ -729,6 +729,8 @@ class Build:
         for f in ('run.mp4', 'run.jpg'):
             if clip.exists() and (SITE / 'landing' / f).exists():
                 shutil.copyfile(SITE / 'landing' / f, built / 'assets' / f)
+        for f in ('dashboard-desktop.webp', 'dashboard-phone.webp'):   # the real-dashboard section's screenshots (demo data)
+            shutil.copyfile(SITE / 'landing' / f, built / 'assets' / f)
 
     def unlink_repository(self, built):
         """While the repository is private, a link into it is a dead end for a visitor: keep the words, drop the link."""
