@@ -59,3 +59,23 @@ test('status text shows who was reached in plain words',()=>{
  assert.ok(!/`/.test(text));
  assert.match(CALL_LOGIC,/Decline automated callback offers/);assert.match(CALL_LOGIC,/say only "Sure, thank you." once/);assert.match(CALL_LOGIC,/Give the opening once per person/);
 });
+
+// Dec 4 (0.8.11): three one-way message calls, as recorded (message text generalised).
+test('call screening is its own line kind, not voicemail and not a person',()=>{
+ assert.equal(lineKind('Hi, if you record your name and reason for calling, I\'ll see if this person is available.'),'screening');
+ assert.equal(lineKind('Hi, if you record your name...'),'screening');
+ assert.equal(lineKind('This call is being screened. What are you calling about?'),'screening');
+ assert.equal(lineKind('Please leave a message after the tone.'),'voicemail');
+ const base={state:'hangup-bot',answeredAt:s(0),endedAt:s(9)};
+ const screenedOnly=classifyCall({...base,transcript:[u(1,'Hi, if you record your name and reason for calling, I\'ll see if this person is available.'),
+  b(5,'This is an automated message from the owner, delivered by their AI assistant. They ask you to call back today.')]},{});
+ assert.equal(screenedOnly.reached,'screening_only');assert.deepEqual(screenedOnly.path,['call screening']);
+ const pickedUp=classifyCall({...base,endedAt:s(16),transcript:[u(1,'Hi, if you record your name...'),b(4,'The owner’s AI assistant.'),u(8,'Hi.'),
+  b(9,'This is an automated message from the owner. They ask you to call back today.'),u(14,'Okay, thank you.')]},{});
+ assert.equal(pickedUp.reached,'person');assert.deepEqual(pickedUp.path,['call screening','a person']);
+});
+
+test('the brief tells the voice how to handle screening and how to end a call',()=>{
+ assert.match(CALL_LOGIC,/Call screening/);assert.match(CALL_LOGIC,/NOT voicemail and NOT the person/);
+ assert.match(CALL_LOGIC,/never end the call during screening/);assert.match(CALL_LOGIC,/say your final words in full first/);
+});

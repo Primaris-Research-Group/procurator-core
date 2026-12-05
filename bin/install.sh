@@ -208,10 +208,14 @@ docker pull -q "$IMAGE" >/dev/null
 say "Configuring the gateway for PROCURATOR (plugins, tools, defaults)"
 python3 bin/configure-gateway.py --timezone "$TZ_NAME"
 COMPOSE_FILES=(-f compose.yaml)
-for f in compose.private.yaml compose.web.yaml compose.mail.yaml compose.voice.yaml compose.google.yaml; do
+for f in compose.private.yaml compose.web.yaml compose.mail.yaml compose.voice.yaml compose.google.yaml compose.voice-endcall.yaml; do
   [[ -f "$f" ]] && COMPOSE_FILES+=(-f "$f")
 done
 docker compose "${COMPOSE_FILES[@]}" up -d --no-build --remove-orphans
+# 0.8.11: the voice must finish its last sentence before the call ends (OpenClaw voice-call end-call fix).
+if [[ -f compose.voice.yaml ]]; then
+  bash bin/patch-openclaw-endcall.sh || say "Voice end-call fix not applied (see above); calls may cut off the last sentence. Run: sudo bash bin/patch-openclaw-endcall.sh"
+fi
 
 # ---------- 6b. HTTPS proxy ----------
 if [[ -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then

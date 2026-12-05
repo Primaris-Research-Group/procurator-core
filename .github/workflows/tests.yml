@@ -34,6 +34,9 @@ jobs:
           # The browser workers drive real Google Chrome; the runner image has it. Tests that open new tabs depend on it.
           export PROCURATOR_TEST_CHROME="$(command -v google-chrome || command -v google-chrome-stable || true)"
           cd integrations/${{ matrix.plugin }} && node --test
+      - name: OpenClaw end-call playout patch (0.8.11)
+        if: matrix.plugin == 'voice-plugin'
+        run: node --test bin/patch-openclaw-endcall.test.mjs
   derived-files:
     runs-on: ubuntu-24.04
     steps:

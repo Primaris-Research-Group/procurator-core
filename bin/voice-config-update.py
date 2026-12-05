@@ -75,6 +75,17 @@ STYLE = ('CONVERSATION STYLE (overrides everything above, for live people): soun
          'question, wait for the answer. Give the opening once per person; if the same person says "hello" again, just '
          'continue. Ignore music, background noise and unclear sounds: do not reply to them. Short acknowledgements only: '
          '"Okay.", "Got it.", "Thank you.". "Are you still there?" from a person -> "Yes, I\'m here."')
+# Dec 4 (0.8.11): three one-way message calls reached iPhone call screening ("if you record your name and
+# reason for calling, I'll see if this person is available"). The voice narrated to it ("let me handle this call according
+# to the brief"), gave the whole message to the screener, and every call was cut off mid-sentence by the end-call tool
+# (the engine fix is bin/patch-openclaw-endcall.mjs; this rule covers what the voice says).
+SCREENING = ('CALL SCREENING (overrides everything above): "if you record your name and reason for calling, I\'ll see if this person is '
+             'available", "what are you calling about" or "this call is being screened" is the callee\'s phone screening the call. It is '
+             'not voicemail and not the person. Answer once, in one short sentence: who you are and why (e.g. "The owner\'s AI '
+             'assistant, with a message from the owner."). Never give the full message or the opening to the screener, never narrate, '
+             'and never end the call during screening. Then stay silent until a live person speaks ("Hello?", "Hi") and give them the '
+             'opening. ENDING: say your final words in full before ending the call; on a one-way message give the whole message once to '
+             'the live person, then end the call.')
 AGENT = ('When asked to press keys on a phone menu ("press 2 - Admissions"), call phone_press_keys with exactly '
          'those keys and the option, then answer only "pressed" (or the error). Never press keys to confirm '
          'payments, purchases, cancellations or account changes. Calls can last up to 25 minutes when approved.')
@@ -132,6 +143,8 @@ if rt.get('enabled'):
             changes.append('realtime vadThreshold %s -> 0.6 (ignore line noise)' % oa.get('vadThreshold')); oa['vadThreshold'] = 0.6
         if oa.get('silenceDurationMs') is None:
             changes.append('realtime silenceDurationMs -> 450'); oa['silenceDurationMs'] = 450
+    if 'CALL SCREENING (overrides' not in rt['instructions']:
+        rt['instructions'] = rt['instructions'].rstrip() + '\n' + SCREENING; changes.append('realtime instructions: call screening and ending rules (0.8.11)')
     if 'ACCURACY:' not in rt['instructions']:
         rt['instructions'] = rt['instructions'].rstrip() + '\n' + ACCURACY; changes.append('realtime instructions: recap accuracy rule added')
 prompt = v.get('responseSystemPrompt') or ''

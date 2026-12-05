@@ -27,7 +27,7 @@ export function formatCallStatus(result){
   else lines.push(`Summary: ${report==='failed'?'could not be delivered':'not yet confirmed'}.${result.id?' Send /callreport '+result.id+' to retrieve it.':''}`);
   if(result.reached?.summary){
    lines.push('Reached: '+result.reached.summary.replace(/\.$/,'')+(result.reached.path?.length?' ('+result.reached.path.join(' → ')+')':'')+' — estimated from the transcript');
-   if(['menu_only','hold_only','voicemail','closed','no_answer','busy','silence'].includes(result.reached.reached))lines.push('Nothing is retried automatically. Ask me to call again (a longer call if it was a hold, or at a better time).');
+   if(['menu_only','hold_only','screening_only','voicemail','closed','no_answer','busy','silence'].includes(result.reached.reached))lines.push('Nothing is retried automatically. Ask me to call again (a longer call if it was a hold, or at a better time).');
   }
   if(result.id)lines.push('Transcript: /calltranscript '+result.id);
   lines.push('The call record confirms the connection, not completion of an administrative task.');
