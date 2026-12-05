@@ -929,3 +929,210 @@ class VaultLogTests(WorkerUnitTests):
         with unittest.mock.patch.object(self.w, 'log', lines.append):
             worker.handle({'id': 'j', 'op': 'vault', 'action': 'fill', 'request': 'abcdef0123456789'})
         self.assertTrue(lines and lines[0].startswith('vault fill abcdef01 refused: no open sign-in'), lines)
+
+
+class SharedPcTests(WorkerUnitTests):
+    """1.7.28 (Dec 5; a Windows PC that more than one person uses, each in their own Windows account): Windows' localhost
+    pass-through into Ubuntu is turned off in the account's .wslconfig, and `check` tests what Windows really reaches."""
+    FIX = 'localhostForwarding=false'
+
+    def test_a_file_without_the_section_gets_it_at_the_end(self):
+        self.assertEqual(self.w.wslconfig_fix(''), ('[wsl2]\nlocalhostForwarding=false\n', True))
+        self.assertEqual(self.w.wslconfig_fix('[experimental]\nautoMemoryReclaim=gradual'),
+                         ('[experimental]\nautoMemoryReclaim=gradual\n[wsl2]\nlocalhostForwarding=false\n', True))
+
+    def test_the_setting_goes_under_the_section_and_every_other_line_stays(self):
+        text = '# my settings\r\n[wsl2]\r\nmemory=4GB\r\nswap=2GB\r\n\r\n[experimental]\r\nautoMemoryReclaim=gradual\r\n'
+        new, changed = self.w.wslconfig_fix(text)
+        self.assertTrue(changed)
+        self.assertEqual(new, '# my settings\r\n[wsl2]\r\nlocalhostForwarding=false\r\nmemory=4GB\r\nswap=2GB\r\n\r\n[experimental]\r\nautoMemoryReclaim=gradual\r\n')
+        self.assertEqual(self.w.wslconfig_fix('[wsl2]'), ('[wsl2]\nlocalhostForwarding=false\n', True), 'a header with no line end')
+
+    def test_true_becomes_false_and_only_under_wsl2(self):
+        new, changed = self.w.wslconfig_fix('[wsl2]\nmemory=6GB\n  LocalhostForwarding = True\n[other]\nlocalhostForwarding=true\n')
+        self.assertEqual(new, '[wsl2]\nmemory=6GB\nlocalhostForwarding=false\n[other]\nlocalhostForwarding=true\n')
+        self.assertTrue(changed)
+
+    def test_a_file_that_already_says_false_is_not_touched(self):
+        for text in ('[wsl2]\nlocalhostForwarding=false\n', '[WSL2]\r\nmemory=4GB\r\nlocalhostforwarding = FALSE\r\n'):
+            self.assertEqual(self.w.wslconfig_fix(text), (text, False))
+        once = self.w.wslconfig_fix('[wsl2]\nmemory=4GB\n')[0]
+        self.assertEqual(self.w.wslconfig_fix(once), (once, False), 'a second run changes nothing')
+
+    def test_a_commented_line_is_not_the_setting(self):
+        new, changed = self.w.wslconfig_fix('[wsl2]\n# localhostForwarding=false\n')
+        self.assertTrue(changed); self.assertEqual(new, '[wsl2]\nlocalhostForwarding=false\n# localhostForwarding=false\n')
+
+    def test_apply_writes_once_keeps_the_file_as_it_was_and_reports(self):
+        path = os.path.join(self.tmp.name, '.wslconfig')
+        was = b'\xef\xbb\xbf[wsl2]\r\nmemory=4GB\r\nnetworkingMode=mirrored\r\n'
+        with open(path, 'wb') as f:
+            f.write(was)
+        res = self.w.wslconfig_apply(path)
+        self.assertEqual((res['state'], res['mirrored'], res['memory']), ('written', True, '4GB'))
+        self.assertEqual(Path(path).read_bytes(), b'\xef\xbb\xbf[wsl2]\r\nlocalhostForwarding=false\r\nmemory=4GB\r\nnetworkingMode=mirrored\r\n')
+        self.assertEqual(Path(path + '.before-procurator').read_bytes(), was)
+        self.assertEqual(self.w.wslconfig_apply(path)['state'], 'already')
+        self.assertEqual(Path(path + '.before-procurator').read_bytes(), was, 'the first copy is the one kept')
+        self.assertFalse(os.path.exists(path + '.procurator-tmp'))
+
+    def test_apply_makes_the_file_when_there_is_none_and_says_no_memory_limit(self):
+        path = os.path.join(self.tmp.name, '.wslconfig')
+        res = self.w.wslconfig_apply(path)
+        self.assertEqual((res['state'], res['mirrored'], res['memory']), ('written', False, None))
+        self.assertEqual(Path(path).read_text(), '[wsl2]\nlocalhostForwarding=false\n')
+        self.assertFalse(os.path.exists(path + '.before-procurator'), 'there was nothing to keep')
+
+    def test_keep_changes_nothing_and_a_utf16_file_is_left_alone(self):
+        path = os.path.join(self.tmp.name, '.wslconfig')
+        with open(path, 'wb') as f:
+            f.write(b'[wsl2]\nmemory=6GB\n')
+        self.assertEqual(self.w.wslconfig_apply(path, keep=True)['state'], 'kept')
+        self.assertEqual(Path(path).read_bytes(), b'[wsl2]\nmemory=6GB\n')
+        self.assertFalse(os.path.exists(path + '.before-procurator'))
+        utf16 = '[wsl2]\r\nmemory=6GB\r\n'.encode('utf-16')
+        with open(path, 'wb') as f:
+            f.write(utf16)
+        res = self.w.wslconfig_apply(path)
+        self.assertEqual(res['state'], 'unreadable'); self.assertIn('UTF-16', res['why'])
+        self.assertEqual(Path(path).read_bytes(), utf16)
+        self.assertEqual(self.w.wslconfig_apply(os.path.join(self.tmp.name, 'no-such-folder', '.wslconfig'))['state'], 'unreadable')
+
+    def probe_with(self, windows):
+        """localhost_probe with a stand-in for Windows PowerShell: `windows(port)` returns what it prints."""
+        asked = []
+        def run(argv, **kw):
+            asked.append(argv)
+            port = int(re.search(r"ConnectAsync\(\$p\[1\], (\d+)\)", argv[-1]).group(1))
+            return subprocess.CompletedProcess(argv, 0, stdout=windows(port), stderr='')
+        return self.w.localhost_probe(run=run), asked
+
+    def test_probe_counts_only_a_connection_that_arrives_here(self):
+        import socket
+        def reaches(port):
+            socket.create_connection(('127.0.0.1', port), timeout=2).close(); return 'reached\r\n'
+        got, asked = self.probe_with(reaches)
+        self.assertIs(got, True)
+        self.assertEqual(asked[0][:3], ['powershell.exe', '-NoProfile', '-Command']); self.assertIn("'127.0.0.1'", asked[0][-1]); self.assertIn("'::1'", asked[0][-1])
+        self.assertIs(self.probe_with(lambda port: 'closed\r\n')[0], False)
+        self.assertIs(self.probe_with(lambda port: 'reached\r\n')[0], False, 'Windows reached something else that holds the port, not this Ubuntu')
+        self.assertIs(self.probe_with(lambda port: '')[0], None, 'PowerShell said nothing: not tested')
+        def missing(argv, **kw):
+            raise FileNotFoundError('powershell.exe')
+        self.assertIs(self.w.localhost_probe(run=missing), None)
+
+    def test_the_check_line_says_what_to_do(self):
+        path = os.path.join(self.tmp.name, '.wslconfig')
+        line = lambda c, reached: self.w.localhost_line(c, probe=lambda: reached)
+        self.assertTrue(line({}, False).startswith('closed'))
+        self.assertTrue(line({}, None).startswith('not tested'))
+        self.assertIn('Run the installer again', line({}, True))
+        with open(path, 'w') as f:
+            f.write('[wsl2]\nmemory=4GB\n')
+        self.assertIn('left on at install', line({'wslconfig': path, 'localhost_forwarding': 'keep'}, True))
+        self.assertIn('Run the installer again', line({'wslconfig': path}, True))
+        self.assertEqual(Path(path).read_text(), '[wsl2]\nmemory=4GB\n', 'check never writes the file')
+        self.w.wslconfig_apply(path)
+        self.assertIn('WSL has not restarted', line({'wslconfig': path, 'localhost_forwarding': 'off'}, True))
+        with open(path, 'w') as f:
+            f.write('[wsl2]\nnetworkingMode=mirrored\nlocalhostForwarding=false\n')
+        self.assertIn('networkingMode=mirrored', line({'wslconfig': path}, True))
+
+    def test_the_wslconfig_command_writes_reports_and_remembers(self):
+        path = os.path.join(self.tmp.name, '.wslconfig')
+        out = io.StringIO()
+        with unittest.mock.patch('sys.stdout', out):
+            self.assertEqual(self.w.cmd_wslconfig([path], probe=lambda: True), 0)
+        text = out.getvalue()
+        self.assertIn('localhostForwarding=false written', text); self.assertIn('no memory= limit', text); self.assertIn('wsl --shutdown', text)
+        c = self.w.load_config()
+        self.assertEqual((c['wslconfig'], c['localhost_forwarding']), (path, 'off'))
+        out = io.StringIO()
+        with unittest.mock.patch('sys.stdout', out):
+            self.assertEqual(self.w.cmd_wslconfig([path, '--keep'], probe=lambda: False), 0)
+        self.assertIn('already false', out.getvalue()); self.assertIn('closed', out.getvalue())
+        with unittest.mock.patch('sys.stdout', io.StringIO()):
+            self.assertEqual(self.w.main(['wslconfig']), 2)
+
+
+class SharedPcInstallerTests(unittest.TestCase):
+    """1.7.28: the Windows installer gives each Windows account its own scheduled task and never touches another account's.
+    The installer's own lines are run here with a stand-in for Windows PowerShell that records what it is asked."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.text = (HERE / 'install-wsl.sh.in').read_text()
+        self.names = re.search(r'^WINUSER=.*?^\}"\n', self.text, re.S | re.M).group(0)
+        bin_ = Path(self.tmp.name) / 'bin'; bin_.mkdir()
+        (bin_ / 'powershell.exe').write_text('#!/bin/bash\ncmd="${@: -1}"\nprintf \'%s\\n=====\\n\' "$cmd" >> "$FAKE_PS_LOG"\n'
+                                             'case "$cmd" in\n  \'Write-Output $env:USERNAME\') printf \'%s\\r\\n\' "$FAKE_WINUSER";;\n'
+                                             '  \'Write-Output $env:USERPROFILE\') printf \'%s\\r\\n\' \'D:\\Profiles\\Someone\';;\nesac\n')
+        os.chmod(bin_ / 'powershell.exe', 0o755)
+        self.pre = ('set -euo pipefail\nPS="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command"\nBASE="$HOME/Procurator/browser"\n'
+                    'NAME=home\nDISTRO=Ubuntu\nlin() { command -v "$1" 2>/dev/null || true; }\n')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_lines(self, lines, winuser='Rebeca', args=(), powershell=True):
+        script = Path(self.tmp.name) / 'part.sh'; script.write_text(self.pre + lines)
+        log = Path(self.tmp.name) / 'ps.log'
+        if log.exists():
+            log.unlink()
+        env = {'HOME': self.tmp.name, 'PATH': (str(Path(self.tmp.name) / 'bin') + ':' if powershell else '') + '/usr/bin:/bin', 'FAKE_PS_LOG': str(log), 'FAKE_WINUSER': winuser}
+        r = subprocess.run(['bash', str(script), *args], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        return r, [c.strip() for c in (log.read_text().split('\n=====\n') if log.exists() else []) if c.strip()]
+
+    def test_the_task_is_named_for_the_windows_account(self):
+        r, _ = self.run_lines(self.names + 'echo "TASK=$TASK|OLD=$OLD_TASK"\n')
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, 'TASK=PROCURATOR browser (Rebeca)|OLD=PROCURATOR browser'), r.stderr)
+        r, _ = self.run_lines(self.names + 'echo "TASK=$TASK"\n', winuser="Ana O'Neil; rm -rf")
+        self.assertEqual(r.stdout.strip(), 'TASK=PROCURATOR browser (Ana ONeil rm -rf)', 'nothing that could end a quoted name is kept')
+        r, _ = self.run_lines(self.names + 'echo "TASK=$TASK"\n', powershell=False)
+        self.assertRegex(r.stdout.strip(), r'^TASK=PROCURATOR browser \([A-Za-z0-9._-]+\)$', 'no PowerShell: the Ubuntu user, never the shared name')
+        self.assertNotIn('TASK="PROCURATOR browser"\n', self.text.replace('OLD_TASK="PROCURATOR browser"\n', ''))
+
+    def test_remove_takes_only_this_accounts_task(self):
+        block = re.search(r'^if \[ "\$\{1:-\}" = "--remove" \]; then\n.*?^fi\n', self.text, re.S | re.M).group(0)
+        r, asked = self.run_lines(self.names + block + 'echo not-reached\n', args=['--remove'])
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertNotIn('not-reached', r.stdout)
+        ps = asked[-1]
+        self.assertIn("Unregister-ScheduledTask -TaskName 'PROCURATOR browser (Rebeca)' -Confirm:$false", ps)
+        self.assertIn("if (Mine 'PROCURATOR browser') { Unregister-ScheduledTask -TaskName 'PROCURATOR browser' ", ps)
+        self.assertEqual(len(re.findall(r"Unregister-ScheduledTask -TaskName 'PROCURATOR browser'", ps)), 1, 'the old name goes only inside the ownership test')
+        self.assertIn('function Mine($n)', ps); self.assertIn("$_.TaskPath -eq '\\'", ps); self.assertIn('WindowsIdentity]::GetCurrent().User.Value', ps)
+
+    def test_install_registers_this_accounts_task_and_replaces_the_old_name_only_when_it_is_its_own(self):
+        block = re.search(r'^ARGS="-d \$DISTRO.*?^" \| tr -d \'\\r\' \|\| \{[^\n]*\n', self.text, re.S | re.M).group(0)
+        r, asked = self.run_lines(self.names + block)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        ps = asked[-1]
+        self.assertNotIn('\\$', ps, 'every PowerShell variable reaches PowerShell unescaped')
+        self.assertEqual(len(re.findall(r"Register-ScheduledTask -TaskName 'PROCURATOR browser \(Rebeca\)'", ps)), 2, 'with the sign-in trigger, and without it when Windows refuses that')
+        self.assertIn("Start-ScheduledTask -TaskName 'PROCURATOR browser (Rebeca)'", ps)
+        self.assertNotIn("Register-ScheduledTask -TaskName 'PROCURATOR browser'", ps)
+        old = [m.start() for m in re.finditer(r"(Unregister|Stop)-ScheduledTask -TaskName 'PROCURATOR browser'", ps)]
+        guard, other = ps.index("if (Mine 'PROCURATOR browser') {"), ps.index('} elseif (Get-ScheduledTask')
+        self.assertTrue(old and all(guard < at < other for at in old), 'the old name is stopped and removed only inside the ownership test')
+        self.assertLess(ps.index("Register-ScheduledTask -TaskName 'PROCURATOR browser (Rebeca)'"), guard, 'the new task exists before the old one goes')
+        self.assertIn('it was left alone', ps)
+        # every quoted PowerShell string closes on its line (an apostrophe inside one would end it early)
+        for line in ps.splitlines():
+            if line.strip().startswith('#'):
+                continue
+            self.assertEqual(line.count("'") % 2, 0, line)
+
+    def test_wslconfig_is_set_before_the_worker_starts_and_can_be_kept(self):
+        at = self.text.index
+        self.assertLess(at('browser_worker.py" wslconfig "$WSLCONF/.wslconfig"'), at("Start-ScheduledTask -TaskName '$TASK'"))
+        self.assertIn('[ "${PROCURATOR_LOCALHOST_FORWARDING:-off}" != "keep" ] || KEEPARG="--keep"', self.text)
+        block = re.search(r'^WINPROFILE=.*?^fi\n', self.text, re.S | re.M).group(0)
+        fake = Path(self.tmp.name) / 'profile'; fake.mkdir()
+        tools = ('PY3=echo\nwslpath() { echo "%s"; }\n' % fake)
+        r, _ = self.run_lines(tools + block)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, '%s/Procurator/browser/browser_worker.py wslconfig %s/.wslconfig' % (self.tmp.name, fake)), r.stderr)
+        script = Path(self.tmp.name) / 'part.sh'; script.write_text(self.pre + tools + block)
+        env = {'HOME': self.tmp.name, 'PATH': str(Path(self.tmp.name) / 'bin') + ':/usr/bin:/bin', 'FAKE_PS_LOG': os.devnull, 'FAKE_WINUSER': 'Rebeca', 'PROCURATOR_LOCALHOST_FORWARDING': 'keep'}
+        r = subprocess.run(['bash', str(script)], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        self.assertTrue(r.stdout.strip().endswith('.wslconfig --keep'), r.stdout + r.stderr)
+        r, _ = self.run_lines('PY3=echo\nwslpath() { return 1; }\n' + block)
+        self.assertIn('was not checked', r.stdout)

@@ -12,8 +12,8 @@ It drives a real Google Chrome on this machine (on their home internet) for the 
 - it refuses the never-browsed sites (banks, brokerages, payment apps) itself, before any navigation.
 
 Commands:
-  python3 browser_worker.py run        the loop (Windows scheduled task "PROCURATOR browser"; on the Mac the LaunchAgent
-                                       org.primaris.procurator.browser)
+  python3 browser_worker.py run        the loop (Windows scheduled task "PROCURATOR browser (<Windows user>)"; on the Mac the
+                                       LaunchAgent org.primaris.procurator.browser)
   python3 browser_worker.py check      configuration, Chrome, Node, relay reachability
   python3 browser_worker.py profiles   list site profiles and whether they are marked signed in
   python3 browser_worker.py vault-pair   pair this machine with the PROCURATOR vault (once, at this machine; see vault_machine.py)
@@ -22,10 +22,13 @@ Commands:
                                        1.4.0: give PROCURATOR its own passkey on a site you sign in to with a passkey (at
                                        this machine; you sign in once yourself, then click the site's "Create a passkey")
   python3 browser_worker.py vault-passkey list | remove NAME
+  python3 browser_worker.py wslconfig PATH [--keep]
+                                       1.7.28, Windows only (the installer runs it): turn off Windows' localhost pass-through
+                                       in this Windows account's .wslconfig; --keep only reports
 """
 import base64, hashlib, json, os, platform, re, shutil, signal, socket, stat, subprocess, sys, threading, time, urllib.parse, urllib.request
 
-VERSION = '1.7.27'   # 1.7.26 (Dec 2 evening, web 0.56.1, fix list F25, F24, F14): the page watch (a page process that runs away or answers nothing is stopped and its page loaded again; the server tells the owner), "the page is busy" before a job instead of a minute's wait, one log line per driver job, and browser driver 0.45.10. Earlier: 1.7.25 (Dec 2, web 0.55.1, Codex pass 1): carries browser driver 0.45.9 (the never-list is enforced in the browser: a navigation of the working page to a never-list website fails before it leaves the browser; an entry that cannot be read back, or whose box was replaced, never counts as typed, and a send waits; on a page with many links the page's own fields and buttons are listed before links). # 1.7.24 (Dec 1, web 0.55.0, Phase 6 release 4): carries browser driver 0.45.8 (a light page read when a full one did not complete; each control names its form, so a form's entries and its send button can be one approved action, and the button is pressed only if every entry took). # 1.7.23 (Dec 1, web 0.54.5): carries browser driver 0.45.7 (over 120 controls, what is on the screen is listed first: microsoft.com's "Sign in" links were never listed). # 1.7.22 (Dec 1, web 0.54.3): carries browser driver 0.45.6 (the open browser: any web address for pictures, reading, clicks and redirects; up to 4 tabs, opened, switched and closed on request). # 1.7.21 (Dec 1, web 0.54.2): carries browser driver 0.45.5 (a screenshot is taken wherever the page has gone; in the owner's relaxed mode the big sign-in services count as the site). Before, 1.7.20: 1.7.20 (Nov 30 night, web 0.54.1): carries browser driver 0.45.4 (a page read names its closed sections: a closed <details> summary, aria-expanded=false outside menus). Before, 1.7.19: 1.7.19 (Nov 30 night, web 0.54.0): carries browser driver 0.45.3 (stay on the site: a tab the page opens by itself, such as an advertisement, is closed at once and named in the answer, never followed). Before, 1.7.18: 1.7.18 (Nov 30 night): vault driver: after the password the page is watched until it settles, and a "verify your identity" question in a dialog over the account page (Log Out in its header) is read, never taken for signed in (pet insurance, twice); carries browser driver 0.45.2 (half an emoji never leaves the driver; a tab Okta's dashboard opens a moment after the click is followed). Before, 1.7.17: 1.7.17 (Nov 30 evening): carries browser driver 0.45.1 (the owner's screenshot always arrives or says why: three ways to take it, password and code boxes painted over in every frame; a single sign-on tab followed to the app). 1.7.16 (Nov 30, Phase 6 release 2): carries browser driver 0.45.0 (key steps: Enter in a search box, Escape; drop zones listed and given files by drag and drop; editable search boxes; credential field names as whole words; the page-tool call with the Tool object). Before: 1.7.15 (Nov 28, Stage 3): carries browser driver 0.44.0 (hour grids read as one entry; the grid operation). Before: 1.7.14 (Nov 28, Verizon, fourth run): the choice was read and pressed, Verizon moved to another of its addresses, and the choose step called that a wrong address and blanked the tab. The saved-addresses rule is for typing; after a choice the page may land anywhere. Before: 1.7.13 (Nov 28, Verizon, third run): 1.7.12 read no way on the live page. The reader no longer takes a page-wide wrapper for site furniture, reads a native dropdown a site draws over, offers a destination that is only shown, and logs what such a screen is made of when it reads nothing. Before: 1.7.12 (Nov 28, Verizon live on the Mac): the "where should the code go" reader reads only the part of the page that asks (never the site's menus) and knows dropdowns, drawn dropdowns, menu buttons, rows, two-step choices and a send button that wakes late. Before: 1.7.11 (Nov 28, MyChart Central's link to a health system): tabs, phase 1. Carries browser driver 0.43.0: a tab that a click opens on another website is kept open and named when the droplet asks, instead of being read for its address and closed (which threw away the sign-in the site passed to it); later steps run in the tab the droplet names; a new `tabs` job lists the open tabs (addresses without their query) and closes the ones named. The vault is unchanged. 1.7.10 (Nov 27, sandbox batch 9: patient-portal sign-ins that hop to a shared identity site; and the two Verizon gaps): a remember-this-device choice on the screen where the code is chosen or typed (a tick box the site ticked, or Verizon's "Remember verification on this device" selected) follows the owner's saved choice, not the site's; a way the owner approves in an app ("Send notification") is waited on for up to 40 s with nothing pressed, then signed in, or no_phone_approval (not a try); "Log in with the <network> account", the only way in on a practice page, is pressed (never a social company, a passkey, a code or a link: typing still needs the shared address saved with the login); after the password or the code on a hop's identity site, the visitor is signed in only once the page has left that site or shows Sign out: a slow way back ("Returning you to your organisation...") is waited for, and a screen that stays there, such as a list of linked organisations, is another_screen_on_identity_site (never sent to the sign-in agent, never a try; before: "signed in"). 1.7.9 (Nov 27, Lakeview through MyChart Central; Verizon on Nov 26): a site that asks where to send its one-time code ("How would you like to receive the code? Text to my phone / Send to my email", "Select how you want to verify") is no longer an unknown screen or a code screen: the vault reads the site's ways (text, email, call, app, push; at most six) and answers needs_choice, keeping this browser for the sign-in; nothing is pressed until the owner chooses on the phone approval page; the choice must be one of the ways read here, is used once, and is pressed as read (a radio by its label, then the site's own Send button; a button way by itself); then the code step as before. 1.7.8 (Nov 27, Lakeview MyChart and the patient-portal sandbox, batch 7): a sign-in map's box that is there but not usable yet (disabled, covered or still being laid out) is looked at again for up to 8 s before the map is called changed; a password box a map lists on a user-ID-first screen, which no person can use there, is left for after Continue instead of failing the map; before Continue the page is read again and its user box must hold the user ID (an app that replaced its form after load had swallowed it; an empty new box gets it once more, anything else stops the run, not a try); "We could not sign you in with that username and password" and "We could not verify that username or password" are read as a wrong password; "Log in again" on a timed-out page opens the form; the vault driver exits only once its answer is written (on macOS a large answer, such as the sign-in agent's page outline, was cut off: "the driver gave no answer"); a page read that fails is logged typed=no. 1.7.7 (Nov 27, /webshot from any machine): screenshots sent to the owner's Telegram (runner 0.42.0) are taken with every password, one-time-code and card box greyed out, so a picture of the live browser never shows a secret; 'whole page' pictures capture the full length of the page (up to 6,000 pixels). Nothing else changes. 1.7.6 (Nov 27, a phone bill on the PC): PDFs a site opens are read. The browser driver (runner 0.41.0) works in the task's own tab (the one no other tab opened; before, whichever tab Chrome listed first, which after a bill opened could be the bill), and a PDF that tab opened in a new tab, shows in a frame, or is itself, is read as the page's text: the bytes from the browser, the text by pdf.js on this machine in a child process with a time limit, nothing written to disk. A click that changes nothing waits up to 4 s for a document tab. A download is named in the step's result. The installer adds pdf.js next to the Playwright driver; `check` shows it. 1.7.5 (Nov 26, sandbox batches 4 to 6: 18 more test pages, 75 cases): a human check is known by what a person sees, whoever draws it. A picture grid, a slider or a game in a dialog or frame over the form after Log in is named (site_wants_human_check) and is never a try: before, the run ended still_on_sign_in_page, which counted, so three such checks locked a login; the same puzzle as a whole page is a human check page (it read as signed in after the password and as "no sign-in form" before it); an "I am human" box that holds the button is a gate in the page or in a frame of any address. The vault still never ticks, drags, holds or solves anything. "New login location detected, please check your email" is site_wants_email_approval, not a wrong password (1.7.4's wording "check your email" counted it as a try); "check your ..." counts as a wrong password only with the user ID or password named. A refusal page after the password ("We can't process your request right now") is site_had_a_problem, never signed in; "We didn't hear from you / Send another request" is another screen, never signed in; nothing is pressed on a screen that waits for the owner's phone (its "Try another way" was pressed before); page text inside shadow roots is read for these screens. Chrome profiles: Chrome's second password store (the copy of a Google account's passwords, "Login Data For Account") is counted, and removed at start when Chrome sign-in is off in the profile; a leftover Google account record is removed; `check` lists what Chrome itself still holds. 1.7.4 (Nov 26, the sandbox suite's first 99 cases on 24 test pages): the site's answer is read more carefully. "Something went wrong. Please try again." is no longer taken for a wrong password (site_had_a_problem: the owner is not told the password is wrong and no try is spent); "does not match our records", "Please check your username and password" and an old form's message line are recognised as a wrong password; a form an app draws again while the vault types gets the user ID and password once more, once, and is never counted as a try (form_changed_while_typing); a box labelled "Email, verified username or SSO code" is the user box, not a code box; an app that greys its form out and answers after 8 seconds is waited for, and a spinner page is not judged until it settles; a form inside a closed shadow root is read through Chrome's own protocol and used like any other; after the password, an approval waiting on the phone, "Is this your device?" left open or "Where should we send your code?" is never "signed in" (another screen; without the sign-in agent another_screen_after_password, not a try); "Trust this browser?" and "Is this your device?" follow the owner's remember-this-device choice (the answer that changes nothing when that one is missing); after the user ID, a session already open at the identity provider that carries the page to the account is signed in; nothing is pressed on an address not saved with the login, not even a sign-in tab; test addresses may be <name>.localhost (test harness only). 1.7.3 (Nov 25, survey of about 80 sign-in pages read live): the visibility rule. A box counts only when a person could see and click it: nothing transparent around it, not cut off by a wrapper, and a click at its place really lands on it (signin_map.cjs SEEN, one test used by the vault's page reading, its sign-in maps, the agent's outline and the Okta adapter, and asked again in view just before the first key). So a password box hidden under the Continue button (Netflix), inside a transparent wrapper (X, DoorDash) or cut off no longer turns a user-ID page into a password step, and no key goes into it; a text box set for robots (Workday) is never typed into or offered as a field; a cookie notice over the real boxes gets its reject answer, and when it has none the stop is named (sign_in_box_covered); a box that cannot be seen at the last look stops the run with nothing typed (sign_in_box_hidden, not a failed try); a tick box drawn over an invisible real one (Okta, Intuit, Atlassian) is pressed by its label; a form covered for a moment by the page's own 'signing in' layer is not read as signed in. 1.7.2 (Nov 25, Walmart and ShiftLog live tests): a human check that takes the whole page (Walmart's "Robot or human? PRESS & HOLD") is named as such (site_shows_human_check_page) before the form, after the user ID and after the password, never pressed, and never read as "signed in"; a list of ways in with a texted code preselected gets its Password choice and then its Continue, only when Password is the one selected choice; a choice labelled "code" is no longer taken for a code box; a consent screen after the password is another step (sandbox, Nov 24); every vault run is written to the worker log with where it stopped and why (never a user ID, password or code); the assistant's Chrome profiles start with Chrome's password manager, autofill and Chrome sign-in off, and the log says when a profile still holds passwords Chrome saved earlier. 1.7.1 (Nov 24, ALDI live test): the vault types as a person types — key by key, then Tab out of the box, so a form that records a value only when its box is left (Salesforce) sees it; a box must hold the focus before a key is sent; a cookie banner over the form gets its reject answer (never accept all); the tab acts as focused while the vault works in it (focus emulation); after a failed sign-in the password boxes are emptied with keys and the tab leaves the page. 1.7.0 (Nov 23): sign-in maps and the sign-in agent: the vault follows a map of a site's sign-in (presses to the form, which box is which, extra fields such as an Institution list), checked here before anything is pressed or typed; surveys read the saved sign-in page for the agent; an approved sign-in that meets an unknown screen may be continued for three checked steps. 1.6.1 (Nov 23): the vault finds the sign-in form itself (pop-ups, Sign in buttons, the sign-in tab, user ID then password, the password way over a code, the form's own button once enabled, never create-account, social sign-in or an "I am human" box); the task driver follows a link that opens a same-site new tab, and reports a link to another website (left_site, with its address) instead of failing. 1.6.0 (Nov 23): the nightly AI chat mirror — mirror_list and mirror_chat, read-only, accepted only in the chatgpt-mirror and claude-mirror profiles, which accept nothing else. 1.5.0 (Nov 23): the vault's Okta adapter (okta_flow.cjs, okta_steps.cjs): Okta sign-ins step by step (user ID, password, the method the login names, the site's own send-code button, the owner's code, keep-signed-in and optional prompts); codes get five minutes. 1.4.0 (Nov 21): site passkeys in the vault — vault-passkey add/list/remove; a passkey made for PROCURATOR on a site is kept in this Mac's Keychain only and used for one approved sign-in at a time. 1.3.2 (Nov 21, QuizBank live test): refuses to submit a password with an empty user box when no user ID was saved; reports what the site said (wrong user ID or password / locked / human check) instead of 'still on sign in page'. 1.3.1 (Nov 21): vault-pair no longer says to restart the worker (it does not need it). 1.3.0: PROCURATOR vault — pairing, sealed logins opened and typed on this machine only, after a passkey approval checked here. 1.2.5: repairs the shared SSH connection
+VERSION = '1.7.28'   # 1.7.28 (Dec 5, a Windows PC that more than one person uses, each in their own Windows account): the installer gives each Windows account its own scheduled task ("PROCURATOR browser (<Windows user>)"; the single name let one account's install or --remove replace or delete another account's task) and turns off Windows' localhost pass-through for this account's Ubuntu (.wslconfig, [wsl2] localhostForwarding=false: Windows' localhost is shared by every signed-in account, and Chrome's control port has no password); `check` tests whether Windows' localhost reaches this Ubuntu; new command `wslconfig`. The driver is unchanged. Earlier: 1.7.26 (Dec 2 evening, web 0.56.1, fix list F25, F24, F14): the page watch (a page process that runs away or answers nothing is stopped and its page loaded again; the server tells the owner), "the page is busy" before a job instead of a minute's wait, one log line per driver job, and browser driver 0.45.10. Earlier: 1.7.25 (Dec 2, web 0.55.1, Codex pass 1): carries browser driver 0.45.9 (the never-list is enforced in the browser: a navigation of the working page to a never-list website fails before it leaves the browser; an entry that cannot be read back, or whose box was replaced, never counts as typed, and a send waits; on a page with many links the page's own fields and buttons are listed before links). # 1.7.24 (Dec 1, web 0.55.0, Phase 6 release 4): carries browser driver 0.45.8 (a light page read when a full one did not complete; each control names its form, so a form's entries and its send button can be one approved action, and the button is pressed only if every entry took). # 1.7.23 (Dec 1, web 0.54.5): carries browser driver 0.45.7 (over 120 controls, what is on the screen is listed first: microsoft.com's "Sign in" links were never listed). # 1.7.22 (Dec 1, web 0.54.3): carries browser driver 0.45.6 (the open browser: any web address for pictures, reading, clicks and redirects; up to 4 tabs, opened, switched and closed on request). # 1.7.21 (Dec 1, web 0.54.2): carries browser driver 0.45.5 (a screenshot is taken wherever the page has gone; in the owner's relaxed mode the big sign-in services count as the site). Before, 1.7.20: 1.7.20 (Nov 30 night, web 0.54.1): carries browser driver 0.45.4 (a page read names its closed sections: a closed <details> summary, aria-expanded=false outside menus). Before, 1.7.19: 1.7.19 (Nov 30 night, web 0.54.0): carries browser driver 0.45.3 (stay on the site: a tab the page opens by itself, such as an advertisement, is closed at once and named in the answer, never followed). Before, 1.7.18: 1.7.18 (Nov 30 night): vault driver: after the password the page is watched until it settles, and a "verify your identity" question in a dialog over the account page (Log Out in its header) is read, never taken for signed in (pet insurance, twice); carries browser driver 0.45.2 (half an emoji never leaves the driver; a tab Okta's dashboard opens a moment after the click is followed). Before, 1.7.17: 1.7.17 (Nov 30 evening): carries browser driver 0.45.1 (the owner's screenshot always arrives or says why: three ways to take it, password and code boxes painted over in every frame; a single sign-on tab followed to the app). 1.7.16 (Nov 30, Phase 6 release 2): carries browser driver 0.45.0 (key steps: Enter in a search box, Escape; drop zones listed and given files by drag and drop; editable search boxes; credential field names as whole words; the page-tool call with the Tool object). Before: 1.7.15 (Nov 28, Stage 3): carries browser driver 0.44.0 (hour grids read as one entry; the grid operation). Before: 1.7.14 (Nov 28, Verizon, fourth run): the choice was read and pressed, Verizon moved to another of its addresses, and the choose step called that a wrong address and blanked the tab. The saved-addresses rule is for typing; after a choice the page may land anywhere. Before: 1.7.13 (Nov 28, Verizon, third run): 1.7.12 read no way on the live page. The reader no longer takes a page-wide wrapper for site furniture, reads a native dropdown a site draws over, offers a destination that is only shown, and logs what such a screen is made of when it reads nothing. Before: 1.7.12 (Nov 28, Verizon live on the Mac): the "where should the code go" reader reads only the part of the page that asks (never the site's menus) and knows dropdowns, drawn dropdowns, menu buttons, rows, two-step choices and a send button that wakes late. Before: 1.7.11 (Nov 28, MyChart Central's link to a health system): tabs, phase 1. Carries browser driver 0.43.0: a tab that a click opens on another website is kept open and named when the droplet asks, instead of being read for its address and closed (which threw away the sign-in the site passed to it); later steps run in the tab the droplet names; a new `tabs` job lists the open tabs (addresses without their query) and closes the ones named. The vault is unchanged. 1.7.10 (Nov 27, sandbox batch 9: patient-portal sign-ins that hop to a shared identity site; and the two Verizon gaps): a remember-this-device choice on the screen where the code is chosen or typed (a tick box the site ticked, or Verizon's "Remember verification on this device" selected) follows the owner's saved choice, not the site's; a way the owner approves in an app ("Send notification") is waited on for up to 40 s with nothing pressed, then signed in, or no_phone_approval (not a try); "Log in with the <network> account", the only way in on a practice page, is pressed (never a social company, a passkey, a code or a link: typing still needs the shared address saved with the login); after the password or the code on a hop's identity site, the visitor is signed in only once the page has left that site or shows Sign out: a slow way back ("Returning you to your organisation...") is waited for, and a screen that stays there, such as a list of linked organisations, is another_screen_on_identity_site (never sent to the sign-in agent, never a try; before: "signed in"). 1.7.9 (Nov 27, Lakeview through MyChart Central; Verizon on Nov 26): a site that asks where to send its one-time code ("How would you like to receive the code? Text to my phone / Send to my email", "Select how you want to verify") is no longer an unknown screen or a code screen: the vault reads the site's ways (text, email, call, app, push; at most six) and answers needs_choice, keeping this browser for the sign-in; nothing is pressed until the owner chooses on the phone approval page; the choice must be one of the ways read here, is used once, and is pressed as read (a radio by its label, then the site's own Send button; a button way by itself); then the code step as before. 1.7.8 (Nov 27, Lakeview MyChart and the patient-portal sandbox, batch 7): a sign-in map's box that is there but not usable yet (disabled, covered or still being laid out) is looked at again for up to 8 s before the map is called changed; a password box a map lists on a user-ID-first screen, which no person can use there, is left for after Continue instead of failing the map; before Continue the page is read again and its user box must hold the user ID (an app that replaced its form after load had swallowed it; an empty new box gets it once more, anything else stops the run, not a try); "We could not sign you in with that username and password" and "We could not verify that username or password" are read as a wrong password; "Log in again" on a timed-out page opens the form; the vault driver exits only once its answer is written (on macOS a large answer, such as the sign-in agent's page outline, was cut off: "the driver gave no answer"); a page read that fails is logged typed=no. 1.7.7 (Nov 27, /webshot from any machine): screenshots sent to the owner's Telegram (runner 0.42.0) are taken with every password, one-time-code and card box greyed out, so a picture of the live browser never shows a secret; 'whole page' pictures capture the full length of the page (up to 6,000 pixels). Nothing else changes. 1.7.6 (Nov 27, a phone bill on the PC): PDFs a site opens are read. The browser driver (runner 0.41.0) works in the task's own tab (the one no other tab opened; before, whichever tab Chrome listed first, which after a bill opened could be the bill), and a PDF that tab opened in a new tab, shows in a frame, or is itself, is read as the page's text: the bytes from the browser, the text by pdf.js on this machine in a child process with a time limit, nothing written to disk. A click that changes nothing waits up to 4 s for a document tab. A download is named in the step's result. The installer adds pdf.js next to the Playwright driver; `check` shows it. 1.7.5 (Nov 26, sandbox batches 4 to 6: 18 more test pages, 75 cases): a human check is known by what a person sees, whoever draws it. A picture grid, a slider or a game in a dialog or frame over the form after Log in is named (site_wants_human_check) and is never a try: before, the run ended still_on_sign_in_page, which counted, so three such checks locked a login; the same puzzle as a whole page is a human check page (it read as signed in after the password and as "no sign-in form" before it); an "I am human" box that holds the button is a gate in the page or in a frame of any address. The vault still never ticks, drags, holds or solves anything. "New login location detected, please check your email" is site_wants_email_approval, not a wrong password (1.7.4's wording "check your email" counted it as a try); "check your ..." counts as a wrong password only with the user ID or password named. A refusal page after the password ("We can't process your request right now") is site_had_a_problem, never signed in; "We didn't hear from you / Send another request" is another screen, never signed in; nothing is pressed on a screen that waits for the owner's phone (its "Try another way" was pressed before); page text inside shadow roots is read for these screens. Chrome profiles: Chrome's second password store (the copy of a Google account's passwords, "Login Data For Account") is counted, and removed at start when Chrome sign-in is off in the profile; a leftover Google account record is removed; `check` lists what Chrome itself still holds. 1.7.4 (Nov 26, the sandbox suite's first 99 cases on 24 test pages): the site's answer is read more carefully. "Something went wrong. Please try again." is no longer taken for a wrong password (site_had_a_problem: the owner is not told the password is wrong and no try is spent); "does not match our records", "Please check your username and password" and an old form's message line are recognised as a wrong password; a form an app draws again while the vault types gets the user ID and password once more, once, and is never counted as a try (form_changed_while_typing); a box labelled "Email, verified username or SSO code" is the user box, not a code box; an app that greys its form out and answers after 8 seconds is waited for, and a spinner page is not judged until it settles; a form inside a closed shadow root is read through Chrome's own protocol and used like any other; after the password, an approval waiting on the phone, "Is this your device?" left open or "Where should we send your code?" is never "signed in" (another screen; without the sign-in agent another_screen_after_password, not a try); "Trust this browser?" and "Is this your device?" follow the owner's remember-this-device choice (the answer that changes nothing when that one is missing); after the user ID, a session already open at the identity provider that carries the page to the account is signed in; nothing is pressed on an address not saved with the login, not even a sign-in tab; test addresses may be <name>.localhost (test harness only). 1.7.3 (Nov 25, survey of about 80 sign-in pages read live): the visibility rule. A box counts only when a person could see and click it: nothing transparent around it, not cut off by a wrapper, and a click at its place really lands on it (signin_map.cjs SEEN, one test used by the vault's page reading, its sign-in maps, the agent's outline and the Okta adapter, and asked again in view just before the first key). So a password box hidden under the Continue button (Netflix), inside a transparent wrapper (X, DoorDash) or cut off no longer turns a user-ID page into a password step, and no key goes into it; a text box set for robots (Workday) is never typed into or offered as a field; a cookie notice over the real boxes gets its reject answer, and when it has none the stop is named (sign_in_box_covered); a box that cannot be seen at the last look stops the run with nothing typed (sign_in_box_hidden, not a failed try); a tick box drawn over an invisible real one (Okta, Intuit, Atlassian) is pressed by its label; a form covered for a moment by the page's own 'signing in' layer is not read as signed in. 1.7.2 (Nov 25, Walmart and ShiftLog live tests): a human check that takes the whole page (Walmart's "Robot or human? PRESS & HOLD") is named as such (site_shows_human_check_page) before the form, after the user ID and after the password, never pressed, and never read as "signed in"; a list of ways in with a texted code preselected gets its Password choice and then its Continue, only when Password is the one selected choice; a choice labelled "code" is no longer taken for a code box; a consent screen after the password is another step (sandbox, Nov 24); every vault run is written to the worker log with where it stopped and why (never a user ID, password or code); the assistant's Chrome profiles start with Chrome's password manager, autofill and Chrome sign-in off, and the log says when a profile still holds passwords Chrome saved earlier. 1.7.1 (Nov 24, ALDI live test): the vault types as a person types — key by key, then Tab out of the box, so a form that records a value only when its box is left (Salesforce) sees it; a box must hold the focus before a key is sent; a cookie banner over the form gets its reject answer (never accept all); the tab acts as focused while the vault works in it (focus emulation); after a failed sign-in the password boxes are emptied with keys and the tab leaves the page. 1.7.0 (Nov 23): sign-in maps and the sign-in agent: the vault follows a map of a site's sign-in (presses to the form, which box is which, extra fields such as an Institution list), checked here before anything is pressed or typed; surveys read the saved sign-in page for the agent; an approved sign-in that meets an unknown screen may be continued for three checked steps. 1.6.1 (Nov 23): the vault finds the sign-in form itself (pop-ups, Sign in buttons, the sign-in tab, user ID then password, the password way over a code, the form's own button once enabled, never create-account, social sign-in or an "I am human" box); the task driver follows a link that opens a same-site new tab, and reports a link to another website (left_site, with its address) instead of failing. 1.6.0 (Nov 23): the nightly AI chat mirror — mirror_list and mirror_chat, read-only, accepted only in the chatgpt-mirror and claude-mirror profiles, which accept nothing else. 1.5.0 (Nov 23): the vault's Okta adapter (okta_flow.cjs, okta_steps.cjs): Okta sign-ins step by step (user ID, password, the method the login names, the site's own send-code button, the owner's code, keep-signed-in and optional prompts); codes get five minutes. 1.4.0 (Nov 21): site passkeys in the vault — vault-passkey add/list/remove; a passkey made for PROCURATOR on a site is kept in this Mac's Keychain only and used for one approved sign-in at a time. 1.3.2 (Nov 21, QuizBank live test): refuses to submit a password with an empty user box when no user ID was saved; reports what the site said (wrong user ID or password / locked / human check) instead of 'still on sign in page'. 1.3.1 (Nov 21): vault-pair no longer says to restart the worker (it does not need it). 1.3.0: PROCURATOR vault — pairing, sealed logins opened and typed on this machine only, after a passkey approval checked here. 1.2.5: repairs the shared SSH connection
 MAC = sys.platform == 'darwin'     # 1.2.0: macOS has no /proc; process checks, vitals and Chrome start differ there
 BASE = os.path.expanduser(os.environ.get('PROCURATOR_BROWSER_HOME', '~/Procurator/browser'))
 CONFIG = os.path.join(BASE, 'config.json')
@@ -1665,6 +1668,182 @@ def pdf_reader(c):
     except Exception:
         return None
 
+# ---------- 1.7.28: Windows' localhost and this Ubuntu (a Windows PC that more than one person uses) ----------
+# With WSL's usual (NAT) networking, Windows passes its own localhost on to any port a program in Ubuntu listens on. Windows has
+# one localhost for the whole PC: every signed-in Windows account reaches it. Chrome's control port has no password, so another
+# account on the PC could drive this account's PROCURATOR browser through it. The worker never uses the pass-through (it talks to
+# Chrome inside Ubuntu), so the installer turns it off for this Windows account: [wsl2] localhostForwarding=false in .wslconfig.
+# WSL reads that file when it starts, so the change counts after the next `wsl --shutdown`.
+WSLCONFIG_KEY = re.compile(r'^\s*([A-Za-z][A-Za-z0-9]*)\s*=\s*(.*?)\s*$')
+WSLCONFIG_BACKUP = '.before-procurator'
+
+def on_wsl():
+    try:
+        return not MAC and 'microsoft' in os.uname().release.lower()
+    except Exception:
+        return False
+
+def wslconfig_wsl2(text):
+    """The [wsl2] settings of a .wslconfig, keys in lower case. A later line wins."""
+    out, section = {}, ''
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith('[') and s.endswith(']'):
+            section = s[1:-1].strip().lower()
+            continue
+        m = WSLCONFIG_KEY.match(line)
+        if section == 'wsl2' and m:
+            out[m.group(1).lower()] = m.group(2)
+    return out
+
+def wslconfig_fix(text):
+    """(new text, changed): the same file with localhostForwarding=false under [wsl2]. Every other line, its order and the
+    file's line endings are kept; a file without the section gets it at the end. A file that already says false is not touched."""
+    if wslconfig_wsl2(text).get('localhostforwarding', '').lower() == 'false':
+        return text, False
+    nl = '\r\n' if '\r\n' in text else '\n'
+    out, section, under, replaced = [], '', None, False
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip('\r\n')
+        end = line[len(body):] or nl
+        s = body.strip()
+        if s.startswith('[') and s.endswith(']'):
+            section = s[1:-1].strip().lower()
+            out.append(body + end)
+            if section == 'wsl2' and under is None:
+                under = len(out)                       # the place just under the first [wsl2]
+            continue
+        m = WSLCONFIG_KEY.match(body)
+        if section == 'wsl2' and m and m.group(1).lower() == 'localhostforwarding':
+            out.append('localhostForwarding=false' + end); replaced = True
+            continue
+        out.append(line)
+    if not replaced and under is not None:
+        out.insert(under, 'localhostForwarding=false' + nl)
+    elif not replaced:
+        if out and not out[-1].endswith('\n'):
+            out[-1] += nl
+        out += ['[wsl2]' + nl, 'localhostForwarding=false' + nl]
+    return ''.join(out), True
+
+def wslconfig_apply(path, keep=False):
+    """Read the .wslconfig at path and, unless keep, write localhostForwarding=false into it (the file as it was is copied once
+    to <path>.before-procurator). Returns {'state': 'written' | 'already' | 'kept' | 'unreadable', 'why', 'mirrored', 'memory'}."""
+    try:
+        with open(path, 'rb') as f:
+            raw = f.read()
+    except FileNotFoundError:
+        raw = None
+    except OSError as e:
+        return {'state': 'unreadable', 'why': str(e)[:160]}
+    if raw and raw[:2] in (b'\xff\xfe', b'\xfe\xff'):
+        return {'state': 'unreadable', 'why': 'the file is saved as UTF-16; save it as UTF-8 and run the installer again'}
+    bom = b'\xef\xbb\xbf' if raw and raw.startswith(b'\xef\xbb\xbf') else b''
+    text = (raw or b'')[len(bom):].decode('utf-8', 'surrogateescape')
+    new, changed = wslconfig_fix(text)
+    if keep or not changed:
+        new = text
+    wsl2 = wslconfig_wsl2(new)
+    res = {'state': 'already' if not changed else 'kept' if keep else 'written', 'why': '',
+           'mirrored': wsl2.get('networkingmode', '').lower() == 'mirrored', 'memory': wsl2.get('memory') or None}
+    if res['state'] != 'written':
+        return res
+    try:
+        if raw is not None and not os.path.exists(path + WSLCONFIG_BACKUP):
+            with open(path + WSLCONFIG_BACKUP, 'wb') as f:
+                f.write(raw)
+        data = bom + new.encode('utf-8', 'surrogateescape')
+        tmp = path + '.procurator-tmp'
+        try:
+            with open(tmp, 'wb') as f:
+                f.write(data)
+            os.replace(tmp, path)
+        except OSError:                                 # a Windows folder may refuse the swap: write the file itself
+            with open(path, 'wb') as f:
+                f.write(data)
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    except OSError as e:
+        return dict(res, state='unreadable', why=str(e)[:160])
+    return res
+
+def localhost_probe(run=None, timeout=20):
+    """Does Windows' own localhost reach a port this Ubuntu listens on? True, False, or None when it could not be tested.
+    A listener is opened here on 127.0.0.1 (as Chrome's control port is) and Windows PowerShell is asked to connect to that
+    port on its own 127.0.0.1 and ::1. Only a connection that arrives here counts: something else on Windows may hold the port."""
+    try:
+        srv = socket.socket(); srv.bind(('127.0.0.1', 0)); srv.listen(2); srv.settimeout(0.2)
+    except OSError:
+        return None
+    port, hit, stop = srv.getsockname()[1], [], threading.Event()
+    def accept():
+        while not stop.is_set():
+            try:
+                conn, _ = srv.accept()
+            except socket.timeout:
+                continue
+            except OSError:
+                return
+            hit.append(1); conn.close()
+    t = threading.Thread(target=accept, daemon=True); t.start()
+    ps = ("$r = 'closed'; foreach ($p in @(@('InterNetwork', '127.0.0.1'), @('InterNetworkV6', '::1'))) { try { "
+          "$c = New-Object Net.Sockets.TcpClient([Net.Sockets.AddressFamily]$p[0]); "
+          "if ($c.ConnectAsync($p[1], %d).Wait(1500) -and $c.Connected) { $r = 'reached' }; $c.Close() } catch { } }; $r" % port)
+    asked = False
+    try:
+        r = (run or subprocess.run)(['powershell.exe', '-NoProfile', '-Command', ps], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
+        asked = (r.stdout or '').strip() in ('reached', 'closed')
+    except Exception:
+        asked = False
+    time.sleep(0.3)
+    stop.set(); t.join(1); srv.close()
+    return True if hit else False if asked else None
+
+def localhost_line(c, probe=None):
+    """`check` and the installer, on Windows: one line on whether Windows' localhost reaches this Ubuntu, and what to do."""
+    reached = (probe or localhost_probe)()
+    if reached is None:
+        return 'not tested (Windows PowerShell could not be run from Ubuntu)'
+    if not reached:
+        return "closed: Windows' localhost does not reach this Ubuntu, so another Windows account on this PC cannot reach this browser"
+    info = wslconfig_apply(c['wslconfig'], keep=True) if c.get('wslconfig') else {}
+    head = "OPEN: Windows' localhost reaches this Ubuntu, so another Windows account signed in on this PC could reach this browser's control port. "
+    if info.get('mirrored'):
+        return head + 'Your .wslconfig has networkingMode=mirrored, which shares every port with Windows. On a PC more than one person uses, remove that line, then run  wsl --shutdown  in PowerShell'
+    if info.get('state') == 'already':
+        return head + 'The setting that closes it is written, but WSL has not restarted since. In PowerShell run  wsl --shutdown  (the worker stops; the Windows task starts it again within 5 minutes)'
+    if c.get('localhost_forwarding') == 'keep':
+        return head + 'It was left on at install (PROCURATOR_LOCALHOST_FORWARDING=keep). Fine on a PC only you use'
+    return head + 'Run the installer again (it turns this off), then  wsl --shutdown  in PowerShell'
+
+def cmd_wslconfig(argv, probe=None):
+    if not argv or argv[0].startswith('-'):
+        print('usage: browser_worker.py wslconfig PATH [--keep]'); return 2
+    path, keep = argv[0], '--keep' in argv[1:]
+    res = wslconfig_apply(path, keep=keep)
+    if res['state'] == 'unreadable':
+        print('  .wslconfig  NOT changed: %s. On a PC more than one person uses, add localhostForwarding=false under [wsl2] yourself' % res['why'])
+        return 1
+    print('  .wslconfig  ' + {'written': "localhostForwarding=false written (Windows no longer passes its localhost on to this Ubuntu)",
+                              'already': 'localhostForwarding is already false',
+                              'kept': 'left as it is (PROCURATOR_LOCALHOST_FORWARDING=keep)'}[res['state']])
+    if res['state'] == 'written' and os.path.exists(path + WSLCONFIG_BACKUP):
+        print('              the file as it was: .wslconfig' + WSLCONFIG_BACKUP)
+    if res['mirrored']:
+        print('  NOTE: networkingMode=mirrored shares every port with Windows and its other accounts. On a PC more than one person uses, remove that line.')
+    if not res['memory']:
+        print('  NOTE: no memory= limit under [wsl2]. On a PC more than one person uses, give each Windows account one (for example memory=4GB).')
+    try:
+        c = load_config()
+        c['wslconfig'], c['localhost_forwarding'] = path, 'keep' if keep else 'off'
+        save_config(c)
+    except Exception:
+        c = {'wslconfig': path, 'localhost_forwarding': 'keep' if keep else 'off'}
+    print('  localhost   ' + localhost_line(c, probe))
+    return 0
+
 def cmd_check():
     c = load_config(); ok = True
     for k in ('chrome', 'node', 'runner', 'playwright'):
@@ -1692,11 +1871,15 @@ def cmd_check():
     print('  chrome pw  ' + ('Chrome itself holds saved passwords (own store + Google-account store): ' + ', '.join(held) + '. The vault never uses them; see the worker log for how to remove them' if held else 'none kept by Chrome in any profile'))
     v = pdf_reader(c)   # 1.7.6
     print('  pdf reader ' + ('pdf.js %s' % v if v else 'MISSING: a PDF a site opens is named but not read. Run the installer again while online'))
+    if on_wsl():   # 1.7.28
+        print('  localhost  ' + localhost_line(c))
     return 0 if ok else 1
 
 def main(argv):
-    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey'):
+    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey', 'wslconfig'):
         print(__doc__); return 2
+    if argv[0] == 'wslconfig':
+        return cmd_wslconfig(argv[1:])
     if argv[0] == 'check':
         return cmd_check() or cmd_vault_status()
     if argv[0] == 'vault-pair':

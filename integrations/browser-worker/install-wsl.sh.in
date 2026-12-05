@@ -2,12 +2,14 @@
 # PROCURATOR home browser for a Windows PC (your own Windows account on it) — run INSIDE Ubuntu on WSL2, as your normal Ubuntu user.
 # Generated __DATE__ with browser worker __VERSION__ (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
 #   bash install-procurator-browser-wsl.sh            install or update (keeps your site profiles and sign-ins)
-#   bash install-procurator-browser-wsl.sh --remove   stop it and remove the Windows scheduled task (profiles are kept)
+#   bash install-procurator-browser-wsl.sh --remove   stop it and remove this Windows account's scheduled task (profiles are kept)
 # What it does:
 #   1. installs what it needs inside Ubuntu: Google Chrome, Node.js 22, the Playwright driver library (no extra browsers)
 #   2. makes this PC's browser key (it can only fetch browser jobs from the droplet, as machine "home")
 #   3. installs ~/Procurator/browser (worker, driver, one Chrome profile per site — sign-ins stay on this PC)
-#   4. adds a Windows scheduled task "PROCURATOR browser" that starts it when you sign in to Windows
+#   4. adds a Windows scheduled task of your own, "PROCURATOR browser (<your Windows user>)", that starts it when you sign in to
+#      Windows, and turns off Windows' localhost pass-through into this Ubuntu (.wslconfig), so that on a PC more than one person
+#      uses, another Windows account cannot reach this browser. PROCURATOR_LOCALHOST_FORWARDING=keep leaves .wslconfig alone
 #   5. prints the one command that registers this PC with your server
 # Chrome windows appear on your Windows desktop through WSLg (Windows 11): that is where you sign in to a site once.
 set -euo pipefail
@@ -26,19 +28,35 @@ NAME="${BROWSER_NAME:-home}"
 LABEL="${BROWSER_LABEL:-Home PC}"
 BASE="$HOME/Procurator/browser"
 KEY="$HOME/.ssh/procurator_browser"
-TASK="PROCURATOR browser"
 grep -qi microsoft /proc/version 2>/dev/null || { echo "Run this inside Ubuntu on WSL (open the Ubuntu app on Windows)."; exit 1; }
 [ "$(id -u)" != 0 ] || { echo "Run as your normal Ubuntu user, not root (no sudo)."; exit 1; }
 DISTRO="${WSL_DISTRO_NAME:-Ubuntu}"
 PS="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command"
 LINUX_PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '^/mnt/' | paste -sd: -)
 lin() { PATH="$LINUX_PATH" command -v "$1" 2>/dev/null || true; }
+# 1.7.28 (a PC more than one person uses, each in their own Windows account): one task per Windows account. Windows keeps one
+# list of task names for the whole PC, so with a single name one account's install or --remove could replace or delete
+# another account's task. The name before 1.7.28 is replaced or removed only when it is this account's own.
+WINUSER="$({ $PS 'Write-Output $env:USERNAME' 2>/dev/null || true; } | tr -d '\r\n' | tr -cd 'A-Za-z0-9 ._-')"
+[ -n "$WINUSER" ] || WINUSER="$(whoami)"
+TASK="PROCURATOR browser ($WINUSER)"
+OLD_TASK="PROCURATOR browser"
+# PowerShell: is the task with this name registered for the Windows account that runs this installer?
+PS_MINE="function Mine(\$n) {
+  \$t = Get-ScheduledTask -TaskName \$n -ErrorAction SilentlyContinue | Where-Object { \$_.TaskPath -eq '\\' } | Select-Object -First 1
+  if (-not \$t) { return \$false }
+  \$u = [string]\$t.Principal.UserId
+  try { \$sid = (New-Object Security.Principal.NTAccount(\$u)).Translate([Security.Principal.SecurityIdentifier]).Value } catch { \$sid = \$u }
+  return (\$sid -eq [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+}"
 
 if [ "${1:-}" = "--remove" ]; then
-  $PS "Unregister-ScheduledTask -TaskName '$TASK' -Confirm:\$false -ErrorAction SilentlyContinue" || true
+  $PS "$PS_MINE
+Unregister-ScheduledTask -TaskName '$TASK' -Confirm:\$false -ErrorAction SilentlyContinue
+if (Mine '$OLD_TASK') { Unregister-ScheduledTask -TaskName '$OLD_TASK' -Confirm:\$false -ErrorAction SilentlyContinue }" || true
   pkill -f "$BASE/run-worker.sh" 2>/dev/null || true
   pkill -f "$BASE/browser_worker.py run" 2>/dev/null || true
-  echo "Home browser stopped and the Windows task removed (profiles kept in $BASE/profiles)."
+  echo "Home browser stopped and this Windows account's task removed (profiles kept in $BASE/profiles)."
   echo "On your Mac: bash bin/setup-builder.sh --uninstall-browser $NAME   (removes this PC's droplet key)"
   exit 0
 fi
@@ -118,8 +136,21 @@ chmod 700 "$BASE/run-worker.sh"
 pkill -f "$BASE/run-worker.sh" 2>/dev/null || true
 pkill -f "$BASE/browser_worker.py run" 2>/dev/null && { echo "  stopped the running worker (restarting with the new version)"; sleep 2; } || true
 
-echo "4/5 Windows scheduled task \"$TASK\" (starts the home browser when you sign in to Windows)"
+echo "4/5 Windows: your scheduled task \"$TASK\" (starts the home browser when you sign in to Windows)"
 PY3=$(lin python3)
+# 1.7.28 (a PC more than one person uses): Windows passes its own localhost on to ports opened in this Ubuntu, and every
+# Windows account on the PC shares that localhost. Chrome's control port has no password. The worker does not use the
+# pass-through, so it is turned off in this Windows account's .wslconfig, before the worker starts.
+# PROCURATOR_LOCALHOST_FORWARDING=keep leaves the file alone (for someone who opens servers that run in Ubuntu from
+# Windows as localhost:PORT).
+WINPROFILE="$({ $PS 'Write-Output $env:USERPROFILE' 2>/dev/null || true; } | tr -d '\r\n')"
+WSLCONF=""; [ -z "$WINPROFILE" ] || WSLCONF="$(wslpath -u "$WINPROFILE" 2>/dev/null || true)"
+if [ -n "$WSLCONF" ] && [ -d "$WSLCONF" ]; then
+  KEEPARG=""; [ "${PROCURATOR_LOCALHOST_FORWARDING:-off}" != "keep" ] || KEEPARG="--keep"
+  "$PY3" "$BASE/browser_worker.py" wslconfig "$WSLCONF/.wslconfig" $KEEPARG || true
+else
+  echo "  NOTE: your Windows profile folder was not found from Ubuntu, so .wslconfig was not checked. On a PC more than one person uses, add localhostForwarding=false under [wsl2] in your Windows account's .wslconfig."
+fi
 ARGS="-d $DISTRO -u $(whoami) --cd $HOME -- bash $BASE/run-worker.sh"
 $PS "
 \$ErrorActionPreference = 'Stop'
@@ -128,9 +159,25 @@ $PS "
 # 1.0.2: also every 5 minutes; with IgnoreNew this only starts the keeper again if it is not running.
 try { \$r = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes 5) }
 catch { \$r = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650) }
-\$t = @((New-ScheduledTaskTrigger -AtLogOn -User \$env:USERNAME), \$r)
 \$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -MultipleInstances IgnoreNew
-Register-ScheduledTask -TaskName '$TASK' -Action \$a -Trigger \$t -Settings \$s -Description 'PROCURATOR home browser (WSL $DISTRO). Remove: bash install-procurator-browser-wsl.sh --remove' -Force | Out-Null
+\$d = 'PROCURATOR home browser (WSL $DISTRO) for this Windows account. Remove: bash install-procurator-browser-wsl.sh --remove'
+# 1.7.28: a Windows account that is not an administrator may be refused the start-at-sign-in trigger. The 5-minute trigger
+# alone then starts the worker within 5 minutes of signing in.
+try { Register-ScheduledTask -TaskName '$TASK' -Action \$a -Trigger @((New-ScheduledTaskTrigger -AtLogOn -User \$env:USERNAME), \$r) -Settings \$s -Description \$d -Force | Out-Null }
+catch {
+  Register-ScheduledTask -TaskName '$TASK' -Action \$a -Trigger \$r -Settings \$s -Description \$d -Force | Out-Null
+  Write-Output '  note: Windows refused the start-at-sign-in trigger for this account; the worker starts within 5 minutes of signing in instead'
+}
+$PS_MINE
+if (Mine '$OLD_TASK') {
+  try {
+    Stop-ScheduledTask -TaskName '$OLD_TASK' -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask -TaskName '$OLD_TASK' -Confirm:\$false
+    Write-Output '  the task under the earlier name (PROCURATOR browser), registered for this account, was replaced'
+  } catch { Write-Output '  NOTE: the task under the earlier name (PROCURATOR browser) could not be removed; delete it in Task Scheduler. Both start the same worker, and only one copy runs' }
+} elseif (Get-ScheduledTask -TaskName '$OLD_TASK' -ErrorAction SilentlyContinue) {
+  Write-Output '  a task named PROCURATOR browser belongs to another Windows account on this PC; it was left alone'
+}
 Start-ScheduledTask -TaskName '$TASK'
 Write-Output '  task registered and started'
 " | tr -d '\r' || { echo "  Task Scheduler refused. Start it by hand for now:  nohup bash $BASE/run-worker.sh >/dev/null 2>&1 &"; }
