@@ -3,7 +3,8 @@ import {callGatewayFromCli} from 'openclaw/plugin-sdk/gateway-runtime';
 import {registerVoice} from './core.mjs';
 import {Assignments,registerAssignments,OWNER} from './assignments.mjs';
 import {Reports,registerReports} from './reports.mjs';
-import {readCallRecord} from './call-records.mjs';
+import {readCallRecord,readRecentCalls} from './call-records.mjs';
+import {Voicemail,registerVoicemail} from './voicemail.mjs';
 import {CallActivity} from './activity.mjs';
 import {MenuMemory} from './callflow.mjs';
 import {withConnectorGate} from './connector-gate.mjs';
@@ -13,6 +14,9 @@ export default definePluginEntry({id:'procurator-voice',name:'PROCURATOR Phone A
  const calls=new Assignments('/home/node/.openclaw/procurator-voice',gateway);
  const reports=new Reports(calls,id=>readCallRecord('/home/node/.openclaw/voice-calls/state/openclaw.sqlite',id));
  calls.reports=reports;
+ // 0.9.0: voicemail. Incoming calls (the owner's unanswered calls, forwarded by his carrier) found in the provider's store.
+ const voicemail=new Voicemail(calls,reports,(since,want)=>readRecentCalls('/home/node/.openclaw/voice-calls/state/openclaw.sqlite',since,want));
+ reports.voicemail=voicemail;
  reports.summaryModel=api.config?.plugins?.entries?.['voice-call']?.config?.reports?.summaryModel||api.config?.agents?.defaults?.model?.primary;
  // Phone-menu key paths that reached a person, per number (offered to the next call to that number).
  calls.menus=reports.menus=new MenuMemory('/home/node/.openclaw/procurator-voice');
@@ -27,7 +31,7 @@ export default definePluginEntry({id:'procurator-voice',name:'PROCURATOR Phone A
  };
  // Nov 5 v2: listen-in calls ring their cell as a normal approved call; no inbound watcher (stop one left from 0.8.0).
  globalThis[Symbol.for('procurator.voice.bridge')]?.stop?.();
- registerVoice(api,calls);registerAssignments(api,calls);registerReports(api,calls,reports);
+ registerVoice(api,calls);registerAssignments(api,calls);registerReports(api,calls,reports);registerVoicemail(api,voicemail);
  // One recovery timer per process, replaced when the plugin registry reloads.
  const KEY=Symbol.for('procurator.voice.reportSweep');
  if(globalThis[KEY])clearInterval(globalThis[KEY]);
@@ -37,4 +41,14 @@ export default definePluginEntry({id:'procurator-voice',name:'PROCURATOR Phone A
  const tick=()=>{if(busy)return;busy=true;reports.sweepTranscripts().catch(()=>{}).then(()=>reports.sweep()).catch(()=>{}).then(()=>activity.sweep()).catch(()=>{}).finally(()=>{busy=false;});};
  globalThis[KEY]=setInterval(tick,60000);globalThis[KEY].unref?.();
  setTimeout(tick,30000).unref?.();
+ // 0.9.0: every 20 s, a voicemail call that runs long is told to wrap up (150 s) and ended (210 s), and an ended one is
+ // delivered to the owner (store reads only; no gateway call unless there is something to do).
+ const VM=Symbol.for('procurator.voice.voicemail');
+ if(globalThis[VM])clearInterval(globalThis[VM]);
+ // Separate guards: a slow summary in the sweep never holds up the time limit.
+ let vmWatch=false,vmSweep=false;
+ globalThis[VM]=setInterval(()=>{
+  if(!vmWatch){vmWatch=true;voicemail.watchdog().catch(()=>{}).finally(()=>{vmWatch=false;});}
+  if(!vmSweep){vmSweep=true;voicemail.sweep().catch(()=>{}).finally(()=>{vmSweep=false;});}
+ },20000);globalThis[VM].unref?.();
 }});

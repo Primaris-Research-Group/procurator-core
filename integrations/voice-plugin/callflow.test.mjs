@@ -84,3 +84,12 @@ test('0.8.12: the call logic never ends a call before the other side is heard',(
  assert.match(CALL_LOGIC,/Never end the call before you have heard the other side/);
  assert.match(CALL_LOGIC,/never end the call during screening/);
 });
+// Dec 5 (0.9.0): a screened one-way message call was reported as "Reached a person (call screening → on hold →
+// a person → voicemail)": the screener's "please stay on the line" read as a hold queue, "this person is not available" as a person.
+test('0.9.0: a screened call that ends at voicemail is screening then voicemail, never a person',()=>{
+ const call={answeredAt:s(0),endedAt:s(52),state:'hangup-bot',transcript:[u(1,"Hi, if you record your name and reason for calling, I'll see if this person's available."),
+  b(6,"The owner's AI assistant, calling with a message from the owner."),u(10,'Thanks.'),u(12,'Please stay on the line.'),b(14,'Sure, thank you.'),
+  u(38,"I'm sorry, this person is not available."),u(41,'If you would like to leave an additional message, please reply after the tone.')]};
+ const r=classifyCall(call,{});assert.equal(r.reached,'voicemail');assert.deepEqual(r.path,['call screening','voicemail']);
+ assert.match(CALL_LOGIC,/say nothing more to the screening system/);
+});

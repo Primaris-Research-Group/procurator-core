@@ -1,8 +1,8 @@
 {
   "id": "procurator-voice",
   "name": "PROCURATOR Phone Assignments",
-  "description": "Exact outgoing call approval, session-bound briefs and isolated message taking.",
-  "version": "0.8.12",
+  "description": "Exact outgoing call approval, session-bound briefs, and voicemail for the calls the owner does not pick up.",
+  "version": "0.9.0",
   "activation": {
     "onStartup": true
   },

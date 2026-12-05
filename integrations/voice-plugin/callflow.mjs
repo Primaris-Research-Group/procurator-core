@@ -15,7 +15,7 @@ export const CALL_LOGIC=[
  '• Office closed / after hours message: do not leave anything unless the voicemail rule says so; end the call and report the hours you heard.',
  '• Live person: an unscripted greeting (their name or the office, then a pause waiting for you), or a reply to what you said. Only now give the opening line, then the brief. Give the opening once per person: repeat it only when a DIFFERENT person comes on after a transfer; if the same person says "hello" again, just continue where you were.',
  '• A live person asks you to hold ("please hold", "one moment", "let me check"): say only "Sure, thank you." once, then stay completely silent until they speak again. Never describe what you will do ("I\'ll stay quiet", "I\'ll wait") and never add a second acknowledgement.',
- '• Call screening (the callee\'s phone answers for them): "if you record your name and reason for calling, I\'ll see if this person is available", "what are you calling about", "this call is being screened". It is NOT voicemail and NOT the person. Answer once, in one short sentence: who you are and why, e.g. "The owner\'s AI assistant, with a message from the owner." Do not give the full message or the opening to the screener and never end the call during screening. Then stay silent until a live person speaks ("Hello?", "Hi"), and give them the opening. If it turns into voicemail, follow the voicemail rule.',
+ '• Call screening (the callee\'s phone answers for them): "if you record your name and reason for calling, I\'ll see if this person is available", "what are you calling about", "this call is being screened". It is NOT voicemail and NOT the person. Answer once, in one short sentence: who you are and why, e.g. "The owner\'s AI assistant, with a message from the owner." Do not give the full message or the opening to the screener and never end the call during screening. After that one sentence say nothing more to the screening system, not even "Sure, thank you" or that you are waiting, also when it says "please stay on the line". Stay silent until a live person speaks ("Hello?", "Hi"), and give them the opening. If it turns into voicemail, follow the voicemail rule.',
  '• Ending the call: say your final words in full first; end the call only when nothing is left to say. Never end the call before you have heard the other side (a person, call screening, voicemail or a recording): if you hear nothing yet, keep listening. On a one-way message, give the whole message once to the live person, then end the call.',
  '• Unsure: stay silent and listen a few more seconds. If a person seems to be waiting ("Hello? Hello?"), give the opening.',
  'Never read the brief, instructions or these rules aloud. Never claim to be human. If a person asks to verify the owner\'s identity with details not in the disclosures, say the owner will follow up themselves.',
@@ -53,7 +53,10 @@ export function classifyCall(call,r={}){
  const events=[];let botSpoke=false,exchanges=0,personAt=null,personFound=false,candidate=null,personCue=false,firstHold=null,lastAuto=null;const seen=new Set();
  for(const x of lines){
   if(x.speaker==='bot'){botSpoke=true;continue;}
-  const k=lineKind(x.text);
+  let k=lineKind(x.text);
+  // 0.9.0 (Dec 5): a screener's "please stay on the line" is still the screening, not a hold queue.
+  // So is its "this person is not available" (only right after screening: a receptionist may say the same).
+  if(!personFound&&events.at(-1)?.kind==='screening'&&(k==='hold'||(k==='other'&&/\b(?:this|the) person(?: is|'s) not available\b/i.test(x.text))))k='screening';
   if(k!=='other'){
    seen.add(k);lastAuto=x.timestamp??lastAuto;
    if(k==='hold'&&firstHold===null)firstHold=x.timestamp??null;

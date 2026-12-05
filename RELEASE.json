@@ -8,7 +8,7 @@
   "components": {
     "web-plugin": "0.56.2",
     "mail-plugin": "0.9.10",
-    "voice-plugin": "0.8.12",
+    "voice-plugin": "0.9.0",
     "web-broker": "0.56.2",
     "mail-broker": "0.9.10",
     "browser-worker": "1.7.27",

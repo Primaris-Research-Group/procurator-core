@@ -53,7 +53,8 @@ class AdmissionTests(unittest.TestCase):
         class Full:
             def allow(self, *_):
                 return False
-        self.assertIn(b'<Reject',process(PATH,self.form(),'signed',settings,send,Full())[2])
+        over = process(PATH,self.form(),'signed',settings,send,Full())[2]
+        self.assertIn(b'<Say',over); self.assertIn(b'<Hangup',over); self.assertIn(b'not taking more messages today',over)   # 0.9.0
         self.assertIn(b'<Reject',process(PATH,self.form(),'signed',settings,send,None)[2])
 
     def test_realtime_stream_passes_unchanged_only_with_admission(self):
@@ -64,7 +65,7 @@ class AdmissionTests(unittest.TestCase):
         class Full:
             def allow(self, *_):
                 return False
-        self.assertIn(b'<Reject', process(PATH, self.form(), 'signed', settings, send, Full())[2])
+        self.assertIn(b'<Hangup', process(PATH, self.form(), 'signed', settings, send, Full())[2])   # 0.9.0: a spoken line, then hang up
         self.assertIn(b'<Reject', process(PATH, self.form(), 'signed', settings, send, None)[2])
 
     def test_native_reject_does_not_consume_reception_quota(self):
@@ -75,6 +76,20 @@ class AdmissionTests(unittest.TestCase):
         body = b'<Response><Reject reason="busy"/></Response>'
         self.assertEqual(process(PATH, self.form(), 'signed', settings, lambda *_:(200, 'application/xml', body), Never())[2], body)
 
+    def test_090_a_call_from_the_assistant_line_itself_is_refused_after_verification(self):
+        # The owner's carrier forwards PROCURATOR's own unanswered call to his cell back to this line.
+        settings = {'testNumber': '+17865550123', 'fromNumber': '+15550100100', 'receptionEnabled': True}
+        class Never:
+            def allow(self, *_):
+                raise AssertionError('a looped call must not consume the quota')
+        body = b'<Response><Connect><Stream url="wss://primaris-research.org/assistant/voice/realtime/exampletoken123456"/></Connect></Response>'
+        looped = urllib.parse.urlencode({'From': '+15550100100', 'To': '+15550100100', 'Direction': 'inbound', 'CallStatus': 'ringing', 'CallSid': 'CA'+'c'*32}).encode()
+        self.assertEqual(process(PATH, looped, 'signed', settings, lambda *_: (200, 'application/xml', body), Never())[2], b'<Response><Reject reason="busy"/></Response>')
+        self.assertEqual(process(PATH, looped, 'bad', settings, lambda *_: (401, 'text/plain', b'Unauthorized'), Never())[0], 401)
+        self.assertEqual(process(PATH, self.form(), 'signed', settings, lambda *_: (200, 'application/xml', body), self.admission)[2], body)
+
+    def test_090_six_calls_a_caller_a_day_by_default(self):
+        self.assertEqual(Admission(self.file).per_caller, 6)
 
 if __name__ == '__main__':
     unittest.main()

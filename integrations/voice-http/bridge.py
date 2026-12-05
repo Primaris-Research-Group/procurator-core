@@ -23,6 +23,9 @@ ORIGIN = (os.environ.get('PROCURATOR_PUBLIC_BASE') or os.environ.get('PROCURATOR
 VOICE_LINE = os.environ.get('PROCURATOR_VOICE_LINE', '').strip()
 UPSTREAM = 'http://127.0.0.1:3334'
 MAX_BODY = 16384
+# 0.9.0 (voicemail): what a caller hears when the day's message limit is reached (instead of a busy signal).
+OVER_LIMIT = ("Sorry, no one can take your call right now, and this voicemail is not taking more messages today. "
+              "Please send a text or try again tomorrow.")
 
 
 class NoRedirects(urllib.request.HTTPRedirectHandler):
@@ -63,6 +66,13 @@ def process(target, body, signature, settings, send=upstream, admission=None):
     # the pinned gateway's verification. The proxy has no Twilio credentials.
     status, content_type, result = send(target, body, signature)
     value = lambda key: fields.get(key, [''])[0]
+    # 0.9.0 (voicemail): the owner's carrier forwards the calls they do not pick up to this line, including the calls
+    # PROCURATOR itself places to their cell. Such a call arrives FROM this line; answering it would have the assistant talk
+    # to itself. Refuse it (the placed call then reads as busy). Only once the gateway has verified the request.
+    if (status == 200 and value('Direction') == 'inbound' and value('From') == settings['fromNumber']
+            and value('CallStatus') in ('ringing', 'initiated', '')
+            and not any(key in query for key in ['classic_answered', 'type', 'callId', 'turnToken'])):
+        return 200, 'application/xml', b'<Response><Reject reason="busy"/></Response>'
     if (status != 200 or value('Direction') != 'inbound'
             or value('CallStatus') not in ('ringing', 'initiated', '', 'in-progress')
             or (value('From') != settings['testNumber'] and not settings.get('receptionEnabled', False))
@@ -82,8 +92,13 @@ def process(target, body, signature, settings, send=upstream, admission=None):
     # count rejections as accepted calls, or mutate an authenticated stream URL.
     can_answer = any(child.tag not in ('Reject', 'Hangup') for child in xml)
     if settings.get('receptionEnabled', False) and can_answer:
-        if admission is None or not admission.allow(value('CallSid'), value('From')):
+        if admission is None:
             return 200, 'application/xml', b'<Response><Reject reason="busy"/></Response>'
+        if not admission.allow(value('CallSid'), value('From')):
+            over = ET.Element('Response')
+            ET.SubElement(over, 'Say', {'voice': 'alice'}).text = OVER_LIMIT
+            ET.SubElement(over, 'Hangup')
+            return 200, 'application/xml', ET.tostring(over, encoding='utf-8', xml_declaration=True)
     if (value('CallStatus') == 'in-progress' or len(xml) != 1 or xml[0].tag != 'Pause'
             or xml[0].attrib != {'length': '30'} or len(xml[0])):
         return status, content_type, result

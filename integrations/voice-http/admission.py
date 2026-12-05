@@ -6,7 +6,7 @@ import time
 
 
 class Admission:
-    def __init__(self, filename, daily=20, per_caller=3, now=time.time):
+    def __init__(self, filename, daily=20, per_caller=6, now=time.time):  # 0.9.0: 6 a caller a day (voicemail)
         self.filename = filename
         self.daily = daily
         self.per_caller = per_caller

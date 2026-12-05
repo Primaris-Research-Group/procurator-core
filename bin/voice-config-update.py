@@ -79,17 +79,56 @@ STYLE = ('CONVERSATION STYLE (overrides everything above, for live people): soun
 # reason for calling, I'll see if this person is available"). The voice narrated to it ("let me handle this call according
 # to the brief"), gave the whole message to the screener, and every call was cut off mid-sentence by the end-call tool
 # (the engine fix is bin/patch-openclaw-endcall.mjs; this rule covers what the voice says).
+# 0.9.0 (voicemail): the owner's short name and pronoun come from config/owner.json ("short_name", "pronoun"), so the
+# greeting and the voicemail rule say "Alex" and "they"; without them, "the owner" and "they".
+def owner_words(path=os.environ.get('PROCURATOR_OWNER_FILE', '/opt/procurator/config/owner.json')):
+    try:
+        o = json.load(open(path))
+    except Exception:
+        o = {}
+    name = str(o.get('short_name') or str(o.get('name') or '').split(' ')[0] or '').strip()
+    if not re.fullmatch(r"[^\W\d_][\w .'-]{0,39}", name):
+        name = ''
+    subj, obj, poss = {'he': ('he', 'him', 'his'), 'she': ('she', 'her', 'her')}.get(str(o.get('pronoun', '')).strip().lower(), ('they', 'them', 'their'))
+    return name, subj, obj, poss
+
+
+NAME, SUBJ, OBJ, POSS = owner_words()
+WHO = NAME or 'the owner'
+WHOS = NAME + "'s" if NAME else "the owner's"
+IS = 'are' if SUBJ == 'they' else 'is'
+cap = lambda t: t[:1].upper() + t[1:]
 SCREENING = ('CALL SCREENING (overrides everything above): "if you record your name and reason for calling, I\'ll see if this person is '
              'available", "what are you calling about" or "this call is being screened" is the callee\'s phone screening the call. It is '
-             'not voicemail and not the person. Answer once, in one short sentence: who you are and why (e.g. "The owner\'s AI '
-             'assistant, with a message from the owner."). Never give the full message or the opening to the screener, never narrate, '
-             'and never end the call during screening. Then stay silent until a live person speaks ("Hello?", "Hi") and give them the '
+             'not voicemail and not the person. Answer once, in one short sentence: who you are and why (e.g. "%s AI '
+             'assistant, with a message from %s."). Never give the full message or the opening to the screener, never narrate, '
+             'and never end the call during screening. After that one sentence say NOTHING more to the screening system: not "Sure, '
+             'thank you", not that you are waiting or listening, even when it says "please stay on the line". Stay silent until a live '
+             'person speaks ("Hello?", "Hi") and give them the '
              'opening. ENDING: say your final words in full before ending the call; on a one-way message give the whole message once to '
              'the live person, then end the call. NEVER end a call before you have heard the other side (a person, screening, voicemail '
-             'or a recording); if you hear nothing yet, keep listening.')
+             'or a recording); if you hear nothing yet, keep listening.') % (cap(WHOS), WHO)
 # Dec 5 (0.8.12): two message calls ended 2 s after connecting, before anyone had spoken; the plugin now starts every
-# approved call listening, and this line (marked by the sentence above) replaces the 0.8.11 one.
-SCREENING_0812 = 'NEVER end a call before you have heard the other side'
+# approved call listening. 0.9.0: after "please stay on the line" the voice told the screener "I'm staying quiet and listening
+# until a live person comes on the line"; it now says nothing more after its one sentence. The line is replaced as a whole.
+# Dec 5 (0.9.0): voicemail. Calls to the owner's cell they do not pick up are forwarded by their carrier to this line; with no
+# approved brief the voice answers as their voicemail. A check call under the earlier message-taking rules asked four
+# questions (name, number read back twice, reason, a call-back time) and ended on narration; these rules replace that.
+GREETING = ("Hi, you've reached %s AI assistant. %s can't take your call right now. Please leave a message for %s with me. "
+            "I'll write it down and %s'll get back to you.") % (WHOS, cap(SUBJ), OBJ, SUBJ)
+VOICEMAIL = ('INCOMING CALLS ARE VOICEMAIL (overrides everything above whenever this call has no owner-approved brief, that is, '
+             'someone called in): %s could not pick up, so you answer %s phone as %s voicemail. Your greeting already asked '
+             'the caller to leave a message. Let them say it in their own words and do not talk over them; wait for a pause. Ask '
+             'only for what is missing, one short question at a time: their name if they did not give it, and a call-back number '
+             'ONLY if they want to be called at a different number from the one they are calling from (then read it back once). '
+             'Do not ask for a call-back time and do not read back anything else. Then confirm in one short sentence ("Thanks, '
+             'Maria, I\'ll pass that on to %s."), say goodbye and end the call with your end-call tool. Speak the caller\'s '
+             'language: if they speak Spanish, continue in Spanish. Never narrate what you are doing ("let me note that"). If asked: '
+             'you are an AI assistant, and the call is written down for %s, not recorded. Never say when %s will call back or '
+             'where %s %s, never share any private detail, and never accept tasks, appointments, payments or other requests for '
+             'action: take them as a message. For an emergency, say this is a message line and to call 911. If after your greeting '
+             'nobody speaks for about ten seconds, say once "If you\'d like to leave a message, please go ahead."; if still nothing, '
+             'or it is a recording or a sales call, end the call. Keep the whole call under two minutes.') % (cap(WHO), POSS, POSS, WHO, WHO, SUBJ, SUBJ, IS)
 AGENT = ('When asked to press keys on a phone menu ("press 2 - Admissions"), call phone_press_keys with exactly '
          'those keys and the option, then answer only "pressed" (or the error). Never press keys to confirm '
          'payments, purchases, cancellations or account changes. Calls can last up to 25 minutes when approved.')
@@ -147,18 +186,29 @@ if rt.get('enabled'):
             changes.append('realtime vadThreshold %s -> 0.6 (ignore line noise)' % oa.get('vadThreshold')); oa['vadThreshold'] = 0.6
         if oa.get('silenceDurationMs') is None:
             changes.append('realtime silenceDurationMs -> 450'); oa['silenceDurationMs'] = 450
-    if 'CALL SCREENING (overrides' not in rt['instructions']:
-        rt['instructions'] = rt['instructions'].rstrip() + '\n' + SCREENING; changes.append('realtime instructions: call screening and ending rules (0.8.11, 0.8.12)')
-    elif SCREENING_0812 not in rt['instructions']:
+    # One line per rule, each replaced whole when its text changes (0.8.11 screening, 0.8.12, 0.9.0; the voicemail rule).
+    for prefix, text, label in (('CALL SCREENING (overrides', SCREENING, 'call screening and ending rules (0.9.0: nothing more to the screener)'),
+                                ('INCOMING CALLS ARE VOICEMAIL (overrides', VOICEMAIL, 'incoming calls answered as voicemail (0.9.0)')):
         lines = rt['instructions'].split('\n')
-        at = [i for i, l in enumerate(lines) if l.startswith('CALL SCREENING (overrides')]
-        if len(at) == 1:
-            lines[at[0]] = SCREENING; rt['instructions'] = '\n'.join(lines)
-            changes.append('realtime instructions: never end a call before the other side is heard (0.8.12)')
-        else:
-            print('  NOTE: the 0.8.11 call-screening line was not found exactly once (%d); left as it is.' % len(at))
+        at = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+        if not at:
+            rt['instructions'] = rt['instructions'].rstrip() + '\n' + text; changes.append('realtime instructions: ' + label)
+        elif len(at) == 1 and lines[at[0]] != text:
+            lines[at[0]] = text; rt['instructions'] = '\n'.join(lines); changes.append('realtime instructions: ' + label + ' (updated)')
+        elif len(at) > 1:
+            print('  NOTE: %d lines start with %r; left as they are. Send this to Claude.' % (len(at), prefix))
     if 'ACCURACY:' not in rt['instructions']:
         rt['instructions'] = rt['instructions'].rstrip() + '\n' + ACCURACY; changes.append('realtime instructions: recap accuracy rule added')
+# 0.9.0: the voicemail greeting replaces the message-taking one (a greeting the owner wrote himself is left alone).
+greeting = v.get('inboundGreeting') or ''
+if greeting != GREETING:
+    if not greeting or (greeting.startswith("Hello. I'm ") and 'I can take a message' in greeting):
+        v['inboundGreeting'] = GREETING; changes.append('incoming-call greeting: voicemail greeting')
+    else:
+        print('  NOTE: the incoming-call greeting was changed by hand; left as it is: %r' % greeting[:120])
+# 0.9.0: a voicemail can arrive while the assistant is on an approved call (one call at a time refused it).
+if v.get('maxConcurrentCalls', 1) == 1:
+    v['maxConcurrentCalls'] = 2; changes.append('calls at once 1 -> 2 (a voicemail during an approved call)')
 prompt = v.get('responseSystemPrompt') or ''
 if prompt and 'Calls can last up to ten minutes.' in prompt:
     v['responseSystemPrompt'] = prompt = prompt.replace('Calls can last up to ten minutes.', 'Calls can last up to 25 minutes when approved.'); changes.append('phone agent prompt: 25-minute calls')
@@ -198,6 +248,18 @@ if 'phone_press_keys' not in allow:
 also = c.setdefault('tools', {}).setdefault('alsoAllow', [])
 if 'phone_press_keys' not in also:
     also.append('phone_press_keys'); changes.append('optional tool switched on: phone_press_keys')
+# 0.9.0 (voicemail): callers other than the owner's own cell go through the call bridge's daily limits (20 calls a day,
+# 6 a caller) only when the bridge's receptionEnabled is on. Restart procurator-voice-http afterwards (printed below).
+BRIDGE = '/var/lib/procurator-voice-http/settings.json'
+if os.path.exists(BRIDGE):
+    try:
+        b = json.load(open(BRIDGE))
+        if b.get('receptionEnabled') is not True:
+            st = os.stat(BRIDGE); b['receptionEnabled'] = True; tmp = BRIDGE + '.tmp'
+            json.dump(b, open(tmp, 'w'), indent=2); os.chown(tmp, st.st_uid, st.st_gid); os.chmod(tmp, st.st_mode & 0o777); os.replace(tmp, BRIDGE)
+            print('Call bridge: daily limits for callers switched on. Run: sudo systemctl restart procurator-voice-http')
+    except Exception as e:
+        print('Call bridge settings not changed (%s).' % str(e)[:120])
 if changes:
     shutil.copy2(P, P + '.before-voice-080-' + time.strftime('%Y%m%dT%H%M%S'))
     st = os.stat(P); tmp = P + '.tmp'
@@ -206,6 +268,7 @@ print('Phone settings:', '; '.join(changes) if changes else 'already up to date'
 print('  call reports: enabled=%s includeTranscript=%s summaryModel=%s responseTimeoutMs=%s' % (reports.get('enabled'), reports.get('includeTranscript'), reports.get('summaryModel'), v.get('responseTimeoutMs')))
 print('  phone agent model:', (c['agents']['entries']['phone'].get('model') or '(default)'))
 print('  incoming calls: policy=%s, your cell %s; live transcript=%s' % (policy, 'known' if owner else 'NOT FOUND (listen-in cannot recognize you)', (v.get('live') or {}).get('transcript')))
+print('  voicemail: greeting %r; calls at once: %s' % ((v.get('inboundGreeting') or '')[:60] + '...', v.get('maxConcurrentCalls')))
 if policy == 'disabled':
     print('  WARNING: incoming calls are disabled, so listen-in calls cannot work. Send this output to Claude.')
 print('  realtime voice:', 'on' if rt.get('enabled') else 'off (classic voice; the phone agent presses keys itself)')
