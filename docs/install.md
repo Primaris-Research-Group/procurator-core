@@ -76,6 +76,7 @@ The dashboard's **Setup** tab shows what's done and the one next step for anythi
 | Add | How |
 |---|---|
 | Phone calls | `sudo python3 bin/connect-twilio.py` |
+| Voicemail for your cell (needs phone calls) | [Voicemail for your cell phone](setup/voicemail.md) |
 | Cloud browser | `sudo python3 bin/connect-browserbase.py` |
 | Your own computers as browsers (Mac, or a Windows PC in your own Windows account) | See *Add a computer* below |
 | PROCURATOR-X builders | `bin/setup-builder.sh` prints a one-line installer for your Mac or PC |

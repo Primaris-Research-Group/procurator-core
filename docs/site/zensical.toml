@@ -29,6 +29,7 @@ nav = [
     { "Add a family member" = "setup/add-a-family-member.md" },
     { "A shared Windows PC" = "setup/shared-windows-pc.md" },
     { "For the family member" = "setup/member-guide.md" },
+    { "Voicemail for your cell" = "setup/voicemail.md" },
     { "Upgrade and back up" = "setup/upgrade-and-backup.md" },
     { "For the administrator" = "setup/administer.md" },
   ] },

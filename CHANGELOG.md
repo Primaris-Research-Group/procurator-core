@@ -2,6 +2,15 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## Next (0.56.3, on main) — 2026-12-05 — voicemail, browser-task fixes, a Windows PC two people share
+
+- **Voicemail for your cell (voice 0.9.0; not proven).** Your carrier forwards the calls you don't pick up to the assistant's line; it answers as your voicemail (a greeting with your name and pronoun from `config/owner.json`, English or Spanish, only the questions that are missing) and sends you one `VOICEMAIL` message per message left: who, the message, where to call back, URGENT when the caller says so, and what was said. Hang-ups and robocalls come as one evening list. `/voicemail`, and the assistant can read a voicemail when you ask. A call wraps up at 2½ minutes and ends at 3½; the call bridge refuses the assistant's own call forwarded back, speaks a line over the day's limit (20 calls, 6 a caller) and two calls can run at once. Setup: [docs/setup/voicemail.md](docs/setup/voicemail.md).
+- **Calls.** Nothing more is said to a call screener after one sentence; a screened call that ends at voicemail no longer reads as "reached a person".
+- **Browser tasks.** A background task's result is sent once, after its verifier has read it ("checking the answer" meanwhile). Replies inside a task are charged to it again. A failed Google search says why, once. Disconnect, Deactivate, Suspend, Downgrade, Discontinue, Terminate, Turn off and Port out need the same card as Cancel. A message sent on a billing page is no longer treated as a purchase. A task waiting for a busy browser tells you who has it. `/webshot` names the site in the picture. `library_read` of a photo of a document returns a full reading (OCR and a vision read, `[unreadable]` instead of a guess).
+- **Reminders.** A reply that says a reminder was set, when none was, is set for real or you are told; `/remind 7pm TEXT`, `in 30m TEXT`, `list`, `cancel N`.
+- **Commands.** Several slash commands in one message run one by one.
+- **A Windows PC two people use (worker 1.7.28; not proven on a real PC).** One scheduled task per Windows account, and `localhostForwarding=false` so one account cannot reach the other's browser; `check` tests it. See [docs/setup/shared-windows-pc.md](docs/setup/shared-windows-pc.md).
+
 ## Unreleased — voice 0.8.4 — 2026-11-10 — the assistant can read every call it made
 
 - **Listen-in calls are readable.** A listen-in call rings the owner's cell, so the provider's record is addressed to that cell, but the call reader compared it with the destination. Every listen-in call failed the check: `phone_read_call`, `/calltranscript`, `/callreport`, the summary-recovery sweep and the activity log all said the record was unavailable and the report status read "unknown", while the provider's own report (which skips that check) still reached Telegram. The reader now matches the number actually dialed (`dialed`, saved at placement) on listen-in calls; every other identity check is unchanged.

@@ -41,7 +41,7 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from its own repository t
 - **Approvals, by design.** Six risk classes (`read`, `draft`, `own_write`, `owner`, `external`, `public`); every external action is a native Telegram command (`/mailsend`, `/callapprove`, `/webtask`, `/smssend`, `/buildapprove`, …) carrying a hash of the exact content. A changed draft needs a new approval. A never-list (payments beyond your cap, new accounts, anything to unknown numbers) is enforced in code, not prompts.
 - **Email** (Gmail + iCloud): read, search, draft, send after approval, your Bcc on everything it sends.
 - **Calendar, contacts, tasks**: Google and Apple (CalDAV/CardDAV with an app-specific password — no developer account needed).
-- **Phone calls** (Twilio + realtime voice): approved calls to businesses and agencies, automated-menu navigation, listen-in where you merge into the call.
+- **Phone calls** (Twilio + realtime voice): approved calls to businesses and agencies, automated-menu navigation, listen-in where you merge into the call. Voicemail for your own cell: the calls you miss are answered and each message is sent to you ([setup](docs/setup/voicemail.md); not proven yet).
 - **Web errands**: cloud browser or your own home PC, per-site rules, signed-in sites with logins you perform yourself, one approval per task, no double submits.
 - **Task packets (missions)**: Markdown packets for long projects, with evidence, journals, questions and deadlines — and a Composer that writes them with you.
 - **Research**: web, news, quotes, PubMed/Europe PMC/ClinicalTrials.gov, whole-document reading.

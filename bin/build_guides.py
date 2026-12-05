@@ -40,7 +40,7 @@ BOOKS = {
                                                    'docs/setup/add-a-windows-pc.md', 'docs/setup/several-computers.md',
                                                    'docs/setup/household-network.md', 'docs/setup/add-a-family-member.md',
                                                    'docs/setup/shared-windows-pc.md', 'docs/setup/member-guide.md',
-                                                   'docs/setup/upgrade-and-backup.md')]},
+                                                   'docs/setup/voicemail.md', 'docs/setup/upgrade-and-backup.md')]},
     'engineering-guide': {'title': 'Engineering guide', 'sub': 'How PROCURATOR is built, kept safe, tested and released, and how to build with it. Version 2.',
                           'cover': 'docs/images/guides/architecture.png',
                           'pages': [('doc', p) for p in ('docs/engineering/README.md', 'docs/engineering/01-architecture.md',

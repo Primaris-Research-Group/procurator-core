@@ -24,7 +24,8 @@ This guide takes you from nothing to a working assistant, then adds your own com
 | 9 | [Add a family member](add-a-family-member.md): the admin's runbook | Admin | Not proven |
 | 10 | [A shared Windows PC](shared-windows-pc.md): one Windows account per person | Admin | Not proven |
 | 11 | [For the family member](member-guide.md) | Member | Not proven |
-| 12 | [Upgrade, back up, uninstall](upgrade-and-backup.md) | Admin | Tested |
+| 12 | [Voicemail for your cell phone](voicemail.md): the assistant answers the calls you miss | Owner | Not proven |
+| 13 | [Upgrade, back up, uninstall](upgrade-and-backup.md) | Admin | Tested |
 
 **Status words.** *Proven*: ran on real sites, accounts and machines. *Partly proven*: parts ran live, parts are tested only. *Tested*: passes automated tests, not yet run live. *Not proven*: written before the first real run; expect corrections. Pages 8 to 11 describe the household network, whose first real member is being set up now; they will be corrected from that run.
 

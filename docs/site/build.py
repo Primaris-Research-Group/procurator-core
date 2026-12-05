@@ -69,7 +69,7 @@ DOCS = {
     'docs/setup/add-a-windows-pc.md': 'setup/add-a-windows-pc.md', 'docs/setup/several-computers.md': 'setup/several-computers.md',
     'docs/setup/household-network.md': 'setup/household-network.md', 'docs/setup/add-a-family-member.md': 'setup/add-a-family-member.md',
     'docs/setup/shared-windows-pc.md': 'setup/shared-windows-pc.md', 'docs/setup/member-guide.md': 'setup/member-guide.md',
-    'docs/setup/upgrade-and-backup.md': 'setup/upgrade-and-backup.md',
+    'docs/setup/voicemail.md': 'setup/voicemail.md', 'docs/setup/upgrade-and-backup.md': 'setup/upgrade-and-backup.md',
     'docs/engineering/README.md': 'engineering/index.md',
     **{'docs/engineering/%s.md' % n: 'engineering/%s.md' % n.split('-', 1)[1] for n in (
         '01-architecture', '02-security-model', '03-machines', '04-add-ons-and-layers', '05-testing', '06-releasing', '07-code-map',
