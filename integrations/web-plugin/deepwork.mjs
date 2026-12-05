@@ -284,6 +284,7 @@ export class DeepWork {
     Object.assign(this, {dir, gateway, notify, check, now, legTimeoutS, maxLegs, maxActive, partLegs, modelEfforts});
     this.store = store || memoryStore();
     this.active = new Map();          // runner key ('T-7' final/serial, 'T-7/p2' helper, 'packet:bg') -> promise (this process only)
+    this.delivering = new Set();      // 0.56.1 r10: task ids whose result message is being sent right now (this process only)
     this.timeoutParam = undefined;    // false once the gateway refused `timeout` on the agent RPC
     this.lane = null;                 // the gateway's agents.defaults.maxConcurrent, once read
     this.cache = new Map(); this.nextN = 1; this.chain = new Map(); this.dirty = new Set(); this.unparked = new Map();
@@ -444,7 +445,7 @@ export class DeepWork {
     if (where.part) {
       const part = (job.parts || []).find(x => x.k === where.part);
       if (!part || part.status !== 'running') throw new Error('Part ' + where.part + ' of ' + job.id + ' is ' + (part?.status || 'unknown') + '; stop working on it now.');
-      job.notes.push({at: this.now(), leg: where.leg, part: where.part, heading: clean(`Part ${where.part} · ${heading}`, 120), text, ...extra});
+      job.notes.push({at: this.now(), leg: where.leg, part: where.part, heading: clean(`Part ${where.part} · ${String(heading || '').replace(/^\s*(?:part\s*\d+\s*[·:.\-–—]\s*)+/i, '')}`, 120), text, ...extra});
     } else job.notes.push({at: this.now(), leg: where.leg, heading, text, ...extra});
     this.save(job);
     const kept = await this.flush(job.id);
@@ -742,24 +743,12 @@ export class DeepWork {
         const refused = await this.allowed(reply, 'work_finish');
         if (!refused) Object.assign(job, {status: 'done', result: clean(reply, RESULT_MAX_CHARS), result_status: 'done', finished: new Date(this.now()).toISOString(), finished_ms: this.now()});
       }
-      // 0.49.1: an answer that leaves items open gets one session to close them (quality.mjs), before the verifier.
-      if (job.status === 'done' && job.gap_pending) job.gap_pending = false;
-      if (job.status === 'done' && this.gate && job.setup && !job.gap_rounds) {
-        const items = openItems(job.result, job.open_items);
-        if (items.length && counted(job.legs) < maxLegs && !this.overBudget(job)) {
-          Object.assign(job, {status: 'running', gap_rounds: 1, gap_pending: true, gap_items: items, draft_result: job.result, result: null, result_status: null, idle_legs: 0});
-          delete job.finished; delete job.finished_ms; delete job.open_items;
-          job.notes.push({at: this.now(), leg: job.legs.length, heading: 'Open items to close', text: clean(items.map((x, i) => `${i + 1}. ${x}`).join('\n'), NOTE_MAX_CHARS)});
-          this.save(job);
-          continue;
-        }
-      }
-      if (job.status === 'done' && this.agents && job.setup?.verifier?.on && needsVerify(job)) {
+      // 0.56.1 r10: one exit. Every answer goes through settle(): the open-items round, the verifier, then exactly one delivery.
+      if (job.status === 'done' || job.status === 'needs_owner') {
         this.save(job);
-        if (await this.verifyJob(id)) continue;      // issues: one fix round by the lead
-        job = this.get(id); if (!job) return;
+        if (await this.settle(id, maxLegs)) continue;   // a gap or fix round: the lead works again
+        return;
       }
-      if (job.status === 'done' || job.status === 'needs_owner') { this.save(job); return this.deliver(job); }
       const lost = /lost|restarted/i.test(outcome);
       job.idle_legs = leg.notes_added > 0 || lost ? 0 : (job.idle_legs || 0) + 1;
       this.save(job);
@@ -767,21 +756,63 @@ export class DeepWork {
     }
   }
 
+  // 0.56.1 r10 (Dec 4: T-53 showed "done" with no verifier line and no message while its verifier still ran; T-55's done
+  // message arrived twice). The one way out of a task's work: (1) one session to close open items, (2) the verifier, shown as
+  // "checking the answer" (phase) while it runs, (3) exactly one delivery. True: the task is running again (gap or fix round).
+  async settle(id, maxLegs = this.maxLegs) {
+    let job = this.get(id); if (!job) return false;
+    // A verifier this process is not running (the gateway restarted while it read the answer) runs again.
+    if (job.phase === 'verifying') { job.verify_runs = Math.max(0, (job.verify_runs || 1) - 1); delete job.phase; delete job.phase_since; this.save(job); }
+    if (job.settled || !['done', 'needs_owner'].includes(job.status)) { if (FINAL.includes(job.status) && !job.delivered) await this.deliver(job); return false; }
+    if (job.status === 'done' && job.gap_pending) job.gap_pending = false;
+    // 0.49.1: an answer that leaves items open gets one session to close them (quality.mjs), before the verifier.
+    if (job.status === 'done' && this.gate && job.setup && !job.gap_rounds) {
+      const items = openItems(job.result, job.open_items);
+      if (items.length && counted(job.legs) < maxLegs && !this.overBudget(job)) {
+        Object.assign(job, {status: 'running', gap_rounds: 1, gap_pending: true, gap_items: items, draft_result: job.result, result: null, result_status: null, idle_legs: 0});
+        delete job.finished; delete job.finished_ms; delete job.open_items;
+        job.notes.push({at: this.now(), leg: job.legs.length, heading: 'Open items to close', text: clean(items.map((x, i) => `${i + 1}. ${x}`).join('\n'), NOTE_MAX_CHARS)});
+        this.save(job);
+        return true;
+      }
+    }
+    if (job.status === 'done' && this.agents && job.setup?.verifier?.on && needsVerify(job)) {
+      Object.assign(job, {phase: 'verifying', phase_since: this.now()}); this.save(job);
+      let again = false;
+      try { again = await this.verifyJob(id); }
+      finally { const j = this.get(id); if (j && j.phase) { delete j.phase; delete j.phase_since; this.save(j); } }
+      if (again) return true;                         // issues: one fix round by the lead
+      job = this.get(id); if (!job) return false;
+      if (job.status === 'running') return true;
+    }
+    if (job.status !== 'done' && job.status !== 'needs_owner') return false;
+    job.settled = true; this.save(job);
+    await this.deliver(job);
+    return false;
+  }
+
   async fail(job, why) {
     delete job.waiting;
     // 0.49.1: a gap-closing or verifier-fix session that cannot finish delivers the answer it was improving, and says so.
     if (job.draft_result && !job.result && (job.gap_pending || job.fix_rounds)) {
-      Object.assign(job, {status: 'done', result: job.draft_result, result_status: 'done', gap_pending: false, unfinished_round: clean(why, 200), finished: new Date(this.now()).toISOString(), finished_ms: this.now()});
+      Object.assign(job, {status: 'done', result: job.draft_result, result_status: 'done', gap_pending: false, unfinished_round: clean(why, 200), settled: true, finished: new Date(this.now()).toISOString(), finished_ms: this.now()});
       this.save(job);
       return this.deliver(job);
     }
-    Object.assign(job, {status: 'failed', error: why, finished: new Date(this.now()).toISOString(), finished_ms: this.now()});
+    Object.assign(job, {status: 'failed', error: why, settled: true, finished: new Date(this.now()).toISOString(), finished_ms: this.now()});
     this.save(job);
     return this.deliver(job);
   }
 
   async deliver(job) {
-    if (job.delivered) return 'already';
+    // 0.56.1 r10: the latest record decides, one sender at a time, and a retry never re-sends a part Telegram already took.
+    const latest = this.get(job?.id); if (latest) job = latest;
+    if (!job || job.delivered) return 'already';
+    if (this.delivering.has(job.id)) return 'busy';
+    this.delivering.add(job.id);
+    try { return await this.deliverOnce(job); } finally { this.delivering.delete(job.id); }
+  }
+  async deliverOnce(job) {
     // Its browser goes back first (closed, unless a browser task it started still runs there; kept open when it needs the owner).
     await this.release(job.id, job.status !== 'needs_owner');
     const took = minutes((job.finished_ms || this.now()) - (job.started_ms || job.created_ms));
@@ -789,8 +820,10 @@ export class DeepWork {
     let text;
     const agentLine = job.setup ? `\nAgent: ${setupLine(job.setup)}${job.spent_usd ? ` · spent about $${job.spent_usd.toFixed(2)}` : ''}` : '';
     const v = job.verify;
+    const fixedUnchecked = v && !['pass', 'issues'].includes(v.status) && job.fix_rounds && (job.verify_log || []).some(x => x.status === 'issues');
     const verdict = !v ? '' : v.status === 'pass' ? `\nVerifier (${v.model}): PASS${v.round ? ' after one fix round' : ''}.` :
       v.status === 'issues' ? `\nVerifier (${v.model}) still found issues${v.round ? ' after one fix round' : ''}:\n${v.report}` :
+      fixedUnchecked ? `\nVerifier: found issues; one fix round ran; the fixed answer was not checked again (${v.status}${v.reason ? ': ' + v.reason : ''}).` :
       `\nVerifier: ${v.status}${v.reason ? ' (' + v.reason + ')' : ''}.`;
     const unfinished = job.unfinished_round ? `\nNote: a follow-up session meant to improve this answer did not finish (${job.unfinished_round}); this is the answer before it.` : '';
     let graded = '';
@@ -807,9 +840,14 @@ export class DeepWork {
     }
     const parts = chunks(text);
     if (this.agents && job.setup) void this.agents.call?.('agent_outcome', {task: job.id, outcome: job.status, cost: job.spent_usd || null}, true)?.catch?.(() => { });
+    const sig = textSig(text);
+    let from = job.delivery_sig === sig ? Math.min(job.delivered_parts || 0, parts.length) : 0;
     try {
-      for (let i = 0; i < parts.length; i++) await this.notify(parts[i], `procurator-deepwork-result:${job.id}:${i}`);
-      job.delivered = true; job.delivered_at = new Date(this.now()).toISOString();
+      for (let i = from; i < parts.length; i++) {
+        await this.notify(parts[i], `procurator-deepwork-result:${job.id}:${i}`);
+        Object.assign(job, {delivered_parts: i + 1, delivery_sig: sig}); this.save(job);
+      }
+      job.delivered = true; job.delivered_at = new Date(this.now()).toISOString(); delete job.delivery_error;
     } catch (e) { job.delivery_error = String(e?.message || e).slice(0, 160); }
     this.save(job);
     await this.flush(job.id);
@@ -912,7 +950,7 @@ export class DeepWork {
   overBudget(job) { return !!(job.setup?.budget_usd && (job.spent_usd || 0) >= job.setup.budget_usd); }
   async budgetStop(job) {
     delete job.waiting;
-    Object.assign(job, {status: 'needs_owner', budget_stop: true, result: `It reached its budget of $${Number(job.setup.budget_usd).toFixed(2)} (spent about $${(job.spent_usd || 0).toFixed(2)}) before finishing. Its ${job.notes.length} notes are kept. To continue with more: /job ${job.id} budget AMOUNT.`,
+    Object.assign(job, {status: 'needs_owner', budget_stop: true, settled: true, result: `It reached its budget of $${Number(job.setup.budget_usd).toFixed(2)} (spent about $${(job.spent_usd || 0).toFixed(2)}) before finishing. Its ${job.notes.length} notes are kept. To continue with more: /job ${job.id} budget AMOUNT.`,
       result_status: 'needs_owner', finished: new Date(this.now()).toISOString(), finished_ms: this.now()});
     this.save(job);
     return this.deliver(job);
@@ -921,6 +959,7 @@ export class DeepWork {
   resumeBudget(id) {
     const job = this.get(id); if (!job || !job.budget_stop || job.status !== 'needs_owner') return false;
     Object.assign(job, {status: 'running', result: null, result_status: null, delivered: false, idle_legs: 0}); delete job.budget_stop; delete job.finished; delete job.finished_ms;
+    delete job.settled; delete job.delivered_parts; delete job.delivery_sig; delete job.delivery_error;
     this.save(job); this.pump(); return true;
   }
   // The verifier: one read-only session on another model family. True means issues and one fix round for the lead.
@@ -938,11 +977,15 @@ export class DeepWork {
       reply = String(r?.last || r?.text || '');
     } catch (e) { outcome = String(e?.message || e).slice(0, 160); }
     try { await retireSession(this.gateway, sessionKey); } catch { }
-    job = this.get(id); if (!job || job.status !== 'done') return false;
-    if (outcome !== 'ok') { job.verify = {status: 'not run', model: m.label, reason: outcome}; this.save(job); return false; }
+    job = this.get(id); if (!job) return false;
+    const logRun = (j, entry) => { j.verify_log = [...(j.verify_log || []), {at: this.now(), run: n, model: m.label, ...entry}].slice(-6); };
+    if (outcome !== 'ok') { job.verify = {status: 'not run', model: m.label, reason: outcome}; logRun(job, {status: 'not run', reason: outcome}); this.save(job); return false; }
     const v = parseVerdict(reply);
     if (v.verdict === 'issues' && (await this.allowed(v.report, 'work_note'))) v.report = '(details withheld: they carry health data)';
+    job = this.get(id); if (!job) return false;
     const round = job.fix_rounds || 0;
+    logRun(job, {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', round});
+    if (job.status !== 'done') { job.verify = {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', model: m.label, report: v.report, round}; this.save(job); return false; }
     if (v.verdict === 'issues' && !round) {
       Object.assign(job, {status: 'running', fix_rounds: 1, draft_result: job.result, result: null, result_status: null, idle_legs: 0, verify: {status: 'issues', model: m.label, report: v.report, round: 0}});
       delete job.finished; delete job.finished_ms;
@@ -986,7 +1029,8 @@ export class DeepWork {
         try { await (this.store.archive ? this.store.archive(j.id) : this.store.remove(j.id)); this.cache.delete(j.id); } catch { }
         continue;
       }
-      if (['done', 'needs_owner', 'failed'].includes(j.status) && !j.delivered && !this.active.has(j.id)) void this.deliver(j).catch(() => { });
+      if (['done', 'needs_owner', 'failed'].includes(j.status) && !j.delivered && !this.active.has(j.id) && !this.delivering.has(j.id))
+        void this.hold(j.id, this.settle(j.id, Math.min(this.maxLegs, Number(j.setup?.max_legs) || this.maxLegs)));
     }
     this.pump();
   }
@@ -1045,6 +1089,7 @@ export class DeepWork {
     return rows.map(j => {
       if (j.status === 'running') return `${j.id} running ${minutes(t - (j.started_ms || j.created_ms))} min, ${j.waiting ? waitWords(j.waiting) : j.parts?.length ? helperLine(j) : 'work session ' + j.legs.length}, ${j.notes.length} notes: ${j.title}`;
       if (j.status === 'queued') return `${j.id} waiting to start: ${j.title}`;
+      if (j.phase === 'verifying' && !j.delivered) return `${j.id} checking its answer (verifier running; the result is sent after it): ${j.title}`;
       return `${j.id} ${j.status.replace('_', ' ')} ${local(j.finished_ms || t)}${j.delivered ? ' (sent to the owner)' : ''}: ${j.title}`;
     });
   }
@@ -1058,13 +1103,14 @@ export class DeepWork {
     }
     const age = minutes((job.finished_ms || t) - (job.started_ms || job.created_ms));
     const waitLine = w => w ? `${waitWords(w).replace(/^w/, 'W')} since ${hhmm(w.since)}${w.reason ? ': ' + w.reason : ''}` : null;
-    const lines = [`${job.id} · ${job.title}`, `Status: ${job.status.replace('_', ' ')}${job.status === 'running' ? `, ${age} min so far` : job.finished_ms ? `, took ${age} min` : ''}` +
+    const checking = job.phase === 'verifying' && !job.delivered;
+    const lines = [`${job.id} · ${job.title}`, `Status: ${checking ? `checking the answer (the verifier is reading it since ${hhmm(job.phase_since)}; the result is sent after that)` : job.status.replace('_', ' ')}${job.status === 'running' ? `, ${age} min so far` : job.finished_ms && !checking ? `, took ${age} min` : ''}` +
       `${job.origin === 'rescue' ? ' (moved here automatically when a chat turn ran out of time)' : ''}`,
     ...(job.waiting ? [waitLine(job.waiting)] : []),
     ...(job.parts?.length ? [`Helpers (at the same time): ${job.parts.map(p => `${p.k} ${p.title}: ${p.waiting ? waitWords(p.waiting) : p.status.replace('_', ' ')}${job.notes.filter(x => x.part === p.k).length ? ` (+${job.notes.filter(x => x.part === p.k).length} notes)` : ''}`).join('; ')}`] : []),
     `${job.parts?.length ? 'Final work sessions' : 'Work sessions'}: ${job.legs.length ? job.legs.map(l => `${l.n} ${l.outcome === 'ok' ? 'finished' : l.outcome}${l.notes_added ? ` (+${l.notes_added} notes)` : ''}`).join('; ') : 'none yet'}`,
     `Notes: ${job.notes.length}`];
-    if (job.setup) lines.splice(2, 0, `Agent: ${setupLine(job.setup)}${job.spent_usd ? ` · spent about $${job.spent_usd.toFixed(2)}` : ''}`, ...(job.verify ? [`Verifier: ${job.verify.status}${job.verify.model ? ' (' + job.verify.model + ')' : ''}`] : []));
+    if (job.setup) lines.splice(2, 0, `Agent: ${setupLine(job.setup)}${job.spent_usd ? ` · spent about $${job.spent_usd.toFixed(2)}` : ''}`, ...(job.verify || job.verify_log?.length ? [verifierLine(job)] : []));
     if (job.error) lines.push('Stopped because ' + job.error);
     const shown = full ? job.notes : job.notes.slice(-6);
     if (shown.length) lines.push('', ...shown.map(x => `- ${x.heading}: ${x.text.slice(0, full ? 1500 : 200)}${x.text.length > (full ? 1500 : 200) ? '…' : ''}`));
@@ -1084,6 +1130,16 @@ export function hintsFrom(pending) {
   return h;
 }
 const needsVerify = j => (j.verify_runs || 0) < (j.fix_rounds ? 2 : 1);
+// 0.56.1 r10: what the verifier did, run by run ("issues → fix round → PASS"), for /job.
+function verifierLine(j) {
+  const log = j.verify_log || [];
+  const steps = log.map(x => x.status === 'issues' ? 'issues' : x.status === 'pass' ? 'PASS' : x.status).join(' → fix round → ');
+  const v = j.verify || {};
+  const model = v.model || log.at(-1)?.model;
+  const unchecked = !['pass', 'issues'].includes(v.status) && j.fix_rounds && log.some(x => x.status === 'issues') ? ' (fix applied, not re-checked)' : '';
+  return `Verifier: ${log.length > 1 ? steps : v.status || log.at(-1)?.status || 'unknown'}${unchecked}${model ? ' (' + model + ')' : ''}${v.reason ? ' — ' + v.reason : ''}`;
+}
+function textSig(text) { let h = 2166136261; const s = String(text); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16) + ':' + s.length; }
 const fixText = j => j.fix_rounds && !j.result && j.draft_result ? `\nVERIFIER: a verifier checked your previous answer and found issues (note "Verifier issues to fix"). Fix each one, then call work_finish (done) with the corrected complete answer. Your previous answer:\n<<<\n${String(j.draft_result).slice(0, 15000)}\n>>>\n` : '';
 
 function helperLine(j) {

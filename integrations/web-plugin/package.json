@@ -40,6 +40,7 @@
     "support.mjs",
     "manual",
     "taskbind.mjs",
+    "cmdlines.mjs",
     "tasks.mjs",
     "usage.mjs",
     "webbench.mjs",

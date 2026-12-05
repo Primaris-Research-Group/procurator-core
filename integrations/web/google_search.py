@@ -71,7 +71,10 @@ ACTIONS = ('google_search', 'gsearch_status', 'gsearch_set', 'gsearch_card', 'gs
 
 
 class SearchError(ValueError):
-    pass
+    """A failed request to Google; code is the HTTP status when there was one (0.56.1 r10)."""
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code
 
 
 def eastern(t):
@@ -100,8 +103,9 @@ def interactions_call(key, model, text, timeout=TIMEOUT):
             raw = r.read(4_000_001)
     except urllib.error.HTTPError as e:
         hint = {400: 'the request was refused (400)', 401: 'the key was refused (401)', 403: 'the key or its project is not allowed (403)',
+                402: 'Google wants payment (402): the Gemini prepaid balance is empty; add credit in Google AI Studio, Billing',
                 404: 'the model or endpoint was not found (404)', 429: 'Google\'s rate limit or quota was reached (429)'}.get(e.code)
-        raise SearchError('Google answered: ' + (hint or 'HTTP %d' % e.code))
+        raise SearchError('Google answered: ' + (hint or 'HTTP %d' % e.code), code=e.code)
     except (urllib.error.URLError, TimeoutError, OSError):
         raise SearchError('Google could not be reached in %d s' % timeout)
     if len(raw) > 4_000_000:
@@ -204,8 +208,9 @@ def norm(s):
 
 class GoogleSearch:
     def __init__(self, path, key_reader=key_from_file, caller=interactions_call, health=None, redact=None, scrub=None,
-                 link_base=None, clock=time.time):
+                 link_base=None, clock=time.time, alert=None):
         self.path, self.key_reader, self.caller, self.health = path, key_reader, caller, health
+        self.alert = alert                 # 0.56.1 r10: one owner notice when the same failure repeats (text -> None)
         self.redact, self.scrub, self.link_base, self.clock = redact, scrub, link_base, clock
         self.lock = threading.Lock()
         self._sent = None                  # (version, index, built_at) for redact_text
@@ -312,7 +317,12 @@ class GoogleSearch:
             cards = db.execute('SELECT COUNT(*) n FROM cards').fetchone()['n']
         by = {r['outcome']: {'calls': r['n'], 'searches': r['s'], 'cost_usd': round(r['c'], 4)} for r in rows}
         key = bool(self.key())
+        with self.db() as db:
+            row = db.execute("SELECT value FROM settings WHERE key='fail_streak'").fetchone()
+        streak = json.loads(row['value']) if row else None
         return {'enabled': s['enabled'], 'available': key and s['enabled'], 'key_set': key, 'model': MODEL,
+                **({'failing': {'count': streak['count'], 'since': eastern(streak['since']).strftime('%Y-%m-%d %H:%M'), 'reason': streak.get('reason')}}
+                   if streak else {}),
                 'finder': s['finder'], 'finder_pages': FINDER_PAGES, 'month_cap': s['month_cap'], 'searches_month': month,
                 'free_month': FREE_SEARCHES, 'daily_usd': s['daily_usd'], 'spent_24h_usd': day, 'days': days, 'by_outcome': by,
                 'calls': sum(v['calls'] for v in by.values()), 'searches': sum(v['searches'] for v in by.values()),
@@ -330,6 +340,43 @@ class GoogleSearch:
     def unavailable(why, detail):
         return {'kind': 'google_search', 'available': False, 'reason': why, 'detail': detail,
                 'next': 'Search with web_search instead (DuckDuckGo results), then read pages with web_read.'}
+
+    # 0.56.1 r10 (Dec 4: 14 searches failed with HTTP 402 over four days and nobody was told; the replies hid the reason).
+    STREAK_ALERT = 3
+
+    def failed(self, reason, code):
+        out = self.unavailable('error', reason + '. Not retried.')
+        out['tell_owner'] = 'Say this in your reply, in one line: "Google Search failed: %s."' % reason.replace('Google answered: ', '')
+        try:
+            self.streak_note(reason, code)
+        except Exception:
+            pass
+        return out
+
+    def streak_note(self, reason, code):
+        sig = str(code) if code else reason[:60]
+        with self.lock, self.db() as db:
+            row = db.execute("SELECT value FROM settings WHERE key='fail_streak'").fetchone()
+            st = json.loads(row['value']) if row else {}
+            if st.get('sig') != sig:
+                st = {'sig': sig, 'count': 0, 'since': self.clock(), 'alerted': False}
+            st['count'] += 1
+            st['reason'] = reason
+            send = st['count'] >= self.STREAK_ALERT and not st['alerted']
+            if send:
+                st['alerted'] = True
+            db.execute("INSERT OR REPLACE INTO settings VALUES('fail_streak', ?)", (json.dumps(st),))
+        if send and self.alert:
+            self.alert('Google Search has failed %d times in a row since %s: %s. Searches fall back to web_search until it is fixed; '
+                       '/gsearch shows the counts. You get this notice once until a search works again.'
+                       % (st['count'], eastern(st['since']).strftime('%b %d %H:%M'), reason.replace('Google answered: ', '')))
+
+    def streak_reset(self):
+        try:
+            with self.lock, self.db() as db:
+                db.execute("DELETE FROM settings WHERE key='fail_streak'")
+        except Exception:
+            pass
 
     def search(self, query, since=None, session_kind=None, task=None):
         if session_kind not in SESSION_KINDS:
@@ -375,10 +422,11 @@ class GoogleSearch:
             raw = self.caller(key, MODEL, prompt, TIMEOUT)
         except SearchError as err:
             self.record('error')
-            return self.unavailable('error', str(err) + '. Not retried.')
+            return self.failed(str(err), getattr(err, 'code', None))
         except Exception:
             self.record('error')
-            return self.unavailable('error', 'The request did not complete. Not retried.')
+            return self.failed('The request did not complete', None)
+        self.streak_reset()
         p = parse(raw if isinstance(raw, dict) else {})
         n = len(p['queries'])
         fee = SEARCH_USD * max(0, min(n, month + n - FREE_SEARCHES))

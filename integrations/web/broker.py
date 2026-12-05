@@ -670,7 +670,8 @@ class Broker:
         # not indexed (Google's links are not collected).
         import google_search
         self.gsearch=google_search.GoogleSearch(str(Path(path).with_name('gsearch.sqlite3')),key_reader=gemini_key,health=self.agent_health_text,
-            redact=self.vault.redact,scrub=__import__('recall').scrub,link_base=lambda:__import__('owner_config').public_base()+'/assistant/dashboard')
+            redact=self.vault.redact,scrub=__import__('recall').scrub,link_base=lambda:__import__('owner_config').public_base()+'/assistant/dashboard',
+            alert=lambda t:self.provider.telegram(t))   # 0.56.1 r10: one notice when the same failure repeats 3 times
         self.memindex.redact_google=self.gsearch.redact_text
         self.memindex.google_link=self.gsearch.is_card_link
     def memory_keep_page(self,url,result,text):
@@ -1338,6 +1339,11 @@ class Broker:
         rows=copy_buttons.command_buttons(text)
         self.provider.telegram(text)
         return {'sent':True,'buttons':len(rows or [])}
+    def telegram(self,message):
+        """0.56.1 r10 (from the MyChart kit branch, Dec 3): two callers asked the broker itself for telegram(), which only the provider
+        has. Each call raised inside a try, so nothing was sent: the "Reading your ... health portal" notice when a read-only portal task
+        starts (task_controller), and the /healthread request (health.py). The owner's chat, as every other message."""
+        return self.provider.telegram(message)
     def send_with_buttons(self,message,rows):
         send=getattr(self.provider,'telegram_buttons',None)
         if send and rows:

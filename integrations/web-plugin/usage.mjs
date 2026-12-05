@@ -177,7 +177,7 @@ export function turnsText(rows){
 export function registerUsage(api,meter,ownerContext,{call}={}){
  // call: broker(action,args,privileged). A packet work session's cost is also charged to that packet's budget (mission_spend).
  try{api.on?.('llm_output',(event,ctx)=>{try{
-  const c={...ctx,contextKey:event?.contextKey??ctx?.contextKey};const src=source(c),mission=src==='missions'?missionOf(c):null;
+  const c={...ctx,contextKey:event?.contextKey??ctx?.contextKey,sessionKey:ctx?.sessionKey??event?.sessionKey};const src=source(c),mission=src==='missions'?missionOf(c):null;
   const u=meter.add(event?.usage??event?.lastAssistant?.usage??event?.message?.usage,src,event?.model??event?.lastAssistant?.model,mission,event?.runId??ctx?.runId??ctx?.sessionKey);
   if(u&&mission&&u.cost>0&&call)call('mission_spend',{mission,cost_usd:u.cost},true).catch(()=>{});
   // 0.49.0: a background task's sessions count toward its budget (deepwork.mjs spend; checked at the next session boundary).

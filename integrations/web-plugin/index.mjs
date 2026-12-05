@@ -49,6 +49,7 @@ import {registerQuality,markSystemText} from './quality.mjs';
 import {registerGoogleSearch} from './gsearch.mjs';
 import {registerQuick} from './quickcmd.mjs';
 import {registerTurnBlocks} from './turnblocks.mjs';
+import {withCommandLines} from './cmdlines.mjs';
 export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and Administrative Workflows',description:'Private workflow checkpoints, bounded owner-approved browser tasks and exact final-action approvals.',register(api){
  // 0.20.0: record every tool and command this plugin registers, for the manual (support.mjs).
  // 0.25.0: every tool passes the connector gate (declared in a manifest; outbound tools checked for health details).
@@ -63,6 +64,8 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  const CLOCK=Symbol.for('procurator.deepwork.clock');const clock=globalThis[CLOCK]||(globalThis[CLOCK]=new TurnClock());
  api=withTurnClock(api,clock);
  const inventory=withInventory(api);api=inventory.api;
+ // 0.56.1 r10 (B6): several commands in one message run one by one (cmdlines.mjs).
+ api=withCommandLines(api);
  registerWeb(api);registerWorkflows(api,new Workflows('/home/node/.openclaw/procurator-admin'));
  const ownerProfile=new OwnerProfile('/home/node/.openclaw/procurator-admin');
  registerProfile(api,ownerProfile,ownerContext);
