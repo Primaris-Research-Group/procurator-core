@@ -21,7 +21,9 @@ Open the **Ubuntu** app, copy the file into your Ubuntu home folder, and run:
 bash install-procurator-browser-wsl.sh
 ```
 
-It asks for **your server** the first time. Then it installs Google Chrome, Node.js 22 and the driver library inside Ubuntu, makes this PC's own key, installs `~/Procurator/browser`, and adds a Windows scheduled task, **PROCURATOR browser**, that starts the worker when you sign in to Windows. It also asks Windows not to sleep while plugged in.
+It asks for **your server** the first time. Then it installs Google Chrome, Node.js 22 and the driver library inside Ubuntu, makes this PC's own key, installs `~/Procurator/browser`, and adds a Windows scheduled task of your own, **PROCURATOR browser (your Windows user)**, that starts the worker when you sign in to Windows. It also asks Windows not to sleep while plugged in.
+
+From worker 1.7.28 the installer also writes `localhostForwarding=false` under `[wsl2]` in your Windows account's `.wslconfig` (the file as it was is kept beside it as `.wslconfig.before-procurator`). Windows otherwise passes its own `localhost` on to ports opened in Ubuntu, and every Windows account on the PC shares that `localhost`. The setting counts after WSL restarts: run `wsl --shutdown` in PowerShell once; the task starts the worker again within 5 minutes. If you open servers that run in Ubuntu from Windows as `localhost:PORT`, run the installer with `PROCURATOR_LOCALHOST_FORWARDING=keep` in front; on a PC only you use, that is fine.
 
 ## 2. Register it
 Run the `--enroll-browser home '…'` line it prints, as in [Add a Mac](add-a-mac.md), step 2.
