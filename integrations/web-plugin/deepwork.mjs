@@ -97,6 +97,20 @@ export const RESOURCES = {browser: 'the browser', browser_task: 'your approval o
 export const APPROVAL_WAIT_MAX_MS = 24 * 3600000;
 const waitMax = w => w && w.resource === 'browser_task' ? APPROVAL_WAIT_MAX_MS : WAIT_MAX_MS;
 const waitWords = w => w && w.resource === 'browser_task' ? `waiting for your approval of browser task ${w.id}` : 'waiting for the browser';
+// 0.56.1 r10c (F5): the one notice a task parked on a busy browser sends the owner.
+export const WAIT_NOTICE_MS = 60_000;
+const machineWord = m => m === 'pc' ? 'PC' : m === 'mac' ? 'Mac' : m === 'cloud' ? 'cloud' : String(m || '');
+export function waitNotice(job, w, locks) {
+  const list = Array.isArray(locks?.browsers) ? locks.browsers : locks?.browser ? [locks.browser] : [];
+  const on = list.filter(x => !w.machine || String(x.machine || '').toLowerCase() === w.machine);
+  const other = on.find(x => x.holder && x.holder !== job.id), mine = on.find(x => !x.holder);
+  const where = w.machine ? 'the ' + machineWord(w.machine) + ' browser' : 'a browser';
+  if (mine && !other) return `Task ${job.id} is waiting for ${where}: your chat (or a browser you opened) is using it. To give it to ${job.id}, send "close the browser` +
+    (w.machine ? ' on the ' + machineWord(w.machine) : '') + `". To stop the task: /jobcancel ${job.id}`;
+  if (other) return `Task ${job.id} is waiting for ${where}: ${/^packet:/.test(other.holder) ? 'task packet ' + other.holder.slice(7) : other.holder + (other.title ? ' "' + String(other.title).slice(0, 60) + '"' : '')}` +
+    ` is using it, and ${job.id} continues when it is done. To stop ${job.id}: /jobcancel ${job.id}`;
+  return `Task ${job.id} is waiting for ${where}. It continues by itself when one is free; /jobs shows who has it. To stop it: /jobcancel ${job.id}`;
+}
 export const WAIT_MAX_MS = 2 * 3600000;     // a task that waited 2 hours for the browser stops and says so
 export const PARK_CHECK_MS = 20000;         // parked sessions: how often the browser is checked
 export const UNPARK_GAP_MS = 180000;        // one parked session wakes per resource, then 3 minutes for it to take the browser
@@ -602,6 +616,19 @@ export class DeepWork {
         if (!holder?.waiting) continue;
         holder.waited_for = holder.waiting; delete holder.waiting;
         this.save(j); this.unparked.set(key, t); woke++;
+      }
+      // 0.56.1 r10c (F5, Dec 5, T-62): a task parked on a busy browser told no one; the owner found it in /jobs and had to ask for the
+      // PC browser to be closed. One notice per wait, after WAIT_NOTICE_MS, saying who has the browser and how to free it or stop the task.
+      const stuck = live.filter(x => x.w.resource === 'browser' && !x.w.noticed && t - x.w.since >= WAIT_NOTICE_MS);
+      if (stuck.length) {
+        let locks = null; try { locks = await this.store.locks?.(); } catch { }
+        for (const it of stuck) {
+          const j = this.get(it.id); if (!j || j.status !== 'running') continue;
+          const holder = it.k === null ? j : j.parts.find(x => x.k === it.k);
+          if (!holder?.waiting || holder.waiting.noticed) continue;
+          holder.waiting.noticed = t; this.save(j);
+          try { void Promise.resolve(this.notify(waitNotice(j, holder.waiting, locks), `procurator-deepwork-wait:${j.id}:${it.k ?? 'main'}:${holder.waiting.since}`)).catch(() => { }); } catch { }
+        }
       }
     } finally { this.parking = false; }
     const t2 = this.now();

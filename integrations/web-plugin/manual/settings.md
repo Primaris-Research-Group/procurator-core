@@ -4,7 +4,7 @@ title: Settings and privacy switches in one place
 audience: both
 status: tested
 keywords: [settings, privacy, switch, turn off, turn on, permissions, dashboard, panel, morning brief, coach, quick, live view, connections, defaults]
-commands: [/permissions, /panel, /quick, /brief, /coach, /routing, /memory, /library, /webrelaxed, /webguard, /webtrace, /homeprofile, /homeorder, /homepause, /mailautocc, /healthchat, /healthpolicy, /livereveal, /connections, /connectors, /prefs, /stopall, /keyexpiry]
+commands: [/permissions, /panel, /quick, /brief, /coach, /routing, /memory, /library, /webrelaxed, /webguard, /webtrace, /homeprofile, /homeorder, /homepause, /mailautocc, /healthchat, /healthpolicy, /livereveal, /connections, /connectors, /prefs, /remind, /stopall, /keyexpiry]
 tools: [owner_preferences]
 since: 0.20.0
 ---
@@ -22,6 +22,7 @@ since: 0.20.0
 | `/homeorder mac pc` | Which machine is tried first | Mac, then PC |
 | `/mailautocc bcc\|cc\|off` | A copy of sent mail to you | (send `/mailautocc` to see) |
 | `/brief 6:30\|off\|now` | Morning brief | (send `/brief` to see) |
+| `/remind 7pm TEXT\|list\|cancel N` | A reminder you set yourself: the assistant messages you here at that time (`tomorrow 9am`, `in 30m` work too) | |
 | `/coach on\|off` | Wellness coach | off |
 | `/healthchat on\|off` | Lab results in this chat or by private link | (send `/healthchat` to see) |
 | `/quick` | Short housekeeping answers without the AI | |

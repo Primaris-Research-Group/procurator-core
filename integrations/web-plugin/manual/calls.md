@@ -3,8 +3,8 @@ id: calls
 title: Phone calls: making them, listening in, reports
 audience: both
 status: proven
-keywords: [phone, call, calling, dial, pharmacy, clinic, hold, phone menu, ivr, transcript, summary, listen, take over, callapprove, callreport]
-commands: [/callapprove, /callreview, /callcancel, /callquiet, /callreport, /calltranscript, /calltest, /callstatus, /callend]
+keywords: [phone, call, calling, voicemail, missed call, dial, pharmacy, clinic, hold, phone menu, ivr, transcript, summary, listen, take over, callapprove, callreport]
+commands: [/callapprove, /callreview, /callcancel, /callquiet, /callreport, /calltranscript, /calltest, /callstatus, /callend, /voicemail]
 tools: [phone_prepare_call, phone_review_call, phone_call_status, phone_read_call, phone_list_calls, phone_press_keys]
 since: 0.3.0
 ---
@@ -20,10 +20,12 @@ The assistant calls a business for you, follows a brief you approved (what to as
 - **Listen-in:** on listen-in calls `/callquiet` makes the assistant stop talking and only transcribe while you take over.
 - `/callstatus ID` shows where a call stands; `/callend ID` hangs up.
 - **Line test** (owner only): `/calltest` prepares a short private test call; it comes as a call card like any other.
+- **Voicemail** (new in voice 0.9.0): when your own phone forwards calls you do not answer to the assistant's line, it takes the message and sends it here (name, number, message, URGENT when the caller says so). `/voicemail` lists recent ones; `/voicemail CODE` shows one with what was said. Hang-ups and robocalls come as one list in the evening.
 
 ## Status
 - Proven: approved outbound calls with summaries and transcripts; listen-in calls.
 - Tested: phone menus (keypad presses), `/callquiet`, call screening (voice 0.8.11, 0.8.12).
+- Not proven: voicemail (built and lab-tested; first live calls pending).
 
 ## Troubleshooting
 | You see | What it means | What to do |

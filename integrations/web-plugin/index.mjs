@@ -18,6 +18,7 @@ import {registerActivity,mailBroker} from './activity.mjs';
 import {UsageMeter,registerUsage} from './usage.mjs';
 import {registerSitePolicy,registerSigninWake} from './sites.mjs';
 import {registerFollowups} from './followup.mjs';
+import {registerRemindCheck} from './remindcheck.mjs';
 import {registerStop} from './stop.mjs';
 import {SPEED as TASK_SPEED} from './tasks.mjs';
 import {registerCalculators} from './calculators.mjs';
@@ -90,7 +91,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerPreferences(api,new OwnerPreferences('/home/node/.openclaw/procurator-admin'),ownerContext);
  const brief=new MorningBrief('/home/node/.openclaw/procurator-admin',api);
  registerBrief(api,brief,ownerContext);
- registerReminders(api,new Reminders('/home/node/.openclaw/procurator-admin',brief));
+ const reminders=new Reminders('/home/node/.openclaw/procurator-admin',brief);registerReminders(api,reminders);
  const gateway=(method,params,timeoutMs=30000)=>callGatewayFromCli(method,{json:true,timeout:String(timeoutMs)},params,{progress:false});
  // 0.19.2: brief, reminders, mission and sign-in wakes run the assistant directly in their conversation (see directrun.mjs).
  // 0.49.1: text PROCURATOR itself puts into the owner's conversation (brief, reminders, packet and sign-in wakes) is marked,
@@ -124,6 +125,8 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // one reminder, then PROCURATOR sends the owner the result line itself (followup.mjs).
  const FUP=Symbol.for('procurator.followup.pending');
  registerFollowups(api,broker,(text,key,reason)=>brief.wake(text,key,reason),{notify:(message,key)=>TASK_SPEED.notify?.(message,key),pending:globalThis[FUP]||(globalThis[FUP]=new Map())});
+ // 0.56.1 r10c (F3, Dec 5): a reminder a reply only claimed is set for real, or the owner is told; /remind sets one without the model.
+ registerRemindCheck(api,{reminders,brief,wake:(text,key,reason)=>brief.wake(text,key,reason),notify:(message,key)=>TASK_SPEED.notify?.(message,key),ownerContext});
  // 0.51.21: what the gateway's own /stop leaves running is said and cleaned up; /stopall; the chat's own turn in /jobs (stop.mjs).
  registerStop(api,{call:broker,dw,ownerContext,gateway,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
  registerActivity(api,broker,ownerContext);

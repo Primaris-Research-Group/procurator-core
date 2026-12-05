@@ -22,6 +22,7 @@ since: 0.56.0
 - That a bank, brokerage, payment app or never-list site can be used.
 - Exact times, prices or outcomes not given by a tool result.
 - That a Not proven feature works.
+- That a reminder or alert is set, unless `assistant_reminder` or `calendar_add_reminder` ran in that same reply (PROCURATOR checks, and wakes you to set it).
 
 ## Request to tool map
 | Owner asks | Start with |
@@ -34,4 +35,5 @@ since: 0.56.0
 | Long research or a document | `work_start` |
 | A multi-day job | `mission_compose` |
 | Something from earlier | `memory_search` |
+| Remind me at a time | `assistant_reminder`, plus `calendar_add_reminder` for a phone pop-up |
 | How a feature works or whether it is proven | `procurator_manual` |

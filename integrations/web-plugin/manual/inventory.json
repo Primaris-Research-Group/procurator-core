@@ -498,6 +498,11 @@
    "description": "Short messages answered without the AI (close the browser, close all browsers, what's running): /quick, /quick on, /quick off"
   },
   {
+   "name": "remind",
+   "plugin": "web",
+   "description": "A reminder you set yourself: /remind 7pm TEXT · /remind tomorrow 9:30am TEXT · /remind in 30m TEXT · /remind list · /remind cancel N"
+  },
+  {
    "name": "routeonce",
    "plugin": "web",
    "description": "Next browser only: /routeonce SITE mac|pc|cloud (wins over /weblane once; health portals stay home only), /routeonce SITE off."
@@ -561,6 +566,11 @@
    "name": "sync",
    "plugin": "web",
    "description": "Nightly ChatGPT/Claude mirror: /sync, /sync now, /sync chatgpt on|off, /sync signin|ready|resume SERVICE, /sync skip LINK, /sync machine pc|mac"
+  },
+  {
+   "name": "voicemail",
+   "plugin": "voice",
+   "description": "Voicemail: messages people left when you did not pick up. /voicemail lists them; /voicemail CODE shows one with what was said."
   },
   {
    "name": "weak",

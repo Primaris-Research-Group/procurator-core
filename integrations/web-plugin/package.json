@@ -41,6 +41,7 @@
     "manual",
     "taskbind.mjs",
     "cmdlines.mjs",
+    "remindcheck.mjs",
     "tasks.mjs",
     "usage.mjs",
     "webbench.mjs",

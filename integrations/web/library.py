@@ -72,6 +72,9 @@ CAPTION_DAILY_IMAGES = 100
 CAPTION_RETRY_SECONDS = 6 * 3600
 CAPTION_MAX_TRIES = 3
 CAPTION_MIMES = ('image/jpeg', 'image/png', 'image/gif', 'image/webp')
+# 0.56.1 r10c (F4): a document photo read in full for a task (photoread.py), at most this many a day.
+TRANSCRIBE_DAILY_IMAGES = 40
+TRANSCRIBE_DAILY_USD = 3.00
 MEDIA_EXT = ('.ogg', '.oga', '.opus', '.mp3', '.m4a', '.aac', '.wav', '.flac', '.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi')
 MAX_CONVERSATIONS = 2000
 CHUNK = 1800
@@ -277,12 +280,13 @@ class Library:
             CREATE VIRTUAL TABLE IF NOT EXISTS chunks USING fts5(item UNINDEXED, part UNINDEXED, seq UNINDEXED, text, tokenize='porter unicode61');
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
             CREATE TABLE IF NOT EXISTS caption_spend(day TEXT PRIMARY KEY, n INTEGER, usd REAL);
+            CREATE TABLE IF NOT EXISTS transcribe_spend(day TEXT PRIMARY KEY, n INTEGER, usd REAL);
             CREATE TABLE IF NOT EXISTS mirror_jobs(id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT, op TEXT, drive_id TEXT, status TEXT, attempts INTEGER,
                 next_at REAL, error TEXT, created REAL);
             CREATE TABLE IF NOT EXISTS inbox_seen(file_id TEXT PRIMARY KEY, version TEXT, outcome TEXT, item TEXT, tries INTEGER, reason TEXT, at REAL);''')
             # 0.33.0: columns added to a 0.28 database in place (idempotent).
             have = {r['name'] for r in db.execute('PRAGMA table_info(items)')}
-            for col in ('origin_ref', 'seen', 'drive_id', 'drive_status', 'drive_note', 'caption'):
+            for col in ('origin_ref', 'seen', 'drive_id', 'drive_status', 'drive_note', 'caption', 'transcript'):   # transcript: 0.56.1 r10c
                 if col not in have:
                     db.execute('ALTER TABLE items ADD COLUMN %s TEXT' % col)
 
@@ -888,6 +892,30 @@ class Library:
             db.execute("UPDATE items SET caption=?, note=? WHERE id=?", (text, 'Picture, described for search. The original is kept unchanged.', iid))
         self._index(iid, [{'title': it['title'], 'date': '', 'text': text}])
         return self.item(iid)
+
+    # ---------- full reading of a document photo (0.56.1 r10c, F4; the work is photoread.py) ----------
+    def transcript_get(self, iid):
+        """The saved full reading of a picture, or None."""
+        with self.db() as db:
+            r = db.execute('SELECT transcript FROM items WHERE id=?', (iid,)).fetchone()
+        try:
+            return json.loads(r['transcript']) if r and r['transcript'] else None
+        except ValueError:
+            return None
+
+    def transcript_save(self, iid, text, usd=0.0, model=''):
+        text = self.scrub(str(text or ''))[:16000].strip()
+        rec = {'text': text, 'model': str(model or '')[:40], 'at': self.now()}
+        with self.db() as db:
+            db.execute('INSERT INTO transcribe_spend VALUES(?,1,?) ON CONFLICT(day) DO UPDATE SET n=n+1, usd=usd+excluded.usd', (self._day(), float(usd or 0)))
+            db.execute('UPDATE items SET transcript=? WHERE id=?', (json.dumps(rec), iid))
+        return rec
+
+    def transcribe_room(self):
+        """True while today's full readings (pictures and dollars) have room."""
+        with self.db() as db:
+            r = db.execute('SELECT n, usd FROM transcribe_spend WHERE day=?', (self._day(),)).fetchone()
+        return not r or (r['n'] < TRANSCRIBE_DAILY_IMAGES and r['usd'] < TRANSCRIBE_DAILY_USD)
 
     def caption_failed(self, iid, reason=''):
         with self.db() as db:

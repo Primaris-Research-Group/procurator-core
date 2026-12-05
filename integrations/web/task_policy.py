@@ -116,7 +116,9 @@ def path_words(url):
     """URL path as words, so /settings/direct-deposit matches 'direct deposit'."""
     return re.sub(r'[-_/.+]+',' ',urllib.parse.unquote(urllib.parse.urlsplit(url or '').path))
 
-DESTRUCTIVE = re.compile(r'\b(cancel|delete|remove|log\s*out|sign\s*out|unsubscribe|clear|empty)\b',re.I)
+# 0.56.1 r10c (F1, Dec 5, Verizon): "Disconnect", "Deactivate", "Suspend line", "Downgrade" and "Turn off" were classed neutral, so an
+# approved task could press them with no card. They end or reduce a service like Cancel/Remove, so they get the same commit card.
+DESTRUCTIVE = re.compile(r'\b(cancel|delete|remove|log\s*out|sign\s*out|unsubscribe|clear|empty|disconnect|deactivate|suspend|downgrade|discontinue|terminate|turn\s+off|port\s+out)\b',re.I)
 CONSENT = re.compile(r'\b(agree|accept|consent|allow|terms|privacy|marketing|newsletter|text\s+me|sms|opt.?in)\b',re.I)
 COOKIE_LABEL = re.compile(r'cookie|^(?:accept(?:\s+all)?|allow(?:\s+all)?|i\s+accept|i\s+agree|agree|ok(?:ay)?|got\s+it|close|dismiss|reject(?:\s+all)?|decline(?:\s+all)?|necessary\s+only|only\s+necessary|accept\s+necessary|continue\s+without\s+accepting)$',re.I)
 MONEY = re.compile(r'\$\s?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?)')
@@ -1263,12 +1265,20 @@ def property_fees(text,limit=4):
     return out
 
 def is_purchase_click(control,url,priced):
-    """A final buy/book/place-order click on a page that shows a price."""
+    """A final buy/book/place-order click on a page that shows a price.
+
+    0.56.1 r10c (F2, Dec 5, Verizon): any Send/Submit/Confirm/Apply on a page showing a dollar amount was a purchase, so a
+    message to Verizon on its billing page became a "purchase" of the $557.58 balance, over the $500 cap, and was refused before
+    the owner saw a card. The weak verbs now count only on a checkout/payment page or when the label itself names a payment
+    ("Submit payment", "Confirm and pay"). Elsewhere the click is still classed final and goes to the owner's ordinary review
+    card. The strong words (place order, buy, pay, purchase, subscribe, book, reserve...) are unchanged."""
     if not priced:return False
     label=space(control.get('label',''))
     if not label or DESTRUCTIVE.search(label):return False
     checkout=bool(CHECKOUT_CONTEXT.search(urllib.parse.urlsplit(url or '').path))
-    return bool(final_word(label) or SOFT_FINAL.search(label) or (control.get('type')=='submit' and COMMIT.search(label) and checkout))
+    if FINAL_STRONG.search(label) or SOFT_FINAL.search(label):return True
+    if final_word(label) and (checkout or PAYMENT.search(label)):return True
+    return bool(control.get('type')=='submit' and COMMIT.search(label) and checkout)
 
 # ---------- Phase 1 (web 0.17.0): submit-target classifier, origin allowlist, plan check ----------
 # The broker classifies every click when it prepares the step and freezes the class in the plan; the model
