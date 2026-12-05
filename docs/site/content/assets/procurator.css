@@ -21,7 +21,8 @@
   --pc-key-deep: #12699A;
 }
 
-/* Header and tabs: always ink, in both schemes, so the full-colour mark sits on its own ground. */
+/* The documentation's mark is the one-colour logo (the landing page keeps the full-colour one).
+   Light scheme: the theme's light header, the mark in black. Dark scheme: an ink header, the same mark in white. */
 [data-md-color-scheme="default"], [data-md-color-scheme="slate"] {
   --md-primary-fg-color: #0A0C12;
   --md-primary-fg-color--light: #10131C;
@@ -51,13 +52,20 @@
   --md-footer-bg-color--dark: #0A0C12;
 }
 
-.md-header, .md-tabs { background-color: #0A0C12; color: #EDEFF3; }
-.md-header__button, .md-header__title, .md-header__topic, .md-header__option { color: #EDEFF3; }
-.md-tabs__link { color: rgba(237, 239, 243, 0.72); opacity: 1; }
-.md-tabs__link:hover, .md-tabs__item--active .md-tabs__link { color: #FFFFFF; }
-.md-search__input { background-color: rgba(237, 239, 243, 0.08); color: #EDEFF3; }
-.md-search__input::placeholder, .md-search__icon { color: #9AA3B5; }
-.md-search__input + .md-search__icon { color: #EDEFF3; }
+[data-md-color-scheme="default"] .md-header, [data-md-color-scheme="default"] .md-tabs { color: #0A0C12; }
+[data-md-color-scheme="default"] .md-tabs__link { color: #3B4254; opacity: 1; }
+[data-md-color-scheme="default"] .md-tabs__link:hover, [data-md-color-scheme="default"] .md-tabs__item--active .md-tabs__link { color: #0A0C12; }
+
+[data-md-color-scheme="slate"] .md-header, [data-md-color-scheme="slate"] .md-tabs { background-color: #0A0C12; color: #EDEFF3; }
+[data-md-color-scheme="slate"] :is(.md-header__button, .md-header__title, .md-header__topic, .md-header__option) { color: #EDEFF3; }
+[data-md-color-scheme="slate"] .md-tabs__link { color: rgba(237, 239, 243, 0.72); opacity: 1; }
+[data-md-color-scheme="slate"] .md-tabs__link:hover, [data-md-color-scheme="slate"] .md-tabs__item--active .md-tabs__link { color: #FFFFFF; }
+[data-md-color-scheme="slate"] .md-search__input { background-color: rgba(237, 239, 243, 0.08); color: #EDEFF3; }
+[data-md-color-scheme="slate"] .md-search__input::placeholder, [data-md-color-scheme="slate"] .md-search__icon { color: #9AA3B5; }
+[data-md-color-scheme="slate"] .md-search__input + .md-search__icon { color: #EDEFF3; }
+
+/* The mark is drawn in ink (#0A0C12); on the dark scheme's ink header and drawer it shows white. */
+[data-md-color-scheme="slate"] .md-logo img { filter: brightness(0) invert(1); }
 .md-header__title { font-weight: 600; letter-spacing: 0.08em; }
 .md-typeset h1 { font-weight: 600; letter-spacing: -0.02em; }
 .md-typeset h2, .md-typeset h3 { font-weight: 600; letter-spacing: -0.01em; }
@@ -74,7 +82,7 @@
 .md-typeset .pc-meta .pc-m + .pc-m::before { content: "·"; opacity: 0.6; }
 .md-typeset .pc-meta { margin-bottom: 0.35rem; }
 .md-typeset .pc-source { margin: 0 0 1.4rem; font-family: var(--md-code-font); font-size: 0.62rem; color: var(--md-default-fg-color--light); overflow-wrap: anywhere; }
-.md-header .md-search__button kbd, .md-search__button .md-search__kbd { background: rgba(237, 239, 243, 0.12); color: #EDEFF3; box-shadow: none; }
+[data-md-color-scheme="slate"] :is(.md-header .md-search__button kbd, .md-search__button .md-search__kbd) { background: rgba(237, 239, 243, 0.12); color: #EDEFF3; box-shadow: none; }
 
 /* Proof-level badges, the manual's words. Colours differ in lightness, not only hue. */
 .md-typeset .pc-badge {
@@ -117,8 +125,8 @@
 .md-typeset .pc-hero p.pc-lede { margin-top: 0; }
 .md-typeset .pc-hero h1 em { font-style: normal; color: var(--md-accent-fg-color); }
 
-/* The search button sits on the ink header in both schemes. */
-.md-search__button { background-color: rgba(237, 239, 243, 0.08); color: #EDEFF3; }
-.md-search__button:hover { background-color: rgba(237, 239, 243, 0.14); }
+/* The search button: on the ink header in the dark scheme; the theme's own button on the light header. */
+[data-md-color-scheme="slate"] .md-search__button { background-color: rgba(237, 239, 243, 0.08); color: #EDEFF3; }
+[data-md-color-scheme="slate"] .md-search__button:hover { background-color: rgba(237, 239, 243, 0.14); }
 .md-search__button * { color: inherit; }
 .md-search__button svg { fill: currentColor; }

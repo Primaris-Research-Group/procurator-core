@@ -628,7 +628,9 @@ class Build:
             shutil.rmtree(self.work)
         shutil.copytree(SITE / 'content', self.docs)
         shutil.copytree(self.src / 'docs/assets/fonts', self.docs / 'assets/fonts')   # the guides' fonts, with their OFL licences
-        shutil.copyfile(self.src / 'docs/images/procurator-logo-dark.svg', self.docs / 'assets/procurator-mark.svg')
+        # The documentation's header carries the one-colour mark (black; the theme CSS shows it white in the dark scheme).
+        # The full-colour mark stays on the landing page (landing() below).
+        shutil.copyfile(self.src / 'docs/images/procurator-logo-mono.svg', self.docs / 'assets/procurator-mark.svg')
         self.manual_pages()
         self.guide_pages()
         n_msg = self.messages_page()
