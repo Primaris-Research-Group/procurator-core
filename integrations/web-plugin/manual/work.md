@@ -12,7 +12,11 @@ since: 0.30.0
 Work that needs several sources, long documents or careful checking runs as a **background task** (ids like `T-12`) while the chat stays free. Each task runs under one of twelve agents: General, Coding, Deep research, Browser workflow, Medical, Health records, Legal, Financial analysis, Phone call workflow, Correspondence, Document analyst, Verifier.
 
 ## How to use it
-- Ask normally; big requests start a task by themselves and the chat tells you the id. Start a message with `here:` to keep it in the chat. `/routing off` turns this off; `/routing auto` back on.
+- Ask normally; big requests start a task by themselves and the chat tells you the id in one line. Start a message with `here:` to keep it in the chat (the chat reminds you once a day). `/routing off` turns this off; `/routing auto` back on. A short request to reword, reframe, shorten or add to what the assistant just wrote always stays in the chat.
+- **What you get (0.56.3):** a task still at work after 20 seconds sends two lines: its title, then agent · model · verifier · budget · `/job T-12 to change or stop`. A third line, `Note:`, appears only when you might act on it (a health task, or no verifier model available). The result opens with one line: what ran, who checked it (`verified by … ✓`, or `UNVERIFIED` with the reason), the cost and the time. A quick task sends only its result. `/job T-12` shows the rest: why this agent and setup, the matter, memory used and the change commands.
+- **The check:** a task with a verifier is read by a model from another family. When the task runs on a GPT model, Claude Opus checks high-stakes work and Claude Sonnet the rest; if the server refuses one, the other checks it. Correspondence drafts are checked at medium and high stakes.
+- **Browsers:** a task closes the browsers it opened when it ends, and when it stops to ask you something. It keeps them open only when you have something to do there (a sign-in or an approval). It never closes your own browser.
+- **Google Docs:** a doc the assistant makes is named with its title, without the title repeated above your text (ask for a heading if you want one). It can change a doc it made: the new version gets a new link and the earlier one is kept in the "Earlier versions" folder.
 - `/jobs` lists tasks (and who holds each browser); `/job T-12` shows progress and the result; `/job T-12 full` the whole result; `/jobcancel T-12` stops it (notes are kept).
 - Change a task: `/job T-12 agent|model|effort|helpers|verifier|budget|tools VALUE`; `/job T-12 auto` resets.
 - Agents: `/agents`, `/agent legal`, `/agentonce NAME` (next request only), `/agentdefault MATTER NAME`.
@@ -25,11 +29,14 @@ Work that needs several sources, long documents or careful checking runs as a **
 ## Status
 - Proven: background tasks with results, restart resume (live gate passed, three tasks).
 - Tested: agents and their tuning, verifier passes, matters and deadlines, `/weak` and `/grade`.
+- Not proven (0.56.3, unit tests only): the two-line notices, the verifier by stakes with its fallback, browsers closed at a stop, Google Doc revisions. A live re-run is planned.
 
 ## Troubleshooting
 | You see | What it means | What to do |
 |---|---|---|
 | "Started T-12" and nothing more | It is working | `/job T-12`; results arrive by themselves |
+| No start message, only the result | The task was done within 20 seconds | Nothing |
+| `UNVERIFIED (… model not allowed …)` | The server's model list lacks the verifier models | The administrator runs `sudo python3 bin/agent-models-config-update.py` and restarts the gateway (`/manual admin`) |
 | A task waits for a browser | Another task holds that machine | `/jobs`; wait or `/jobcancel` the other |
 | "work_finish blocked" | The task needs you for something | Read the reason in `/job T-12` and answer |
 | Too slow or too costly | Effort or model is high | `/job T-12 effort medium` or `/effort jobs medium` |

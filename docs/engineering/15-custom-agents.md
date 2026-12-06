@@ -53,7 +53,7 @@ A shortened built-in, for shape:
 | `read_first` | What the agent reads before it starts |
 | `lead` | Model (a name from the model catalog) and effort |
 | `helpers` | Up to `max` helpers; helpers get only the read-class tools of the lead |
-| `verifier` | `mode`: `off`, `auto`, `always` or `code`; `model: other-family` runs it on a model from another provider |
+| `verifier` | `mode`: `off`, `auto`, `always` or `code`; `model: other-family` runs it on a model from another provider: a GPT verifier (GPT-6.2 Sol, then Gemini Argon) for a Claude lead; for any other lead Claude Opus at high stakes and Claude Sonnet otherwise (0.56.3), each falling back to the next when the gateway refuses it. Never the lead's own model; Anthropic only on a health task. Models must be on the gateway's `agents.defaults.models` list (`bin/agent-models-config-update.py`) |
 | `tools.connectors` | Connector id → highest access level (`read`, `draft`, `own_write`, …). The connector gate refuses everything else. `add` and `remove` adjust single tools |
 | `tools.layer_connectors` | Connectors of an add-on (for example PROCURATOR-X's `builds` for the Coding agent): used where the add-on is installed, simply absent elsewhere, so the agent loads in core either way |
 | `privacy.health` | `true` allows health connectors and data; then **every role must run on an Anthropic model**, checked at save, selection, override and each leg. Adding a health connector sets this for you |

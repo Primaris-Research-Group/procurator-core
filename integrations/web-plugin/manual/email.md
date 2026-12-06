@@ -10,7 +10,7 @@ since: 0.1.0
 ---
 ## Email
 - **Gmail and iCloud:** read, search, summarize, open attachments (PDFs and images), draft replies and new mail. Ask: "What did the clinic send me this week?", "Draft a reply saying I can come Thursday".
-- **Sending:** a draft becomes a review card; it is sent only after `/mailsend ID CODE` (30 minutes). `/mailreview ID` shows it again, `/mailcancel ID` drops it. Long emails (up to 12,000 characters) come in numbered parts; the code covers every part.
+- **Sending:** a draft becomes a review card; it is sent only after `/mailsend ID CODE` (30 minutes). If you did not give a subject, the assistant writes one and you see it in the card (say "no subject" if you want none). `/mailreview ID` shows it again, `/mailcancel ID` drops it. Long emails (up to 12,000 characters) come in numbered parts; the code covers every part.
 - **Trash:** moving mail to Trash needs `/mailtrash`. Nothing is deleted for good.
 - **Sender name:** `/mailname Your Name` sets the name shown with your address (`/mailname off` for the address only).
 - **A copy to you:** `/mailautocc bcc|cc|off`, and `/mailautocc to gmail|icloud`.
