@@ -146,7 +146,8 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // effort steps down to what the chat's model accepts. Read shortly after start (the gateway may still be starting), then every 10 min.
  const LANE=Symbol.for('procurator.deepwork.lane');
  const refreshLane=async()=>{try{const r=await gateway('config.get',{},20000);const c=r?.config??r?.parsed??{};
-  const n=dw.setLane(c?.agents?.defaults?.maxConcurrent);const ref=currentModel(c).ref;dw.chatRef=ref;dw.modelEfforts=()=>modelSwitch.presets()[modelSwitch.nameOf(ref)]?.efforts??null;
+  const n=dw.setLane(c?.agents?.defaults?.maxConcurrent);const ref=currentModel(c).ref;dw.chatRef=ref;agentsSide.setAllowed(c?.agents?.defaults?.models);   // 0.56.3: the model allowlist the verifier's choice respects
+  dw.modelEfforts=()=>modelSwitch.presets()[modelSwitch.nameOf(ref)]?.efforts??null;
   if(globalThis[LANE]!==n){globalThis[LANE]=n;console.log('[procurator-web] background work: up to '+n+' sessions at once (gateway runs '+(dw.lane??'?')+')');}}catch{}};
  setTimeout(()=>{void refreshLane();},20000).unref?.();
  const LANEI=Symbol.for('procurator.deepwork.laneTimer');if(globalThis[LANEI])clearInterval(globalThis[LANEI]);globalThis[LANEI]=setInterval(()=>{void refreshLane();},600000);globalThis[LANEI].unref?.();

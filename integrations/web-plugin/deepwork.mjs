@@ -957,14 +957,22 @@ export class DeepWork {
   // Model for one session of the task: resolved from the setup, set on the session before it runs. Health: Anthropic or nothing.
   async prepareSession(job, sessionKey, role) {
     const leadRef = role === 'lead' ? null : (() => { try { return this.agents.modelFor(job.setup, 'lead').ref; } catch { return null; } })();
-    const m = this.agents.modelFor(job.setup, role, leadRef);
-    try { await this.gateway('sessions.patch', {key: sessionKey, model: m.ref}, 60000); }
-    catch (e) {
-      if (job.setup.health) throw new Error(`${m.label} could not be selected (${String(e?.message || e).slice(0, 100)}), and a health task does not run on another model`);
-      if (role === 'verifier') throw new Error(`${m.label} could not be selected (${String(e?.message || e).slice(0, 100)})`);
-      return {...m, fallback: true, label: m.label + ' (refused; the default model ran)'};
+    let m = this.agents.modelFor(job.setup, role, leadRef);
+    const refused = [];
+    for (;;) {
+      try { await this.gateway('sessions.patch', {key: sessionKey, model: m.ref}, 60000); break; }
+      catch (e) {
+        const why = String(e?.message || e).slice(0, 100);
+        refused.push(`${m.label}: ${why}`);
+        // 0.56.3 (T-72): a refused verifier model is not the end of the check; the next model of its chain runs (Opus → Sonnet).
+        const next = role === 'verifier' ? this.agents.nextModel?.(m, job.setup, role) : null;
+        if (next) { m = next; continue; }
+        if (job.setup.health) throw new Error(`${m.label} could not be selected (${why}), and a health task does not run on another model`);
+        if (role === 'verifier') throw new Error(refused.length > 1 ? `no verifier model could be selected (${refused.join('; ')})` : `${m.label} could not be selected (${why})`);
+        return {...m, fallback: true, label: m.label + ' (refused; the default model ran)'};
+      }
     }
-    return m;
+    return refused.length ? {...m, fallback_from: refused.map(r => r.split(':')[0])} : m;
   }
   // Model cost reported by the gateway (usage.mjs, llm_output), counted per task at the next session boundary.
   spend(sessionKey, cost) {
@@ -997,6 +1005,7 @@ export class DeepWork {
     let m;
     try { m = await this.prepareSession(job, sessionKey, 'verifier'); }
     catch (e) { job = this.get(id); job.verify = {status: 'not run', reason: String(e?.message || e).slice(0, 160)}; this.save(job); return false; }
+    const fb = m.fallback_from ? {fallback_from: m.fallback_from} : {};   // 0.56.3: models refused before this one ran
     let reply = '', outcome = 'ok';
     try {
       const first = await this.startRun(sessionKey, verifierText(job, job.setup, m, await this.sheetFor(job)), `procurator-deepwork:${job.id}:v${n}`);
@@ -1012,7 +1021,7 @@ export class DeepWork {
     job = this.get(id); if (!job) return false;
     const round = job.fix_rounds || 0;
     logRun(job, {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', round});
-    if (job.status !== 'done') { job.verify = {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', model: m.label, report: v.report, round}; this.save(job); return false; }
+    if (job.status !== 'done') { job.verify = {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', model: m.label, ...fb, report: v.report, round}; this.save(job); return false; }
     if (v.verdict === 'issues' && !round) {
       Object.assign(job, {status: 'running', fix_rounds: 1, draft_result: job.result, result: null, result_status: null, idle_legs: 0, verify: {status: 'issues', model: m.label, report: v.report, round: 0}});
       delete job.finished; delete job.finished_ms;
@@ -1020,7 +1029,7 @@ export class DeepWork {
       this.save(job);
       return true;
     }
-    job.verify = {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', model: m.label, report: v.report, round};
+    job.verify = {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', model: m.label, ...fb, report: v.report, round};
     this.save(job);
     return false;
   }

@@ -690,7 +690,11 @@ class Agents:
                 if m and m not in MODEL_WORDS and family(m) != 'anthropic':
                     out.append('the %s model %s is not an Anthropic model, and this task carries health data' % (role, m))
             if (setup.get('verifier') or {}).get('model') == 'other-family':
-                setup['verifier']['model'] = 'opus' if (setup.get('lead') or {}).get('model') != 'opus' else 'sonnet'
+                # 0.56.3: Opus checks high-stakes work, Sonnet the rest (owner decision, Dec 6); never the lead's own model.
+                want = 'sonnet' if (setup['verifier'].get('stakes') or (setup.get('pick') or {}).get('stakes')) in ('medium', 'low') else 'opus'
+                if (setup.get('lead') or {}).get('model') == want:
+                    want = 'sonnet' if want == 'opus' else 'opus'
+                setup['verifier']['model'] = want
         if not setup.get('tools'):
             out.append('the agent has no tools')
         return out

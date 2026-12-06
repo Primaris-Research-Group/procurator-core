@@ -33,6 +33,22 @@ def plugin_manifest(name):
     return json.loads((ROOT / 'integrations' / name / 'openclaw.plugin.json').read_text())
 
 
+# The gateway's model list is also its allowlist: a session can only switch to a model listed here. Sonnet is the main model;
+# 0.56.3: Opus is listed too, so a high-stakes background task's verifier can run on it (owner decision, Dec 6). Models already
+# on the list (the owner's /ai choices) are kept.
+MODELS = {
+    'anthropic/claude-sonnet-5-5': {'alias': 'sonnet', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000}},
+    'anthropic/claude-opus-5-5': {'alias': 'opus', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 60000}},
+}
+
+
+def agent_models(current=None):
+    out = {k: v for k, v in (current or {}).items() if isinstance(k, str) and isinstance(v, dict)}
+    for ref, entry in MODELS.items():
+        out.setdefault(ref, json.loads(json.dumps(entry)))
+    return out
+
+
 def batch(timezone, with_voice=False, existing=None, ddg=True):
     plugins = PLUGINS + (['voice-plugin'] if with_voice else [])
     container_root = os.environ.get('PROCURATOR_CONTAINER_ROOT', str(ROOT))   # compose mounts the plugins at the same path
@@ -58,8 +74,7 @@ def batch(timezone, with_voice=False, existing=None, ddg=True):
         {'path': 'agents.defaults.heartbeat', 'value': {'agentId': 'main', 'every': '0m'}},
         {'path': 'agents.defaults.systemAgent', 'value': {'agentId': 'main'}},
         {'path': 'agents.defaults.userTimezone', 'value': timezone},
-        {'path': 'agents.defaults.models', 'value': {'anthropic/claude-sonnet-5-5': {'alias': 'sonnet', 'params': {
-            'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000}}}},
+        {'path': 'agents.defaults.models', 'value': agent_models((existing or {}).get('agents', {}).get('defaults', {}).get('models'))},
         {'path': 'agents.defaults.contextPruning', 'value': {'mode': 'cache-ttl', 'ttl': '5m', 'tools': {'allow': ['web_browser_snapshot', 'web_fetch', 'web_search', 'google_search']},
             'hardClear': {'enabled': True, 'placeholder': '[Older read-only page result pruned. Inspect a fresh source; saved approvals and task receipts remain authoritative.]'}}},
         {'path': 'agents.defaults.compaction', 'value': {'mode': 'safeguard', 'identifierPolicy': 'strict', 'recentTurnsPreserve': 6, 'midTurnPrecheck': {'enabled': True}}},

@@ -80,7 +80,8 @@ class Tuner:
         # Budget.
         base = a['limits']['budget_usd']
         blo, bhi = tu['budget_usd']
-        mult = 1 + 0.25 * max(0, cx - 3) + 0.25 * helpers + (0.2 if ver else 0)
+        # 0.56.3: a high-stakes check runs on Opus when the verifier is a Claude model (owner decision, Dec 6), so it costs more.
+        mult = 1 + 0.25 * max(0, cx - 3) + 0.25 * helpers + ((0.4 if stakes == 'high' else 0.2) if ver else 0)
         budget = min(bhi, max(blo, math.ceil(base * mult * 2) / 2))
         why['budget'] = 'about %s for complexity %d%s%s' % ('$%.2f' % budget, cx, ', %d helper%s' % (helpers, '' if helpers == 1 else 's') if helpers else '', ', a verifier' if ver else '')
         # Tools: action connectors the request did not call for are trimmed to drafts for this task.
@@ -88,7 +89,7 @@ class Tuner:
         why['tools'] = ('action tools of %s left out (the request does not ask for them; /job ID tools full restores them)' % ', '.join(trimmed)) if trimmed else 'every tool of the agent'
         setup = {'lead': {'model': lead, 'effort': eff}, 'economy_model': a.get('economy_model'), 'routine_model': a.get('routine_model'),
                  'helpers': {'max': helpers, 'model': a['helpers']['model'], 'effort': a['helpers']['effort']},
-                 'verifier': {'on': ver, 'model': a['verifier']['model'], 'checks': a['verifier']['checks'], 'mode': mode},
+                 'verifier': {'on': ver, 'model': a['verifier']['model'], 'checks': a['verifier']['checks'], 'mode': mode, 'stakes': stakes},
                  'budget_usd': budget, 'max_legs': a['limits']['max_legs'], 'reasons': why, '_removed_connectors': trimmed, 'owner': {}}
         apply_hints(setup, a, hints, models, health)
         return setup

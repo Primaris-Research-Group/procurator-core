@@ -64,11 +64,12 @@ test('agent block, verdicts, names', () => {
 });
 
 // The engine under an agent. The fake broker plans; the fake gateway runs a script per session.
-function harness({script, plan = () => SETUP(), overrides = () => [], env = {}} = {}) {
+function harness({script, plan = () => SETUP(), overrides = () => [], env = {}, refuse = [], chatRef = 'anthropic/claude-sonnet-5-5'} = {}) {
   const calls = [], sent = [], broker = [];
   const runs = new Map(); let dw;
   const gateway = async (method, params) => {
     calls.push([method, params]);
+    if (method === 'sessions.patch' && refuse.includes(params.model)) throw new Error('model not allowed: ' + params.model);
     if (method === 'agent') { const runId = 'run-' + calls.length; runs.set(runId, params); return {runId, status: 'accepted'}; }
     if (method === 'agent.wait') { const p = runs.get(params.runId); return await script(p.sessionKey, p.message, dw, calls) ?? {status: 'ok', payloads: [{text: 'DONE'}]}; }
     return {ok: true};
@@ -81,7 +82,7 @@ function harness({script, plan = () => SETUP(), overrides = () => [], env = {}} 
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-'));
   dw = new DeepWork(dir, {store: memoryStore(), gateway, notify: async (m, k) => { sent.push([m, k]); }, check: async () => ({tainted: false, allowed: true})});
-  const side = new AgentsSide({call, presets: PRESETS, env, chatRef: () => 'anthropic/claude-sonnet-5-5'}); side.engine = dw; dw.agents = side;
+  const side = new AgentsSide({call, presets: PRESETS, env, chatRef: () => chatRef}); side.engine = dw; dw.agents = side;
   return {dw, calls, sent, broker};
 }
 async function settle(dw) { for (let i = 0; i < 60 && dw.active.size; i++) await Promise.all([...dw.active.values()]); }
@@ -206,4 +207,59 @@ test('work_suggest_agent asks the owner once and switches nothing', async () => 
   await settle(h.dw);
   assert.equal(h.sent.filter(s => /asks for the phone-call agent/.test(s[0])).length, 1);
   assert.equal(h.dw.get('T-1').setup.agent, 'legal');
+});
+
+// 0.56.3 (T-72, Dec 6): the verifier's model follows the stakes, respects the gateway's model list, and falls back when refused.
+test('other-family by stakes: Opus for high, Sonnet for medium; the allowlist and the lead\'s own model are respected', () => {
+  const side = new AgentsSide({presets: PRESETS, env: {}, chatRef: () => 'openai/gpt-6.1-terra'});
+  assert.equal(side.resolve('other-family', {stakes: 'high'}).name, 'opus');
+  assert.equal(side.resolve('other-family', {stakes: 'medium'}).name, 'sonnet');
+  assert.equal(side.resolve('other-family', {stakes: 'low'}).name, 'sonnet');
+  assert.equal(side.resolve('other-family', {}).name, 'opus', 'unknown stakes keep the earlier choice');
+  assert.deepEqual(side.resolve('other-family', {stakes: 'high'}).alternates, ['sonnet']);
+  assert.equal(side.modelFor(SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'medium'}}), 'verifier').name, 'sonnet');
+  assert.equal(side.modelFor(SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family'}, pick: {stakes: 'high'}}), 'verifier').name, 'opus');
+  side.setAllowed({'anthropic/claude-sonnet-5-5': {}, 'openai/gpt-6.1-terra': {}});
+  const m = side.resolve('other-family', {stakes: 'high'});
+  assert.equal(m.name, 'sonnet', 'Opus not on the gateway list: Sonnet runs');
+  assert.deepEqual(m.alternates, []);
+  side.setAllowed({});
+  assert.equal(side.allowedRefs, null, 'an empty list allows every model');
+  assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-opus-5-5', stakes: 'high'}).name, 'sol', 'a Claude lead keeps a GPT verifier');
+  assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-sonnet-5-5', health: true, stakes: 'medium'}).name, 'opus', 'never the lead\'s own model');
+  assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-opus-5-5', health: true, stakes: 'high'}).name, 'sonnet');
+  assert.equal(side.resolve('opus').allowed, true);
+  side.setAllowed({'anthropic/claude-sonnet-5-5': {}});
+  assert.equal(side.resolve('opus').allowed, false, 'a named model still resolves; the gateway decides');
+});
+
+test('a refused verifier model is not the end of the check: Opus refused, Sonnet checks, and the receipt says so', async () => {
+  const h = harness({chatRef: 'openai/gpt-6.1-terra', refuse: ['anthropic/claude-opus-5-5'],
+    plan: () => SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'high', checks: 'each statement'}}),
+    script: async (key, msg, dw) => {
+      if (/-v\d$/.test(key)) return {status: 'ok', payloads: [{text: 'PASS'}]};
+      await dw.note(key, {heading: 'Draft', text: 'x'});
+      await dw.finish(key, {status: 'done', result: 'The notice draft, with the facts it rests on and the addresses still to confirm, for the owner.'});
+    }});
+  h.dw.start({title: 'Notice', request: 'Draft the notice to the managing agent'});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.deepEqual(patches(h.calls).filter(p => /-v1$/.test(p[0])).map(p => p[1]), ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5']);
+  assert.equal(j.verify.status, 'pass'); assert.equal(j.verify.model, 'Claude Sonnet 5.5');
+  assert.deepEqual(j.verify.fallback_from, ['Claude Opus 5.5']);
+});
+
+test('every verifier model refused: the answer is marked unverified with the reasons', async () => {
+  const h = harness({chatRef: 'openai/gpt-6.1-terra', refuse: ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5'],
+    plan: () => SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'high', checks: 'each statement'}}),
+    script: async (key, msg, dw) => {
+      if (/-v\d$/.test(key)) throw new Error('the verifier must not run');
+      await dw.note(key, {heading: 'Draft', text: 'x'});
+      await dw.finish(key, {status: 'done', result: 'The notice draft, with the facts it rests on and the addresses still to confirm, for the owner.'});
+    }});
+  h.dw.start({title: 'Notice', request: 'Draft the notice to the managing agent'});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.equal(j.verify.status, 'not run');
+  assert.match(j.verify.reason, /no verifier model could be selected \(Claude Opus 5\.5: model not allowed.*Claude Sonnet 5\.5: model not allowed/);
 });

@@ -42,40 +42,74 @@ export class AgentsSide {
     Object.assign(this, {call, env, chatRef});
     this.models = agentModels(presets);
     this.engine = null;
+    this.allowedRefs = null;   // 0.56.3: the gateway's model allowlist (agents.defaults.models); null = not read yet, or no list
   }
-  available(name) {
+  // 0.56.3 (T-72): OpenClaw refuses a session model that is not in agents.defaults.models ("model not allowed"). index.mjs reads
+  // the gateway config at start and every 10 minutes and passes the list here; an empty or missing list allows every model.
+  setAllowed(models) {
+    const keys = models && typeof models === 'object' ? Object.keys(models).filter(k => /^[a-z]+\/[A-Za-z0-9._-]+$/.test(k)) : [];
+    this.allowedRefs = keys.length ? new Set(keys) : null;
+    return this;
+  }
+  allowed(ref) { return !this.allowedRefs || this.allowedRefs.has(ref); }
+  hasKey(name) {
     const m = this.models[name]; if (!m) return false;
     return !m.needs || !!this.env[m.needs];
   }
+  available(name) { return this.hasKey(name) && this.allowed(this.models[name].ref); }
+  // 0.56.3: the verifier's candidates for "other-family", best first. A Claude verifier runs on Opus for high-stakes work and on
+  // Sonnet for medium or low stakes (owner decision, Dec 6); an unknown stakes value keeps the earlier choice (Opus). The lead's own
+  // model is never its verifier. Health: Anthropic models only.
+  otherFamily(leadRef, {health = false, stakes = null} = {}) {
+    const lead = leadRef || this.chatRef();
+    const claude = stakes === 'medium' || stakes === 'low' ? ['sonnet', 'opus'] : ['opus', 'sonnet'];
+    const chain = health || familyOf(lead) !== 'anthropic' ? claude : ['sol', 'argon', ...claude];
+    return chain.filter(n => this.models[n] && this.models[n].ref !== lead);
+  }
   // A model name from a setup -> {name, ref, label, family, efforts}. leadRef: the lead's resolved ref (for other-family).
-  resolve(name, {leadRef = null, health = false} = {}) {
+  resolve(name, {leadRef = null, health = false, stakes = null} = {}) {
     let n = name || 'chat';
     if (n === 'chat') {
       const ref = this.chatRef() || 'anthropic/claude-sonnet-5-5';
       const known = Object.entries(this.models).find(([, m]) => m.ref === ref);
       return {name: known ? known[0] : 'chat', ref, label: known ? known[1].label : ref.slice(ref.indexOf('/') + 1), family: familyOf(ref), efforts: known ? known[1].efforts : EFFORTS};
     }
+    let alternates = [];
     if (n === 'other-family') {
-      const lead = familyOf(leadRef || this.chatRef());
-      // Health: Anthropic throughout, so "another family" becomes another Anthropic model.
-      n = health ? (String(leadRef || '').includes('opus') ? 'sonnet' : 'opus') : lead === 'anthropic' ? (this.available('sol') ? 'sol' : this.available('argon') ? 'argon' : 'opus') : 'opus';
+      // 0.56.3: a chain, not one model. The first one with its key and on the gateway's allowlist runs; the rest are what
+      // prepareSession tries when the gateway still refuses it. Nothing usable: the first with its key (the refusal is reported).
+      const chain = this.otherFamily(leadRef, {health, stakes});
+      const usable = chain.filter(x => this.available(x));
+      const keyed = chain.filter(x => this.hasKey(x));
+      n = usable[0] || keyed[0] || chain[0] || 'opus';
+      alternates = (usable.length ? usable : keyed).filter(x => x !== n);
     }
-    if (!this.available(n)) {
+    if (!this.hasKey(n)) {
       const m = this.models[n];
       if (!m) throw new Error(`unknown model ${n}`);
       throw new Error(`${m.label} needs ${m.needs} on the gateway, which is not set`);
     }
     const m = this.models[n];
-    return {name: n, ref: m.ref, label: m.label, family: familyOf(m.ref), efforts: m.efforts};
+    return {name: n, ref: m.ref, label: m.label, family: familyOf(m.ref), efforts: m.efforts, allowed: this.allowed(m.ref), alternates};
   }
   // The model for one role of a task's setup; refuses a non-Anthropic model on a health task (fail closed).
   modelFor(setup, role, leadRef = null) {
     const health = !!setup?.health;
     const want = role === 'lead' ? setup?.lead?.model : role === 'helper' ? setup?.helpers?.model : setup?.verifier?.model;
-    const m = this.resolve(want, {leadRef, health});
+    const stakes = setup?.verifier?.stakes || setup?.pick?.stakes || null;
+    const m = this.resolve(want, {leadRef, health, stakes});
     if (health && m.family !== 'anthropic') throw new Error(`${m.label} is not an Anthropic model, and this task carries health data (health tasks use Anthropic models only)`);
     const effort = clampEffort(role === 'lead' ? setup?.lead?.effort : role === 'helper' ? setup?.helpers?.effort : (setup?.verifier?.effort || 'medium'), m.efforts);
     return {...m, effort};
+  }
+  // 0.56.3: the next candidate after the gateway refused model m (the verifier's chain); null when the chain is used up.
+  nextModel(m, setup, role = 'verifier') {
+    const rest = (m?.alternates || []).filter(n => this.models[n]);
+    if (!rest.length) return null;
+    const n = rest[0], x = this.models[n];
+    const want = role === 'lead' ? setup?.lead?.effort : role === 'helper' ? setup?.helpers?.effort : (setup?.verifier?.effort || 'medium');
+    return {name: n, ref: x.ref, label: x.label, family: familyOf(x.ref), efforts: x.efforts, allowed: this.allowed(x.ref), alternates: rest.slice(1),
+      effort: clampEffort(want, x.efforts)};
   }
   async plan(job, hints = {}) {
     const steps = [];

@@ -397,6 +397,21 @@ def section_a():
         return 'test services %s (mock EHR %s); open browser default %s (/webrelaxed still decides)' % (ts, 'running' if running else 'stopped', rd)
     check('A03d', 'Box defaults: test services and open browser (B3, R10-A)', a03d)
 
+    def a03e():
+        # 0.56.3 (T-72): agents.defaults.models is the gateway's allowlist. A verifier model missing from it is refused, and the
+        # task's answer goes out unverified. Opus checks high-stakes work and Sonnet the rest when the verifier is a Claude model.
+        cfg = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        listed = set(((cfg.get('agents') or {}).get('defaults') or {}).get('models') or {})
+        if not listed:
+            return 'no model list: the gateway allows every model'
+        need = ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5']
+        missing = [r for r in need if r not in listed]
+        if missing:
+            raise Warn('not on the gateway model list: %s. Verifiers that need them fall back or do not run. Add them with '
+                       'sudo python3 bin/agent-models-config-update.py, then restart the gateway.' % ', '.join(missing))
+        return 'verifier models listed: ' + ', '.join(need)
+    check('A03e', 'Verifier models are on the gateway model list (T-72)', a03e)
+
     def a04():
         got = {}
         for f in ('integrations/web-plugin/package.json', 'integrations/web-plugin/openclaw.plugin.json'):
