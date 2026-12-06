@@ -127,6 +127,7 @@ const counted = legs => legs.filter(l => !l.waited && !l.unavailable).length;
 const JOB_RE = /^agent:main:deepwork-(\d{1,6})(?:-p([1-9]))?-l(\d{1,2})$/;   // 0.42.0: -pK = helper K
 const ID_RE = /^(?:(?:dw|t)-?)?(\d{1,6})$/i;
 const FINAL = ['done', 'needs_owner', 'failed', 'cancelled'];
+export const KEEP_BROWSER_FOR = ['needs_signin', 'needs_approval'];   // 0.56.3: needs_owner reasons that keep the task's browser open
 
 export const GUIDANCE = 'BACKGROUND WORK: a chat turn that runs too long is cut off (30 minutes at most, sooner under load) and anything unfinished is lost. A background task (work_start) has ' +
   'hours, saves its progress and survives restarts. Hand off BEFORE you start when the request needs several sources (inboxes, Drive folders, ' +
@@ -841,7 +842,11 @@ export class DeepWork {
   }
   async deliverOnce(job) {
     // Its browser goes back first (closed, unless a browser task it started still runs there; kept open when it needs the owner).
-    await this.release(job.id, job.status !== 'needs_owner');
+    // 0.56.3 (T-73): kept open only when the owner has something to do in it (a sign-in, an approval, a budget raise that
+    // continues the task). A task that stops for a question or a decision closes the browsers it opened.
+    const keep = job.status === 'needs_owner' && (job.budget_stop || !job.blocked || KEEP_BROWSER_FOR.includes(job.blocked));
+    const rel = await this.release(job.id, !keep);
+    if (rel?.closed?.length) { const j = this.get(job.id); if (j) { j.closed_browsers = rel.closed.length; this.save(j); } }
     const took = minutes((job.finished_ms || this.now()) - (job.started_ms || job.created_ms));
     const legs = counted(job.legs);
     let text;

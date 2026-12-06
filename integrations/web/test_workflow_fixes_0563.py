@@ -2,12 +2,15 @@
 
 F1  the verifier's stakes are recorded on the run setup, a high-stakes check is budgeted for Opus, and a health task's Claude
     verifier follows the stakes (Opus for high, Sonnet otherwise; never the lead's own model).
+F3  a lead that can open a browser can close one, only one its task opened; read-only roles stay read-only.
 The other fixes add their tests below as they land.
 """
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import agent_profiles as ap
 import agent_select as sel
@@ -51,6 +54,31 @@ class VerifierStakes(unittest.TestCase):
         self.assertEqual(conv('opus', 'high'), 'sonnet')
         self.assertEqual(conv('sonnet', 'medium'), 'opus')
         self.assertEqual(conv('chat', None), 'opus')     # unknown stakes keep the earlier choice
+
+
+
+class BrowserPair(unittest.TestCase):
+    def test_open_brings_close_for_the_lead_only(self):
+        a = store(caller=answer('correspondence', stakes='medium'))
+        s = a.plan('T-1', 'Draft a notice to the managing agent and find their addresses')
+        self.assertEqual(s['agent'], 'correspondence')
+        self.assertIn('web_browser_open', s['tools'])
+        self.assertIn('web_browser_close', s['tools'], 'whoever can open can close')
+        self.assertNotIn('web_browser_close', s['verifier_tools'])
+        self.assertNotIn('web_browser_close', s['helper_tools'])
+
+    def test_a_task_closes_only_a_browser_it_opened(self):
+        from broker import Broker
+        from test_broker import Provider
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        env = patch.dict('os.environ', {'WEB_CLOUD_BROWSERS': '1'}); env.start(); self.addCleanup(env.stop)
+        b = Broker(Path(tmp.name) / 'test.sqlite3', Provider())
+        owners = b.call('open', {'request_id': 'owner-open-1', 'url': 'practice'})
+        with self.assertRaisesRegex(ValueError, 'was not opened by this task'):
+            b.call('close', {'id': owners['id'], '_work': {'holder': 'T-5', 'title': 'Notice'}})
+        self.assertEqual(b.call('close', {'id': owners['id']})['status'], 'closed', 'the owner still closes it')
+        mine = b.call('open', {'request_id': 'task-open-5', 'url': 'practice', '_work': {'holder': 'T-5', 'title': 'Notice'}})
+        self.assertEqual(b.call('close', {'id': mine['id'], '_work': {'holder': 'T-5', 'title': 'Notice'}})['status'], 'closed')
 
 
 if __name__ == '__main__':

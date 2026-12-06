@@ -295,6 +295,10 @@ class WorkStore:
         if work and r and r['holder'] != work['holder']:
             raise ValueError('Browser %s belongs to %s; you cannot close it. If you need the browser, call work_wait (resource "browser") and reply DONE.'
                              % (session_id, self.who({'holder': r['holder'], 'title': r['title']})))
+        # 0.56.3 (T-73): a background task closes only browsers it opened. A browser nobody holds is the owner's (or one left
+        # from earlier); a task leaves it alone.
+        if work and r is None and isinstance(session_id, str):
+            raise ValueError('Browser %s was not opened by this task, so the task cannot close it. Leave it open; the owner decides.' % session_id)
         return r
 
     def bind(self, work, session_id, title=None):

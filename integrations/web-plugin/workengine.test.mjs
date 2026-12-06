@@ -145,6 +145,21 @@ test('a task that ends gives its browser back: closed when done, failed or cance
   assert.deepEqual(store.released.at(-1), ['T-4', true]);
 });
 
+// 0.56.3 (T-73): a task that stops for a question closes the browsers it opened; one that needs a sign-in or an approval keeps them.
+test('needs_owner keeps the browser only when the owner has something to do in it', async () => {
+  const store = memoryStore();
+  const why = {'Ask': 'needs_decision', 'Missing': 'missing_input', 'Sign in': 'needs_signin', 'Approve': 'needs_approval'};
+  const h = engine({store, maxActive: 4, script: async (job, l, key, msg, dw) =>
+    void await dw.finish(key, {status: 'needs_owner', blocked: why[job.title], result: 'I stopped here and need the owner before going on: ' + job.title + ', with what I found so far.'})});
+  for (const t of Object.keys(why)) h.dw.start({title: t, request: 'a task that stops for the owner: ' + t});
+  await settle(h.dw); await tick(10);
+  const rel = new Map(store.released.map(([holder, close]) => [holder, close]));
+  assert.equal(rel.get('T-1'), true, 'a decision: closed');
+  assert.equal(rel.get('T-2'), true, 'a missing input: closed');
+  assert.equal(rel.get('T-3'), false, 'a sign-in: kept for the owner');
+  assert.equal(rel.get('T-4'), false, 'an approval: kept for the owner');
+});
+
 test('task packets share the pool and keep one record: each own-model work session is a leg and holds a slot until it settles', async () => {
   const h = engine({maxActive: 2, script: async () => new Promise(() => { })});
   let finishRun;

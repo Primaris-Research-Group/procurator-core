@@ -169,6 +169,8 @@ def models():
     return out
 
 
+BROWSER_OPENERS = {'web_browser_open'}           # 0.56.3: the pair rule in resolve_tools
+BROWSER_CLOSERS = {'web_browser_close'}
 MODEL_WORDS = ('chat', 'other-family')     # the chat's current model; a model from another family than the lead's
 
 
@@ -478,6 +480,10 @@ class Agents:
             if spec and (not only_read or spec.get('risk') == 'read'):
                 names.add(name)
         names -= set(a['tools']['remove']) | set(a.get('remove_tools') or []) | set(removed)
+        # 0.56.3 (T-73): a lead that can open a browser can also close one. The close is limited in work.py to a browser this
+        # task opened, so this never reaches the owner's own browser or another task's. Read-only roles stay read-only.
+        if not only_read and names & BROWSER_OPENERS:
+            names |= BROWSER_CLOSERS
         # Engine tools for the role; old deep_work_* names are not offered to agents.
         names |= set(ENGINE_TOOLS[role])
         return sorted(names)
