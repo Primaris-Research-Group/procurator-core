@@ -2,7 +2,7 @@
  "files": {
   "browser-workflow.json": "43a94bf610a36f0bba6a4bb26dd1398baae5d5a513dd9846249b7219af10f6dd",
   "coding.json": "383d978f5e8aa1eb10dca62e4dd58a80846c4cec181a00abc6b4c69b7b70a706",
-  "correspondence.json": "cc5828ff36722bbb8b1551bfcda0653580e1f8d19a8f1e64f2d71c479429e0e0",
+  "correspondence.json": "b699434f1dce7189b939f87da7424d3245dd6bd17a0e71c9f97bd399bf53e778",
   "deep-research.json": "1f2fa3672ab622734489c5eba10a7f3504b5bc2b921a6e47be2aa88c9a69cb9a",
   "document-analyst.json": "47076d94e33d2d817867ec0dd41a85a90b4fa096168ef34ae1bc79e80fc50be9",
   "financial-analysis.json": "08cb67ae7879de695851456c032d05920ba8c2f886376af1ea8bbf2da661be7a",
@@ -14,5 +14,5 @@
   "verifier.json": "f041ae420a6eeae9bf30b227affb8f0d5235eed4dc2c22873eaaacf2bcf1fbb8"
  },
  "note": "Shipped agents; the deploy test checks these hashes. Generated.",
- "release": "0.49.1"
+ "release": "0.56.3"
 }

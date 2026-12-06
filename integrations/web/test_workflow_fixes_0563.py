@@ -4,6 +4,8 @@ F1  the verifier's stakes are recorded on the run setup, a high-stakes check is 
     verifier follows the stakes (Opus for high, Sonnet otherwise; never the lead's own model).
 F3  a lead that can open a browser can close one, only one its task opened; read-only roles stay read-only.
 F4  a short request to change the text just given stays in chat; the routing model sees up to 3,000 characters of it.
+F7  the Correspondence agent's verifier is on for medium and high stakes, off for low; its instructions integrate edits and
+    look up recipients in the owner's own mail and directory first.
 The other fixes add their tests below as they land.
 """
 import json
@@ -127,6 +129,24 @@ class Rewrites(unittest.TestCase):
         p = ar.prompt('Write it up', 'x' * 2000 + 'START' + 'y' * 2900)
         self.assertIn('y' * 2900, p)
         self.assertIn('reword, reframe, shorten, add to or restate', p)
+
+
+
+class Correspondence(unittest.TestCase):
+    def test_verifier_by_stakes(self):
+        on = {st: store(caller=answer('correspondence', stakes=st)).plan('T-1', 'Draft the reply to the panel about the hearing date')['verifier'] for st in ('low', 'medium', 'high')}
+        self.assertFalse(on['low']['on'])
+        self.assertTrue(on['medium']['on'] and on['high']['on'])
+        self.assertEqual(on['high']['stakes'], 'high')
+        self.assertIn('Each statement of fact against its source', on['high']['checks'])
+
+    def test_instructions_and_manifest(self):
+        a = store()
+        self.assertEqual(a.load_problems, [])
+        c = a.effective('correspondence')
+        self.assertIn('remove what it now repeats', c['instructions'])
+        self.assertIn('the work Outlook directory', c['instructions'])
+        self.assertEqual(c['verifier']['mode'], 'auto')
 
 
 if __name__ == '__main__':
