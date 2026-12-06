@@ -910,6 +910,7 @@ export class DeepWork {
         Object.assign(job, {delivered_parts: i + 1, delivery_sig: sig}); this.save(job);
       }
       job.delivered = true; job.delivered_at = new Date(this.now()).toISOString(); delete job.delivery_error;
+      for (const x of job.suggestions || []) delete x.held;   // 0.56.3: carried in the result just sent
     } catch (e) { job.delivery_error = String(e?.message || e).slice(0, 160); }
     this.save(job);
     await this.flush(job.id);
@@ -1110,9 +1111,8 @@ export class DeepWork {
     const t = setTimeout(send, this.suggestHoldMs); t.unref?.();
   }
   heldSuggestions(job) {
-    const held = (job.suggestions || []).filter(x => x.held);
+    const held = (job.suggestions || []).filter(x => x.held);   // cleared once the result is delivered (a retry carries them too)
     if (!held.length) return '';
-    for (const x of held) delete x.held;
     return '\n\n' + held.map(x => x.agent ? `It asked for the ${x.agent} agent: ${x.reason} (/job ${job.id} agent ${x.agent} for a rerun)` :
       x.missing_tool ? `It needed something PROCURATOR has no tool for yet: ${x.reason}` : `It asked for more tools: ${x.reason}`).join('\n');
   }
