@@ -107,11 +107,25 @@ export function isSystemText(text) {
 }
 
 const plain = m => typeof m?.content === 'string' ? m.content : Array.isArray(m?.content) ? m.content.filter(p => p?.type === 'text').map(p => p.text).join('\n') : '';
-export function lastReply(event) {
+// 0.56.3 (T-74): everything the assistant said since the owner's previous message, not only its last message. A turn that ended
+// with "Closed the Outlook browser on your PC." hid the draft above it, so a request to reword that draft looked like new work.
+// At most `max` characters; a longer reply keeps its start and its end.
+export function lastReply(event, max = REPLY_MAX) {
   const ms = Array.isArray(event?.messages) ? event.messages : [];
-  for (let i = ms.length - 1; i >= 0; i--) if (ms[i]?.role === 'assistant') { const t = plain(ms[i]).trim(); if (t) return t.slice(-1500); }
-  return '';
+  let i = ms.length - 1;
+  while (i >= 0 && ms[i]?.role !== 'assistant') i--;          // past the current message (and any tool results)
+  const parts = [];
+  for (; i >= 0; i--) {
+    const m = ms[i];
+    if (m?.role === 'user') break;
+    if (m?.role === 'assistant') { const t = plain(m).trim(); if (t) parts.unshift(t); }
+  }
+  const all = parts.join('\n\n');
+  if (all.length <= max) return all;
+  const head = Math.floor(max / 3);
+  return all.slice(0, head) + '\n…\n' + all.slice(all.length - (max - head - 3));
 }
+export const REPLY_MAX = 3000;
 // The last few turns before the current message, for the task's context (oldest first).
 export function recentTurns(event, current = '', max = 6, each = 1200) {
   const ms = (Array.isArray(event?.messages) ? event.messages : []).filter(m => m?.role === 'user' || m?.role === 'assistant')
@@ -225,6 +239,7 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
 
   // Routing in code: decided once per owner message, before the chat model sees it.
   const memo = new Map();
+  let hintDay = null;   // 0.56.3: the day the "here:" hint was last given
   const on = (name, fn, opts) => { try { api.on?.(name, fn, opts); } catch (e) { console.warn('[procurator-web] quality hook ' + name + ' not registered: ' + (e?.message || e)); } };
   const hook = async (event, ctx) => {
     if (ctx?.agentId !== 'main' || sessionKind(ctx?.sessionKey) !== 'chat') return;
@@ -249,9 +264,14 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
         estimate: {sources: d.sources, stakes: d.stakes}});
       clock?.begin(ctx.sessionKey); clock?.handoff(ctx.sessionKey);
       dw.routed.set(ctx.sessionKey, {id: job.id, at: t});
+      // 0.56.3 (T-74): this one line is the task's start notice for the owner (deepwork sends its own only when there is a Note), and
+      // the "here:" hint is said once a day, not on every routed task.
+      const day = new Date(t).toISOString().slice(0, 10), hint = hintDay !== day;
+      if (hint) hintDay = day;
       const note = TURN_NOTE + `[PROCURATOR ROUTING] This request ${duplicate ? 'is already running' : 'was started'} as background task ${job.id} (${d.reason}). It runs under the agent that fits, with more time and an independent check, ` +
         'and its result arrives in this chat. In this reply: do NOT do the work, do NOT call work_start, and do not ask the owner questions about the request. ' +
-        `Answer in one or two lines: task ${job.id} is working on it, what it will produce, and that /jobs shows progress. If they wanted a quick answer here instead, they can resend it starting with "here:".`;
+        `Answer in ONE short line: task ${job.id} is working on it and what it will produce. Nothing else: no progress commands, no explanation of routing` +
+        (hint ? `, except this once today add: to get a quick answer in chat instead, start a message with "here:".` : '.');
       memo.set(key, {at: t, context: note});
       return {appendContext: note};
     } catch (e) { console.warn('[procurator-web] routing skipped: ' + String(e?.message || e).slice(0, 160)); }

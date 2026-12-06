@@ -188,9 +188,58 @@ export function parseVerdict(reply) {
 
 export function setupLine(setup, models = {}) {
   if (!setup) return '';
-  const lead = models.lead ? `${models.lead.label}${models.lead.effort ? ', ' + models.lead.effort : ''}` : `${setup.lead?.model}, ${setup.lead?.effort}`;
-  return `${setup.name} · ${lead}` + (setup.helpers?.max ? ` · up to ${setup.helpers.max} helper${setup.helpers.max === 1 ? '' : 's'} on ${models.helper?.label || setup.helpers.model}` : '') +
-    (setup.verifier?.on ? ` · verifier ${models.verifier?.label || setup.verifier.model}` : '') + (setup.budget_usd ? ` · up to $${Number(setup.budget_usd).toFixed(2)}` : '');
+  // 0.56.3 (T-72): never the setup's words "chat" or "other-family" in front of the owner.
+  const word = n => n === 'chat' ? 'the chat\'s model' : n === 'other-family' ? 'another model family' : n;
+  const lead = models.lead ? `${models.lead.label}${models.lead.effort ? ', ' + models.lead.effort : ''}` : `${word(setup.lead?.model)}, ${setup.lead?.effort}`;
+  return `${setup.name} · ${lead}` + (setup.helpers?.max ? ` · up to ${setup.helpers.max} helper${setup.helpers.max === 1 ? '' : 's'} on ${models.helper?.label || word(setup.helpers.model)}` : '') +
+    (setup.verifier?.on ? ` · verifier ${models.verifier?.label || word(setup.verifier.model)}` : '') + (setup.budget_usd ? ` · up to $${Number(setup.budget_usd).toFixed(2)}` : '');
+}
+
+// 0.56.3 (T-72..T-74, owner decision Dec 6): a task's start notice is two lines. The reasons, the memory count, the tools left
+// out and the change commands are in /job ID and on the dashboard. A third line, "Note: …", only when the owner might act on it.
+export function startNotice(job, setup, models = {}, note = '') {
+  const lead = models.lead?.label || (setup.lead?.model === 'chat' ? 'the chat\'s model' : setup.lead?.model || '?');
+  const helpers = setup.helpers?.max ? ` · up to ${setup.helpers.max} helper${setup.helpers.max === 1 ? '' : 's'}` : '';
+  const ver = setup.verifier?.on ? ` · verifier ${models.verifier?.label || 'none available'}` : '';
+  const budget = setup.budget_usd ? ` · up to $${Number(setup.budget_usd).toFixed(2)}` : '';
+  return `Task ${job.id} started: ${job.title}\n${setup.name} · ${lead}${helpers}${ver}${budget} · /job ${job.id} to change or stop` + (note ? `\nNote: ${note}` : '');
+}
+
+// What the owner might act on before the task finishes (at most one line). side: the AgentsSide (for the verifier's chain).
+export function startNote(setup, models = {}, side = null) {
+  const out = [];
+  if (setup.health) out.push('a health task: Anthropic models only, and nothing from it goes into memory');
+  if (setup.verifier?.on) {
+    const v = models.verifier;
+    if (!v) out.push('no verifier model is available here, so the answer will be marked unverified');
+    else {
+      const chain = setup.verifier.model === 'other-family' && side ? side.otherFamily(models.lead?.ref, {health: !!setup.health, stakes: setup.verifier.stakes || null}) : [];
+      const preferred = chain[0] && side?.models?.[chain[0]];
+      if (preferred && v.name !== chain[0]) out.push(`${preferred.label} is not available here, so ${v.label} checks the answer`);
+      else if (v.allowed === false) out.push(`${v.label} is not on the gateway's model list, so the check may not run (bin/agent-models-config-update.py adds it)`);
+    }
+  }
+  return out.join('; ');
+}
+
+// The first line of a task's result (0.56.3): what ran, who checked it, what it cost and how long it took.
+export function resultHead(job, {took = 0, verb = 'done'} = {}) {
+  const s = job.setup;
+  const lead = [...(job.legs || [])].reverse().find(l => l?.model)?.model || '';
+  const bits = [s?.name, lead].filter(Boolean);
+  const v = job.verify;
+  if (verb === 'done' && s?.verifier?.on) {
+    const fb = v?.fallback_from?.length ? ` (${v.fallback_from.join(', ')} refused)` : '';
+    const fixedUnchecked = v && !['pass', 'issues'].includes(v.status) && job.fix_rounds && (job.verify_log || []).some(x => x.status === 'issues');
+    bits.push(!v ? 'UNVERIFIED (the check did not run)' :
+      v.status === 'pass' ? `verified by ${v.model} ✓${v.round ? ' after one fix round' : ''}${fb}` :
+      v.status === 'issues' ? `the verifier (${v.model}) still found issues${v.round ? ' after one fix round' : ''}` :
+      fixedUnchecked ? `fixed after the verifier's issues, not checked again (${v.status}${v.reason ? ': ' + v.reason : ''})` :
+      `UNVERIFIED (${v.status}${v.reason ? ': ' + v.reason : ''})`);
+  }
+  if (job.spent_usd) bits.push(`$${job.spent_usd.toFixed(2)}`);
+  bits.push(`${took} min`);
+  return `${job.id} ${verb === 'done' ? 'done' : 'needs you'}: ${job.title} · ${bits.join(' · ')}`;
 }
 
 export function reasonsLine(setup) {

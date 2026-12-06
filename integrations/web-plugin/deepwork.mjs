@@ -71,7 +71,7 @@ import {awaitRun,retireSession,chunks} from './directrun.mjs';
 import {sessionKind,turnFrom,textOf} from './recall.mjs';
 import {TURN_NOTE} from './capabilities.mjs';
 import {turnBlocks} from './turnblocks.mjs';
-import {agentText, verifierText, parseVerdict, setupLine, reasonsLine, agentSlug as agentIdOf} from './agents.mjs';
+import {agentText, verifierText, parseVerdict, setupLine, reasonsLine, startNotice, startNote, resultHead, agentSlug as agentIdOf} from './agents.mjs';
 import {gateFinish, openItems, gapText, BLOCKED} from './quality.mjs';
 
 export const OWNER = ownerId();   // 0.46.2: from PROCURATOR_OWNER_ID / config/owner.json (owner-config.mjs)
@@ -128,6 +128,8 @@ const JOB_RE = /^agent:main:deepwork-(\d{1,6})(?:-p([1-9]))?-l(\d{1,2})$/;   // 
 const ID_RE = /^(?:(?:dw|t)-?)?(\d{1,6})$/i;
 const FINAL = ['done', 'needs_owner', 'failed', 'cancelled'];
 export const KEEP_BROWSER_FOR = ['needs_signin', 'needs_approval'];   // 0.56.3: needs_owner reasons that keep the task's browser open
+export const START_NOTICE_MS = 20000;   // 0.56.3: a task that is done within this sends only its result
+export const SUGGEST_HOLD_MS = 60000;   // 0.56.3: a lead's request for a tool or agent waits this long; if the task ends first, it rides in the result
 
 export const GUIDANCE = 'BACKGROUND WORK: a chat turn that runs too long is cut off (30 minutes at most, sooner under load) and anything unfinished is lost. A background task (work_start) has ' +
   'hours, saves its progress and survives restarts. Hand off BEFORE you start when the request needs several sources (inboxes, Drive folders, ' +
@@ -295,8 +297,9 @@ export function memoryStore({free = () => true, browserTask = () => ({status: 'c
 }
 
 export class DeepWork {
-  constructor(dir, {gateway, notify, check, store = null, now = () => Date.now(), legTimeoutS = LEG_TIMEOUT_S, maxLegs = MAX_LEGS, maxActive = MAX_ACTIVE, partLegs = PART_LEGS, modelEfforts = null} = {}) {
-    Object.assign(this, {dir, gateway, notify, check, now, legTimeoutS, maxLegs, maxActive, partLegs, modelEfforts});
+  constructor(dir, {gateway, notify, check, store = null, now = () => Date.now(), legTimeoutS = LEG_TIMEOUT_S, maxLegs = MAX_LEGS, maxActive = MAX_ACTIVE, partLegs = PART_LEGS, modelEfforts = null,
+                     startNoticeMs = START_NOTICE_MS, suggestHoldMs = SUGGEST_HOLD_MS} = {}) {
+    Object.assign(this, {dir, gateway, notify, check, now, legTimeoutS, maxLegs, maxActive, partLegs, modelEfforts, startNoticeMs, suggestHoldMs});
     this.store = store || memoryStore();
     this.active = new Map();          // runner key ('T-7' final/serial, 'T-7/p2' helper, 'packet:bg') -> promise (this process only)
     this.delivering = new Set();      // 0.56.1 r10: task ids whose result message is being sent right now (this process only)
@@ -406,6 +409,24 @@ export class DeepWork {
   titleOf(holder) { const t = this.cache.get(String(holder || '').split('/')[0]); return t ? t.title : null; }
   freeSlots() { return Math.max(0, this.maxActive - this.active.size); }
   async release(holder, close) { try { return await this.store.release?.(holder, close); } catch { return null; } }
+  // 0.56.3: the models a run setup resolves to now (labels for notices and /job); a role that cannot resolve is left out.
+  modelsOf(setup) {
+    const models = {}; if (!setup || !this.agents) return models;
+    try { models.lead = this.agents.modelFor(setup, 'lead'); } catch { }
+    try { if (setup.helpers?.max) models.helper = this.agents.modelFor(setup, 'helper', models.lead?.ref); } catch { }
+    try { if (setup.verifier?.on) models.verifier = this.agents.modelFor(setup, 'verifier', models.lead?.ref); } catch { }
+    return models;
+  }
+  // 0.56.3: a start notice waits startNoticeMs; a task that ended by then (delivered, settled, stopped) sends only its result.
+  noticeLater(id, text) {
+    const send = () => {
+      const j = this.get(id);
+      if (!j || j.delivered || j.settled || ['failed', 'cancelled'].includes(j.status)) return;
+      void this.notify(text, `procurator-deepwork-start:${id}`)?.catch?.(() => { });
+    };
+    if (!(this.startNoticeMs > 0)) return send();
+    const t = setTimeout(send, this.startNoticeMs); t.unref?.();
+  }
 
   start({title, request, context = '', deliverable = '', origin = 'handoff', notes = [], parts = [], hints = null, matter = null, route = null, bench = null, estimate = null}) {
     this.ready();
@@ -846,11 +867,11 @@ export class DeepWork {
     // continues the task). A task that stops for a question or a decision closes the browsers it opened.
     const keep = job.status === 'needs_owner' && (job.budget_stop || !job.blocked || KEEP_BROWSER_FOR.includes(job.blocked));
     const rel = await this.release(job.id, !keep);
-    if (rel?.closed?.length) { const j = this.get(job.id); if (j) { j.closed_browsers = rel.closed.length; this.save(j); } }
+    if (rel?.closed?.length) job.closed_browsers = rel.closed.length;   // saved with the delivery record below
     const took = minutes((job.finished_ms || this.now()) - (job.started_ms || job.created_ms));
     const legs = counted(job.legs);
     let text;
-    const agentLine = job.setup ? `\nAgent: ${setupLine(job.setup)}${job.spent_usd ? ` · spent about $${job.spent_usd.toFixed(2)}` : ''}` : '';
+    const agentLine = job.setup ? `\nAgent: ${setupLine(job.setup, this.modelsOf(job.setup))}${job.spent_usd ? ` · spent about $${job.spent_usd.toFixed(2)}` : ''}` : '';
     const v = job.verify;
     const fixedUnchecked = v && !['pass', 'issues'].includes(v.status) && job.fix_rounds && (job.verify_log || []).some(x => x.status === 'issues');
     const verdict = !v ? '' : v.status === 'pass' ? `\nVerifier (${v.model}): PASS${v.round ? ' after one fix round' : ''}.` :
@@ -863,7 +884,15 @@ export class DeepWork {
     let gline = '';
     if (this.cardLine && (job.status === 'done' || job.status === 'needs_owner')) { try { gline = await this.cardLine(job); } catch { gline = ''; } }
     if (job.bench && job.status === 'done' && this.grader) { try { graded = '\n\nAnswer bench, case ' + job.bench + ': ' + (await this.grader(job)); } catch (e) { graded = '\n\nAnswer bench: not graded (' + String(e?.message || e).slice(0, 120) + ').'; } }
-    if (job.status === 'done') text = `Background task ${job.id} done: ${job.title} (${took} min, ${legs} work session${legs === 1 ? '' : 's'}).${agentLine}${verdict}${unfinished}\n\n${job.result}${gline ? '\n\n' + gline : ''}${graded}`;
+    // 0.56.3: a task with an agent opens with one line (what ran, who checked it, cost, time); a lead's request for a tool or an
+    // agent that was not sent yet rides at the end of the result instead of in a message of its own.
+    const asks = job.setup ? this.heldSuggestions(job) : '';
+    if (job.setup && (job.status === 'done' || job.status === 'needs_owner')) {
+      const v = job.verify, verb = job.status === 'done' ? 'done' : 'needs';
+      const issues = verb === 'done' && v?.status === 'issues' ? `\nThe verifier's issues:\n${v.report}` : '';
+      text = `${resultHead(job, {took, verb})}${issues}${unfinished}\n\n${job.result}${gline ? '\n\n' + gline : ''}${asks}${graded}`;
+    }
+    else if (job.status === 'done') text = `Background task ${job.id} done: ${job.title} (${took} min, ${legs} work session${legs === 1 ? '' : 's'}).${agentLine}${verdict}${unfinished}\n\n${job.result}${gline ? '\n\n' + gline : ''}${graded}`;
     else if (job.status === 'needs_owner') text = `Background task ${job.id} needs you: ${job.title}.\n\n${job.result}${gline ? '\n\n' + gline : ''}`;
     else {
       const found = (job.notes || []).slice(-8).map(x => '- ' + x.heading).join('\n');
@@ -921,14 +950,11 @@ export class DeepWork {
           }
         }
         this.save(job); await this.flush(id);
-        const models = {};
-        try { models.lead = this.agents.modelFor(setup, 'lead'); } catch { }
-        try { if (setup.helpers?.max) models.helper = this.agents.modelFor(setup, 'helper', models.lead?.ref); } catch { }
-        try { if (setup.verifier?.on) models.verifier = this.agents.modelFor(setup, 'verifier', models.lead?.ref); } catch { }
-        const why = reasonsLine(setup);
-        const routed = job.origin === 'routed' ? `\nStarted for your last message by itself (${job.route || 'work to be produced'}). To keep a request in chat, start it with "here:"; /routing off stops this.` : '';
-        void this.notify(`Task ${job.id} started: ${job.title}\nAgent: ${setupLine(setup, models)}${why ? '\nWhy: ' + why : ''}${job.matter ? '\nMatter: ' + job.matter + ' (/matter ' + job.matter + ')' : ''}${job.memory?.items ? `\nMemory: ${job.memory.items} earlier item${job.memory.items === 1 ? '' : 's'}${job.memory.from_matter ? `, ${job.memory.from_matter} from ${job.matter}` : ''}` : ''}${routed}\nChange it: /job ${job.id} agent NAME · model NAME · effort LEVEL · verifier off · budget N (applies at its next session). /jobcancel ${job.id} stops it.`,
-          `procurator-deepwork-start:${job.id}`).catch(() => { });
+        const models = this.modelsOf(setup);
+        // 0.56.3: two lines, sent only if the task is still at work after startNoticeMs. A routed task's start is already said by
+        // the chat's own one-line reply (quality.mjs), so it gets this notice only when there is something to act on (a Note).
+        const note = startNote(setup, models, this.agents);
+        if (job.origin !== 'routed' || note) this.noticeLater(job.id, startNotice(job, setup, models, note));
         return true;
       } catch (e) {
         job = this.get(id); if (!job) return false;
@@ -1052,12 +1078,33 @@ export class DeepWork {
     const job = this.get(where.id); if (!job) throw new Error('Unknown task ' + where.id + '.');
     reason = clean(reason, 300); agent = clean(agent, 40).toLowerCase();
     if (reason.length < 10) throw new Error('Say what the task needs (a sentence).');
-    job.suggestions = [...(job.suggestions || []), {at: this.now(), agent, reason}].slice(-5);
+    const first = !(job.suggestions || []).some(x => x.agent === agent);
+    job.suggestions = [...(job.suggestions || []), {at: this.now(), agent, reason, ...(first ? {held: true} : {})}].slice(-5);
     this.save(job);
-    if ((job.suggestions || []).filter(x => x.agent === agent).length === 1)
-      void this.notify(`Task ${job.id} (${job.setup?.name || 'agent'}) asks for ${agent ? 'the ' + agent + ' agent' : 'more tools'}: ${reason}\n${agent ? `Switch: /job ${job.id} agent ${agent}` : `All the agent's tools: /job ${job.id} tools full`} (applies at its next session).`,
-        `procurator-deepwork-suggest:${job.id}:${agent}`).catch(() => { });
+    // 0.56.3: held for suggestHoldMs. A task that ends first carries it in its result (heldSuggestions) instead of a message.
+    if (first) this.suggestLater(job.id, agent);
     return {noted: true, note: 'The owner has been asked. Continue with what you can do now; nothing switches by itself.'};
+  }
+
+  suggestLine(id, agent, reason) {
+    return `Task ${id} asks for ${agent ? 'the ' + agent + ' agent' : 'more tools'}: ${reason}\n${agent ? `Switch: /job ${id} agent ${agent}` : `All the agent's tools: /job ${id} tools full`} (applies at its next session).`;
+  }
+  suggestLater(id, agent) {
+    const send = () => {
+      const j = this.get(id); if (!j || j.delivered || j.settled || FINAL.includes(j.status)) return;
+      const sg = (j.suggestions || []).find(x => x.agent === agent && x.held); if (!sg) return;
+      delete sg.held; this.save(j);
+      void this.notify(this.suggestLine(id, agent, sg.reason), `procurator-deepwork-suggest:${id}:${agent}`)?.catch?.(() => { });
+    };
+    if (!(this.suggestHoldMs > 0)) return send();
+    const t = setTimeout(send, this.suggestHoldMs); t.unref?.();
+  }
+  heldSuggestions(job) {
+    const held = (job.suggestions || []).filter(x => x.held);
+    if (!held.length) return '';
+    for (const x of held) delete x.held;
+    return '\n\n' + held.map(x => x.agent ? `It asked for the ${x.agent} agent: ${x.reason} (/job ${job.id} agent ${x.agent} for a rerun)` :
+      `It asked for more tools: ${x.reason}`).join('\n');
   }
 
   async sweep() {
@@ -1151,7 +1198,14 @@ export class DeepWork {
     ...(job.parts?.length ? [`Helpers (at the same time): ${job.parts.map(p => `${p.k} ${p.title}: ${p.waiting ? waitWords(p.waiting) : p.status.replace('_', ' ')}${job.notes.filter(x => x.part === p.k).length ? ` (+${job.notes.filter(x => x.part === p.k).length} notes)` : ''}`).join('; ')}`] : []),
     `${job.parts?.length ? 'Final work sessions' : 'Work sessions'}: ${job.legs.length ? job.legs.map(l => `${l.n} ${l.outcome === 'ok' ? 'finished' : l.outcome}${l.notes_added ? ` (+${l.notes_added} notes)` : ''}`).join('; ') : 'none yet'}`,
     `Notes: ${job.notes.length}`];
-    if (job.setup) lines.splice(2, 0, `Agent: ${setupLine(job.setup)}${job.spent_usd ? ` · spent about $${job.spent_usd.toFixed(2)}` : ''}`, ...(job.verify || job.verify_log?.length ? [verifierLine(job)] : []));
+    if (job.setup) {
+      // 0.56.3: the details the two-line start notice leaves out live here.
+      const why = reasonsLine(job.setup), mem = job.memory?.items ? `Memory: ${job.memory.items} earlier item${job.memory.items === 1 ? '' : 's'}${job.memory.from_matter ? `, ${job.memory.from_matter} from ${job.matter}` : ''}` : null;
+      lines.splice(2, 0, `Agent: ${setupLine(job.setup, this.modelsOf(job.setup))}${job.spent_usd ? ` · spent about $${job.spent_usd.toFixed(2)}` : ''}`,
+        ...(why ? ['Why: ' + why] : []), ...(job.matter ? [`Matter: ${job.matter} (/matter ${job.matter})`] : []), ...(mem ? [mem] : []), ...(job.verify || job.verify_log?.length ? [verifierLine(job)] : []),
+        ...(job.origin === 'routed' && job.route ? [`Started by itself for your message (${job.route}). Start a message with "here:" to keep it in chat; /routing off stops this.`] : []),
+        ...(!FINAL.includes(job.status) ? [`Change it: /job ${job.id} agent NAME · model NAME · effort LEVEL · verifier off · budget N · tools full (applies at its next session). /jobcancel ${job.id} stops it.`] : []));
+    }
     if (job.error) lines.push('Stopped because ' + job.error);
     const shown = full ? job.notes : job.notes.slice(-6);
     if (shown.length) lines.push('', ...shown.map(x => `- ${x.heading}: ${x.text.slice(0, full ? 1500 : 200)}${x.text.length > (full ? 1500 : 200) ? '…' : ''}`));

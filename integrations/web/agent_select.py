@@ -34,6 +34,16 @@ HEALTH_STEPS = ('appointment', 'refill', 'portal_read', 'health_log')
 BUILD_WORDS = re.compile(r'\b(pull request|draft pr|repo(?:sitory)?|unit tests?|failing test|refactor|stack trace|commit)\b', re.I)
 
 
+
+def clip_words(text, limit):
+    """0.56.3 (T-73): a reason shown to the owner is cut at a word, with an ellipsis, never mid-word ("…recipie;")."""
+    text = ' '.join(str(text or '').split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 1]
+    sp = cut.rfind(' ')
+    return (cut[:sp] if sp > limit // 2 else cut).rstrip(' ,;:.') + '…'
+
 def fence(text):
     """Untrusted text in the prompt: angle brackets and the fence word are neutralized so it cannot close the fence."""
     t = str(text or '').replace('<', '‹').replace('>', '›')
@@ -149,7 +159,7 @@ def parse(text, ids):
     stakes = d.get('stakes') if d.get('stakes') in ('low', 'medium', 'high') else 'medium'
     acts = [x for x in (d.get('actions') or []) if x in ACTIONS and x != 'none'] if isinstance(d.get('actions'), list) else []
     return {'agent': d['agent'], 'confidence': round(conf, 2), 'complexity': cx, 'stakes': stakes, 'sources': src,
-            'leaves_box': bool(d.get('leaves_box')), 'actions': acts, 'reason': str(d.get('reason') or '')[:200],
+            'leaves_box': bool(d.get('leaves_box')), 'actions': acts, 'reason': clip_words(str(d.get('reason') or ''), 200),
             'runner_up': d.get('runner_up') if d.get('runner_up') in ids else None}
 
 

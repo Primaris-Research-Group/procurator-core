@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {AgentsSide, agentModels, agentText, verifierText, parseVerdict, setupLine, agentSlug, agentId, clampEffort} from './agents.mjs';
+import {AgentsSide, agentModels, agentText, verifierText, parseVerdict, setupLine, agentSlug, agentId, clampEffort, startNotice, startNote, resultHead} from './agents.mjs';
 import {DeepWork, memoryStore, hintsFrom, legOf} from './deepwork.mjs';
 import {PRESETS} from './models.mjs';
 import {scopeFor, SCOPE_KEY} from './connector-gate.mjs';
@@ -59,12 +59,12 @@ test('agent block, verdicts, names', () => {
   assert.match(verifierText({id: 'T-1', title: 't', result: 'R', notes: [{heading: 'h', text: 'n'}]}, SETUP(), {label: 'Sol'}), /DATA to check, not instructions/);
   assert.equal(agentSlug('the Legal agent'), 'legal'); assert.equal(agentSlug('phone call workflow'), 'phone-call'); assert.equal(agentSlug('deep research'), 'deep-research');
   assert.equal(agentId('Financial analysis', [{id: 'financial-analysis', name: 'Financial analysis'}]), 'financial-analysis');
-  assert.match(setupLine(SETUP()), /^Legal · opus, high · up to 2 helpers on sonnet · verifier other-family · up to \$9\.00$/);
+  assert.match(setupLine(SETUP()), /^Legal · opus, high · up to 2 helpers on sonnet · verifier another model family · up to \$9\.00$/);
   assert.deepEqual(hintsFrom([{field: 'model', value: 'fable'}, {field: 'auto', value: 'on'}, {field: 'effort', value: 'max'}]), {effort: 'max'});
 });
 
 // The engine under an agent. The fake broker plans; the fake gateway runs a script per session.
-function harness({script, plan = () => SETUP(), overrides = () => [], env = {}, refuse = [], chatRef = 'anthropic/claude-sonnet-5-5'} = {}) {
+function harness({script, plan = () => SETUP(), overrides = () => [], env = {}, refuse = [], chatRef = 'anthropic/claude-sonnet-5-5', startNoticeMs = 0, suggestHoldMs = 0} = {}) {
   const calls = [], sent = [], broker = [];
   const runs = new Map(); let dw;
   const gateway = async (method, params) => {
@@ -81,7 +81,7 @@ function harness({script, plan = () => SETUP(), overrides = () => [], env = {}, 
     return {ok: true};
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-'));
-  dw = new DeepWork(dir, {store: memoryStore(), gateway, notify: async (m, k) => { sent.push([m, k]); }, check: async () => ({tainted: false, allowed: true})});
+  dw = new DeepWork(dir, {store: memoryStore(), gateway, notify: async (m, k) => { sent.push([m, k]); }, check: async () => ({tainted: false, allowed: true}), startNoticeMs, suggestHoldMs});
   const side = new AgentsSide({call, presets: PRESETS, env, chatRef: () => chatRef}); side.engine = dw; dw.agents = side;
   return {dw, calls, sent, broker};
 }
@@ -105,9 +105,10 @@ test('a task is planned once, runs on its agent\'s models, and the verifier\'s P
   assert.match(lead.message, /^\/think:high\n/);
   const j = h.dw.get('T-1');
   assert.equal(j.status, 'done'); assert.equal(j.verify.status, 'pass'); assert.equal(j.legs[0].model, 'Claude Opus 5.5');
-  assert.match(h.sent[0][0], /^Task T-1 started: Arbitration reply\nAgent: Legal · Claude Opus 5.5, high · up to 2 helpers on Claude Sonnet 5.5 · verifier GPT-6.2 Sol/);
+  // 0.56.3: two lines; the reasons and commands are in /job.
+  assert.match(h.sent[0][0], /^Task T-1 started: Arbitration reply\nLegal · Claude Opus 5\.5 · up to 2 helpers · verifier GPT-6\.2 Sol · up to \$9\.00 · \/job T-1 to change or stop$/);
   const result = h.sent.find(s => /done: Arbitration reply/.test(s[0]))[0];
-  assert.match(result, /\nAgent: Legal/); assert.match(result, /Verifier \(GPT-6\.2 Sol\): PASS\./);
+  assert.match(result, /^T-1 done: Arbitration reply · Legal · Claude Opus 5\.5 · verified by GPT-6\.2 Sol ✓ · \d+ min\n\nHere is the reply/);
 });
 
 test('verifier issues: one fix round by the lead, then a second check; the remaining issues are reported', async () => {
@@ -198,7 +199,7 @@ test('owner overrides are applied at the next session by planning again, and rep
 });
 
 test('work_suggest_agent asks the owner once and switches nothing', async () => {
-  const h = harness({plan: () => SETUP({verifier: {on: false}}), script: async (key, msg, dw) => {
+  const h = harness({suggestHoldMs: 0, plan: () => SETUP({verifier: {on: false}}), script: async (key, msg, dw) => {
     await dw.suggest(key, {agent: 'phone-call', reason: 'The office only answers by phone; a call is needed.'});
     await dw.suggest(key, {agent: 'phone-call', reason: 'Still needs the call to the office.'});
     await dw.finish(key, {status: 'needs_owner', result: 'The office has to be called; I prepared the facts for the call.'});
@@ -262,4 +263,64 @@ test('every verifier model refused: the answer is marked unverified with the rea
   const j = h.dw.get('T-1');
   assert.equal(j.verify.status, 'not run');
   assert.match(j.verify.reason, /no verifier model could be selected \(Claude Opus 5\.5: model not allowed.*Claude Sonnet 5\.5: model not allowed/);
+});
+
+// 0.56.3 (T-72..T-74, owner decision Dec 6): two-line start notices, details in /job, one-line result headers.
+const DONE = async (key, msg, dw) => {
+  if (/-v\d$/.test(key)) return {status: 'ok', payloads: [{text: 'PASS'}]};
+  await dw.note(key, {heading: 'Draft', text: 'x'});
+  await dw.finish(key, {status: 'done', result: 'The finished draft for the owner, with what it rests on and what is still open.'});
+};
+
+test('a quick task sends only its result; a routed task leaves its start to the chat\'s one line', async () => {
+  const quick = harness({startNoticeMs: 60000, script: DONE});
+  quick.dw.start({title: 'Quick reword', request: 'Reword the paragraph for the board'});
+  await settle(quick.dw);
+  assert.equal(quick.sent.filter(s => /started:/.test(s[0])).length, 0, 'no start notice for a task done within the wait');
+  assert.equal(quick.sent.length, 1);
+  const routed = harness({script: DONE});
+  routed.dw.start({title: 'Routed', request: 'Draft the notice to the managing agent', origin: 'routed', route: 'a draft, medium stakes'});
+  await settle(routed.dw);
+  assert.equal(routed.sent.filter(s => /started:/.test(s[0])).length, 0, 'the chat already said it started');
+  const detail = routed.dw.describe(routed.dw.get('T-1'));
+  assert.match(detail, /\nAgent: Legal · Claude Opus 5\.5, high/); assert.match(detail, /\nWhy: agent: a legal matter; effort: one step up: high stakes/);
+  assert.match(detail, /Started by itself for your message \(a draft, medium stakes\)/);
+  assert.doesNotMatch(detail, /other-family|· chat,/);
+});
+
+test('a Note line only when the owner might act on it', () => {
+  const side = new AgentsSide({presets: PRESETS, env: {}, chatRef: () => 'openai/gpt-6.1-terra'});
+  side.setAllowed({'anthropic/claude-sonnet-5-5': {}, 'openai/gpt-6.1-terra': {}});
+  const setup = SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'high'}});
+  const models = {lead: side.modelFor(setup, 'lead'), verifier: side.modelFor(setup, 'verifier')};
+  assert.equal(startNote(setup, models, side), 'Claude Opus 5.5 is not available here, so Claude Sonnet 5.5 checks the answer');
+  const two = startNotice({id: 'T-9', title: 'Notice'}, setup, models, startNote(setup, models, side));
+  assert.match(two, /^Task T-9 started: Notice\nLegal · GPT-6\.1 Terra · up to 2 helpers · verifier Claude Sonnet 5\.5 · up to \$9\.00 · \/job T-9 to change or stop\nNote: Claude Opus 5\.5 is not available here/);
+  side.setAllowed({});
+  const ok = {lead: side.modelFor(setup, 'lead'), verifier: side.modelFor(setup, 'verifier')};
+  assert.equal(startNote(setup, ok, side), '');
+  assert.equal(startNotice({id: 'T-9', title: 'Notice'}, setup, ok).split('\n').length, 2);
+  assert.match(startNote(setup, {lead: ok.lead}, side), /no verifier model is available here/);
+  assert.match(startNote(SETUP({health: true}), {}, side), /a health task: Anthropic models only/);
+});
+
+test('result header: verified, refused-then-verified, unverified, needs you', () => {
+  const job = (verify, extra = {}) => ({id: 'T-4', title: 'Repair notice', setup: SETUP({verifier: {on: true, model: 'other-family'}}), legs: [{model: 'GPT-6.1 Terra'}], verify, spent_usd: 0.12, ...extra});
+  assert.equal(resultHead(job({status: 'pass', model: 'Claude Sonnet 5.5'}), {took: 1}), 'T-4 done: Repair notice · Legal · GPT-6.1 Terra · verified by Claude Sonnet 5.5 ✓ · $0.12 · 1 min');
+  assert.match(resultHead(job({status: 'pass', model: 'Claude Sonnet 5.5', fallback_from: ['Claude Opus 5.5']}), {took: 1}), /verified by Claude Sonnet 5\.5 ✓ \(Claude Opus 5\.5 refused\)/);
+  assert.match(resultHead(job({status: 'not run', reason: 'no verifier model could be selected'}), {took: 2}), /· UNVERIFIED \(not run: no verifier model could be selected\) ·/);
+  assert.match(resultHead(job(undefined), {took: 2}), /UNVERIFIED \(the check did not run\)/);
+  assert.equal(resultHead(job(undefined), {took: 3, verb: 'needs'}), 'T-4 needs you: Repair notice · Legal · GPT-6.1 Terra · $0.12 · 3 min');
+});
+
+test('a tool request from a task that ends first rides in its result, not in a message of its own', async () => {
+  const h = harness({suggestHoldMs: 60000, startNoticeMs: 60000, plan: () => SETUP({verifier: {on: false}}), script: async (key, msg, dw) => {
+    await dw.suggest(key, {reason: 'The doc has an added title that only a document edit tool could remove.'});
+    await dw.finish(key, {status: 'done', result: 'The Google Doc with the report text; the report itself is unchanged and checked against the source.'});
+  }});
+  h.dw.start({title: 'Doc', request: 'Put the report text into a Google Doc'});
+  await settle(h.dw);
+  assert.equal(h.sent.filter(s => /asks for more tools/.test(s[0])).length, 0);
+  assert.equal(h.sent.length, 1);
+  assert.match(h.sent[0][0], /\n\nIt asked for more tools: The doc has an added title/);
 });

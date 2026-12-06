@@ -3,6 +3,7 @@
 F1  the verifier's stakes are recorded on the run setup, a high-stakes check is budgeted for Opus, and a health task's Claude
     verifier follows the stakes (Opus for high, Sonnet otherwise; never the lead's own model).
 F3  a lead that can open a browser can close one, only one its task opened; read-only roles stay read-only.
+F4  a short request to change the text just given stays in chat; the routing model sees up to 3,000 characters of it.
 The other fixes add their tests below as they land.
 """
 import json
@@ -79,6 +80,53 @@ class BrowserPair(unittest.TestCase):
         self.assertEqual(b.call('close', {'id': owners['id']})['status'], 'closed', 'the owner still closes it')
         mine = b.call('open', {'request_id': 'task-open-5', 'url': 'practice', '_work': {'holder': 'T-5', 'title': 'Notice'}})
         self.assertEqual(b.call('close', {'id': mine['id'], '_work': {'holder': 'T-5', 'title': 'Notice'}})['status'], 'closed')
+
+
+
+DRAFT = ('I am writing about the heating in the flat, which has not worked since the first week of the month. '
+         'Two engineers have visited and the radiators in both bedrooms are still cold; the second visit ended without a repair. '
+         'The lease makes the heating the landlord\'s responsibility, and I have kept the dates of every call and every visit. '
+         'Please confirm in writing when the repair will be done and who is responsible for it.\n\nClosed the Outlook browser on your PC.')
+
+
+class Rewrites(unittest.TestCase):
+    def router(self, answer):
+        import answer_route as ar
+        calls = []
+        def caller(k, text):
+            calls.append(text)
+            return answer
+        r = ar.Router(key_reader=lambda: 'k', caller=caller, state_get=lambda k, d=None: d, state_set=lambda k, v: None, now=lambda: 5.0)
+        r.calls = calls
+        return r
+
+    def task(self):
+        return {'mode': 'task', 'follow_up': False, 'deliverable': 'draft', 'specialist': False, 'sources': 1, 'stakes': 'medium',
+                'title': 'Draft heating complaint', 'confidence': 0.9, 'reason': 'test'}
+
+    def test_the_t74_message_stays_in_chat_without_a_model_call(self):
+        r = self.router(self.task())
+        for text in ('Okay can you frame this in a way that the managing agent or the landlord would take seriously',
+                     'Please reword it so it sounds less upset', 'Also state that the bedrooms are below 16 degrees at night',
+                     'Shorten it to two paragraphs please'):
+            d = r.route(text, DRAFT)
+            self.assertEqual((d['mode'], d['by'], d['reason']), ('chat', 'rule', 'a change to the text just given'), text)
+        self.assertEqual(r.calls, [])
+
+    def test_new_work_still_goes_to_the_model(self):
+        r = self.router(self.task())
+        d = r.route('Let us make the email for the managing agent, the landlord and the housing office about this repair', DRAFT)
+        self.assertEqual(d['mode'], 'task')
+        self.assertEqual(len(r.calls), 1)
+        self.assertIn('Closed the Outlook browser', r.calls[0], 'the whole previous turn is in the prompt')
+        r2 = self.router(self.task())
+        self.assertEqual(r2.route('Can you reword the letter to the panel I sent you yesterday', 'Done.')['mode'], 'task', 'no long reply to revise: the model decides')
+
+    def test_the_prompt_takes_3000_characters_of_the_reply(self):
+        import answer_route as ar
+        p = ar.prompt('Write it up', 'x' * 2000 + 'START' + 'y' * 2900)
+        self.assertIn('y' * 2900, p)
+        self.assertIn('reword, reframe, shorten, add to or restate', p)
 
 
 if __name__ == '__main__':

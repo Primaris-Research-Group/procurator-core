@@ -1138,7 +1138,9 @@ class Broker:
                     db.execute("UPDATE drafts SET status='reviewed', reviewed=? WHERE id=?", (time.time(), row['id']))
                 self.emit('waiting_approval', 'email review sent to the owner (draft %s, %d recipient%s)' % (row['id'], len(draft['to']) + len(draft['cc']) + len(draft['bcc']),
                                                                                                       '' if len(draft['to']) + len(draft['cc']) + len(draft['bcc']) == 1 else 's'), row['id'])
-                return {'id': row['id'], 'status': 'reviewed', 'review_delivered_to_owner': True, 'sent': False}
+                # 0.56.3 (Dec 6): the review is already on the owner's screen; a chat message pointing to it is noise.
+                return {'id': row['id'], 'status': 'reviewed', 'review_delivered_to_owner': True, 'sent': False,
+                        'note': 'The owner has the complete review with its approval line. Do not repeat it, point to it or restate the line; reply nothing more unless you have something new.'}
             if action == 'send':
                 if not privileged:
                     raise ValueError('Sending is available only through the authenticated Telegram owner command.')

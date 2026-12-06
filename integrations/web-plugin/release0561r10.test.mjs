@@ -27,7 +27,7 @@ function harness({script, plan = () => SETUP(), notify = null, store = memorySto
   return {dw, sent};
 }
 async function settle(dw) { for (let i = 0; i < 80 && dw.active.size; i++) await Promise.all([...dw.active.values()]); }
-const done = sent => sent.filter(s => /^Background task T-1 done/.test(s[0]));
+const done = sent => sent.filter(s => /^(?:Background task )?T-1 done/.test(s[0]));   // 0.56.3: tasks with an agent open with "T-1 done:"
 const LONG = 'The consolidated answer for the owner, with every point the request asked for and the sources behind each one.';
 
 test('while the verifier reads the answer, /job and the chat context say "checking", not done; then exactly one message with the verdict', async () => {
@@ -43,7 +43,7 @@ test('while the verifier reads the answer, /job and the chat context say "checki
   assert.match(seenDuringVerify.context, /T-1 checking its answer/);
   assert.equal(done(seenDuringVerify.sent).length, 0, 'nothing is sent before the verifier ends');
   assert.equal(done(h.sent).length, 1);
-  assert.match(done(h.sent)[0][0], /Verifier \(GPT-6\.2 Sol\): PASS\./);
+  assert.match(done(h.sent)[0][0], /verified by GPT-6\.2 Sol ✓/);
   const j = h.dw.get('T-1');
   assert.equal(j.phase, undefined); assert.equal(j.settled, true); assert.equal(j.delivered, true);
   assert.match(h.dw.describe(j), /Verifier: pass \(GPT-6\.2 Sol\)/);
@@ -96,7 +96,7 @@ test('a gateway restart while the verifier ran: the next sweep runs the verifier
   await h.dw.sweep(); await settle(h.dw); await h.dw.flushAll();
   assert.equal(verifierRuns, 1, 'the verifier ran again');
   assert.equal(done(h.sent).length, 1);
-  assert.match(done(h.sent)[0][0], /Verifier \(GPT-6\.2 Sol\): PASS/);
+  assert.match(done(h.sent)[0][0], /verified by GPT-6\.2 Sol ✓/);
 });
 
 test('issues, a fix round, then the second check cannot run: the message and /job say the fix was not re-checked', async () => {
@@ -111,7 +111,7 @@ test('issues, a fix round, then the second check cannot run: the message and /jo
   assert.equal(j.fix_rounds, 1); assert.equal(j.verify_runs, 2);
   assert.deepEqual(j.verify_log.map(x => x.status), ['issues', 'not run']);
   assert.equal(done(h.sent).length, 1);
-  assert.match(done(h.sent)[0][0], /Verifier: found issues; one fix round ran; the fixed answer was not checked again \(not run: /);
+  assert.match(done(h.sent)[0][0], /fixed after the verifier's issues, not checked again \(not run: /);
   assert.match(h.dw.describe(j), /Verifier: issues → fix round → not run \(fix applied, not re-checked\)/);
 });
 

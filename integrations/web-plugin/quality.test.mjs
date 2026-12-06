@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {lint, openItems, gateFinish, gapText, markSystemText, isSystemText, recentTurns, lastReply, registerQuality, QUALITY_TOOLS, BLOCKED} from './quality.mjs';
+import {lint, openItems, gateFinish, gapText, markSystemText, isSystemText, recentTurns, lastReply, REPLY_MAX, registerQuality, QUALITY_TOOLS, BLOCKED} from './quality.mjs';
 import {AgentsSide, verifierText} from './agents.mjs';
 import {DeepWork, memoryStore, legText, GUIDANCE} from './deepwork.mjs';
 import {PRESETS} from './models.mjs';
@@ -121,7 +121,7 @@ test('gap-closing round: an answer with open items gets one more lead session be
   assert.ok(j.notes.some(n => n.heading === 'Open items to close'));
   assert.match(verifierSaw, /THE ANSWER:\n<<<ANSWER\nThe draft letter is ready/); assert.match(verifierSaw, /October 21, 2026/);
   assert.equal(j.verify.status, 'pass');
-  assert.match(h.sent.at(-1)[0], /Verifier \(GPT-6\.2 Sol\): PASS/);
+  assert.match(h.sent.at(-1)[0], /verified by GPT-6\.2 Sol ✓/);
 });
 
 test('a gap-closing session that cannot finish delivers the answer it was improving, with a note; a clean answer gets no extra session', async () => {
@@ -150,7 +150,7 @@ test('the matter: resolved from the request before planning, its fact sheet in e
   assert.equal(h.asked.find(a => a[0] === 'agent_plan')[1].matter, 'legal-matter');
   assert.match(leadMessages(h)[0], /MATTER FACT SHEET: Security deposit dispute[\s\S]*PASSED 32 days ago/);
   assert.match(verifierSaw, /MATTER FACT SHEET/); assert.match(verifierSaw, /2\. Open items\./); assert.match(verifierSaw, /3\. Dates\./);
-  assert.match(h.sent[0][0], /\nMatter: legal-matter \(\/matter legal-matter\)/);
+  assert.match(h.dw.describe(h.dw.get('T-1')), /\nMatter: legal-matter \(\/matter legal-matter\)/);   // 0.56.3: in /job, not the start notice
   // a health task gets no sheet
   const hh = harness({plan: () => SETUP({health: true, verifier: {on: false}, lead: {model: 'sonnet', effort: 'medium'}}), broker: (action) => action === 'matter_sheet' ? {text: SHEET} : undefined,
     script: async (key, msg, dw) => { assert.doesNotMatch(msg, /MATTER FACT SHEET/); await dw.finish(key, {status: 'done', result: 'Your appointment request was prepared for your approval.'}); }});
@@ -211,8 +211,21 @@ test('routing in code: the harness starts the task, tells the chat model, and do
   assert.match(j.context, /OWNER: Which panel wrote to me\?/);
   assert.deepEqual(p.clock.handed, ['agent:main:telegram:1']);
   assert.equal(h.dw.routed.get('agent:main:telegram:1').id, 'T-1');
-  assert.match(h.sent[0][0], /Started for your last message by itself \(a draft, specialist work, high stakes\)\. To keep a request in chat, start it with "here:"/);
+  // 0.56.3: the chat's one line is the routed task's start notice; the "here:" hint once a day; the reason in /job.
+  assert.match(out.appendContext, /Answer in ONE short line/); assert.match(out.appendContext, /start a message with "here:"/);
+  assert.equal(h.sent.filter(s => /started:/.test(s[0])).length, 0);
+  assert.match(h.dw.describe(j), /Started by itself for your message \(a draft, specialist work, high stakes\)/);
   assert.equal(h.dw.jobs().length, 1);
+});
+
+test('0.56.3: the "here:" hint is given with the first routed task of the day only', async () => {
+  const h = harness({plan: () => SETUP({verifier: {on: false}}), script: async (key, msg, dw) => { await dw.finish(key, {status: 'done', result: GOOD}); }});
+  const p = plugin(h);
+  const first = await p.say(REQUEST);
+  const second = await p.say('Prepare a second draft reply to the review board using the lease and the landlord letters, for the hearing');
+  assert.match(first.appendContext, /start a message with "here:"/);
+  assert.doesNotMatch(second.appendContext, /here:/);
+  await settle(h.dw);
 });
 
 test('routing: chat answers, short messages, commands, system text, other sessions and errors start nothing', async () => {
@@ -296,7 +309,7 @@ test('0.50.0: the memory pack is built once, frozen on the task, rides with ever
   assert.equal(j.memory.items, 3);
   assert.match(leadMessages(h)[0], /<memory-pack>/);
   assert.match(verifierSaw, /<memory-pack>/);
-  assert.match(h.sent[0][0], /\nMemory: 3 earlier items, 2 from lease-dispute/);
+  assert.match(h.dw.describe(j), /\nMemory: 3 earlier items, 2 from lease-dispute/);   // 0.56.3: in /job, not the start notice
   assert.deepEqual(j.notes[0].sources, [{kind: 'mail', ref: 'gmail:18c0', title: 'Landlord letter', date: '2026-09-30', quote: 'Fees are due within 21 days'}], 'an empty source is dropped');
   assert.equal(j.result_sources[0].ref, 'https://court.example/r');
   const hh = harness({plan: () => SETUP({health: true, verifier: {on: false}, lead: {model: 'sonnet', effort: 'medium'}}), broker: (action) => action === 'context_pack' ? assert.fail('no pack for health') : undefined,
@@ -304,4 +317,22 @@ test('0.50.0: the memory pack is built once, frozen on the task, rides with ever
   hh.dw.start({title: 'Appointment', request: 'Book my annual physical with my usual doctor'});
   await settle(hh.dw);
   assert.equal(hh.dw.get('T-1').status, 'done');
+});
+
+// 0.56.3 (T-74): the routing step reads everything the assistant said since the owner's previous message.
+test('lastReply joins the whole previous turn and keeps the start and the end of a long one', () => {
+  const draft = 'I am writing about the heating in the flat, which has not worked since the first week of the month. ' +
+    'The engineer has visited twice and the radiators in both bedrooms are still cold.';
+  const event = {messages: [
+    {role: 'user', content: 'Reword it as a formal complaint. Also close the browser on the PC'},
+    {role: 'assistant', content: [{type: 'text', text: draft}]},
+    {role: 'assistant', content: [{type: 'toolCall', name: 'web_browser_close'}]},
+    {role: 'toolResult', content: 'closed'},
+    {role: 'assistant', content: [{type: 'text', text: 'Closed the Outlook browser on your PC.'}]},
+    {role: 'user', content: 'Okay can you frame this in a way that the managing agent would take seriously'}]};
+  assert.equal(lastReply(event), draft + '\n\nClosed the Outlook browser on your PC.');
+  const long = {messages: [{role: 'user', content: 'go'}, {role: 'assistant', content: 'A'.repeat(2000) + 'MIDDLE' + 'Z'.repeat(2000)}, {role: 'user', content: 'shorten it'}]};
+  const r = lastReply(long);
+  assert.ok(r.length <= REPLY_MAX); assert.ok(r.startsWith('AAAA')); assert.ok(r.endsWith('ZZZZ')); assert.match(r, /\n…\n/); assert.doesNotMatch(r, /MIDDLE/);
+  assert.equal(lastReply({messages: [{role: 'user', content: 'first message'}]}), '');
 });
