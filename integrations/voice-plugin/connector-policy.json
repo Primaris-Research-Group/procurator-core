@@ -113,6 +113,13 @@
    "connector": "google-output-mcp",
    "outbound": true,
    "risk": "own_write"
+  },
+  "workspace_revise_document": {
+   "audience": "store",
+   "class": "general",
+   "connector": "google-output-mcp",
+   "outbound": true,
+   "risk": "own_write"
   }
  },
  "mode": "enforce",

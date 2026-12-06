@@ -324,3 +324,18 @@ test('a tool request from a task that ends first rides in its result, not in a m
   assert.equal(h.sent.length, 1);
   assert.match(h.sent[0][0], /\n\nIt asked for more tools: The doc has an added title/);
 });
+
+test('a request for a tool PROCURATOR does not have says so, without "/job tools full"', async () => {
+  let reply;
+  const h = harness({suggestHoldMs: 0, startNoticeMs: 60000, plan: () => SETUP({verifier: {on: false}}), script: async (key, msg, dw) => {
+    reply = await dw.suggest(key, {reason: 'The doc needs an editing tool to remove the added title.', tool: 'docs_edit_existing'});
+    await dw.finish(key, {status: 'done', result: 'The Google Doc with the report text, with the one thing I could not change named for the owner.'});
+  }});
+  h.dw.start({title: 'Doc', request: 'Put the report text into a Google Doc'});
+  await settle(h.dw);
+  assert.equal(reply.missing_tool, 'docs_edit_existing'); assert.match(reply.note, /no tool named docs_edit_existing/);
+  const ask = h.sent.find(s => /has no tool for yet/.test(s[0]))[0];
+  assert.doesNotMatch(ask, /tools full/);
+  assert.equal(h.dw.knownTool('workspace_revise_document'), true, 'the MCP tools count');
+  assert.equal(h.dw.knownTool('web_browser_close'), true);
+});

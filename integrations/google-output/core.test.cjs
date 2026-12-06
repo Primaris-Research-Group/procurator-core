@@ -156,3 +156,36 @@ test('folder creation is checked too', async t => {
   await x.service.call('workspace_create_folder', { request_id: 'r-folder-00001', name: 'Lab results Nov 12' });
   assert.ok(x.asked.some(a => a.tool === 'workspace_create_folder' && /Lab results Nov 12/.test(a.text)));
 });
+
+// 0.56.3 (T-72, Dec 6): no title above the owner's text unless asked; a doc the assistant made can be revised.
+test('the title is the file name; a heading in the body only with title_in_body', () => {
+  assert.doesNotMatch(documentHtml(document).html, /<h1>/);
+  assert.match(documentHtml({ ...document, title_in_body: true }).html, /<h1>Test document<\/h1>/);
+  assert.deepEqual(documentHtml(document).expected.includes('Test document'), false);
+  assert.throws(() => documentHtml({ ...document, title_in_body: 'yes' }), /true or false/);
+});
+test('revise: a verified new version in the same folder, the earlier one moved to Earlier versions, nothing deleted', async t => {
+  const x = setup(t);
+  const r = await x.service.call('workspace_revise_document', { request_id: 'revise-test-0001', file_id: FILE, intro: document.intro, sections: document.sections });
+  assert.equal(r.id, 'NEW_DOCUMENT_12345'); assert.equal(r.title, 'Existing'); assert.equal(r.folder_id, ROOT); assert.equal(r.content_verified, true);
+  assert.equal(x.files.get('NEW_DOCUMENT_12345').name, 'Existing');
+  assert.deepEqual(x.files.get(FILE).parents, ['NEW_FOLDER_1234567']);
+  assert.equal(x.files.get('NEW_FOLDER_1234567').name, 'Earlier versions');
+  assert.deepEqual(r.earlier_version, { id: FILE, folder_id: 'NEW_FOLDER_1234567', url: `https://docs.google.com/document/d/${FILE}/edit` });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(x.stateDir, 'earlier-versions.json'), 'utf8')).folder_id, 'NEW_FOLDER_1234567');
+  assert.equal(x.asked.at(-1).tool, 'workspace_revise_document');
+  const again = await x.service.call('workspace_revise_document', { request_id: 'revise-test-0001', file_id: FILE, intro: document.intro, sections: document.sections });
+  assert.equal(again.reused, true);
+});
+test('revise refuses folders and anything outside the workspace', async t => {
+  const x = setup(t);
+  await assert.rejects(x.service.call('workspace_revise_document', { request_id: 'revise-test-0002', file_id: CHILD, sections: document.sections }), /Only Google Docs/);
+  await assert.rejects(x.service.call('workspace_revise_document', { request_id: 'revise-test-0003', file_id: OUTSIDE, sections: document.sections }), /outside the assistant workspace/);
+  await assert.rejects(x.service.call('workspace_revise_document', { request_id: 'revise-test-0004', file_id: ROOT, sections: document.sections }), /not a document/);
+  assert.equal(x.mutations(), 0);
+});
+test('revise: unverified text is not followed by a move', async t => {
+  const x = setup(t, { badContent: true });
+  await assert.rejects(x.service.call('workspace_revise_document', { request_id: 'revise-test-0005', file_id: FILE, intro: document.intro, sections: document.sections }), /could not be verified/);
+  assert.deepEqual(x.files.get(FILE).parents, [ROOT], 'the earlier version stays where it was');
+});

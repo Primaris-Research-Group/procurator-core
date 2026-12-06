@@ -1,7 +1,7 @@
 {
  "manifest_version": 2,
  "id": "google-output-mcp",
- "version": "1.1.0",
+ "version": "1.2.0",
  "title": "Google Docs and Drive output (MCP)",
  "description": "Creates documents and folders in the owner's own Drive. Audience 'store': the text leaves the box, so labeled details (health, presence, camera) are refused. Enforced in integrations/google-output/core.cjs, because an in-gateway MCP server is not wrapped by the plugin connector gate.",
  "class": "general",
@@ -30,6 +30,11 @@
    "audience": "store"
   },
   "workspace_move_file": {
+   "risk": "own_write",
+   "outbound": true,
+   "audience": "store"
+  },
+  "workspace_revise_document": {
    "risk": "own_write",
    "outbound": true,
    "audience": "store"

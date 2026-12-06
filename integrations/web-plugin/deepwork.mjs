@@ -73,6 +73,7 @@ import {TURN_NOTE} from './capabilities.mjs';
 import {turnBlocks} from './turnblocks.mjs';
 import {agentText, verifierText, parseVerdict, setupLine, reasonsLine, startNotice, startNote, resultHead, agentSlug as agentIdOf} from './agents.mjs';
 import {gateFinish, openItems, gapText, BLOCKED} from './quality.mjs';
+import {loadPolicy} from './connector-gate.mjs';
 
 export const OWNER = ownerId();   // 0.46.2: from PROCURATOR_OWNER_ID / config/owner.json (owner-config.mjs)
 export const LEG_TIMEOUT_S = 1200;          // one leg: 20 minutes of work at most
@@ -1073,20 +1074,29 @@ export class DeepWork {
     return [sheet, clean(job.memory?.text, 6000)].filter(Boolean).join('\n\n');
   }
   // A lead that needs another agent or a tool it does not have says so; the owner decides (nothing switches by itself).
-  async suggest(sessionKey, {agent = '', reason = ''} = {}) {
+  // 0.56.3 (T-72): every tool name PROCURATOR declares (plugin tools and MCP tools), to tell "this agent lacks it" from "nothing does it".
+  knownTool(name) {
+    if (!this.policyTools) { const p = loadPolicy() || {}; this.policyTools = new Set([...Object.keys(p.tools || {}), ...Object.keys(p.mcp_tools || {})]); }
+    return this.policyTools.has(name);
+  }
+  async suggest(sessionKey, {agent = '', reason = '', tool = ''} = {}) {
     const where = legOf(sessionKey); if (!where || where.part) throw new Error('work_suggest_agent works only in a background task\'s own work session.');
     const job = this.get(where.id); if (!job) throw new Error('Unknown task ' + where.id + '.');
-    reason = clean(reason, 300); agent = clean(agent, 40).toLowerCase();
+    reason = clean(reason, 300); agent = clean(agent, 40).toLowerCase(); tool = clean(tool, 64);
     if (reason.length < 10) throw new Error('Say what the task needs (a sentence).');
+    // A named tool that PROCURATOR does not have: no "/job tools full" (it could not help); the owner hears it plainly once.
+    const missing = !agent && tool && !this.knownTool(tool) ? tool : null;
     const first = !(job.suggestions || []).some(x => x.agent === agent);
-    job.suggestions = [...(job.suggestions || []), {at: this.now(), agent, reason, ...(first ? {held: true} : {})}].slice(-5);
+    job.suggestions = [...(job.suggestions || []), {at: this.now(), agent, reason, ...(missing ? {missing_tool: missing} : {}), ...(first ? {held: true} : {})}].slice(-5);
     this.save(job);
     // 0.56.3: held for suggestHoldMs. A task that ends first carries it in its result (heldSuggestions) instead of a message.
     if (first) this.suggestLater(job.id, agent);
+    if (missing) return {noted: true, missing_tool: missing, note: `PROCURATOR has no tool named ${missing}; no setting adds it. Finish with what you can do and say plainly in your result what you could not do.`};
     return {noted: true, note: 'The owner has been asked. Continue with what you can do now; nothing switches by itself.'};
   }
 
-  suggestLine(id, agent, reason) {
+  suggestLine(id, agent, reason, missing = null) {
+    if (missing) return `Task ${id} needs something PROCURATOR has no tool for yet: ${reason}`;
     return `Task ${id} asks for ${agent ? 'the ' + agent + ' agent' : 'more tools'}: ${reason}\n${agent ? `Switch: /job ${id} agent ${agent}` : `All the agent's tools: /job ${id} tools full`} (applies at its next session).`;
   }
   suggestLater(id, agent) {
@@ -1094,7 +1104,7 @@ export class DeepWork {
       const j = this.get(id); if (!j || j.delivered || j.settled || FINAL.includes(j.status)) return;
       const sg = (j.suggestions || []).find(x => x.agent === agent && x.held); if (!sg) return;
       delete sg.held; this.save(j);
-      void this.notify(this.suggestLine(id, agent, sg.reason), `procurator-deepwork-suggest:${id}:${agent}`)?.catch?.(() => { });
+      void this.notify(this.suggestLine(id, agent, sg.reason, sg.missing_tool), `procurator-deepwork-suggest:${id}:${agent}`)?.catch?.(() => { });
     };
     if (!(this.suggestHoldMs > 0)) return send();
     const t = setTimeout(send, this.suggestHoldMs); t.unref?.();
@@ -1104,7 +1114,7 @@ export class DeepWork {
     if (!held.length) return '';
     for (const x of held) delete x.held;
     return '\n\n' + held.map(x => x.agent ? `It asked for the ${x.agent} agent: ${x.reason} (/job ${job.id} agent ${x.agent} for a rerun)` :
-      `It asked for more tools: ${x.reason}`).join('\n');
+      x.missing_tool ? `It needed something PROCURATOR has no tool for yet: ${x.reason}` : `It asked for more tools: ${x.reason}`).join('\n');
   }
 
   async sweep() {
@@ -1410,7 +1420,8 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
 
   tool('work_suggest_agent', 'job', ctx => ({label: 'Ask for another agent or a tool',
     description: 'This task needs another agent (e.g. legal, deep-research, phone-call) or a tool this agent does not have. The owner is asked; nothing switches by itself. Continue with what you can do.',
-    parameters: {type: 'object', properties: {agent: str('The agent it needs, if any (id, e.g. legal).', 40), reason: str('What the task needs and why, in one or two sentences.', 300)}, required: ['reason'], additionalProperties: false},
+    parameters: {type: 'object', properties: {agent: str('The agent it needs, if any (id, e.g. legal).', 40), reason: str('What the task needs and why, in one or two sentences.', 300),
+      tool: str('The exact name of the tool it needs, when it knows one (checked: PROCURATOR says whether such a tool exists at all).', 64)}, required: ['reason'], additionalProperties: false},
     async execute(_id, a) { try { ctx.assertInvocationCurrent?.(); await loaded(); return text(await dw.suggest(ctx.sessionKey, a)); } catch (e) { return fail(e); } }}));
 
   // Owner commands.
