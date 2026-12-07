@@ -10,6 +10,11 @@ What it does: adds any model in MODELS that the list lacks, with the same parame
 (bin/configure-gateway.py). It never removes a model, never changes an entry that exists and never changes the main model.
 A changed file is backed up first. The gateway picks the list up when it restarts (the deploy restarts it).
 
+Also (Dec 7): the chat's fallbacks. On Dec 6 the Anthropic account ran out of credit and the chat, on Sonnet with Opus as its
+only fallback, could not answer at all. When the main model and all its fallbacks are on one provider and the list holds a
+model of another provider (so that provider's key works on this box), one such model is added as the last fallback. /ai does
+the same from 0.56.3 on.
+
     sudo python3 bin/agent-models-config-update.py [/opt/procurator/state/openclaw.json]
     python3 bin/agent-models-config-update.py --self-test
 """
@@ -38,6 +43,7 @@ def apply(c):
         raise ValueError('agents.defaults.models is not an object; inspect it before changing it.')
     taken = {v.get('alias') for v in models.values() if isinstance(v, dict)}
     changes = []
+    apply._added = set()
     for ref, entry in MODELS.items():
         if ref in models:
             continue
@@ -45,8 +51,35 @@ def apply(c):
         if e.get('alias') in taken:        # an alias the owner already gave another model stays theirs
             e.pop('alias')
         models[ref] = e
+        apply._added.add(ref)
         changes.append('agents.defaults.models.%s: added%s' % (ref, ' (alias %s)' % e['alias'] if e.get('alias') else ''))
+    changes += cross_provider_fallback(c)
     return c, changes
+
+
+PREFERRED_FALLBACK = ('openai/gpt-6.2-sol', 'openai/gpt-6.1-terra', 'anthropic/claude-sonnet-5-5')
+
+
+def cross_provider_fallback(c):
+    """The main agent's model with fallbacks all on one provider gets one more, on another provider this box already uses."""
+    main = (((c.get('agents') or {}).get('entries') or {}).get('main') or {}).get('model')
+    if not isinstance(main, dict) or not isinstance(main.get('primary'), str):
+        return []
+    fallbacks = main.get('fallbacks') if isinstance(main.get('fallbacks'), list) else []
+    used = {r.split('/')[0] for r in [main['primary']] + [f for f in fallbacks if isinstance(f, str)] if '/' in r}
+    if len(used) != 1:
+        return []
+    listed = [r for r in c['agents']['defaults']['models'] if '/' in r and r.split('/')[0] not in used and r not in MODELS_ADDED_HERE(c)]
+    pick = next((r for r in PREFERRED_FALLBACK if r in listed), listed[0] if listed else None)
+    if not pick:
+        return []
+    main['fallbacks'] = fallbacks + [pick]
+    return ['agents.entries.main.model.fallbacks: added %s (another provider, in case %s is unavailable)' % (pick, next(iter(used)))]
+
+
+def MODELS_ADDED_HERE(c):
+    """Models this run put on the list itself are no evidence that their provider's key works here."""
+    return getattr(apply, '_added', set())
 
 
 def self_test():
@@ -62,6 +95,17 @@ def self_test():
     c3, _ = apply({'agents': {'defaults': {'models': {'openai/gpt-6.1-terra': {'alias': 'opus'}}}}})
     assert 'alias' not in c3['agents']['defaults']['models']['anthropic/claude-opus-5-5'], 'an alias in use is not taken'
     assert 'openai/gpt-6.1-terra' in c3['agents']['defaults']['models'], 'nothing is removed'
+    # The chat's fallbacks: all on Anthropic, and the box already uses an OpenAI model -> one OpenAI fallback is added, once.
+    box = {'agents': {'entries': {'main': {'model': {'primary': 'anthropic/claude-sonnet-5-5', 'fallbacks': ['anthropic/claude-opus-5-5']}}},
+                      'defaults': {'models': {'anthropic/claude-sonnet-5-5': {}, 'openai/gpt-6.1-terra': {'alias': 'terra'}}}}}
+    c4, ch4 = apply(box)
+    assert c4['agents']['entries']['main']['model']['fallbacks'] == ['anthropic/claude-opus-5-5', 'openai/gpt-6.1-terra'], ch4
+    assert not [x for x in apply(c4)[1] if 'fallbacks' in x], 'idempotent'
+    # Two providers already, or no other provider in use on this box: left alone (Opus added by this run is not evidence).
+    mixed = {'agents': {'entries': {'main': {'model': {'primary': 'openai/gpt-6.1-terra', 'fallbacks': ['anthropic/claude-sonnet-5-5']}}}, 'defaults': {'models': {'openai/gpt-6.1-terra': {}}}}}
+    assert apply(mixed)[0]['agents']['entries']['main']['model']['fallbacks'] == ['anthropic/claude-sonnet-5-5']
+    only = {'agents': {'entries': {'main': {'model': {'primary': 'openai/gpt-6.1-terra', 'fallbacks': []}}}, 'defaults': {'models': {'openai/gpt-6.1-terra': {}}}}}
+    assert apply(only)[0]['agents']['entries']['main']['model']['fallbacks'] == [], 'Sonnet was added to the list by this run, which proves no key'
     for bad in ([], {'agents': {'defaults': {'models': []}}}):
         try:
             apply(bad)

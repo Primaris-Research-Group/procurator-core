@@ -125,20 +125,39 @@ export async function discover(known, env = process.env, fetchImpl = globalThis.
   return {models: out, errors};
 }
 
-export function patchFor(name, config, presets = PRESETS) {
+// 0.56.3 (Dec 6: the Anthropic account ran out of credit and the chat's only fallback was another Claude model). A model whose
+// fallback is on its own provider gets a second fallback on the other provider, when that provider's key is on the gateway.
+export function fallbacksFor(p, presets = PRESETS, env = process.env) {
+  const out = [p.fallback];
+  if (providerOf(p.ref) === providerOf(p.fallback)) {
+    const other = providerOf(p.ref) === 'anthropic' ? (env?.OPENAI_API_KEY ? presets.sol?.ref : null) : (env?.ANTHROPIC_API_KEY ? presets.sonnet?.ref : null);
+    if (other && !out.includes(other) && other !== p.ref) out.push(other);
+  }
+  return out;
+}
+export function patchFor(name, config, presets = PRESETS, env = process.env) {
   const p = presets[name];
   const entry = {...(config?.agents?.defaults?.models?.[p.ref] ?? {})};
   entry.alias ??= name;
   entry.params = {...p.params, ...(entry.params ?? {})};
   if (p.runtime && !entry.agentRuntime) entry.agentRuntime = {id: p.runtime};
-  const patch = {agents: {entries: {main: {model: {primary: p.ref, fallbacks: [p.fallback]}}}, defaults: {models: {[p.ref]: entry}}}};
+  const fallbacks = fallbacksFor(p, presets, env);
+  const patch = {agents: {entries: {main: {model: {primary: p.ref, fallbacks}}}, defaults: {models: {[p.ref]: entry}}}};
+  // An OpenAI fallback this box has not used needs its own entry (runtime and local compaction) and its context cap, as a primary does.
+  const openaiRows = () => { const rows = config?.models?.providers?.openai?.models; return patch.models?.providers?.openai?.models || (Array.isArray(rows) ? rows : []); };
+  for (const ref of fallbacks.slice(1)) {
+    const [fname, fp] = Object.entries(presets).find(([, x]) => x.ref === ref) || [];
+    if (!fp || providerOf(ref) !== 'openai') continue;
+    if (!config?.agents?.defaults?.models?.[ref]) patch.agents.defaults.models[ref] = {alias: fname, params: {...fp.params}, ...(fp.runtime ? {agentRuntime: {id: fp.runtime}} : {})};
+    const id = ref.slice(ref.indexOf('/') + 1), listed = openaiRows();
+    if (!listed.some(r => r?.id === id)) patch.models = {providers: {openai: {models: [...listed, {id, name: id, contextTokens: OPENAI_CONTEXT_CAP}]}}};
+  }
   if (providerOf(p.ref) === 'openai') {
     // 0.51.13: whatever an older build saved for this model, it compacts locally (null removes the old threshold), and a model
     // this box has not used before gets its context cap. The whole list is sent and replaced (replacePathsFor).
     entry.params = {...entry.params, responsesServerCompaction: false, responsesCompactEndpoint: false};
     if ('responsesCompactThreshold' in entry.params) entry.params.responsesCompactThreshold = null;
-    const id = p.ref.slice(p.ref.indexOf('/') + 1), rows = config?.models?.providers?.openai?.models;
-    const listed = Array.isArray(rows) ? rows : [];
+    const id = p.ref.slice(p.ref.indexOf('/') + 1), listed = openaiRows();
     if (!listed.some(r => r?.id === id)) patch.models = {providers: {openai: {models: [...listed, {id, name: id, contextTokens: OPENAI_CONTEXT_CAP}]}}};
   }
   return patch;
@@ -213,7 +232,7 @@ export class ModelSwitch {
         : `The effort change for ${label} is saved, but PROCURATOR has not answered normally yet. Replies may still be delayed; send /effort to check.`;
     } else {
       msg = ok ? [`Ready: PROCURATOR is answering again and now uses ${p.label}${info.from ? ` (was ${this.labelOf(info.from)})` : ''}.`, p.note,
-        `If ${p.label} fails, it answers with ${this.labelOf(p.fallback)} instead.`, ...(info.notes || []),
+        `If ${p.label} fails, it answers with ${fallbacksFor(p, PRESETS, this.env).map(r => this.labelOf(r)).join(', then ')} instead.`, ...(info.notes || []),
         'For a clean start on the new model, send /new. Back to the default: /ai_sonnet'].join('\n')
         : `The switch to ${p.label} is saved, but PROCURATOR has not answered normally yet after its restart. Replies may still be delayed; send /ai to check.`;
     }
@@ -280,7 +299,8 @@ export class ModelSwitch {
     const p = added ? presetFrom(key, {...added, custom: true}) : all[key];
     const {config} = await this.config();
     const cur = currentModel(config);
-    if (cur.ref === p.ref && cur.explicit && cur.fallbacks[0] === p.fallback) return `PROCURATOR already uses ${p.label}.`;
+    // 0.56.3: "already" only when its fallbacks are the ones it would get now, so /ai_sonnet on an older box adds the second one.
+    if (cur.ref === p.ref && cur.explicit && JSON.stringify(cur.fallbacks) === JSON.stringify(fallbacksFor(p, all, this.env))) return `PROCURATOR already uses ${p.label}.`;
     const access = await checkAccess(p.ref, this.env, this.fetchImpl, r => added ? added.label : this.labelOf(r));
     if (!access.ok) return `Not switched: ${access.reason}`;
     if (added && !access.checked) return `Not switched: I could not confirm that your ${providerOf(p.ref) === 'openai' ? 'OpenAI' : 'Anthropic'} account has ${added.label}, and a new model is added only once confirmed. Try again in a minute.`;
@@ -300,7 +320,7 @@ export class ModelSwitch {
     let error;
     try {
       const {config, hash} = await this.config();
-      const patch = patchFor(key, config, all);
+      const patch = patchFor(key, config, all, this.env);
       await this.gateway('config.patch', {raw: JSON.stringify(patch), ...(hash ? {baseHash: hash} : {}), replacePaths: replacePathsFor(patch), note: `/ai ${key}`}, 180000);
     } catch (e) { error = e; }
     // Whatever the patch call returned, the saved config decides.

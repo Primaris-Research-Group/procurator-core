@@ -17,6 +17,29 @@ const LEAD_RE = /^agent:main:deepwork-(\d{1,6})-l\d{1,2}$/, HELPER_RE = /^agent:
 const VERIFIER_RE = /^agent:main:deepwork-(\d{1,6})-v\d{1,2}$/, MISSION_RE = /^agent:main:mission-([a-z0-9][a-z0-9-]{0,23})$/;
 export const familyOf = ref => String(ref || '').split('/')[0] || null;
 
+// 0.56.3 (T-79, Dec 6): a provider that refuses every request (out of credit, quota used up, key refused). Read from a run's
+// error text; null for any other error. provider: by the provider's own wording, else the last model named before the reason,
+// else `fallback` (the family of the model that was running).
+export const PROVIDER_NAMES = {anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google'};
+const PROVIDER_KEYS = {anthropic: 'ANTHROPIC_API_KEY', openai: 'OPENAI_API_KEY', google: 'GEMINI_API_KEY'};
+const CREDIT_RE = /credit balance is too low|insufficient[_ ]quota|exceeded your current quota|billing[_ ](?:hard[_ ])?limit|billing_not_active|payment required|account (?:is )?not active/i;
+const KEY_RE = /invalid[_ ]api[_ ]key|incorrect api key|invalid x-api-key|authentication[_ ]error|api key (?:is )?(?:not valid|invalid|expired|revoked|disabled)/i;
+export function providerProblem(text, fallback = null) {
+  const t = String(text || '');
+  const credit = CREDIT_RE.exec(t), key = credit ? null : KEY_RE.exec(t), hit = credit || key;
+  if (!hit) return null;
+  let provider = /credit balance is too low|invalid x-api-key/i.test(hit[0]) ? 'anthropic' : /insufficient[_ ]quota|exceeded your current quota|incorrect api key/i.test(hit[0]) ? 'openai' : null;
+  if (!provider) { const refs = [...t.slice(0, hit.index).matchAll(/\b(anthropic|openai|google)\/[A-Za-z0-9._-]+/g)]; provider = refs.length ? refs[refs.length - 1][1] : fallback; }
+  if (!PROVIDER_NAMES[provider]) return null;
+  return {provider, kind: credit ? 'credit' : 'key', name: PROVIDER_NAMES[provider], why: credit ? 'the account is out of credit' : 'its API key was refused'};
+}
+export const PROVIDER_DOWN_MS = 15 * 60000, PROVIDER_NOTICE_MS = 6 * 3600000;
+// What stands in for a model whose provider is unavailable, best first (owner decision, Dec 7: non-health tasks may run on the
+// other provider). Then the chat's own model, then any model that can run.
+const SUBSTITUTE = {opus: ['sol', 'astra', 'terra'], fable: ['astra', 'sol', 'terra'], sonnet: ['sol', 'terra', 'astra'], haiku: ['terra', 'sol'],
+  sol: ['sonnet', 'opus', 'haiku'], astra: ['opus', 'fable', 'sonnet'], terra: ['sonnet', 'haiku', 'opus'], argon: ['sonnet', 'sol'], gflash: ['haiku', 'terra']};
+const SAME_FAMILY = {openai: ['sol', 'astra', 'terra'], anthropic: ['opus', 'sonnet', 'haiku'], google: ['argon', 'gflash']};
+
 // Every model an agent may name: the /ai presets plus model-catalog.json "agent_models" (agents only, never the chat).
 export function agentModels(presets, file = CATALOG_URL) {
   const out = {};
@@ -38,11 +61,37 @@ export function clampEffort(effort, accepted) {
 }
 
 export class AgentsSide {
-  constructor({call, presets, env = process.env, chatRef = () => 'anthropic/claude-sonnet-5-5'} = {}) {
-    Object.assign(this, {call, env, chatRef});
+  constructor({call, presets, env = process.env, chatRef = () => 'anthropic/claude-sonnet-5-5', now = () => Date.now()} = {}) {
+    Object.assign(this, {call, env, chatRef, now});
     this.models = agentModels(presets);
     this.engine = null;
     this.allowedRefs = null;   // 0.56.3: the gateway's model allowlist (agents.defaults.models); null = not read yet, or no list
+    this.down = new Map();     // 0.56.3: provider -> {until, kind, why, noticed}: refusing every request (out of credit, key refused)
+  }
+  // 0.56.3 (T-79): a provider that refused a run for its account, not for the request. Skipped for PROVIDER_DOWN_MS, then tried
+  // again by the next task that wants it. Returns true when the owner has not been told in the last PROVIDER_NOTICE_MS.
+  markDown(provider, kind = 'credit', why = '') {
+    if (!PROVIDER_NAMES[provider]) return false;
+    const t = this.now(), was = this.down.get(provider);
+    const tell = !was?.noticed || t - was.noticed > PROVIDER_NOTICE_MS;
+    this.down.set(provider, {until: t + PROVIDER_DOWN_MS, kind, why: why || (kind === 'key' ? 'its API key was refused' : 'the account is out of credit'), noticed: tell ? t : was.noticed});
+    return tell;
+  }
+  isDown(provider) { const d = this.down.get(provider); return !!d && d.until > this.now(); }
+  downWhy(provider) { return `${PROVIDER_NAMES[provider] || provider} is unavailable (${this.down.get(provider)?.why || 'it refuses requests'})`; }
+  // A model that can run now: its key is set (for a stand-in, the provider's own key must be visible), the gateway lists it,
+  // and its provider is not refusing.
+  usable(name, {standIn = false} = {}) {
+    const m = this.models[name]; if (!m || !this.available(name)) return false;
+    const fam = familyOf(m.ref);
+    if (this.isDown(fam)) return false;
+    return !standIn || !!this.env[PROVIDER_KEYS[fam]];
+  }
+  // The stand-in for model `name` while its provider is unavailable; null when nothing on another provider can run.
+  substitute(name, ref) {
+    const fam = familyOf(ref), chat = Object.entries(this.models).find(([, m]) => m.ref === this.chatRef())?.[0];
+    const order = [...(SUBSTITUTE[name] || []), ...(chat ? [chat] : []), ...Object.keys(this.models)];
+    return order.find(n => this.models[n] && familyOf(this.models[n].ref) !== fam && this.usable(n, {standIn: true})) || null;
   }
   // 0.56.3 (T-72): OpenClaw refuses a session model that is not in agents.defaults.models ("model not allowed"). index.mjs reads
   // the gateway config at start and every 10 minutes and passes the list here; an empty or missing list allows every model.
@@ -69,20 +118,43 @@ export class AgentsSide {
   // A model name from a setup -> {name, ref, label, family, efforts}. leadRef: the lead's resolved ref (for other-family).
   resolve(name, {leadRef = null, health = false, stakes = null} = {}) {
     let n = name || 'chat';
+    // 0.56.3 (T-79): a model whose provider is unavailable is replaced by one on another provider (non-health tasks only).
+    const standIn = (nm, ref, label) => {
+      const fam = familyOf(ref);
+      if (health) throw new Error(`${this.downWhy(fam)}, and a health task runs on ${PROVIDER_NAMES[fam] || fam} models only`);
+      const sub = this.substitute(nm, ref);
+      if (!sub) throw new Error(`${this.downWhy(fam)}, and no model of another provider is set up to stand in for ${label}`);
+      const x = this.models[sub];
+      return {name: sub, ref: x.ref, label: x.label, family: familyOf(x.ref), efforts: x.efforts, allowed: true, alternates: [], substituted_for: label, provider_down: fam};
+    };
     if (n === 'chat') {
       const ref = this.chatRef() || 'anthropic/claude-sonnet-5-5';
       const known = Object.entries(this.models).find(([, m]) => m.ref === ref);
-      return {name: known ? known[0] : 'chat', ref, label: known ? known[1].label : ref.slice(ref.indexOf('/') + 1), family: familyOf(ref), efforts: known ? known[1].efforts : EFFORTS};
+      const label = known ? known[1].label : ref.slice(ref.indexOf('/') + 1);
+      if (this.isDown(familyOf(ref))) return standIn(known ? known[0] : 'chat', ref, label);
+      return {name: known ? known[0] : 'chat', ref, label, family: familyOf(ref), efforts: known ? known[1].efforts : EFFORTS};
     }
-    let alternates = [];
+    let alternates = [], extra = {};
     if (n === 'other-family') {
-      // 0.56.3: a chain, not one model. The first one with its key and on the gateway's allowlist runs; the rest are what
-      // prepareSession tries when the gateway still refuses it. Nothing usable: the first with its key (the refusal is reported).
+      // 0.56.3: a chain, not one model. The first one that can run is used; the rest are what prepareSession tries when the
+      // gateway still refuses it. With every other family unavailable, a different model of the lead's own family checks the
+      // answer and the result says so (owner decision, Dec 7); never on a health task. Nothing usable at all: the first with
+      // its key (the refusal is reported).
+      const lead = leadRef || this.chatRef(), leadFam = familyOf(lead);
       const chain = this.otherFamily(leadRef, {health, stakes});
-      const usable = chain.filter(x => this.available(x));
-      const keyed = chain.filter(x => this.hasKey(x));
-      n = usable[0] || keyed[0] || chain[0] || 'opus';
-      alternates = (usable.length ? usable : keyed).filter(x => x !== n);
+      const other = chain.filter(x => this.usable(x));
+      const lost = chain.map(x => familyOf(this.models[x].ref)).find(f => this.isDown(f));   // only then is a same-family check offered
+      const same = health || !lost ? [] : (SAME_FAMILY[leadFam] || []).filter(x => this.models[x] && this.models[x].ref !== lead && this.usable(x, {standIn: true}));
+      const run = [...other, ...same];
+      if (run.length) {
+        n = run[0]; alternates = run.slice(1);
+        extra = {lead_family: leadFam, ...(familyOf(this.models[n].ref) === leadFam ? {same_family: true, ...(lost ? {provider_down: lost} : {})} : {})};
+      } else {
+        const blocked = chain.find(x => this.hasKey(x) && this.isDown(familyOf(this.models[x].ref)));
+        if (blocked) throw new Error(`${this.downWhy(familyOf(this.models[blocked].ref))}` + (health ? ', and a health task is checked by Anthropic models only' : ', and no other model can check the answer'));
+        const keyed = chain.filter(x => this.hasKey(x));
+        n = keyed[0] || chain[0] || 'opus'; alternates = keyed.filter(x => x !== n); extra = {lead_family: leadFam};
+      }
     }
     if (!this.hasKey(n)) {
       const m = this.models[n];
@@ -90,7 +162,8 @@ export class AgentsSide {
       throw new Error(`${m.label} needs ${m.needs} on the gateway, which is not set`);
     }
     const m = this.models[n];
-    return {name: n, ref: m.ref, label: m.label, family: familyOf(m.ref), efforts: m.efforts, allowed: this.allowed(m.ref), alternates};
+    if (name !== 'other-family' && this.isDown(familyOf(m.ref))) return standIn(n, m.ref, m.label);
+    return {name: n, ref: m.ref, label: m.label, family: familyOf(m.ref), efforts: m.efforts, allowed: this.allowed(m.ref), alternates, ...extra};
   }
   // The model for one role of a task's setup; refuses a non-Anthropic model on a health task (fail closed).
   modelFor(setup, role, leadRef = null) {
@@ -109,7 +182,7 @@ export class AgentsSide {
     const n = rest[0], x = this.models[n];
     const want = role === 'lead' ? setup?.lead?.effort : role === 'helper' ? setup?.helpers?.effort : (setup?.verifier?.effort || 'medium');
     return {name: n, ref: x.ref, label: x.label, family: familyOf(x.ref), efforts: x.efforts, allowed: this.allowed(x.ref), alternates: rest.slice(1),
-      effort: clampEffort(want, x.efforts)};
+      effort: clampEffort(want, x.efforts), ...(m.lead_family ? {lead_family: m.lead_family, ...(familyOf(x.ref) === m.lead_family ? {same_family: true} : {})} : {})};
   }
   async plan(job, hints = {}) {
     const steps = [];
@@ -209,9 +282,13 @@ export function startNotice(job, setup, models = {}, note = '') {
 export function startNote(setup, models = {}, side = null) {
   const out = [];
   if (setup.health) out.push('a health task: Anthropic models only, and nothing from it goes into memory');
+  // 0.56.3 (T-79): a provider that is refusing requests, and what runs in its place.
+  const l = models.lead;
+  if (l?.substituted_for) out.push(`${side?.downWhy?.(l.provider_down) || 'its provider is unavailable'}, so this runs on ${l.label} instead of ${l.substituted_for}`);
   if (setup.verifier?.on) {
     const v = models.verifier;
-    if (!v) out.push('no verifier model is available here, so the answer will be marked unverified');
+    if (v?.same_family) out.push(`${v.provider_down && side?.downWhy ? side.downWhy(v.provider_down) : 'no other model family is available'}, so ${v.label}, a model of the same family, checks the answer`);
+    else if (!v) out.push('no verifier model is available here, so the answer will be marked unverified');
     else {
       const chain = setup.verifier.model === 'other-family' && side ? side.otherFamily(models.lead?.ref, {health: !!setup.health, stakes: setup.verifier.stakes || null}) : [];
       const preferred = chain[0] && side?.models?.[chain[0]];
@@ -232,7 +309,7 @@ export function resultHead(job, {took = 0, verb = 'done'} = {}) {
     const fb = v?.fallback_from?.length ? ` (${v.fallback_from.join(', ')} refused)` : '';
     const fixedUnchecked = v && !['pass', 'issues'].includes(v.status) && job.fix_rounds && (job.verify_log || []).some(x => x.status === 'issues');
     bits.push(!v ? 'UNVERIFIED (the check did not run)' :
-      v.status === 'pass' ? `verified by ${v.model} ✓${v.round ? ' after one fix round' : ''}${fb}` :
+      v.status === 'pass' ? `${v.same_family ? 'checked by ' + v.model + ', a same-family model' + (v.provider_down ? ' (' + (PROVIDER_NAMES[v.provider_down] || v.provider_down) + ' unavailable)' : '') : 'verified by ' + v.model} ✓${v.round ? ' after one fix round' : ''}${fb}` :
       v.status === 'issues' ? `the verifier (${v.model}) still found issues${v.round ? ' after one fix round' : ''}` :
       fixedUnchecked ? `fixed after the verifier's issues, not checked again (${v.status}${v.reason ? ': ' + v.reason : ''})` :
       `UNVERIFIED (${v.status}${v.reason ? ': ' + v.reason : ''})`);

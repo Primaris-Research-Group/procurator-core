@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {AgentsSide, agentModels, agentText, verifierText, parseVerdict, setupLine, agentSlug, agentId, clampEffort, startNotice, startNote, resultHead} from './agents.mjs';
+import {AgentsSide, agentModels, agentText, verifierText, parseVerdict, setupLine, agentSlug, agentId, clampEffort, startNotice, startNote, resultHead, providerProblem, PROVIDER_DOWN_MS} from './agents.mjs';
 import {DeepWork, memoryStore, hintsFrom, legOf} from './deepwork.mjs';
 import {PRESETS} from './models.mjs';
 import {scopeFor, SCOPE_KEY} from './connector-gate.mjs';
@@ -338,4 +338,91 @@ test('a request for a tool PROCURATOR does not have says so, without "/job tools
   assert.doesNotMatch(ask, /tools full/);
   assert.equal(h.dw.knownTool('workspace_revise_document'), true, 'the MCP tools count');
   assert.equal(h.dw.knownTool('web_browser_close'), true);
+});
+
+// 0.56.3 (T-79, Dec 6; owner decisions Dec 7): a provider that is out of credit.
+const CREDIT = 'run error: All models failed (2): anthropic/claude-opus-5-5: 400: {"error":{"message":"Your credit balance is too low to access the Anthropic API."}} | anthropic/claude-sonnet-5-5: 400: {"error":{"message":"Your credit balance is too low';
+const KEYS = {ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o'};
+test('providerProblem reads billing and key refusals, and nothing else', () => {
+  assert.deepEqual(providerProblem(CREDIT), {provider: 'anthropic', kind: 'credit', name: 'Anthropic', why: 'the account is out of credit'});
+  assert.equal(providerProblem('openai/gpt-6.1-terra: 429: {"error":{"code":"insufficient_quota","message":"You exceeded your current quota"}}').provider, 'openai');
+  assert.equal(providerProblem('google/gemini-4-argon: 400 API key not valid. Please pass a valid API key.').kind, 'key');
+  assert.equal(providerProblem('401 authentication_error', 'anthropic').provider, 'anthropic');
+  assert.equal(providerProblem('401 authentication_error'), null, 'no provider named and none given');
+  for (const other of ['HTTP 502 from the gateway', 'rate limit reached, retry in 20s', 'timed out after 900 s', 'overloaded_error', 'the page has a billing address form'])
+    assert.equal(providerProblem(other, 'anthropic'), null, other);
+});
+
+test('a provider marked unavailable: stand-in models, a same-family check, health tasks refused; back after 15 minutes', () => {
+  let t = 1000;
+  const side = new AgentsSide({presets: PRESETS, env: KEYS, chatRef: () => 'openai/gpt-6.1-terra', now: () => t});
+  assert.equal(side.markDown('anthropic', 'credit'), true, 'the owner is told the first time');
+  assert.equal(side.markDown('anthropic', 'credit'), false, 'and not again for six hours');
+  const lead = side.modelFor(SETUP({verifier: {on: true, model: 'other-family', stakes: 'high'}}), 'lead');
+  assert.equal(lead.name, 'sol'); assert.equal(lead.substituted_for, 'Claude Opus 5.5'); assert.equal(lead.provider_down, 'anthropic');
+  assert.equal(side.modelFor(SETUP(), 'helper', lead.ref).family, 'openai');
+  const v = side.modelFor(SETUP({verifier: {on: true, model: 'other-family', stakes: 'high'}}), 'verifier', lead.ref);
+  assert.equal(v.family, 'openai'); assert.notEqual(v.ref, lead.ref); assert.equal(v.same_family, true); assert.equal(v.provider_down, 'anthropic');
+  assert.match(startNote(SETUP({verifier: {on: true, model: 'other-family'}}), {lead, verifier: v}, side),
+    /Anthropic is unavailable \(the account is out of credit\), so this runs on GPT-6\.2 Sol instead of Claude Opus 5\.5; .*a model of the same family, checks the answer/);
+  assert.throws(() => side.modelFor(SETUP({health: true}), 'lead'), /Anthropic is unavailable .* a health task runs on Anthropic models only/);
+  assert.throws(() => side.modelFor(SETUP({health: true, verifier: {on: true, model: 'other-family'}}), 'verifier', 'anthropic/claude-sonnet-5-5'), /health task is checked by Anthropic models only/);
+  const noOpenAI = new AgentsSide({presets: PRESETS, env: {ANTHROPIC_API_KEY: 'a'}, chatRef: () => 'anthropic/claude-sonnet-5-5', now: () => t});
+  noOpenAI.markDown('anthropic');
+  assert.throws(() => noOpenAI.modelFor(SETUP(), 'lead'), /no model of another provider is set up to stand in for Claude Opus 5\.5/);
+  t += PROVIDER_DOWN_MS + 1;
+  assert.equal(side.isDown('anthropic'), false);
+  assert.equal(side.modelFor(SETUP(), 'lead').name, 'opus', 'tried again after 15 minutes');
+  assert.match(resultHead({id: 'T-4', title: 'Memo', setup: SETUP({verifier: {on: true}}), legs: [{model: 'GPT-6.2 Sol'}], verify: {status: 'pass', model: 'GPT-6.2 Astra', same_family: true, provider_down: 'anthropic'}}, {took: 3}),
+    /checked by GPT-6\.2 Astra, a same-family model \(Anthropic unavailable\) ✓/);
+});
+
+test('T-79: the lead\'s provider runs out of credit: one notice, the task goes on with a stand-in and is checked', async () => {
+  const seen = [];
+  const h = harness({env: KEYS, chatRef: 'openai/gpt-6.1-terra', startNoticeMs: 60000,
+    plan: () => SETUP({verifier: {on: true, model: 'other-family', stakes: 'high', checks: 'each statement'}}),
+    script: async (key, msg, dw) => {
+      const model = [...h.calls].reverse().find(c => c[0] === 'sessions.patch' && c[1].key === key)?.[1].model;
+      seen.push([key.replace(/^agent:main:deepwork-\d+-/, ''), model]);
+      if (/^anthropic\//.test(model)) throw new Error(CREDIT);
+      if (/-v\d$/.test(key)) return {status: 'ok', payloads: [{text: 'PASS'}]};
+      await dw.note(key, {heading: 'Options', text: 'x'});
+      await dw.finish(key, {status: 'done', result: 'The memo on the options, ranked, with the sources for each and what is still unverified.'});
+    }});
+  h.dw.start({title: 'Options memo', request: 'Rank the options for getting the deposit back'});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.deepEqual(seen.map(x => x[1].split('/')[0]), ['anthropic', 'openai', 'openai'], 'one failed session, then the stand-in, then the check');
+  assert.equal(j.status, 'done'); assert.equal(j.legs[0].provider_error, 'anthropic'); assert.equal(j.verify.status, 'pass'); assert.equal(j.verify.same_family, true);
+  const down = h.sent.filter(s => /is refusing requests/.test(s[0]));
+  assert.equal(down.length, 1); assert.match(down[0][0], /^Anthropic is refusing requests: the account is out of credit\. Add credit in the Anthropic Console/);
+  assert.match(h.sent.at(-1)[0], /^T-1 done: Options memo · Legal · GPT-6\.2 Sol · checked by GPT-6\.2 \w+, a same-family model \(Anthropic unavailable\) ✓/);
+});
+
+test('no other provider to stand in: the task stops at the first refusal and says why', async () => {
+  let runs = 0;
+  const h = harness({env: {ANTHROPIC_API_KEY: 'a'}, startNoticeMs: 60000, plan: () => SETUP({verifier: {on: false}}),
+    script: async () => { runs++; throw new Error(CREDIT); }});
+  h.dw.start({title: 'Options memo', request: 'Rank the options for getting the deposit back'});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.equal(runs, 1, 'not a second session into the same error');
+  assert.equal(j.status, 'failed');
+  assert.match(j.error, /^Anthropic refused the run: the account is out of credit\. .*no model of another provider is set up.* ask me to continue T-1$/);
+});
+
+test('the verifier\'s provider runs out of credit mid-check: the next model checks instead', async () => {
+  const h = harness({env: KEYS, chatRef: 'openai/gpt-6.1-terra', startNoticeMs: 60000,
+    plan: () => SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'medium', checks: 'each statement'}}),
+    script: async (key, msg, dw) => {
+      const model = [...h.calls].reverse().find(c => c[0] === 'sessions.patch' && c[1].key === key)?.[1].model;
+      if (/-v\d$/.test(key)) { if (/^anthropic\//.test(model)) throw new Error(CREDIT); return {status: 'ok', payloads: [{text: 'PASS'}]}; }
+      await dw.note(key, {heading: 'Draft', text: 'x'});
+      await dw.finish(key, {status: 'done', result: 'The update for the landlord, with the dates and the repairs kept apart, for review.'});
+    }});
+  h.dw.start({title: 'Update', request: 'Draft the update for the landlord'});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.equal(j.verify.status, 'pass'); assert.equal(j.verify.same_family, true); assert.equal(j.verify.model, 'GPT-6.2 Sol');
+  assert.equal(h.sent.filter(s => /is refusing requests/.test(s[0])).length, 1);
 });

@@ -71,7 +71,7 @@ import {awaitRun,retireSession,chunks} from './directrun.mjs';
 import {sessionKind,turnFrom,textOf} from './recall.mjs';
 import {TURN_NOTE} from './capabilities.mjs';
 import {turnBlocks} from './turnblocks.mjs';
-import {agentText, verifierText, parseVerdict, setupLine, reasonsLine, startNotice, startNote, resultHead, agentSlug as agentIdOf} from './agents.mjs';
+import {agentText, verifierText, parseVerdict, setupLine, reasonsLine, startNotice, startNote, resultHead, providerProblem, familyOf, agentSlug as agentIdOf} from './agents.mjs';
 import {gateFinish, openItems, gapText, BLOCKED} from './quality.mjs';
 import {loadPolicy} from './connector-gate.mjs';
 
@@ -410,6 +410,15 @@ export class DeepWork {
   titleOf(holder) { const t = this.cache.get(String(holder || '').split('/')[0]); return t ? t.title : null; }
   freeSlots() { return Math.max(0, this.maxActive - this.active.size); }
   async release(holder, close) { try { return await this.store.release?.(holder, close); } catch { return null; } }
+  // 0.56.3 (T-79): a provider refused a run for its account. The owner hears it once (AgentsSide.markDown decides), in plain
+  // words, with what happens meanwhile; every later task just routes around it.
+  providerDown(pp) {
+    if (!this.agents?.markDown?.(pp.provider, pp.kind, pp.why)) return;
+    const fix = pp.kind === 'key' ? `Its API key on the server needs replacing.` :
+      `Add credit in the ${pp.name} ${pp.provider === 'openai' ? 'platform (Billing)' : 'Console (Billing)'}.`;
+    void this.notify(`${pp.name} is refusing requests: ${pp.why}. ${fix}\nUntil it answers again (tried again every 15 minutes): tasks run on another provider's models where one is set up, ` +
+      `a check by a model of the same family is labelled as such, and health tasks wait.`, `procurator-provider-down:${pp.provider}`)?.catch?.(() => { });
+  }
   // 0.56.3: the models a run setup resolves to now (labels for notices and /job); a role that cannot resolve is left out.
   modelsOf(setup) {
     const models = {}; if (!setup || !this.agents) return models;
@@ -771,7 +780,7 @@ export class DeepWork {
         catch (e) { return this.fail(job, 'its model could not be set: ' + String(e?.message || e).slice(0, 160)); }
       }
       job.legs.push({n, session: sessionKey, started: new Date(this.now()).toISOString(), outcome: 'running', ...(model ? {model: model.label + (model.fallback ? ' (fallback)' : '')} : {})}); this.save(job);
-      let outcome = 'ok', reply = '';
+      let outcome = 'ok', reply = '', runError = '';
       try {
         const effort = model ? (this.settings().effort ? this.effortNow() || model.effort : model.effort) : this.effortNow();
         const text = legText(job, n, maxLegs, this.legTimeoutS, effort, this.agents?.call ? await this.sheetFor(job) : '') + (model ? agentText(job.setup, 'lead', model, fixText(job) + gapText(job)) : gapText(job));
@@ -780,12 +789,25 @@ export class DeepWork {
         if (runId) { const j = this.get(id); if (j) { j.legs[j.legs.length - 1].run_id = runId; this.save(j); } }
         const r = await awaitRun(this.gateway, first, {timeoutMs: (this.legTimeoutS + 90) * 1000, sessionKey, stopOnDeadline: true});
         reply = String(r?.last || r?.text || '');
-      } catch (e) { outcome = String(e?.message || e).slice(0, 200); }
+      } catch (e) { runError = String(e?.message || e).slice(0, 2000); outcome = runError.slice(0, 200); }
       try { await retireSession(this.gateway, sessionKey); } catch { }
       job = this.get(id); if (!job) return;
       const leg = job.legs[job.legs.length - 1];
       Object.assign(leg, {outcome, ended: new Date(this.now()).toISOString(), notes_added: job.notes.length - before});
       if (job.status === 'cancelled') return this.save(job);
+      // 0.56.3 (T-79, Dec 6): the provider refused the run for its account (out of credit, key refused). Another session on the
+      // same model would fail the same way: the owner is told once, and the task goes on with a model of another provider when
+      // one can stand in (never a health task), or stops now with the reason in its first words.
+      const pp = job.status === 'running' && outcome !== 'ok' ? providerProblem(runError, familyOf(model?.ref || this.chatRef || '')) : null;
+      if (pp) {
+        this.providerDown(pp);
+        Object.assign(leg, {provider_error: pp.provider, unavailable: true, outcome: `${pp.name} refused the run (${pp.why})`});
+        let next = null, stop = '';
+        if (job.setup && this.agents && (job.provider_switches || 0) < 2) { try { next = this.agents.modelFor(job.setup, 'lead'); } catch (e) { stop = String(e?.message || e).slice(0, 200); } }
+        if (next && next.family !== pp.provider) { job.provider_switches = (job.provider_switches || 0) + 1; this.save(job); continue; }
+        this.save(job);
+        return this.fail(job, `${pp.name} refused the run: ${pp.why}. ` + (stop ? stop + '. ' : '') + `Nothing else is wrong with the task and its notes are kept: once ${pp.name} answers again, ask me to continue ${job.id}`);
+      }
       if (job.status === 'running' && outcome !== 'ok' && UNAVAILABLE_RE.test(outcome)) { Object.assign(leg, {unavailable: true, outcome: 'lost (the gateway was unavailable: ' + outcome.slice(0, 140) + ')'}); job.retry_at = this.now() + RETRY_MS; return this.save(job); }
       if (job.status === 'running' && job.waiting) { Object.assign(leg, {waited: true, outcome: outcome === 'ok' ? 'waiting for the browser' : outcome + '; waiting for the browser'}); return this.save(job); }
       // The leg finished normally with a full answer but never called work_finish: that answer is the result.
@@ -1031,7 +1053,7 @@ export class DeepWork {
     this.save(job); this.pump(); return true;
   }
   // The verifier: one read-only session on another model family. True means issues and one fix round for the lead.
-  async verifyJob(id) {
+  async verifyJob(id, retried = 0) {
     let job = this.get(id); if (!job) return false;
     const n = (job.verify_runs || 0) + 1, sessionKey = `agent:main:deepwork-${job.n}-v${n}`;
     job.verify_runs = n; this.save(job);
@@ -1039,15 +1061,24 @@ export class DeepWork {
     try { m = await this.prepareSession(job, sessionKey, 'verifier'); }
     catch (e) { job = this.get(id); job.verify = {status: 'not run', reason: String(e?.message || e).slice(0, 160)}; this.save(job); return false; }
     const fb = m.fallback_from ? {fallback_from: m.fallback_from} : {};   // 0.56.3: models refused before this one ran
-    let reply = '', outcome = 'ok';
+    if (m.same_family) Object.assign(fb, {same_family: true, ...(m.provider_down ? {provider_down: m.provider_down} : {})});
+    let reply = '', outcome = 'ok', runError = '';
     try {
       const first = await this.startRun(sessionKey, verifierText(job, job.setup, m, await this.sheetFor(job)), `procurator-deepwork:${job.id}:v${n}`);
       const r = await awaitRun(this.gateway, first, {timeoutMs: (Math.min(this.legTimeoutS, 900) + 90) * 1000, sessionKey, stopOnDeadline: true});
       reply = String(r?.last || r?.text || '');
-    } catch (e) { outcome = String(e?.message || e).slice(0, 160); }
+    } catch (e) { runError = String(e?.message || e).slice(0, 2000); outcome = runError.slice(0, 160); }
     try { await retireSession(this.gateway, sessionKey); } catch { }
     job = this.get(id); if (!job) return false;
     const logRun = (j, entry) => { j.verify_log = [...(j.verify_log || []), {at: this.now(), run: n, model: m.label, ...entry}].slice(-6); };
+    // 0.56.3 (T-79): the verifier's provider refused the run for its account. It is skipped from now on, and the check runs once
+    // more on the next model that can (another family, else a labelled same-family model; never on a health task).
+    const pp = outcome !== 'ok' ? providerProblem(runError, m.family) : null;
+    if (pp) {
+      this.providerDown(pp);
+      outcome = `${pp.name} refused the run (${pp.why})`;
+      if (retried < 2) { logRun(job, {status: 'not run', reason: outcome}); this.save(job); return this.verifyJob(id, retried + 1); }
+    }
     if (outcome !== 'ok') { job.verify = {status: 'not run', model: m.label, reason: outcome}; logRun(job, {status: 'not run', reason: outcome}); this.save(job); return false; }
     const v = parseVerdict(reply);
     if (v.verdict === 'issues' && (await this.allowed(v.report, 'work_note'))) v.report = '(details withheld: they carry health data)';

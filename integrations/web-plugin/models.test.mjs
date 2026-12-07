@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PRESETS, ModelSwitch, registerModelSwitch, checkAccess, patchFor, currentModel, replacePathsFor, OPENAI_CONTEXT_CAP} from './models.mjs';
+import {PRESETS, ModelSwitch, registerModelSwitch, checkAccess, patchFor, fallbacksFor, currentModel, replacePathsFor, OPENAI_CONTEXT_CAP} from './models.mjs';
 
 const baseConfig = () => ({agents: {defaults: {model: {primary: 'anthropic/claude-sonnet-5-5'}, models: {'anthropic/claude-sonnet-5-5': {params: {cacheRetention: 'short', anthropicServerCompaction: true, anthropicCompactThreshold: 80000}}}},
   entries: {main: {workspace: '/w', params: {cacheRetention: 'long'}}, phone: {model: 'anthropic/claude-sonnet-5-5'}}}});
@@ -45,9 +45,9 @@ test('switching to Opus checks access, writes the main agent default with a fall
   assert.equal(calls.find(c => c[0] === 'config.patch')[2], 180000, 'long timeout for the write');
   assert.equal(fetched[0][0], 'https://api.anthropic.com/v1/models/claude-opus-5-5');
   const patch = calls.find(c => c[0] === 'config.patch')[1];
-  assert.equal(patch.baseHash, 'h1'); assert.deepEqual(patch.replacePaths, ['agents.entries.main.model.fallbacks']);
+  assert.equal(patch.baseHash, 'h1'); assert.deepEqual(patch.replacePaths, ['agents.entries.main.model.fallbacks', 'models.providers.openai.models']);   // 0.56.3: the OpenAI fallback's context row
   const body = JSON.parse(patch.raw);
-  assert.deepEqual(body.agents.entries.main.model, {primary: 'anthropic/claude-opus-5-5', fallbacks: ['anthropic/claude-sonnet-5-5']});
+  assert.deepEqual(body.agents.entries.main.model, {primary: 'anthropic/claude-opus-5-5', fallbacks: ['anthropic/claude-sonnet-5-5', 'openai/gpt-6.2-sol']});   // 0.56.3: a second fallback on the other provider
   assert.deepEqual(body.agents.defaults.models['anthropic/claude-opus-5-5'].params, {anthropicServerCompaction: true, anthropicCompactThreshold: 80000});
   assert.equal(body.agents.entries.phone, undefined, 'phone agent untouched');
   assert.equal(body.agents.defaults.model, undefined, 'global default untouched (cost and voice scripts keep working)');
@@ -382,4 +382,17 @@ test('0.42.0: /ai effort, /ai new and /ai remove route through /ai; packets and 
   const owner = [];
   registerModelSwitch({registerCommand: c => owner.push(c)}, f.models, () => { throw new Error('Only the owner.'); }, call);
   assert.match((await owner.find(c => c.name === 'effort').handler({args: 'max'})).text, /Only the owner/);
+});
+
+// 0.56.3 (Dec 6): the Anthropic account ran out of credit, and the chat's only fallback was the other Claude model.
+test('a Claude model gets a second fallback on OpenAI when the OpenAI key is on the gateway; OpenAI models keep Sonnet', () => {
+  assert.deepEqual(fallbacksFor(PRESETS.sonnet, PRESETS, {OPENAI_API_KEY: 'k'}), ['anthropic/claude-opus-5-5', 'openai/gpt-6.2-sol']);
+  assert.deepEqual(fallbacksFor(PRESETS.sonnet, PRESETS, {}), ['anthropic/claude-opus-5-5']);
+  assert.deepEqual(fallbacksFor(PRESETS.terra, PRESETS, {OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'a'}), ['anthropic/claude-sonnet-5-5']);
+  const p = patchFor('sonnet', baseConfig(), PRESETS, {OPENAI_API_KEY: 'k'});
+  assert.deepEqual(p.agents.entries.main.model.fallbacks, ['anthropic/claude-opus-5-5', 'openai/gpt-6.2-sol']);
+  assert.deepEqual(p.agents.defaults.models['openai/gpt-6.2-sol'], {alias: 'sol', params: {responsesServerCompaction: false, responsesCompactEndpoint: false}, agentRuntime: {id: 'openclaw'}});
+  assert.ok(p.models.providers.openai.models.some(r => r.id === 'gpt-6.2-sol' && r.contextTokens === OPENAI_CONTEXT_CAP));
+  assert.deepEqual(replacePathsFor(p), ['agents.entries.main.model.fallbacks', 'models.providers.openai.models']);
+  assert.equal(patchFor('sonnet', baseConfig(), PRESETS, {}).models, undefined);
 });
