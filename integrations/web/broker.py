@@ -540,7 +540,8 @@ class Broker:
         # 0.49.1: answer quality. Routing in code (answer_route.py), matter fact sheets and deadline dates (matters.py), the answer
         # bench (answer_bench.py) and web_read (web_read.py). Health-labeled text is refused by each of them (fail closed).
         import answer_route,matters,answer_bench,web_read
-        self.answer_router=answer_route.Router(key_reader=anthropic_key,taint=self.agent_health_text,state_get=self.agents.state,state_set=self.agents.set_state)
+        self.answer_router=answer_route.Router(key_reader=anthropic_key,taint=self.agent_health_text,state_get=self.agents.state,state_set=self.agents.set_state,
+                                               matter_of=lambda text:self.matters.pointer(text))   # 0.56.3: a matter's sheet and folder for the chat; its letters as tasks
         self.matters=matters.Matters(str(Path(path).with_name('matters.sqlite3')),taint=self.agent_health_text)
         self.answers=answer_bench.Bench(str(Path(path).with_name('answers.sqlite3')),key_reader=anthropic_key,taint=self.agent_health_text)
         self.quality_actions={**{a:self.answer_router.call for a in answer_route.ACTIONS},**{a:self.matters.call for a in matters.ACTIONS},

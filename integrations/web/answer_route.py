@@ -35,6 +35,10 @@ PLAIN_REPLY = re.compile(r"^\s*(?:yes|yep|yeah|no|nope|ok(?:ay)?|sure|thanks?(?:
 # 0.56.3 (T-74): a short request to change the text the assistant just gave is a follow-up, whatever the routing model thinks.
 REVISE = re.compile(r"\b(?:re-?word|re-?phrase|re-?frame|re-?write|re-?state|frame (?:this|it|that)|make (?:it|this|that)|state (?:that|also|in)|also state|"
                     r"add (?:that|this|a line|a sentence|to it)|change (?:it|this|that|the wording)|shorten|tighten|soften|edit (?:it|this|that)|word (?:it|this))\b", re.I)
+# 0.56.3 (Dec 6, owner decision Dec 7): a letter or memo on one of the owner's matters is work for the matter's agent (verified),
+# not for the chat. Dec 6: a letter was drafted in chat without reading the earlier letters to the same party.
+LETTER = re.compile(r"\b(?:draft|write|prepare|compose|put together|work (?:up|on)|get(?:ting)? (?:me )?started (?:with|on)|start(?:ing)? (?:on|with)|make|create|redo|finish)\b"
+                    r"[^.?!\n]{0,80}\b(?:letter|memo(?:randum)?|demand|notice|appeal|complaint|petition|filing|brief|motion|affidavit|declaration|statement|claim)\b", re.I)
 REVISE_MAX_CHARS = 400        # a revision request is short
 REVISE_MIN_REPLY = 300        # ...of a reply long enough to be the text being revised
 REPLY_CHARS = 3000            # the plugin sends at most this much of the last reply (quality.mjs REPLY_MAX)
@@ -110,8 +114,9 @@ def parse(d):
 
 
 class Router:
-    def __init__(self, key_reader=None, caller=None, taint=None, state_get=None, state_set=None, now=time.time):
+    def __init__(self, key_reader=None, caller=None, taint=None, state_get=None, state_set=None, now=time.time, matter_of=None):
         self.key_reader, self.taint, self.now = key_reader, taint, now
+        self.matter_of = matter_of      # 0.56.3: text -> {'matter', 'title', 'folder'} or None (matters.Matters.pointer)
         self.caller = caller or (lambda key, text: tool_call(key, ROUTE_MODEL, TOOL, text))
         self.state_get = state_get or (lambda k, d=None: d)
         self.state_set = state_set or (lambda k, v: None)
@@ -174,8 +179,28 @@ class Router:
         return {'mode': 'task', 'by': 'model', 'reason': ', '.join(why), 'title': title, 'deliverable': out['deliverable'], 'stakes': out['stakes'],
                 'sources': out['sources'], 'confidence': out['confidence']}
 
+    def with_matter(self, d, text):
+        """0.56.3: the matter a message is about rides on the decision (the chat is pointed to its sheet and folder), and a letter
+        or memo on it becomes a task for the matter's agent. Never overrides the owner ("here:"), a rule (a rewrite of the last
+        reply, health details, routing off) or a follow-up on the last reply."""
+        if not self.matter_of or d.get('by') in ('rule', 'owner'):
+            return d
+        try:
+            m = self.matter_of(text)
+        except Exception:
+            m = None
+        if not m:
+            return d
+        d = {**d, 'matter': m['matter'], 'matter_title': m.get('title') or m['matter'], **({'matter_folder': m['folder']} if m.get('folder') else {})}
+        follow_up = d.get('by') == 'check' and 'follows up' in str(d.get('reason'))
+        if d['mode'] == 'chat' and not follow_up and LETTER.search(str(text or '')):
+            d.update({'mode': 'task', 'by': 'rule', 'reason': 'a letter or memo on the matter %s' % m['matter'],
+                      'title': d.get('title') or re.sub(r'\s+', ' ', str(text))[:70], 'deliverable': 'draft', 'sources': 2,
+                      'stakes': d.get('stakes') if d.get('stakes') in ('medium', 'high') else 'medium', 'confidence': 1.0})
+        return d
+
     def route(self, text, last_reply=''):
-        d = self.decide(text, last_reply)
+        d = self.with_matter(self.decide(text, last_reply), text)
         self.counts[d['mode']] = self.counts.get(d['mode'], 0) + 1
         self.recent = (self.recent + [{'at': self.now(), 'mode': d['mode'], 'by': d['by'], 'reason': d['reason'], 'chars': len(str(text or ''))}])[-30:]
         return d

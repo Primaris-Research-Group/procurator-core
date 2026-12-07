@@ -110,6 +110,17 @@ const plain = m => typeof m?.content === 'string' ? m.content : Array.isArray(m?
 // 0.56.3 (T-74): everything the assistant said since the owner's previous message, not only its last message. A turn that ended
 // with "Closed the Outlook browser on your PC." hid the draft above it, so a request to reword that draft looked like new work.
 // At most `max` characters; a longer reply keeps its start and its end.
+// 0.56.3: the note a chat turn gets when the owner's message is about one of their matters. Only fixed words, the matter's own
+// short name and title, and its folder (the owner's own words, or a Drive folder link); one line each, cut to length.
+const MATTER_ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
+export function matterNote(d) {
+  if (!d || !MATTER_ID.test(d.matter || '')) return '';
+  const line = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+  const title = line(d.matter_title, 80), folder = line(d.matter_folder, 200);
+  return TURN_NOTE + `[PROCURATOR MATTER] This message is about the owner's matter ${title ? '"' + title + '" ' : ''}(${d.matter}). Before you answer: read its fact sheet (matter_get matter=${d.matter})` +
+    (folder ? `, and look for documents in its Drive folder (${folder}) with drive_search and drive_read_document` : '') +
+    '. Do not ask the owner for a fact or a document you have not looked for there. Before drafting any letter, search their sent mail for earlier letters to the same party and build on them.';
+}
 export function lastReply(event, max = REPLY_MAX) {
   const ms = Array.isArray(event?.messages) ? event.messages : [];
   let i = ms.length - 1;
@@ -189,8 +200,8 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
     return (r.matters || []).length ? 'Matters:\n' + r.matters.map(m => `- ${m.id}: ${m.title} (${m.facts} facts, ${m.deadlines} deadlines)`).join('\n') + '\nOne matter: /matter NAME' :
       'No matters yet. Start one: /matter NAME new TITLE, e.g. /matter legal-matter new Security deposit dispute. Tasks then save facts and deadlines to it.';
   });
-  command('matter', 'A matter\'s fact sheet. /matter NAME · new TITLE · fact KEY = VALUE · deadline LABEL = YYYY-MM-DD + N [business] days · forget KEY · alias WORDS · remove', async a => {
-    const m = /^(\S+)(?:\s+(new|fact|deadline|forget|alias|remove)\b\s*([\s\S]*))?$/i.exec(a);
+  command('matter', 'A matter\'s fact sheet. /matter NAME · new TITLE · fact KEY = VALUE · folder DRIVE-LINK-OR-NAME · deadline LABEL = YYYY-MM-DD + N [business] days · forget KEY · alias WORDS · remove', async a => {
+    const m = /^(\S+)(?:\s+(new|fact|folder|deadline|forget|alias|remove)\b\s*([\s\S]*))?$/i.exec(a);
     if (!m) return 'Use /matter NAME (see /matters).';
     const [, name, verb, rest = ''] = m, v = String(verb || '').toLowerCase();
     if (!v) return sheet(await call('matter_get', {matter: name}, true));
@@ -198,6 +209,11 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
     if (v === 'remove') { const r = await call('matter_remove', {matter: name}, true); return `Removed the matter ${r.removed} with its ${r.facts} facts and ${r.deadlines} deadlines.`; }
     if (v === 'forget') { const r = await call('matter_forget', {matter: name, key: rest.trim()}, true); return `Forgot "${r.forgot}" in ${r.matter}.`; }
     if (v === 'alias') { const r = await call('matter_alias', {matter: name, words: rest.trim()}, true); return `${r.matter} is also found by: ${r.aliases.join(', ')}.`; }
+    if (v === 'folder') {   // 0.56.3: where the matter's documents are; tasks and the chat look there before asking for a document
+      const where = rest.replace(/\s+/g, ' ').trim().slice(0, 200); if (where.length < 3) return `Use /matter ${name} folder LINK or NAME (the Google Drive folder with this matter's documents).`;
+      const r = await call('matter_save', {matter: name, by: 'owner', facts: [{key: 'Drive folder', value: where}]}, true);
+      return r.saved?.length ? `Saved: ${r.matter}'s documents are in ${where}. I look there before asking you for a document.` : 'Not saved: ' + (r.refused?.[0]?.why || 'check the folder') + '.';
+    }
     if (v === 'fact') {
       const f = /^([^=]{2,60})=\s*([\s\S]{1,600})$/.exec(rest); if (!f) return `Use /matter ${name} fact KEY = VALUE.`;
       const r = await call('matter_save', {matter: name, by: 'owner', facts: [{key: f[1].trim(), value: f[2].trim()}]}, true);
@@ -254,14 +270,21 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
       memo.set(key, {at: t, context: null});
       let timer; const late = new Promise(r => { timer = setTimeout(() => r(null), ROUTE_TIMEOUT_MS); timer.unref?.(); });
       const d = await Promise.race([call('answer_route', {text, last_reply: lastReply(event)}, true).catch(() => null), late]); clearTimeout(timer);
-      if (d?.mode !== 'task') return;
+      if (d?.mode !== 'task') {
+        // 0.56.3 (Dec 6): a chat message about one of the owner's matters is pointed to the matter's sheet and folder. On Dec 6 the
+        // chat asked the owner to gather documents that were in the matter's Drive folder, and drafted a letter without reading
+        // the ones already sent.
+        const note = matterNote(d);
+        if (note) { ctx.hookInvocation?.assertActive?.(); memo.set(key, {at: t, context: note}); return {appendContext: note}; }
+        return;
+      }
       ctx.hookInvocation?.assertActive?.();
       // What the conversation already holds goes along, unless it carries health details (those never enter a task record).
       let context = recentTurns(event, text);
       if (context && (await dw.allowed(context, 'work_note'))) context = '';
       // 0.49.2: the routing step's estimate goes with the task, so the tuner sees its sources and stakes when a rule picks the agent.
       const {job, duplicate} = dw.start({title: d.title || clip(text, 70), request: text, context, origin: 'routed', route: d.reason,
-        estimate: {sources: d.sources, stakes: d.stakes}});
+        estimate: {sources: d.sources, stakes: d.stakes}, ...(MATTER_ID.test(d.matter || '') ? {matter: d.matter} : {})});
       clock?.begin(ctx.sessionKey); clock?.handoff(ctx.sessionKey);
       dw.routed.set(ctx.sessionKey, {id: job.id, at: t});
       // 0.56.3 (T-74): this one line is the task's start notice for the owner (deepwork sends its own only when there is a Note), and

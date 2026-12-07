@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {lint, openItems, gateFinish, gapText, markSystemText, isSystemText, recentTurns, lastReply, REPLY_MAX, registerQuality, QUALITY_TOOLS, BLOCKED} from './quality.mjs';
+import {lint, openItems, gateFinish, gapText, markSystemText, isSystemText, recentTurns, lastReply, REPLY_MAX, matterNote, registerQuality, QUALITY_TOOLS, BLOCKED} from './quality.mjs';
 import {AgentsSide, verifierText} from './agents.mjs';
 import {DeepWork, memoryStore, legText, GUIDANCE} from './deepwork.mjs';
 import {PRESETS} from './models.mjs';
@@ -335,4 +335,21 @@ test('lastReply joins the whole previous turn and keeps the start and the end of
   const r = lastReply(long);
   assert.ok(r.length <= REPLY_MAX); assert.ok(r.startsWith('AAAA')); assert.ok(r.endsWith('ZZZZ')); assert.match(r, /\n…\n/); assert.doesNotMatch(r, /MIDDLE/);
   assert.equal(lastReply({messages: [{role: 'user', content: 'first message'}]}), '');
+});
+
+// 0.56.3 (Dec 6-7): a chat message about a matter is pointed to the matter's sheet and folder; a letter on it runs as a task with the matter.
+test('matter: the chat gets a pointer note; a routed letter carries the matter', async () => {
+  assert.equal(matterNote({mode: 'chat'}), '');
+  assert.equal(matterNote({matter: 'Not A Slug'}), '');
+  const note = matterNote({matter: 'lease-dispute', matter_title: 'Lease dispute\nwith the landlord', matter_folder: 'Heating claim (Google Drive)'});
+  assert.match(note, /\[PROCURATOR MATTER\] This message is about the owner's matter "Lease dispute with the landlord" \(lease-dispute\)\. Before you answer: read its fact sheet \(matter_get matter=lease-dispute\), and look for documents in its Drive folder \(Heating claim \(Google Drive\)\)/);
+  assert.match(note, /search their sent mail for earlier letters to the same party/);
+  const h = harness({plan: () => SETUP({verifier: {on: false}}), script: async (key, msg, dw) => { await dw.finish(key, {status: 'done', result: GOOD}); }});
+  const chat = plugin(h, {route: () => ({mode: 'chat', by: 'model', reason: 'answerable in chat', matter: 'lease-dispute', matter_title: 'Lease dispute'})});
+  const out = await chat.say('Summarize where we are on the heating claim and what is due this week');
+  assert.match(out.appendContext, /\[PROCURATOR MATTER\].*\(lease-dispute\)/); assert.ok(!h.dw.get('T-1'), 'nothing started');
+  const task = plugin(h, {route: () => ({mode: 'task', by: 'rule', reason: 'a letter or memo on the matter lease-dispute', title: 'Letter', sources: 2, stakes: 'medium', matter: 'lease-dispute'})});
+  await task.say('Look at the heating claim folder and help me get started with the letter');
+  assert.equal(h.dw.get('T-1').matter, 'lease-dispute');
+  await settle(h.dw);
 });
