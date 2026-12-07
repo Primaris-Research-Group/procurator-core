@@ -29,7 +29,7 @@ The person who runs the server (the **administrator**, often the owner) does ins
 6. In Telegram: `/webstats` answers (the owner-socket check), `/manual status` shows the new version.
 A release is **deployed** only after step 5 passes, not when files are copied.
 
-0.56.3 adds one step for a box set up before it: `sudo python3 bin/agent-models-config-update.py` (adds Claude Opus and Sonnet to the gateway's model list, so background-task verifiers can run on them; it never removes or changes a model), then restart the gateway. Check A03e reports it. A fresh install or a re-run of the installer does this by itself.
+0.56.3 adds one step for a box set up before it: `sudo python3 bin/agent-models-config-update.py` (adds Claude Opus and Sonnet to the gateway's model list, so background-task verifiers can run on them; it never removes or changes a model; when the chat's model and its fallbacks are all on one provider and the box already uses a model of another, it adds that model as the last fallback), then restart the gateway. Check A03e reports it. A fresh install or a re-run of the installer does this by itself.
 
 ## Server settings (`/etc/procurator/instance.env`)
 | Setting | Meaning | New installs |

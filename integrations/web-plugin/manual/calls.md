@@ -26,6 +26,7 @@ The assistant calls a business for you, follows a brief you approved (what to as
 - Proven: approved outbound calls with summaries and transcripts; listen-in calls.
 - Tested: phone menus (keypad presses), `/callquiet`, call screening (voice 0.8.11, 0.8.12).
 - Not proven: voicemail (built and lab-tested; first live calls pending).
+- Known (Dec 7): a caller who hangs up without a message can also produce the gateway's general call report ("no per-call brief"); it is noise, and the missed call is in the evening list with its number, time and length.
 
 ## Troubleshooting
 | You see | What it means | What to do |

@@ -22,6 +22,8 @@ Work that needs several sources, long documents or careful checking runs as a **
 - Agents: `/agents`, `/agent legal`, `/agentonce NAME` (next request only), `/agentdefault MATTER NAME`.
 - Missing facts do not stop a task: it delivers with marked `[blanks]`. A task that must stop says why.
 - **Matters** keep a fact sheet with sources and deadlines: `/matters`, `/matter NAME`, `/matter NAME deadline LABEL = YYYY-MM-DD + 30 days`. Deadline dates are computed by the server, never by the model.
+- **A matter's documents (0.56.3):** `/matter NAME folder LINK-OR-NAME` says which Google Drive folder holds them. Tasks and the chat look there, and at the fact sheet, before asking you for a document. A request to draft a letter, memo, demand, notice or appeal for a matter runs as a task under the matter's agent (checked), not in the chat; rewording what it wrote stays in the chat.
+- **A provider out of credit (0.56.3):** when Anthropic or OpenAI refuses requests for the account (no credit, quota used up, key refused), you get one message saying so. Until it answers again, tasks run on the other provider's models where one is set up, a check done by a model of the same family is labelled as such, and health tasks wait (Anthropic only). A task that cannot go on stops at once with the reason and keeps its notes.
 - Quality: `/weak T-12 what was wrong` turns a weak answer into a test case; `/grade T-12` grades an answer; `/answerbench` runs the cases.
 - `/mcprun ID` starts a task that Claude Desktop or ChatGPT queued through the remote connector.
 - `/activity` shows what was done and what is planned.
@@ -29,7 +31,7 @@ Work that needs several sources, long documents or careful checking runs as a **
 ## Status
 - Proven: background tasks with results, restart resume (live gate passed, three tasks).
 - Tested: agents and their tuning, verifier passes, matters and deadlines, `/weak` and `/grade`.
-- Not proven (0.56.3, unit tests only): the two-line notices, the verifier by stakes with its fallback, browsers closed at a stop, Google Doc revisions. A live re-run is planned.
+- Not proven (0.56.3, unit tests only): the two-line notices, the verifier by stakes with its fallback, browsers closed at a stop, Google Doc revisions, the provider-out-of-credit handling, a matter's folder and its letters as tasks. A live re-run is planned.
 
 ## Troubleshooting
 | You see | What it means | What to do |
