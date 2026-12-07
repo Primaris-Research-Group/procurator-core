@@ -412,6 +412,17 @@ def section_a():
         return 'verifier models listed: ' + ', '.join(need)
     check('A03e', 'Verifier models are on the gateway model list (T-72)', a03e)
 
+    def a03f():
+        # 0.56.3 (Dec 7): incoming calls are voicemail; the gateway's own report of them reached the main chat as a second message.
+        cfg = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        reports = ((((cfg.get('plugins') or {}).get('entries') or {}).get('voice-call') or {}).get('config') or {}).get('reports') or {}
+        if reports.get('inboundSessionKey'):
+            raise Warn('the gateway still reports every incoming call to %s, beside the voicemail message. Run the voice deploy '
+                       '(bin/deploy-procurator-voice.sh) or sudo python3 bin/voice-config-update.py, then restart the gateway.'
+                       % reports['inboundSessionKey'])
+        return 'incoming calls: voicemail message only; approved calls: gateway report %s' % ('on' if reports.get('enabled') else 'off')
+    check('A03f', 'Incoming calls get one voicemail message, not a second gateway report (Dec 7)', a03f)
+
     def a04():
         got = {}
         for f in ('integrations/web-plugin/package.json', 'integrations/web-plugin/openclaw.plugin.json'):

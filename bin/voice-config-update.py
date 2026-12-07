@@ -206,6 +206,13 @@ if greeting != GREETING:
         v['inboundGreeting'] = GREETING; changes.append('incoming-call greeting: voicemail greeting')
     else:
         print('  NOTE: the incoming-call greeting was changed by hand; left as it is: %r' % greeting[:120])
+# 0.56.3 (Dec 7): every incoming call is a voicemail call. Approved calls, listen-in included, are outbound and carry their own
+# requester session, so the gateway still reports those. With reports.inboundSessionKey set, the gateway also summarised every
+# incoming call into the main chat ("Voice call <id> ... End reason"): a 49-second hang-up reached the owner as its own message
+# on top of the voicemail digest. Without the key the gateway records the report as skipped and runs no summary model;
+# voicemail.mjs sends the one message, or the digest line for a call that left none.
+if reports.pop('inboundSessionKey', None) is not None:
+    changes.append("incoming calls: the gateway's own call report is off (voicemail sends the one message)")
 # 0.9.0: a voicemail can arrive while the assistant is on an approved call (one call at a time refused it).
 if v.get('maxConcurrentCalls', 1) == 1:
     v['maxConcurrentCalls'] = 2; changes.append('calls at once 1 -> 2 (a voicemail during an approved call)')
@@ -269,6 +276,7 @@ print('  call reports: enabled=%s includeTranscript=%s summaryModel=%s responseT
 print('  phone agent model:', (c['agents']['entries']['phone'].get('model') or '(default)'))
 print('  incoming calls: policy=%s, your cell %s; live transcript=%s' % (policy, 'known' if owner else 'NOT FOUND (listen-in cannot recognize you)', (v.get('live') or {}).get('transcript')))
 print('  voicemail: greeting %r; calls at once: %s' % ((v.get('inboundGreeting') or '')[:60] + '...', v.get('maxConcurrentCalls')))
+print('  incoming calls: gateway report %s' % ('to ' + reports['inboundSessionKey'] if reports.get('inboundSessionKey') else 'off (voicemail sends its own message)'))
 if policy == 'disabled':
     print('  WARNING: incoming calls are disabled, so listen-in calls cannot work. Send this output to Claude.')
 print('  realtime voice:', 'on' if rt.get('enabled') else 'off (classic voice; the phone agent presses keys itself)')

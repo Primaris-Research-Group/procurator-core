@@ -65,8 +65,9 @@ def build_config(current):
                  maxDurationSeconds=110, maxConcurrentCalls=1, staleCallReaperSeconds=180,
                  responseSystemPrompt=PHONE_PROMPT,
                  reports={'enabled': True, 'includeTranscript': False,
-                          'summaryModel': 'anthropic/claude-sonnet-5-5',
-                          'inboundSessionKey': OWNER_SESSION})
+                          'summaryModel': 'anthropic/claude-sonnet-5-5'})
+    # 0.56.3: no inboundSessionKey. Incoming calls are voicemail (voicemail.mjs reports them); approved calls are outbound and
+    # name the owner's session themselves.
     agent['name'] = 'PROCURATOR Phone Assistant'
     # No phone account/memory tools are added. Only main can prepare reviews.
     allow = config.setdefault('tools', {}).setdefault('alsoAllow', [])

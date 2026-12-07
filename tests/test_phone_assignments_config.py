@@ -20,7 +20,7 @@ class AssignmentConfigTests(unittest.TestCase):
         self.assertEqual(new['agents'], old['agents'] | {'entries': old['agents']['entries'] | {'phone': old['agents']['entries']['phone'] | {'name': 'PROCURATOR Phone Assistant'}}})
         self.assertEqual(new['tools']['deny'], ['voice_call'])
         self.assertTrue(new['plugins']['entries']['procurator-mail']['enabled'])
-        self.assertEqual(new['plugins']['entries']['voice-call']['config']['reports']['inboundSessionKey'], 'agent:main:main')
+        self.assertNotIn('inboundSessionKey', new['plugins']['entries']['voice-call']['config']['reports'])
         self.assertFalse(new['plugins']['entries']['voice-call']['config']['reports']['includeTranscript'])
         self.assertEqual(new['tools']['alsoAllow'][0], 'mail_accounts')
 
