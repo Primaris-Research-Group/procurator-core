@@ -146,7 +146,7 @@ export class Voicemail{
   if(state.day===day)return {status:'done'};
   const items=this.all().filter(v=>v.status==='digest'&&now-(v.receivedAt??0)<=48*3600000).reverse();
   if(items.length){
-   const text=`Missed calls with no message (${items.length})\n`+items.map(v=>`• ${ET(v.receivedAt,{weekday:undefined})} · ${prettyNumber(v.from)} · ${v.kind==='robocall'?'a recording or sales call':'hung up or said nothing'}`).join('\n')+'\n\nAll voicemails: /voicemail';
+   const text=`Missed calls with no message (${items.length})\n`+items.map(v=>`• ${ET(v.receivedAt,{weekday:undefined})} · ${prettyNumber(v.from)} · ${v.kind==='robocall'?'a recording or sales call':'hung up or said nothing'}${Number.isFinite(v.seconds)?' · '+secs(v.seconds):''}`).join('\n')+'\n\nAll voicemails: /voicemail';
    const {route}=await this.calls.route();
    await this.calls.gateway('send',{channel:'telegram',to:OWNER,...route?.accountId?{accountId:route.accountId}:{},sessionKey:OWNER_SESSION,message:text.slice(0,4000),idempotencyKey:`procurator-voicemail-digest:${day}`});
    for(const v of items)this.save({...v,status:'digested'});

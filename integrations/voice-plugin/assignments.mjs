@@ -258,7 +258,8 @@ export function registerAssignments(api,calls){
   async execute(_id,args){try{ctx.assertInvocationCurrent?.();return result(await calls.pressKeys(ctx.sessionKey,args??{}));}catch(e){return {...result({error:e.message}),isError:true};}}
  }:undefined,{optional:true,name:'phone_press_keys'});
  api.on('before_prompt_build',(_event,ctx)=>{
-  if(ctx.agentId!=='phone'||!String(ctx.sessionKey??'').startsWith('agent:phone:voice:'))return;
+  // Dec 7 2026: the plugin's own summary sessions (agent:phone:report:CALL) get their REPORT_SESSION line too; the filter let only call sessions through.
+  if(ctx.agentId!=='phone'||!/^agent:phone:(voice:|report:[a-f0-9-]{36}$)/.test(String(ctx.sessionKey??'')))return;
   ctx.hookInvocation?.assertActive();
   return {appendSystemContext:calls.phoneContext(ctx)};
  },{priority:100,registrationId:'procurator-call-brief'});

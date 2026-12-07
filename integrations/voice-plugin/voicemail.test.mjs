@@ -6,7 +6,7 @@ import path from 'node:path';
 import {Voicemail,isVoicemailCall,screenCall,parseExtract,formatVoicemail,activityEntry,refOf,prettyNumber,registerVoicemail} from './voicemail.mjs';
 import {selectRecentCalls} from './call-records.mjs';
 import {Reports,registerReports} from './reports.mjs';
-import {setAssistantLine,Assignments,RECEPTION,REPORT_SESSION} from './assignments.mjs';
+import {setAssistantLine,Assignments,RECEPTION,REPORT_SESSION,registerAssignments} from './assignments.mjs';
 setAssistantLine('+15555550100');
 const LINE='+15555550100',T=Date.UTC(2026,11,5,16,52,30);   // Sat Dec 5 2026, 11:52:30 AM New York
 const u=(s,text)=>({speaker:'user',text,timestamp:T+s*1000,isFinal:true}),b=(s,text)=>({speaker:'bot',text,timestamp:T+s*1000,isFinal:true});
@@ -142,4 +142,14 @@ test('recent calls: each stored event is decoded once; unwanted calls are never 
  assert.deepEqual(selectRecentCalls(rows,lookup,{since:T,want,cache}).map(c=>c.callId),[pizza.callId]);assert.equal(reads,2,'each event decoded once');
  reads=0;assert.equal(selectRecentCalls(rows,lookup,{since:T,want,cache}).length,1);assert.equal(reads,1,'only the wanted call is decoded again');
  reads=0;assert.equal(selectRecentCalls(rows,lookup,{since:T,want:()=>false,cache}).length,0);assert.equal(reads,0,'nothing decoded when nothing is wanted');
+});
+
+// Dec 7 2026: the plugin's own summary sessions get the report line through the hook, and nothing else does.
+test('the prompt hook reaches call sessions and report sessions of the phone agent only',()=>{
+ const hooks=[];registerAssignments({registerTool:()=>{},registerCommand:()=>{},on:(...a)=>hooks.push(a)},{phoneContext:ctx=>'CTX '+ctx.sessionKey});
+ const handler=hooks.find(h=>h[0]==='before_prompt_build')[1];
+ assert.deepEqual(handler({},{agentId:'phone',sessionKey:'agent:phone:report:11111111-2222-3333-4444-555555555555'}),{appendSystemContext:'CTX agent:phone:report:11111111-2222-3333-4444-555555555555'});
+ assert.deepEqual(handler({},{agentId:'phone',sessionKey:'agent:phone:voice:call:abc'}),{appendSystemContext:'CTX agent:phone:voice:call:abc'});
+ assert.equal(handler({},{agentId:'phone',sessionKey:'agent:phone:report:not-a-call'}),undefined);
+ assert.equal(handler({},{agentId:'main',sessionKey:'agent:phone:report:11111111-2222-3333-4444-555555555555'}),undefined);
 });
