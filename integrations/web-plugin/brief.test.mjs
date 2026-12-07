@@ -87,6 +87,7 @@ test('preference tools, hook and /prefs command',async t=>{
  const cmd=api.commands.find(c=>c.name==='prefs');assert.match((await cmd.handler({args:''})).text,/Publix/);
  assert.match((await cmd.handler({args:'forget 1'})).text,/Forgot #1/);
  assert.match(BRIEF_TEXT('2026-11-05'),/2026-11-05/);
+ assert.match(BRIEF_TEXT('2026-11-05'),/7\. Browsers: web_browser_status\. For a browser that has been open since before today, one line under Needs you/);   // 0.56.3 (Dec 7): a browser left open overnight
 });
 
 test('proposed memories: saved only when the owner answers /prefs yes N',async t=>{

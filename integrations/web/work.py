@@ -273,9 +273,11 @@ class WorkStore:
             raise ValueError(what + ' That is the owner\'s own browser: it is not given back by itself, so do not wait for it and never close it. '
                              'Reading needs no browser of your own: read that one by its id%s (it shows %s). If the work needs clicks or typing '
                              'there, save what you have with work_note and finish with status needs_owner, saying in one line that the owner\'s '
-                             '%s browser is in use.' % (
+                             '%s browser is in use. If you need a different website than the one it shows, use another machine when the request '
+                             'allows it; when only this machine is signed in there, go on without it and say in your result, in one line, that the '
+                             'owner\'s browser was in use (open since %s, showing %s) and what you could not check.' % (
                                  ' with outlook_mail id ' + sid + ' (search, list, open)' if outlook else
-                                 ' with web_browser_snapshot or web_browser_extract id ' + sid, where, b['machine']))
+                                 ' with web_browser_snapshot or web_browser_extract id ' + sid, where, b['machine'], self.when(b['since']), where))
         if work and work['holder'].startswith('T-'):
             mword = {'Mac': 'mac', 'PC': 'pc', 'cloud': 'cloud'}.get(b['machine'], '')
             raise ValueError(what + ' Save what you have with work_note, then call work_wait with resource "browser"%s and a one-line reason, ' % (

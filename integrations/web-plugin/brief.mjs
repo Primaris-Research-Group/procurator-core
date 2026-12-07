@@ -34,6 +34,7 @@ export const BRIEF_TEXT=date=>`MORNING BRIEF for the owner, ${date} (scheduled; 
 4. News: news_headlines top stories (limit 5) and one business headline (news_headlines only; do not use google_search for the brief).
 5. Markets: market_quotes for S&P 500, Dow, Nasdaq, 10-year, oil and bitcoin. If quotes fail, say "market data unavailable this morning"; never estimate.
 6. Health: health_digest (counts only). If it fails or says the module is off, skip it silently; otherwise put its "line" word for word under Needs you. Never add appointment, clinician, medication or any other health detail to the brief.
+7. Browsers: web_browser_status. For a browser that has been open since before today, one line under Needs you: which machine, the website (host only), since when, and that you can close it if they say so. Do not close, read or use it in the brief; skip this silently if the tool fails or nothing is open.
 Then send ONE Telegram message, under about 30 lines, with short bold section labels in this order: Today (calendar), Needs you (mail + tasks, most urgent first), Headlines, Markets. Numbered lists, one item per line, facts separated by " · ", no tables. Skip an empty section in one line ("No events today"). If a tool fails, say which part is missing in one line. End with at most one question offering the single most useful next step (e.g. "Want me to draft a reply to …?"). Apply their saved preferences.`;
 
 export class MorningBrief{
