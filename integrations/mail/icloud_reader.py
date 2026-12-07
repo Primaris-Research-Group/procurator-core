@@ -5,7 +5,9 @@ from email import policy
 from email.parser import BytesParser
 from email.utils import parseaddr
 import hashlib
+import imaplib
 import json
+import sys
 from html.parser import HTMLParser
 import re
 from icloud_mail import ICloudMailbox
@@ -56,6 +58,28 @@ def criteria(filters, before_uid=None):
             return None
         terms += ['UID', f'1:{int(before_uid)-1}']
     return terms or ['ALL']
+
+
+def server_said(error):
+    """0.56.3: what the mail server answered to a refused search, safe to show and to log: no addresses, one line, 100 characters."""
+    text = str(error)
+    text = re.sub(r"\[?b['\"]", '', text).replace("']", '').replace('\"]', '')
+    text = re.sub(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '[address]', text)
+    return ' '.join(text.split())[:100] or 'no reason given'
+
+
+def relaxed(terms):
+    """A search by sender or recipient that the server refused, as a search of the message text for the same words; None when
+    the search has no such term. (Dec 6: iCloud refused two searches by sender address and the reply could only say 'refused'.)"""
+    if not terms or not any(t in ('FROM', 'TO') for t in terms):
+        return None
+    out, i, changed = [], 0, False
+    while i < len(terms):
+        if terms[i] in ('FROM', 'TO') and i + 1 < len(terms):
+            out += ['TEXT', terms[i + 1]]; i += 2; changed = True
+        else:
+            out.append(terms[i]); i += 1
+    return out if changed else None
 
 
 def display_name(wire):
@@ -325,14 +349,33 @@ class ICloudReader(ICloudMailbox):
             validity = self.select(client, folder['wire'])
             if uidvalidity is not None and uidvalidity != validity:
                 raise ValueError('Mailbox UIDVALIDITY changed. Start a fresh page in this folder.')
+            search_note = None
             if message_uid is None:
                 charset = ['CHARSET', 'UTF-8'] if any(not s.isascii() for s in (terms or [])) else []
                 if terms is None:
                     matches = []
                 else:
-                    ok, found = client.uid('search', *charset, *(s.encode('utf-8') for s in terms))
+                    # 0.56.3 (Dec 6): a refused search says what the server answered, and a search by sender or recipient is
+                    # tried once more as a search of the message text before giving up.
+                    def run(t):
+                        try:
+                            ok, found = client.uid('search', *charset, *(s.encode('utf-8') for s in t))
+                            return (ok, found, None) if ok == 'OK' else (ok, found, server_said(found[0] if found else ok))
+                        except imaplib.IMAP4.abort:
+                            raise
+                        except imaplib.IMAP4.error as e:
+                            return 'BAD', None, server_said(e)
+                    ok, found, refused = run(terms)
                     if ok != 'OK':
-                        raise RuntimeError('iCloud search did not complete.')
+                        alt = relaxed(terms)
+                        sys.stderr.write('[procurator-mail] icloud search refused: %s%s\n' % (refused, '; trying the message text instead' if alt else ''))
+                        if alt:
+                            ok, found, again = run(alt)
+                            if ok == 'OK':
+                                search_note = ('iCloud refused the search by sender or recipient (%s), so the message text was searched for the same words. '
+                                               'The list may include messages that only mention them.' % refused)
+                        if ok != 'OK':
+                            raise RuntimeError('iCloud refused this search (%s). Try one filter at a time, or a word from the subject.' % refused)
                     if not found or not isinstance(found[0], bytes) or len(found[0]) > 8000000:
                         raise RuntimeError('iCloud returned an invalid or oversized UID search.')
                     matches = sorted({uid(x.decode('ascii')) for x in found[0].split()}, key=int, reverse=True)
@@ -387,5 +430,5 @@ class ICloudReader(ICloudMailbox):
                     output_bytes += size
             return {'folder_id': folder_id, 'folder_name': folder['name'], 'uidvalidity': validity,
                     'untrusted_email_data': output, 'next_before_uid': consumed[-1] if more and consumed else None,
-                    'has_more': more, 'filters': filters, 'read_only': True,
+                    'has_more': more, 'filters': filters, 'read_only': True, **({'search_note': search_note} if search_note else {}),
                     'pagination_note': 'Keep folder_id, uidvalidity and filters unchanged when following next_before_uid. Newer arrivals will not shift older UID pages.'}

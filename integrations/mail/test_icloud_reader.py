@@ -160,3 +160,46 @@ class AttachmentTests(unittest.TestCase):
         with self.assertRaises(ValueError): r.attachments('INBOX\r\nDELETE', '55', '7')
         big, _ = self.reader(size=40 * 1048576)
         with self.assertRaisesRegex(ValueError, 'up to 30 MB'): big.attachments('inbox', '55', '7')
+
+
+class RefusedSearch(unittest.TestCase):
+    """0.56.3 (Dec 6): iCloud refused two searches by sender address; the reply could only say "refused the request"."""
+    def reader(self, refuse):
+        import imaplib
+        s = Server(); orig = s.uid
+        def uid(command, *args):
+            terms = [a.decode() if isinstance(a, bytes) else a for a in args]
+            if command == 'search' and refuse(terms):
+                s.calls.append((command, args))
+                raise imaplib.IMAP4.error("UID command error: BAD [b'Parse Error (at position 31) for someone@example.com']")
+            return orig(command, *args)
+        s.uid = uid
+        r = ICloudReader(Path('/unused'))
+        @contextlib.contextmanager
+        def connect(): yield s
+        r.connect = connect
+        return r, s
+
+    def test_a_refused_sender_search_is_tried_as_a_text_search_and_says_so(self):
+        r, s = self.reader(lambda terms: 'FROM' in terms)
+        out = r.browse(filters={'from': 'someone@example.com', 'since': '2026-06-01'}, limit=5)
+        searches = [[a.decode() if isinstance(a, bytes) else a for a in args] for c, args in s.calls if c == 'search']
+        self.assertEqual(searches, [['FROM', '"someone@example.com"', 'SINCE', '01-Jun-2026'], ['TEXT', '"someone@example.com"', 'SINCE', '01-Jun-2026']])
+        self.assertEqual(len(out['untrusted_email_data']), 5)
+        self.assertIn('iCloud refused the search by sender or recipient (UID command error: BAD Parse Error (at position 31) for [address]', out['search_note'])
+
+    def test_refused_both_ways_names_what_the_server_said_without_the_address(self):
+        import mail_errors
+        r, s = self.reader(lambda terms: True)
+        with self.assertRaises(RuntimeError) as c:
+            r.browse(filters={'from': 'someone@example.com'}, limit=5)
+        self.assertRegex(str(c.exception), r'^iCloud refused this search \(UID command error: BAD Parse Error \(at position 31\) for \[address\]\)\. Try one filter at a time')
+        self.assertNotIn('@', str(c.exception))
+        kind, said = mail_errors.explain(c.exception, 'icloud_search')
+        self.assertEqual(kind, 'provider'); self.assertIn('Parse Error', said)
+
+    def test_a_search_with_no_sender_or_recipient_is_not_retried(self):
+        r, s = self.reader(lambda terms: True)
+        with self.assertRaises(RuntimeError):
+            r.browse(filters={'subject': 'Invoice'}, limit=5)
+        self.assertEqual(len([1 for c, a in s.calls if c == 'search']), 1)

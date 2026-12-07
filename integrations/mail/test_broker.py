@@ -27,7 +27,11 @@ class Fake:
     def icloud_copy(self,raw,mid,kind,append):
         self.copies.append((kind,append))
         if self.copy_fail:raise TimeoutError()
+        if getattr(self,'edited',False) and not append:raise RuntimeError('The mailbox copy changed. Do not overwrite or create another copy.')
         return {'folder':kind,'uid':'123','uidvalidity':'55','content_verified':True}
+    def icloud_retire(self,receipt):
+        self.retired=getattr(self,'retired',[])+[receipt['uid']]
+        return {'changed':[receipt['uid']],'destination':'Deleted Messages','action':'trash','original_removed':True}
     def send_icloud(self,identifier,raw):
         self.icloud_sends.append(raw)
         if self.fail:raise TimeoutError()
@@ -121,6 +125,47 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.b.call('save_icloud_draft',{'id':d['id']})['status'],'copy_uncertain')
         self.assertEqual(self.b.call('save_icloud_draft',{'id':d['id']})['status'],'copy_uncertain')
         self.assertEqual(self.provider.copies,[('Drafts',True),('Drafts',False)])
+    # 0.56.3 (Dec 7): what the owner is shown after a save, and the earlier version a new draft replaces.
+    def test_saved_draft_shows_addresses_subject_and_other_drafts_to_the_same_people(self):
+        self.args['account']='icloud'
+        first=self.create()
+        a=self.b.call('save_icloud_draft',{'id':first['id']})
+        self.assertEqual(a['show_owner']['to'],self.args['to']);self.assertEqual(a['show_owner']['subject'],self.args['subject'])
+        self.assertIn('say where you found it',a['show_note']);self.assertNotIn('other_drafts_in_mailbox',a)
+        self.args.update(request_id='request-second-draft-0002',body='A second version of the same message, shorter.')
+        second=self.create()
+        b=self.b.call('save_icloud_draft',{'id':second['id']})
+        self.assertEqual([x['id'] for x in b['other_drafts_in_mailbox']],[first['id']])
+        self.assertIn('replaces=ID',b['other_drafts_note'])
+    def test_a_replaced_draft_is_cancelled_and_its_unchanged_copy_moves_to_trash(self):
+        self.args['account']='icloud'
+        first=self.create();self.b.call('save_icloud_draft',{'id':first['id']})
+        self.args.update(request_id='request-second-draft-0002',body='A second version of the same message, shorter.')
+        second=self.create()
+        out=self.b.call('save_icloud_draft',{'id':second['id'],'replaces':first['id']})
+        self.assertEqual(out['status'],'saved')
+        self.assertEqual(out['replaced']['mailbox_copy'],'moved to Deleted Messages');self.assertEqual(self.provider.retired,['123'])
+        self.assertEqual(self.b.call('get',{'id':first['id']})['status'],'cancelled')
+        self.assertNotIn('other_drafts_in_mailbox',self.b.call('save_icloud_draft',{'id':second['id']}))
+        with self.assertRaisesRegex(ValueError,'active, unsent'):self.b.call('save_icloud_draft',{'id':second['id'],'replaces':first['id']})
+    def test_a_copy_the_owner_edited_is_left_in_drafts(self):
+        self.args['account']='icloud'
+        first=self.create();self.b.call('save_icloud_draft',{'id':first['id']})
+        self.args.update(request_id='request-second-draft-0002',body='A second version of the same message, shorter.')
+        second=self.create();self.provider.edited=True
+        out=self.b.call('save_icloud_draft',{'id':second['id'],'replaces':first['id']})
+        self.assertIn('left in Drafts (The mailbox copy changed',out['replaced']['mailbox_copy'])
+        self.assertFalse(getattr(self.provider,'retired',[]))
+        self.assertIn('name both by subject',out['replaced']['tell_owner'])
+    def test_replaces_must_be_an_earlier_version_to_the_same_people(self):
+        self.args['account']='icloud'
+        first=self.create();self.b.call('save_icloud_draft',{'id':first['id']})
+        self.args.update(request_id='request-other-person-0003',to=['someone.else@example.org'])
+        other=self.create()
+        with self.assertRaisesRegex(ValueError,'different people'):self.b.call('save_icloud_draft',{'id':other['id'],'replaces':first['id']})
+        with self.assertRaisesRegex(ValueError,'cannot replace itself'):self.b.call('save_icloud_draft',{'id':other['id'],'replaces':other['id']})
+        self.assertEqual(self.provider.copies,[('Drafts',True)],'nothing was saved or moved')
+        self.assertEqual(self.b.call('get',{'id':first['id']})['status'],'draft')
     def test_gmail_draft_cannot_be_saved_to_icloud(self):
         d=self.create()
         with self.assertRaises(ValueError):self.b.call('save_icloud_draft',{'id':d['id']})

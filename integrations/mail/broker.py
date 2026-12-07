@@ -463,6 +463,15 @@ class Provider:
         from relay_client import RelayClient
         return RelayClient(STATE).call('status', identifier)
 
+    def icloud_retire(self, receipt):
+        """0.56.3: move one verified assistant draft copy (the receipt of icloud_copy: folder, uidvalidity, uid) from Drafts to Trash."""
+        from icloud_manage import ICloudManager
+        m = ICloudManager(icloud_path())
+        ids = [f['folder_id'] for f in m.folders(limit=100)['folders'] if f['name'] == receipt['folder']]
+        if len(ids) != 1:
+            raise RuntimeError('Could not identify the Drafts folder. Nothing was moved.')
+        return m.apply(ids[0], receipt['uidvalidity'], [receipt['uid']], 'trash')
+
     def icloud_copy(self, raw, message_id, kind, append):
         from icloud_mail import ICloudMailbox
         return ICloudMailbox(icloud_path()).copy(raw, message_id, kind, append)
@@ -624,6 +633,63 @@ class Broker:
         elif row['status'] == 'send_uncertain':
             out['note'] = 'Unconfirmed. Ask for its status again in a couple of minutes (mail_draft_status); never create a new copy to retry until it says not_sent.'
         return out
+
+    # ---------- 0.56.3 (Dec 7): what the owner is shown after a draft is saved, and the version it replaces ----------
+    def draft_shown(self, row):
+        """Dec 7: a reply said only "saved in your iCloud Drafts", with no addresses or subject, while an earlier version of the
+        same email was still in Drafts. The result now carries what to show, and the other assistant drafts still in Drafts
+        for any of the same recipients."""
+        d = json.loads(row['draft'])
+        mine = {x.lower() for x in d['to']}
+        others = []
+        with self.db() as db:
+            rows = db.execute("SELECT d.id,d.draft,d.created FROM drafts d JOIN mailbox_copies c ON c.id=d.id AND c.kind='Drafts' AND c.status='saved' "
+                              "WHERE d.id!=? AND d.status IN ('draft','reviewed') ORDER BY d.created DESC LIMIT 20", (row['id'],)).fetchall()
+        for r in rows:
+            o = json.loads(r['draft'])
+            if o.get('account') == 'icloud' and mine & {x.lower() for x in o['to']}:
+                others.append({'id': r['id'], 'subject': o['subject'][:120], 'created': r['created']})
+        out = {'show_owner': {'to': d['to'], 'cc': d['cc'], 'bcc': d['bcc'], 'subject': d['subject']},
+               'show_note': 'Tell the owner the To, Cc and Bcc addresses in full and the subject. For an address the owner did not give you in full, say where you found it.'}
+        if others:
+            out['other_drafts_in_mailbox'] = others[:5]
+            out['other_drafts_note'] = ('Earlier assistant drafts to the same people are still in Apple Mail Drafts. If this draft is a new version of one of them, '
+                                        'save it again with replaces=ID: the earlier copy moves to Trash. Otherwise tell the owner that both are there, by subject.')
+        return out
+
+    def replaced_draft(self, row, identifier):
+        """The earlier version a new draft replaces: an active, never-sent iCloud assistant draft with at least one of the same To recipients."""
+        old = self.row(identifier)
+        if old['id'] == row['id']:
+            raise ValueError('A draft cannot replace itself.')
+        a, b = json.loads(row['draft']), json.loads(old['draft'])
+        if b.get('account') != 'icloud' or old['status'] not in ('draft', 'reviewed'):
+            raise ValueError('Only an active, unsent iCloud draft can be replaced.')
+        if not {x.lower() for x in a['to']} & {x.lower() for x in b['to']}:
+            raise ValueError('That draft goes to different people, so it is not an earlier version of this one. Nothing was changed.')
+        return old
+
+    def retire_copy(self, old):
+        """Owner decision, Dec 7: a superseded assistant draft does not stay in Apple Mail Drafts beside its replacement. Its mailbox copy
+        moves to Trash only when it is still byte for byte what the assistant saved (a copy the owner edited is left alone), and
+        the earlier draft is cancelled so it cannot be sent by mistake. Nothing is deleted for good."""
+        subject = json.loads(old['draft'])['subject'][:120]
+        with self.db() as db:
+            copy = db.execute("SELECT * FROM mailbox_copies WHERE id=? AND kind='Drafts'", (old['id'],)).fetchone()
+            db.execute("UPDATE drafts SET status='cancelled', reviewed=NULL WHERE id=? AND status IN ('draft','reviewed')", (old['id'],))
+        out = {'id': old['id'], 'subject': subject, 'draft': 'cancelled (it can no longer be sent)'}
+        if not copy or copy['status'] != 'saved':
+            return {**out, 'mailbox_copy': 'none was saved'}
+        try:
+            found = self.provider.icloud_copy(old['raw'], old['message_id'], 'Drafts', append=False)
+            if not found:
+                return {**out, 'mailbox_copy': 'no longer in Drafts'}
+            moved = self.provider.icloud_retire(found)
+        except Exception as error:
+            return {**out, 'mailbox_copy': 'left in Drafts (%s)' % str(error)[:160], 'tell_owner': 'The earlier version is still in Apple Mail Drafts; name both by subject so the owner deletes the old one.'}
+        with self.db() as db:
+            db.execute("UPDATE mailbox_copies SET status='retired' WHERE id=? AND kind='Drafts'", (old['id'],))
+        return {**out, 'mailbox_copy': 'moved to ' + str(moved.get('destination') or 'Trash'), 'tell_owner': 'Say in one line that the earlier version was moved to Trash.'}
 
     def save_copy(self, row, kind):
         with self.db() as db:
@@ -1071,7 +1137,14 @@ class Broker:
             if action == 'save_icloud_draft':
                 if json.loads(row['draft'])['account'] != 'icloud' or row['status'] not in ('draft','reviewed'):
                     raise ValueError('Only an active iCloud draft can be copied to Apple Mail Drafts.')
-                return {'id':row['id'],**self.save_copy(row,'Drafts')}
+                # 0.56.3 (Dec 7): the earlier version this draft replaces is checked before anything is saved.
+                old = self.replaced_draft(row, args.get('replaces')) if args.get('replaces') is not None else None
+                out = {'id':row['id'],**self.save_copy(row,'Drafts')}
+                if out['status'] == 'saved':
+                    out.update(self.draft_shown(row))
+                    if old is not None:
+                        out['replaced'] = self.retire_copy(old)
+                return out
             if action == 'get':
                 account = json.loads(row['draft'])['account']
                 if account == 'icloud' and row['status'] in ('send_uncertain','sending'):
