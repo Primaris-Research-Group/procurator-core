@@ -1,0 +1,32 @@
+name: install-gate
+# The fresh-install gate (0.57.0): the installer, piped into bash on a machine that has never run PROCURATOR, must end in a working
+# setup link, a healthy gateway and working server commands, with no command typed by hand (bin/install-gate.sh lists the checks).
+# A hosted runner is a new Ubuntu 24.04 machine with Docker, which is what a new server is. The run that also meets a provider's
+# own quirks is `bash bin/install-gate.sh --ssh root@NEW_SERVER` (docs/engineering/06-releasing.md); do both before a release.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  fresh-install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: room for the gateway image (the installer wants 15 GB free)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          df -h / | tail -n 1
+      - name: a branch the installer can clone (the tree under test)
+        run: |
+          git checkout -q -B gate-under-test
+          sudo git config --system --add safe.directory '*'
+      - name: the installer, piped, on this new machine
+        run: bash bin/install-gate.sh --here --repo "$GITHUB_WORKSPACE" --branch gate-under-test
+      - name: the installer's logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-gate-logs
+          path: /var/tmp/procurator-gate/*.log
+          if-no-files-found: ignore

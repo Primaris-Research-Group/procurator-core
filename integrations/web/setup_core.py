@@ -255,7 +255,9 @@ class Box:
         self.root = Path(root)
         self.env = self.root / '.env'
         self.owner_file = Path(os.environ.get('PROCURATOR_OWNER_FILE') or (self.root / 'config' / 'owner.json'))
-        self._run = run or (lambda cmd, **kw: subprocess.run(cmd, cwd=str(self.root), check=True, capture_output=True, text=True, timeout=kw.get('timeout', 300)))
+        # 0.57.0: stdin is /dev/null, so a docker command can never read the terminal or a piped installer (see configure-gateway.py)
+        self._run = run or (lambda cmd, **kw: subprocess.run(cmd, cwd=str(self.root), check=True, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                                             timeout=kw.get('timeout', 300)))
 
     def run(self, cmd, timeout=300):
         try:

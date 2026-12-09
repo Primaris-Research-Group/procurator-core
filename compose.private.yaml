@@ -8,8 +8,10 @@ services:
       OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:?Run ./bin/assistant init first}
       NODE_COMPILE_CACHE: /home/node/.openclaw/cache/node-compile
       # 0.47.5: the owner's id and the box's public address, read by the plugins (owner-config.mjs) instead of written in them.
-      PROCURATOR_OWNER_ID: ${PROCURATOR_OWNER_ID:?set PROCURATOR_OWNER_ID in .env}
-      PROCURATOR_PUBLIC_BASE: ${PROCURATOR_PUBLIC_BASE:?set PROCURATOR_PUBLIC_BASE in .env}
+      # 0.57.0: both are optional here. A new box has no owner until the setup page pairs one, and a box installed with no
+      # domain has no public address yet; a mandatory value made the gateway refuse its configuration on every fresh install.
+      PROCURATOR_OWNER_ID: ${PROCURATOR_OWNER_ID:-}
+      PROCURATOR_PUBLIC_BASE: ${PROCURATOR_PUBLIC_BASE:-}
     mem_limit: ${ASSISTANT_MEMORY_LIMIT:-3g}
     memswap_limit: ${ASSISTANT_MEMORY_SWAP_LIMIT:-6g}
     # 0.38.5 (Nov 18): was 256, and directrun.mjs records the gateway hitting "256 threads" on Nov 7 - the pid

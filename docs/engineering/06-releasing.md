@@ -22,8 +22,9 @@ The product version is the web plugin's. `bin/release.py write` writes `RELEASE.
 3. **No personal literals:** `python3 bin/release.py literals` finds public IP addresses outside the documentation ranges, consumer mailboxes outside example domains, home-folder paths and chat ids in runtime code.
 4. **No secrets:** gitleaks over the whole history, with `.gitleaks.toml` allowing only the obviously fake keys in tests and published sample data.
 5. **Fresh derived files:** the connector policy, the installers and `RELEASE.json`.
+6. **A fresh install (0.57.0).** `bin/install-gate.sh` pipes the installer into `bash` on a machine that has never run PROCURATOR and checks that it ends in a working setup link, a healthy gateway, and working `procurator passkey-link` and `procurator machine add`, then runs the installer a second time as an upgrade. The `install-gate` workflow does this on a hosted Ubuntu 24.04 runner on every push. Before a release, also run it once on a new server at your provider, which is where provider quirks show: `bash bin/install-gate.sh --ssh root@NEW_SERVER --branch THE_RELEASE_BRANCH`, then destroy the server. A release is not published with either run failing. The maintainers' own boxes are never installed from scratch, so this gate is the only thing that exercises the first-install path; it exists because the first member install found three faults there in one evening.
 
-CI runs 1, 3, 4 and 5 on every push.
+CI runs 1, 3, 4, 5 and the hosted half of 6 on every push.
 
 ## How the first releases were made
 The first commits of both repositories were exported from the maintainers' working tree behind those gates (`bin/export_release.py`: an allow-list of paths, reviewed rewrites of owner values, the denylist as the last gate, one edition at a time). The source clean-up continues behind it; when it is done, releases are cut from the repositories directly and the export step is retired.

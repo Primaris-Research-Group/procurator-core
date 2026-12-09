@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# The fresh-install gate (0.57.0): run the installer the way a new user does, on a machine nobody has prepared, and check
+# that it ends in a working setup link with no command typed by hand.
+#
+# Why: the first member install (Dec 3) hit three faults that only show on a server that has never run PROCURATOR: a setting
+# the gateway required before it can exist, a piped installer that stopped without a word, and no way to make the first
+# passkey. The maintainers' own boxes are never installed from scratch, so nothing before this gate could have caught them.
+#
+#   bash bin/install-gate.sh --here  [--repo URL] [--branch NAME]
+#       Runs on THIS machine, which must be throwaway: it installs PROCURATOR for real (Docker, services, /opt/procurator).
+#       It refuses unless CI=true (a CI runner) or PROCURATOR_GATE_THROWAWAY=1 is set, and refuses on a machine that already
+#       has PROCURATOR. This is what .github/workflows/install-gate.yml runs on every push.
+#
+#   bash bin/install-gate.sh --ssh root@NEW_SERVER  [--repo URL] [--branch NAME]
+#       Runs the same thing on a new server over SSH (a fresh Ubuntu 24.04 droplet you will destroy afterwards). This is the
+#       run that also meets the provider's own quirks. Nothing is installed on the computer you run it from.
+#
+# What it checks, in order:
+#    1. the installer, PIPED into bash as the one-line install does, exits 0 and reaches its last line;
+#    2. the gateway accepted its configuration (no "refused the batch"), with no owner on the box yet;
+#    3. it printed a setup link for this server's address, and the setup page answers for that link and for no other;
+#    4. the gateway container reports healthy;
+#    5. `procurator version`, `procurator passkey-link` (a link to this server, whose page opens), and
+#       `procurator machine add | list | remove` all work on the server's own console;
+#    6. a second piped run (an upgrade in place) exits 0.
+# Exit code 0 only when every check passed. The log of both installer runs is kept in /var/tmp/procurator-gate/.
+set -uo pipefail
+
+MODE=""; TARGET=""; REPO="https://github.com/Primaris-Research-Group/procurator-core.git"; BRANCH="main"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --here) MODE=here; shift;;
+    --ssh) MODE=ssh; TARGET="${2:-}"; shift 2;;
+    --repo) REPO="$2"; shift 2;;
+    --branch) BRANCH="$2"; shift 2;;
+    -h|--help) sed -n '2,27p' "$0"; exit 0;;
+    *) echo "Unknown option: $1"; exit 2;;
+  esac
+done
+[[ -n "$MODE" ]] || { sed -n '2,27p' "$0"; exit 2; }
+
+if [[ "$MODE" == ssh ]]; then
+  [[ "$TARGET" =~ ^[a-z_][a-z0-9_-]*@[A-Za-z0-9.-]+$ ]] || { echo "Usage: bash bin/install-gate.sh --ssh root@NEW_SERVER"; exit 2; }
+  echo "Running the fresh-install gate on $TARGET ($REPO, branch $BRANCH)."
+  # The installer under test is the one in THIS checkout, sent along with the gate; the server clones --repo/--branch.
+  HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  ssh -o ConnectTimeout=20 "$TARGET" 'mkdir -p /var/tmp/procurator-gate' || { echo "GATE FAILED: cannot reach $TARGET over SSH."; exit 1; }
+  scp -q "$HERE/install.sh" "$HERE/install-gate.sh" "$TARGET:/var/tmp/procurator-gate/" || { echo "GATE FAILED: could not copy the installer."; exit 1; }
+  ssh "$TARGET" "PROCURATOR_GATE_THROWAWAY=1 PROCURATOR_GATE_INSTALLER=/var/tmp/procurator-gate/install.sh bash /var/tmp/procurator-gate/install-gate.sh --here --repo '$REPO' --branch '$BRANCH'"
+  exit $?
+fi
+
+# ---------------------------------------------------------------- on the machine under test
+[[ "${CI:-}" == true || "${PROCURATOR_GATE_THROWAWAY:-}" == 1 ]] || {
+  echo "This installs PROCURATOR on this machine for real. Run it only on a throwaway machine:"
+  echo "  PROCURATOR_GATE_THROWAWAY=1 bash bin/install-gate.sh --here      (or use --ssh root@NEW_SERVER from your own computer)"
+  exit 2; }
+[[ ! -e /etc/procurator/instance.env ]] || { echo "GATE REFUSED: PROCURATOR is already installed here; the gate needs a machine that has never had it."; exit 2; }
+SUDO=""; [[ $EUID -eq 0 ]] || SUDO="sudo"
+INSTALLER="${PROCURATOR_GATE_INSTALLER:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/install.sh}"
+[[ -f "$INSTALLER" ]] || { echo "GATE FAILED: no installer at $INSTALLER"; exit 1; }
+LOGS=/var/tmp/procurator-gate; $SUDO mkdir -p "$LOGS"; $SUDO chmod 777 "$LOGS"
+FAILS=0; N=0
+ok()  { N=$((N+1)); printf '  ok    %2d  %s\n' "$N" "$1"; }
+bad() { N=$((N+1)); FAILS=$((FAILS+1)); printf '  FAIL  %2d  %s\n' "$N" "$1"; [[ -z "${2:-}" ]] || printf '            %s\n' "$2"; }
+check() { if eval "$2"; then ok "$1"; else bad "$1" "${3:-}"; fi; }
+web() { curl -s -o "$LOGS/page.html" -w '%{http_code}' --max-time 15 "http://127.0.0.1:3343$1" 2>/dev/null || echo 000; }
+
+echo "== 1. the installer, piped (first install)"
+cat "$INSTALLER" | $SUDO bash -s -- --repo "$REPO" --branch "$BRANCH" > "$LOGS/install-1.log" 2>&1
+RC=$?
+check "the piped installer exits 0" "[[ $RC -eq 0 ]]" "exit code $RC; last lines: $(tail -n 3 "$LOGS/install-1.log" | tr '\n' ' ' | cut -c1-300)"
+check "it reaches its last line (nothing read the rest of the script)" "grep -q '^Server commands: sudo procurator help' '$LOGS/install-1.log'" "last line: $(tail -n 1 "$LOGS/install-1.log" | cut -c1-200)"
+
+echo "== 2. the gateway's configuration on a box with no owner"
+check "the gateway was configured" "grep -q '^Gateway configured: ' '$LOGS/install-1.log'"
+check "no setting was refused for a missing value" "! grep -Eq 'refused the batch|is missing a value|could not be registered' '$LOGS/install-1.log'" "$(grep -E 'refused the batch|is missing a value|could not be registered' "$LOGS/install-1.log" | head -n 2 | tr '\n' ' ' | cut -c1-300)"
+
+echo "== 3. the setup link"
+DOMAIN=$($SUDO grep '^DOMAIN=' /etc/procurator/instance.env 2>/dev/null | cut -d= -f2-)
+DEST=$($SUDO grep '^INSTALL_DIR=' /etc/procurator/instance.env 2>/dev/null | cut -d= -f2-)
+check "the server has an address and an install folder" "[[ -n '$DOMAIN' && -d '$DEST' ]]" "DOMAIN='$DOMAIN' INSTALL_DIR='$DEST'"
+LINK=$(grep -Eo "https://${DOMAIN//./\\.}/assistant/dashboard/setup/[A-Za-z0-9_-]{40,64}" "$LOGS/install-1.log" | tail -n 1)
+check "a setup link for this server was printed" "[[ -n '$LINK' ]]"
+TOKEN="${LINK##*/}"
+for i in $(seq 1 20); do [[ "$(web "/assistant/dashboard/setup/$TOKEN")" == 200 ]] && break; sleep 3; done
+check "the setup page opens for that link" "[[ \"\$(web '/assistant/dashboard/setup/$TOKEN')\" == 200 ]] && grep -q 'Your passkey' '$LOGS/page.html'"
+check "and for no other" "[[ \"\$(web '/assistant/dashboard/setup/$(printf 'Q%.0s' $(seq 1 43))')\" == 410 ]]"
+
+echo "== 4. the gateway container"
+HEALTHY=0
+for i in $(seq 1 60); do
+  if $SUDO docker ps --filter name=openclaw-gateway --format '{{.Status}}' 2>/dev/null | grep -q '(healthy)'; then HEALTHY=1; break; fi
+  sleep 5
+done
+check "the gateway reports healthy within five minutes" "[[ $HEALTHY -eq 1 ]]" "$($SUDO docker ps -a --filter name=openclaw-gateway --format '{{.Names}}: {{.Status}}' 2>/dev/null | head -n 2 | tr '\n' ' ')"
+check "the PROCURATOR plugins loaded" "! $SUDO docker logs --tail 400 \$($SUDO docker ps -aq --filter name=openclaw-gateway | head -n 1) 2>&1 | grep -Eq 'unsafe plugin manifest path|plugin not found: (owner|procurator)-'"
+
+echo "== 5. the server's own commands"
+check "procurator version" "$SUDO procurator version 2>/dev/null | grep -Eq '^PROCURATOR [0-9]+\\.[0-9]+\\.[0-9]+'"
+$SUDO procurator passkey-link --no-qr > "$LOGS/passkey.txt" 2>&1
+PK=$(grep -Eo "https://${DOMAIN//./\\.}/assistant/dashboard/passkey/enroll/[A-Za-z0-9_-]{40,64}" "$LOGS/passkey.txt" | head -n 1)
+check "procurator passkey-link prints a link to this server (never the example address)" "[[ -n '$PK' ]] && ! grep -q 'assistant.example.com' '$LOGS/passkey.txt'" "$(head -n 3 "$LOGS/passkey.txt" | tr '\n' ' ' | cut -c1-240)"
+check "the passkey page opens for it" "[[ -n '$PK' ]] && [[ \"\$(web '${PK#https://$DOMAIN}')\" == 200 ]] && grep -q 'Create passkey on this device' '$LOGS/page.html'"
+check "a second passkey link retires the first" "$SUDO procurator passkey-link --no-qr >/dev/null 2>&1 && [[ \"\$(web '${PK#https://$DOMAIN}')\" == 410 ]]"
+rm -f "$LOGS/gate-key" "$LOGS/gate-key.pub"; ssh-keygen -q -t ed25519 -N '' -C gate -f "$LOGS/gate-key"
+$SUDO timeout 200 procurator machine add gate "$(cat "$LOGS/gate-key.pub")" > "$LOGS/machine.txt" 2>&1
+check "procurator machine add registers a computer's key" "grep -q 'Registered \"gate\"' '$LOGS/machine.txt' && $SUDO grep -q 'procurator-browser-gate\$' /root/.ssh/authorized_keys" "$(head -n 3 "$LOGS/machine.txt" | tr '\n' ' ' | cut -c1-240)"
+check "that key can reach the relay and nothing else" "echo '{}' | $SUDO env SSH_ORIGINAL_COMMAND=bhello python3 '$DEST/bin/build-relay.py' --browser gate | grep -q '\"ok\"' && ! $SUDO env SSH_ORIGINAL_COMMAND=id python3 '$DEST/bin/build-relay.py' --browser gate </dev/null >/dev/null 2>&1"
+check "procurator machine list shows it, and remove takes it away" "$SUDO procurator machine list | grep -q '^gate ' && $SUDO procurator machine remove gate | grep -q 'Removed' && ! $SUDO grep -q 'procurator-browser-gate\$' /root/.ssh/authorized_keys"
+
+echo "== 6. the installer again, piped (an upgrade in place)"
+cat "$INSTALLER" | $SUDO bash -s -- --repo "$REPO" --branch "$BRANCH" > "$LOGS/install-2.log" 2>&1
+RC=$?
+check "the second run exits 0" "[[ $RC -eq 0 ]]" "exit code $RC; last lines: $(tail -n 3 "$LOGS/install-2.log" | tr '\n' ' ' | cut -c1-300)"
+check "and reaches its last line" "grep -q '^Server commands: sudo procurator help' '$LOGS/install-2.log'"
+check "the setup page still answers" "[[ \"\$(web '/assistant/dashboard/setup/$(printf 'Q%.0s' $(seq 1 43))')\" == 410 ]]"
+
+echo
+if [[ $FAILS -eq 0 ]]; then echo "FRESH-INSTALL GATE PASSED: $N checks. Logs: $LOGS/"; exit 0; fi
+echo "FRESH-INSTALL GATE FAILED: $FAILS of $N checks. Logs: $LOGS/install-1.log, install-2.log"
+echo "--- the first run's last 40 lines"; tail -n 40 "$LOGS/install-1.log"
+exit 1

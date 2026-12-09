@@ -20,10 +20,55 @@
 #
 #   sudo bash bin/install.sh --setup-link [--reconfigure]   print a fresh setup link (the old one stops working)
 #
+# 0.57.0: the whole installer runs inside main(), called on the last line. Started from a pipe (curl | sudo bash), bash has then
+# read all of it before any step runs, so a program that reads its standard input (docker compose run did, on Dec 3) cannot
+# swallow the rest of the script, and a download cut off half way runs nothing. Standard input is /dev/null for every step;
+# the two questions at the end read the terminal itself.
+#
 # The installer never asks for or prints a secret. Keys and the bot token are typed into the setup page (or hidden, on this console)
 # and go straight to .env (0600) on this box.
 set -euo pipefail
 
+say()  { printf '\033[1;38;5;214m==>\033[0m %s\n' "$*"; }   # 0.56.2: the brand's amber (256-colour 214)
+fail() { printf '\033[1;31mSTOP:\033[0m %s\n' "$*" >&2; exit 1; }
+
+# 0.57.0: an upgrade must not die on a file somebody edited by hand on the server (the Dec 3 install left a hand-edited
+# compose.private.yaml on a member's box, and this release changes that file). Called before the pull, in $1 = the checkout,
+# $2 = the branch already fetched. File modes are ignored (the installer itself changes them).
+#   - compose.private.yaml whose only change is on the PROCURATOR_OWNER_ID / PROCURATOR_PUBLIC_BASE lines: that is the known
+#     hand fix this release makes itself. The edited copy is kept beside it and the release's file is used.
+#   - any other edited file the update also changes: stop, name it, and say how to keep a copy. Nothing is discarded silently.
+#   - edited files the update does not touch: left alone, listed once.
+settle_local_edits() {
+  local dest="$1" branch="$2" f changed incoming clash="" kept="" stamp lines other
+  git -C "$dest" config core.fileMode false
+  changed=$(git -C "$dest" diff --name-only HEAD 2>/dev/null || true)
+  [[ -n "$changed" ]] || return 0
+  incoming=$(git -C "$dest" diff --name-only HEAD "origin/$branch" 2>/dev/null || true)
+  stamp=$(date -u +%Y%m%d-%H%M%S)
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    lines=$(git -C "$dest" diff -U0 HEAD -- "$f" | grep -E '^[+-][^+-]' || true)
+    other=$(grep -Ev 'PROCURATOR_(OWNER_ID|PUBLIC_BASE)' <<<"$lines" || true)
+    if [[ "$f" == compose.private.yaml && -n "$lines" && -z "$other" ]]; then
+      cp -p "$dest/$f" "$dest/$f.edited-$stamp"
+      git -C "$dest" checkout -q -- "$f"
+      say "compose.private.yaml had the hand fix for the owner id that this release now includes: using the release's file (your copy: $f.edited-$stamp)"
+    elif grep -Fxq -- "$f" <<<"$incoming"; then
+      clash+="    $f"$'\n'
+    else
+      kept+=" $f"
+    fi
+  done <<<"$changed"
+  if [[ -n "$clash" ]]; then
+    printf '\033[1;31mSTOP:\033[0m This update changes files that were edited by hand on this server:\n%s' "$clash" >&2
+    printf '  See an edit:      git -C %s diff FILE\n  Keep a copy:      cp %s/FILE %s/FILE.mine\n  Take the update:  git -C %s checkout -- FILE     then run the installer again.\n  Nothing was changed.\n' "$dest" "$dest" "$dest" "$dest" >&2
+    return 1
+  fi
+  [[ -z "$kept" ]] || say "Edited by hand on this server and not touched by this update (left as they are):$kept"
+}
+
+main() {
 REPO=""; BRANCH="main"; DOMAIN=""; LOCAL=0; TZ_NAME="${TZ:-America/New_York}"; DEST=/opt/procurator; EDITION=""
 LINK_ONLY=0; RECONFIGURE=0; NO_PROXY=0; WEB_STATE=/var/lib/procurator-web
 while [[ $# -gt 0 ]]; do
@@ -38,13 +83,11 @@ while [[ $# -gt 0 ]]; do
     --no-proxy) NO_PROXY=1; shift;;
     --dest) DEST="$2"; shift 2;;
     --local) LOCAL=1; shift;;
-    -h|--help) sed -n 2,24p "$0"; exit 0;;
+    -h|--help) [[ -f "$0" ]] && sed -n '2,/^set -euo pipefail/p' "$0" | sed '$d' || echo "See docs/install.md"; exit 0;;
     *) echo "Unknown option: $1"; exit 2;;
   esac
 done
 
-say()  { printf '\033[1;38;5;214m==>\033[0m %s\n' "$*"; }   # 0.56.2: the brand's amber (256-colour 214)
-fail() { printf '\033[1;31mSTOP:\033[0m %s\n' "$*" >&2; exit 1; }
 
 [[ -z "$EDITION" || "$EDITION" == "standard" || "$EDITION" == "x" ]] || fail "--edition is standard (PROCURATOR) or x (PROCURATOR-X, an add-on)."
 [[ $EUID -eq 0 ]] || fail "Run as root (sudo)."
@@ -114,7 +157,9 @@ else
     # 0.46.1: files this installer regenerates for the add-ons present go back to the release copy first, so the pull is clean
     git -C "$DEST" checkout -q -- integrations/web-plugin/addons.mjs integrations/web-plugin/openclaw.plugin.json integrations/web-plugin/connector-policy.json \
       integrations/mail-plugin/connector-policy.json integrations/voice-plugin/connector-policy.json 2>/dev/null || true
-    git -C "$DEST" fetch -q origin "$BRANCH" && git -C "$DEST" checkout -q "$BRANCH" && git -C "$DEST" pull -q --ff-only origin "$BRANCH"
+    git -C "$DEST" fetch -q origin "$BRANCH"
+    settle_local_edits "$DEST" "$BRANCH" || exit 1
+    git -C "$DEST" checkout -q "$BRANCH" && git -C "$DEST" pull -q --ff-only origin "$BRANCH"
   else
     say "Cloning $REPO ($BRANCH) into $DEST"
     git clone -q --branch "$BRANCH" "$REPO" "$DEST"
@@ -179,6 +224,15 @@ KEEP=$(grep -E '^PROCURATOR_(OWNER_ID|MAIL_GMAIL|MAIL_ICLOUD|VOICE_LINE|RELAXED_
   echo "RELEASE=$(python3 -c 'import json,sys;print(json.load(open("integrations/web-plugin/package.json"))["version"])' 2>/dev/null || echo unknown)"
 } > /etc/procurator/instance.env
 chmod 600 /etc/procurator/instance.env
+# 0.57.0: one command for the server's own chores, wherever the code lives:  sudo procurator passkey-link | setup-link | machine …
+cat > /usr/local/bin/procurator <<'WRAP'
+#!/usr/bin/env bash
+# Written by bin/install.sh. PROCURATOR's server commands (run: procurator help).
+DIR=$(grep '^INSTALL_DIR=' /etc/procurator/instance.env 2>/dev/null | cut -d= -f2-)
+[ -n "$DIR" ] && [ -f "$DIR/bin/assistant" ] || { echo "PROCURATOR is not installed on this server (no INSTALL_DIR in /etc/procurator/instance.env)."; exit 1; }
+exec bash "$DIR/bin/assistant" "$@"
+WRAP
+chmod 755 /usr/local/bin/procurator
 
 # ---------- 5. broker services ----------
 say "Installing broker services"
@@ -206,7 +260,7 @@ say "Pulling the pinned OpenClaw image and starting the gateway"
 IMAGE=$(grep '^OPENCLAW_IMAGE=' .env | cut -d= -f2-)
 docker pull -q "$IMAGE" >/dev/null
 say "Configuring the gateway for PROCURATOR (plugins, tools, defaults)"
-python3 bin/configure-gateway.py --timezone "$TZ_NAME"
+python3 bin/configure-gateway.py --timezone "$TZ_NAME" </dev/null
 COMPOSE_FILES=(-f compose.yaml)
 for f in compose.private.yaml compose.web.yaml compose.mail.yaml compose.voice.yaml compose.google.yaml compose.voice-endcall.yaml; do
   [[ -f "$f" ]] && COMPOSE_FILES+=(-f "$f")
@@ -317,7 +371,8 @@ if [[ -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then
 
       $LINK
 
-  It walks you through your AI key, your Telegram bot, and one tap on your phone.
+  It walks you through your AI key, your Telegram bot, one tap on your phone,
+  and your passkey (step 4: create it on the phone you will sign in with).
   The link works once and expires in 24 hours (new one: sudo bash $DEST/bin/install.sh --setup-link).
 ------------------------------------------------------------------------------------------
 EOF
@@ -337,3 +392,7 @@ fi
 echo
 echo "Optional later: phone calls (bin/connect-twilio.py), cloud browser (bin/connect-browserbase.py), Google sign-in (bin/set-oauth-client.sh google)."
 echo "Upgrade any time by running this installer again; nothing in .env, config/ or state/ is replaced."
+echo "Server commands: sudo procurator help   (a new passkey link: sudo procurator passkey-link)"
+}
+
+main "$@" </dev/null; exit $?

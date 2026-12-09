@@ -182,6 +182,13 @@ def apply(items, run, state_dir):
     return refused
 
 
+def runner(cmd):
+    """0.57.0: every command reads nothing. Without this, `docker compose run` inherited the installer's standard input; when the
+    installer was piped in (curl | sudo bash) it read the rest of the script, and the install stopped without a word after
+    "Gateway configured" (the first member install, Dec 3)."""
+    return subprocess.run(cmd, cwd=str(ROOT), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--timezone', default=os.environ.get('TZ') or 'America/New_York')
@@ -199,8 +206,7 @@ def main(argv=None):
         return 0
     if os.geteuid() != 0:
         raise SystemExit('Run as root: sudo python3 bin/configure-gateway.py')
-    run = lambda cmd: subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=300)
-    run = live_runner(run)
+    run = live_runner(runner)
     how = ensure_config(run, state)
     if how:
         print('Created the gateway config file (%s).' % how)
