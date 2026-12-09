@@ -1,7 +1,7 @@
 """Browser setup wizard (0.30.0, Tier 1 of the lay-person install plan).
 
 The installer mints a one-time link and prints it:  https://<domain>/assistant/dashboard/setup/<token>
-Opening it walks the owner through three steps on one page, with nothing typed into a terminal:
+Opening it walks the owner through four steps on one page, with nothing typed into a terminal:
 
   1. Model key      — Anthropic key, checked live, saved to .env
   2. Telegram bot   — BotFather token, checked with getMe (shows the bot's @name)
@@ -9,12 +9,20 @@ Opening it walks the owner through three steps on one page, with nothing typed i
                       (setup_core.wait_for_start). Then owner.json, PROCURATOR_OWNER_ID, the Telegram allow-list and a gateway
                       restart are applied, the bot says hello, and the page hands over to the dashboard (Accounts tab) with a
                       single-use sign-in link.
+  4. Your passkey   — 0.57.0. The page makes the one-time passkey link itself (the same 10-minute, single-use link as
+                      `sudo procurator passkey-link`) and shows it as a button and as a QR code, with one instruction: create
+                      it on the phone you will sign in with. Before this step existed the first passkey needed a root command
+                      nobody was told about, and a passkey made on the wrong device looked, on the phone, like "a passkey
+                      that does not exist".
 
 Security:
   * the link is 32 random bytes, stored only as a SHA-256 hash, valid 24 hours, and dead once setup completes;
   * a box that already has an owner refuses the wizard unless the link was minted with --reconfigure;
   * POSTs must be JSON and carry the X-Procurator-Setup header (a cross-site form cannot), and the Origin must match;
-  * keys and tokens are never echoed, rendered, logged or returned; status shows only "saved" and the bot's @username.
+  * keys and tokens are never echoed, rendered, logged or returned; status shows only "saved" and the bot's @username;
+  * step 4 works only after setup has completed, only while the box has no passkey at all, only inside the link's two-hour
+    grace window and at most PASSKEY_LINKS times; each new passkey link retires the one before. It is not tied to one browser:
+    the page tells a computer user to open the setup page (or scan the code) on the phone that should hold the passkey.
 
 CLI (the installer runs this as root):
   python3 setup_wizard.py mint --base https://box.example.com [--hours 24] [--reconfigure]   -> prints the URL
@@ -36,6 +44,7 @@ import setup_core as core
 ROOT = '/assistant/dashboard'
 LINK_FILE = 'setup-link.json'
 TOKEN = re.compile(r'[A-Za-z0-9_-]{40,64}')
+PASSKEY_LINKS = 5          # passkey links one setup link may make (each lasts 10 minutes and retires the one before)
 
 
 def _h(v):
@@ -86,12 +95,26 @@ class SetupLinks:
         rec['done'] = {'owner': str(owner_name or '')[:40], 'bot': str(bot or '')[:60]}
         self._write(rec)
 
+    def count_passkey_link(self, token):
+        """One more passkey link for this setup link. Returns how many it has made now, or None when it may make no more."""
+        rec = self.check(token)
+        if not rec or not rec.get('done'):
+            return None
+        n = int(rec.get('passkey_links') or 0)
+        if n >= PASSKEY_LINKS:
+            return None
+        rec['passkey_links'] = n + 1
+        self._write(rec)
+        return n + 1
+
 
 class Wizard:
     """One setup in progress. The verified bot token is held in memory only until the applier writes it to .env."""
 
-    def __init__(self, links, box, apply=None, opener=None, login_link=None, timezone=''):
+    def __init__(self, links, box, apply=None, opener=None, login_link=None, timezone='', passkeys=None, public=''):
         self.links, self.box = links, box
+        self.passkeys = passkeys                # callable() -> the dashboard's Passkeys (0.57.0, step 4), or None on a box without them
+        self.public = public.rstrip('/')        # https://this.box (the passkey link is absolute: it is also drawn as a QR code)
         self.apply = apply or core.FileApplier(links.path.parent)
         self.opener = opener or core._urlopen
         self.login_link = login_link            # callable(next_path) -> single-use dashboard sign-in URL
@@ -130,13 +153,47 @@ class Wizard:
                     except Exception:
                         self.next_link = ''
                 return {'model': True, 'bot': rec['done'].get('bot', ''), 'state': 'done', 'error': '', 'owner': rec['done'].get('owner', ''),
-                        'link': '', 'next': self.next_link}
+                        'link': '', 'next': self.next_link, 'passkey': self.passkey_state(rec)}
             return {'model': bool(core.ANTHROPIC_KEY.fullmatch(env.get('ANTHROPIC_API_KEY', ''))),
                     'bot': ('@' + self.bot['username']) if self.bot else '',
                     'state': self.state, 'error': self.error,
                     'owner': (self.owner or {}).get('first_name', ''),
                     'link': core.pair_link(self.bot['username'], self.code) if (self.bot and self.code and self.state == 'waiting') else '',
                     'next': ''}
+
+    # -- step 4 (0.57.0)
+    def _pk(self):
+        try:
+            return self.passkeys() if callable(self.passkeys) else self.passkeys
+        except Exception:
+            return None
+
+    def passkey_state(self, rec):
+        """'enrolled' (a passkey is on file), 'ready' (this page may make a link), 'spent' (it made its last one) or 'off'."""
+        pk = self._pk()
+        if pk is None or not self.public:
+            return 'off'
+        if pk.enrolled():
+            return 'enrolled'
+        return 'ready' if int((rec or {}).get('passkey_links') or 0) < PASSKEY_LINKS else 'spent'
+
+    def passkey_link(self, token):
+        pk = self._pk()
+        if pk is None or not self.public:
+            raise core.SetupError('Passkeys are not available on this server.')
+        if pk.enrolled():
+            raise core.SetupError('A passkey is already on file. Sign in with it; to add another, use Settings › Sign-in and passkeys on the dashboard.')
+        with self.lock:
+            n = self.links.count_passkey_link(token)
+        if n is None:
+            raise core.SetupError('This setup page has made all the passkey links it can. On the server, run:  sudo procurator passkey-link')
+        url = self.public + ROOT + '/passkey/enroll/' + pk.enroll_link()
+        try:
+            import qr
+            code = qr.svg(url, 232, 'QR code of your one-time passkey link')
+        except Exception:
+            code = ''
+        return {'url': url, 'qr': code, 'left': PASSKEY_LINKS - n}
 
     def save_model(self, key):
         key = core.verify_anthropic(key, opener=self.opener)      # friendly errors here; the applier checks again as root
@@ -198,7 +255,14 @@ class Wizard:
         if not origin_ok:
             return 403, {'ok': False, 'error': 'Open the setup link directly and try again.'}
         if rec.get('done'):
+            if sub == 'passkey':
+                try:
+                    return 200, {'ok': True, **self.passkey_link(token)}
+                except core.SetupError as e:
+                    return 400, {'ok': False, 'error': str(e)}
             return 409, {'ok': False, 'error': 'Setup is already complete.'}
+        if sub == 'passkey':
+            return 409, {'ok': False, 'error': 'Finish steps 1 to 3 first.'}
         try:
             if sub == 'model':
                 return 200, {'ok': True, **self.save_model(body.get('key'))}
@@ -284,6 +348,7 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.03em;font-weight:600;margin:
 .n{width:32px;height:32px;border-radius:50%;background:#0A0C12;color:#F1A429;display:inline-grid;place-items:center;font:500 14px var(--mono);flex:0 0 auto}
 @media (prefers-color-scheme:dark){.n{background:#1A1F2C;box-shadow:inset 0 0 0 1px #2B3245}}
 .done .n{background:var(--key);color:#0A0C12;box-shadow:none}.done .n::after{content:"✓";font-family:var(--sans);font-weight:700}.done .n span{display:none}
+#pkqr svg{display:block;margin:10px 0;border-radius:8px;max-width:100%;height:auto}
 .locked{opacity:.5}.done label,.done input,.done button{display:none}.done ol{display:none}
 ol{margin:8px 0 12px;padding-left:22px;color:var(--muted)}ol li{margin:5px 0}ol b{color:var(--fg)}
 code{font:.9em var(--mono);background:var(--chip);padding:1px 5px;border-radius:4px}
@@ -303,8 +368,8 @@ a{color:var(--accent)}.final{background:#0A0C12;color:#EDEFF3;border-color:#2B32
 <header><div class="w">__MARK__<b>PROCURATOR</b><span>setup</span></div></header>
 <main>
 <div class="kicker">First run</div>
-<h1>Three steps and you're done.</h1>
-<p class="lede">About ten minutes. Keep your phone nearby — the last step happens in Telegram. Nothing you paste here is shown again or sent anywhere except to check it.</p>
+<h1>Four steps and you're done.</h1>
+<p class="lede">About ten minutes. Keep your phone nearby: step 3 happens in Telegram, and step 4 puts your passkey on it. Nothing you paste here is shown again or sent anywhere except to check it.</p>
 
 <section class="step" id="s1"><h2><span class="n"><span>1</span></span>Your AI model key</h2>
 <ol><li>Open <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com › API keys</a> (make an account and add a payment method if it asks).</li>
@@ -326,6 +391,17 @@ a{color:var(--accent)}.final{background:#0A0C12;color:#EDEFF3;border-color:#2B32
 <p class="sub">Doing this on a computer? Tap the button in Telegram Desktop, or open this same setup page on your phone. The link: <span id="ptext"></span></p>
 <div class="wait" id="pwait"><span class="dot"></span><span id="pstate">Waiting for you to press Start…</span></div></div>
 <div class="msg" id="m3"></div></section>
+
+<section class="step" id="s5" hidden><h2><span class="n"><span>4</span></span>Your passkey</h2>
+<p class="sub" id="pkwhy">A passkey (Face ID, a fingerprint or your screen lock) signs you in to your dashboard and approves the sign-ins your assistant makes from your vault. <b>Create it on the phone you will sign in with.</b> A passkey lives on the device, and in the password manager, where it was made: one made on a computer is not offered on your phone.</p>
+<button id="b4">Make my passkey link</button>
+<div id="pkbox" hidden><a class="btn big" id="pklink" href="#" target="_blank" rel="noopener">Create my passkey on this device</a>
+<p class="sub" id="pkscan">On a computer? Scan this with your phone's camera instead, and create the passkey on the phone.</p>
+<div id="pkqr"></div>
+<p class="sub">The link works once, for 10 minutes. Open it in Chrome or Safari, not inside Telegram. <a href="#" id="pkagain">Make a new link</a></p></div>
+<p class="sub" id="pkdone" hidden><b class="ok">Your passkey is on file.</b> You were shown recovery codes with it: keep them somewhere only you can open.</p>
+<p class="sub" id="pklater" hidden>You can also do this later: on the server, <code>sudo procurator passkey-link</code> makes a new link.</p>
+<div class="msg" id="m4"></div></section>
 
 <section class="step final" id="s4" hidden><h2><span class="n"><span>✓</span></span>You're set up</h2>
 <p class="sub" id="donetext">Your assistant just messaged you on Telegram.</p>
@@ -351,8 +427,24 @@ function paint(s){
  if(s.state==='error'){msg('m3',s.error,false);$('b3').hidden=false;$('b3').textContent='Try again';$('pairbox').hidden=true}
  if(s.state==='done'){$('s3').classList.add('done');$('pairbox').hidden=true;$('s4').hidden=false;
   if(s.next){$('dash').href=s.next}else{$('dash').hidden=true;$('donetext').textContent='Your assistant just messaged you on Telegram. Send /panel there for your dashboard.'}
-  if(s.owner)$('donetext').textContent='Welcome, '+s.owner+'. Your assistant just messaged you on Telegram.'}
+  if(s.owner)$('donetext').textContent='Welcome, '+s.owner+'. Your assistant just messaged you on Telegram.';
+  paintPasskey(s.passkey)}
 }
+// Step 4 (0.57.0): the passkey. 'ready' shows the button; a made link shows the button to use it here and its QR code for the phone;
+// the page then watches for the passkey to arrive (it is created in another tab, or on the phone).
+var pkTimer=null,pkShown=false;
+function paintPasskey(p){
+ if(!p||p==='off')return;
+ $('s5').hidden=false;
+ if(p==='enrolled'){$('s5').classList.add('done');$('pkbox').hidden=true;$('pkdone').hidden=false;$('pklater').hidden=true;msg('m4','',true);clearTimeout(pkTimer);return}
+ $('pklater').hidden=false;
+ if(p==='spent'&&!pkShown){$('b4').hidden=true;msg('m4','This page has made all the passkey links it can. On the server, run: sudo procurator passkey-link',false)}
+}
+function pkWatch(){clearTimeout(pkTimer);pkTimer=setTimeout(function(){fetch(BASE+'/status',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){if(j.ok){paintPasskey(j.passkey);if(j.passkey!=='enrolled')pkWatch()}}).catch(pkWatch)},4000)}
+function makePasskey(){post('passkey',{},$('b4'),'m4').then(function(j){pkShown=true;msg('m4','',true);$('b4').hidden=true;$('pkbox').hidden=false;$('pklink').href=j.url;
+  $('pkqr').innerHTML=j.qr||'';if(/iPhone|iPad|iPod|Android/.test(navigator.userAgent)){$('pkqr').hidden=true;$('pkscan').hidden=true}
+  if(j.left<1)$('pkagain').hidden=true;pkWatch()}).catch(function(){})}
+$('b4').onclick=makePasskey;$('pkagain').onclick=function(e){e.preventDefault();makePasskey()};
 var timer=null;function poll(){fetch(BASE+'/status',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){if(j.ok){paint(j);if(j.state==='waiting'||j.state==='finishing'){timer=setTimeout(poll,2000)}}else{msg('m3',j.error,false)}}).catch(function(){timer=setTimeout(poll,4000)})}
 $('b1').onclick=function(){post('model',{key:$('key').value.trim()},$('b1'),'m1').then(function(){$('key').value='';paint({model:true})}).catch(function(){})};
 $('b2').onclick=function(){post('bot',{token:$('tok').value.trim()},$('b2'),'m2').then(function(j){$('tok').value='';paint({model:true,bot:j.bot})}).catch(function(){})};

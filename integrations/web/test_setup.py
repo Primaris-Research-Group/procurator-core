@@ -441,7 +441,7 @@ class DashboardRouteTests(unittest.TestCase):
                     return r.status, r.read().decode()
                 st, page = req('GET', '/assistant/dashboard/setup/' + tok)
                 self.assertEqual(st, 200)
-                self.assertIn('Three steps', page)
+                self.assertIn('Four steps', page)
                 self.assertEqual(req('GET', '/assistant/dashboard/setup/' + 'Q' * 43)[0], 410)
                 h = {'Content-Type': 'application/json', 'X-Procurator-Setup': '1'}
                 self.assertEqual(req('POST', '/assistant/dashboard/setup/%s/model' % tok, {'key': KEY}, {'Content-Type': 'application/json'})[0], 403)

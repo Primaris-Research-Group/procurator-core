@@ -7,6 +7,7 @@ import re
 
 import addons as ADD
 import dashboard_assets as A
+import passkeys as PK
 from passkeys import Passkeys
 
 esc = A.esc
@@ -179,24 +180,62 @@ class PasskeyViews:
             ('<button class="small danger" data-post="/passkeys/revoke" data-body=\'{"id":"%s"}\' data-confirm="Revoke this passkey? Devices it signed in are signed out.">Revoke</button>' % esc(p['cred_id']))
             if o['method'] in ('passkey', 'recovery') else '') for p in pk)
         add = ('<a class="button" href="%s/passkey/add">Add a passkey</a> <button data-post="/passkeys/codes" data-reload="no" data-show-codes="1" data-confirm="Make new recovery codes? The old ones stop working.">New recovery codes</button>' % D().ROOT) if o['method'] == 'passkey' else (
-            '<p class="sub">To enroll the first passkey, run <code>python3 /opt/procurator/integrations/web/passkeys.py link</code> on the server and open the link it prints. '
+            '<p class="sub">To add a passkey, run <code>sudo procurator passkey-link</code> on the server and open the link it prints (or scan its code) on the phone you sign in with. '
             'Already enrolled? <a href="%s/signin">Sign in with a passkey</a>.</p>' % D().ROOT)
+        # 0.57.0: a passkey lives on one device or in one password manager, and each paired computer pins the passkeys it knew
+        # when it was paired. Both facts cost a member a morning (Dec 9), so the card says them.
         return ('<section class="card wide" id="passkeys"><h2>Sign-in and passkeys</h2><p class="sub">Approving sign-ins from the vault%s needs a passkey. This device signed in with: <b>%s</b>. Recovery codes left: %d.</p>'
-                '%s%s<pre id="codes" hidden></pre></section>') % (' and other owner actions on this page' if ADD.INSTALLED else '', esc(o['method'].replace('_', ' ')), self.passkeys.recovery_left(),
+                '%s%s<p class="sub">A passkey is offered only on the device, or in the password manager, where it was created. To use another phone, add a passkey from that phone. '
+                'After you add or replace a passkey, pair each home computer again (<code>browser_worker.py vault-pair</code>) so it accepts the new one for vault sign-ins.</p>'
+                '<pre id="codes" hidden></pre></section>') % (' and other owner actions on this page' if ADD.INSTALLED else '', esc(o['method'].replace('_', ' ')), self.passkeys.recovery_left(),
                                                                ('<ul class="plain rows">%s</ul>' % rows) if rows else '<p class="empty">No passkey enrolled.</p>', add)
 
 
-def passkey_page(kind, token='', nxt='/'):
-    """Stand-alone pages (no session needed): sign in, enroll from a server link, add after a recovery-code sign-in."""
-    title = {'signin': 'Sign in', 'enroll': 'Enroll your passkey', 'add': 'Add a passkey'}[kind]
+def on_file_line(on_file):
+    """0.57.0: the sign-in page names the passkeys on file (name and date, never an id), so a phone that shows a different one,
+    or none, is seen at once instead of guessed at."""
+    if not on_file:
+        return ('<p class="msg warn" id="pk-onfile">No passkey is enrolled on this dashboard yet. Make a one-time link on the server '
+                '(<code>sudo procurator passkey-link</code>) and open it on the phone you sign in with.</p>')
+    items = ['<b>%s</b>, added %s' % (esc(p['label']), esc(PK.day(p['created']))) for p in on_file]
+    return '<p class="sub" id="pk-onfile">%s on file: %s.</p>' % ('Passkey' if len(items) == 1 else 'Passkeys', '; '.join(items))
+
+
+SIGNIN_HELP = (
+    '<details id="pk-help" style="margin-top:14px"><summary>The prompt shows a QR code, or says no passkey is available?</summary>'
+    '<p class="sub">Then this device does not hold the passkey named above, or this browser cannot reach it. A passkey is offered only on the device, or in the password manager, where it was created.</p>'
+    '<ul class="sub">'
+    '<li><b>iPhone or iPad, passkey saved in Chrome (Google Password Manager):</b> open Settings › General › AutoFill &amp; Passwords and turn on <b>Chrome</b> (iOS 17 or later), then try again here. Google may ask once for your Google Password Manager PIN.</li>'
+    '<li><b>Saved on another device</b> (a Mac, a PC, another phone): sign in there, open Settings › Sign-in and passkeys › Add a passkey, choose “a different phone or tablet” in the browser’s prompt, and scan its code with this device.</li>'
+    '<li><b>Opened from Telegram or another app:</b> open this page in Chrome or Safari instead.</li>'
+    '<li><b>None of these:</b> use a recovery code below, or have the server’s administrator run <code>sudo procurator passkey-link</code> and open that link on this device.</li>'
+    '</ul></details>')
+
+
+def passkey_page(kind, token='', nxt='/', on_file=None, link=''):
+    """Stand-alone pages (no session needed): sign in, enroll from a server link, add after a recovery-code sign-in.
+    on_file: Passkeys.on_file() for the sign-in page. link: the enroll page's own full address, drawn as a QR code so a page
+    opened on a computer can be sent to the phone that should hold the passkey."""
+    title = {'signin': 'Sign in', 'enroll': 'Create your passkey', 'add': 'Add a passkey'}[kind]
+    code = ''
+    if kind == 'enroll' and link:
+        try:
+            import qr
+            code = ('<details id="pk-qr" style="margin-top:18px"><summary>On a computer? Create it on your phone instead</summary>'
+                    '<p class="sub">Scan this with the phone’s camera and create the passkey there. The link still works only once, on whichever device uses it first.</p>%s</details>'
+                    ) % qr.svg(link, 232, 'QR code of this one-time passkey link')
+        except Exception:
+            code = ''
     body = {
-        'signin': ('<p>Sign in with the passkey on this device (Face ID, Touch ID, Windows Hello or a security key).</p><button class="primary" id="pk-signin" data-next="%s">Sign in with a passkey</button>'
+        'signin': ('<p>Sign in with the passkey on this device (Face ID, Touch ID, Windows Hello or a security key).</p><button class="primary" id="pk-signin" data-next="%s">Sign in with a passkey</button>%s%s'
                    '<details style="margin-top:16px"><summary>Lost your passkey?</summary><form id="pk-recover"><label for="pk-code">Recovery code</label><input id="pk-code" name="code" autocomplete="off" placeholder="1a2b-3c4d-5e6f-7a8b">'
                    '<button type="submit">Use recovery code</button></form><p class="sub">A recovery code signs you in for 15 minutes to add a new passkey.</p></details>'
-                   '<p class="sub">Telegram sign-in links still work for reading the dashboard.</p>') % esc(safe_next(nxt)),
-        'enroll': ('<p>This one-time link adds the owner passkey for this dashboard. It works once and expires 10 minutes after it was made.</p>'
-                   '<label for="pk-label">Name for this passkey</label><input id="pk-label" value="My phone" maxlength="40"><button class="primary" id="pk-enroll" data-token="%s">Create passkey</button>' % esc(token)),
-        'add': ('<label for="pk-label">Name for this passkey</label><input id="pk-label" value="Backup" maxlength="40"><button class="primary" id="pk-enroll" data-token="">Create passkey</button>'),
+                   '<p class="sub">Telegram sign-in links still work for reading the dashboard.</p>') % (esc(safe_next(nxt)), on_file_line(on_file) if on_file is not None else '', SIGNIN_HELP),
+        'enroll': ('<p>This one-time link adds a passkey for this dashboard. It works once and expires 10 minutes after it was made.</p>'
+                   '<p class="msg warn" id="pk-where"><b>Create it on the phone you will sign in with.</b> The passkey is saved on the device, and in the password manager, that opens this page. One made on a computer is not offered on your phone.</p>'
+                   '<label for="pk-label">Name for this passkey</label><input id="pk-label" value="My phone" maxlength="40"><button class="primary" id="pk-enroll" data-token="%s">Create passkey on this device</button>%s' % (esc(token), code)),
+        'add': ('<p class="sub">For a passkey on another device (your phone, say), choose “a different phone or tablet” in the browser’s prompt and scan its code with that device.</p>'
+                '<label for="pk-label">Name for this passkey</label><input id="pk-label" value="Backup" maxlength="40"><button class="primary" id="pk-enroll" data-token="">Create passkey</button>'),
     }[kind]
     return title, '<section class="card" style="max-width:520px;margin:24px auto"><h2>%s</h2><p id="pk-msg" class="msg" role="status" aria-live="polite" hidden></p>%s<pre id="codes" hidden></pre></section>' % (esc(title), body)
 
@@ -242,16 +281,37 @@ if(embedded&&$('#pk-signin,#pk-enroll,#b-approve,#vault-approve-btn,button[data-
  const c=document.createElement('button');c.type='button';c.className='small';c.textContent='Copy link';
  c.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);c.textContent='Copied: paste it in Chrome or Safari';}catch{c.textContent='Copy failed: use ⋯ and open it in your browser';}});
  box.appendChild(c);(document.querySelector('main')||document.body).prepend(box);}
-const passkeyError=e=>(e&&e.name==='NotAllowedError')?(embedded?'This browser cannot use passkeys. Open the page in Chrome or Safari: tap ⋯ at the top right and open it in your browser.':'The passkey prompt was closed or timed out, so nothing was done. Try again; if no Face ID prompt appears, open this page in Chrome or Safari.'):((e&&e.message)||String(e));
+// 0.57.0 (a member's iPhone, Dec 9): on iOS every passkey request goes through the system, which looks only in the password managers
+// turned on under AutoFill & Passwords. A passkey saved in Chrome (Google Password Manager) is invisible until Chrome is on there,
+// and iOS then shows its "another device" sheet, which reads as "a passkey that does not exist". Say so where it happens.
+const ios=/iPhone|iPad|iPod/.test(ua);
+const passkeyError=e=>(e&&e.name==='NotAllowedError')?(embedded?'This browser cannot use passkeys. Open the page in Chrome or Safari: tap ⋯ at the top right and open it in your browser.'
+ :ios?'Nothing was done: the passkey prompt was closed, or this iPhone did not find the passkey. If the passkey is saved in Chrome (Google Password Manager), open Settings › General › AutoFill & Passwords, turn on Chrome, and try again. Otherwise see the help below.'
+ :'The passkey prompt was closed or timed out, so nothing was done. Try again; if the prompt offers only a QR code, this device does not hold the passkey: see the help below.'):((e&&e.message)||String(e));
 window.__procuratorPasskeyError=passkeyError;
-function codes(list){const el=$('#codes');if(el&&list){el.hidden=false;el.textContent='Recovery codes (each works once; save them somewhere safe, they are not shown again):\n'+list.join('\n');}}
+const openHelp=()=>{const h=$('#pk-help');if(h)h.open=true;};
+// Tell the device's password manager that a passkey it just offered or created is not known here, so it can remove it (WebAuthn
+// signal API; a browser without it does nothing). Best effort, never awaited for the page's own flow.
+const forget=id=>{try{if(id&&window.PublicKeyCredential&&PublicKeyCredential.signalUnknownCredential)PublicKeyCredential.signalUnknownCredential({rpId:location.hostname,credentialId:id}).catch(()=>{});}catch{}};
+function codes(list){const el=$('#codes');if(!(el&&list))return;el.hidden=false;const text='PROCURATOR recovery codes for '+location.hostname+'\nEach works once. A code signs you in for 15 minutes to add a new passkey.\n\n'+list.join('\n')+'\n';
+ el.textContent='Recovery codes (each works once; save them somewhere safe, they are not shown again):\n'+list.join('\n');
+ if($('#codes-save'))$('#codes-save').remove();
+ const box=document.createElement('p');box.id='codes-save';box.className='sub';
+ const a=document.createElement('a');a.className='button';a.textContent='Download as a file';a.download='procurator-recovery-codes.txt';a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+ box.append(a,document.createTextNode(' Keep the file somewhere only you can open (your password manager’s notes, or printed). Do not screenshot these codes or paste them into a chat.'));el.after(box);}
 // sign in / enroll / recover
 const si=$('#pk-signin');if(si)si.addEventListener('click',async()=>{if(si.disabled)return;si.disabled=true;try{const o=await must('/passkey/signin/begin',{});const c=await navigator.credentials.get(pubGet(o));
- const j=await must('/passkey/signin/finish',{ceremony:o.ceremony,...asResp(c),next:si.dataset.next||''});location.href=j.go;}catch(e){say(pmsg(),passkeyError(e),'bad');si.disabled=false;}});
-const en=$('#pk-enroll');if(en)en.addEventListener('click',async()=>{if(en.disabled)return;en.disabled=true;try{const token=en.dataset.token||'';const o=await must('/passkey/enroll/begin',{token});
- const c=await navigator.credentials.create(pubCreate(o));const j=await must('/passkey/enroll/finish',{token,ceremony:o.ceremony,label:($('#pk-label')||{}).value,...asResp(c)});
+ let j;try{j=await must('/passkey/signin/finish',{ceremony:o.ceremony,...asResp(c),next:si.dataset.next||''});}catch(e){if(/not enrolled here/i.test(e.message||''))forget(b2u(c.rawId));throw e;}
+ location.href=j.go;}catch(e){say(pmsg(),passkeyError(e),'bad');if(e&&e.name==='NotAllowedError')openHelp();si.disabled=false;}});
+// 0.57.0: the device saves a passkey as soon as it is created, before this dashboard has accepted it. When the last step then
+// fails (the link ran out meanwhile, the connection dropped), the device keeps a passkey that will never sign in here. Say so,
+// ask the password manager to drop it, and say how to start again; before, the page only repeated the server's error.
+const qrBox=$('#pk-qr');if(qrBox&&!/iPhone|iPad|iPod|Android/.test(ua))qrBox.open=true;
+const en=$('#pk-enroll');if(en)en.addEventListener('click',async()=>{if(en.disabled)return;en.disabled=true;let made=null;try{const token=en.dataset.token||'';const o=await must('/passkey/enroll/begin',{token});
+ const c=await navigator.credentials.create(pubCreate(o));made=b2u(c.rawId);const j=await must('/passkey/enroll/finish',{token,ceremony:o.ceremony,label:($('#pk-label')||{}).value,...asResp(c)});made=null;
  say(pmsg(),'Passkey saved. You are signed in on this device.','ok');if(j.recovery_codes){codes(j.recovery_codes);const go=document.createElement('a');go.href=j.go;go.textContent='I saved them — continue';go.className='button';$('#codes').after(go);}else setTimeout(()=>location.href=j.go,900);}
- catch(e){say(pmsg(),passkeyError(e),'bad');en.disabled=false;}});
+ catch(e){if(made){forget(made);say(pmsg(),'This device saved a passkey, but the dashboard did not accept it ('+((e&&e.message)||'no answer')+'). That passkey will not sign in here. If your password manager still lists a passkey named "owner" for '+location.hostname+' made just now, delete it. Then get a new link: sudo procurator passkey-link on the server (or Add a passkey, if you are signed in), and create the passkey again.','bad');}
+  else say(pmsg(),passkeyError(e),'bad');en.disabled=false;}});
 const rc=$('#pk-recover');if(rc)rc.addEventListener('submit',async e=>{e.preventDefault();if(rc.dataset.busy)return;rc.dataset.busy='1';try{const j=await must('/passkey/recover',{code:$('#pk-code').value});location.href=j.go;}catch(err){say(pmsg(),err.message,'bad');}finally{delete rc.dataset.busy;}});
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-show-codes]');if(!b)return;e.stopImmediatePropagation();if(b.disabled)return;if(b.dataset.confirm&&!confirm(b.dataset.confirm))return;
  b.disabled=true;try{const j=await must(b.dataset.post,{});codes(j.codes);}catch(err){say(pmsg(),err.message,'bad');}finally{b.disabled=false;}},true);

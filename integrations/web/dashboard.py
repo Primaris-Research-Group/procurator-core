@@ -290,8 +290,9 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
             import setup_core
             import setup_wizard
             tz = setup_core.read_env(setup_core.INSTALL_DIR / '.env').get('OPENCLAW_TZ', '')
+            # 0.57.0: the setup page's last step makes the first passkey link (setup_wizard.py, step 4)
             self.setup = setup_wizard.Wizard(setup_wizard.SetupLinks(Path(db_path).parent), setup_core.Box(), login_link=self.sessions.login_link,
-                                             timezone=tz)
+                                             timezone=tz, passkeys=lambda: getattr(self, 'passkeys', None), public=PUBLIC)
         except Exception:
             self.setup = None
 
@@ -2148,9 +2149,13 @@ def handler_for(dash):
                 if rest == '/passkey/add' and (dash.sessions.info(sid) or {}).get('method') not in ('passkey', 'recovery'):
                     return self.send(403, message_page('Adding a passkey needs a passkey or recovery-code sign-in.'))
                 if m and not dash.passkeys.enroll_token_valid(m.group(1)):
-                    return self.send(410, message_page('This enrollment link expired or was already used. Make a new one on the server: passkeys.py link'))
+                    return self.send(410, message_page('This passkey link expired, was already used, or was replaced by a newer one. Make a new one on the server: '
+                                                       'sudo procurator passkey-link (or the last step of the setup page).'))
+                # 0.57.0: the sign-in page names the passkeys on file; the enroll page carries its own address as a QR code.
                 title, body = DP.passkey_page('enroll' if m else 'add' if rest == '/passkey/add' else 'signin', m.group(1) if m else '',
-                                              nxt=DP.safe_next((query.get('next') or [''])[0]))
+                                              nxt=DP.safe_next((query.get('next') or [''])[0]),
+                                              on_file=dash.passkeys.on_file() if rest == '/signin' else None,
+                                              link=(PUBLIC + ROOT + '/passkey/enroll/' + m.group(1)) if m else '')
                 nonce = secrets.token_urlsafe(16)
                 page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">'
                         '<meta name="csrf" content="%s"><title>%s · PROCURATOR</title>%s<style nonce="%s">%s</style></head><body>'
@@ -2413,7 +2418,7 @@ def handler_for(dash):
                     return self.send(413, '{"error":"too_large"}', 'application/json')
                 st, out = health_post(dash.broker, path[len(ROOT):], dict(self.headers), self.rfile.read(n) if n else b'')
                 return self.send(st, json.dumps(out), 'application/json')
-            m = re.fullmatch(re.escape(ROOT) + r'/setup/([A-Za-z0-9_-]{40,64})/(model|bot|pair|restart)', path)
+            m = re.fullmatch(re.escape(ROOT) + r'/setup/([A-Za-z0-9_-]{40,64})/(model|bot|pair|restart|passkey)', path)
             if m:
                 return self.setup_post(m.group(1), m.group(2))
             m = re.fullmatch(re.escape(ROOT) + r'/login/([A-Za-z0-9_-]{40,64})', path)

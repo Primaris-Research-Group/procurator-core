@@ -2,8 +2,9 @@
 
 Stored beside the dashboard sessions (same sqlite file, same lock). One owner principal ("owner"); up to 5 passkeys.
 
-  * Bootstrap: the FIRST passkey needs a one-time enrollment link made on the server itself
-    (`python3 passkeys.py link`, run as root on the droplet; 10 minutes, single use). Telegram cannot make one.
+  * Bootstrap: the FIRST passkey needs a one-time enrollment link made on the server itself: the last step of the setup page
+    makes one (0.57.0), and so does `sudo procurator passkey-link` (root, on the server; 10 minutes, single use, printed with
+    a QR code). Telegram cannot make one. Only one such link is live at a time: a new one retires the one before.
   * More passkeys: from a dashboard session that was itself signed in with a passkey, or with a recovery code.
   * Recovery: enrolling the first passkey returns 8 single-use recovery codes, shown once and stored hashed.
     A code gives a 15-minute session that can only enroll a new passkey (and revoke old ones).
@@ -66,11 +67,16 @@ class Passkeys:
         with self.s.db() as db:
             return [{'cred_id': r['cred_id'], 'public_key': r['public_key']} for r in db.execute('SELECT cred_id,public_key FROM passkeys WHERE revoked IS NULL ORDER BY created')]
 
+    def on_file(self):
+        """0.57.0: what the sign-in page may say about the passkeys on file: their names and when they were added. No ids."""
+        return [{'label': p['label'], 'created': p['created']} for p in self.active()]
+
     def enroll_link(self, minutes=10):
-        """Server administration only (the CLI below): a single-use link to enroll a passkey."""
+        """Server administration only (the CLI below, and the setup page's last step): a single-use link to enroll a passkey.
+        0.57.0: a new link retires any earlier one that was not used, so at most one link works at a time."""
         token = secrets.token_urlsafe(32)
         with self.s.lock, self.s.db() as db:
-            db.execute('DELETE FROM passkey_enroll WHERE expires<?', (self.now - 86400,))
+            db.execute('DELETE FROM passkey_enroll WHERE expires<? OR used IS NULL', (self.now - 86400,))
             db.execute('INSERT INTO passkey_enroll VALUES(?,?,NULL)', (h(token), self.now + min(int(minutes), 30) * 60))
         return token
 
@@ -143,7 +149,7 @@ class Passkeys:
         if challenge is not None and (not isinstance(challenge, bytes) or len(challenge) != 32 or purpose not in ('vault-pair', 'vault-fill', 'vault-passkey')):
             raise ValueError('bad challenge')
         if not self.enrolled():
-            raise PermissionError('No passkey is enrolled yet. Make an enrollment link on the server (passkeys.py link).')
+            raise PermissionError('No passkey is enrolled yet. Make an enrollment link on the server: sudo procurator passkey-link')
         cid, ch = self._challenge(purpose, binding or {}, challenge)
         return {'ceremony': cid, 'publicKey': {'challenge': W.b64u(ch), 'rpId': self.rp_id, 'allowCredentials': self._allow(),
                                                'userVerification': 'required', 'timeout': CHALLENGE_S * 1000}}
@@ -199,18 +205,58 @@ class Passkeys:
         return True
 
 
-def main(argv):
-    """`python3 passkeys.py link` (root, on the server): print a one-time passkey enrollment link."""
+EXAMPLE_HOST = 'assistant.example.com'
+
+
+def day(ts):
+    """Dec 3, 2026 (the server's time zone)."""
+    t = time.localtime(ts)
+    return '%s %d, %d' % (time.strftime('%b', t), t.tm_mday, t.tm_year)
+
+
+def link_text(url, on_file, qr_text=''):
+    """What `procurator passkey-link` prints."""
+    out = ['One-time passkey link (10 minutes, single use). An earlier unused link no longer works.', '']
+    if qr_text:
+        out += ['Scan this with the PHONE you will sign in with (its camera opens the link in the phone\'s browser):', '', qr_text, '']
+    out += ['Or open the link yourself, on the device that will hold the passkey, in Chrome or Safari (not inside Telegram or another app):', '', '    ' + url, '',
+            'Do not paste this link into a chat. The passkey is saved on the device that opens it; a passkey made on another',
+            'device will not be offered on your phone.']
+    if on_file:
+        out += ['', 'Passkeys already on file: ' + '; '.join('"%s" (added %s)' % (p['label'], day(p['created'])) for p in on_file) + '.',
+                'The new one is added beside them (up to %d). Revoke one you no longer use on the dashboard: Settings > Sign-in and passkeys.' % MAX_PASSKEYS]
+    return '\n'.join(out)
+
+
+def main(argv, out=print):
+    """`sudo procurator passkey-link` (= `python3 passkeys.py link`, root, on the server): print a one-time passkey enrollment link
+    and its QR code. `--no-qr` prints the link only."""
     if argv[1:2] != ['link']:
-        print('usage: passkeys.py link')
+        out('usage: sudo procurator passkey-link [--no-qr]')
         return 2
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import dashboard
+    # 0.57.0: never print a link to the example address. That is what this box's address reads as when /etc/procurator/instance.env
+    # cannot be read (not root) or holds no PROCURATOR_PUBLIC_BASE (installed with no domain).
+    if urllib.parse.urlsplit(dashboard.PUBLIC).hostname in (EXAMPLE_HOST, None, ''):
+        out('This server\'s public address is not set, so a link made now would not open your dashboard.\n'
+            'Run this as root (sudo procurator passkey-link). If it still says this, /etc/procurator/instance.env has no\n'
+            'PROCURATOR_PUBLIC_BASE line: run the installer again with --domain (or without --no-proxy).')
+        return 1
     db = os.environ.get('PROCURATOR_DASHBOARD_DB', '/var/lib/procurator-web/dashboard.sqlite3')
     pk = Passkeys(dashboard.Sessions(db), dashboard.ORIGIN)
-    token = pk.enroll_link()
-    print('One-time passkey enrollment link (10 minutes, single use; open it on the phone or computer that will hold the passkey):')
-    print(dashboard.PUBLIC + dashboard.ROOT + '/passkey/enroll/' + token)
+    if len(pk.active()) >= MAX_PASSKEYS:
+        out('%d passkeys are on file, which is the limit. Revoke one on the dashboard (Settings > Sign-in and passkeys), then run this again.' % MAX_PASSKEYS)
+        return 1
+    url = dashboard.PUBLIC + dashboard.ROOT + '/passkey/enroll/' + pk.enroll_link()
+    code = ''
+    if '--no-qr' not in argv[2:]:
+        try:
+            import qr
+            code = qr.terminal(url, ansi=sys.stdout.isatty())
+        except Exception:
+            code = ''
+    out(link_text(url, pk.on_file(), code))
     return 0
 
 
