@@ -18,7 +18,9 @@ LABEL=org.primaris.procurator-builder
 BASE="$HOME/Procurator/builder"
 KEY="$HOME/.ssh/procurator_builder"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-[[ -f integrations/builder/worker.py && -f integrations/builder/build-relay.py ]] || { echo "Run from the procurator-deploy folder."; exit 1; }
+# 0.57.0: registering a home browser needs only the relay. The code builder's worker.py is part of PROCURATOR-X, and requiring
+# it here made --enroll-browser refuse in a procurator-core checkout (first member install, Dec 3).
+[[ -f integrations/builder/build-relay.py ]] || { echo "Run this from a PROCURATOR checkout (integrations/builder/build-relay.py is missing here)."; exit 1; }
 
 # Install the relay and the restricted key line for builder $1 with public key $2 (uses your normal root SSH once).
 install_relay() {
@@ -129,6 +131,7 @@ if [[ "${1:-}" == "--enroll" ]]; then
   exit 0
 fi
 
+[[ -f integrations/builder/worker.py ]] || { echo "Code builders are part of PROCURATOR-X, which is not in this checkout. To register a home browser: bash bin/setup-builder.sh --enroll-browser NAME 'ssh-ed25519 …'  (or, on the server's console: sudo procurator machine add NAME 'ssh-ed25519 …')."; exit 1; }
 [[ "$(uname)" == Darwin ]] || { echo "Run this on your Mac (Windows PC: use integrations/builder/dist/install-procurator-builder-wsl.sh inside Ubuntu)."; exit 1; }
 echo "1/5 Checking this Mac"
 PY=$(command -v python3 || true)

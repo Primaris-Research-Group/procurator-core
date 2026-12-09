@@ -147,7 +147,11 @@ if [ -n "$REPO" ] && [ -f "$REPO/bin/setup-builder.sh" ] && [ -t 0 ]; then
   case "$a" in n|N|no) ;; *) (cd "$REPO" && bash bin/setup-builder.sh --enroll-browser "$NAME" "$PUB"); ENROLL="";; esac
 fi
 if [ -n "$ENROLL" ]; then
-  echo "  On the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder, run:"
+  echo "  Either on your server's own console (the provider's web console works; no other computer needed):"
+  echo
+  echo "  sudo procurator machine add $NAME '$PUB'"
+  echo
+  echo "  or on the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder:"
   echo
   echo "  $ENROLL"
   echo

@@ -25,11 +25,36 @@ case "$action" in
       exec docker compose exec -T openclaw-gateway node dist/index.js "$@"
     fi
     ;;
+  # 0.57.0: the server's own chores, also reachable as `sudo procurator <command>` (bin/install.sh writes that wrapper).
+  passkey-link)
+    # A one-time link that adds a passkey for the dashboard (10 minutes, single use), with a QR code to scan with the phone
+    # that will hold it. Works for the first passkey and for a replacement.
+    [[ $EUID -eq 0 ]] || { echo "Run as root: sudo procurator passkey-link"; exit 1; }
+    exec python3 integrations/web/passkeys.py link "$@"
+    ;;
+  setup-link)
+    [[ $EUID -eq 0 ]] || { echo "Run as root: sudo procurator setup-link"; exit 1; }
+    exec bash bin/install.sh --setup-link "$@"
+    ;;
+  machine)
+    exec python3 bin/machine.py "$@"
+    ;;
+  version)
+    exec python3 -c 'import json;print("PROCURATOR", json.load(open("integrations/web-plugin/package.json"))["version"])'
+    ;;
   *)
     cat <<'HELP'
-Usage: ./bin/assistant init|validate|pull|onboard|start|stop|status
-       ./bin/assistant cli <OpenClaw arguments>
-Run init, validate, pull, onboard, start, then status on the new server.
+Usage: sudo procurator <command>      (the same as ./bin/assistant <command> in the install folder)
+
+  passkey-link                  a one-time link (and QR code) that adds a dashboard passkey
+  setup-link [--reconfigure]    a new one-time setup link
+  machine add NAME 'KEY'        register a Mac or PC browser (its installer prints this line)
+  machine list | remove NAME
+  status | start | stop         the gateway container
+  version
+  cli <OpenClaw arguments>
+
+First install, by hand: init, validate, pull, onboard, start, then status.
 This kit does not create a server, connect accounts, or place calls.
 HELP
     ;;

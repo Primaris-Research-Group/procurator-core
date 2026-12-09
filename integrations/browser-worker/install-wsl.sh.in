@@ -185,7 +185,11 @@ $PS "powercfg /change standby-timeout-ac 0" >/dev/null 2>&1 && echo "  sleep whi
 sleep 5
 pgrep -f "$BASE/browser_worker.py run" >/dev/null && echo "  home browser worker is running" || echo "  not running yet; it starts at your next Windows sign-in (or run the nohup command above)"
 
-echo "5/5 Register this PC (once). On the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder, run:"
+echo "5/5 Register this PC (once). Either on your server's own console (the provider's web console works; no other computer needed):"
+echo
+echo "  sudo procurator machine add $NAME '$PUB'"
+echo
+echo "or on the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder:"
 echo
 echo "  bash bin/setup-builder.sh --enroll-browser $NAME '$PUB'"
 echo
