@@ -26,7 +26,7 @@ It asks for **your server** the first time. Then it installs Google Chrome, Node
 From worker 1.7.28 the installer also writes `localhostForwarding=false` under `[wsl2]` in your Windows account's `.wslconfig` (the file as it was is kept beside it as `.wslconfig.before-procurator`). Windows otherwise passes its own `localhost` on to ports opened in Ubuntu, and every Windows account on the PC shares that `localhost`. The setting counts after WSL restarts: run `wsl --shutdown` in PowerShell once; the task starts the worker again within 5 minutes. If you open servers that run in Ubuntu from Windows as `localhost:PORT`, run the installer with `PROCURATOR_LOCALHOST_FORWARDING=keep` in front; on a PC only you use, that is fine.
 
 ## 2. Register it
-Run the `--enroll-browser home '…'` line it prints, as in [Add a Mac](add-a-mac.md), step 2.
+Run the `sudo procurator machine add home '…'` line it prints on your server's console, as in [Add a Mac](add-a-mac.md), step 2.
 
 ## 3. Sign in to your sites, 4. pair the vault
 As on the Mac, with `pc` in place of `mac`: `/homesignin SITE pc`, then `/homeready SITE pc`; and `python3 ~/Procurator/browser/browser_worker.py vault-pair` inside Ubuntu.

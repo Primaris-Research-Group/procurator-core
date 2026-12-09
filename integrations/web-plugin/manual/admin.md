@@ -31,6 +31,18 @@ A release is **deployed** only after step 5 passes, not when files are copied.
 
 0.56.3 adds one step for a box set up before it: `sudo python3 bin/agent-models-config-update.py` (adds Claude Opus and Sonnet to the gateway's model list, so background-task verifiers can run on them; it never removes or changes a model; when the chat's model and its fallbacks are all on one provider and the box already uses a model of another, it adds that model as the last fallback), then restart the gateway. Check A03e reports it. A fresh install or a re-run of the installer does this by itself.
 
+## Server commands (0.57.0)
+On the server's console, as root. `sudo procurator help` lists them.
+
+| Command | What it does |
+|---|---|
+| `sudo procurator passkey-link` | A one-time link (10 minutes) and its QR code, to add a dashboard passkey. Open it on the phone that will hold the passkey. A new link retires an unused earlier one |
+| `sudo procurator setup-link` | A new one-time setup link (`--reconfigure` on a box that already has an owner) |
+| `sudo procurator machine add NAME 'KEY'` | Registers a Mac or PC browser with the line its installer printed; `machine list`, `machine remove NAME` |
+| `sudo procurator status` | The gateway container; also `start`, `stop`, `version` |
+
+Never paste a setup link or a passkey link into a chat: whoever opens it first holds what it gives.
+
 ## Server settings (`/etc/procurator/instance.env`)
 | Setting | Meaning | New installs |
 |---|---|---|

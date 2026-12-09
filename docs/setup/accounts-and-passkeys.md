@@ -41,8 +41,27 @@ There is nothing to connect on the server. Outlook is read in the browser on you
 
 A passkey on your phone or computer is what approves vault sign-ins on the dashboard, and what a remote app's connection is approved with.
 
-1. On the server's console (as root), with the server's settings loaded: `set -a; . /etc/procurator/instance.env; set +a; python3 /opt/procurator/integrations/web/passkeys.py link` prints a one-time enrollment link (10 minutes, single use). The dashboard has no button for the first passkey in 0.56.1 or 0.56.2; 0.56.3 adds it to the setup page.
-2. Open it on the device that holds the passkey (an iPhone with Face ID, a Mac with Touch ID) and follow the prompt.
-3. Keep the recovery codes the dashboard shows you somewhere safe and offline, not in a screenshot or a chat. A recovery code gives a 15-minute session that can only add a passkey.
+**Create it on the phone you will sign in with.** A passkey lives on the device, and in the password manager, where it was made. One made in a computer's browser is not offered on your phone, and the phone then shows a QR code or "no passkeys available", which reads like a passkey that does not exist.
+
+1. **During setup:** step 4 of the setup page, **Your passkey**, makes the one-time link (10 minutes, single use) and shows it as a button and as a code to scan. On a computer, scan the code with your phone and create the passkey there.
+2. **Later, or for a replacement:** on the server's console, `sudo procurator passkey-link` prints a new link with its code. It also names the passkeys already on file; the new one is added beside them (up to five). A new link retires an unused earlier one. (0.56.1 and 0.56.2 have neither: there, as root, `set -a; . /etc/procurator/instance.env; set +a; python3 /opt/procurator/integrations/web/passkeys.py link`.)
+3. Open the link in **Chrome or Safari**, not inside Telegram or another app, and follow the prompt.
+4. Keep the recovery codes the page shows you: **Download as a file**, and store it where only you can open it. Not a screenshot, not a chat. A recovery code gives a 15-minute session that can only add a passkey.
+
+Do not paste a passkey link or a setup link into a chat: anyone who opens it first becomes the owner of that passkey.
+
+### When the phone does not offer the passkey
+
+The sign-in page names the passkey on file ("Passkey on file: **My phone**, added Dec 3, 2026"). If your phone's password manager lists a different one, or the prompt shows only a QR code:
+
+| What you see | Why | What to do |
+|---|---|---|
+| iPhone or iPad; the passkey is in Chrome (Google Password Manager) | iOS looks only in the password managers turned on in its settings, even inside Chrome | Settings › General › AutoFill & Passwords: turn on **Chrome** (iOS 17 or later). Google may ask once for your Google Password Manager PIN |
+| The passkey was made on a Mac or PC | It is in that computer's keychain or browser | Sign in there, **Settings › Sign-in and passkeys › Add a passkey**, choose "a different phone or tablet", scan the code with the phone |
+| The page opened inside Telegram | An app's built-in browser cannot use passkeys | Open the page in Chrome or Safari |
+| "That passkey is not enrolled here" | The device kept a passkey the server never accepted (the link ran out during creation) | Delete that passkey in your password manager, then make a new link |
+| None of these | | A recovery code (**Lost your passkey?** on the sign-in page), or `sudo procurator passkey-link` |
+
+After you add or replace a passkey, pair each home computer again (`python3 ~/Procurator/browser/browser_worker.py vault-pair`): a computer accepts, for vault sign-ins, only the passkeys it knew when it was paired. Revoke a passkey you no longer use, and make new recovery codes if the old ones were ever shown to anyone, in **Settings › Sign-in and passkeys**.
 
 Then save a login in **Dashboard › Vault** and pair your computer to it. The whole flow, with Face ID per sign-in and one-time codes, is in [Sign-ins and the vault](../../integrations/web-plugin/manual/signin.md).

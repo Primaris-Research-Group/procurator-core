@@ -30,14 +30,18 @@ It asks for **your server** the first time and remembers it for updates. Then it
 4. adds a LaunchAgent so the worker starts at login and restarts if it stops; while on power it keeps the Mac awake (the display can still sleep);
 5. prints the one command that registers this Mac.
 
-## 2. Register it (whoever manages your server)
-The installer prints a line like this:
+## 2. Register it (on your server's console)
+The installer prints two lines. Use the first, on the **server's console** (DigitalOcean: the droplet › Console; you are root there):
 
 ```bash
-bash bin/setup-builder.sh --enroll-browser mac 'ssh-ed25519 AAAA… procurator-browser-mac'
+sudo procurator machine add mac 'ssh-ed25519 AAAA…'
 ```
 
-**In 0.56.1 and 0.56.2 that command stops** with *Run from the procurator-deploy folder.* in a `procurator-core` checkout (fixed in 0.56.3). Register the Mac from the **server's console** instead (DigitalOcean: the droplet › Console; you are root there), with the name and key from the printed line:
+It installs the relay, checks that this key can do nothing but fetch browser jobs, adds the key, and waits up to two minutes for the Mac's first check-in. `sudo procurator machine list` shows every registered computer and when it last checked in; `sudo procurator machine remove mac` takes one away.
+
+The second line (`bash bin/setup-builder.sh --enroll-browser mac '…'`) does the same from another computer that has root SSH to the server and a checkout of this repository.
+
+**In 0.56.1 and 0.56.2** neither works from a `procurator-core` checkout. There, on the server's console, with the name and key from the printed line:
 
 ```bash
 NAME=mac                      # the name in the printed line: mac on a Mac, home on a Windows PC
@@ -49,7 +53,7 @@ echo "restrict,command=\"/usr/bin/python3 /opt/procurator/bin/build-relay.py --b
 
 The key can only fetch browser jobs for that one machine: it cannot open a shell. On the Mac, `python3 ~/Procurator/browser/browser_worker.py check` then says the relay is ok, and within a minute `/weblane` shows the Mac online.
 
-From 0.56.3 the printed command works again: run it once, in a checkout of `procurator-core` on the computer that manages your server (`PROCURATOR_HOST=root@YOUR_SERVER bash bin/setup-builder.sh --enroll-browser mac '…'` when that checkout serves more than one server).
+When one checkout serves more than one server, the second line takes the server's address: `PROCURATOR_HOST=root@YOUR_SERVER bash bin/setup-builder.sh --enroll-browser mac '…'`.
 
 ## 3. Sign in to your sites once
 In the chat: `/homesignin SITE mac`. A Chrome window opens on the Mac; sign in there and tick "remember me" if offered. Sign in in **that** window: PROCURATOR uses its own Chrome profile, so a sign-in in your everyday Chrome does not count. Then `/homeready SITE mac`. The sign-in stays in that Chrome profile, on that Mac.

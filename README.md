@@ -62,10 +62,10 @@ Three things, about 20 minutes, no terminal skills needed:
    curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh -o install.sh
    sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
    ```
-   In 0.56.1 a fresh install stops once at the gateway settings (`PROCURATOR_OWNER_ID is missing a value`); the one-line
-   fix is in [docs/install.md](docs/install.md), step 2, and 0.56.3 removes it. PROCURATOR-X goes on afterwards with its own `install-x.sh`.
+   A server installed from 0.56.1 or 0.56.2 needed two fixes by hand ([docs/install.md](docs/install.md), "If something goes
+   wrong"); the installer on `main` (0.57.0) needs none. PROCURATOR-X goes on afterwards with its own `install-x.sh`.
    It installs everything, turns on HTTPS (on your domain with `--domain`, or a free `<ip>.sslip.io` name), and prints a **one-time setup link**.
-3. **Open the link.** Paste your Anthropic key, paste the token @BotFather gives you, then tap **Open my bot** on your phone and press **Start**. That's the pairing: no codes, no user ids. The page then hands you to the dashboard's **Accounts** tab, where iCloud and Gmail connect with one app password each, with step-by-step guidance.
+3. **Open the link.** Paste your Anthropic key, paste the token @BotFather gives you, then tap **Open my bot** on your phone and press **Start**. That's the pairing: no codes, no user ids. Step 4 makes your **passkey**: create it on the phone you will sign in with (the page shows a code to scan). The page then hands you to the dashboard's **Accounts** tab, where iCloud and Gmail connect with one app password each, with step-by-step guidance.
 
 Prefer a terminal? `sudo python3 bin/connect-accounts.py` does the same three steps with hidden input. Full guide: [docs/install.md](docs/install.md). A Mac app that also rents the server for you is in development ([docs/roadmap.md](docs/roadmap.md)).
 

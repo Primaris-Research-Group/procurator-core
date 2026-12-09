@@ -26,17 +26,11 @@ sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurato
 
 Add `--domain box.yourdomain.com` if you have your own domain. **PROCURATOR-X** (code builds) is added afterwards from its own repository with `sudo bash install-x.sh` ([editions](editions.md)).
 
-**Two known problems in 0.56.1 and 0.56.2** (both fixed in 0.56.3; 0.56.2 changed only how the dashboard and setup pages look):
+The one-line form works too from 0.57.0 (`curl -fsSL …/install.sh | sudo bash -s -- --repo …`): the installer runs nothing until all of it has arrived, and no step can read the rest of it.
 
-- **Download the script first, as above.** Piped straight into `bash` (`curl … | sudo bash`), the installer can stop silently right after *Gateway configured*, with no setup link.
-- **On a fresh server the installer stops at the gateway settings** with `PROCURATOR_OWNER_ID is missing a value`. One file needs one change; then run the installer again:
+The installer ends with a **one-time setup link** and installs one command for the server's own chores, `sudo procurator` (`passkey-link`, `setup-link`, `machine add`, `status`; `sudo procurator help` lists them).
 
-  ```bash
-  sudo sed -i 's/\${PROCURATOR_OWNER_ID:?[^}]*}/${PROCURATOR_OWNER_ID:-}/' /opt/procurator/compose.private.yaml
-  cd /opt/procurator && sudo bash bin/install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
-  ```
-
-  Before you upgrade to 0.56.3, undo that edit (`cd /opt/procurator && sudo git checkout -- compose.private.yaml`); 0.56.3 makes the change itself. Upgrading to 0.56.2 keeps the edit; leave it in place.
+**Upgrading a server installed from 0.56.1 or 0.56.2.** Run the same two lines again. If you applied the hand fix those versions needed (the `sed` on `compose.private.yaml`), leave it: the installer recognises it, keeps your edited copy beside the file (`compose.private.yaml.edited-DATE`) and uses the release's file, which now contains the fix. Any other file you edited by hand that the update also changes stops the upgrade before anything is changed, with the file's name and the three commands to look at it, keep a copy and take the update.
 
 It installs everything, turns on HTTPS, and ends by printing a **one-time setup link**:
 
@@ -84,7 +78,7 @@ The dashboard's **Setup** tab shows what's done and the one next step for anythi
 
 ## Add a computer (Mac or Windows PC)
 
-The assistant browses on your own computers first: your sign-ins stay on them, and you can step in at the screen. On each computer, run its installer (`integrations/browser-worker/dist/install-procurator-browser-mac.sh` on a Mac; `install-procurator-browser-wsl.sh` inside Ubuntu on WSL2 on a Windows PC). It asks for **your server** (`root@YOUR_IP`) the first time and remembers it for updates, then prints the key that registers the computer. In 0.56.1 and 0.56.2 you register it from the server's own console (three commands, in [Add a Mac](setup/add-a-mac.md), step 2); the `--enroll-browser` command the installer prints does not work from a `procurator-core` checkout until 0.56.3.
+The assistant browses on your own computers first: your sign-ins stay on them, and you can step in at the screen. On each computer, run its installer (`integrations/browser-worker/dist/install-procurator-browser-mac.sh` on a Mac; `install-procurator-browser-wsl.sh` inside Ubuntu on WSL2 on a Windows PC). It asks for **your server** (`root@YOUR_IP`) the first time and remembers it for updates, then prints the key that registers the computer. Register it with the line the installer prints, on the server's own console: `sudo procurator machine add mac 'ssh-ed25519 …'` ([Add a Mac](setup/add-a-mac.md), step 2). No other computer and no SSH access is needed. (0.56.1 and 0.56.2 have no such command; the three lines they need are in the same step.)
 
 A shared Windows PC works per Windows account: each person installs inside their own Windows account, so their browser profiles and sign-ins stay closed to the others, and their worker runs while they are signed in to Windows.
 
@@ -92,12 +86,14 @@ Step by step: [Add a Mac](setup/add-a-mac.md), [Add a Windows PC](setup/add-a-wi
 
 ## Status
 
-**Partly proven.** On Dec 3 a household member's server was installed from this repository (0.56.1) on a fresh 4 GB DigitalOcean server and went into daily use: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. It needed the two fixes in step 2, the console registration of the Mac and the passkey command in [Connect accounts](setup/accounts-and-passkeys.md). 0.56.3 removes all four, and the install is then run again on a new server with no command typed by hand. Everything after the setup link is the same software that runs the maintainers' own boxes.
+**Partly proven.** On Dec 3 a household member's server was installed from this repository (0.56.1) on a fresh 4 GB DigitalOcean server and went into daily use: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. It needed four things done by hand: two fixes to the installer's own run, the console registration of the Mac, and a root command for the first passkey. 0.57.0 removes all four (the installer no longer stops; `sudo procurator machine add`; the setup page's step 4). **Not proven yet:** the fixes are covered by tests, and a fresh-install gate (`bin/install-gate.sh`, and the `install-gate` workflow on every push) runs the whole installer on a new Ubuntu 24.04 machine, but the gate has not had its first run, and no second member has installed from 0.57.0. Everything after the setup link is the same software that runs the maintainers' own boxes.
 
 ## If something goes wrong
 
-- **No setup link, and the last line is *Gateway configured*:** the script was piped into `bash`. Run `cd /opt/procurator && sudo bash bin/install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git`.
-- **`OpenClaw refused the batch … PROCURATOR_OWNER_ID is missing a value`:** the one-line fix in step 2, then the installer again.
+- **No setup link, and the last line is *Gateway configured*** (0.56.1 and 0.56.2 only): the script was piped into `bash`. Run `cd /opt/procurator && sudo bash bin/install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git`.
+- **`OpenClaw refused the batch … PROCURATOR_OWNER_ID is missing a value`** (0.56.1 and 0.56.2 only): `sudo sed -i 's/\${PROCURATOR_OWNER_ID:?[^}]*}/${PROCURATOR_OWNER_ID:-}/' /opt/procurator/compose.private.yaml`, then the installer again. A later upgrade settles that edit by itself.
+- **The upgrade stops with "files that were edited by hand on this server":** it names them and changed nothing. Keep a copy of each (`cp FILE FILE.mine`), take the release's file (`git -C /opt/procurator checkout -- FILE`), run the installer again, then put your change back if you still need it.
+- **The phone asks for a passkey that "does not exist"** (a QR code, or "no passkeys available"): the passkey is on another device or in a password manager this browser cannot reach. See [Enroll a passkey](setup/accounts-and-passkeys.md#enroll-a-passkey).
 - **The link says it expired or was used:** `sudo bash /opt/procurator/bin/install.sh --setup-link` prints a fresh one.
 - **The page doesn't load:** wait a minute (HTTPS certificates are issued on the first visit). If you used your own domain, check that its A record points at the server.
 - **New phone or new bot:** `sudo bash /opt/procurator/bin/install.sh --setup-link --reconfigure`.

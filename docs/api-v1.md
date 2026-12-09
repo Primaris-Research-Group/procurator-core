@@ -55,7 +55,7 @@ whose error says so.
 | POST | `passkeys/codes` | new recovery codes (passkey session); the old ones stop working |
 
 Without a session (Origin must be this site, JSON only): `POST passkey/signin/begin`, `passkey/signin/finish`,
-`passkey/enroll/begin` (`{token}` from `passkeys.py link` on the server, or a passkey/recovery session), `passkey/enroll/finish`,
+`passkey/enroll/begin` (`{token}` from `sudo procurator passkey-link` on the server or the setup page's last step, or a passkey/recovery session), `passkey/enroll/finish`,
 `passkey/recover` (`{code}` → a 15-minute session that can only add a passkey). Only ES256 and RS256 passkeys are accepted;
 user verification is required. The session cookie is `__Host-procurator` (Path=/, Secure, HttpOnly, SameSite=Strict).
 

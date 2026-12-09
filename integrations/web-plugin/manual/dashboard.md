@@ -59,6 +59,10 @@ Partly proven. Every page is in daily use. The Dec 3 browser battery covered mos
 | You see | What it means | What to do |
 |---|---|---|
 | "You are not signed in" | The link was used, expired, or the device was signed out | Send `/panel` again, or sign in with a passkey |
+| The passkey prompt shows a QR code, or says no passkey is available | This device does not hold the passkey the sign-in page names. A passkey lives on the device, or in the password manager, where it was made | iPhone, passkey in Chrome: Settings › General › AutoFill & Passwords, turn on Chrome. Made on a computer: sign in there, **Settings › Sign-in and passkeys › Add a passkey**, choose "a different phone or tablet", scan with the phone. Inside Telegram: open the page in Chrome or Safari |
+| "That passkey is not enrolled here" | The device kept a passkey the server never accepted | Delete it in your password manager; make a new link (next row) |
+| No passkey, or it is lost | The first is made in step 4 of the setup page | A recovery code (**Lost your passkey?**), or on the server `sudo procurator passkey-link`: open it **on the phone you sign in with** |
+| Vault sign-ins are refused after a new passkey | Each home computer accepts the passkeys it knew when it was paired | On each computer: `python3 ~/Procurator/browser/browser_worker.py vault-pair` |
 | A button is missing or greyed | It needs a passkey sign-in | Sign in with a passkey on the dashboard's sign-in page |
 | Cost per completed browser task is "—" | No reply was charged to those tasks | Run the deploy test A26: it says how many tasks carry cost; report that line |
 | A Live card stays at "Waiting for a frame" | Pictures may not arrive for a browser on your own Mac or PC | Use `/webshot` in Telegram |
