@@ -53,9 +53,13 @@ ROLES = ('lead', 'helper', 'verifier')
 ENGINE_TOOLS = {'lead': ('work_note', 'work_finish', 'work_wait', 'work_suggest_agent'), 'helper': ('work_note', 'work_finish', 'work_wait'),
                 'verifier': ()}
 # Fields the owner's settings may change on a shipped agent. Everything else stays as shipped.
-TUNABLE = ('lead', 'economy_model', 'helpers', 'verifier', 'routine_model', 'limits', 'tuning', 'extra_instructions', 'extra_rules',
+TUNABLE = ('lead', 'economy_model', 'draft_model', 'helpers', 'verifier', 'routine_model', 'limits', 'tuning', 'extra_instructions', 'extra_rules',
            'remove_tools', 'select_auto')
 PACKET_KINDS = ('administrative', 'research', 'legal', 'coding', 'engineering', 'health')
+# 0.57.3: a request to draft a filing or a demand (the agent's draft_model leads it) and a request for depth (the next allowed model).
+DRAFT_RE = re.compile(r'\b(?:draft|write|prepare|build|redo|revise)\b[^.\n]{0,60}?\b(?:complaint|petition|pleading|motion|demand(?: letter)?|'
+                      r'statement of claim|claim|answer to|brief|filing|counterclaim|affidavit)\b', re.I)
+DEEP_RE = re.compile(r'\b(?:go deep|deep[- ]dive|in[- ]depth|exhaustive(?:ly)?|leave no stone|full(?:est)? analysis)\b', re.I)
 STEP_TYPES = ('research', 'browse', 'mail', 'calendar', 'call', 'write', 'build', 'ask', 'wait', 'work', 'appointment', 'refill',
               'portal_read', 'health_log')
 FAMILIES = ('anthropic', 'openai', 'google')
@@ -251,7 +255,7 @@ def validate(d, connectors=None):
     if not isinstance(d, dict):
         raise AgentError('An agent is a JSON object.')
     unknown = set(d) - {'schema', 'id', 'name', 'origin', 'version', 'use_for', 'not_for', 'instructions', 'rules', 'read_first', 'lead',
-                        'economy_model', 'helpers', 'verifier', 'routine_model', 'tools', 'privacy', 'limits', 'tuning', 'select', 'model_notes',
+                        'economy_model', 'draft_model', 'helpers', 'verifier', 'routine_model', 'tools', 'privacy', 'limits', 'tuning', 'select', 'model_notes',
                         'extra_instructions', 'extra_rules', 'remove_tools', 'select_auto'}
     if unknown:
         errors.append('Unknown fields: %s.' % ', '.join(sorted(unknown)))
@@ -274,6 +278,8 @@ def validate(d, connectors=None):
     out['lead'] = {'model': _model(lead.get('model'), 'lead.model', errors) or 'chat', 'effort': _effort(lead.get('effort'), 'lead.effort', errors) or 'medium'}
     out['economy_model'] = _model(d.get('economy_model'), 'economy_model', errors)
     out['routine_model'] = _model(d.get('routine_model'), 'routine_model', errors)
+    # 0.57.3: the lead model for drafting a filing (complaint, petition, motion, demand); research runs on the agent's lead model.
+    out['draft_model'] = _model(d.get('draft_model'), 'draft_model', errors)
     h = d.get('helpers') if isinstance(d.get('helpers'), dict) else {}
     try:
         hmax = int(h.get('max', 0))
@@ -372,7 +378,7 @@ def health_problems(a, connector_classes):
         return []
     out = []
     for field, name in (('lead', a['lead']['model']), ('helpers', a['helpers']['model']), ('verifier', a['verifier']['model']),
-                        ('economy model', a.get('economy_model')), ('routine model', a.get('routine_model'))):
+                        ('economy model', a.get('economy_model')), ('draft model', a.get('draft_model')), ('routine model', a.get('routine_model'))):
         if name and name not in MODEL_WORDS and family(name) != 'anthropic':
             out.append('%s model %s is not an Anthropic model' % (field, name))
     for name in a['tuning']['lead_models']:
@@ -437,6 +443,10 @@ class Agents:
               reason TEXT,request TEXT,changed_to TEXT,outcome TEXT,cost REAL,health INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS task_overrides(id INTEGER PRIMARY KEY AUTOINCREMENT,task TEXT,field TEXT,value TEXT,at REAL,by TEXT,taken REAL);
             ''')
+            try:   # 0.57.3: the matter of each task, for spend per matter
+                db.execute('ALTER TABLE picks ADD COLUMN matter TEXT')
+            except sqlite3.OperationalError:
+                pass
 
     @contextmanager
     def db(self):
@@ -598,6 +608,14 @@ class Agents:
             else:
                 db.execute('INSERT OR REPLACE INTO state(k,v) VALUES(?,?)', (k, json.dumps(v)))
 
+    def agent_of(self, task):
+        """The agent an earlier task ran under (its logged pick), or None."""
+        if not task:
+            return None
+        with self.db() as db:
+            r = db.execute('SELECT agent FROM picks WHERE task=?', (str(task)[:20],)).fetchone()
+        return r['agent'] if r else None
+
     def matter_default(self, matter):
         if not matter:
             return None
@@ -609,7 +627,7 @@ class Agents:
     def describe(self, a):
         cc = self.connector_classes()
         return {'id': a['id'], 'name': a['name'], 'origin': a['origin'], 'locked': a['origin'] == 'builtin', 'use_for': a['use_for'],
-                'not_for': a['not_for'], 'lead': a['lead'], 'economy_model': a.get('economy_model'), 'helpers': a['helpers'], 'verifier': a['verifier'],
+                'not_for': a['not_for'], 'lead': a['lead'], 'economy_model': a.get('economy_model'), 'draft_model': a.get('draft_model'), 'helpers': a['helpers'], 'verifier': a['verifier'],
                 'limits': a['limits'], 'tuning': a['tuning'], 'privacy': a['privacy'], 'health': health_agent(a, cc), 'rules': a['rules'] + a.get('extra_rules', []),
                 'connectors': a['tools']['connectors'], 'auto': a['select']['auto'], 'changed': a.get('changed', False), 'settings_version': a.get('settings_version', 0),
                 'enabled': a['origin'] == 'builtin' or bool(a.get('enabled')), 'tested': a.get('tested') if a['origin'] == 'custom' else None}
@@ -622,8 +640,10 @@ class Agents:
         except Exception:
             return True     # the check could not run: treat as health (stricter models), never looser
 
-    def plan(self, task, request, context='', kind=None, steps=(), parts=0, hints=None, matter=None, chat_model=None, packet=False, estimate=None):
-        """The run setup for one task (frozen on the task record by the plugin). hints: the owner's choices for this task."""
+    def plan(self, task, request, context='', kind=None, steps=(), parts=0, hints=None, matter=None, chat_model=None, packet=False, estimate=None,
+             continues=None):
+        """The run setup for one task (frozen on the task record by the plugin). hints: the owner's choices for this task.
+        continues: the earlier task this one continues (0.57.3): it keeps that task's agent, and selection is not asked again."""
         if self.load_problems:
             raise AgentError('The shipped agents did not load (%s); no task starts until the release is fixed.' % '; '.join(self.load_problems[:3]))
         hints = hints if isinstance(hints, dict) else {}
@@ -633,6 +653,15 @@ class Agents:
         health = self.health_text(request + '\n' + context)
         once = self.state('once')
         named = hints.get('agent') or (once if once and self.usable(once) else None)
+        # 0.57.3 (T-106, Dec 10): a follow-up keeps the agent of the task it continues. On Dec 10 the selection model could not be
+        # reached (the provider was out of credit) and the continuation of a Legal task ran as General with a $1.50 budget.
+        inherited = None
+        if not named and continues:
+            inherited = self.agent_of(continues)
+            if inherited and inherited != 'health-records' and self.usable(inherited):
+                named = inherited
+            else:
+                inherited = None
         if named and not self.usable(named):
             raise AgentError('No agent %r that can run tasks. Agents: %s.' % (named, ', '.join(list(self.builtins) + self.custom_ids(enabled=True))))
         enabled = [self.effective(aid) for aid in self.builtins] + [self.effective(c) for c in self.custom_ids(enabled=True)]
@@ -641,6 +670,10 @@ class Agents:
                                     matter_default=self.matter_default(matter), health=health, auto=auto_on, examples=self.examples(), estimate=estimate)
         if once and named == once:
             self.set_state('once', None)
+        if inherited and pick.get('agent') == inherited and pick.get('by') == 'owner':
+            pick = {**pick, 'by': 'continues', 'reason': 'continues %s, which ran under this agent' % str(continues)[:20]}
+        # 0.57.3: what the tuner needs from the request itself (drafting a filing; the owner asked for depth).
+        pick = {**pick, 'drafting': bool(DRAFT_RE.search(request)), 'deep': bool(DEEP_RE.search(request))}
         a = self.effective(pick['agent'])
         cc = self.connector_classes()
         is_health = health or health_agent(a, cc) or pick['agent'] == 'health-records'
@@ -679,12 +712,12 @@ class Agents:
                       'instructions': (a['instructions'] + ('\n\n' + a['extra_instructions'] if a.get('extra_instructions') else ''))[:8000],
                       'rules': (a['rules'] + a.get('extra_rules', []))[:30], 'read_first': a['read_first'], 'health': is_health,
                       'privacy': a['privacy'] if not is_health else {**a['privacy'], 'health': True, 'memory': 'off', 'machines': 'home', 'branch_chats': False},
-                      'model_notes': a.get('model_notes', {}), 'pick': {k: pick.get(k) for k in ('by', 'confidence', 'complexity', 'stakes', 'sources', 'leaves_box', 'actions', 'reason')},
+                      'model_notes': a.get('model_notes', {}), 'pick': {k: pick.get(k) for k in ('by', 'confidence', 'complexity', 'stakes', 'sources', 'leaves_box', 'actions', 'reason', 'drafting', 'deep')},
                       'planned_at': self.now(), 'connectors_trimmed': removed})
         problems = self.setup_problems(setup)
         if problems:
             raise AgentError('Refused: ' + '; '.join(problems) + '.')
-        self.log_pick(task, pick, a['id'], request, is_health)
+        self.log_pick(task, pick, a['id'], request, is_health, matter)
         return setup
 
     def setup_problems(self, setup):
@@ -706,7 +739,7 @@ class Agents:
         return out
 
     # ------------------------------------------------------------------ overrides and learning
-    OVERRIDE_FIELDS = ('agent', 'model', 'effort', 'helpers', 'verifier', 'budget', 'tools', 'auto')
+    OVERRIDE_FIELDS = ('agent', 'model', 'effort', 'helpers', 'verifier', 'budget', 'tools', 'auto', 'handoff')   # 0.57.3: handoff (dashboard)
 
     def override(self, task, field, value, by='owner'):
         """An owner change to one task, taken by the plugin at the task's next leg. Checked here so a bad value is refused at once."""
@@ -733,6 +766,8 @@ class Agents:
             if not 0.1 <= b <= 200:
                 raise AgentError('Budget is $0.10 to $200.')
             value = '%.2f' % b
+        if field == 'handoff' and value != 'pause':
+            raise AgentError('Handoff is "pause": the task stops at its next work session for a Handover handoff.')
         if field == 'tools' and value not in ('full', 'auto'):
             raise AgentError('Tools is full (every tool of the agent) or auto (the tuner\'s choice).')
         with self.db() as db:
@@ -748,18 +783,32 @@ class Agents:
                 db.execute('UPDATE task_overrides SET taken=? WHERE id IN (%s)' % ','.join('?' * len(rows)), (self.now(), *[r['id'] for r in rows]))
         return [{'field': r['field'], 'value': r['value'], 'at': r['at'], 'by': r['by']} for r in rows]
 
-    def log_pick(self, task, pick, agent, request, health):
+    def log_pick(self, task, pick, agent, request, health, matter=None):
         if not task:
             return
         with self.db() as db:
-            db.execute('INSERT INTO picks(task,at,agent,by,confidence,complexity,stakes,reason,request,health) VALUES(?,?,?,?,?,?,?,?,?,?) '
+            db.execute('INSERT INTO picks(task,at,agent,by,confidence,complexity,stakes,reason,request,health,matter) VALUES(?,?,?,?,?,?,?,?,?,?,?) '
                        'ON CONFLICT(task) DO UPDATE SET at=excluded.at,agent=excluded.agent,by=excluded.by,confidence=excluded.confidence,'
-                       'complexity=excluded.complexity,stakes=excluded.stakes,reason=excluded.reason,request=excluded.request,health=excluded.health',
+                       'complexity=excluded.complexity,stakes=excluded.stakes,reason=excluded.reason,request=excluded.request,health=excluded.health,'
+                       'matter=COALESCE(excluded.matter,picks.matter)',
                        (str(task)[:20], self.now(), agent, pick.get('by'), pick.get('confidence'), pick.get('complexity'), pick.get('stakes'),
-                        str(pick.get('reason') or '')[:200], '' if health else re.sub(r'\s+', ' ', request)[:200], 1 if health else 0))
+                        str(pick.get('reason') or '')[:200], '' if health else re.sub(r'\s+', ' ', request)[:200], 1 if health else 0,
+                        str(matter)[:40] if matter and not health else None))
             n = db.execute('SELECT COUNT(*) FROM picks').fetchone()[0]
             if n > KEEP_PICKS:
                 db.execute('DELETE FROM picks WHERE task IN (SELECT task FROM picks ORDER BY at LIMIT ?)', (n - KEEP_PICKS,))
+
+    def spend(self, matter=None, days=30):
+        """0.57.3: what background tasks cost, per matter (or for one matter, per task), over the last `days` days."""
+        since = self.now() - max(1, min(int(days or 30), 400)) * 86400
+        with self.db() as db:
+            if matter:
+                rows = db.execute('SELECT task, agent, outcome, cost, at FROM picks WHERE matter=? AND at>=? ORDER BY at', (str(matter)[:40], since)).fetchall()
+                tasks = [{'task': r['task'], 'agent': r['agent'], 'outcome': r['outcome'], 'cost': round(r['cost'] or 0, 2)} for r in rows]
+                return {'matter': matter, 'days': days, 'tasks': tasks, 'total': round(sum(t['cost'] for t in tasks), 2), 'n': len(tasks)}
+            rows = db.execute('SELECT COALESCE(matter, \'\') m, COUNT(*) n, SUM(COALESCE(cost,0)) c FROM picks WHERE at>=? AND health=0 GROUP BY m ORDER BY c DESC',
+                              (since,)).fetchall()
+        return {'days': days, 'matters': [{'matter': r['m'] or None, 'n': r['n'], 'total': round(r['c'] or 0, 2)} for r in rows]}
 
     def outcome(self, task, outcome, cost=None):
         with self.db() as db:
@@ -1016,7 +1065,11 @@ class Agents:
             raise AgentError('Agent changes are made by the owner (Telegram commands or the dashboard), never by the assistant.')
         if action == 'agent_plan':
             return self.plan(a.get('task'), a.get('request'), a.get('context'), a.get('kind'), a.get('steps') or (), a.get('parts') or 0,
-                             a.get('hints'), a.get('matter'), a.get('chat_model'), bool(a.get('packet')), a.get('estimate'))
+                             a.get('hints'), a.get('matter'), a.get('chat_model'), bool(a.get('packet')), a.get('estimate'),
+                             continues=a.get('continues') if re.match(r'^T-\d{1,6}$', str(a.get('continues') or '')) else None)
+        if action == 'agent_spend':
+            return self.spend(a.get('matter') if isinstance(a.get('matter'), str) and re.match(r'^[a-z0-9][a-z0-9-]{0,39}$', a['matter']) else None,
+                              a.get('days') or 30)
         if action == 'agent_check':
             return {'problems': self.setup_problems(a.get('setup') or {})}
         if action == 'agent_task_overrides':
@@ -1092,7 +1145,7 @@ class Agents:
 
 BUILDER_ACTIONS = ('agent_builder_start', 'agent_builder_turn', 'agent_builder_get', 'agent_builder_save', 'agent_selection_check')
 ACTIONS = ('agents_list', 'agent_get', 'agent_plan', 'agent_check', 'agent_task_overrides', 'agent_override', 'agent_settings_set', 'agent_reset',
-           'agent_restore', 'agent_versions', 'agent_once_set', 'agent_default_set', 'agents_auto_set', 'agent_outcome', 'agents_stats',
+           'agent_restore', 'agent_versions', 'agent_once_set', 'agent_default_set', 'agents_auto_set', 'agent_outcome', 'agents_stats', 'agent_spend',
            # 0.49.2: the owner's own agents (owner socket only; the dashboard is the only place that calls these).
            'agent_custom_save', 'agent_custom_copy', 'agent_custom_enable', 'agent_custom_archive', 'agent_custom_versions', 'agent_custom_restore',
            'agent_custom_export', 'agent_custom_import', 'agent_custom_dryrun', 'agent_custom_get') + BUILDER_ACTIONS

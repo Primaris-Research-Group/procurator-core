@@ -51,6 +51,7 @@ The dashboard's **Machines** tab shows each machine's order, pause and vault pai
 | You see | What it means | What to do |
 |---|---|---|
 | "The computer with this browser is not reachable" | The machine is asleep, off or offline, or its worker stopped | Wake it; check its worker (`check`); or use the other machine or the cloud |
+| "offline … why is not known yet" (since 0.57.0) | An offline machine cannot report. You are told its last check-in and what was using it; the cause arrives with its first check-in, in Telegram | Wait for that message; a page is kept if it only slept, lost if it restarted |
 | "in use" / "waiting for the browser" | Another task or your chat holds that machine's browser | `/jobs` shows who; wait, or close it |
 | "Driver … older" | The worker is behind the server | Reinstall the worker |
 | A saved login will not open on the other machine | Its usual machine is offline and the other has no history with it | Say which machine for this task ("on my PC") or wake the usual one |

@@ -92,6 +92,7 @@ BACK_NOTICE_WINDOW_S = 3600
 class Lanes:
     def __init__(self, broker, state, poll=0.2, sleep=time.sleep, now=time.time):
         self.b, self.root = broker, Path(state) / 'lanes'
+        self.users = None          # 0.57.0 (C4): set by the broker: name -> what was using that machine
         self.poll, self.sleep, self.now = poll, sleep, now
         self.started = {}
         self.signing = {}      # site -> (time, profile): a sign-in window the owner may still be using on the PC
@@ -446,31 +447,62 @@ class Lanes:
     def outage_history(self, m):
         return [o for o in (m.get('outages') or []) if isinstance(o, dict) and o.get('kind') in OUTAGE_WORDS]
 
+    # 0.57.0 (C4; Dec 9: the PC went offline in the middle of a practice quiz and the assistant told the owner why, as fact. It
+    # could not know: the sentence it was given said "Likely reason: it was asleep", taken from what the PC had reported after
+    # EARLIER outages). A machine that is offline cannot say why; it reports the cause with its first check-in when it is back.
+    # So the answer now gives what is known (the last check-in, what was using the machine and what happens to it), says that
+    # the cause is not known yet, and gives earlier causes as history only.
+    def clock(self, ts):
+        """A time for the owner, in the server's zone (the container's TZ is the owner's)."""
+        t = time.localtime(ts)
+        return time.strftime('%I:%M %p', t).lstrip('0') + ('' if time.localtime(self.now())[:3] == t[:3] else time.strftime(' on %b ', t) + str(t.tm_mday))
+
     def why_offline(self, m):
-        """{'offline_min', 'likely_reason', 'recovery', 'basis'} for an offline machine."""
+        """For an offline machine: {'offline_min', 'last_seen', 'cause_known': False, 'likely_reason', 'recovery', 'basis', 'history', 'kind'}.
+        likely_reason is what its EARLIER outages were, never a statement about this one (0.57.0)."""
         history = self.outage_history(m)
         minutes = max(1, int(m.get('last_seen_s', 0) // 60))
+        base = {'offline_min': minutes, 'last_seen': self.clock(self.now() - m.get('last_seen_s', 0)), 'cause_known': False}
         if history:
             kinds = [o['kind'] for o in history[-3:]]
             kind = max(set(kinds), key=lambda k: (kinds.count(k), kinds[::-1].index(k) * -1))
             reason, recovery = OUTAGE_WORDS[kind]
             same = kinds.count(kind)
             basis = 'from what the %s reported after its last outage%s' % (self.noun(m), '' if len(history) == 1 else 's (%d of the last %d)' % (same, len(kinds)))
-            return {'offline_min': minutes, 'likely_reason': reason, 'recovery': recovery, 'basis': basis, 'kind': kind}
-        return {'offline_min': minutes, 'kind': None,
+            return {**base, 'likely_reason': reason, 'recovery': recovery, 'basis': basis, 'kind': kind,
+                    'history': 'For reference only, not a finding about this outage: %s was the cause %s.' % (
+                        reason, 'of its last outage' if len(history) == 1 else 'of %d of its last %d outages' % (same, len(kinds)))}
+        return {**base, 'kind': None, 'history': '',
                 'likely_reason': 'either it is asleep or switched off, or it is on a network that blocks its link to the server (some Wi-Fi networks do)',
                 'recovery': 'It reconnects by itself within a minute or so once it is awake and on a network that lets it through.',
                 'basis': 'no outage report from it yet (its browser helper is older than 1.2.4)'}
+
+    def using_text(self, m):
+        """What was using the machine when it went quiet, and what becomes of it (the broker supplies the list; see Broker.machine_users)."""
+        try:
+            users = self.users(m.get('name')) if self.users else []
+        except Exception:
+            users = []
+        if not users:
+            return 'Nothing of the owner\'s was running on it: no browser was open there.'
+        parts = ['%s (%s)' % (u['what'], u['state']) for u in users[:6]]
+        return ('What was using it: ' + '; '.join(parts) + ('; and %d more' % (len(users) - 6) if len(users) > 6 else '') + '. Tell the owner this list. '
+                'A page that was open is still there if the machine only slept or lost its network, and is gone if it restarted; which one is known when it is back.')
 
     def offline_text(self, m, offer=''):
         """What the assistant is told when it needs an offline machine. Also arranges the owner's notice for when it is back."""
         m = m if isinstance(m, dict) else (self.machine(m) or {'name': m})
         w = self.why_offline(m)
         self.needed[m.get('name')] = self.now()
-        return ('Their %s is offline: it has not reached the server for %d min. Likely reason: %s (%s). %s There is nothing to open or '
-                'restart on the %s: its browser helper runs by itself in the background. Checking again within a minute will not change '
-                'this, so do not keep checking. The owner gets a Telegram message from the system as soon as it is back; tell them that.%s') % (
-                    self.noun(m), w['offline_min'], w['likely_reason'], w['basis'], w['recovery'], self.noun(m), (' Meanwhile ' + offer) if offer else '')
+        noun = self.noun(m)
+        return ('Their %s is offline: it has not reached the server for %d min (last check-in %s). WHY IS NOT KNOWN YET: an offline machine cannot '
+                'report, and the %s itself says what happened (asleep, restarted, no network, a network that blocked it) with its first check-in '
+                'when it is back. Tell the owner exactly that; do not give a cause as fact and do not guess one. %s%s %s There is nothing to open or '
+                'restart on the %s from here: its browser helper runs by itself in the background. Checking again within a minute will not change '
+                'this, so do not keep checking. The owner gets a Telegram message from the system as soon as it is back, with the cause it reports; tell them that.%s') % (
+                    noun, w['offline_min'], w['last_seen'], noun, (w['history'] + ' ') if w['history'] else
+                    'Usual causes, none of them confirmed: ' + w['likely_reason'] + ' (' + w['basis'] + '). ', self.using_text(m), w['recovery'], noun,
+                    (' Meanwhile ' + offer) if offer else '')
 
     def offline_text_for(self, want, offer=''):
         """The same, for 'their Mac' (want) or, with no machine named, every registered machine."""
@@ -763,7 +795,7 @@ class Lanes:
         self.signing.pop(site, None)
         return {'machine': m['name'], 'machine_word': machine_word(m['name']), 'label': self.label(m), 'site': site, 'profile': profile, 'ready': bool(ready)}
 
-DRIVER_PROTO = 37
+DRIVER_PROTO = 38   # 0.56.6: 38 asks driver 0.46.2 for the length and fingerprint of a long box (value_len, value_sha256)
 PROTO_OPERATIONS = ('init', 'snapshot', 'act', 'look')
 READ_OPERATIONS = ('snapshot', 'look', 'point', 'frame', 'screenshot')   # driver operations that only read the page
 

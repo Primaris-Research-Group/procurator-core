@@ -71,10 +71,33 @@ def _cost(model, usage):
     pin, pout = PRICES.get(model, (2.0, 10.0))
     return round((usage.get('input_tokens', 0) * pin + usage.get('output_tokens', 0) * pout) / 1e6, 6)
 
-def vision_call(key, model, image_b64, marks, question, timeout=40, prompt=None):
+# 0.57.0 (C2; Dec 9, practice quiz): in figure mode the driver (0.46.3) hands over the picture itself at its own size, not a
+# screenshot of the page with the picture a few hundred pixels wide. The model is told so, and the answer says what was read.
+FIGURE_ITSELF = ('\n\nIn this request the image you are given IS the figure, taken from the page at %d x %d pixels. It is not a screenshot '
+                 'of the page: there are no red boxes and nothing around it, and figure_in_view is true unless the image is blank.')
+
+
+def image_type(image_b64):
+    """The picture's format, read from its first bytes (never from what the browser says it is); None when it is not one a vision model takes."""
+    try:
+        head = base64.b64decode(str(image_b64)[:64].encode() + b'==', validate=False)[:16]
+    except Exception:
+        return None
+    if head[:3] == b'\xff\xd8\xff':
+        return 'image/jpeg'
+    if head[:8] == b'\x89PNG\r\n\x1a\n':
+        return 'image/png'
+    if head[:4] == b'GIF8':
+        return 'image/gif'
+    if head[:4] == b'RIFF' and head[8:12] == b'WEBP':
+        return 'image/webp'
+    return None
+
+
+def vision_call(key, model, image_b64, marks, question, timeout=40, prompt=None, media_type='image/jpeg'):
     listing = '\n'.join('%s: %s %s "%s"' % (m['ref'], m.get('tag', ''), m.get('type', ''), m.get('label', '')) for m in marks[:80])
     body = {'model': model, 'max_tokens': 900, 'messages': [{'role': 'user', 'content': [
-        {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': image_b64}},
+        {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': image_b64}},
         {'type': 'text', 'text': (prompt or PROMPT) + '\n\nMarked controls:\n' + (listing or '(none)') + '\n\nQUESTION: ' + question[:500]}]}]}
     req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(),
         headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
@@ -84,11 +107,11 @@ def vision_call(key, model, image_b64, marks, question, timeout=40, prompt=None)
     m = re.search(r'\{.*\}', raw, re.S)
     return (json.loads(m.group(0)) if m else {'answer': raw[:600]}), _cost(model, out.get('usage') or {})
 
-def openai_vision_call(key, model, image_b64, marks, question, timeout=40, prompt=None):
+def openai_vision_call(key, model, image_b64, marks, question, timeout=40, prompt=None, media_type='image/jpeg'):
     listing = '\n'.join('%s: %s %s "%s"' % (m['ref'], m.get('tag', ''), m.get('type', ''), m.get('label', '')) for m in marks[:80])
     body = {'model': model, 'max_output_tokens': 900, 'input': [{'role': 'user', 'content': [
         {'type': 'input_text', 'text': (prompt or PROMPT) + '\n\nMarked controls:\n' + (listing or '(none)') + '\n\nQUESTION: ' + question[:500]},
-        {'type': 'input_image', 'image_url': 'data:image/jpeg;base64,' + image_b64}]}]}
+        {'type': 'input_image', 'image_url': 'data:' + media_type + ';base64,' + image_b64}]}]}
     req = urllib.request.Request('https://api.openai.com/v1/responses', data=json.dumps(body).encode(),
         headers={'Authorization': 'Bearer ' + key, 'content-type': 'application/json'})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -284,6 +307,30 @@ class Look:
                 errors.append(type(e).__name__)
         raise RuntimeError('No picture description available' + ((' (' + ', '.join(errors) + ')') if errors else ': no vision key set up.'))
 
+    def read_page(self, images, prompt):
+        """0.56.4: one page of the owner's document with a question (docread.look_page). Same providers and rule as read_document."""
+        try:
+            key = self.key_reader()
+        except Exception:
+            key = None
+        if key:
+            try:
+                text, cost = (self.document_caller or document_call)(key, LOOK_MODEL, images, prompt)
+            except Exception as e:
+                raise RuntimeError('the page could not be looked at (%s)' % type(e).__name__)
+            if not text:
+                raise RuntimeError('the look at the page came back empty')
+            return {'text': text, 'cost': cost, 'model': LOOK_MODEL}
+        okey = self._openai()
+        if okey:
+            try:
+                text, cost = (self.openai_document_caller or openai_document_call)(okey, OPENAI_MODEL, images, prompt)
+            except Exception as e:
+                raise RuntimeError('the page could not be looked at (%s)' % type(e).__name__)
+            if text:
+                return {'text': text, 'cost': cost, 'model': OPENAI_MODEL}
+        raise RuntimeError('no vision key is set up on this server')
+
     def read_document(self, images):
         """A full reading of a document photo (0.56.1 r10c, F4): {'text', 'cost', 'model'}. Anthropic (Sonnet) only; OpenAI only when the
         server has no Anthropic key (these pictures can be medical bills). Raises RuntimeError when no reading could be made."""
@@ -329,7 +376,7 @@ class Look:
         left = self.budget() - self.used(scope, auto)
         if left <= 0:
             return {'skipped': ('automatic' if auto else 'on-demand') + ' page-vision budget for this task is used (%d per task; /weblook N changes it)' % self.budget()}
-        out = self.b.provider.run(s, 'look')
+        out = self.b.provider.run(s, 'look', **({'figure': True} if figure else {}))   # 0.57.0: figure mode asks for the picture itself
         if not out.get('ok'):
             return {'skipped': 'refused on a sign-in page' if out.get('kind') == 'look_refused_signin' else 'screenshot failed'}
         image = out.get('image_b64') or ''
@@ -343,6 +390,16 @@ class Look:
                     '(not_seen).' % (PER_PAGE, self.budget())}
         model = AUTO_MODEL if auto else LOOK_MODEL
         extra = {'prompt': FIGURE_PROMPT} if figure else {}
+        # 0.57.0 (C2): what the driver cut out. A driver before 0.46.3 ignores the request and sends the screenshot as before.
+        fig = out.get('figure') if figure and isinstance(out.get('figure'), dict) else None
+        if fig:
+            media = image_type(image)
+            sent = fig.get('sent') if isinstance(fig.get('sent'), list) and len(fig.get('sent')) == 2 and all(isinstance(n, (int, float)) and 0 < n < 20000 for n in fig['sent']) else None
+            if not media or not sent:
+                return {'skipped': 'the picture could not be read in a format a vision model takes'}
+            extra = {'prompt': FIGURE_PROMPT + FIGURE_ITSELF % (int(sent[0]), int(sent[1]))}
+            if media != 'image/jpeg':
+                extra['media_type'] = media
         data, failed, cost = None, 'no answer', 0.0
         if key:
             try:
@@ -374,7 +431,21 @@ class Look:
                        '{}' if s.get('health') else json.dumps(result), view, sha, cost))   # 0.53.1: and the page it was on   # 0.38.0: nothing kept from a health portal
         on_page = PER_PAGE - self.used_on_page(scope, auto, view)
         if figure:
-            return {'look_id': look_id, 'kind': 'figure_look', **result, 'page': {'url': here}, 'model': model, 'cost_usd': cost,
+            size = lambda v: '%d x %d' % (int(v[0]), int(v[1])) if isinstance(v, list) and len(v) == 2 and all(isinstance(n, (int, float)) for n in v) else 'unknown'
+            if fig:
+                own = fig.get('how') in ('the picture file the page loaded', "the canvas's own pixels")
+                read = {'given': 'the picture itself', 'pixels': size(fig.get('sent')), 'shown_on_page_at': size(fig.get('shown')),
+                        'pictures_on_page': int(fig.get('pictures_on_page') or 1) if isinstance(fig.get('pictures_on_page'), int) else 1,
+                        'note': ('The vision model was given the picture at its full size (%s pixels; the page shows it at %s). Enlarging or zooming it on the page '
+                                 'would add nothing: do not prepare a click for that.' % (size(fig.get('sent')), size(fig.get('shown'))) if own else
+                                 'The vision model was given the picture as the page draws it (%s pixels). If a detail is too small, an enlarge control on the page may help; '
+                                 'otherwise name the figure in not_seen.' % size(fig.get('sent'))) +
+                                (' The page has %d pictures; this is the %s.' % (fig['pictures_on_page'], 'one on screen' if fig.get('on_screen') else 'largest one')
+                                 if isinstance(fig.get('pictures_on_page'), int) and fig['pictures_on_page'] > 1 else '')}
+            else:
+                read = {'given': 'a screenshot of the visible page', 'note': 'The vision model was given a screenshot of the visible part of the page, so a small picture was read small '
+                        '(this happens when the page has no picture the driver could cut out, or when that machine\'s browser driver is older than 0.46.3).'}
+            return {'look_id': look_id, 'kind': 'figure_look', **result, 'figure_read': read, 'page': {'url': here}, 'model': model, 'cost_usd': cost,
                     'looks_left': left - 1, 'looks_left_on_page': on_page,
                     'note': ('What a vision model saw in the figure (text only; the picture stays on the server). ' +
                              ('' if result['figure_in_view'] else 'The figure was NOT in view: scroll to it (web_browser_snapshot with scroll) and look again. ') +

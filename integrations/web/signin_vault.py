@@ -703,6 +703,23 @@ class SignInVault:
             r['site'], ('The %s deleted its key.' % ' and '.join(self.lanes.label({'name': m}) for m in gone)) if gone else '') + (
             (' The %s was offline: run vault-passkey remove %s on it.' % (' and '.join(left), r['site'])) if left else '')}
 
+    def brief(self):
+        """0.57.3 (B8, Dec 10 Leaveco): who has which login, without the per-entry views entries() builds (a failure in one of those
+        made every lookup answer "no vault login"): [{id, site, label, origins, login_url, mode, machines}]."""
+        with self.db() as db:
+            rows = [dict(r) for r in db.execute('SELECT id,site,label,origins,login_url,mode FROM entries ORDER BY site')]
+            copies = {}
+            for s in db.execute('SELECT entry,machine FROM sealed'):
+                copies.setdefault(s['entry'], []).append(s['machine'])
+        out = []
+        for r in rows:
+            try:
+                origins = json.loads(r['origins'] or '[]')
+            except ValueError:
+                origins = []
+            out.append({**r, 'origins': origins if isinstance(origins, list) else [], 'machines': sorted(copies.get(r['id'], []))})
+        return out
+
     def entries(self):
         with self.db() as db:
             rows = [dict(r) for r in db.execute('SELECT * FROM entries ORDER BY site')]

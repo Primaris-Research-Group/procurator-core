@@ -10,7 +10,7 @@
   {
    "name": "activity",
    "plugin": "web",
-   "description": "What your assistant did and has planned: /activity · /activity upcoming · /activity days 7 calls · /activity 12 · /activity page"
+   "description": "What your assistant did and has planned: /activity \u00b7 /activity upcoming \u00b7 /activity days 7 calls \u00b7 /activity 12 \u00b7 /activity page"
   },
   {
    "name": "agent",
@@ -20,22 +20,22 @@
   {
    "name": "agentdefault",
    "plugin": "web",
-   "description": "Default agent for a matter: /agentdefault MATTER legal · /agentdefault MATTER off"
+   "description": "Default agent for a matter: /agentdefault MATTER legal \u00b7 /agentdefault MATTER off"
   },
   {
    "name": "agentonce",
    "plugin": "web",
-   "description": "Run the next background task under this agent: /agentonce legal · /agentonce off"
+   "description": "Run the next background task under this agent: /agentonce legal \u00b7 /agentonce off"
   },
   {
    "name": "agents",
    "plugin": "web",
-   "description": "The agents background tasks run under. /agents · /agents auto on|off"
+   "description": "The agents background tasks run under. /agents \u00b7 /agents auto on|off"
   },
   {
    "name": "ai",
    "plugin": "web",
-   "description": "Show or switch AI models: /ai, /ai NAME (chat) · /ai new · /ai openai/MODEL-ID · /ai effort LEVEL · /ai packets MODEL · /ai composer MODEL"
+   "description": "Show or switch AI models: /ai, /ai NAME (chat) \u00b7 /ai new \u00b7 /ai openai/MODEL-ID \u00b7 /ai effort LEVEL \u00b7 /ai packets MODEL \u00b7 /ai composer MODEL"
   },
   {
    "name": "ai_astra",
@@ -70,7 +70,7 @@
   {
    "name": "answerbench",
    "plugin": "web",
-   "description": "The answer bench: /answerbench · /answerbench run CASE · /answerbench show CASE · /answerbench remove CASE"
+   "description": "The answer bench: /answerbench \u00b7 /answerbench run CASE \u00b7 /answerbench show CASE \u00b7 /answerbench remove CASE"
   },
   {
    "name": "assistantemail",
@@ -170,27 +170,27 @@
   {
    "name": "coach",
    "plugin": "web",
-   "description": "Wellness coach (optional): /coach on · /coach off · /coach pause DAYS · /coach resume · /coach meals 19:00 (or exercise, weigh_in, stress, breathing, sleep, blood_pressure; \"off\" to stop one) · /coach forget (deletes coach data) · /coach status"
+   "description": "Wellness coach (optional): /coach on \u00b7 /coach off \u00b7 /coach pause DAYS \u00b7 /coach resume \u00b7 /coach meals 19:00 (or exercise, weigh_in, stress, breathing, sleep, blood_pressure; \"off\" to stop one) \u00b7 /coach forget (deletes coach data) \u00b7 /coach status"
   },
   {
    "name": "compose",
    "plugin": "web",
-   "description": "Packet Composer: /compose [what you need done] — a guided chat on the dashboard that builds a draft task packet"
+   "description": "Packet Composer: /compose [what you need done] \u2014 a guided chat on the dashboard that builds a draft task packet"
   },
   {
    "name": "composerbench",
    "plugin": "web",
-   "description": "Test the Packet Composer: /composerbench (8 scripted owners, about $1–4) · /composerbench quick (3)"
+   "description": "Test the Packet Composer: /composerbench (8 scripted owners, about $1\u20134) \u00b7 /composerbench quick (3)"
   },
   {
    "name": "connections",
    "plugin": "web",
-   "description": "Connections: /connections · /connections rename PROVIDER ALIAS NEW · /connections disconnect GRANT"
+   "description": "Connections: /connections \u00b7 /connections rename PROVIDER ALIAS NEW \u00b7 /connections disconnect GRANT"
   },
   {
    "name": "connector",
    "plugin": "web",
-   "description": "Claude/ChatGPT/Gemini remote connector: /connector, /connector off|on, /connector matter NAME on|off, /connector revoke ID"
+   "description": "Claude/ChatGPT/Gemini remote connector: /connector, /connector off|on, /connector matter NAME on|off, /connector revoke ID, /connector grant|deny ID WHAT"
   },
   {
    "name": "connectors",
@@ -200,7 +200,7 @@
   {
    "name": "dashboard",
    "plugin": "web",
-   "description": "Your private dashboard: /panel sends a sign-in link · /panel logout signs out every device"
+   "description": "Your private dashboard: /panel sends a sign-in link \u00b7 /panel logout signs out every device"
   },
   {
    "name": "effort",
@@ -210,22 +210,27 @@
   {
    "name": "emailsite",
    "plugin": "web",
-   "description": "Email links opening on another website: /emailsite (list) · /emailsite SENDER SITE (e.g. /emailsite hospitalco.example hospitalco-benefits.example) · /emailsite SENDER off"
+   "description": "Email links opening on another website: /emailsite (list) \u00b7 /emailsite SENDER SITE (e.g. /emailsite hospitalco.example hospitalco-benefits.example) \u00b7 /emailsite SENDER off"
   },
   {
    "name": "eventroute",
    "plugin": "web",
-   "description": "Wake a packet for inbound events: /eventroute SOURCE KIND PACKET · /eventroute SOURCE KIND off · /eventroute (list)"
+   "description": "Wake a packet for inbound events: /eventroute SOURCE KIND PACKET \u00b7 /eventroute SOURCE KIND off \u00b7 /eventroute (list)"
   },
   {
    "name": "grade",
    "plugin": "web",
-   "description": "Grade a finished task's answer: /grade T-12 · /grade T-12 CASE"
+   "description": "Grade a finished task's answer: /grade T-12 \u00b7 /grade T-12 CASE"
   },
   {
    "name": "gsearch",
    "plugin": "web",
-   "description": "Google Search (Gemini grounding): /gsearch · on|off · cap N · budget AMOUNT · finder on|off · forget g#N"
+   "description": "Google Search (Gemini grounding): /gsearch \u00b7 on|off \u00b7 cap N \u00b7 budget AMOUNT \u00b7 finder on|off \u00b7 forget g#N"
+  },
+  {
+   "name": "handover",
+   "plugin": "web",
+   "description": "Handover: continue PROCURATOR research in Claude, ChatGPT or Codex. /handover T-12 \u00b7 matter NAME \u00b7 chat today \u00b7 back ID \u00b7 return ID TEXT \u00b7 export ID \u00b7 end ID \u00b7 on|off"
   },
   {
    "name": "healthadult",
@@ -235,12 +240,12 @@
   {
    "name": "healthauth",
    "plugin": "web",
-   "description": "Authorize a patient portal: /healthauth CONNECTION — you get a sign-in link (10 minutes, single use); sign in at the portal and allow access."
+   "description": "Authorize a patient portal: /healthauth CONNECTION \u2014 you get a sign-in link (10 minutes, single use); sign in at the portal and allow access."
   },
   {
    "name": "healthchat",
    "plugin": "web",
-   "description": "Where your lab results are written: /healthchat (show) · /healthchat on (here in this chat) · /healthchat off (a private link instead)"
+   "description": "Where your lab results are written: /healthchat (show) \u00b7 /healthchat on (here in this chat) \u00b7 /healthchat off (a private link instead)"
   },
   {
    "name": "healthconfirm",
@@ -250,42 +255,42 @@
   {
    "name": "healthconnect",
    "plugin": "web",
-   "description": "Add a health connection: /healthconnect PROVIDER \"Institution\" [https://endpoint | tel:+1NNNNNNNNNN] [sandbox|production] [scheduling@clinic.example.org +1NNNNNNNNNN …]. Providers: clinic_web, clinic_phone, epic, oracle, mock_ehr, mock_pharmacy, cvs, walgreens, apple_health, fdc. Environment: production | s"
+   "description": "Add a health connection: /healthconnect PROVIDER \"Institution\" [https://endpoint | tel:+1NNNNNNNNNN] [sandbox|production] [scheduling@clinic.example.org +1NNNNNNNNNN \u2026]. Providers: clinic_web, clinic_phone, epic, oracle, mock_ehr, mock_pharmacy, cvs, walgreens, apple_health, fdc. Environment: produc"
   },
   {
    "name": "healthdevices",
    "plugin": "web",
-   "description": "Paired iPhones: /healthdevices · /healthdevices revoke ID [keep] (disconnecting deletes what that phone sent unless you add keep)"
+   "description": "Paired iPhones: /healthdevices \u00b7 /healthdevices revoke ID [keep] (disconnecting deletes what that phone sent unless you add keep)"
   },
   {
    "name": "healthgoal",
    "plugin": "web",
-   "description": "Confirm a calorie goal the assistant proposed: /healthgoal PROPOSAL CODE · /healthgoal (show)"
+   "description": "Confirm a calorie goal the assistant proposed: /healthgoal PROPOSAL CODE \u00b7 /healthgoal (show)"
   },
   {
    "name": "healthgrant",
    "plugin": "web",
-   "description": "Approve a health grant proposal: /healthgrant PROPOSAL HASH (from the review message). /healthgrant revoke ID · /healthgrant list"
+   "description": "Approve a health grant proposal: /healthgrant PROPOSAL HASH (from the review message). /healthgrant revoke ID \u00b7 /healthgrant list"
   },
   {
    "name": "healthpair",
    "plugin": "web",
-   "description": "Pair the PROCURATOR Health iPhone app: /healthpair [types] — types: body_mass height step_count active_energy basal_energy exercise_minutes (default all). You get a single-use code (10 minutes)."
+   "description": "Pair the PROCURATOR Health iPhone app: /healthpair [types] \u2014 types: body_mass height step_count active_energy basal_energy exercise_minutes (default all). You get a single-use code (10 minutes)."
   },
   {
    "name": "healthpolicy",
    "plugin": "web",
-   "description": "Health data policy: /healthpolicy (show) · /healthpolicy recall on|off · notify minimal|normal · calendar minimal|clinic|full · retention DAYS · caregivers on|off"
+   "description": "Health data policy: /healthpolicy (show) \u00b7 /healthpolicy recall on|off \u00b7 notify minimal|normal \u00b7 calendar minimal|clinic|full \u00b7 retention DAYS \u00b7 caregivers on|off"
   },
   {
    "name": "healthread",
    "plugin": "web",
-   "description": "Allow the assistant to read stored health data: /healthread REQUEST once|DAYS · /healthread activity|nutrition|appointments|wellness|records DAYS|off · /healthread (show)"
+   "description": "Allow the assistant to read stored health data: /healthread REQUEST once|DAYS \u00b7 /healthread activity|nutrition|appointments|wellness|records DAYS|off \u00b7 /healthread (show)"
   },
   {
    "name": "healthrecords",
    "plugin": "web",
-   "description": "Lab results saved from your patient portals: /healthrecords (counts) · /healthrecords delete (deletes every saved result and lab review)"
+   "description": "Lab results saved from your patient portals: /healthrecords (counts) \u00b7 /healthrecords delete (deletes every saved result and lab review)"
   },
   {
    "name": "healthrevoke",
@@ -295,7 +300,7 @@
   {
    "name": "healthsite",
    "plugin": "web",
-   "description": "Websites treated as health portals (home browser only, read-only, nothing kept): /healthsite (list) · /healthsite DOMAIN · /healthsite DOMAIN off"
+   "description": "Websites treated as health portals (home browser only, read-only, nothing kept): /healthsite (list) \u00b7 /healthsite DOMAIN \u00b7 /healthsite DOMAIN off"
   },
   {
    "name": "healthstatus",
@@ -310,7 +315,7 @@
   {
    "name": "homegrant",
    "plugin": "web",
-   "description": "Standing grant for a comfort device: /homegrant thermostat 19-25 07:00-23:00 · /homegrant light brightness 0-60 · /homegrant list · /homegrant revoke ID"
+   "description": "Standing grant for a comfort device: /homegrant thermostat 19-25 07:00-23:00 \u00b7 /homegrant light brightness 0-60 \u00b7 /homegrant list \u00b7 /homegrant revoke ID"
   },
   {
    "name": "homeoff",
@@ -330,7 +335,7 @@
   {
    "name": "homepause",
    "plugin": "web",
-   "description": "Set a home machine aside so tasks do not use it: /homepause (status) · /homepause pc · /homepause pc off"
+   "description": "Set a home machine aside so tasks do not use it: /homepause (status) \u00b7 /homepause pc \u00b7 /homepause pc off"
   },
   {
    "name": "homeprofile",
@@ -350,7 +355,7 @@
   {
    "name": "job",
    "plugin": "web",
-   "description": "One background task: progress, notes, result. /job T-7 · /job T-7 full · /job T-7 pin|unpin · /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE · /job T-7 auto"
+   "description": "One background task: progress, notes, result. /job T-7 \u00b7 /job T-7 full \u00b7 /job T-7 pin|unpin \u00b7 /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE \u00b7 /job T-7 auto"
   },
   {
    "name": "jobcancel",
@@ -365,12 +370,12 @@
   {
    "name": "keyexpiry",
    "plugin": "web",
-   "description": "When this server's model keys expire: /keyexpiry (list) · /keyexpiry anthropic 2027-06-01 · /keyexpiry anthropic none"
+   "description": "When this server's model keys expire: /keyexpiry (list) \u00b7 /keyexpiry anthropic 2027-06-01 \u00b7 /keyexpiry anthropic none"
   },
   {
    "name": "library",
    "plugin": "web",
-   "description": "Your library: /library · /library recent [N] · /library auto on|off · /library quiet on|off · /library caption on|off · /library save attachments on|off · /library drive on|off|status|sync · /library drive inbox set FOLDER_LINK|status|pull|off · /library outputs on|off · /library encrypt on|off|stat"
+   "description": "Your library: /library \u00b7 /library recent [N] \u00b7 /library auto on|off \u00b7 /library quiet on|off \u00b7 /library caption on|off \u00b7 /library save attachments on|off \u00b7 /library drive on|off|status|sync \u00b7 /library drive inbox set FOLDER_LINK|status|pull|off \u00b7 /library outputs on|off \u00b7 /library encrypt on|off|stat"
   },
   {
    "name": "livereveal",
@@ -380,7 +385,7 @@
   {
    "name": "mailautocc",
    "plugin": "mail",
-   "description": "Owner copy on outgoing mail: /mailautocc · /mailautocc bcc|cc|off · /mailautocc to gmail|icloud"
+   "description": "Owner copy on outgoing mail: /mailautocc \u00b7 /mailautocc bcc|cc|off \u00b7 /mailautocc to gmail|icloud"
   },
   {
    "name": "mailcancel",
@@ -415,7 +420,7 @@
   {
    "name": "matter",
    "plugin": "web",
-   "description": "A matter's fact sheet. /matter NAME · new TITLE · fact KEY = VALUE · deadline LABEL = YYYY-MM-DD + N [business] days · forget KEY · alias WORDS · remove"
+   "description": "A matter's fact sheet. /matter NAME \u00b7 new TITLE \u00b7 fact KEY = VALUE \u00b7 folder DRIVE-LINK-OR-NAME \u00b7 deadline LABEL = YYYY-MM-DD + N [business] days \u00b7 forget KEY \u00b7 alias WORDS \u00b7 remove"
   },
   {
    "name": "matters",
@@ -440,12 +445,12 @@
   {
    "name": "mission",
    "plugin": "web",
-   "description": "Missions: /mission · /mission upload [name] · /mission activate|pause|resume|close NAME · /mission cadence NAME MINUTES · /mission budget NAME AMOUNT|none · /mission model NAME sonnet|opus|sol|terra|main · /mission dryrun NAME"
+   "description": "Missions: /mission \u00b7 /mission upload [name] \u00b7 /mission activate|pause|resume|close NAME \u00b7 /mission cadence NAME MINUTES \u00b7 /mission budget NAME AMOUNT|none \u00b7 /mission model NAME sonnet|opus|sol|terra|main \u00b7 /mission dryrun NAME"
   },
   {
    "name": "panel",
    "plugin": "web",
-   "description": "Your private dashboard: /panel sends a sign-in link · /panel logout signs out every device"
+   "description": "Your private dashboard: /panel sends a sign-in link \u00b7 /panel logout signs out every device"
   },
   {
    "name": "permissions",
@@ -500,7 +505,12 @@
   {
    "name": "remind",
    "plugin": "web",
-   "description": "A reminder you set yourself: /remind 7pm TEXT · /remind tomorrow 9:30am TEXT · /remind in 30m TEXT · /remind list · /remind cancel N"
+   "description": "A reminder you set yourself: /remind 7pm TEXT \u00b7 /remind tomorrow 9:30am TEXT \u00b7 /remind in 30m TEXT \u00b7 /remind list \u00b7 /remind cancel N"
+  },
+  {
+   "name": "research",
+   "plugin": "web",
+   "description": "Research reuse: searches avoided, and each matter's ledger of settled questions. /research \u00b7 /research MATTER \u00b7 /research MATTER seed \u00b7 /research reopen|forget|recheck L12"
   },
   {
    "name": "routeonce",
@@ -508,14 +518,24 @@
    "description": "Next browser only: /routeonce SITE mac|pc|cloud (wins over /weblane once; health portals stay home only), /routeonce SITE off."
   },
   {
+   "name": "routine",
+   "plugin": "web",
+   "description": "One routine: /routine NAME \u00b7 /routine NAME pause \u00b7 /routine NAME delete \u00b7 /routine offer ID no"
+  },
+  {
+   "name": "routines",
+   "plugin": "web",
+   "description": "Routines (steps that run with fewer cards): /routines \u00b7 /routines off"
+  },
+  {
    "name": "routing",
    "plugin": "web",
-   "description": "Whether work requests start as background tasks by themselves: /routing · /routing off · /routing auto"
+   "description": "Whether work requests start as background tasks by themselves: /routing \u00b7 /routing off \u00b7 /routing auto"
   },
   {
    "name": "siteauto",
    "plugin": "web",
-   "description": "Let browser tasks on a saved login start without /webtask (final submit still reviewed): /siteauto · /siteauto leaveco on|off"
+   "description": "Let browser tasks on a saved login start without /webtask (final submit still reviewed): /siteauto \u00b7 /siteauto leaveco on|off"
   },
   {
    "name": "siteconnect",
@@ -535,7 +555,7 @@
   {
    "name": "sitepolicy",
    "plugin": "web",
-   "description": "Website rules for the assistant: /sitepolicy · /sitepolicy amazon.com · /sitepolicy amazon.com browser|read_only|owner_final|never|default"
+   "description": "Website rules for the assistant: /sitepolicy \u00b7 /sitepolicy amazon.com \u00b7 /sitepolicy amazon.com browser|read_only|owner_final|never|default"
   },
   {
    "name": "siteready",
@@ -555,7 +575,7 @@
   {
    "name": "spendcard",
    "plugin": "web",
-   "description": "Cards the bot may pay with (last 4 digits of your virtual cards): /spendcard · /spendcard 1234 5678 · /spendcard off"
+   "description": "Cards the bot may pay with (last 4 digits of your virtual cards): /spendcard \u00b7 /spendcard 1234 5678 \u00b7 /spendcard off"
   },
   {
    "name": "stopall",
@@ -585,7 +605,7 @@
   {
    "name": "webbench",
    "plugin": "web",
-   "description": "Web test battery: /webbench [quick|full] [cloud|home|both] [C01 C05…] | list | last | stop"
+   "description": "Web test battery: /webbench [quick|full] [cloud|home|both] [C01 C05\u2026] | list | last | stop"
   },
   {
    "name": "webcancel",
@@ -630,7 +650,7 @@
   {
    "name": "webrelaxed",
    "plugin": "web",
-   "description": "Open browser (any website, screenshots anywhere, up to 4 tabs; off on new installs): /webrelaxed (show) · /webrelaxed on|off"
+   "description": "Open browser (any website, screenshots anywhere, up to 4 tabs; off on new installs): /webrelaxed (show) \u00b7 /webrelaxed on|off"
   },
   {
    "name": "webresolve",
@@ -640,7 +660,7 @@
   {
    "name": "webshot",
    "plugin": "web",
-   "description": "A picture of a live browser in this chat: /webshot (every open one) · /webshot mac|pc|cloud · /webshot SESSION_ID · add \"full\" for the whole page."
+   "description": "A picture of a live browser in this chat: /webshot (every open one) \u00b7 /webshot mac|pc|cloud \u00b7 /webshot SESSION_ID \u00b7 add \"full\" for the whole page."
   },
   {
    "name": "webspeed",
@@ -777,6 +797,10 @@
    "plugin": "mail"
   },
   {
+   "name": "cite_fetch",
+   "plugin": "web"
+  },
+  {
    "name": "clinical_calc",
    "plugin": "web"
   },
@@ -818,6 +842,10 @@
   },
   {
    "name": "devices_list",
+   "plugin": "web"
+  },
+  {
+   "name": "document_look",
    "plugin": "web"
   },
   {
@@ -1334,6 +1362,10 @@
   },
   {
    "name": "project_sources",
+   "plugin": "web"
+  },
+  {
+   "name": "search_web",
    "plugin": "web"
   },
   {

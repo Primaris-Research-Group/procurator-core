@@ -140,3 +140,18 @@ test('an iCloud attachment is fetched from the mail service, checked and read li
   assert.equal(asked.length, 1);
   assert.ok(DOC_TOOLS.includes('mail_icloud_attachment_read'));
 });
+
+// 0.56.4 (T-84, Dec 8): one page of a Drive PDF, looked at with a question.
+test('document_look downloads the Drive file and asks the broker to look at one page; bad requests never download',async()=>{
+ const f=fixture({id:'1AbCdEfGhIjKl',name:'Evaluations.pdf',mimeType:'application/pdf',size:'1200',modifiedTime:'2026-11-06T12:00:00.000Z'});
+ const out=await f.r.look({file_id:'1AbCdEfGhIjKl',page:15,question:'Which rating is marked for each item?'});
+ const [action,args]=f.calls.at(-1);
+ assert.equal(action,'doc_look');assert.equal(args.page,15);assert.match(args.question,/Which rating/);assert.match(args.file,/^[a-f0-9]{32}\.bin$/);
+ assert.equal(out.file_id,'1AbCdEfGhIjKl');assert.equal(out.name,'Evaluations.pdf');
+ assert.ok(f.runs.some(r=>r[0]==='drive'&&r[1]==='download'));
+ const g=fixture({id:'1AbCdEfGhIjKl',name:'Notes',mimeType:'application/vnd.google-apps.document'});
+ await assert.rejects(()=>g.r.look({file_id:'1AbCdEfGhIjKl',page:1,question:'Which rating is marked?'}),/no fixed pages/);
+ await assert.rejects(()=>g.r.look({file_id:'1AbCdEfGhIjKl',page:0,question:'Which rating is marked?'}),/page number/);
+ await assert.rejects(()=>g.r.look({file_id:'1AbCdEfGhIjKl',page:2,question:'x'}),/question/);
+ assert.ok(!g.runs.some(r=>r[1]==='download'));assert.ok(!g.calls.some(c=>c[0]==='doc_look'));
+});

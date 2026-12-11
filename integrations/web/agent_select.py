@@ -50,6 +50,10 @@ def fence(text):
     return t.replace('REQUEST_DATA', 'REQUEST-DATA')
 
 
+# 0.57.3: legal work by its words, for when the selection model cannot answer.
+LEGAL_WORDS = re.compile(r'\b(?:lawsuit|sue|suing|court|venue|jurisdiction|statute|o\.?c\.?g\.?a|complaint|plaintiff|defendant|attorney|lawyer|'
+                         r'grievance|arbitration|legal|litigation|claim against|magistrate|filing|subpoena|settlement)\b', re.I)
+
 def heuristics(request, context='', parts=0):
     """Complexity, stakes and sources from the text alone (used when the model is not asked or does not answer)."""
     t = (request or '') + '\n' + (context or '')
@@ -216,6 +220,10 @@ class Selector:
             why = 'the selection model could not be reached (%s)' % str(e)[:80]
         # 3. Checks in code.
         if not out:
+            # 0.57.3 (T-106, Dec 10): the selection model was unreachable (its provider was out of credit) and a Harlow follow-up ran as
+            # General. A request in legal words goes to Legal when the model cannot answer.
+            if 'legal' in by_id and LEGAL_WORDS.search(request or ''):
+                return res('legal', 'rule', why + '; legal words in the request: Legal', 0.5)
             return res('general', 'fallback', why + '; General', 0.0)
         # The owner's own health data (the model saw it, the labels did not): Health records, the stricter agent (Anthropic only,
         # memory off, home machines). Never the other way: the model cannot move a labeled health task off it.

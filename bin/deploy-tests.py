@@ -11,7 +11,7 @@ Sections (test IDs match the hands-on plan in the project doc PROCURATOR_TEST_PL
 Never: approves anything, sends a review or any Telegram message, types into a real site, or opens a browser while one is
 in use. Owner settings it touches (one lane rule for example.com) are restored before it exits.
 One battery at a time (a lock file); a second run exits without testing.
-Environment: TEST_MODE quick|full, TEST_VISION 1, TEST_SECTIONS "ABCDE", EXPECT_VERSION, MANIFEST_B64 (sha256 per file from the Mac).
+Environment: TEST_MODE quick|full, TEST_VISION 1, TEST_SECTIONS "ABCDE", TEST_SUITE 1 (run A13 even right after a deploy), EXPECT_VERSION, MANIFEST_B64 (sha256 per file from the Mac).
 """
 import base64, glob, hashlib, json, os, re, socket, sqlite3, signal, subprocess, sys, tempfile, time, urllib.request, uuid
 
@@ -242,6 +242,10 @@ def ok(r, what):
     return r['result']
 
 
+# 0.56.5: the same command as SUITE_CODE_HASH in deploy-procurator-web.sh step 4 (tests/test_deploy_connection_0565.py keeps them equal).
+SUITE_CODE_HASH = 'cd /opt/procurator/integrations && find web web-plugin google-output -type f ! -path "*/__pycache__/*" ! -name "*.pyc" -print0 2>/dev/null | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-64'
+
+
 def sh(cmd, timeout=60, env=None, inp=None):
     # 0.24.3 (B15): run in its own process group and kill the whole group on a timeout; a shell pipeline used to leave
     # unittest and tail running after the harness had moved on. The timeout is raised with the output gathered so far.
@@ -283,7 +287,7 @@ def rid(tag):
 # 0.56.1 (fix list F7): E07 looked for "0.20.0" in the release table, which the 0.56.0 manual no longer lists. It now checks
 # what matters: the plugin's version, the manual's own version, its topic count and a row for this release.
 B11_REFUSALS = ('second step', 'There is no vault sign-in to finish')   # 0.53.3 wording, and 0.56.1's
-MANUAL_TOPICS = 24   # 0.56.1: the dashboard topic
+MANUAL_TOPICS = 28   # 0.56.1: the dashboard topic; 0.56.5: links; 0.57.2: research, handover
 
 
 def e07_js(plugin='/opt/procurator/integrations/web-plugin'):
@@ -398,19 +402,28 @@ def section_a():
     check('A03d', 'Box defaults: test services and open browser (B3, R10-A)', a03d)
 
     def a03e():
-        # 0.56.3 (T-72): agents.defaults.models is the gateway's allowlist. A verifier model missing from it is refused, and the
-        # task's answer goes out unverified. Opus checks high-stakes work and Sonnet the rest when the verifier is a Claude model.
+        # 0.56.3 (T-72, corrected Dec 8): a task or verifier model the gateway will not switch to is refused, and the work runs
+        # on the chat's model or goes out unchecked. On OpenClaw 2026.8.1+ the allow list is modelPolicy.allow (an agent's own
+        # list replaces the default); agents.defaults.models is the catalog. Background tasks are sessions of the main agent.
         cfg = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
-        listed = set(((cfg.get('agents') or {}).get('defaults') or {}).get('models') or {})
-        if not listed:
-            return 'no model list: the gateway allows every model'
+        agents = cfg.get('agents') or {}
         need = ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5']
-        missing = [r for r in need if r not in listed]
+        own = ((agents.get('entries') or {}).get('main') or {}).get('modelPolicy') or {}
+        default = (agents.get('defaults') or {}).get('modelPolicy') or {}
+        where, allow = ('agents.entries.main.modelPolicy.allow', own.get('allow')) if isinstance(own.get('allow'), list) else \
+                       ('agents.defaults.modelPolicy.allow', default.get('allow')) if isinstance(default.get('allow'), list) else (None, None)
+        ok = lambda ref: any(isinstance(x, str) and (x == ref or (x.endswith('*') and ref.startswith(x[:-1]))) for x in allow)
+        refused = [r for r in need if not ok(r)] if allow else []
+        if refused:
+            raise Fail('%s does not allow %s: background tasks and verifiers that name them are refused and run on the chat\'s '
+                       'model. Run sudo python3 bin/agent-models-config-update.py, then restart the gateway.' % (where, ', '.join(refused)))
+        listed = set((agents.get('defaults') or {}).get('models') or {})
+        missing = [r for r in need if listed and r not in listed]
         if missing:
-            raise Warn('not on the gateway model list: %s. Verifiers that need them fall back or do not run. Add them with '
+            raise Warn('not in the gateway model catalog (their parameters are missing): %s. Add them with '
                        'sudo python3 bin/agent-models-config-update.py, then restart the gateway.' % ', '.join(missing))
-        return 'verifier models listed: ' + ', '.join(need)
-    check('A03e', 'Verifier models are on the gateway model list (T-72)', a03e)
+        return 'task and verifier models allowed for the main agent (%s): %s' % (where or 'no model policy: every model allowed', ', '.join(need))
+    check('A03e', 'Task and verifier models are allowed by the gateway (T-72, T-84)', a03e)
 
     def a03f():
         # 0.56.3 (Dec 7): incoming calls are voicemail; the gateway's own report of them reached the main chat as a second message.
@@ -586,6 +599,17 @@ def section_a():
     def a13():
         if MODE == 'quick':
             raise Skip('quick mode')
+        # 0.56.5: the deploy ran this suite minutes ago on the same files (step 3; step 4 recorded a hash of every installed file).
+        # Running it again took ten minutes of a 2-CPU server, and on Dec 8 the connection dropped during it. It runs again when a
+        # file changed since, the record is older than a day, or with bash bin/test-deployment.sh --suite.
+        if os.environ.get('TEST_SUITE') != '1':
+            try:
+                at, secs, code = open('/root/procurator-web-suite-passed').read().split()[:3]
+                if time.time() - float(at) < 86400 and sh(SUITE_CODE_HASH, timeout=120)[1].strip() == code:
+                    return 'passed in the deploy at %s (%s s) on exactly these files; not run again (--suite runs it)' % (
+                        time.strftime('%H:%M', time.localtime(float(at))), secs)
+            except (OSError, ValueError, subprocess.TimeoutExpired):
+                pass
         tmp = tempfile.mkdtemp()
         # 0.49.2: test in a tree shaped like the repo, as the deploy does (integrations/web beside web-plugin, plus the test copies of
         # the mail and voice plugins). Copying web alone broke every broker test once the broker read web-plugin/model-catalog.json.
@@ -602,7 +626,7 @@ def section_a():
         iso = 'PROCURATOR_NO_KEYS=1 PROCURATOR_INSTANCE_ENV=/dev/null env -u PROCURATOR_OWNER_ID -u PROCURATOR_PUBLIC_BASE'
         retried = ''
         try:
-            code, out = sh('cd %s/integrations/web && %s timeout 900 python3 testrun.py --timeout 880 2>&1' % (tmp, iso), timeout=930)
+            code, out = sh('cd %s/integrations/web && %s nice -n 10 ionice -c 2 -n 7 timeout 900 python3 testrun.py --timeout 880 2>&1' % (tmp, iso), timeout=930)
             if code not in (0, 124):
                 ids = sorted(set(re.findall(r'^(?:ERROR|FAIL): \S+ \(([A-Za-z0-9_.]+)\)$', out, re.M)))
                 if ids:
@@ -1671,6 +1695,59 @@ def section_e():
         expect(r.get('listed'), 'the manual\'s release table has no row for %s' % EXPECT)
         return 'manual loads in the gateway: version %s, %d topics' % (r['v'], r['topics'])
     check('E07', 'Agent manual is installed in the gateway and is for this release', e07)
+
+    def e07b():
+        # 0.57.0: Routines answers on the owner socket and refuses the assistant's; the driver that reads a picture at its own
+        # size is on the server; the command the dashboard names exists. Read-only: nothing is switched on or changed.
+        st = ok(owner('routines_state', {}), 'routines_state')
+        expect(isinstance(st.get('settings', {}).get('enabled'), bool) and len(st.get('checks') or []) == 8, 'routines_state has no settings or not eight checks')
+        r = model('routines_state', {})
+        expect(not r.get('ok'), 'the assistant\'s socket was given the routines (it must be owner only)')
+        r = owner('routines_change', {'change': {'kind': 'site_add', 'domain': 'deploy-check.example.com'}, 'passkey': False, 'by': 'deploy test'})
+        expect(not r.get('ok') and 'passkey' in str(r.get('error')), 'a change that lets more run without a card was not refused without a passkey: %s' % str(r)[:160])
+        expect(not any(x.get('domain') == 'deploy-check.example.com' for x in ok(owner('routines_state', {}), 'routines_state')['settings']['sites']), 'the refused website is on the list')
+        code, out = sh(['grep', '-c', "const DRIVER_VERSION='0.47.1'", '/opt/procurator/integrations/web-plugin/runner.cjs'], timeout=20)
+        expect(out.strip() == '1', 'the browser driver on the server is not 0.47.1 (0.57.3: it carries the 0.46.3 picture reading, the dialog rules and reads downloaded files)')
+        code, out = sh(['sh', '-c', 'test -x /usr/local/bin/procurator && echo yes || echo no'], timeout=20)
+        if out.strip() != 'yes':
+            raise Warn('Routines answers (%s); /usr/local/bin/procurator is missing, so "sudo procurator passkey-link" will not work' % ('on' if st['settings']['enabled'] else 'off'))
+        return 'Routines answers (%s, %d routine(s), %d website(s)); loosening is refused without a passkey; driver 0.47.1; procurator command present' % (
+            'on' if st['settings']['enabled'] else 'off', len(st.get('routines') or []), len(st['settings'].get('sites') or []))
+    check('E07b', 'Routines, picture reading and the server command (0.57.0)', e07b)
+
+    def e07c():
+        # 0.57.2: research reuse and Handover answer on the owner socket and refuse the assistant's; google_search and cite_fetch are
+        # declared to the model. Read-only: nothing is recorded, handed off or switched on.
+        st = ok(owner('research_status', {'days': 30}), 'research_status')
+        expect(isinstance(st.get('searches_run'), int) and 'ledger' in st, 'research_status gave no counts')
+        for act in ('research_status', 'research_ledger', 'research_findings', 'handover_status', 'handover_set', 'handover_handoff'):
+            r = model(act, {})
+            expect(not r.get('ok'), 'the assistant\'s socket was given %s (it must be owner only)' % act)
+        cw = ok(owner('handover_status', {}), 'handover_status')
+        expect(isinstance(cw.get('settings', {}).get('on'), bool), 'handover_status has no settings')
+        r = model('cite_fetch', {'citation': 'O.C.G.A. 1-1-1'})
+        expect(r.get('ok') and r['result'].get('reason') == 'no_free_source', 'cite_fetch did not answer for a state statute: %s' % str(r)[:160])
+        return 'research: %d searches run and %d avoided in 30 days, %d ledger(s); Handover %s, %d handoff(s); cite_fetch answers' % (
+            st['searches_run'], st['searches_avoided'], len(st['ledger']), 'on' if cw['settings']['on'] else 'off', len(cw.get('handoffs') or []))
+    check('E07c', 'Research reuse, Handover and cite_fetch (0.57.2)', e07c)
+
+    def e07d():
+        # 0.57.3: Legal leads on Sonnet with Opus for drafts; spend per matter answers on the owner socket only; research counts settled
+        # questions searched again. Read-only: nothing is planned, changed or recorded.
+        a = ok(owner('agent_get', {'id': 'legal'}), 'agent_get legal')
+        lead = (a.get('lead') or {}).get('model')
+        sp = ok(owner('agent_spend', {'days': 30}), 'agent_spend')
+        expect(isinstance(sp.get('matters'), list), 'agent_spend gave no matters')
+        r = model('agent_spend', {})
+        expect(not r.get('ok'), 'the assistant\'s socket was given agent_spend (it must be owner only)')
+        st = ok(owner('research_status', {'days': 30}), 'research_status')
+        expect('settled_searched_again' in st, 'research_status has no settled_searched_again count (0.57.3 research.py not live)')
+        top = ', '.join('%s $%.2f' % (m['matter'] or 'no matter', m['total']) for m in sp['matters'][:3]) or 'none yet'
+        if lead != 'sonnet' or a.get('draft_model') != 'opus':
+            raise Warn('Legal runs on %s (draft model %s): your saved settings for Legal override the 0.57.3 defaults; /agents legal shows them, '
+                       'and resetting Legal on the dashboard restores Sonnet with Opus for drafts' % (lead, a.get('draft_model')))
+        return 'Legal on Sonnet, Opus for drafts; spend in 30 days: %s; settled questions searched again: %d' % (top, st['settled_searched_again'])
+    check('E07d', 'Legal costs, spend per matter, research counts (0.57.3)', e07d)
 
     def e08():
         # 0.23.0: every health sub-module answers, and the synthetic pharmacy in the mock EHR service is up. Read-only.

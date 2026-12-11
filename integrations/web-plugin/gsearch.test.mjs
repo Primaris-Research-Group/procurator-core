@@ -97,5 +97,5 @@ test('status text without a key, and the task pattern', () => {
   assert.equal(taskOf('agent:main:deepwork-7-p2-l1'), 'T-7');
   assert.equal(taskOf('agent:main:deepwork-7-v1'), 'T-7');
   assert.equal(taskOf('agent:main:telegram:direct:1'), null);
-  assert.match(DESCRIPTION, /web_search/);
+  assert.match(DESCRIPTION, /search_web/);
 });

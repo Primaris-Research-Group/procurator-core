@@ -421,13 +421,35 @@ class ThePageIsReadAgainAfterAnUnconfirmedPress(Quiz):
         self.assertIn('• 15 s after: the button is enabled again; the form is as it was before the press; no result and no error is shown', told)
         self.assertIn('• 45 s after: the button is enabled again', told)
         self.assertIn('If you want it pressed again, tell me: you get a PRESS AGAIN card to approve.', told)
-        self.assertTrue(told.endswith('/webresolve ' + first))
+        self.assertIn('/webresolve ' + first, told)
+        self.assertTrue(told.endswith('I keep reading the page every 2 minutes for 2 hours and tell you if it shows the confirmation.'))   # 0.57.3
         self.assertEqual(set(self.ops), {'snapshot'})                                         # read, never reloaded, nothing pressed
-        self.assertEqual(self.b.after_press_due, []); self.assertEqual(self.status(first), 'uncertain')
+        self.assertEqual([d[2] for d in self.b.after_press_due], [165]); self.assertEqual(self.status(first), 'uncertain')
+        self.b.after_press_drop(first)
         seen = self.b.call('get', {'id': first})['result']['after_press']                     # the assistant can say what was seen
         self.assertEqual([x['after'] for x in seen], [5, 15, 45]); self.assertEqual(seen[0]['button'], 'busy')
         again = self.prepare('again', repeat_of=first); n = len(self.p.messages); self.b.call('review', {'id': again['id']})
         self.assertIn('Earlier: 45 s after the press: the button is enabled again', self.p.messages[n])
+
+    def test_a_confirmation_after_the_watch_settles_the_press_and_says_its_reference(self):
+        # 0.57.3 (T-95, Dec 10): the owner answered the site's own box himself; the page showed the confirmation hours later.
+        first = self.unconfirmed(); t0 = time.time()
+        self.b.note_session_job(self.sid, 'T-95/p2')                                           # a helper of T-95 worked in this browser
+        for a in (6, 16, 46): self.b.after_press_tick(t0 + a)
+        self.assertEqual([d[2] for d in self.b.after_press_due], [165])
+        self.b.after_press_tick(t0 + 46 + 121)                                                 # still nothing: read again later
+        self.assertEqual([d[2] for d in self.b.after_press_due], [285])
+        sent = len(self.p.messages)
+        self.p.snap = {**self.p.snap, 'text': 'Thank you. Your report was received. Incident Number: 75273ZOS-05397HZJ', 'controls': []}
+        self.b.after_press_tick(t0 + 46 + 242)
+        told = self.p.messages[sent]
+        self.assertTrue(told.startswith('CONFIRMED ON THE PAGE — ' + first))
+        self.assertIn('reference 75273ZOS-05397HZJ', told)
+        self.assertEqual(self.status(first), 'completed')
+        self.assertEqual(self.b.after_press_due, [])
+        c = self.b.call('web_confirmations', {'since': t0 - 1}, True)['confirmations']
+        self.assertEqual([(x['plan'], x['reference'], x['job']) for x in c], [(first, '75273ZOS-05397HZJ', 'T-95')])
+        with self.assertRaisesRegex(ValueError, 'Owner only'): self.b.call('web_confirmations', {}, False)
 
     def test_a_confirmation_ends_the_watch_and_no_second_press_is_suggested(self):
         first = self.unconfirmed(); t0 = time.time(); sent = len(self.p.messages)

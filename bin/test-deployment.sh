@@ -5,20 +5,23 @@
 #                                          example.com on the PC); no Telegram messages, nothing typed on real sites
 #   bash bin/test-deployment.sh --quick    ~40 s: no browsers, no server test suite
 #   bash bin/test-deployment.sh --vision   full + page-vision checks (2 calls, a few cents)
+#   bash bin/test-deployment.sh --suite    also runs the server test suite (A13) when the deploy has just passed it
 #   bash bin/test-deployment.sh --only BD  just some sections (A platform, B security, C cloud, D home browsers: PC and Mac, E learning)
 # Report: ~/procurator-test-reports/deploy-test-<time>.txt (outside the repo). Send it to Claude.
 # The hands-on half (Telegram approvals, sign-ins, real sites) is the doc "PROCURATOR 0.19.0 — Hands-on test plan".
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/host.sh"   # 0.47.7: PROCURATOR_HOST (config/local.env)
-EXPECT=0.56.1
 cd "$(dirname "$0")/.."
-MODE=full; VISION=0; ONLY=ABCDE
+# 0.56.5: the version this Mac deploys, read from the plugin (it was written here by hand and stayed 0.56.1 for three releases).
+EXPECT=$(python3 -c "import json;print(json.load(open('integrations/web-plugin/package.json'))['version'])")
+MODE=full; VISION=0; ONLY=ABCDE; SUITE=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --quick) MODE=quick ;;
     --vision) VISION=1 ;;
+    --suite) SUITE=1 ;;
     --only) ONLY="${2:?--only needs letters, e.g. BD}"; shift ;;
-    *) echo "Unknown option $1 (use --quick, --vision, --only ABCDE)"; exit 2 ;;
+    *) echo "Unknown option $1 (use --quick, --vision, --suite, --only ABCDE)"; exit 2 ;;
   esac; shift
 done
 REPORT_DIR="${PROCURATOR_TEST_REPORTS:-$HOME/procurator-test-reports}"
@@ -56,7 +59,10 @@ m['bin/build-relay.py']=hashlib.sha256(open('integrations/builder/build-relay.py
 print(base64.b64encode(json.dumps(m).encode()).decode())
 PY
 )
-ssh "$HOST" "TEST_MODE=$MODE TEST_VISION=$VISION TEST_SECTIONS=$ONLY EXPECT_VERSION=$EXPECT MANIFEST_B64=$MANIFEST python3 -" < bin/deploy-tests.py
+# 0.56.5: the battery runs detached on the server (procurator_remote_step, host.sh). On Dec 8 the connection dropped in the
+# middle of it; now a drop only interrupts the watching and the Mac reconnects.
+{ printf 'export TEST_MODE=%q TEST_VISION=%q TEST_SECTIONS=%q TEST_SUITE=%q EXPECT_VERSION=%q MANIFEST_B64=%q\n' "$MODE" "$VISION" "$ONLY" "$SUITE" "$EXPECT" "$MANIFEST"
+  echo "exec python3 - <<'PROCURATOR_TEST_BATTERY_EOF'"; cat bin/deploy-tests.py; echo 'PROCURATOR_TEST_BATTERY_EOF'; } | procurator_remote_step "the test battery"
 }
 
 set +e

@@ -22,7 +22,8 @@ test('models: presets plus agent-only entries; chat, other-family and the health
   const side = new AgentsSide({presets: PRESETS, env: {}, chatRef: () => 'openai/gpt-6.2-sol'});
   assert.equal(side.resolve('chat').ref, 'openai/gpt-6.2-sol');
   assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-opus-5-5'}).name, 'sol');
-  assert.equal(side.resolve('other-family', {leadRef: 'openai/gpt-6.2-sol'}).name, 'opus');
+  assert.equal(side.resolve('other-family', {leadRef: 'openai/gpt-6.2-sol'}).name, 'sonnet', '0.57.3: the other family\'s mid tier');
+  assert.equal(side.resolve('other-family', {leadRef: 'openai/gpt-6.2-sol', leaves: true}).name, 'opus', 'the top tier for text that leaves the box');
   assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-opus-5-5', health: true}).name, 'sonnet');
   assert.throws(() => side.resolve('argon'), /GEMINI_API_KEY/);
   assert.equal(new AgentsSide({presets: PRESETS, env: {GEMINI_API_KEY: 'x'}}).resolve('argon').family, 'google');
@@ -211,22 +212,26 @@ test('work_suggest_agent asks the owner once and switches nothing', async () => 
 });
 
 // 0.56.3 (T-72, Dec 6): the verifier's model follows the stakes, respects the gateway's model list, and falls back when refused.
-test('other-family by stakes: Opus for high, Sonnet for medium; the allowlist and the lead\'s own model are respected', () => {
+test('other-family: the mid tier checks, the top tier only text that leaves the box; the allowlist and the lead\'s own model are respected', () => {
+  // 0.57.3 (owner decision, Dec 11): Sonnet or Sol check by default, whatever the stakes; Opus or Astra only for text that leaves the box.
   const side = new AgentsSide({presets: PRESETS, env: {}, chatRef: () => 'openai/gpt-6.1-terra'});
-  assert.equal(side.resolve('other-family', {stakes: 'high'}).name, 'opus');
+  assert.equal(side.resolve('other-family', {stakes: 'high'}).name, 'sonnet');
   assert.equal(side.resolve('other-family', {stakes: 'medium'}).name, 'sonnet');
   assert.equal(side.resolve('other-family', {stakes: 'low'}).name, 'sonnet');
-  assert.equal(side.resolve('other-family', {}).name, 'opus', 'unknown stakes keep the earlier choice');
-  assert.deepEqual(side.resolve('other-family', {stakes: 'high'}).alternates, ['sonnet']);
+  assert.equal(side.resolve('other-family', {stakes: 'high', leaves: true}).name, 'opus');
+  assert.deepEqual(side.resolve('other-family', {stakes: 'high', leaves: true}).alternates, ['sonnet']);
+  assert.deepEqual(side.resolve('other-family', {stakes: 'high'}).alternates, ['opus']);
   assert.equal(side.modelFor(SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'medium'}}), 'verifier').name, 'sonnet');
-  assert.equal(side.modelFor(SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family'}, pick: {stakes: 'high'}}), 'verifier').name, 'opus');
+  assert.equal(side.modelFor(SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family'}, pick: {stakes: 'high', leaves_box: true}}), 'verifier').name, 'opus');
+  assert.equal(side.modelFor(SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family'}, pick: {stakes: 'high'}}), 'verifier').name, 'sonnet');
   side.setAllowed({'anthropic/claude-sonnet-5-5': {}, 'openai/gpt-6.1-terra': {}});
-  const m = side.resolve('other-family', {stakes: 'high'});
+  const m = side.resolve('other-family', {stakes: 'high', leaves: true});
   assert.equal(m.name, 'sonnet', 'Opus not on the gateway list: Sonnet runs');
   assert.deepEqual(m.alternates, []);
   side.setAllowed({});
   assert.equal(side.allowedRefs, null, 'an empty list allows every model');
   assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-opus-5-5', stakes: 'high'}).name, 'sol', 'a Claude lead keeps a GPT verifier');
+  assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-sonnet-5-5', leaves: true}).name, 'astra', 'text that leaves the box: the GPT top tier');
   assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-sonnet-5-5', health: true, stakes: 'medium'}).name, 'opus', 'never the lead\'s own model');
   assert.equal(side.resolve('other-family', {leadRef: 'anthropic/claude-opus-5-5', health: true, stakes: 'high'}).name, 'sonnet');
   assert.equal(side.resolve('opus').allowed, true);
@@ -236,7 +241,7 @@ test('other-family by stakes: Opus for high, Sonnet for medium; the allowlist an
 
 test('a refused verifier model is not the end of the check: Opus refused, Sonnet checks, and the receipt says so', async () => {
   const h = harness({chatRef: 'openai/gpt-6.1-terra', refuse: ['anthropic/claude-opus-5-5'],
-    plan: () => SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'high', checks: 'each statement'}}),
+    plan: () => SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'high', checks: 'each statement'}, pick: {stakes: 'high', leaves_box: true}}),
     script: async (key, msg, dw) => {
       if (/-v\d$/.test(key)) return {status: 'ok', payloads: [{text: 'PASS'}]};
       await dw.note(key, {heading: 'Draft', text: 'x'});
@@ -252,7 +257,7 @@ test('a refused verifier model is not the end of the check: Opus refused, Sonnet
 
 test('every verifier model refused: the answer is marked unverified with the reasons', async () => {
   const h = harness({chatRef: 'openai/gpt-6.1-terra', refuse: ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5'],
-    plan: () => SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'high', checks: 'each statement'}}),
+    plan: () => SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'high', checks: 'each statement'}, pick: {stakes: 'high', leaves_box: true}}),
     script: async (key, msg, dw) => {
       if (/-v\d$/.test(key)) throw new Error('the verifier must not run');
       await dw.note(key, {heading: 'Draft', text: 'x'});
@@ -291,7 +296,7 @@ test('a quick task sends only its result; a routed task leaves its start to the 
 test('a Note line only when the owner might act on it', () => {
   const side = new AgentsSide({presets: PRESETS, env: {}, chatRef: () => 'openai/gpt-6.1-terra'});
   side.setAllowed({'anthropic/claude-sonnet-5-5': {}, 'openai/gpt-6.1-terra': {}});
-  const setup = SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'high'}});
+  const setup = SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes: 'high'}, pick: {stakes: 'high', leaves_box: true}});
   const models = {lead: side.modelFor(setup, 'lead'), verifier: side.modelFor(setup, 'verifier')};
   assert.equal(startNote(setup, models, side), 'Claude Opus 5.5 is not available here, so Claude Sonnet 5.5 checks the answer');
   const two = startNotice({id: 'T-9', title: 'Notice'}, setup, models, startNote(setup, models, side));
@@ -399,16 +404,40 @@ test('T-79: the lead\'s provider runs out of credit: one notice, the task goes o
   assert.match(h.sent.at(-1)[0], /^T-1 done: Options memo · Legal · GPT-6\.2 Sol · checked by GPT-6\.2 \w+, a same-family model \(Anthropic unavailable\) ✓/);
 });
 
-test('no other provider to stand in: the task stops at the first refusal and says why', async () => {
+test('no other provider to stand in: the task waits for credit, then stops after the last try and says why', async () => {
+  // 0.57.3 (T-105, Dec 10): waiting, not failing; tried again every 15 minutes, eight times.
   let runs = 0;
   const h = harness({env: {ANTHROPIC_API_KEY: 'a'}, startNoticeMs: 60000, plan: () => SETUP({verifier: {on: false}}),
     script: async () => { runs++; throw new Error(CREDIT); }});
   h.dw.start({title: 'Options memo', request: 'Rank the options for getting the deposit back'});
   await settle(h.dw);
-  const j = h.dw.get('T-1');
+  let j = h.dw.get('T-1');
   assert.equal(runs, 1, 'not a second session into the same error');
+  assert.equal(j.status, 'running');
+  assert.deepEqual([j.credit_wait.provider, j.credit_wait.tries], ['anthropic', 1]);
+  assert.ok(j.retry_at > Date.now() + 15 * 60000);
+  assert.match(h.dw.contextLines().join("\n"), /waiting for Anthropic credit \(try 1 of 8/);
+  // The next try while the provider is still marked down: no session is opened into it; the wait goes on.
+  Object.assign(j, {retry_at: 1}); h.dw.save(j); h.dw.pump();
+  await settle(h.dw);
+  j = h.dw.get('T-1');
+  assert.equal(runs, 1);
+  assert.deepEqual([j.status, j.credit_wait.tries], ['running', 2]);
+  // The last try: it stops, says why, and keeps its notes.
+  Object.assign(j, {credit_wait: {...j.credit_wait, tries: 8}, retry_at: 1}); h.dw.save(j); h.dw.pump();
+  await settle(h.dw);
+  j = h.dw.get('T-1');
   assert.equal(j.status, 'failed');
-  assert.match(j.error, /^Anthropic refused the run: the account is out of credit\. .*no model of another provider is set up.* ask me to continue T-1$/);
+  assert.equal(j.credit_wait, undefined);
+  assert.match(j.error, /out of credit.*no model of another provider is set up/);
+});
+
+test('the gateway\'s own billing wording is read as a provider refusal (T-105)', () => {
+  const pp = providerProblem("⚠️ anthropic (claude-opus-5-5) returned a billing error — check your account's balance and usage limits before trying again.");
+  assert.deepEqual([pp.provider, pp.kind], ['anthropic', 'credit']);
+  assert.equal(providerProblem('⚠️ The AI service reported a billing problem. Check your account\'s credit balance and usage limits before trying again.', 'openai').provider, 'openai');
+  assert.equal(providerProblem('openai (gpt-6.1-terra) returned a billing error').provider, 'openai');
+  assert.equal(providerProblem('The page says the billing address is required'), null);
 });
 
 test('the verifier\'s provider runs out of credit mid-check: the next model checks instead', async () => {
@@ -425,4 +454,86 @@ test('the verifier\'s provider runs out of credit mid-check: the next model chec
   const j = h.dw.get('T-1');
   assert.equal(j.verify.status, 'pass'); assert.equal(j.verify.same_family, true); assert.equal(j.verify.model, 'GPT-6.2 Sol');
   assert.equal(h.sent.filter(s => /is refusing requests/.test(s[0])).length, 1);
+});
+
+// 0.56.4 (T-82 to T-84, Dec 8): the gateway's allow list refused Claude for every task session; the tasks ran on the chat's
+// model while the notices named Claude. A refusal is now tried on the other tier, then stops the task or is announced.
+const leadRuns = h => h.calls.filter(c => c[0] === 'agent' && /-l\d$/.test(c[1].sessionKey)).length;
+const finishing = async (key, msg, dw) => {
+  if (/-v\d$/.test(key)) return {status: 'ok', payloads: [{text: 'PASS'}]};
+  await dw.note(key, {heading: 'Fact table', text: 'Lease signed Mar 3 (lease p.2).'});
+  await dw.finish(key, {status: 'done', result: 'The memo on the heating repair, with the lease terms it rests on and the two dates still to confirm with the landlord.'});
+};
+test('a refused lead model is tried on the other tier, and the owner is told once what ran', async () => {
+  const h = harness({chatRef: 'openai/gpt-6.1-terra', refuse: ['anthropic/claude-opus-5-5'], script: finishing,
+    plan: () => SETUP({lead: {model: 'opus', effort: 'high'}, verifier: {on: true, model: 'other-family', stakes: 'high', checks: 'each statement'}})});
+  h.dw.start({title: 'Repair memo', request: 'Write the memo on the heating repair for the tenant board'});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.equal(j.status, 'done');
+  assert.deepEqual(patches(h.calls).filter(p => /-l1$/.test(p[0])).map(p => p[1]), ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5']);
+  assert.equal(j.legs[0].model, 'Claude Sonnet 5.5');
+  assert.equal(j.lead_ran_ref, 'anthropic/claude-sonnet-5-5');
+  assert.equal(j.model_refusals.length, 1); assert.match(j.model_refusals[0].why, /model not allowed/);
+  const told = h.sent.filter(s => /^procurator-model-refused:/.test(s[1] || ''));
+  assert.equal(told.length, 1); assert.match(told[0][0], /refused Claude Opus 5\.5 \(model not allowed.*running on Claude Sonnet 5\.5/s);
+  // the check is never by the model that really wrote the answer
+  assert.notEqual(patches(h.calls).filter(p => /-v1$/.test(p[0])).pop()?.[1], 'anthropic/claude-sonnet-5-5');
+});
+test('high-stakes work, or a model the owner chose, does not run on the chat\'s model when Claude is refused', async () => {
+  for (const setup of [SETUP({lead: {model: 'opus', effort: 'high'}, verifier: {on: true, model: 'other-family', stakes: 'high', checks: 'x'}}),
+                       SETUP({lead: {model: 'sonnet', effort: 'medium'}, owner: {model: 'sonnet'}, verifier: {on: false, model: 'other-family', stakes: 'low'}})]) {
+    const h = harness({chatRef: 'openai/gpt-6.1-terra', refuse: ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5'], script: finishing, plan: () => setup});
+    h.dw.start({title: 'Repair memo', request: 'Write the memo on the heating repair for the tenant board'});
+    await settle(h.dw);
+    const j = h.dw.get('T-1');
+    assert.equal(j.status, 'failed');
+    assert.match(j.error, /the gateway refused Claude (Opus|Sonnet) 5\.5 and Claude (Opus|Sonnet) 5\.5 \(model not allowed/);
+    assert.match(j.error, /Nothing ran/); assert.match(j.error, /agent-models-config-update\.py/);
+    assert.equal(leadRuns(h), 0);
+  }
+});
+test('lower-stakes work on a refused default model runs on the chat\'s model, says so in its record and header, and is checked by another family', async () => {
+  const h = harness({chatRef: 'openai/gpt-6.1-terra', refuse: ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5'], script: finishing, env: {OPENAI_API_KEY: 'k'},
+    plan: () => SETUP({lead: {model: 'sonnet', effort: 'medium'}, verifier: {on: false, model: 'other-family', stakes: 'medium'}})});
+  h.dw.start({title: 'Repair memo', request: 'Write the memo on the heating repair for the tenant board'});
+  await settle(h.dw);
+  const j = h.dw.get('T-1');
+  assert.equal(j.status, 'done');
+  assert.match(j.legs[0].model, /GPT-6\.1 Terra \(Claude Sonnet 5\.5 was refused by the gateway\)/); assert.equal(j.legs[0].fallback, true);
+  assert.equal(j.lead_ran_ref, 'openai/gpt-6.1-terra');
+  assert.equal(h.sent.filter(s => /^procurator-model-refused:/.test(s[1] || '')).length, 1);
+  assert.match(resultHead(j), /GPT-6\.1 Terra \(Claude Sonnet 5\.5 was refused/);
+});
+
+test('high-stakes work gets a second fix round; lower stakes keep one', async () => {
+  for (const [stakes, rounds, verifierRuns] of [['high', 2, 3], ['medium', 1, 2]]) {
+    const h = harness({chatRef: 'openai/gpt-6.1-terra', plan: () => SETUP({lead: {model: 'chat', effort: 'medium'}, verifier: {on: true, model: 'other-family', stakes, checks: 'x'}}),
+      script: async (key, msg, dw) => {
+        if (/-v\d$/.test(key)) return {status: 'ok', payloads: [{text: 'ISSUES\n- The second date — the lease says Mar 3 — correct it'}]};
+        await dw.note(key, {heading: 'Draft', text: 'x'});
+        await dw.finish(key, {status: 'done', result: 'The memo on the heating repair, with the lease terms it rests on and the two dates still to confirm with the landlord.'});
+      }});
+    h.dw.start({title: 'Repair memo', request: 'Write the memo on the heating repair for the tenant board'});
+    await settle(h.dw);
+    const j = h.dw.get('T-1');
+    assert.equal(j.fix_rounds, rounds, stakes);
+    assert.equal(h.calls.filter(c => c[0] === 'agent' && /-v\d$/.test(c[1].sessionKey)).length, verifierRuns, stakes);
+    assert.equal(j.verify.status, 'issues'); assert.equal(j.verify.round, rounds);
+    assert.match(resultHead(j), rounds === 2 ? /still found issues after two fix rounds/ : /still found issues after one fix round/);
+  }
+});
+test('a shortened task session is counted and told once to work from its notes', async () => {
+  const h = harness({script: finishing, plan: () => SETUP({verifier: {on: false, model: 'other-family'}})});
+  h.dw.start({title: 'Repair memo', request: 'Write the memo on the heating repair for the tenant board'});
+  await settle(h.dw);
+  const key = 'agent:main:deepwork-1-l1';
+  assert.equal(h.dw.compactionNote(key), '');
+  assert.equal(h.dw.compacted(key), true); h.dw.compacted(key); h.dw.compacted(key);
+  assert.equal(h.dw.compacted('agent:main:main'), false);
+  const note = h.dw.compactionNote(key);
+  assert.match(note, /shortened to fit the model's window/); assert.match(note, /- Fact table/); assert.match(note, /a few pages at a time/);
+  assert.equal(h.dw.compactionNote(key), '');
+  assert.equal(h.dw.get('T-1').compactions, 3);
+  assert.match(resultHead(h.dw.get('T-1')), /window shortened 3×/);
 });

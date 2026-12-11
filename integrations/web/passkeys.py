@@ -144,7 +144,7 @@ class Passkeys:
     def begin_assert(self, purpose, binding=None, challenge=None):
         """challenge (0.45.0, vault): 32 bytes derived from the exact request being approved, so a second verifier that does not
         trust this server (the home machine) can check the same assertion against the request it built itself."""
-        if purpose not in ('signin', 'approve', 'vault-pair', 'vault-fill', 'vault-passkey', 'connector'):   # 0.51.2: remote connector consent
+        if purpose not in ('signin', 'approve', 'vault-pair', 'vault-fill', 'vault-passkey', 'connector', 'routine'):   # 0.51.2: remote connector consent; 0.57.0: a Routines change that loosens
             raise ValueError('unknown passkey purpose')
         if challenge is not None and (not isinstance(challenge, bytes) or len(challenge) != 32 or purpose not in ('vault-pair', 'vault-fill', 'vault-passkey')):
             raise ValueError('bad challenge')

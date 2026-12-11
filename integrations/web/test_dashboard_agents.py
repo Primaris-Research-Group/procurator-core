@@ -65,18 +65,18 @@ class AgentsPage(unittest.TestCase):
         with self.assertRaises(PermissionError):
             Views(passkey=False).agents_api('POST', ['agents', 'legal', 'settings'], {'lead_effort': 'medium'}, 's')
         v = Views()
-        r = v.agents_api('POST', ['agents', 'legal', 'settings'], {'lead_model': 'sonnet', 'lead_effort': 'medium', 'budget_usd': '40', 'helpers_max': '1'}, 's')
+        r = v.agents_api('POST', ['agents', 'legal', 'settings'], {'lead_model': 'opus', 'lead_effort': 'medium', 'budget_usd': '40', 'helpers_max': '1'}, 's')
         self.assertTrue(r['ok'])
         x = v.broker.agents.effective('legal')
-        self.assertEqual(x['lead'], {'model': 'sonnet', 'effort': 'medium'})
+        self.assertEqual(x['lead'], {'model': 'opus', 'effort': 'medium'})
         self.assertEqual(x['tuning']['effort'][0], 'medium')
-        self.assertIn('sonnet', x['tuning']['lead_models'])
+        self.assertIn('opus', x['tuning']['lead_models'])
         self.assertEqual(x['limits']['budget_usd'], 40)
         self.assertEqual(x['helpers']['max'], 1)
         with self.assertRaises(ValueError):
             v.agents_api('POST', ['agents', 'health-records', 'settings'], {'lead_model': 'sol'}, 's')
         v.agents_api('POST', ['agents', 'legal', 'reset'], {}, 's')
-        self.assertEqual(v.broker.agents.effective('legal')['lead']['model'], 'opus')
+        self.assertEqual(v.broker.agents.effective('legal')['lead']['model'], 'sonnet')   # 0.57.3: Legal's shipped lead
         with self.assertRaises(ValueError):
             v.agents_api('POST', ['agents', 'legal', 'delete'], {}, 's')
 

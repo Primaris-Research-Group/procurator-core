@@ -6,6 +6,13 @@ configured before 0.56.3 lists only Sonnet (plus the owner's /ai choices). A bac
 verifier, and since 0.56.3 that verifier runs on Opus for high-stakes work and on Sonnet otherwise (owner decision, Dec 6).
 With Opus missing, the check was refused ("model not allowed") and the answer went out unverified (task T-72, Dec 6).
 
+Correction (Dec 8): on OpenClaw 2026.8.1 and later the list above is only the catalog. What a session may switch to is
+modelPolicy.allow, and an agent's own agents.entries.<id>.modelPolicy.allow replaces the default one. The owner's box had
+agents.entries.main.modelPolicy.allow with five OpenAI models only (not written by PROCURATOR), so every background task
+(sessions of the main agent) was refused Sonnet and Opus ("model not allowed") and ran on the chat's model instead:
+T-82 to T-84, Dec 8. This script now also adds the MODELS refs to a non-empty allow list of the defaults and of the main
+agent. An empty or missing policy allows every model and is left alone.
+
 What it does: adds any model in MODELS that the list lacks, with the same parameters a fresh install gets
 (bin/configure-gateway.py). It never removes a model, never changes an entry that exists and never changes the main model.
 A changed file is backed up first. The gateway picks the list up when it restarts (the deploy restarts it).
@@ -53,8 +60,51 @@ def apply(c):
         models[ref] = e
         apply._added.add(ref)
         changes.append('agents.defaults.models.%s: added%s' % (ref, ' (alias %s)' % e['alias'] if e.get('alias') else ''))
+    changes += model_policy(c)
     changes += cross_provider_fallback(c)
     return c, changes
+
+
+TASK_AGENTS = ('main',)       # background-task sessions are sessions of the main agent (agent:main:deepwork-...)
+
+
+def allowed_by(allow, ref):
+    """True when an allow list lets ref through: an exact ref, or a trailing wildcard such as anthropic/*."""
+    for a in allow:
+        if not isinstance(a, str):
+            continue
+        if a == ref or (a.endswith('*') and ref.startswith(a[:-1])):
+            return True
+    return False
+
+
+def model_policy(c):
+    """Add the task models to every non-empty modelPolicy.allow that governs task sessions. Never creates or empties a policy."""
+    agents = c.get('agents') or {}
+    places = [('agents.defaults', agents.get('defaults'))] + [('agents.entries.%s' % a, (agents.get('entries') or {}).get(a)) for a in TASK_AGENTS]
+    out = []
+    for name, holder in places:
+        policy = holder.get('modelPolicy') if isinstance(holder, dict) else None
+        allow = policy.get('allow') if isinstance(policy, dict) else None
+        if not isinstance(allow, list) or not allow:
+            continue                  # no policy, or an empty one: every model is allowed
+        for ref in MODELS:
+            if not allowed_by(allow, ref):
+                allow.append(ref)
+                out.append('%s.modelPolicy.allow: added %s' % (name, ref))
+    return out
+
+
+def effective_allow(c, agent='main'):
+    """The allow list that governs an agent's sessions: its own if set, else the default; None when unrestricted."""
+    agents = c.get('agents') or {}
+    own = (((agents.get('entries') or {}).get(agent) or {}).get('modelPolicy') or {})
+    if isinstance(own, dict) and isinstance(own.get('allow'), list):
+        return own['allow'] or None
+    default = ((agents.get('defaults') or {}).get('modelPolicy') or {})
+    if isinstance(default, dict) and isinstance(default.get('allow'), list):
+        return default['allow'] or None
+    return None
 
 
 PREFERRED_FALLBACK = ('openai/gpt-6.2-sol', 'openai/gpt-6.1-terra', 'anthropic/claude-sonnet-5-5')
@@ -106,6 +156,16 @@ def self_test():
     assert apply(mixed)[0]['agents']['entries']['main']['model']['fallbacks'] == ['anthropic/claude-sonnet-5-5']
     only = {'agents': {'entries': {'main': {'model': {'primary': 'openai/gpt-6.1-terra', 'fallbacks': []}}}, 'defaults': {'models': {'openai/gpt-6.1-terra': {}}}}}
     assert apply(only)[0]['agents']['entries']['main']['model']['fallbacks'] == [], 'Sonnet was added to the list by this run, which proves no key'
+    # Dec 8: the main agent's own allow list (five OpenAI models on the owner's box) gets the task models; nothing is removed.
+    pol = {'agents': {'defaults': {'models': {'anthropic/claude-sonnet-5-5': {}}},
+                      'entries': {'main': {'modelPolicy': {'allow': ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol']}}, 'phone': {'model': 'anthropic/claude-sonnet-5-5'}}}}
+    c5, ch5 = apply(pol)
+    assert c5['agents']['entries']['main']['modelPolicy']['allow'] == ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol', 'anthropic/claude-sonnet-5-5', 'anthropic/claude-opus-5-5'], ch5
+    assert 'modelPolicy' not in c5['agents']['entries']['phone'] and 'modelPolicy' not in c5['agents']['defaults'], 'a policy is never created'
+    assert effective_allow(c5) == c5['agents']['entries']['main']['modelPolicy']['allow'] and not [x for x in apply(c5)[1] if 'modelPolicy' in x], 'idempotent'
+    wild = {'agents': {'defaults': {'modelPolicy': {'allow': ['anthropic/*', 'openai/gpt-6.1-terra']}}, 'entries': {'main': {'modelPolicy': {'allow': []}}}}}
+    assert not [x for x in apply(wild)[1] if 'modelPolicy' in x], 'a wildcard already allows them; an empty list allows everything'
+    assert effective_allow(wild) is None and effective_allow({'agents': {'defaults': {'modelPolicy': {'allow': ['openai/*']}}}}) == ['openai/*']
     for bad in ([], {'agents': {'defaults': {'models': []}}}):
         try:
             apply(bad)

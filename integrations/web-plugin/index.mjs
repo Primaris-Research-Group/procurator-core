@@ -17,6 +17,7 @@ import {registerMissions} from './missions.mjs';
 import {registerActivity,mailBroker} from './activity.mjs';
 import {UsageMeter,registerUsage} from './usage.mjs';
 import {registerSitePolicy,registerSigninWake} from './sites.mjs';
+import {registerRoutines} from './routines.mjs';
 import {registerFollowups} from './followup.mjs';
 import {registerRemindCheck} from './remindcheck.mjs';
 import {registerStop} from './stop.mjs';
@@ -48,6 +49,8 @@ import {withWorkHolder} from './workholder.mjs';
 import {AgentsSide,registerAgents} from './agents.mjs';
 import {registerQuality,markSystemText} from './quality.mjs';
 import {registerGoogleSearch} from './gsearch.mjs';
+import {registerResearch} from './research.mjs';
+import {registerHandover} from './handover.mjs';
 import {registerQuick} from './quickcmd.mjs';
 import {registerTurnBlocks} from './turnblocks.mjs';
 import {withCommandLines} from './cmdlines.mjs';
@@ -118,6 +121,10 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  dw.gate=true;registerQuality(api,{dw,clock,call:broker,ownerContext});
  // 0.50.2: google_search (Google Search through Gemini grounding; broker google_search.py), its card line and /gsearch.
  registerGoogleSearch(api,{call:broker,ownerContext,dw,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
+ // 0.57.2: research reuse (research.mjs; broker research.py): the web_search trail and /research. Handover (handover.mjs; broker handover.py):
+ // hand a task, a matter's research or a day of chat research to Claude, ChatGPT or Codex, and take their work back (/handover).
+ registerResearch(api,{call:broker,ownerContext});
+ registerHandover(api,{call:broker,ownerContext,dw});
  // 0.51.7: "close the browser", "close all browsers", "what's running" as the whole message are answered in code, no model call (quickcmd.mjs; /quick off).
  registerQuick(api,{call:broker,ownerContext,dw,dir:'/home/node/.openclaw/procurator-admin'});
  registerSigninWake(broker,(text,key,reason)=>brief.wake(text,key,reason));
@@ -133,6 +140,8 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  const meter=new UsageMeter('/home/node/.openclaw/procurator-admin');
  registerUsage(api,meter,ownerContext,{call:broker});
  registerSitePolicy(api,broker,ownerContext);
+ // 0.57.0: Routines in Telegram: look and tighten only (routines.mjs). Anything that lets more run without a card is the dashboard, with a passkey.
+ registerRoutines(api,broker,ownerContext);
  // 0.46.1: add-ons (addons.mjs, generated from integrations/web/addons/*.json). PROCURATOR-X registers code builds here;
  // core passes what an add-on may use and nothing else.
  for(const a of ADDONS)a.register(api,{broker,gateway,ownerContext,meter});

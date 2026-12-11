@@ -3,16 +3,16 @@
   "browser-workflow.json": "43a94bf610a36f0bba6a4bb26dd1398baae5d5a513dd9846249b7219af10f6dd",
   "coding.json": "383d978f5e8aa1eb10dca62e4dd58a80846c4cec181a00abc6b4c69b7b70a706",
   "correspondence.json": "28e95a14e460e80a12a6e4165a91fca1c054c56fa9c2a703910fab55407fe8b2",
-  "deep-research.json": "1f2fa3672ab622734489c5eba10a7f3504b5bc2b921a6e47be2aa88c9a69cb9a",
-  "document-analyst.json": "47076d94e33d2d817867ec0dd41a85a90b4fa096168ef34ae1bc79e80fc50be9",
+  "deep-research.json": "5e6966fab7de6a10013e417758bde473eab8603e43d780567bff5a738f5f4846",
+  "document-analyst.json": "010e4306f1d0e2824b772545abcee12d679646dee0fa1378a340e72ff082e248",
   "financial-analysis.json": "08cb67ae7879de695851456c032d05920ba8c2f886376af1ea8bbf2da661be7a",
   "general.json": "da06ca14fb9fc2636398751de3405044944c5fc39489e0e87f9eeb0a1693971a",
   "health-records.json": "e2c5928e079e60a3d5be5bab5c0bbc6ad07ed2e7004309f28ed7da45c5dca311",
-  "legal.json": "b5af2a688c6a2560c000bf50b3501aa0175e2457b3674bac196cf825df5debde",
+  "legal.json": "5aa4e56db22da0948ed45b3a44b7c8514b4da705ff4acb14d33780876dd94af0",
   "medical.json": "db0fba578e80b991287843d53f082d248717d6c7a2ea15ef0dff24391aaed0c2",
   "phone-call.json": "cdfdfe036053b7ac2d6bbbf03a3055fef7c07d8991f55967930960f42380517a",
   "verifier.json": "f041ae420a6eeae9bf30b227affb8f0d5235eed4dc2c22873eaaacf2bcf1fbb8"
  },
  "note": "Shipped agents; the deploy test checks these hashes. Generated.",
- "release": "0.56.3"
+ "release": "0.57.3"
 }

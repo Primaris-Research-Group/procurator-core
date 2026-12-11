@@ -1136,3 +1136,63 @@ class SharedPcInstallerTests(unittest.TestCase):
         self.assertTrue(r.stdout.strip().endswith('.wslconfig --keep'), r.stdout + r.stderr)
         r, _ = self.run_lines('PY3=echo\nwslpath() { return 1; }\n' + block)
         self.assertIn('was not checked', r.stdout)
+
+
+class DialogWatchTests(WorkerUnitTests):
+    """1.7.29 (Dec 11; a regulator's complaint form, Dec 10): the dialog watch. A site's box held open makes the next job answer at once
+    with what it asks; a job on an approved final step opens the window in which a late confirm is answered by the driver's rule."""
+    def fake(self, worker, alive=True):
+        sent = []
+        proc = type('P', (), {'poll': (lambda self: None) if alive else (lambda self: 0),
+                              'stdin': type('S', (), {'write': lambda self, x: sent.append(json.loads(x)), 'flush': lambda self: None})()})()
+        worker.dialogs.on = lambda: True
+        worker.dialogs.ensure = lambda key, port: worker.dialogs.procs.setdefault(key, {'proc': proc, 'port': port}) and True
+        return sent
+
+    def browser(self, worker, sid):
+        alive = type('P', (), {'poll': lambda self: None})()
+        worker.chrome.procs[sid] = {'proc': alive, 'port': 9300, 'profile': 'jc'}
+
+    def test_events_keep_and_drop_held_boxes(self):
+        worker = self.w.Worker(self.w.load_config())
+        d = worker.dialogs
+        d.event('s1', {'event': 'dialog', 'id': 1, 'type': 'confirm', 'message': 'Are you sure you want to submit?', 'url': 'https://apps.example.org/x'})
+        self.assertEqual([x['message'] for x in d.pending('s1')], ['Are you sure you want to submit?'])
+        d.event('s1', {'event': 'closed', 'id': 1})
+        self.assertEqual(d.pending('s1'), [])
+        d.event('s1', {'event': 'dialog', 'id': 2, 'type': 'alert', 'message': 'x'})
+        d.event('s1', {'event': 'lost'})
+        self.assertEqual(d.pending('s1'), [])
+
+    def test_a_held_box_answers_the_next_job_at_once(self):
+        worker = self.w.Worker(self.w.load_config())
+        sid = 'b' * 16
+        self.browser(worker, sid)
+        self.fake(worker)
+        worker.dialogs.event(sid, {'event': 'dialog', 'id': 1, 'type': 'confirm', 'message': 'Are you sure you want to submit?', 'url': 'https://apps.example.org/QMS'})
+        out = json.loads(worker.handle({'op': 'driver', 'session_id': sid, 'input': {'operation': 'snapshot', 'url': 'https://apps.example.org/'}})['raw'])
+        self.assertEqual(out['kind'], 'page_dialog_open')
+        self.assertEqual(out['dialog']['message'], 'Are you sure you want to submit?')
+        self.assertIn('Nothing was done', out['note'])
+        self.assertIn('never repeat the step', out['note'])
+
+    def test_an_approved_final_step_opens_the_window_for_a_late_confirm(self):
+        worker = self.w.Worker(self.w.load_config())
+        sid = 'c' * 16
+        self.browser(worker, sid)
+        sent = self.fake(worker)
+        import subprocess
+        real = subprocess.run
+        subprocess.run = lambda *a, **k: type('R', (), {'stdout': json.dumps({'ok': True}) + '\n'})()
+        try:
+            worker.handle({'op': 'driver', 'session_id': sid, 'input': {'operation': 'act', 'dialog_ok': True, 'url': 'https://apps.example.org/', 'steps': []}})
+            worker.handle({'op': 'driver', 'session_id': sid, 'input': {'operation': 'act', 'url': 'https://apps.example.org/', 'steps': []}})
+        finally:
+            subprocess.run = real
+        self.assertEqual(sent, [{'cmd': 'after_ok', 'ms': 90000}], 'only the approved step opens the window')
+
+    def test_off_by_config_and_without_the_driver_file(self):
+        cfg = self.w.load_config()
+        self.assertFalse(self.w.DialogWatch(cfg).on(), 'the test config names no real driver file')
+        self.assertFalse(self.w.DialogWatch({**cfg, 'dialog_watch': False}).on())
+        self.assertFalse(self.w.Worker(cfg).dialogs.ensure('x', 9300))

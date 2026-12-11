@@ -1,6 +1,6 @@
 {
   "name": "openclaw-plugin-procurator-web",
-  "version": "0.56.2",
+  "version": "0.57.3",
   "private": true,
   "type": "module",
   "files": [
@@ -37,6 +37,7 @@
     "runner.cjs",
     "grid.cjs",
     "sites.mjs",
+    "routines.mjs",
     "support.mjs",
     "manual",
     "taskbind.mjs",
@@ -65,7 +66,9 @@
     "toolscope.mjs",
     "promptscope.mjs",
     "quickcmd.mjs",
-    "turnblocks.mjs"
+    "turnblocks.mjs",
+    "research.mjs",
+    "handover.mjs"
   ],
   "openclaw": {
     "extensions": [

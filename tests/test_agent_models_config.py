@@ -1,4 +1,4 @@
-"""0.56.3 (T-72): the gateway's model list (also its allowlist) carries Opus and Sonnet, so a background task's verifier can run on
+"""0.56.3 (T-72): the gateway's model list (the catalog; the allow list is modelPolicy.allow, see the Dec 8 test) carries Opus and Sonnet, so a background task's verifier can run on
 the model its stakes call for. bin/agent-models-config-update.py updates a running box; bin/configure-gateway.py does a fresh one."""
 import importlib.util
 import json
@@ -24,6 +24,30 @@ cg = load('configure_gateway_models', 'configure-gateway.py')
 class AgentModelsConfig(unittest.TestCase):
     def test_self_test(self):
         amc.self_test()
+
+    def test_main_agents_own_allow_list_gets_the_task_models(self):
+        """Dec 8: the catalog had Sonnet, but the main agent's own modelPolicy.allow held OpenAI models only, so every task
+        was refused Sonnet and Opus. The refs are appended there; the catalog, the phone agent and the main model stay."""
+        d = Path(tempfile.mkdtemp())
+        p = d / 'openclaw.json'
+        box = {'agents': {'defaults': {'model': {'primary': 'anthropic/claude-sonnet-5-5'},
+                                       'models': {'anthropic/claude-sonnet-5-5': {'alias': 'sonnet'}, 'openai/gpt-6.1-terra': {'alias': 'terra'},
+                                                  'openai/gpt-6.2-sol': {'alias': 'sol'}}},
+                          'entries': {'main': {'model': {'primary': 'openai/gpt-6.1-terra', 'fallbacks': ['anthropic/claude-sonnet-5-5']},
+                                               'modelPolicy': {'allow': ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol']}},
+                                      'phone': {'model': 'anthropic/claude-sonnet-5-5'}}}}
+        p.write_text(json.dumps(box))
+        self.assertEqual(amc.effective_allow(box), ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol'])
+        self.assertEqual(amc.main(['x', str(p)]), 0)
+        c = json.loads(p.read_text())
+        allow = c['agents']['entries']['main']['modelPolicy']['allow']
+        self.assertEqual(allow, ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol', 'anthropic/claude-sonnet-5-5', 'anthropic/claude-opus-5-5'])
+        self.assertEqual(c['agents']['entries']['main']['model'], box['agents']['entries']['main']['model'])
+        self.assertEqual(c['agents']['entries']['phone'], {'model': 'anthropic/claude-sonnet-5-5'})
+        self.assertNotIn('modelPolicy', c['agents']['defaults'])
+        before = p.read_text()
+        self.assertEqual(amc.main(['x', str(p)]), 0)
+        self.assertEqual(p.read_text(), before)
 
     def test_file_is_updated_once_with_a_backup(self):
         d = Path(tempfile.mkdtemp())

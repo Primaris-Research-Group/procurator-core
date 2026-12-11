@@ -57,10 +57,12 @@ export function connectorText(s) {
   lines.push('', cs.length ? 'Connected apps:' : 'No app is connected. Add the address above in the app; you approve with your passkey.');
   for (const c of cs) {
     const t = c.today || {};
-    lines.push(`• ${c.app} (${c.redirect_host}) id ${c.id} — connected ${when(c.created)}, last used ${when(c.last_used)}; today ${t.search || 0} searches, ${t.fetch || 0} reads, ${t.save_to_procurator || 0} saves, ${t.request_task || 0} requests`);
+    lines.push(`• ${c.app} (${c.redirect_host}) id ${c.id} — connected ${when(c.created)}, last used ${when(c.last_used)}; today ${t.search || 0} searches, ${t.fetch || 0} reads, ${t.save_to_procurator || 0} saves, ${t.request_task || 0} requests` +
+      (c.perms && s.handover?.on ? `; Handover: ${Object.entries(c.perms).filter(([, v]) => v).map(([k]) => k).join(', ') || 'nothing shared'}` : ''));
   }
   const calls = (s.recent_calls || []).slice(0, 5);
   if (calls.length) { lines.push('', 'Last calls:'); for (const c of calls) lines.push(`• ${when(c.ts)} ${c.grant_id} ${c.tool}${c.ok ? '' : ' (refused)'}${c.note ? ': ' + c.note : ''}`); }
+  if (s.handover) lines.push('', `Handover: ${s.handover.on ? 'on' : 'off'} (/handover). Per app: /connector grant ID all|tasks|memory|research|return · /connector deny ID ...`);
   lines.push('', '/connector off · /connector on · /connector matter NAME on|off · /connector revoke ID');
   return lines.join('\n');
 }
@@ -72,20 +74,24 @@ export function connectorArgs(raw) {
   if ((w === 'off' || w === 'on') && a.length === 1) return ['connector_set', { on: w === 'on' }];
   if (w === 'matter' && a.length === 3 && /^(on|off)$/i.test(a[2])) return ['connector_set', { matter: a[1].toLowerCase(), allow: a[2].toLowerCase() === 'on' }];
   if (w === 'revoke' && a.length === 2) return ['connector_revoke', { id: a[1].toLowerCase() }];
+  // 0.57.2: what one connected app may see when Handover is on (tasks, memory overview, research and packs, bringing work back).
+  if ((w === 'grant' || w === 'deny') && a.length >= 3 && a.slice(2).every(x => /^(all|tasks|memory|research|return)$/i.test(x)))
+    return ['connector_perms', { id: a[1].toLowerCase(), perms: a.slice(2).map(x => x.toLowerCase()), allow: w === 'grant' }];
   return null;
 }
 
 export function registerRemoteConnector(api, call, ownerContext) {
   api.registerCommand({
-    name: 'connector', description: 'Claude/ChatGPT/Gemini remote connector: /connector, /connector off|on, /connector matter NAME on|off, /connector revoke ID',
+    name: 'connector', description: 'Claude/ChatGPT/Gemini remote connector: /connector, /connector off|on, /connector matter NAME on|off, /connector revoke ID, /connector grant|deny ID WHAT',
     channels: ['telegram'], requireAuth: true, acceptsArgs: true,
     async handler(ctx) {
       try {
         ownerContext(ctx);
         const parsed = connectorArgs(ctx.args);
-        if (!parsed) return { text: 'Use /connector, /connector off, /connector on, /connector matter NAME on|off, or /connector revoke ID.' };
+        if (!parsed) return { text: 'Use /connector, /connector off, /connector on, /connector matter NAME on|off, /connector revoke ID, or /connector grant|deny ID all|tasks|memory|research|return.' };
         const r = await call(parsed[0], parsed[1], true);
         if (parsed[0] === 'connector_revoke') return { text: r.message };
+        if (parsed[0] === 'connector_perms') return { text: r.message + '\n\n' + connectorText({...r, message: null}) };
         return { text: connectorText(r) };
       } catch (e) { return { text: String(e?.message || e) }; }
     }

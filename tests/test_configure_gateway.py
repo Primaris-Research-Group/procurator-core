@@ -28,7 +28,7 @@ class ConfigureTests(unittest.TestCase):
         self.assertTrue({'owner_welcome_save', 'accounts_list', 'mail_request_review', 'web_search'} <= also)
         self.assertFalse(any(t.startswith(('social_', 'home_')) for t in also), 'experimental modules stay off')
         self.assertEqual(by['agents.defaults.userTimezone'], 'America/Chicago')
-        self.assertEqual(by['tools.deny'], ['voice_call'])
+        self.assertEqual(by['tools.deny'], ['voice_call', 'web_search'])   # 0.57.3: the gateway's own web search is replaced by search_web (guarded first)
         self.assertEqual(by['skills.entries.1password'], {'enabled': False})
         self.assertEqual(by['plugins.entries.duckduckgo'], {'enabled': True})
         no_ddg = {i['path']: i['value'] for i in cg.batch('UTC', ddg=False)}

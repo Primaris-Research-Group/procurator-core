@@ -488,7 +488,7 @@ class SiteLogins:
                 raise ValueError('No sign-in link sent: saved logins are off for ' + rule['domain'] + '. ' + rule['reason'])
         # 0.51.14 (Nov 27, Lakeview MyChart): with a vault login for this website, the vault is the only sign-in the assistant may start.
         # Before, this sent the owner "lakeview runs on your PC ... send /homesignin" while he had asked for the vault, on the Mac.
-        vault = getattr(self.b, 'vault_login_for', lambda o: None)(origin) if origin else None
+        vault = self.vault_for(origin, name)
         if vault:
             raise ValueError('No sign-in link sent: the owner keeps a vault login for this website ("%s"). The vault is the way in: call web_vault_signin site=%s '
                              '(add browser=mac or browser=pc when the owner named a machine; the vault opens the sign-in page itself). Do not offer a manual sign-in.'
@@ -569,14 +569,32 @@ class SiteLogins:
                 'sign-in message there. When the owner taps "I\'m signed in" you are woken automatically; then check web_site_logins: it lists the '
                 'open_browser the owner signed in to. Continue in THAT browser (fresh web_browser_snapshot), do not open a new one. Do not ask for passwords or codes.'}
 
+    def vault_for(self, origin, name=None):
+        """0.57.3 (B8): the vault login for this website or this short name (the broker's vault_login_for), or None."""
+        f = getattr(self.b, 'vault_login_for', None)
+        if not f or not (origin or name):
+            return None
+        try:
+            return f(origin, name=name)
+        except TypeError:
+            return f(origin) if origin else None
+
+    @staticmethod
+    def vault_note(vault, machine=None):
+        where = (' browser=' + ('pc' if machine == 'home' else machine)) if machine else ''
+        return {'site': vault['site'], 'sent': False, 'vault': vault['site'],
+                'note': 'Nothing was sent to the owner: he keeps a vault login for this website ("' + vault['site'] + '"). Sign in with it: call web_vault_signin site=' +
+                        vault['site'] + where + ' (the vault opens the sign-in page itself, or uses the browser already open there; he approves with Face ID). '
+                        'Do not offer a manual sign-in and do not say there is no vault login.'}
+
     def home_signin_needed(self, name, r, args):
         """Nov 6 (Leaveco): a site that runs on their PC is signed in at the PC (/homesignin), never through a cloud link. Returns
         the answer for the bot (and tells them in Telegram, with a copy button), or None when the cloud sign-in applies."""
         lanes = getattr(self.b, 'lanes', None)
         origin = (r or {}).get('origin') or ''
-        if not origin and args.get('url'):
+        if not origin and (args.get('url') or PRESETS.get(name)):
             try:
-                origin = self.b.url_validator(args['url'])[1]
+                origin = self.b.url_validator(args.get('url') or PRESETS[name])[1]   # 0.57.3: a known name (leaveco) with no saved row yet
             except Exception:
                 origin = ''
         domain = site_domain(origin) if origin else ''
@@ -587,31 +605,50 @@ class SiteLogins:
         # sign-in request never sets one), so the assistant is not sent a cloud link for a site that already works at home.
         if not lanes or not domain or not ((r or {}).get('status') == 'home_only' or lanes.wants_home(domain) or (r and lanes.ready_online(name, origin))):
             return None
-        if lanes.online_machine():
+        # 0.57.3 (B8, Dec 10 Leaveco): the machine the owner's rule pins this website to (home:mac) is the one named and asked for.
+        try:
+            lane = lanes.rule_for(domain)['lane']
+        except Exception:
+            lane = ''
+        pinned = lane.split(':', 1)[1] if lane.startswith('home:') else None
+        noun = (lambda m: 'PC' if m == 'home' else 'Mac' if m == 'mac' else str(m))
+        vault = self.vault_for(origin, name)
+        if vault:
+            return self.vault_note(vault, pinned)
+        if lanes.online_machine(pinned) if pinned else lanes.online_machine():
             # Nov 6: open the sign-in window on the PC right away (the owner signs in there and sends /homeready).
             try:
-                out = self.b.call('home_signin_request', {'site': name})
+                out = self.b.call('home_signin_request', {'site': name, **({'machine': 'pc' if pinned == 'home' else pinned} if pinned else {})})
                 return {'site': name, 'sent': out.get('sent', False), 'lane': 'home', 'note': out['note']}
-            except ValueError:
-                pass
+            except ValueError as e:
+                if 'browser task is running' in str(e):
+                    # 0.57.3 (Dec 10): the site was already open at its sign-in page on that machine, so no second window could open.
+                    # The owner signs in in that browser; the assistant then carries on in it.
+                    return {'site': name, 'sent': False, 'lane': 'home', 'note': 'A browser is already open on the owner\'s ' + noun(pinned or 'mac') +
+                            ' (' + str(e).split('(')[-1].split(')')[0] + '), so no second sign-in window was opened. If it shows ' + domain +
+                            '\'s sign-in page, ask the owner to sign in in that window himself (he keeps no vault login for ' + domain +
+                            '), then continue in the same browser with a fresh web_browser_snapshot. If it is another website, close it first (web_browser_close) and ask again.'}
         last = self._sent_at.get('home:' + name, 0)
+        word = (' ' + ('pc' if pinned == 'home' else pinned)) if pinned else ''
         if time.time() - last > 90:
             self._sent_at['home:' + name] = time.time()
             # 0.51.14: the vault comes first; signing in by hand at a home machine is the fallback, and the message says so.
             message = ('There is no vault login for ' + domain + ' yet. Easiest: save it once on the dashboard (Vault > Add login) and ask me again; I sign in '
-                       'with it on your Mac or PC and you approve with Face ID. Or sign in yourself at a home computer: send /homesignin ' + name +
-                       ' there (a Chrome window opens on ' + domain + '), sign in, then send /homeready ' + name + '.')
+                       'with it on your ' + (noun(pinned) if pinned else 'Mac or PC') + ' and you approve with Face ID. Or sign in yourself' +
+                       (' on your ' + noun(pinned) if pinned else ' at a home computer') + ': send /homesignin ' + name + word +
+                       ' (a Chrome window opens on ' + domain + '), sign in, then send /homeready ' + name + word + '.')
             try:
                 send = getattr(self.b, 'send_with_buttons', None)
-                rows = [[{'text': '🖥 Copy /homesignin', 'copy_text': {'text': '/homesignin ' + name}},
-                         {'text': '✅ Copy /homeready', 'copy_text': {'text': '/homeready ' + name}}]]
+                rows = [[{'text': '🖥 Copy /homesignin', 'copy_text': {'text': '/homesignin ' + name + word}},
+                         {'text': '✅ Copy /homeready', 'copy_text': {'text': '/homeready ' + name + word}}]]
                 send(message, rows) if send else self.b.provider.telegram(message)
             except Exception:
                 pass
+        here = noun(pinned) if pinned else 'home computer'
         return {'site': name, 'sent': True, 'lane': 'home',
-                'note': name + ' runs on their home PC (lane rule for ' + domain + '), so no cloud sign-in link was sent. The owner was asked in Telegram to sign in '
-                'at the PC (/homesignin ' + name + ', then /homeready ' + name + '). Wait for them to say the owner is done, then open the site again with '
-                'web_browser_open site_login=' + name + ' (it opens on the PC). Do not open a cloud browser for it and do not ask for passwords or codes.'}
+                'note': name + ' runs on their ' + here + ' (lane rule for ' + domain + '), so no cloud sign-in link was sent. He keeps no vault login for it. The owner was asked in Telegram to sign in '
+                'on the ' + here + ' (/homesignin ' + name + word + ', then /homeready ' + name + word + '). Wait for them to say the owner is done, then open the site again with '
+                'web_browser_open site_login=' + name + ((' browser=' + word.strip()) if word else '') + '. Do not open a cloud browser for it and do not ask for passwords or codes.'}
 
     def ensure_context(self, name, start, origin):
         """Saved-login row + its Browserbase context (one isolated cookie jar per site)."""

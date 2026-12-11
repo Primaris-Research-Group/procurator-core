@@ -18,7 +18,7 @@ export const LEGEND = 'One control per line: ref tag[:type] [role] "label" [= "v
 const empty = v => v === false || v === '' || v === null || v === undefined || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
 const q = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return JSON.stringify(t.length > n ? t.slice(0, n) + '…' : t); };
 const CHOICE = /^(checkbox|radio|switch|menuitemcheckbox|menuitemradio)$/;
-const HANDLED = new Set(['ref', 'stable_id', 'tag', 'type', 'role', 'name', 'id', 'label', 'placeholder', 'href', 'form_action', 'disabled', 'checked', 'pressed', 'selected', 'value', 'value_truncated', 'options', 'near', 'expanded', 'combobox', 'frame']);
+const HANDLED = new Set(['ref', 'stable_id', 'tag', 'type', 'role', 'name', 'id', 'label', 'placeholder', 'href', 'form_action', 'disabled', 'checked', 'pressed', 'selected', 'value', 'value_truncated', 'value_len', 'value_sha256', 'options', 'near', 'expanded', 'combobox', 'frame']);
 function link(href) {
   try { const u = new URL(href); const s = u.host + u.pathname + (u.search ? '?…' : ''); return s.length > 90 ? s.slice(0, 90) + '…' : s; } catch { return String(href).slice(0, 90); }
 }
@@ -28,7 +28,7 @@ export function controlLine(c, repeated = false) {
   out.push(q(c.label, 160));
   if (!c.label && c.name) out.push('name=' + String(c.name).slice(0, 60));
   if (!c.label && !c.name && c.id) out.push('id=' + String(c.id).slice(0, 60));
-  if (!empty(c.value)) out.push('= ' + q(c.value, 120) + (c.value_truncated ? ' (cut)' : ''));
+  if (!empty(c.value)) out.push('= ' + q(c.value, 120) + (c.value_len ? ` (${c.value_len} characters in the box)` : c.value_truncated ? ' (cut)' : ''));   // 0.56.6: the length of a long text
   if (c.placeholder && c.placeholder !== c.label) out.push('hint ' + q(c.placeholder, 60));
   if (c.href) out.push('-> ' + link(c.href));
   if (c.form_action) out.push('sends-to ' + link(c.form_action));
@@ -98,7 +98,7 @@ export function slimResult(out) {
   return shown;
 }
 const stepLine = st => !st || typeof st !== 'object' ? String(st) : st.kind === 'navigate' ? 'navigate ' + link(st.url || '') :
-  [st.kind, st.control ? [st.control.tag, st.control.role, q(st.control.label, 80)].filter(Boolean).join(' ') : '', 'value' in st ? '= ' + q(st.owner_fact ? '(owner fact)' : st.value, 80) : ''].filter(Boolean).join(' ');
+  [st.kind, st.control ? [st.control.tag, st.control.role, q(st.control.label, 80)].filter(Boolean).join(' ') : '', 'value' in st ? '= ' + q(st.owner_fact ? '(owner fact)' : st.value, 80) + (st.value_chars ? ` (${st.value_chars} characters)` : '') : ''].filter(Boolean).join(' ');
 // A task step's answer as the model sees it: what was done in a line, and the page after it as changes.
 export function slimStep(out, memory, reader = '') {
   if (!out || typeof out !== 'object' || !out.plan || typeof out.plan !== 'object') return out;

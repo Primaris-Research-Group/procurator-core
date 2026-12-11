@@ -121,7 +121,7 @@ export const DIRECT_TOOLS = new Set([
   // sign-in
   'web_vault_logins', 'web_vault_signin', 'web_site_logins',
   // reading and search
-  'web_read', 'google_search',
+  'web_read', 'google_search', 'search_web',
   // memory and the activity log
   'memory_search', 'memory_read', 'activity_report',
   // background work

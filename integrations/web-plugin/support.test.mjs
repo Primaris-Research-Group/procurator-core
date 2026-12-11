@@ -40,7 +40,7 @@ test('the identity line goes to their main agent only and /manual is owner-only'
  assert.equal((await commands[0].handler({owner:false,args:''})).text,'owner only');
  const st=(await commands[0].handler({owner:true,args:'status'})).text;assert.match(st,/^What is proven, tested and not proven \(release [^)]+\) \(PROCURATOR [^)]+\) · Status: Reference · page 1 of \d/);assert.match(st,/More: \/manual status 2/);
  let all='';for(let n=1;n<=4;n++)all+=(await commands[0].handler({owner:true,args:'status '+n})).text;assert.match(all,/Sign-ins and the vault/);assert.match(all,/Home devices, social posts/);   // paged, nothing cut off
- let rel='';for(let n=1;n<=2;n++)rel+=(await commands[0].handler({owner:true,args:'releases '+n})).text;assert.match(rel,/• 0\.55\.1 \(mail/);   // Dec 5: the voice 0.8.12 row moved it to page 2
+ assert.match((await commands[0].handler({owner:true,args:'releases'})).text,/• 0\.56\.6 — /);assert.match((await commands[0].handler({owner:true,args:'releases 2'})).text,/• 0\.53 to 0\.55 \(mail/);   // 0.56.5: three rows more on page 1; 0.57.3: 0.53 to 0.55 merged into one row
  assert.match((await commands[0].handler({owner:true,args:'find second press'})).text,/•/);
 });
 

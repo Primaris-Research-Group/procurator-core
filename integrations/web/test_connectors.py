@@ -16,7 +16,7 @@ PLUGINS = HERE.parent
 
 # Actions plugins call only through the approval socket (owner commands); they are deliberately absent from the manifests.
 OWNER_ONLY = {
-    'web': set('''sync_status sync_now sync_set sync_signin sync_ready sync_resume sync_skip sync_machine connector_status connector_set connector_revoke gsearch_forget gsearch_set gsearch_status gsearch_task_line activate build_actions_wait build_action_done activity_owner owner_message bench_list bench_start composer_bench composer_daily dashboard_link dashboard_logout execute
+    'web': set('''routines_state routines_change sync_status sync_now sync_set sync_signin sync_ready sync_resume sync_skip sync_machine connector_status connector_set connector_revoke gsearch_forget gsearch_set gsearch_status gsearch_task_line activate build_actions_wait build_action_done activity_owner owner_message bench_list bench_start composer_bench composer_daily dashboard_link dashboard_logout execute
 health_connection_add health_effect_owner_confirm health_grant_approve health_grant_revoke health_portal_authorize health_sync_pair_code
 home_profile home_ready home_signin in_progress injection_screen_set key_expiry lane_set look_budget_set model_settings pause recall_digest
 recall_forget recall_set recall_status recall_turn resolve resume site_connect site_disconnect site_ready takeover task_speed
@@ -27,9 +27,11 @@ live_reveal_confirm live_reveal_request
 email_pairs portal_sites health_labs_records machine_pause
 owner_followups owner_stop work_put work_load work_get work_list work_remove work_archive work_pin work_release work_resource_free work_locks work_browser_task route_once
 memory_status memory_items memory_pin memory_forget memory_forget_preview memory_folder_add memory_folder_remove memory_folders memory_folders_due memory_folder_plan memory_folder_done memory_snapshot_versions context_pack memory_matter_lines memory_brief_get memory_brief_run memory_matters memory_backfill memory_upkeep memory_bench_get memory_bench_set memory_bench_draft memory_bench_run
-agent_plan agent_check agent_task_overrides agent_override agent_settings_set agent_reset agent_restore agent_versions agent_once_set agent_default_set agents_auto_set agent_outcome agents_stats
+agent_plan agent_check agent_task_overrides agent_override agent_settings_set agent_reset agent_restore agent_versions agent_once_set agent_default_set agents_auto_set agent_outcome agents_stats agent_spend
 answer_route routing_get routing_set matter_resolve matter_sheet matter_create matter_forget matter_alias matter_remove
-answer_cases answer_case_get answer_case_add answer_case_remove answer_grade'''.split()),   # 0.38.0 owner commands: /emailsite /healthsite /healthrecords; 0.47.0 the work store (plugin plumbing on the owner socket)
+answer_cases answer_case_get answer_case_add answer_case_remove answer_grade
+web_confirmations research_record research_findings research_pack research_status research_ledger research_set research_seed research_last_task research_trail
+handover_status handover_set handover_handoff handover_end handover_summary handover_return_owner handover_outside handover_perms connector_perms'''.split()),   # 0.38.0 owner commands: /emailsite /healthsite /healthrecords; 0.47.0 the work store (plugin plumbing on the owner socket)
     'mail': {'assistant_address_set', 'cal_approve', 'send', 'trash', 'sms_send', 'auto_cc_set', 'mail_name', 'mail_name_set'},   # mail 0.9.7: /mailname
 }
 

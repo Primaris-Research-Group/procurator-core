@@ -83,7 +83,10 @@ class SearchViews:
             A.fmt_usd(st['daily_usd']), st['calls'], st['searches'], A.fmt_usd(st['cost_usd']),
             ('on: at most %d per search' % st['finder_pages']) if st['finder'] else 'off',
             '' if st['key_set'] else ' Set the key on the Mac: bash bin/set-web-key.sh gemini.')
-        return '<div class="grid">%s<section class="card wide"><h2>Searches</h2><ul class="plain">%s</ul></section></div>' % (status, rows)
+        trail = ('<section class="card"><h2>Trail and ledger</h2><p>Every search and page read is kept 400 days, with its task (the cards above are '
+                 'deleted after 30). <a href="%s/searches/trail">Trail</a></p><p class="sub">Questions a task settled are not searched again: '
+                 'each matter\'s research ledger is on the trail page.</p></section>') % root
+        return '<div class="grid">%s%s<section class="card wide"><h2>Searches</h2><ul class="plain">%s</ul></section></div>' % (status, trail, rows)
 
     def page_search_card(self, cid):
         root = D().ROOT

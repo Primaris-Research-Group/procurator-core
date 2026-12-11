@@ -3,13 +3,13 @@ id: dashboard
 title: The dashboard: what each page is for, and how to use it well
 audience: user
 status: partly proven
-keywords: [dashboard, panel, web page, overview, live, needs your attention, waiting for you, agents, tasks now, usage, cost, budget, activity, export, task logs, csv, excel, spreadsheet, library, vault, setup, machines, worker update, tabs, help]
+keywords: [dashboard, panel, dashboard link, dashboard address, sign-in link, url, web page, overview, live, needs your attention, waiting for you, agents, tasks now, usage, cost, budget, activity, export, task logs, csv, excel, spreadsheet, library, vault, setup, machines, worker update, tabs, help]
 commands: [/panel, /job, /jobcancel, /ai]
 tools: []
 since: 0.56.1
 ---
 ## What it is
-A private web page on your server: open it from `/panel` in Telegram, or sign in with a passkey at `…/assistant/dashboard/signin`.
+A private web page on your server at `…/assistant/dashboard`. Open it by sending `/panel` (or `/dashboard`) in Telegram, which sends a private sign-in link that works once, for 45 minutes, or sign in with a passkey at `…/assistant/dashboard/signin`. The assistant fills in your server's own address where this page shows `…`. It cannot sign you in or send the sign-in link itself. Other links: `/manual links`.
 
 - **The dashboard shows; Telegram approves.** Calls, emails, purchases and anything submitted for you are approved in Telegram, never here. Only **vault sign-ins** (and builds, on PROCURATOR-X) are approved on the dashboard, with a passkey.
 - **Two levels.** A Telegram link reads and changes ordinary settings. A passkey also changes the vault, builds agents, forgets memory and manages passkeys. A missing or greyed button usually means: sign in with a passkey.
@@ -59,10 +59,8 @@ Partly proven. Every page is in daily use. The Dec 3 browser battery covered mos
 | You see | What it means | What to do |
 |---|---|---|
 | "You are not signed in" | The link was used, expired, or the device was signed out | Send `/panel` again, or sign in with a passkey |
-| The passkey prompt shows a QR code, or says no passkey is available | This device does not hold the passkey the sign-in page names. A passkey lives on the device, or in the password manager, where it was made | iPhone, passkey in Chrome: Settings › General › AutoFill & Passwords, turn on Chrome. Made on a computer: sign in there, **Settings › Sign-in and passkeys › Add a passkey**, choose "a different phone or tablet", scan with the phone. Inside Telegram: open the page in Chrome or Safari |
-| "That passkey is not enrolled here" | The device kept a passkey the server never accepted | Delete it in your password manager; make a new link (next row) |
-| No passkey, or it is lost | The first is made in step 4 of the setup page | A recovery code (**Lost your passkey?**), or on the server `sudo procurator passkey-link`: open it **on the phone you sign in with** |
-| Vault sign-ins are refused after a new passkey | Each home computer accepts the passkeys it knew when it was paired | On each computer: `python3 ~/Procurator/browser/browser_worker.py vault-pair` |
+| The passkey prompt shows a QR code or "no passkeys" | This device does not hold the passkey the sign-in page names | The help line on that page; iPhone with the passkey in Chrome: Settings › General › AutoFill & Passwords, turn on Chrome |
+| No passkey, or it is lost | | A recovery code, or `sudo procurator passkey-link` on the server (`/manual admin`) |
 | A button is missing or greyed | It needs a passkey sign-in | Sign in with a passkey on the dashboard's sign-in page |
 | Cost per completed browser task is "—" | No reply was charged to those tasks | Run the deploy test A26: it says how many tasks carry cost; report that line |
 | A Live card stays at "Waiting for a frame" | Pictures may not arrive for a browser on your own Mac or PC | Use `/webshot` in Telegram |

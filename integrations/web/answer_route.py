@@ -39,6 +39,12 @@ REVISE = re.compile(r"\b(?:re-?word|re-?phrase|re-?frame|re-?write|re-?state|fra
 # not for the chat. Dec 6: a letter was drafted in chat without reading the earlier letters to the same party.
 LETTER = re.compile(r"\b(?:draft|write|prepare|compose|put together|work (?:up|on)|get(?:ting)? (?:me )?started (?:with|on)|start(?:ing)? (?:on|with)|make|create|redo|finish)\b"
                     r"[^.?!\n]{0,80}\b(?:letter|memo(?:randum)?|demand|notice|appeal|complaint|petition|filing|brief|motion|affidavit|declaration|statement|claim)\b", re.I)
+# 0.56.4 (T-84, Dec 8): work on a matter that is more than a letter (a report, an analysis, research, legal theories to test,
+# a Google Doc as the output) is a task by rule, and so is a request in which the owner names the model or says "as a task".
+REPORT = re.compile(r"\b(?:report|analy[sz]e|analysis|research|investigat\w+|legal theor(?:y|ies)|theor(?:y|ies) (?:of|for)|lawsuit|build(?:ing)? (?:a|my|the) case|"
+                    r"google docs?|write[- ]?up|compare|comparison|timeline|chronology)\b", re.I)
+REPORT_MIN_CHARS = 120
+OWNER_TASK = re.compile(r"\b(?:as|in) a (?:background )?task\b|\bbackground task\b|\b(?:use|with|on|run (?:it|this) on)\s+(?:claude\s+)?(opus|sonnet|fable|sol|terra|astra)\b", re.I)
 REVISE_MAX_CHARS = 400        # a revision request is short
 REVISE_MIN_REPLY = 300        # ...of a reply long enough to be the text being revised
 REPLY_CHARS = 3000            # the plugin sends at most this much of the last reply (quality.mjs REPLY_MAX)
@@ -149,6 +155,12 @@ class Router:
                 health = True       # the check could not run: treat as health, the stricter path
         if health:
             return chat('rule', 'health details: never moved to background work automatically')
+        asked = OWNER_TASK.search(text)
+        if asked and len(text) >= 60:
+            model = (asked.group(1) or '').lower() or None
+            return {'mode': 'task', 'by': 'owner', 'reason': 'you asked for a task' if not model else 'you named the model (%s)' % model,
+                    'title': re.sub(r'\s+', ' ', OWNER_TASK.sub('', text).strip(' :,.-'))[:70] or 'Task', 'deliverable': 'analysis', 'stakes': 'medium',
+                    'sources': 2, 'confidence': 1.0, **({'model': model} if model else {})}
         key = None
         try:
             key = self.key_reader() if self.key_reader else None
@@ -165,7 +177,10 @@ class Router:
         # Checks in code: the model proposes, these decide.
         if out['mode'] != 'task':
             return chat('model', out['reason'] or 'answerable in chat', **{k: out[k] for k in ('deliverable', 'stakes', 'confidence')})
-        if out['follow_up']:
+        # 0.56.4: building on the conversation is not the same as a small edit. A long request for real work is a task even
+        # when it refers back; the recent turns go with it (quality.mjs recentTurns).
+        big = len(text) > REVISE_MAX_CHARS and out['deliverable'] in WORK and (out['specialist'] or out['sources'] >= 2 or out['stakes'] != 'low')
+        if out['follow_up'] and not big:
             return chat('check', 'it follows up on the last reply', confidence=out['confidence'])
         if out['confidence'] < MIN_CONFIDENCE:
             return chat('check', 'low confidence (%.2f) that it needs a task' % out['confidence'], confidence=out['confidence'])
@@ -183,7 +198,7 @@ class Router:
         """0.56.3: the matter a message is about rides on the decision (the chat is pointed to its sheet and folder), and a letter
         or memo on it becomes a task for the matter's agent. Never overrides the owner ("here:"), a rule (a rewrite of the last
         reply, health details, routing off) or a follow-up on the last reply."""
-        if not self.matter_of or d.get('by') in ('rule', 'owner'):
+        if not self.matter_of or (d.get('by') in ('rule', 'owner') and d.get('mode') != 'task'):
             return d
         try:
             m = self.matter_of(text)
@@ -193,6 +208,12 @@ class Router:
             return d
         d = {**d, 'matter': m['matter'], 'matter_title': m.get('title') or m['matter'], **({'matter_folder': m['folder']} if m.get('folder') else {})}
         follow_up = d.get('by') == 'check' and 'follows up' in str(d.get('reason'))
+        t = str(text or '')
+        if d['mode'] == 'chat' and d.get('by') != 'owner' and not (follow_up and len(t) <= REVISE_MAX_CHARS) and len(t) >= REPORT_MIN_CHARS and REPORT.search(t) and not LETTER.search(t):
+            d.update({'mode': 'task', 'by': 'rule', 'reason': 'research or a report on the matter %s' % m['matter'],
+                      'title': d.get('title') or re.sub(r'\s+', ' ', t)[:70], 'deliverable': 'analysis', 'sources': 2,
+                      'stakes': d.get('stakes') if d.get('stakes') in ('medium', 'high') else 'medium', 'confidence': 1.0})
+            return d
         if d['mode'] == 'chat' and not follow_up and LETTER.search(str(text or '')):
             d.update({'mode': 'task', 'by': 'rule', 'reason': 'a letter or memo on the matter %s' % m['matter'],
                       'title': d.get('title') or re.sub(r'\s+', ' ', str(text))[:70], 'deliverable': 'draft', 'sources': 2,

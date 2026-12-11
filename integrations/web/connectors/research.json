@@ -1,9 +1,9 @@
 {
  "manifest_version": 2,
  "id": "research",
- "version": "1.2.0",
+ "version": "1.4.0",
  "title": "Research and public data",
- "description": "News, Google Search (Gemini grounding), video search, medical evidence, market quotes, flights and travel links, and web_read (one public page or PDF as text); queries go to public services.",
+ "description": "News, Google Search (Gemini grounding), video search, medical evidence, market quotes, flights and travel links, web_read (one public page or PDF as text) and cite_fetch (a case, regulation or U.S. Code section by its citation); queries go to public services.",
  "class": "general",
  "source": "core",
  "plugin": "procurator-web",
@@ -41,16 +41,26 @@
   "google_search": {
    "risk": "read",
    "note": "Google Search through the Gemini API (grounding); query health-screened, owner caps; answer fenced; card on the dashboard"
+  },
+  "cite_fetch": {
+   "risk": "read",
+   "note": "Primary text by citation: CourtListener (cases, owner token), eCFR, U.S. Code; kept for reuse; health-screened"
+  },
+  "search_web": {
+   "risk": "read",
+   "note": "Web search run by PROCURATOR (DuckDuckGo results page) through the research guard; replaces the gateway web_search (0.57.3)"
   }
  },
  "actions": {
   "web": [
+   "cite_fetch",
    "flight_fares",
    "flights",
    "google_search",
+   "search_web",
    "travel_links",
    "web_read"
   ]
  },
- "setup": "Optional keys: bin/set-web-key.sh travelpayouts | duffel. Google Search: bin/set-web-key.sh gemini."
+ "setup": "Optional keys: bin/set-web-key.sh travelpayouts | duffel. Google Search: bin/set-web-key.sh gemini. Case text by citation: bin/set-web-key.sh courtlistener (free token)."
 }

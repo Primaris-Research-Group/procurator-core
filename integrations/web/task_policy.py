@@ -3,7 +3,9 @@ import re
 import urllib.parse
 from site_logins import in_scope
 
-COMMIT = re.compile(r'\b(submit|confirm|book|reserve|purchase|pay|payment|checkout|send|apply|cancel|delete|remove|logout|sign\s*out|agree|accept|consent|authorize|enroll|subscribe|credit\s+inquiry)\b',re.I)
+# 0.56.3 (Dec 6, FirstUp on the PC): the 0.51.5 payroll rule (see PAYMENT below) had not reached this pattern, so a task could not list
+# the link "Pay Stubs/W-2" as a routine click ("final commitments cannot be routine controls"). Pay before a payroll noun is not pay.
+COMMIT = re.compile(r'\b(submit|confirm|book|reserve|purchase|pay(?![\s/-]*(?:stubs?|slips?|statements?|history|periods?|dates?|rates?|grades?|scales?|checks?|cheques?|advices?|records?|summary|information|info)\b)|payment|checkout|send|apply|cancel|delete|remove|logout|sign\s*out|agree|accept|consent|authorize|enroll|subscribe|credit\s+inquiry)\b',re.I)
 SENSITIVE = re.compile(r'password|secret|token|ssn|social.security|credit.card|card.number|cvv|cvc|verification.code|one.time|\botp\b',re.I)
 INERT_LINK_HREFS=frozenset(('javascript:void(0)','javascript:void(0);'))
 CARD_LIKE = re.compile(r'(?:\d[ -]?){13,19}')
@@ -958,9 +960,15 @@ def normalize_task(args,session,validate_url,validate_text):
     if type(fill) is not bool:raise ValueError('fill_form must be true or false.')
     never=normalize_never(args.get('never'))
     if never and research:raise ValueError('A read-only task already refuses the cart and the checkout; omit never.')
+    # 0.57.3 (B10, Dec 10 Leaveco letters): an errand in the owner's signed-in account that is not shopping (no price, no booking
+    # limits, no shopping words) rules out the cart and the checkout by itself, and its card says what it does on an account.
+    if not research and 'never' not in args and session.get('site_login') and limit is None and not limits and not SHOPPING.search(title+' '+goal):
+        never,never_auto=['cart','checkout'],True
+    else:never_auto=False
     if never and limit is not None and 'checkout' in never:raise ValueError('A spending limit is for a task that may reach checkout; omit spend_limit_usd or the "checkout" limit.')
     spec.update(mode='research' if research else 'autonomous',facts=list(dict.fromkeys(facts)),spend_limit_usd=float(limit) if limit is not None else None,limits=limits,free_booking_auto_confirm=auto,fill_form=False if research else fill)
     if never:spec['never']=never   # only when given, so every earlier task keeps its approved hash
+    if never_auto:spec['never_auto']=True
     return spec
 
 def routine_allowed(spec,plan):
@@ -969,7 +977,15 @@ def routine_allowed(spec,plan):
     return exact_routine_allowed(spec,plan)
 
 # Read-only (research) tasks: what buys, books, signs in, sends or agrees to something.
-READ_ONLY_REFUSE = re.compile(r'\b(add\s+to\s+(?:cart|bag|basket|order|trip|list|registry)|buy|purchase(?![\s-]+(?:history|histories|details|summary|records?|protection|dates?))|check\s*out|place\s+(?:my\s+|your\s+)?order|reserve|book(?:\s+now|\s+it|\s+this)?|complete\s+(?:my\s+|your\s+)?(?:reservation|booking|order|purchase|request)|sign\s*(?:in|up|on)|log\s*(?:in|on)|register|create\s+(?:an\s+)?account|subscribe|enrol+|donate|pay(?![\s/-]*(?:stubs?|slips?|statements?|history|periods?|dates?|rates?|grades?|scales?|checks?|cheques?|advices?|records?|summary|information|info)\b)|accept\s+(?:the\s+)?(?:terms|offer|invitation|quote)|i\s+agree|agree\s+(?:and|&|to)|start\s+(?:my\s+)?(?:order|checkout|application)|claim|redeem|request\s+(?:a\s+)?(?:quote|appointment|callback)|schedule|post|reply|comment|vote|follow|unsubscribe|delete|send\s+(?:a\s+)?(?:message|email|inquiry)|contact\s+(?:the\s+)?(?:seller|host|agent|dealer|us)|write\s+a\s+review)\b',re.I)
+READ_ONLY_REFUSE = re.compile(r'\b(add\s+to\s+(?:cart|bag|basket|order|trip|list|registry)|buy|purchase(?![\s-]+(?:history|histories|details|summary|records?|protection|dates?))|check\s*out|place\s+(?:my\s+|your\s+)?order|reserve|book(?:\s+now|\s+it|\s+this)?|complete\s+(?:my\s+|your\s+)?(?:reservation|booking|order|purchase|request)|sign\s*(?:in|up|on)|log\s*(?:in|on)|register|create\s+(?:an\s+)?account|subscribe|enrol+|donate|pay(?![\s/-]*(?:stubs?|slips?|statements?|history|periods?|dates?|rates?|grades?|scales?|checks?|cheques?|advices?|records?|summary|information|info)\b)|accept\s+(?:the\s+)?(?:terms|offer|invitation|quote)|i\s+agree|agree\s+(?:and|&|to)|start\s+(?:my\s+)?(?:order|checkout|application)|claim(?=\s+(?:now|it|this|your|my|offer|reward|deal|coupon|points|gift|code|discount|free|prize)\b)|(?:file|start|submit|open)\s+(?:a\s+|new\s+)?claim|new\s+claim|redeem|request\s+(?:a\s+)?(?:quote|appointment|callback)|schedule(?!s?\s*(?:details|history|summary)\b)(?=\s+(?:an?\s+|my\s+|your\s+)?(?:appointment|visit|call|pickup|delivery|service|consultation|tour|now|it|this)\b|\W*$)|post|reply|comment|vote|follow(?![\s-]*up)|unsubscribe|delete|send\s+(?:a\s+)?(?:message|email|inquiry)|contact\s+(?:the\s+)?(?:seller|host|agent|dealer|us)|write\s+a\s+review)\b',re.I)
+
+# 0.57.3 (B10, Dec 10 Leaveco: "the read-only browser task couldn't open the document viewer", then an AUTONOMOUS card with the
+# shopping wording): a button or link that only opens, views or downloads a document runs in a read-only task, also when the page is
+# one big form (ASP.NET) whose button carries the typed search words with it. Never when its words name an action.
+READ_DOC = re.compile(r'^\W*(?:view|open|read|download|print|see|show|display|preview|letter|notice|document|statement)\b(?:\s+[\w#/.,&()\'-]+){0,8}\W*$',re.I)
+READ_DOC_NOT = re.compile(r'\b(cart|bag|basket|buy|purchase|check\s*out|order|book|reserve|reservation|pay|payment|submit|send|delete|remove|cancel|sign|log\s*(?:in|on|out)|register|subscribe|accept|agree|enrol\w*|apply|transfer|request|edit|change|update|save|upload|withdraw)\b',re.I)
+def reads_document(label):
+    return bool(READ_DOC.match(label or '')) and not READ_DOC_NOT.search(label or '')
 
 def research_decision(spec,plan):
     """(allowed, reason) for one step of a read-only task. Reason 'read_only' means refused outright (no review).
@@ -1025,10 +1041,12 @@ def research_decision(spec,plan):
             continue
         if kind!='click':return False,'unknown'
         if not tc:tc=classify_target(c,{'url':plan.get('url'),'total':plan.get('detected_total'),'cookie_notice':plan.get('cookie_notice'),'signed_in':bool(spec.get('site_login'))})
-        if tc.get('class') in ('final','commit','protected'):return False,'read_only'
+        doc=reads_document(label)
+        if tc.get('class') in ('final','protected') or (tc.get('class')=='commit' and not (doc and tc.get('basis')=='entries')):return False,'read_only'
         cookie=bool(plan.get('cookie_notice')) and COOKIE_LABEL.search(label) and not re.search(r'terms|offer|account',label,re.I)
         if cookie or dismisses(c):continue
         if AUTH.search(label) and not relaxed_signin_ok(step,plan):return False,'login'
+        if doc:continue   # 0.57.3 (B10): opens, views or downloads a document
         if READ_ONLY_REFUSE.search(label) or CHECKOUT_NAV.search(label):return False,'read_only'
         if c.get('type')=='submit' and final_word(label):return False,'read_only'
         if PAYMENT.search(label) and c.get('type') not in ('radio','checkbox'):return False,'read_only'
@@ -1158,10 +1176,16 @@ def preview(spec):
         *['  + '+_visible(grid_entry_words(e)) for e in spec['grid_entries']],
         'They are NOT saved by that. The page\'s Save is one separate approval, and its card lists what would be saved.'])
 
+SHOPPING = re.compile(r'\b(order|buy|purchase|shop\w*|cart|basket|check\s*out|book|booking|reserv\w*|deliver\w*|pick\s*-?up|grocer\w*|restaurant|meal|food|tickets?|flights?|hotels?|rental|price|cheapest|deal|coupon|subscribe|subscription|renew)\b',re.I)
+
 def auto_line(spec):
     """0.56.1 (F11): what an autonomous task does without asking, built from what THIS task may do. A task approved with
     never=[cart] does not say "add to cart"; with never=[checkout] it says Next/Continue, not Checkout."""
     never=spec.get('never') or []
+    if spec.get('site_login') and 'cart' in never and 'checkout' in never:
+        # 0.57.3 (B10): an errand in the owner's account, not shopping
+        return ('Without asking you it will: accept/close cookie banners and pop-ups, open pages, menus, letters and documents, pick options'+
+                (', fill in the form' if spec.get('fill_form') else '')+', press Next/Continue, and type the details above.')
     parts=['accept/close cookie banners','choose delivery/pickup','browse menus and pages','pick sizes/options']
     if 'cart' not in never:parts.append('add to cart')
     parts.append('press Next/Continue' if 'checkout' in never else 'press Next/Continue/Checkout')
@@ -1186,12 +1210,13 @@ def _preview(spec):
             *(['Partner websites the forms may send to: '+', '.join(spec['partner_origins'])] if spec.get('partner_origins') else []),
             *(['Files it may upload without asking again: '+', '.join(spec['upload_files'])] if spec.get('upload_files') else []),
             *(['On your account it never changes passwords, contact details, bank/direct deposit, beneficiaries, tax settings or coverage, and every final submission (claims, leave entries, applications) comes to you for review first.'] if spec.get('site_login') else []),
-            'Spending limit: '+('$%.2f'%limit if limit is not None else ('none — free bookings only; anything with a price comes back to you' if spec.get('free_booking_auto_confirm') else 'none set — the final review still shows the real total')),
+            ('Money: none. It cannot add to a cart or check out; anything with a price or payment comes back to you.' if spec.get('site_login') and limit is None and {'cart','checkout'}<=set(spec.get('never') or []) else
+             'Spending limit: '+('$%.2f'%limit if limit is not None else ('none — free bookings only; anything with a price comes back to you' if spec.get('free_booking_auto_confirm') else 'none set — the final review still shows the real total'))),
             'Details it may type: '+(' · '.join(_q(x) for x in spec.get('facts',[])+[f['value'] for f in spec['fields']]) or 'none'),
             *(['FORM FILLING: it also fills in the form itself with your answers (dates, times, hours, reasons, yes/no choices) and redoes fields a page reload cleared, without asking you. Never passwords, codes, card or Social Security numbers. You see every entry in the final review before anything is submitted.'] if spec.get('fill_form') else []),
             *(['Choices you made that it may pick: '+' · '.join(_q(x) for x in spec['options'])] if spec['options'] else []),
             auto_line(spec),
-            *(['It will NOT (you ruled these out, and the server refuses them in this task): '+'; '.join(NEVER_WORDS[k] for k in spec['never'])+'.'] if spec.get('never') else []),
+            *(['It will NOT (you ruled these out, and the server refuses them in this task): '+'; '.join(NEVER_WORDS[k] for k in spec['never'])+'.'] if spec.get('never') and not spec.get('never_auto') else []),
             *(['Only within: '+' · '.join(x for x in [
                 ', '.join(_day(d) for d in spec['limits']['dates']) if spec['limits'].get('dates') else '',
                 (_clock(spec['limits']['time_from'])+'–'+_clock(spec['limits']['time_to'])) if spec['limits'].get('time_from') else '',

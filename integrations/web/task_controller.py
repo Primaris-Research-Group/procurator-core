@@ -12,6 +12,10 @@ def site_of_spec(spec):
     return host[4:] if host.startswith('www.') else host
 
 RUN_WINDOW_S=35*60
+# 0.57.3 (B11, Dec 10 Leaveco: five /webtask approvals for read-only reads of one website in a morning, each with a vault Face ID): the
+# owner's own approval of a READ-ONLY task covers the next read-only tasks on the same website, the same browser (Mac, PC or cloud)
+# and the same saved login for this long after he gave it. It never covers a task that may type a form, buy, book or submit.
+READ_GRANT_S=4*3600
 
 class Tasks:
     def __init__(self,broker,validate_url,validate_text,hasher):
@@ -90,6 +94,21 @@ class Tasks:
                 if json.loads(old['spec'])['session_id']==spec['session_id']:
                     db.execute("UPDATE web_tasks SET status='cancelled',result=? WHERE id=?",(json.dumps({'superseded_by':r['id']}),old['id']))
                     db.execute("UPDATE plans SET status='superseded' WHERE task_id=? AND status IN ('prepared','reviewed')",(old['id'],))
+
+    def read_grant(self,r,spec):
+        """0.57.3 (B11): the owner-approved read-only task whose approval covers this one, or None."""
+        if spec.get('mode')!='research':return None
+        b=self.b;now=time.time();site=site_of_spec(spec)
+        where=lambda x:(x.get('home_browser') or 'cloud',x.get('site_login') or '')
+        with b.db() as db:
+            rows=db.execute("SELECT t.id,t.spec,e.ts FROM web_tasks t JOIN task_events e ON e.task_id=t.id AND e.kind='activated' "
+                            "WHERE t.id<>? AND e.ts>? ORDER BY e.ts DESC LIMIT 50",(r['id'],now-READ_GRANT_S)).fetchall()
+        for row in rows:
+            try:old=json.loads(row['spec'])
+            except ValueError:continue
+            if old.get('mode')=='research' and site_of_spec(old)==site and where(old)==where(spec):
+                return {'id':row['id'],'at':row['ts'],'until':row['ts']+READ_GRANT_S}
+        return None
 
     def same_context(self,r,value):
         current=self.context(value);saved=json.loads(r['context']) if r['context'] else None
@@ -638,6 +657,17 @@ class Tasks:
                 b.send_with_buttons('BROWSER TASK STARTED — '+r['id']+' (your standing permission for your '+spec['site_login']+' login; /siteauto '+spec['site_login']+' off turns it off)\n\n'+preview(spec)+
                     '\n\nNothing is submitted without you: the final submit comes to you for approval with every entry listed.\nPause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec))
                 return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started under the owner\'s standing permission for this saved login; no /webtask is needed. Continue now with web_task_step and fill the whole form yourself; send web_browser_review only for the final submit (or another stop).'}
+            grant=self.read_grant(r,spec) if args.get('runtime_context') else None
+            if grant:
+                context=self.context(args.get('runtime_context'))
+                self.start(r,spec,context,'read_grant_reused')
+                b.event(r['id'],'read_grant',{'from':grant['id']})
+                from broker import owner_clock
+                b.send_with_buttons('READ-ONLY TASK STARTED — '+r['id']+'\nUnder your approval of read-only task '+grant['id']+' at '+owner_clock(grant['at'])+
+                    ' (same website, same browser; it covers read-only tasks there until '+owner_clock(grant['until'])+'). Nothing to approve.\n\n'+preview(spec)+
+                    '\n\nPause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec))
+                return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started read-only under the owner\'s approval of read-only task '+grant['id']+
+                        ' on this website and browser (it covers read-only tasks here for 4 hours); no /webtask is needed. Continue with web_task_step and finish with web_task_complete.'}
             b.send_with_buttons('BROWSER TASK REVIEW — '+r['id']+'\n\n'+preview(spec)+'\n\nApprove this task scope: tap ✅ Copy approval line below, then paste and send it (or send the entire line):\n/webtask '+r['id']+' '+r['hash'][:16]+'\n'+(('Free booking inside these limits: no further approval; you get the confirmation. Anything with a price or outside the limits comes back to you. ' if spec.get('free_booking_auto_confirm') else 'You will get one more approval before the final order/booking. ') if spec.get('mode')=='autonomous' else 'Final submissions still require /webapprove. ')+'Approving replaces any older task on this browser. '+'Pause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec,approve='/webtask '+r['id']+' '+r['hash'][:16]))
             with b.db() as db:db.execute("UPDATE web_tasks SET status='reviewed',reviewed=? WHERE id=?",(time.time(),r['id']))
             return {'id':r['id'],'status':'reviewed','review_delivered_to_owner':True}

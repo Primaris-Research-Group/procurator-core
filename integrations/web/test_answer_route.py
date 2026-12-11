@@ -102,3 +102,38 @@ class Checks(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ResearchRouting0564(unittest.TestCase):
+    """T-84 (Dec 8): a long request for real work that builds on the conversation, a report on a matter, and a request in
+    which the owner names the model or says "as a task" all become tasks. Small edits and short follow-ups stay in chat."""
+    LONG = ('Now with all the notes you have gathered and the pattern in the inspection records over time, test these three theories about the '
+            'landlord and the heating repair, strengthen them, find any others, and fold your findings into a report in a Google Doc for my lawyer. '
+            'I believe the second inspection was skipped on purpose and that the notices were backdated. ' * 2)
+
+    def test_a_long_follow_up_asking_for_real_work_is_a_task(self):
+        d = router(ans(follow_up=True, deliverable='analysis')).decide(self.LONG)
+        self.assertEqual(d['mode'], 'task')
+        self.assertEqual(router(ans(follow_up=True, deliverable='analysis')).decide('Compare those two for me and say which one is stronger, briefly please')['mode'], 'chat')
+        self.assertEqual(router(ans(follow_up=True, deliverable='answer')).decide(self.LONG)['mode'], 'chat')
+
+    def test_owner_words_make_a_task_and_carry_the_model(self):
+        r = router(ans(mode='chat'))
+        d = r.decide('Use Opus for this, as a background task: read the regulation on repair notices and give me a five-line summary with the link.')
+        self.assertEqual((d['mode'], d['by'], d.get('model')), ('task', 'owner', 'opus'))
+        d = r.decide('As a background task, read the regulation on repair notices and give me a five-line summary with the link.')
+        self.assertEqual((d['mode'], d['by'], d.get('model')), ('task', 'owner', None))
+        self.assertEqual(r.decide('here: use opus for this one and tell me what the notice period is under the lease')['by'], 'owner')
+        self.assertEqual(r.decide('here: use opus for this one and tell me what the notice period is under the lease')['mode'], 'chat')
+        self.assertEqual(r.decide('use opus as a task')['mode'], 'chat')      # too short to be a request
+
+    def test_research_or_a_report_on_a_known_matter_is_a_task_by_rule(self):
+        r = ar.Router(key_reader=lambda: 'k', caller=lambda *a, **k: {'mode': 'chat', 'follow_up': True, 'deliverable': 'answer', 'specialist': False, 'sources': 1,
+                                                                     'stakes': 'low', 'title': '', 'confidence': 0.9, 'reason': 'x'},
+                      state_get=lambda k, d=None: d, state_set=lambda k, v: None, now=lambda: 5.0,
+                      matter_of=lambda text: {'matter': 'heating-repair', 'title': 'Heating repair'} if 'heating' in text.lower() else None)
+        d = r.route(self.LONG)
+        self.assertEqual((d['mode'], d['by'], d['matter']), ('task', 'rule', 'heating-repair'))
+        self.assertIn('research or a report', d['reason'])
+        self.assertEqual(r.route('What is the next deadline on the heating repair?')['mode'], 'chat')
+        self.assertEqual(r.route(self.LONG.replace('heating', 'plumbing'))['mode'], 'chat')

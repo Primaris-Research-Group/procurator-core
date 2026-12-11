@@ -132,3 +132,39 @@ test('0.54.0: a choice or a code the site waits for is answered through the same
     assert.match(t, /NEVER start a new web_vault_signin for this site while this one waits/);
   }
 });
+
+// 0.57.0 (Dec 9, practice quiz: "Done… checking the page now", then a report, then the next card, for each of 15 questions)
+test('0.57.0: the next card or a routine step for that browser settles what was owed for the approved step before it', async () => {
+  const r = rig(); r.push(WEB);
+  await r.f.tick();
+  assert.equal(r.f.pending.size, 1);
+  r.push({ kind: 'settled', ref: 'e'.repeat(16), browser: WEB.browser, at: 5 });
+  await r.f.tick();
+  assert.equal(r.f.pending.size, 0, 'the owner is looking at the next card: nothing is owed');
+  r.advance(200_000); await r.f.tick();
+  assert.equal(r.wakes.length, 1, 'no reminder');
+  assert.equal(r.notes.length, 0, 'no fallback line');
+  // another browser's approval is untouched, and so is a vault sign-in
+  const r2 = rig(); r2.push(WEB); r2.push(VAULT);
+  await r2.f.tick();
+  r2.push({ kind: 'settled', ref: 'e'.repeat(16), browser: 'f'.repeat(16), at: 5 });
+  r2.push({ kind: 'settled', ref: 'e'.repeat(16), browser: VAULT.browser, at: 5 });
+  await r2.f.tick();
+  assert.equal(r2.f.pending.size, 2);
+  // an approval and the step after it in one batch: no wake for the older one; a newer approval still wakes
+  const r3 = rig(); r3.push(WEB); r3.push({ kind: 'settled', ref: 'e'.repeat(16), browser: WEB.browser, at: 5 });
+  assert.deepEqual(await r3.f.tick(), { woken: 0 });
+  r3.push({ ...WEB, ref: '1'.repeat(16), at: 9 });
+  assert.deepEqual(await r3.f.tick(), { woken: 1 });
+  // a settled event with a bad browser id is ignored
+  const r4 = rig(); r4.push(WEB); await r4.f.tick(); r4.push({ kind: 'settled', browser: '../x', at: 5 }); await r4.f.tick();
+  assert.equal(r4.f.pending.size, 1);
+});
+
+test('0.57.0: the wake tells the assistant to carry the result in the next card and stay silent, not to send three messages', () => {
+  const t = wakeText(WEB);
+  assert.match(t, /next card's why line/);
+  assert.match(t, /reply with exactly NO_REPLY/);
+  assert.match(t, /Otherwise tell him in one or two lines/);
+  assert.match(t, /Never press it again on your own/);
+});

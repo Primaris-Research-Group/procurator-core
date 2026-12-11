@@ -34,7 +34,9 @@ export function wakeText(e) {
     return `APPROVAL CARRIED OUT (The owner approved it with /webapprove; this is PROCURATOR, not a message he typed): browser action ${ref}` +
       `${e.site ? ' on ' + clean(e.site) : ''} ended "${clean(e.status)}". ` +
       (b ? `Take a fresh web_browser_snapshot of browser ${b} and check what actually happened. ` : '') +
-      'Then tell him in one or two lines what happened and continue the request he made. Never press it again on your own; if the status is ' +
+      'Then continue the request he made. If the next step needs his approval too, do NOT send a chat message about this one: put what happened in the ' +
+      'next card\'s why line (for example "Q4 was correct. Selected B for Q5, …"), send the review, and reply with exactly NO_REPLY, so he gets one card and not three messages. ' +
+      'Otherwise tell him in one or two lines what happened. Never press it again on your own; if the status is ' +
       '"uncertain", say what the page shows now and that he will get a /webresolve line (it unblocks the browser; it does not press anything). ' +
       'Only if he then asks for it to be pressed again, prepare the same step with repeat_of set to that action id: he gets a PRESS AGAIN card ' +
       'and decides. If "stale" or "not_dispatched", nothing was pressed and you may ask for a fresh review.';
@@ -99,8 +101,17 @@ export function registerFollowups(api, call, wake, { notify = null, setTimer = (
     try {
       let events = [];
       try { const r = await call('owner_followups', {}, true); events = Array.isArray(r?.events) ? r.events : []; } catch { }
+      // 0.57.0: "settled" (the next card for that browser went out, or a routine ran the next step): the owner has heard what the
+      // approved step did, or sees the next one, so nothing is owed for earlier presses in that browser. No wake, no reminder, no fallback line.
+      const settled = new Map();
+      for (const e of events) {
+        if (e?.kind !== 'settled' || !id16(e.browser)) continue;
+        settled.set(e.browser, Math.max(settled.get(e.browser) || 0, Number(e.at) || 0));
+        for (const [k, p] of pending) if (p.e.kind === 'web_action' && p.e.browser === e.browser && Number(p.e.at) <= Number(e.at)) pending.delete(k);
+      }
       for (const e of events) {
         if (!['web_action', 'vault'].includes(e?.kind) || !id16(e.ref)) continue;
+        if (e.kind === 'web_action' && Number(e.at) <= (settled.get(e.browser) || 0)) continue;      // already followed by the next step
         const key = e.kind + ':' + e.ref + ':' + Math.round(Number(e.at) || 0);
         if (pending.has(key)) continue;
         // Pending BEFORE the wake: a direct run can answer the owner while the wake call is still running.

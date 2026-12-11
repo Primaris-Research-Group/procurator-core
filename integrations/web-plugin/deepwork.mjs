@@ -71,7 +71,7 @@ import {awaitRun,retireSession,chunks} from './directrun.mjs';
 import {sessionKind,turnFrom,textOf} from './recall.mjs';
 import {TURN_NOTE} from './capabilities.mjs';
 import {turnBlocks} from './turnblocks.mjs';
-import {agentText, verifierText, parseVerdict, setupLine, reasonsLine, startNotice, startNote, resultHead, providerProblem, familyOf, agentSlug as agentIdOf} from './agents.mjs';
+import {agentText, verifierText, parseVerdict, applyReplaces, setupLine, reasonsLine, startNotice, startNote, resultHead, providerProblem, familyOf, PROVIDER_NAMES, agentSlug as agentIdOf} from './agents.mjs';
 import {gateFinish, openItems, gapText, BLOCKED} from './quality.mjs';
 import {loadPolicy} from './connector-gate.mjs';
 
@@ -88,6 +88,7 @@ export const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
 export const slotsFor = lane => Number.isInteger(lane) && lane > 0 ? Math.max(1, Math.min(4, lane - 2)) : MAX_ACTIVE;
 export const NUDGE_MS = 240000;             // a chat turn still working after 4 minutes is told to hand off
 export const RESCUE_MIN_MS = 120000;        // only a chat turn that worked at least 2 minutes is moved automatically
+export class ModelRefused extends Error { }
 export const NOTES_MAX_CHARS = 60000;
 export const NOTE_MAX_CHARS = 4000;
 export const RESULT_MAX_CHARS = 40000;
@@ -97,6 +98,8 @@ export const RESOURCES = {browser: 'the browser', browser_task: 'your approval o
 // a task that is approved then runs in their chat); after a day it stops and says so.
 export const APPROVAL_WAIT_MAX_MS = 24 * 3600000;
 const waitMax = w => w && w.resource === 'browser_task' ? APPROVAL_WAIT_MAX_MS : WAIT_MAX_MS;
+// 0.57.3: a task paused because its provider is out of credit (no other provider could stand in).
+const creditWords = c => `waiting for ${PROVIDER_NAMES[c.provider] || c.provider} credit (try ${c.tries} of ${CREDIT_WAIT_TRIES}, every 15 minutes)`;
 const waitWords = w => w && w.resource === 'browser_task' ? `waiting for your approval of browser task ${w.id}` : 'waiting for the browser';
 // 0.56.1 r10c (F5): the one notice a task parked on a busy browser sends the owner.
 export const WAIT_NOTICE_MS = 60_000;
@@ -124,6 +127,9 @@ export const PACKET_LEGS_KEEP = 30;
 // 0.47.3: also "agent.wait unavailable during gateway restart" (errorCode UNAVAILABLE), seen live on Nov 21 at 22:32.
 export const UNAVAILABLE_RE = /HTTP 50[234]|admission closed|websocket|ECONNREFUSED|ECONNRESET|EPIPE|socket hang up|\bUNAVAILABLE\b|during gateway restart|gateway (?:is )?(?:closed|closing|unavailable|not ready|restart(?:ing)?|shutting down|draining)|not connected/i;
 export const RETRY_MS = 60000;
+export const CONFIRM_EVERY_MS = 120000;   // 0.57.3: how often finished tasks look for presses the site confirmed later
+// 0.57.3: a task whose provider is out of credit waits and is tried again every 15 minutes, eight times (two hours), then stops.
+export const CREDIT_RETRY_MS = 15 * 60000 + 30000, CREDIT_WAIT_TRIES = 8;   // just after the provider's 15-minute mark (agents.mjs)
 const counted = legs => legs.filter(l => !l.waited && !l.unavailable).length;
 const JOB_RE = /^agent:main:deepwork-(\d{1,6})(?:-p([1-9]))?-l(\d{1,2})$/;   // 0.42.0: -pK = helper K
 const ID_RE = /^(?:(?:dw|t)-?)?(\d{1,6})$/i;
@@ -152,6 +158,8 @@ export const NUDGE = minutes => `\n[PROCURATOR timer, not from a website or the 
   'anything unfinished is then lost. Unless your answer is ready now, call work_start: the owner\'s request word for word, and everything you have ' +
   'found so far (with references) in context. Then tell the owner in one line that it continues in the background.';
 
+// 0.57.3: the lighter model a follow-up question runs on, by the earlier lead (owner's own model choices are kept).
+const LIGHTER_MODEL = {opus: 'sonnet', fable: 'sonnet', astra: 'sol'};
 const BUSY_RULE = 'If a browser tool answers RESOURCE BUSY, another task has that machine\'s browser. If the task can use another machine (no login tied to that one), open it there instead (browser mac, pc or cloud). Otherwise save what you have with work_note, call work_wait (resource "browser", machine: the one it needs, one-line reason) and reply DONE. This task continues by itself when the browser is free. Never close a browser another task holds. ' +
   'If you prepared a browser task that needs the owner\'s /webtask approval (web_task_review), do not finish with needs_owner: save your notes, call work_wait with resource "browser_task" and that task\'s id, and reply DONE. Once the owner decides, the browser task is carried out in their chat and this task continues here with its outcome.';
 
@@ -173,18 +181,20 @@ The owner asked for this in their Telegram chat at ${job.created_local || job.cr
 
 OWNER'S REQUEST (their words):
 ${job.request}
-${job.context ? '\nCONTEXT FROM THEIR CONVERSATION (' + (job.origin === 'routed' ? 'the turns before the request, copied by PROCURATOR' : 'written by the assistant that started this task') + '):\n' + job.context + '\n' : ''}${job.deliverable ? '\nDELIVERABLE: ' + job.deliverable + '\n' : ''}${sheet ? '\n' + sheet + '\n' : ''}${helpersSection(job)}${waitedLine(job.waited_for)}
+${job.context ? '\nCONTEXT FROM THEIR CONVERSATION (' + (job.origin === 'routed' ? 'the turns before the request, copied by PROCURATOR' : 'written by the assistant that started this task') + '):\n' + job.context + '\n' : ''}${job.outside ? '\n' + job.outside + '\n' : ''}${job.deliverable ? '\nDELIVERABLE: ' + job.deliverable + '\n' : ''}${sheet ? '\n' + sheet + '\n' : ''}${helpersSection(job)}${waitedLine(job.waited_for)}
 ${notes ? 'NOTES SAVED SO FAR (checkpoints from earlier legs; trust them and do not redo that work):\n' + notes : 'NOTES SAVED SO FAR: none, this is the first leg.'}
 
 HOW TO WORK
 1. Continue from the notes. Read the sources and do the analysis yourself in this session.
-2. After each source or finding, save it with work_note (a heading and a few lines, with references: message IDs, Drive file IDs, chat URLs, dates). This leg can end at any moment (about ${Math.round(legTimeoutS / 60)} minutes, or a restart); work that is not in a note is lost and will be redone.
+2. One source at a time: read a long document a few pages at a time, and save the note before you open the next source. This session's window is limited; reading that is not in a note can be dropped without warning.
+2a. After each source or finding, save it with work_note (a heading and a few lines, with references: message IDs, Drive file IDs, chat URLs, dates). This leg can end at any moment (about ${Math.round(legTimeoutS / 60)} minutes, or a restart); work that is not in a note is lost and will be redone.
+2b. When you settle a research question (a statute, bill, case, firm, fee or rule), add it to the note as findings (resolved with the answer and sources; dead_end with what you tried). A RESEARCH LEDGER above lists what earlier tasks settled: build on it and do not search those again. On a matter with a RESEARCH LEDGER, search with google_search (it knows the ledger); use search_web (also guarded) when google_search answers available:false.
 3. Same rules as the chat. Outbound actions (email, upload, form submit, call, post) only through their normal approval; never claim something was sent. Do not start another background task.
 4. Health lab results never go into notes or the result: if the request needs them, finish with status needs_owner (blocked out_of_scope) and say it must be done in chat.
 5. ${BUSY_RULE}
 6. When the deliverable is complete, call work_finish (status done) with the complete answer for the owner: it is sent to them in Telegram exactly as written, so write it for them (links included). Then reply DONE.
 7. If you cannot finish without them (a decision, a sign-in, an approval), call work_finish with status needs_owner, blocked set to the reason, and exactly what you need, with what you found so far.
-8. A missing fact or document is not a reason to stop. Deliver the work with each missing fact as a marked [blank saying what goes there], never an invented one, and end with one short list of what you need. Do not ask what the notes or the matter fact sheet already answer.
+8. A missing fact or document is not a reason to stop. Deliver the work with each missing fact as a marked [blank saying what goes there], never an invented one, and end with one short list of what you need. A blank must be earned: before you write one, look for the fact in the owner's documents and the matter's folder (the files next to the ones you cite, and the same event described in another document), and say in the blank what you tried. Do not ask what the notes or the matter fact sheet already answer.
 9. Dates: state every deadline as a date and say whether it has passed; date_calc does the arithmetic, never you. Save durable facts and deadlines of the matter with matter_save (each with its source).
 10. A page that does not open has other routes: web_read (the page, a PDF, an archived copy), a web search for its title or exact phrase and another result, the browser if you have it. List in open_items only what is still open after them.
 11. Write for the owner in plain words: no tool, session or system names.`;
@@ -279,6 +289,28 @@ export function cleanSources(list) {
 const SOURCES_SCHEMA = {type: 'array', maxItems: 8, description: 'What this relied on, so later tasks can find it: emails (ref = the message id or link), web pages (ref = the address), Drive files (ref = the file id), documents, calls. Quote the passage that matters (at most 600 characters).',
   items: {type: 'object', additionalProperties: false, required: ['kind', 'ref'], properties: {kind: {type: 'string', enum: SOURCE_KINDS}, ref: {type: 'string', maxLength: 240},
     title: {type: 'string', maxLength: 160}, date: {type: 'string', maxLength: 10, description: 'YYYY-MM-DD of the source, when known.'}, quote: {type: 'string', maxLength: 600}}}};
+// 0.57.2: findings (research.py): the questions a task settles, leaves open or hits a dead end on, so later tasks do not repeat them.
+export const FINDING_STATUSES = ['resolved', 'open', 'dead_end'];
+export const FINDING_LABELS = ['established', 'strongly_supported', 'possible', 'unknown'];
+export function cleanFindings(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 12).map(x => ({question: clean(x?.question, 240), answer: clean(x?.answer, 1500), status: FINDING_STATUSES.includes(x?.status) ? x.status : (clean(x?.answer, 10) ? 'resolved' : 'open'),
+    ...(FINDING_LABELS.includes(x?.label) ? {label: x.label} : {}), sources: (Array.isArray(x?.sources) ? x.sources : []).map(v => clean(v, 300)).filter(Boolean).slice(0, 8),
+    ...(clean(x?.tried, 600) ? {tried: clean(x.tried, 600)} : {}), ...(clean(x?.next_route, 300) ? {next_route: clean(x.next_route, 300)} : {}),
+    ...(Number.isInteger(x?.recheck_days) && x.recheck_days >= 1 && x.recheck_days <= 365 ? {recheck_days: x.recheck_days} : {})}))
+    .filter(x => x.question.length >= 6 && (x.status !== 'resolved' || x.answer.length >= 3));
+}
+export const FINDINGS_SCHEMA = {type: 'array', maxItems: 12, description: 'The research questions this note or answer settles, leaves open or hits a dead end on (statutes, bills, cases, firms, fees, rules). ' +
+  'One item per question; name the statute, bill, case or firm in the question so a later search on it is recognized. Later tasks on this matter start from these and do not research a settled question again.',
+  items: {type: 'object', additionalProperties: false, required: ['question', 'status'], properties: {
+    question: {type: 'string', maxLength: 240, description: 'The question, e.g. "Ohio HB 123: magistrate court limit and effective date".'},
+    answer: {type: 'string', maxLength: 1500, description: 'With resolved: the answer in your own words.'},
+    status: {type: 'string', enum: FINDING_STATUSES, description: 'resolved: answered from a source; open: still to find; dead_end: tried and not found (say what you tried in tried).'},
+    label: {type: 'string', enum: FINDING_LABELS},
+    sources: {type: 'array', maxItems: 8, items: {type: 'string', maxLength: 300}, description: 'Addresses, citations or document ids the answer rests on.'},
+    tried: {type: 'string', maxLength: 600, description: 'With dead_end: the routes and searches you tried.'},
+    next_route: {type: 'string', maxLength: 300, description: 'With dead_end: the next route worth trying, if any.'},
+    recheck_days: {type: 'integer', minimum: 1, maximum: 365, description: 'Optional: when the answer may change (a pending bill: 14; statute text: 180).'}}}};
 export function memoryStore({free = () => true, browserTask = () => ({status: 'complete', final: true, result: null})} = {}) {
   const tasks = new Map(); let next = 1; const released = []; const archivedTasks = new Map();
   return {
@@ -303,6 +335,7 @@ export class DeepWork {
     Object.assign(this, {dir, gateway, notify, check, now, legTimeoutS, maxLegs, maxActive, partLegs, modelEfforts, startNoticeMs, suggestHoldMs});
     this.store = store || memoryStore();
     this.active = new Map();          // runner key ('T-7' final/serial, 'T-7/p2' helper, 'packet:bg') -> promise (this process only)
+    this.compactPending = new Map();       // 0.56.4: sessions the gateway shortened since their last step
     this.delivering = new Set();      // 0.56.1 r10: task ids whose result message is being sent right now (this process only)
     this.timeoutParam = undefined;    // false once the gateway refused `timeout` on the agent RPC
     this.lane = null;                 // the gateway's agents.defaults.maxConcurrent, once read
@@ -438,7 +471,7 @@ export class DeepWork {
     const t = setTimeout(send, this.startNoticeMs); t.unref?.();
   }
 
-  start({title, request, context = '', deliverable = '', origin = 'handoff', notes = [], parts = [], hints = null, matter = null, route = null, bench = null, estimate = null}) {
+  start({title, request, context = '', deliverable = '', origin = 'handoff', notes = [], parts = [], hints = null, matter = null, route = null, bench = null, estimate = null, continues = null, outside = ''}) {
     this.ready();
     title = clean(title, 80); request = clean(request, 12000);
     if (title.length < 3) throw new Error('Give the task a short title (3-80 characters).');
@@ -456,6 +489,8 @@ export class DeepWork {
       ...(split.length >= 2 ? {parts: split.map((x, i) => ({k: i + 1, ...x, status: 'queued', legs: [], summary: null}))} : {}),
       ...(hints && typeof hints === 'object' && Object.keys(hints).length ? {hints} : {}), ...(matter ? {matter: clean(matter, 40)} : {}),
       ...(route ? {route: clean(route, 200)} : {}), ...(bench ? {bench: clean(bench, 40)} : {}),
+      ...(/^T-\d{1,6}$/.test(String(continues || '')) ? {continues} : {}),   // 0.57.2: a follow-up that starts from an earlier task
+      ...(outside ? {outside: clean(outside, 20000)} : {}),                    // 0.57.2: Handover outside work, fenced by handover.py
       // 0.49.2: the routing step's estimate (sources 1-6, stakes) for the tuner.
       ...(estimate && typeof estimate === 'object' ? {estimate: {sources: Math.max(1, Math.min(6, parseInt(estimate.sources, 10) || 1)),
         stakes: ['low', 'medium', 'high'].includes(estimate.stakes) ? estimate.stakes : 'low'}} : {})};
@@ -475,7 +510,7 @@ export class DeepWork {
     return null;
   }
 
-  async note(sessionKey, {heading, text, sources = null}) {
+  async note(sessionKey, {heading, text, sources = null, findings = null}) {
     this.ready();
     const where = legOf(sessionKey); if (!where) throw new Error('work_note works only inside a background task.');
     heading = clean(heading, 120); text = clean(text, NOTE_MAX_CHARS);
@@ -487,7 +522,9 @@ export class DeepWork {
     if (used + text.length > NOTES_MAX_CHARS || job.notes.length >= 200) throw new Error('This task\'s notes are full. Finish now with work_finish using what you have.');
     const srcs = cleanSources(sources);
     if (srcs.length) { const bad = await this.allowed(srcs.map(x => x.title + '\n' + x.quote).join('\n'), 'work_note'); if (bad) throw new Error(bad); }
-    const extra = srcs.length ? {sources: srcs} : {};
+    const finds = cleanFindings(findings);
+    if (finds.length) { const bad = await this.allowed(finds.map(x => [x.question, x.answer, x.tried || ''].join('\n')).join('\n'), 'work_note'); if (bad) throw new Error(bad); }
+    const extra = {...(srcs.length ? {sources: srcs} : {}), ...(finds.length ? {findings: finds} : {})};
     if (where.part) {
       const part = (job.parts || []).find(x => x.k === where.part);
       if (!part || part.status !== 'running') throw new Error('Part ' + where.part + ' of ' + job.id + ' is ' + (part?.status || 'unknown') + '; stop working on it now.');
@@ -495,10 +532,11 @@ export class DeepWork {
     } else job.notes.push({at: this.now(), leg: where.leg, heading, text, ...extra});
     this.save(job);
     const kept = await this.flush(job.id);
-    return {saved: true, job: job.id, notes: job.notes.length, ...(kept ? {} : {note: 'Saved here; the task store is slow to answer and gets it shortly.'})};
+    const ledger = finds.length ? await this.recordFindings(job, finds) : null;
+    return {saved: true, job: job.id, notes: job.notes.length, ...(ledger ? {ledger} : {}), ...(kept ? {} : {note: 'Saved here; the task store is slow to answer and gets it shortly.'})};
   }
 
-  async finish(sessionKey, {status = 'done', result, blocked = null, open_items = null, sources = null}) {
+  async finish(sessionKey, {status = 'done', result, blocked = null, open_items = null, sources = null, findings = null}) {
     this.ready();
     const where = legOf(sessionKey); if (!where) throw new Error('work_finish works only inside a background task.');
     if (!['done', 'needs_owner'].includes(status)) throw new Error('status must be done or needs_owner.');
@@ -508,6 +546,9 @@ export class DeepWork {
     if (job.status !== 'running') throw new Error('Task ' + job.id + ' is ' + job.status + '.');
     { const srcs = cleanSources(sources);   // 0.50.0: what the answer relied on, kept in memory with the task
       if (srcs.length && !(await this.allowed(srcs.map(x => x.title + '\n' + x.quote).join('\n'), 'work_finish'))) job.result_sources = [...(job.result_sources || []), ...srcs].slice(-24); }
+    { const finds = cleanFindings(findings);   // 0.57.2: the questions it settled, for the matter's research ledger
+      if (finds.length && !(await this.allowed(finds.map(x => [x.question, x.answer, x.tried || ''].join('\n')).join('\n'), 'work_finish'))) {
+        job.result_findings = [...(job.result_findings || []), ...finds].slice(-60); void this.recordFindings(job, finds); } }
     if (where.part) {
       const part = (job.parts || []).find(x => x.k === where.part);
       if (!part || part.status !== 'running') throw new Error('Part ' + where.part + ' of ' + job.id + ' is ' + (part?.status || 'unknown') + '.');
@@ -529,6 +570,12 @@ export class DeepWork {
     return {finished: true, job: job.id, status, note: 'The result is sent to the owner when this leg ends. Reply DONE.'};
   }
 
+  // 0.57.2: findings go to the matter's research ledger (research.py). A broker that does not answer loses nothing: they stay on the record.
+  async recordFindings(job, finds) {
+    if (!this.agents?.call || !finds?.length || job?.setup?.health) return null;
+    try { const r = await this.agents.call('research_findings', {task: job.id, matter: job.matter || null, findings: finds}, true); return {saved: r?.saved || [], matter: r?.matter || null}; }
+    catch { return null; }
+  }
   // 0.47.0: park this session until the resource is free. The leg ends; no slot is used while it waits.
   async wait(sessionKey, {resource = 'browser', reason = '', id = null, machine = null} = {}) {
     this.ready();
@@ -549,6 +596,8 @@ export class DeepWork {
       if ((job.waits || 0) >= MAX_WAITS) throw new Error('This task has waited for the browser too often. Finish with work_finish (needs_owner) and say what is left.');
       job.waiting = w; job.waits = (job.waits || 0) + 1;
     }
+    // 0.57.3: the browser tasks this task prepared, so a press the site confirms later closes it (checkConfirmations)
+    if (resource === 'browser_task' && id) job.web_tasks = [...new Set([...(job.web_tasks || []), String(id)])].slice(-10);
     this.save(job); await this.flush(job.id);
     return {waiting: true, job: job.id, resource, note: resource === 'browser_task' ? 'Reply DONE now. When the owner has approved (or stopped) browser task ' + id + ' and it has ended, this task continues in a new session with its outcome; your notes carry over.' : 'Reply DONE now. This task continues by itself in a new session when ' + RESOURCES[resource] + ' is free; your notes carry over.'};
   }
@@ -608,8 +657,31 @@ export class DeepWork {
   }
 
   // 0.47.0: wake the oldest session parked on each resource once it is free; stop waits that went on too long.
+  // 0.57.3 (T-95, Dec 10): a press the site confirmed after the broker's 45-second watch (the owner answered the site's box himself,
+  // or the page was slow) closes the task that prepared it: a task still "needs owner" becomes done, with the reference.
+  async checkConfirmations() {
+    const t = this.now();
+    if (!this.agents?.call || (this.confAt && t - this.confAt < CONFIRM_EVERY_MS)) return 0;
+    this.confAt = t;
+    let r; try { r = await this.agents.call('web_confirmations', {since: (this.confSince || (t - 86400000)) / 1000}, true); } catch { return 0; }
+    let n = 0;
+    for (const c of r?.confirmations || []) {
+      this.confSince = Math.max(this.confSince || 0, Math.round(Number(c.at) * 1000));
+      const job = this.tasks().find(j => (j.id === c.job || (j.web_tasks || []).includes(String(c.task_id))) && j.status === 'needs_owner' && !j.confirmed_later &&
+        t - (j.finished_ms || 0) < 48 * 3600000);
+      if (!job) continue;
+      const line = `Update: the site now shows it went through${c.label ? ' ("' + clean(c.label, 80) + '")' : ''}` + (c.reference ? `, reference ${clean(c.reference, 40)}` : '') + '.';
+      Object.assign(job, {status: 'done', result_status: 'done', confirmed_later: {at: t, reference: c.reference || null},
+        result: clean((job.result ? job.result + '\n\n' : '') + line, RESULT_MAX_CHARS)});
+      delete job.blocked;
+      this.save(job); n++;
+      void Promise.resolve(this.notify(`${job.id} done: ${job.title}. ${line}`, `procurator-deepwork-confirmed:${job.id}`)).catch(() => { });
+    }
+    return n;
+  }
   async checkParked() {
     if (!this.loaded || this.parking) return 0;
+    void this.checkConfirmations().catch(() => { });
     this.parking = true;
     let woke = 0;
     try {
@@ -771,15 +843,26 @@ export class DeepWork {
         job = this.get(id); if (!job || job.status !== 'running' || job.waiting) return;
         if (this.overBudget(job)) return this.budgetStop(job);
       }
+      if (job.handoff_pending) return this.handoffStop(job);   // 0.57.2: Handover; stops between sessions, never inside one
       const maxLegs = Math.min(this.maxLegs, Number(job.setup?.max_legs) || this.maxLegs);
       if (counted(job.legs) >= maxLegs) return this.fail(job, `it used all ${maxLegs} work sessions without finishing`);
       const n = job.legs.length + 1, sessionKey = `agent:main:deepwork-${job.n}-l${n}`, before = job.notes.length;
       let model = null;
       if (this.agents && job.setup) {
         try { model = await this.prepareSession(job, sessionKey, 'lead'); }
-        catch (e) { return this.fail(job, 'its model could not be set: ' + String(e?.message || e).slice(0, 160)); }
+        catch (e) {
+          // 0.57.3: still out of credit at the next try (the provider is marked down): keep waiting until the last try.
+          const cw = job.credit_wait;
+          if (cw && cw.tries < CREDIT_WAIT_TRIES && /out of credit/i.test(String(e?.message || e))) {
+            job.credit_wait = {...cw, tries: cw.tries + 1}; job.retry_at = this.now() + CREDIT_RETRY_MS; return this.save(job);
+          }
+          if (cw) delete job.credit_wait;
+          return this.fail(job, e instanceof ModelRefused ? String(e.message).slice(0, 600) : 'its model could not be set: ' + String(e?.message || e).slice(0, 160));
+        }
+        job = this.get(id) || job;
+        job.lead_ran_ref = model.ran_ref || model.ref || null;       // what the verifier's "other family" is counted from
       }
-      job.legs.push({n, session: sessionKey, started: new Date(this.now()).toISOString(), outcome: 'running', ...(model ? {model: model.label + (model.fallback ? ' (fallback)' : '')} : {})}); this.save(job);
+      job.legs.push({n, session: sessionKey, started: new Date(this.now()).toISOString(), outcome: 'running', ...(model ? {model: model.label, ...(model.fallback ? {fallback: true} : {})} : {})}); this.save(job);
       let outcome = 'ok', reply = '', runError = '';
       try {
         const effort = model ? (this.settings().effort ? this.effortNow() || model.effort : model.effort) : this.effortNow();
@@ -805,9 +888,19 @@ export class DeepWork {
         let next = null, stop = '';
         if (job.setup && this.agents && (job.provider_switches || 0) < 2) { try { next = this.agents.modelFor(job.setup, 'lead'); } catch (e) { stop = String(e?.message || e).slice(0, 200); } }
         if (next && next.family !== pp.provider) { job.provider_switches = (job.provider_switches || 0) + 1; this.save(job); continue; }
+        // 0.57.3 (T-105, Dec 10): no other provider can stand in. The task waits for credit (tried again every 15 minutes, for up to
+        // CREDIT_WAIT_TRIES tries) instead of failing; the owner was told once by providerDown. Its notes are kept.
+        const cw = job.credit_wait || {provider: pp.provider, since: this.now(), tries: 0};
+        if (pp.kind === 'credit' && cw.tries < CREDIT_WAIT_TRIES) {
+          job.credit_wait = {...cw, provider: pp.provider, tries: cw.tries + 1, why: pp.why};
+          job.retry_at = this.now() + CREDIT_RETRY_MS;
+          return this.save(job);
+        }
+        delete job.credit_wait;
         this.save(job);
         return this.fail(job, `${pp.name} refused the run: ${pp.why}. ` + (stop ? stop + '. ' : '') + `Nothing else is wrong with the task and its notes are kept: once ${pp.name} answers again, ask me to continue ${job.id}`);
       }
+      if (job.credit_wait && outcome === 'ok') delete job.credit_wait;   // 0.57.3: the provider answers again
       if (job.status === 'running' && outcome !== 'ok' && UNAVAILABLE_RE.test(outcome)) { Object.assign(leg, {unavailable: true, outcome: 'lost (the gateway was unavailable: ' + outcome.slice(0, 140) + ')'}); job.retry_at = this.now() + RETRY_MS; return this.save(job); }
       if (job.status === 'running' && job.waiting) { Object.assign(leg, {waited: true, outcome: outcome === 'ok' ? 'waiting for the browser' : outcome + '; waiting for the browser'}); return this.save(job); }
       // The leg finished normally with a full answer but never called work_finish: that answer is the result.
@@ -897,8 +990,8 @@ export class DeepWork {
     const agentLine = job.setup ? `\nAgent: ${setupLine(job.setup, this.modelsOf(job.setup))}${job.spent_usd ? ` · spent about $${job.spent_usd.toFixed(2)}` : ''}` : '';
     const v = job.verify;
     const fixedUnchecked = v && !['pass', 'issues'].includes(v.status) && job.fix_rounds && (job.verify_log || []).some(x => x.status === 'issues');
-    const verdict = !v ? '' : v.status === 'pass' ? `\nVerifier (${v.model}): PASS${v.round ? ' after one fix round' : ''}.` :
-      v.status === 'issues' ? `\nVerifier (${v.model}) still found issues${v.round ? ' after one fix round' : ''}:\n${v.report}` :
+    const verdict = !v ? '' : v.status === 'pass' ? `\nVerifier (${v.model}): PASS${roundsWord(v.round)}.` :
+      v.status === 'issues' ? `\nVerifier (${v.model}) still found issues${roundsWord(v.round)}:\n${v.report}` :
       fixedUnchecked ? `\nVerifier: found issues; one fix round ran; the fixed answer was not checked again (${v.status}${v.reason ? ': ' + v.reason : ''}).` :
       `\nVerifier: ${v.status}${v.reason ? ' (' + v.reason + ')' : ''}.`;
     const unfinished = job.unfinished_round ? `\nNote: a follow-up session meant to improve this answer did not finish (${job.unfinished_round}); this is the answer before it.` : '';
@@ -906,6 +999,8 @@ export class DeepWork {
     // 0.50.2: a task that used google_search ends with its search card links (Google's Search Suggestions are shown there).
     let gline = '';
     if (this.cardLine && (job.status === 'done' || job.status === 'needs_owner')) { try { gline = await this.cardLine(job); } catch { gline = ''; } }
+    // 0.57.2: a finished Deep research or Legal task offers the Handover handoff in one line (when Handover is on and the offer wanted).
+    if (this.handoverLine && job.status === 'done') { try { const c = await this.handoverLine(job); if (c) gline = gline ? gline + '\n' + c : c; } catch { } }
     if (job.bench && job.status === 'done' && this.grader) { try { graded = '\n\nAnswer bench, case ' + job.bench + ': ' + (await this.grader(job)); } catch (e) { graded = '\n\nAnswer bench: not graded (' + String(e?.message || e).slice(0, 120) + ').'; } }
     // 0.56.3: a task with an agent opens with one line (what ran, who checked it, cost, time); a lead's request for a tool or an
     // agent that was not sent yet rides at the end of the result instead of in a message of its own.
@@ -956,6 +1051,7 @@ export class DeepWork {
         const setup = await this.agents.plan(job);
         { const m = job.matter; job = this.get(id); if (!job) return false; if (m && !job.matter) job.matter = m; }
         job.setup = setup;
+        if (job.continues && !job.continued) await this.continueFrom(job);
         // 0.50.0: the memory pack (memory_index.context_pack, built in code), frozen on the task so a restart resumes with the same one.
         if (!job.memory && !setup?.health) {
           try {
@@ -977,7 +1073,7 @@ export class DeepWork {
         const models = this.modelsOf(setup);
         // 0.56.3: two lines, sent only if the task is still at work after startNoticeMs. A routed task's start is already said by
         // the chat's own one-line reply (quality.mjs), so it gets this notice only when there is something to act on (a Note).
-        const note = startNote(setup, models, this.agents);
+        const note = startNote(setup, models, this.agents).replace(/\/(job|handover) ID\b/g, (_, c) => '/' + c + ' ' + job.id).replace(/\/handover back ID\b/g, '/handover back ' + job.id);
         if (job.origin !== 'routed' || note) this.noticeLater(job.id, startNotice(job, setup, models, note));
         return true;
       } catch (e) {
@@ -990,9 +1086,50 @@ export class DeepWork {
     this.planning.set(id, p);
     return p;
   }
+  // 0.57.2: a follow-up on the same matter starts from the earlier task: its findings, result and notes come along, and it runs
+  // lighter unless the owner set it (no helpers, a third of the budget, the verifier only for high stakes). On Dec 8-10 nine
+  // full Legal tasks on one matter each started their research over.
+  async continueFrom(job) {
+    const prev = this.get(job.continues) || (await this.archivedTask(job.continues).catch(() => null));
+    job.continued = true;
+    if (!prev || prev.setup?.health) { job.notes.push({at: this.now(), leg: 0, heading: 'Continues ' + job.continues, text: 'The earlier task could not be read; this task starts from the research ledger only.'}); return; }
+    const finds = [...(prev.result_findings || []), ...(prev.notes || []).flatMap(n => n.findings || [])].slice(-40);
+    const parts = [`EARLIER TASK ${prev.id} ("${clean(prev.title, 80)}", ${prev.status}${prev.finished ? ', finished ' + local(prev.finished_ms || Date.parse(prev.finished)) : ''}). This task continues it: start from what it established, do not redo its research.`,
+      ...(finds.length ? ['ITS FINDINGS:', ...finds.map(f => `- ${f.question}: ${f.status === 'resolved' ? f.answer : f.status.replace('_', ' ') + (f.tried ? ' (tried: ' + f.tried + ')' : '')}${f.sources?.length ? ' [' + f.sources.slice(0, 2).join('; ') + ']' : ''}`)] : []),
+      ...(prev.result ? ['ITS RESULT (as delivered):', clean(prev.result, 9000)] : []),
+      ...((prev.notes || []).length ? ['ITS NOTES (headings; read them with work_get ' + prev.id + ' if needed): ' + prev.notes.map(n => n.heading).slice(-30).join(' · ')] : [])];
+    job.context = clean((job.context ? job.context + '\n\n' : '') + parts.join('\n'), 14000);
+    const own = job.setup?.owner || {}, st = job.setup;
+    if (st && !st.health && st.drafting) {
+      // 0.57.3: a follow-up that drafts a filing, a demand or a letter keeps the full setup (a third of the budget stopped drafts
+      // half-way); it still starts from the earlier task's findings.
+      st.reasons = {...(st.reasons || {}), continues: `continues ${prev.id} (a draft: full setup)`};
+    } else if (st && !st.health) {
+      const why = [];
+      if (own.helpers === undefined && (st.helpers?.max || 0) > 0) { st.helpers = {...st.helpers, max: 0}; why.push('no helpers'); }
+      // 0.57.3: a follow-up question runs on the mid-tier model of the same family at no more than high effort (Dec 10: the
+      // continuation of a Legal task still ran Opus at xhigh).
+      const mid = LIGHTER_MODEL[st.lead?.model];
+      if (own.model === undefined && mid) { st.lead = {...st.lead, model: mid}; why.push(mid === 'sonnet' ? 'Sonnet' : mid === 'sol' ? 'Sol' : mid); }
+      if (own.effort === undefined && ['xhigh', 'max'].includes(st.lead?.effort)) { st.lead = {...st.lead, effort: 'high'}; why.push('high effort'); }
+      // 0.57.3: a third of the agent's own budget, not of the tuned one (a $30 cap gave $10).
+      const base = Number(st.base_budget) || Number(st.budget_usd) || 0;
+      if (own.budget === undefined && base) { const b = Math.max(3, Math.round(base / 3 * 100) / 100); if (b < st.budget_usd) { st.budget_usd = b; why.push('budget $' + b.toFixed(2)); } }
+      const stakes = st.verifier?.stakes || st.pick?.stakes || job.estimate?.stakes;
+      if (own.verifier === undefined && st.verifier?.on && stakes !== 'high') { st.verifier = {...st.verifier, on: false}; why.push('no verifier (not high stakes)'); }
+      st.reasons = {...(st.reasons || {}), continues: `continues ${prev.id}${why.length ? ': ' + why.join(', ') : ''}`};
+    }
+  }
   // The owner's changes since the last session (Telegram /job ID FIELD VALUE, the dashboard), applied by planning again.
   async applyOverrides(id) {
-    const pending = await this.agents.pending(id); if (!pending.length) return [];
+    let pending = await this.agents.pending(id); if (!pending.length) return [];
+    // 0.57.3: a dashboard Hand off (Handover) reaches a running task through the same queue; it pauses at this session boundary.
+    if (pending.some(o => o.field === 'handoff')) {
+      pending = pending.filter(o => o.field !== 'handoff');
+      const j0 = this.get(id);
+      if (j0 && !j0.handoff_pending && !FINAL.includes(j0.status)) { j0.handoff_pending = {at: this.now(), apps: ['the dashboard\'s handoff']}; this.save(j0); }
+      if (!pending.length) return [];
+    }
     let job = this.get(id); if (!job) return [];
     const hints = {...(job.hints || {}), ...hintsFrom(pending)};
     if (hints.auto) { for (const k of Object.keys(hints)) delete hints[k]; }
@@ -1011,23 +1148,69 @@ export class DeepWork {
   }
   // Model for one session of the task: resolved from the setup, set on the session before it runs. Health: Anthropic or nothing.
   async prepareSession(job, sessionKey, role) {
-    const leadRef = role === 'lead' ? null : (() => { try { return this.agents.modelFor(job.setup, 'lead').ref; } catch { return null; } })();
+    // 0.56.4 (T-82 to T-84, Dec 8): the verifier's "other family" is counted from the model the lead really ran on.
+    const leadRef = role === 'lead' ? null : (job.lead_ran_ref || (() => { try { return this.agents.modelFor(job.setup, 'lead').ref; } catch { return null; } })());
     let m = this.agents.modelFor(job.setup, role, leadRef);
     const refused = [];
+    const tried = new Set();
     for (;;) {
+      tried.add(m.ref);
       try { await this.gateway('sessions.patch', {key: sessionKey, model: m.ref}, 60000); break; }
       catch (e) {
         const why = String(e?.message || e).slice(0, 100);
         refused.push(`${m.label}: ${why}`);
         // 0.56.3 (T-72): a refused verifier model is not the end of the check; the next model of its chain runs (Opus → Sonnet).
-        const next = role === 'verifier' ? this.agents.nextModel?.(m, job.setup, role) : null;
+        // 0.56.4: a refused lead or helper model is tried on the agent's other Claude tier before anything else.
+        let next = role === 'verifier' ? this.agents.nextModel?.(m, job.setup, role) : this.agents.siblingModel?.(m, job.setup, role, tried);
+        if (next && tried.has(next.ref)) next = null;
         if (next) { m = next; continue; }
         if (job.setup.health) throw new Error(`${m.label} could not be selected (${why}), and a health task does not run on another model`);
         if (role === 'verifier') throw new Error(refused.length > 1 ? `no verifier model could be selected (${refused.join('; ')})` : `${m.label} could not be selected (${why})`);
-        return {...m, fallback: true, label: m.label + ' (refused; the default model ran)'};
+        // 0.56.4: no silent stand-in. On Dec 8 three tasks named Claude and ran on the chat's model, because the gateway's
+        // allow list refused Claude and only the task record said so. High-stakes work and a model the owner chose stop here.
+        const first = refused[0].split(':')[0];
+        const stakes = job.setup?.verifier?.stakes || job.setup?.pick?.stakes;
+        if (role === 'lead' && (stakes === 'high' || job.setup?.owner?.model)) {
+          throw new ModelRefused(`the gateway refused ${refused.map(r => r.split(':')[0]).join(' and ')} (${why}). Nothing ran, because ` +
+            `${job.setup?.owner?.model ? 'you chose the model for this task' : 'this is high-stakes work'} and the only model left is the chat's own. ` +
+            `Fix on the server: sudo python3 bin/agent-models-config-update.py, then restart the gateway. Or run it on another model: /job ${job.id} model NAME, then say "continue ${job.id}"`);
+        }
+        const chat = (() => { try { return this.agents.resolve('chat'); } catch { return null; } })();
+        this.modelRefused(job, role, first, why, chat?.label || 'the chat\'s model');
+        return {...m, fallback: true, refused_why: why, ran_ref: chat?.ref || null, ran_label: chat?.label || null,
+          label: `${chat?.label || 'the chat\'s model'} (${first} was refused by the gateway)`};
       }
     }
+    if (refused.length && role !== 'verifier') this.modelRefused(job, role, refused[0].split(':')[0], refused[0].split(': ').slice(1).join(': '), m.label);
     return refused.length ? {...m, fallback_from: refused.map(r => r.split(':')[0])} : m;
+  }
+  // 0.56.4 (Dec 8): the gateway shortened a task session to fit its model's window (about 20 times across T-82 to T-84).
+  // What was read and not saved in a note is gone. The task counts it, and the session is told at its next step.
+  compacted(sessionKey) {
+    const m = /^agent:main:deepwork-(\d{1,6})-/.exec(String(sessionKey || '')); if (!m) return false;
+    const j = this.get('T-' + m[1]); if (!j) return false;
+    j.compactions = (j.compactions || 0) + 1; this.save(j);
+    this.compactPending.set(sessionKey, (this.compactPending.get(sessionKey) || 0) + 1);
+    return true;
+  }
+  compactionNote(sessionKey) {
+    const n = this.compactPending.get(sessionKey); if (!n) return '';
+    this.compactPending.delete(sessionKey);
+    const m = /^agent:main:deepwork-(\d{1,6})-/.exec(String(sessionKey || '')); const j = m && this.get('T-' + m[1]);
+    const heads = (j?.notes || []).slice(-12).map(x => '- ' + x.heading).join('\n');
+    return `[PROCURATOR] This session was just shortened to fit the model's window: what you read earlier and did not save in a note is no longer in front of you. ` +
+      `Your saved notes are intact${heads ? ' (latest):\n' + heads + '\n' : '. '}` +
+      `Do not rely on memory of a source you cannot see: read again only what you still need, a few pages at a time, and save a work_note after each source before opening the next.`;
+  }
+  // 0.56.4: the owner hears once per task that a model was refused and what ran instead; the record keeps the reason.
+  modelRefused(job, role, wanted, why, ran) {
+    const j = this.get(job.id) || job;
+    j.model_refusals = [...(j.model_refusals || []), {at: this.now(), role, wanted, why: String(why || '').slice(0, 160), ran}].slice(-12);
+    const firstTime = !j.model_refusal_told; j.model_refusal_told = true; this.save(j);
+    job.model_refusals = j.model_refusals; job.model_refusal_told = true;
+    if (firstTime) void this.notify(`${job.id}: the gateway refused ${wanted} (${String(why || 'no reason given').slice(0, 120)}). It is running on ${ran} instead. ` +
+      `To stop it: /jobcancel ${job.id}. To allow the model: sudo python3 bin/agent-models-config-update.py on the server, then restart the gateway.`,
+      `procurator-model-refused:${job.id}`)?.catch?.(() => { });
   }
   // Model cost reported by the gateway (usage.mjs, llm_output), counted per task at the next session boundary.
   spend(sessionKey, cost) {
@@ -1044,6 +1227,34 @@ export class DeepWork {
       result_status: 'needs_owner', finished: new Date(this.now()).toISOString(), finished_ms: this.now()});
     this.save(job);
     return this.deliver(job);
+  }
+  // 0.57.2: Handover. A running task handed off to the owner's own AI apps stops at its next session boundary (the same place a
+  // budget stop happens), closes the browsers it opened, and waits as "handed off" until the owner brings it back.
+  handoffPause(id, apps = []) {
+    const job = this.get(id); if (!job || job.kind === 'packet') return {paused: false, why: 'no such task'};
+    if (FINAL.includes(job.status)) return {paused: false, why: job.status};
+    if (job.status === 'queued') { this.save(Object.assign(job, {handoff_pending: {at: this.now(), apps}})); return this.handoffStop(this.get(id)).then(() => ({paused: true, at: 'now'})); }
+    Object.assign(job, {handoff_pending: {at: this.now(), apps}}); this.save(job);
+    return Promise.resolve({paused: true, at: 'next session boundary'});
+  }
+  async handoffStop(job) {
+    const h = job.handoff_pending || {}; delete job.handoff_pending; delete job.waiting;
+    const n = job.notes.length;
+    Object.assign(job, {status: 'needs_owner', blocked: 'handed_off', handed_off: {at: h.at || this.now(), apps: h.apps || []}, settled: true,
+      result: `Handed off to ${(h.apps || []).length ? h.apps.join(' and ') : 'your own AI apps'} (Handover). It stopped between work sessions with ${n} note${n === 1 ? '' : 's'} and its findings kept; nothing was lost. ` +
+        `Open the pack in Claude, ChatGPT or Codex with the prompt PROCURATOR gave you. To continue here with what they found: /handover back ${job.id}.`,
+      result_status: 'needs_owner', finished: new Date(this.now()).toISOString(), finished_ms: this.now()});
+    this.save(job);
+    return this.deliver(job);
+  }
+  resumeHandoff(id, outside = '') {
+    const job = this.get(id); if (!job || !job.handed_off || job.status !== 'needs_owner') return false;
+    Object.assign(job, {status: 'running', result: null, result_status: null, delivered: false, idle_legs: 0});
+    for (const k of ['handed_off', 'blocked', 'finished', 'finished_ms', 'settled', 'delivered_parts', 'delivery_sig', 'delivery_error']) delete job[k];
+    if (outside) job.outside = clean(outside, 20000);
+    job.notes.push({at: this.now(), leg: job.legs.length, heading: 'Back from Handover', text: outside ? 'the owner brought the task back with outside work from their own AI apps (OUTSIDE WORK above). Check it against its sources, then continue where the notes end.' :
+      'the owner brought the task back with no outside work attached. Continue where the notes end.'});
+    this.save(job); this.pump(); return true;
   }
   // A budget raised for a task that stopped at its budget: it continues from its notes.
   resumeBudget(id) {
@@ -1086,14 +1297,21 @@ export class DeepWork {
     const round = job.fix_rounds || 0;
     logRun(job, {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', round});
     if (job.status !== 'done') { job.verify = {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', model: m.label, ...fb, report: v.report, round}; this.save(job); return false; }
-    if (v.verdict === 'issues' && !round) {
-      Object.assign(job, {status: 'running', fix_rounds: 1, draft_result: job.result, result: null, result_status: null, idle_legs: 0, verify: {status: 'issues', model: m.label, report: v.report, round: 0}});
+    if (v.verdict === 'issues' && round < maxFixRounds(job)) {
+      Object.assign(job, {status: 'running', fix_rounds: round + 1, draft_result: job.result, result: null, result_status: null, idle_legs: 0, verify: {status: 'issues', model: m.label, report: v.report, round}});
       delete job.finished; delete job.finished_ms;
-      job.notes.push({at: this.now(), leg: job.legs.length, heading: 'Verifier issues to fix', text: clean(v.report, NOTE_MAX_CHARS)});
+      job.notes.push({at: this.now(), leg: job.legs.length, heading: round ? 'Verifier issues to fix (second round)' : 'Verifier issues to fix', text: clean(v.report, NOTE_MAX_CHARS)});
       this.save(job);
       return true;
     }
-    job.verify = {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', model: m.label, ...fb, report: v.report, round};
+    // 0.57.3: no fix round left. The verifier's exact corrections are applied to the answer in code (each only where its text occurs
+    // once), and the result says how many.
+    let applied = 0;
+    if (v.verdict === 'issues' && v.replaces?.length && job.result) {
+      const r = applyReplaces(job.result, v.replaces);
+      if (r.applied && !(await this.allowed(r.text, 'work_note'))) { job = this.get(id); if (!job) return false; job.result = r.text; applied = r.applied; }
+    }
+    job.verify = {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', model: m.label, ...fb, report: v.report, round, ...(applied ? {applied} : {})};
     this.save(job);
     return false;
   }
@@ -1102,8 +1320,11 @@ export class DeepWork {
     if (!this.agents?.call || job?.setup?.health) return '';
     let sheet = '';
     try { const r = await this.agents.call('matter_sheet', {matter: job.matter || null, request: job.request}, true); sheet = clean(r?.text, 8000); } catch { }
+    // 0.57.2: the research ledger and the searches already run on the matter (and by this task), rebuilt for every session.
+    let research = '';
+    try { const r = await this.agents.call('research_pack', {matter: job.matter || null, request: job.request, task: job.id}, true); research = clean(r?.text, 8000); } catch { }
     // 0.50.0: the task's memory pack rides with the sheet in every session (lead, helpers, verifier).
-    return [sheet, clean(job.memory?.text, 6000)].filter(Boolean).join('\n\n');
+    return [sheet, research, clean(job.memory?.text, 6000)].filter(Boolean).join('\n\n');
   }
   // A lead that needs another agent or a tool it does not have says so; the owner decides (nothing switches by itself).
   // 0.56.3 (T-72): every tool name PROCURATOR declares (plugin tools and MCP tools), to tell "this agent lacks it" from "nothing does it".
@@ -1216,7 +1437,7 @@ export class DeepWork {
     const t = this.now();
     const rows = this.tasks().filter(j => ['queued', 'running'].includes(j.status) || t - (j.finished_ms || 0) < 12 * 3600000).slice(0, 6);
     return rows.map(j => {
-      if (j.status === 'running') return `${j.id} running ${minutes(t - (j.started_ms || j.created_ms))} min, ${j.waiting ? waitWords(j.waiting) : j.parts?.length ? helperLine(j) : 'work session ' + j.legs.length}, ${j.notes.length} notes: ${j.title}`;
+      if (j.status === 'running') return `${j.id} running ${minutes(t - (j.started_ms || j.created_ms))} min, ${j.waiting ? waitWords(j.waiting) : j.credit_wait ? creditWords(j.credit_wait) : j.parts?.length ? helperLine(j) : 'work session ' + j.legs.length}, ${j.notes.length} notes: ${j.title}`;
       if (j.status === 'queued') return `${j.id} waiting to start: ${j.title}`;
       if (j.phase === 'verifying' && !j.delivered) return `${j.id} checking its answer (verifier running; the result is sent after it): ${j.title}`;
       return `${j.id} ${j.status.replace('_', ' ')} ${local(j.finished_ms || t)}${j.delivered ? ' (sent to the owner)' : ''}: ${j.title}`;
@@ -1260,12 +1481,16 @@ export function hintsFrom(pending) {
   const h = {};
   for (const o of pending || []) {
     if (o.field === 'auto') { for (const k of Object.keys(h)) delete h[k]; h.auto = true; continue; }
+    if (o.field === 'handoff') continue;   // 0.57.3: not a planning hint (applyOverrides)
     delete h.auto;
     if (o.field === 'helpers') h.helpers = o.value; else if (o.field === 'budget') h.budget = o.value; else h[o.field] = o.value;
   }
   return h;
 }
-const needsVerify = j => (j.verify_runs || 0) < (j.fix_rounds ? 2 : 1);
+// 0.56.4 (T-83, Dec 8): high-stakes work gets a second fix round before it is delivered with issues still open.
+export const maxFixRounds = j => (j?.setup?.verifier?.stakes || j?.setup?.pick?.stakes) === 'high' ? 2 : 1;
+const needsVerify = j => (j.verify_runs || 0) < (j.fix_rounds || 0) + 1;
+const roundsWord = n => n >= 2 ? ' after two fix rounds' : n ? ' after one fix round' : '';
 // 0.56.1 r10: what the verifier did, run by run ("issues → fix round → PASS"), for /job.
 function verifierLine(j) {
   const log = j.verify_log || [];
@@ -1276,7 +1501,10 @@ function verifierLine(j) {
   return `Verifier: ${log.length > 1 ? steps : v.status || log.at(-1)?.status || 'unknown'}${unchecked}${model ? ' (' + model + ')' : ''}${v.reason ? ' — ' + v.reason : ''}`;
 }
 function textSig(text) { let h = 2166136261; const s = String(text); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16) + ':' + s.length; }
-const fixText = j => j.fix_rounds && !j.result && j.draft_result ? `\nVERIFIER: a verifier checked your previous answer and found issues (note "Verifier issues to fix"). Fix each one, then call work_finish (done) with the corrected complete answer. Your previous answer:\n<<<\n${String(j.draft_result).slice(0, 15000)}\n>>>\n` : '';
+// 0.56.6 (T-94, Dec 9): the previous answer was cut at 15,000 characters here while an answer may be 40,000. T-94's answer was
+// 17,841 characters when it was delivered after two fix rounds, and four of the twelve issues the verifier still listed were in
+// the part past 15,000, which a fix round could not see. The whole answer goes in (it is never longer than RESULT_MAX_CHARS).
+export const fixText = j => j.fix_rounds && !j.result && j.draft_result ? `\nVERIFIER: a verifier checked your previous answer and found issues (note "Verifier issues to fix"). Apply each fix as an edit to your previous answer: keep every other sentence as it is, use the REPLACE lines word for word, and research again only what an issue needs. Then call work_finish (done) with the corrected complete answer. Your previous answer:\n<<<\n${String(j.draft_result).slice(0, RESULT_MAX_CHARS)}\n>>>\n` : '';
 
 function helperLine(j) {
   const c = s => j.parts.filter(p => p.status === s).length;
@@ -1432,14 +1660,14 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
   // Task-session only: checkpoint, finish, wait. The task is the session's own (from its key), never one the model names.
   tool('work_note', 'job', ctx => ({label: 'Save progress',
     description: 'Save a finding of this background task (a heading and a few lines with references). Save after every source or finding: this work session can end at any moment, and only saved notes carry over.',
-    parameters: {type: 'object', properties: {heading: str('Short heading.', 120), text: str('The finding, with references (message IDs, Drive IDs, chat URLs, dates).', NOTE_MAX_CHARS), sources: SOURCES_SCHEMA}, required: ['heading', 'text'], additionalProperties: false},
+    parameters: {type: 'object', properties: {heading: str('Short heading.', 120), text: str('The finding, with references (message IDs, Drive IDs, chat URLs, dates).', NOTE_MAX_CHARS), sources: SOURCES_SCHEMA, findings: FINDINGS_SCHEMA}, required: ['heading', 'text'], additionalProperties: false},
     async execute(_id, a) { try { ctx.assertInvocationCurrent?.(); await loaded(); return text(await dw.note(ctx.sessionKey, a)); } catch (e) { return fail(e); } }}));
 
   tool('work_finish', 'job', ctx => ({label: 'Finish background task',
     description: 'Finish this background task. status done: result is the complete answer for the owner, sent to them in Telegram exactly as written. status needs_owner: only for a decision, a sign-in or an approval that is theirs; set blocked to the reason and say exactly what you need, with what you found so far. A missing fact or document is not a reason to stop: deliver the work with marked [blanks] (status done). List in open_items what the answer still leaves unverified, each with the routes you tried.',
     parameters: {type: 'object', properties: {status: {type: 'string', enum: ['done', 'needs_owner']}, result: str('The complete answer for the owner.', RESULT_MAX_CHARS),
       blocked: {type: 'string', enum: BLOCKED, description: 'With needs_owner: why the task stops.'},
-      sources: SOURCES_SCHEMA,
+      sources: SOURCES_SCHEMA, findings: FINDINGS_SCHEMA,
       open_items: {type: 'array', maxItems: 8, description: 'What the answer leaves unverified or unreached after you tried the other routes.', items: {type: 'object', properties: {item: str('The open item.', 200), tried: str('The routes you tried.', 200)}, required: ['item'], additionalProperties: false}}},
       required: ['status', 'result'], additionalProperties: false},
     async execute(_id, a) { try { ctx.assertInvocationCurrent?.(); await loaded(); return text(await dw.finish(ctx.sessionKey, a)); } catch (e) { return fail(e); } }}));
@@ -1472,7 +1700,7 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
     const chat = turnLine();      // 0.51.21: the request running in the chat itself is work too (owner: "isn't this also a job?")
     if (!all.length) return (chat ? chat + '\n\n' : '') + 'No background tasks. Heavy requests (several sources, long documents) run as background tasks automatically.' + (browser ? '\n' + browser : '');
     const line = j => j.kind === 'packet' ? `${j.id} task packet ${j.mission}: ${j.status === 'running' ? 'work session running' : 'between work sessions'}` :
-      `${j.id} ${j.waiting ? waitWords(j.waiting) : j.status.replace('_', ' ')}: ${j.title}${j.status === 'running' && !j.waiting ? ` (${j.parts?.length ? helperLine(j) + ', ' : ''}${j.notes.length} notes)` : ''}`;
+      `${j.id} ${j.waiting ? waitWords(j.waiting) : j.credit_wait ? creditWords(j.credit_wait) : j.status.replace('_', ' ')}: ${j.title}${j.status === 'running' && !j.waiting && !j.credit_wait ? ` (${j.parts?.length ? helperLine(j) + ', ' : ''}${j.notes.length} notes)` : ''}`;
     return (chat ? chat + '\n\n' : '') + 'Background tasks:\n' + all.map(line).join('\n') + (browser ? '\n\n' + browser : '') +
       `\n\nUp to ${dw.maxActive} work session${dw.maxActive === 1 ? '' : 's'} at the same time, task packets included${dw.lane ? ` (the server runs ${dw.lane} at once; one stays free for this chat and one for browser-task steps)` : ''}. Effort: ${dw.effortLabel()}.\nDetails: /job ID · stop: /jobcancel ID`;
   });
@@ -1508,6 +1736,10 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
 
   // Each hook on its own: an unknown hook name on an older gateway must not take the others down.
   const on = (name, fn, opts) => { try { api.on?.(name, fn, opts); } catch (e) { console.warn('[procurator-web] deep work hook ' + name + ' not registered: ' + (e?.message || e)); } };
+  on('after_compaction', (_event, ctx) => { try { if (ctx?.sessionKey) dw.compacted(ctx.sessionKey); } catch { } });
+  on('before_prompt_build', (_event, ctx) => {
+    try { const note = ctx?.sessionKey && dw.compactionNote(ctx.sessionKey); if (note) return {appendContext: '\n\n' + note}; } catch { }
+  }, {priority: 40, registrationId: 'procurator-deepwork-compaction'});
   on('before_prompt_build', (event, ctx) => {
     if (ctx?.agentId !== 'main' || sessionKind(ctx?.sessionKey) !== 'chat') return;
     ctx.hookInvocation?.assertActive?.();

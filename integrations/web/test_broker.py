@@ -328,6 +328,9 @@ class FollowupTests(unittest.TestCase):
         p,args=self.reviewed();self.assertEqual(self.b.call('execute',args,True)['status'],'completed')
         with self.assertRaises(ValueError):self.b.call('owner_followups',{})                  # owner socket only
         ev=self.b.call('owner_followups',{},True)['events']
+        # 0.57.0: the card itself is queued first as "settled" (it closes what was owed for the step before it; followup.mjs)
+        self.assertEqual([(e['kind'],e['ref'],e['browser']) for e in ev if e['kind']=='settled'],[('settled',p['id'],self.s['id'])])
+        ev=[e for e in ev if e['kind']!='settled']
         self.assertEqual([(e['kind'],e['ref'],e['browser'],e['status']) for e in ev],[('web_action',p['id'],self.s['id'],'completed')])
         self.assertNotIn('hold',ev[0])
         self.assertEqual(self.b.call('owner_followups',{},True)['events'],[],'handed over once')

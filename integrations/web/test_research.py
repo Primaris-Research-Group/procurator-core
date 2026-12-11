@@ -172,8 +172,13 @@ class ScrollAndBigPageTests(ResearchTests):
         p=Provider();b=Broker(Path(self.tmp.name)/'plain.sqlite3',p)
         s=b.call('open',{'request_id':'practice-plain','url':'practice'})
         p.snap={**self.p.snap,'controls':self.p.snap['controls']+[ctl('f%d'%i,'input','checkbox','Filter option number %d with a long descriptive label'%i) for i in range(90)]}
-        with self.assertRaisesRegex(ValueError,'too large for a complete Telegram review'):
-            b.call('prepare',{'id':s['id'],'request_id':'plain-0001','steps':[{'kind':'click','ref':'e6'}]})
+        # 0.56.3 (Dec 6): the limit holds by shortening the card (the 90 unticked boxes are counted, not listed), not by refusing a
+        # click on "Next page". What is still refused: test_0563_review_size.
+        import broker as B
+        plan=json.loads(b.plan(b.call('prepare',{'id':s['id'],'request_id':'plain-0001','steps':[{'kind':'click','ref':'e6'}]})['id'])['plan'])
+        self.assertGreater(B.review_units(Broker.preview_text(plan)),B.REVIEW_LIMIT)
+        text=Broker.preview(plan);self.assertLessEqual(B.review_units(text),B.REVIEW_LIMIT)
+        self.assertIn('Click "Next page"',text);self.assertIn('Not listed, to fit one message: 92 empty fields or unticked boxes',text)
 
     def test_scrolling_is_part_of_the_read_and_needs_no_task_or_approval(self):
         p=Provider();b=Broker(Path(self.tmp.name)/'scroll.sqlite3',p);seen=[]

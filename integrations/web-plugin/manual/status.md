@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.56.2)
+title: What is proven, tested and not proven (release 0.57.3)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -15,18 +15,21 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 |---|---|---|
 | Chat in Telegram, review cards, copy buttons | Proven | Daily use since Nov |
 | Dashboard usage: tokens | Proven | Within 3% of the provider consoles, Nov 26 to Dec 2 |
-| Dashboard cost with estimates, sources, per-model split | Tested | 0.56.0; before it, OpenAI cost was missing (the gateway reports none) |
+| Dashboard cost with estimates, sources, per-model split | Tested | 0.56.0 |
 | Dashboard (guide: /manual dashboard) | Partly proven | Dec 3 battery; its findings fixed in 0.56.1, security rows not yet run |
-| Approval fingerprints (full hash), owner-socket check | Tested | 0.55.1 refused the live gateway (two init processes); fixed in 0.55.2. Proven once `/webstats` answers with the escape hatch off |
+| Approval fingerprints (full hash), owner-socket check | Tested | Fixed in 0.55.2; proven once `/webstats` answers with the escape hatch off |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
-| PRESS AGAIN card for an unconfirmed press; the page read again 5, 15 and 45 s after it | Tested | 0.56.1: unit tests and a lab page in real Chrome; not yet run on a live site |
-| Refused-key and key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1: unit tests; no live refusal since it was built |
-| Page vision: per-page budget, figure mode for pictures | Tested | 0.56.1: unit tests; reading a real medical image not yet tried live |
-| After the vault's password: the assistant finishes verification with you in chat on every site (code choice, code, trust this device) | Tested | 0.56.1: replays of the Dec 2 insurer screens; not yet run on a live site |
-| The vault opens its own browser without a first page read | Tested | 0.56.1: unit tests; not yet run live |
-| Page watch on the Mac and PC (worker 1.7.27): a page that runs away is stopped and loaded again; "the page is busy" | Tested | 0.56.1: unit tests and lab pages in a real Chrome on Linux; not yet run on the Mac, the PC or a live site |
-| Sites built on Salesforce (Experience Cloud, Lightning, Visualforce, Aura) and pages in native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab of Salesforce's own page runtime in a real Chrome (19 checks); not yet on a live site |
-| The read names the business platform that drew a page (Salesforce, Microsoft, ServiceNow, SAP, Oracle, low-code) | Tested | marker pages only; only Salesforce has a lab, the others are named, not proven |
+| PRESS AGAIN card for an unconfirmed press; the page read again 5, 15 and 45 s after it | Tested | 0.56.1: a lab page in real Chrome; not yet on a live site |
+| Refused-key and key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1; no live refusal yet |
+| Research reuse, Handover (0.57.2); Legal costs, site dialogs, credit wait (0.57.3) | Tested | Not live; worker 1.7.30 |
+| Page vision: figure mode reads a picture at its full size | Tested | 0.57.0, real Chrome; cloud browser now, Mac and PC after the worker rebuild; no live medical image yet |
+| Routines: an approved step runs with fewer cards (`/manual routines`) | Tested | 0.57.0: test pages and a software passkey; none learned or run live |
+| A machine that goes offline: last check-in and what was using it, no guessed cause | Tested | 0.57.0 |
+| After the vault's password, verification is finished with you in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not yet on a live site |
+| The vault opens its own browser without a first page read | Tested | 0.56.1; not yet live |
+| Page watch on the Mac and PC: a page that runs away is stopped and reloaded | Tested | 0.56.1: lab pages in real Chrome; not yet live |
+| Salesforce-built sites and pages in native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab of Salesforce's page runtime in real Chrome; not yet on a live site |
+| The read names the platform that drew a page (Salesforce, Microsoft, ServiceNow, SAP, Oracle) | Tested | marker pages only; only Salesforce has a lab |
 | Credit applications refused; search typing and named removals inside an approved errand without extra cards | Tested | 0.56.1: unit tests; not yet run on a live site |
 | A completed task keeps your Mac or PC browser open | Tested | 0.56.0-h1: unit tests; live check pending |
 | Gmail and iCloud: read, search, draft, send after `/mailsend` | Proven | Daily use |
@@ -87,6 +90,6 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | iPhone health pairing | Not proven | The iPhone app is not released |
 | Home devices, social posts | Not proven | No real device or account connected |
 | Cost per browser task (target 10 to 25 cents) | Proven | Pilot: $4.72 for 40 tasks |
-| New installs for other people (installer, defaults off) | Tested | Not yet installed on a second server |
+| New installs for other people (installer, first passkey in Setup) | Partly proven | One member install Dec 3, by hand; the 0.57.0 fixes not yet run on a fresh server |
 
 Ask about one row: `/manual find WORDS`, for example `/manual find passkeys`.

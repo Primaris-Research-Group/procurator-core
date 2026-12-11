@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 
 from testlib import Battery, Fail, Warn, Skip, expect        # noqa: E402
 
-VERSION = '0.56.1'
+VERSION = '0.57.3'
 
 # phase number -> (module, title, what it needs). A phase is a module in tests/ exposing register(battery, ctx).
 PHASES = {

@@ -140,7 +140,7 @@ class OwnerSettings(unittest.TestCase):
         self.assertIn('Cite the NJ rule number.', a.describe(x)['rules'])
         self.assertTrue(x['changed'])
         a.reset('legal')
-        self.assertEqual(a.effective('legal')['lead']['model'], 'opus')
+        self.assertEqual(a.effective('legal')['lead']['model'], 'sonnet')   # 0.57.3: Legal leads on Sonnet
         self.assertEqual([v['version'] for v in a.versions('legal')], [2, 1])
         a.restore('legal', 1)
         self.assertEqual(a.effective('legal')['lead']['model'], 'fable')
@@ -291,13 +291,13 @@ class Tuning(unittest.TestCase):
         return tune.Tuner().tune(a.effective(aid), base, models=ap.models())
 
     def test_effort_steps_within_range(self):
-        self.assertEqual(self.tuned('legal', complexity=5, stakes='high')['lead']['effort'], 'xhigh')
-        self.assertEqual(self.tuned('legal', complexity=1, stakes='low')['lead']['effort'], 'high')     # range floor
+        self.assertEqual(self.tuned('legal', complexity=5, stakes='high')['lead']['effort'], 'high')     # 0.57.3: never xhigh by itself
+        self.assertEqual(self.tuned('legal', complexity=1, stakes='low')['lead']['effort'], 'medium')   # range floor
         self.assertEqual(self.tuned('general', complexity=1, stakes='low')['lead']['effort'], 'low')
         self.assertEqual(self.tuned('correspondence', complexity=5, stakes='high')['lead']['effort'], 'medium')   # range top
 
     def test_model_moves_only_within_auto_models(self):
-        self.assertEqual(self.tuned('legal', complexity=5, stakes='high')['lead']['model'], 'opus')        # auto_models: opus only
+        self.assertEqual(self.tuned('legal', complexity=5, stakes='high')['lead']['model'], 'sonnet')      # 0.57.3: auto_models sonnet only
         self.assertEqual(self.tuned('deep-research', complexity=5, stakes='high')['lead']['model'], 'fable')
         self.assertEqual(self.tuned('correspondence', complexity=1, stakes='low')['lead']['model'], 'chat')   # economy not in auto_models
 
@@ -309,7 +309,7 @@ class Tuning(unittest.TestCase):
         self.assertFalse(self.tuned('general', stakes='low')['verifier']['on'])
         self.assertTrue(self.tuned('general', stakes='low', leaves_box=True)['verifier']['on'])
         self.assertFalse(self.tuned('browser-workflow', stakes='high')['verifier']['on'])
-        self.assertLessEqual(self.tuned('legal', complexity=5, sources=3)['budget_usd'], 30)
+        self.assertLessEqual(self.tuned('legal', complexity=5, sources=3)['budget_usd'], 12)   # 0.57.3: Legal's range is $2 to $12
         s = self.tuned('correspondence', actions=[])
         self.assertIn('gmail', s['_removed_connectors'])
         self.assertNotIn('gmail', self.tuned('correspondence', actions=['mail'])['_removed_connectors'])

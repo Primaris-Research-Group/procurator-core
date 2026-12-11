@@ -24,7 +24,7 @@ Documents, notes and exports you choose to keep on the server, in collections: `
 ## ChatGPT and Claude
 - **Mirror** (`/sync`): copies new chats each night, on the PC, read-only profiles. Sign in once: `/sync signin SERVICE`, then `/sync ready SERVICE`.
 - **Projects reader:** `/projectconnect`, then `/projectready`, reads ChatGPT and Claude projects read-only.
-- **Remote connector:** add your server's `/assistant/mcp` address as a custom connector in Claude or ChatGPT and approve with Face ID; `/connector` manages it. Tasks they queue start only after `/mcprun ID`.
+- **Remote connector:** add your server's `/assistant/mcp` address as a custom connector in Claude or ChatGPT and approve with Face ID; `/connector` manages it. Tasks they queue start only after `/mcprun ID`. With Handover on, they can also read tasks and research you share (`/manual handover`).
 
 ## Status
 - Proven: Google Drive documents, ChatGPT and Claude project files (read-only reader), library autosave of files you send.

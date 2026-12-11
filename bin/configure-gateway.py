@@ -86,7 +86,7 @@ def batch(timezone, with_voice=False, existing=None, ddg=True):
         {'path': 'plugins.entries.anthropic', 'value': {'enabled': True, 'config': {'sessionCatalog': {'enabled': False}}}},
         {'path': 'tools.profile', 'value': 'messaging'},
         {'path': 'tools.alsoAllow', 'value': also},
-        {'path': 'tools.deny', 'value': ['voice_call']},
+        {'path': 'tools.deny', 'value': ['voice_call', 'web_search']},   # 0.57.3: PROCURATOR's search_web replaces web_search (research guard)
         {'path': 'tools.loopDetection', 'value': {'enabled': True}},
         {'path': 'tools.web', 'value': {**({'search': {'enabled': True, 'provider': 'duckduckgo', 'maxResults': 5, 'timeoutSeconds': 20}} if ddg else {}),
                                         'fetch': {'enabled': True, 'maxChars': 12000, 'maxCharsCap': 20000, 'maxResponseBytes': 750000}}},

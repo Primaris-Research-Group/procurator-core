@@ -129,10 +129,17 @@ test('a scan says it is a scan; the page text is still there',{skip},async t=>{
   assert.match(s.text,/^\[A PDF document "scan\.pdf" is open in another tab, opened by this page \(1 pages\) but its text could not be read: it is a scan with no text layer/);
   assert.match(s.text,/Bill history/);
 });
-test('a download is named, not silently lost',{skip},async t=>{
+test('a download is read and a copy is kept in Downloads (0.57.3, B9: Leaveco "Designation Notice.pdf")',{skip},async t=>{
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'dl-home-'));fs.mkdirSync(path.join(home,'Downloads'));
+  fs.writeFileSync(path.join(home,'Downloads','bill-jul.pdf'),'an older file of the same name');
+  const old=process.env.HOME;process.env.HOME=home;t.after(()=>{process.env.HOME=old;fs.rmSync(home,{recursive:true,force:true});});
   const {click}=await lab(t);
   const s=(await click('Download Jul')).snapshot;
-  assert.match(s.text,/^\[This step started a download: "bill-jul\.pdf"\. Downloaded files are not read yet/);
+  assert.match(s.text,/^\[This step downloaded "bill-jul\.pdf", 2 pages\. Its text follows; the page itself follows after it\. A copy is in the Downloads folder on this machine as "bill-jul \(1\)\.pdf"\.\]/);
+  assert.match(s.text,/Total due Dec 16\s+\$203\.45/);assert.match(s.text,/--- the page ---\n[\s\S]*Bill history/);
+  assert.deepEqual(s.downloads,[{name:'bill-jul.pdf',bytes:BILL.length,pages:2,read:true,saved_as:'bill-jul (1).pdf',error:null}]);
+  assert.equal(fs.readFileSync(path.join(home,'Downloads','bill-jul.pdf'),'utf8'),'an older file of the same name','never over a file of the same name');
+  assert.deepEqual(fs.readFileSync(path.join(home,'Downloads','bill-jul (1).pdf')),BILL);
 });
 test('an ordinary same-site new tab is still followed in the task tab, and a plain page is read as before',{skip},async t=>{
   const {base,click,read,tabs}=await lab(t);

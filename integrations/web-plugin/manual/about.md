@@ -3,7 +3,7 @@ id: about
 title: About this manual: status words and how to search it
 audience: both
 status: reference
-version: 0.56.2
+version: 0.57.3
 keywords: [manual, help, guide, status, proven, tested, legend, search, how to use the manual]
 commands: [/manual]
 tools: [procurator_manual]
@@ -31,4 +31,4 @@ Status is per release. A feature can move up a level only when a live run is rec
 - `/manual commands` and `/manual tools` list everything this server has registered right now.
 
 ## Topics
-start, approvals, status, browser, tasks, machines, signin, sites, email, calls, work, packets, memory, health, devices, models, settings, testing, troubleshooting, admin, releases, assistant.
+start, links, approvals, routines, status, browser, tasks, machines, signin, sites, email, calls, work, packets, memory, health, devices, models, settings, testing, troubleshooting, admin, releases, assistant.

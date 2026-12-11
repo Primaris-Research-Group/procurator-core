@@ -40,6 +40,8 @@ import dashboard_vault as DV
 import dashboard_agents as DAG   # 0.49.0: Agents page
 import dashboard_memory as DMEM   # 0.50.0: Memory page
 import dashboard_searches as DSRCH   # 0.50.2: Searches (Google Search cards)
+import dashboard_routines as DRT   # 0.57.0: Routines (learned approvals)
+import dashboard_handover as DCW   # 0.57.2: Handover and the research trail and ledger
 import dashboard_export as DEX   # 0.56.1: task-log export (CSV and Excel) on Activity
 import model_catalog
 import packets
@@ -62,9 +64,9 @@ ONLINE_MS = 3 * 60000
 COOKIE = '__Host-procurator'          # 0.44.0: host-only, Path=/, Secure (Plan 2 serves untrusted pages on other origins)
 OLD_COOKIE = 'procurator_session'    # read once so devices stay signed in; replaced on the next sign-in
 NEXT_OK = re.compile(r'^(/compose/[a-f0-9]{16}|/accounts|/setup' + ADD.next_paths() + r')$')      # 0.24.0: /compose lands on the session; 0.30.0: setup lands on Accounts
-MENU_GROUPS = [('Work', ('', 'live', 'packets', 'compose', 'agents')), ('Records', ('memory', 'searches', 'library', 'health', 'usage', 'activity')),
-               ('System', ('machines', 'accounts', 'vault', 'setup', 'settings'))]
-TABS = [('', 'Overview'), ('live', 'Live'), ('packets', 'Packets'), ('compose', 'Compose'), ('agents', 'Agents'), ('memory', 'Memory'), ('searches', 'Searches'), ('library', 'Library'), ('health', 'Health'), ('usage', 'Usage'), ('machines', 'Machines'), ('activity', 'Activity'), ('accounts', 'Accounts'), ('vault', 'Vault'), ('setup', 'Setup'), ('settings', 'Settings')]
+MENU_GROUPS = [('Work', ('', 'live', 'packets', 'compose', 'agents', 'handover')), ('Records', ('memory', 'searches', 'library', 'health', 'usage', 'activity')),
+               ('System', ('machines', 'accounts', 'vault', 'routines', 'setup', 'settings'))]
+TABS = [('', 'Overview'), ('live', 'Live'), ('packets', 'Packets'), ('compose', 'Compose'), ('agents', 'Agents'), ('handover', 'Handover'), ('memory', 'Memory'), ('searches', 'Searches'), ('library', 'Library'), ('health', 'Health'), ('usage', 'Usage'), ('machines', 'Machines'), ('activity', 'Activity'), ('accounts', 'Accounts'), ('vault', 'Vault'), ('routines', 'Routines'), ('setup', 'Setup'), ('settings', 'Settings')]
 MENU_GROUPS, TABS = ADD.with_tabs(MENU_GROUPS, TABS)   # 0.46.1: add-on sections (Builds on PROCURATOR-X), placed by their manifest
 MODEL_LABELS = {**model_catalog.LEGACY_LABELS, **{p['ref']: p['label'] for p in model_catalog.PRESETS.values()}}   # 0.42.0: from model-catalog.json
 esc = A.esc
@@ -267,7 +269,7 @@ class Sessions:
         return bool(r and r['expires'] >= self.now())
 
 
-class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DMEM.MemoryViews, DSRCH.SearchViews, DEX.ExportViews):   # 0.46.1: add-on views first, from their manifests
+class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews):   # 0.46.1: add-on views first, from their manifests
     def __init__(self, broker, state_dir, db_path, vitals=None, now=time.time):
         self.broker, self.state, self.now = broker, Path(state_dir), now
         self.sessions = Sessions(db_path, now)
@@ -761,6 +763,10 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 r = self.memory_api(method, parts, body, sid)   # 0.50.0
             if r is None:
                 r = self.searches_api(method, parts, body, sid)   # 0.50.2
+            if r is None:
+                r = self.routines_api(method, parts, body, sid)   # 0.57.0
+            if r is None:
+                r = self.handover_api(method, parts, body, sid)   # 0.57.2
         except PermissionError as e:
             raise ValueError(str(e))
         if r is not None:
@@ -1021,7 +1027,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 '<div class="shell"><nav aria-label="Sections" class="strip side">%s</nav><div class="col">'
                 '<main id="main" tabindex="-1"><div id="msg" class="msg" role="status" aria-live="polite" tabindex="-1" hidden></div>%s</main><footer>Private page · ' + ('builds and ' if ADD.has('x') else '') + 'vault sign-ins are approved here with your passkey; calls, emails, purchases and submissions stay Telegram approvals.</footer>'
                 '</div></div><script nonce="%s">%s</script></body></html>') % (esc(csrf), esc(title), B.head(ROOT), nonce, B.fonts(ROOT) + A.CSS + DV.CSS, ROOT, B.mark(ROOT, 30), esc(when(self.now())), ROOT,
-                                                                               esc(label), groups, side, body, nonce, A.JS + DP.JS + ADD.dashboard_js() + DV.JS)
+                                                                               esc(label), groups, side, body, nonce, A.JS + DP.JS + ADD.dashboard_js() + DV.JS + DRT.JS)
 
     def page_overview(self):
         o = self.overview()
@@ -1434,7 +1440,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 '<section class="card"><h2>Saved logins and standing permission</h2><ul class="plain">%s</ul><p class="sub">Standing permission (tasks start without /webtask): %s. Change with <span class="tg">/siteauto NAME on</span> · <span class="tg">/siteauto NAME off</span>. Final submits are always reviewed.</p></section>'
                 '<section class="card"><h2>Defaults</h2><div class="kv"><b>Packet cadence</b><span>%d min</span><b>Waking hours</b><span>%s ET</span><b>Packets ticking at once</b><span>%d</span></div></section>'
                 '<section class="card wide"><h2>Dashboard devices (up to %d)</h2><ul class="plain">%s</ul><p class="sub">Sign out everywhere: <span class="tg">/panel logout</span> in Telegram.</p></section>'
-                + self.passkeys_html(sid).replace('%', '%%') + self.connections_card().replace('%', '%%') + self.remote_connector_card().replace('%', '%%') + '</div>') % (
+                + self.routines_settings_card().replace('%', '%%') + self.passkeys_html(sid).replace('%', '%%') + self.connections_card().replace('%', '%%') + self.remote_connector_card().replace('%', '%%') + self.handover_settings_card().replace('%', '%%') + '</div>') % (
             esc(s['model']['label']), esc(', '.join(s['model']['fallbacks']) or 'none'), models_card, 'primary' if not s['quiet_mode'] else 'danger', 'false' if s['quiet_mode'] else 'true', 'Turn quiet mode off' if s['quiet_mode'] else 'Turn quiet mode on',
             ('%g' % s['daily_budget_usd']) if s['daily_budget_usd'] else '', ('$%.2f' % s['purchase_cap_usd']) if isinstance(s['purchase_cap_usd'], (int, float)) else 'not set', s['purchase_cards'],
             ''.join('<li><b>%s</b> %s</li>' % (esc(l['site']), A.chip(l['status'])) for l in s['logins']) or '<li class="empty">none saved</li>', esc(', '.join(s['siteauto']) or 'none'),
@@ -2214,6 +2220,11 @@ def handler_for(dash):
             m = re.fullmatch(r'/templates/([a-z]+)', rest)
             if m and m.group(1) in packets.TEMPLATES:
                 return self.send(200, packets.TEMPLATES[m.group(1)], 'text/markdown; charset=utf-8')
+            dl = dash.handover_download(rest) if rest.startswith('/handover/') and rest.endswith('/download') else None
+            if dl:   # 0.57.2: a Handover pack as a zip (any signed-in session, like the task-log export)
+                if dl[0] != 200:
+                    return self.send(404, message_page('Not found.'))
+                return self.send(200, dl[1], 'application/zip', headers=[('Content-Disposition', 'attachment; filename="%s"' % dl[2])])
             fr = dash.searches_frame(rest) if rest.startswith('/searches/') else None
             if fr:
                 return self.send(fr[0], fr[1], csp=DSRCH.FRAME_CSP)   # 0.50.2: Google's suggestions as returned, framed by the card page
@@ -2227,8 +2238,14 @@ def handler_for(dash):
                     addon_page = dash.page_agents(rest, query, sid)   # 0.49.0
                 if not addon_page and (rest == '/memory' or rest.startswith('/memory/')):
                     addon_page = dash.page_memory(rest, query, sid)   # 0.50.0
+                if not addon_page and rest in ('/searches/trail', '/searches/ledger'):
+                    addon_page = dash.page_research(rest, query, sid)   # 0.57.2: the research trail and ledger
+                if not addon_page and (rest == '/handover' or rest.startswith('/handover/')):
+                    addon_page = dash.page_handover(rest, query, sid)   # 0.57.2
                 if not addon_page and (rest == '/searches' or rest.startswith('/searches/')):
                     addon_page = dash.page_searches(rest, query, sid)   # 0.50.2
+                if not addon_page and (rest == '/routines' or rest.startswith('/routines/')):
+                    addon_page = dash.page_routines(rest, query, sid)   # 0.57.0
                 if addon_page:
                     body, tab = addon_page
                 elif rest in ('', '/'):

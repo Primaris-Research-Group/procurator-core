@@ -17,7 +17,7 @@ since: 0.1.0
 | What | Approve with | Valid for |
 |---|---|---|
 | Browser steps (a final or commit button, a form send) | `/webapprove` | 10 minutes |
-| A browser task's scope (what it may do by itself) | `/webtask` | until the task ends |
+| A browser task's scope (what it may do by itself) | `/webtask` | until the task ends; a read-only one also covers the next read-only tasks on that website and browser for 4 hours |
 | An email | `/mailsend` (moving mail to Trash: `/mailtrash`) | 30 minutes |
 | A phone call | `/callapprove` | 10 minutes |
 | A calendar change that notifies others, or a deletion | `/calapprove` | 30 minutes |

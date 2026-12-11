@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {lint, openItems, gateFinish, gapText, markSystemText, isSystemText, recentTurns, lastReply, REPLY_MAX, matterNote, registerQuality, QUALITY_TOOLS, BLOCKED} from './quality.mjs';
+import {lint, openItems, gateFinish, gapText, blanks, markSystemText, isSystemText, recentTurns, lastReply, REPLY_MAX, matterNote, registerQuality, QUALITY_TOOLS, BLOCKED} from './quality.mjs';
 import {AgentsSide, verifierText} from './agents.mjs';
 import {DeepWork, memoryStore, legText, GUIDANCE} from './deepwork.mjs';
 import {PRESETS} from './models.mjs';
@@ -149,7 +149,7 @@ test('the matter: resolved from the request before planning, its fact sheet in e
   assert.equal(h.dw.get('T-1').matter, 'legal-matter');
   assert.equal(h.asked.find(a => a[0] === 'agent_plan')[1].matter, 'legal-matter');
   assert.match(leadMessages(h)[0], /MATTER FACT SHEET: Security deposit dispute[\s\S]*PASSED 32 days ago/);
-  assert.match(verifierSaw, /MATTER FACT SHEET/); assert.match(verifierSaw, /2\. Open items\./); assert.match(verifierSaw, /3\. Dates\./);
+  assert.match(verifierSaw, /MATTER FACT SHEET/); assert.match(verifierSaw, /2\. Blanks and unknowns FIRST\./); assert.match(verifierSaw, /3\. Dates\./);
   assert.match(h.dw.describe(h.dw.get('T-1')), /\nMatter: legal-matter \(\/matter legal-matter\)/);   // 0.56.3: in /job, not the start notice
   // a health task gets no sheet
   const hh = harness({plan: () => SETUP({health: true, verifier: {on: false}, lead: {model: 'sonnet', effort: 'medium'}}), broker: (action) => action === 'matter_sheet' ? {text: SHEET} : undefined,
@@ -170,7 +170,7 @@ test('instructions: the lead is told to draft with blanks, date deadlines and ta
 test('gapText only while a gap round is pending', () => {
   assert.equal(gapText({gap_pending: false, draft_result: 'x', gap_items: ['a']}), '');
   assert.equal(gapText({gap_pending: true, result: 'already', draft_result: 'x', gap_items: ['a']}), '');
-  assert.match(gapText({gap_pending: true, draft_result: 'the draft', gap_items: ['R. 1:20A-2 text']}), /1\. R\. 1:20A-2 text[\s\S]*at least two routes[\s\S]*<<<\nthe draft\n>>>/);
+  assert.match(gapText({gap_pending: true, draft_result: 'the draft', gap_items: ['R. 1:20A-2 text']}), /1\. R\. 1:20A-2 text[\s\S]*try these in order[\s\S]*<<<\nthe draft\n>>>/);
 });
 
 test('system text and conversation helpers', () => {
@@ -267,9 +267,13 @@ test('tools and commands: the four tools pass through; /routing, /matter, /weak,
       return undefined;
     }});
   const p = plugin(h);
-  assert.deepEqual(p.tools.map(t => t.name), ['web_read', 'matter_get', 'matter_save', 'date_calc']);
-  assert.deepEqual(QUALITY_TOOLS.map(t => t[0]), p.tools.map(t => t.name));
-  assert.match((await p.tools[3].execute('id', {base_date: '2026-09-30', days: 21})).content[0].text, /2026-10-21/);
+  // 0.57.2: web_read and cite_fetch are registered per session (their task goes to the research trail).
+  const named = p.tools.map(t => typeof t === 'function' ? t({sessionKey: 'agent:main:deepwork-4-l1'}) : t);
+  assert.deepEqual(named.map(t => t.name), ['web_read', 'cite_fetch', 'matter_get', 'matter_save', 'date_calc']);
+  assert.deepEqual(QUALITY_TOOLS.map(t => t[0]), named.map(t => t.name));
+  await named[0].execute('id', {url: 'https://example.org/a'});
+  assert.deepEqual(seen.at(-1), ['web_read', {url: 'https://example.org/a', task: 'T-4', session_kind: 'job'}, false]);
+  assert.match((await named[4].execute('id', {base_date: '2026-09-30', days: 21})).content[0].text, /2026-10-21/);
   assert.deepEqual(seen.at(-1), ['date_calc', {base_date: '2026-09-30', days: 21}, false]);          // the model's own socket
   assert.match(await p.run('routing', ''), /Routing: auto\. Since the last restart: 2 started as tasks, 9 kept in chat/);
   assert.match(await p.run('routing', 'off'), /Routing off/);
@@ -352,4 +356,28 @@ test('matter: the chat gets a pointer note; a routed letter carries the matter',
   await task.say('Look at the heating claim folder and help me get started with the letter');
   assert.equal(h.dw.get('T-1').matter, 'lease-dispute');
   await settle(h.dw);
+});
+
+// 0.56.4 (T-84): the closure session is told the order of things to try before a blank may stay.
+test('the closure session gets the steps to close a blank, the four confidence words and the document rule', () => {
+  const open = 'The landlord letter names three visits. Their dates are [blank: dates of the three visits]. The approval remains unverified; ratings were unreadable. See [the letter](https://example.com/x).';
+  assert.equal(blanks(open).length, 3);
+  const gap = gapText({gap_pending: true, draft_result: 'x', gap_items: ['dates of the three visits']});
+  assert.match(gap, /other files in the folder of every document you already cite/);
+  assert.match(gap, /a count or description in one record and the dates in another/);
+  assert.match(gap, /established \(a document says it\), strongly supported, possible, unknown/); assert.match(gap, /revise that document/);
+});
+
+test('0.56.4: a routing decision lasts one chat turn; the same words sent again are routed again, and the owner\'s model choice rides on the task', async () => {
+  const h = harness({plan: () => SETUP({verifier: {on: false}}), script: async (key, msg, dw) => { await dw.finish(key, {status: 'done', result: GOOD}); }});
+  let answer = {mode: 'chat', by: 'model', reason: 'answerable in chat'};
+  const p = plugin(h, {route: () => answer});
+  const ctx = {agentId: 'main', sessionKey: 'agent:main:telegram:1'};
+  assert.equal(await p.say(REQUEST), undefined); assert.equal(await p.say(REQUEST), undefined);
+  assert.equal(p.routed.length, 1, 'the repeats inside one turn reuse the decision');
+  p.hooks.agent_end[0]({}, ctx);                                 // the turn ended (or was stopped)
+  answer = {mode: 'task', by: 'owner', title: 'Deposit dispute reply', reason: 'you named the model (opus)', model: 'opus', sources: 2, stakes: 'medium'};
+  const again = await p.say(REQUEST);
+  assert.equal(p.routed.length, 2); assert.match(again.appendContext, /background task T-1/);
+  assert.deepEqual(h.dw.get('T-1').hints, {model: 'opus'});
 });

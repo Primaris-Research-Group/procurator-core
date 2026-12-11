@@ -6,6 +6,9 @@
 //  - /manual for the owner: the same topics in Telegram, paged, with search.
 // The manual describes; it grants nothing. Approvals stay where they are (native Telegram commands).
 import fs from 'node:fs';
+import {TURN_NOTE} from './capabilities.mjs';
+import {sessionKind} from './recall.mjs';
+import {lastOwnerText} from './urgent.mjs';
 
 export const VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url))).version; } catch { return 'unknown'; } })();
 
@@ -41,6 +44,43 @@ export function withInventory(api, inv = { tools: [], commands: [] }) {
 export const IDENTITY = v => `You are PROCURATOR${v ? ' ' + v : ''}, the owner's personal administrative agent (Telegram; OpenClaw on their server). Purpose: do their administrative work end to end (email, calendar, phone calls, web forms, bookings, research, multi-step missions) with their approval at every point of no return. For how you work, what a command does, whether a feature is proven, or what changed: call procurator_manual first and answer from it; never name a command it does not list. For earlier conversations call memory_search.`;
 
 import {ADDONS} from './addons.mjs';
+
+// 0.56.5 (Dec 8): the owner asked for the dashboard link and how PROCURATOR works, and did not get a good answer. The manual
+// gave the address as "…/assistant/dashboard" (never this server's), its search sent "what can you do" nowhere, "how do you
+// work" to the browser machines and "send me the link to the dashboard" to email, and the chat model reads the manual only
+// when it chooses to call procurator_manual. Now the address comes from the server's settings, a few questions about the
+// assistant itself go to their topic, and such a question brings that topic's opening with it (selfNote below).
+export function publicBase(env = process.env) {
+  const b = String(env.PROCURATOR_PUBLIC_BASE || env.PROCURATOR_PUBLIC_BASE || '').trim().replace(/\/+$/, '');
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[\w./-]*)?$/i.test(b)) return '';
+  return /^https:\/\/([^/]*\.)?example\.(com|org|net)(:|\/|$)/i.test(b) ? '' : b;   // the fixture address is not an address
+}
+export const dashboardUrl = (env = process.env) => { const b = publicBase(env); return b ? b + '/assistant/dashboard' : ''; };
+// The manual writes the address as …/assistant/dashboard; served text carries this server's own.
+export const withAddress = (text, env = process.env) => {
+  const u = dashboardUrl(env);
+  return u ? String(text ?? '').replace(/The assistant fills in your server's own address where this page shows `…`\. ?/g, '').replace(/…\/assistant\/dashboard/g, u) : String(text ?? '');
+};
+// One line with the identity (constant on a server, so the cached system text does not change between turns).
+export function dashboardLine(env = process.env) {
+  const u = dashboardUrl(env);
+  return `Your dashboard${u ? ` is ${u}` : ' is on the owner\'s server'}: the owner opens it by sending /panel (or /dashboard) in Telegram, which sends a private sign-in link that works once for 45 minutes${u ? `, or signs in with a passkey at ${u}/signin` : ''}. You cannot sign them in or send that link yourself: tell them to send /panel. It shows what is happening; approvals stay in Telegram (vault sign-ins are approved there with a passkey).`;
+}
+
+// Questions about the assistant itself, and the topic that answers each. Narrow on purpose: an errand that only mentions "you"
+// ("can you call the pharmacy") is not one of these.
+export const SELF_INTENTS = [
+  ['dashboard', /\bdashboard\b|(^|\s)\/panel\b|\b(the|my|your|procurator'?s?) (control )?panel\b/i],
+  ['releases', /\bversion\b[^.?!\n]{0,40}\b(are you|you('re| are)|procurator|running|installed)\b|\b(what|which) version (is|are) (this|you|it|procurator|running|installed)\b|\byour (version|release)\b|\bwhat(?:'s| is| has) (new|changed) (in|with|about) (you|procurator|this (version|release|update))\b|\b(changelog|release notes)\b/i],
+  ['links', /\b(resource|useful|important|helpful) links?\b|\blinks?\b[^.?!\n]{0,30}\b(docs|documentation|guide|github|repo|repository|source|website|site|home ?page)\b|\b(docs|documentation|github|repository|source code|website|home ?page)\b[^.?!\n]{0,30}\b(procurator|of yours|your own)\b|\bwhere (can|do) i (find|read|see) (the |your )?(docs|documentation|source|code|guide)\b/i],
+  ['start', /\bhow (do|does|did|would|will|can) (you|procurator|this (bot|assistant|agent)) (work|function|operate|run)\b|\b(what|who) (are|is) (you|procurator)\b|\bwhat (can|could|do) (you|procurator) do\b|\b(tell me|explain) (about )?(yourself|procurator|how (you|procurator) works?)\b|\bhow (do|should|can) i (use|talk to|work with) (you|procurator)\b/i],
+];
+export function selfQuestions(text) {
+  const t = String(text || '');
+  if (!t.trim() || t.length > 600) return [];   // a long message is a request, not a question about the assistant
+  return SELF_INTENTS.filter(([, re]) => re.test(t)).map(([id]) => id);
+}
+export const selfQuestion = text => selfQuestions(text)[0] || null;
 // 0.46.1: manual sections an add-on brings (PROCURATOR-X: builds), as {key: [title, text]}.
 const ADDON_SECTIONS = Object.assign({}, ...ADDONS.map(a => a.manualSections?.() ?? {}));
 
@@ -52,13 +92,13 @@ export const STATUS_WORDS = ['proven', 'partly proven', 'tested', 'not proven', 
 const STATUS_LABEL = Object.fromEntries(STATUS_WORDS.map(w => [w, w[0].toUpperCase() + w.slice(1)]));
 export const MANUAL_DIR = new URL('./manual/', import.meta.url);
 // The order of the contents; topics not named here follow in file order.
-const ORDER = ['about', 'start', 'approvals', 'status', 'browser', 'tasks', 'machines', 'signin', 'sites', 'email', 'calls', 'work', 'packets',
+const ORDER = ['about', 'start', 'links', 'approvals', 'routines', 'status', 'browser', 'tasks', 'machines', 'signin', 'sites', 'email', 'calls', 'work', 'packets',
   'memory', 'health', 'devices', 'models', 'settings', 'testing', 'troubleshooting', 'admin', 'releases', 'assistant'];
 // Section names of the manual before 0.56.0 (and common words), so older notes and habits still land on a topic.
 export const ALIASES = { purpose: 'start', scope: 'start', components: 'admin', safety: 'approvals', quality: 'work', agents: 'work', routes: 'machines',
   home_browser: 'machines', missions: 'packets', composer: 'packets', phone: 'calls', costs: 'models', aichats: 'memory', legend: 'about', help: 'about',
-  mail: 'email', vault: 'signin', login: 'signin', never: 'sites', policy: 'sites', history: 'releases', changelog: 'releases', install: 'admin',
-  deploy: 'admin', health_module: 'health', mission: 'packets', calendar: 'email', sms: 'email', costs_and_models: 'models', problems: 'troubleshooting' };
+  mail: 'email', routine: 'routines', vault: 'signin', login: 'signin', never: 'sites', policy: 'sites', history: 'releases', changelog: 'releases', install: 'admin',
+  deploy: 'admin', health_module: 'health', resources: 'links', docs: 'links', website: 'links', github: 'links', mission: 'packets', calendar: 'email', sms: 'email', costs_and_models: 'models', problems: 'troubleshooting' };
 
 const list = v => { const m = /^\[(.*)\]$/.exec(v.trim()); return m ? m[1].split(',').map(x => x.trim()).filter(Boolean) : v.trim() ? [v.trim()] : []; };
 export function parseTopic(text, file = '') {
@@ -91,13 +131,14 @@ const BOOK = loadManual();
 const STOP = new Set('the a an and or of to in on for with is it its do does did i my me you your we can could how what why when where which this that not no be are was there here from about please procurator show tell get use using'.split(' '));
 const words = q => (String(q).toLowerCase().match(/\/?[a-z0-9][a-z0-9_.-]*/g) || []).filter(w => !STOP.has(w) && w.length > 1).map(w => w.length > 4 && w.endsWith('s') && !w.startsWith('/') ? w.slice(0, -1) : w);
 function search(book, extra, query) {
-  const ws = words(query); if (!ws.length) return [];
+  const ws = words(query), intents = selfQuestions(query);   // 0.56.5: "what can you do", "how do you work", "the dashboard link"
+  if (!ws.length && !intents.length) return [];
   const phrase = String(query).toLowerCase().trim() + ' | ' + ws.join(' ');   // the words as typed, and without plural s
   const problem = /\b(not|no|never|won'?t|can'?t|doesn'?t|didn'?t|fail\w*|error\w*|stuck|broken|offline|refused|missing|wrong|expired|slow|why)\b/.test(String(query).toLowerCase());
   const scored = [];
   for (const id of book.ids) {
     const t = book.topics[id];
-    let score = 0;
+    let score = intents.includes(id) ? 20 : 0;
     for (const k of t.keywords) { const kl = k.toLowerCase(); if (new RegExp('(^|[^a-z0-9])' + kl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(phrase)) score += 6; else if (ws.some(w => kl.split(/\s+/).includes(w))) score += 2; }
     for (const w of ws) {
       if (t.title.toLowerCase().includes(w)) score += 2;
@@ -115,7 +156,9 @@ function search(book, extra, query) {
       if (n) hits.push({ l, n: n + (problem && part.startsWith('troubleshooting') ? 1 : 0) });
     }
     score += Math.min(hits.reduce((n, x) => n + x.n, 0), 12) / 2;
-    if (score > 0) scored.push({ id, t, score, best: hits.sort((a, b) => b.n - a.n).slice(0, 2) });
+    const best = hits.sort((a, b) => b.n - a.n).slice(0, 2);
+    if (intents.includes(id) && !best.length) best.push(...opening(t.body, 2).map(l => ({ l })));
+    if (score > 0) scored.push({ id, t, score, best });
   }
   for (const [k, [title, text]] of Object.entries(extra)) {
     const low = (title + ' ' + text).toLowerCase(), n = ws.reduce((c, w) => c + (low.includes(w) ? 1 : 0), 0);
@@ -125,7 +168,7 @@ function search(book, extra, query) {
   const out = [];
   for (const s of scored.slice(0, 4)) {
     const lines = s.best.length ? s.best : [{ l: s.t.title }];
-    for (const { l } of lines) out.push({ section: s.id, title: s.t.title, status: STATUS_LABEL[s.t.status] || '', score: Math.round(s.score * 10) / 10, text: l.trim().replace(/^[-*] /, '').slice(0, 500) });
+    for (const { l } of lines) out.push({ section: s.id, title: s.t.title, status: STATUS_LABEL[s.t.status] || '', score: Math.round(s.score * 10) / 10, text: withAddress(l.trim().replace(/^[-*] /, '').slice(0, 500)) });
   }
   return out.slice(0, 8);
 }
@@ -149,7 +192,7 @@ export function manual(inv, { section, query } = {}, book = BOOK) {
   const key = section ? String(section).toLowerCase().replace(/^\//, '') : '';
   if (key && key !== 'contents') {
     const id = book.topics[key] ? key : ALIASES[key];
-    if (id && book.topics[id]) { const t = book.topics[id]; return { section: id, title: t.title, status: STATUS_LABEL[t.status] || t.status, text: t.body, version: VERSION }; }
+    if (id && book.topics[id]) { const t = book.topics[id]; return { section: id, title: t.title, status: STATUS_LABEL[t.status] || t.status, text: withAddress(t.body), version: VERSION }; }
     if (dyn[key]) return { section: key, title: dyn[key][0], text: dyn[key][1], version: VERSION };
     if (extra[key]) return { section: key, title: extra[key][0], text: extra[key][1], version: VERSION };
     return { error: 'No topic "' + section + '". ' + contents() };
@@ -159,6 +202,29 @@ export function manual(inv, { section, query } = {}, book = BOOK) {
     return { query, version: VERSION, hits, note: hits.length ? 'From the PROCURATOR manual. Read a whole topic with section=<topic> (/manual <topic>). Status words: /manual about.' : 'Nothing in the manual matches; say so rather than guessing. ' + contents() };
   }
   return { version: VERSION, contents: contents() };
+}
+
+// The first lines of a topic that say something (not headings, not table headers).
+function opening(body, n) {
+  return String(body || '').split('\n').filter(l => l.trim() && !/^#/.test(l) && !/^\|[-| :]+\|$/.test(l.trim())).slice(0, n);
+}
+// 0.56.5: the opening of the topic that answers a question about the assistant itself, sent with that question.
+const NOTE_SECTIONS = { start: 2, links: 2 };
+export function selfNote(intents, book = BOOK, env = process.env, max = 1600) {
+  const parts = [];
+  for (const id of [].concat(intents || [])) {
+    const t = book.topics[id]; if (!t) continue;
+    // The opening sections only: what a question about the assistant needs, not the whole topic.
+    const keep = NOTE_SECTIONS[id] || 1, body = withAddress(t.body, env).split(/^(?=## )/m);
+    let text = plain((body[0].startsWith('## ') ? body : body.slice(1).length ? [body[0], ...body.slice(1)] : body).slice(0, body[0].startsWith('## ') ? keep : keep + 1).join('').trim());
+    const cap = id === 'releases' ? 900 : max;
+    if (text.length > cap) text = text.slice(0, text.lastIndexOf('\n', cap) > cap / 2 ? text.lastIndexOf('\n', cap) : cap).trimEnd() + '\n…';
+    // The version is the installed plugin's own number, not a line of the manual.
+    const head = id === 'releases' ? `This server runs PROCURATOR ${VERSION} (the web plugin's version; the mail and phone parts have their own numbers).\n` : '';
+    parts.push(`[${t.title} · ${STATUS_LABEL[t.status] || t.status}; more: procurator_manual section=${id}]\n${head}${text}`);
+  }
+  return parts.length ? TURN_NOTE + '[PROCURATOR MANUAL] The owner is asking about you. Answer from this, your own manual. Name only commands it lists, ' +
+    'and give versions and addresses exactly as written here.\n' + parts.join('\n\n') : '';
 }
 
 // 0.56.0: Telegram shows the manual as plain text, so tables become one line per row and Markdown marks are dropped.
@@ -203,8 +269,19 @@ export function registerSupport(api, inv, ownerContext) {
   api.on?.('before_prompt_build', (_event, ctx) => {
     if (ctx.agentId !== 'main') return;
     ctx.hookInvocation?.assertActive();
-    return { appendSystemContext: IDENTITY() };
+    return { appendSystemContext: IDENTITY() + '\n' + dashboardLine() };
   }, { priority: 83, registrationId: 'procurator-identity' });
+  // 0.56.5: a question about the assistant itself ("how do you work", "the dashboard link") brings the answering topic's opening,
+  // so the answer does not depend on the chat model choosing to call procurator_manual. The owner's chat only.
+  api.on?.('before_prompt_build', (event, ctx) => {
+    if (ctx?.agentId !== 'main' || sessionKind(ctx?.sessionKey) !== 'chat') return;
+    const text = String(lastOwnerText(event) || '').split(TURN_NOTE)[0].trim();
+    if (!text || text.startsWith('/')) return;
+    const intents = selfQuestions(text);
+    if (!intents.length) return;
+    ctx.hookInvocation?.assertActive?.();
+    return { appendContext: selfNote(intents) };
+  }, { priority: 82, registrationId: 'procurator-manual-turn' });
   const sections = ['contents', ...BOOK.ids, ...Object.keys(ALIASES), ...Object.keys(ADDON_SECTIONS), 'tools', 'commands'];
   api.registerTool({ name: 'procurator_manual', label: 'procurator_manual', description: 'Your own manual: what you can do and how, approvals and safety, every feature with its status (proven live, partly proven, tested, not proven, limit), troubleshooting (symptom, meaning, next step), settings, release history, and the live list of commands and tools. Call it first for any how-to, can-you, does-it-work, why-did-it-fail or what-changed question, and when a workflow stalls; answer from it, name only commands it lists, and say the feature\'s status before promising it. Search with the owner\'s words (query) or read a topic (section).',
     parameters: { type: 'object', additionalProperties: false, properties: { section: { type: 'string', enum: [...new Set(sections)] }, query: { type: 'string', maxLength: 200, description: 'Search words instead of a topic, e.g. the owner\'s question.' } } },

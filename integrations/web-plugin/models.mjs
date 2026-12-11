@@ -133,8 +133,12 @@ export function fallbacksFor(p, presets = PRESETS, env = process.env) {
     const other = providerOf(p.ref) === 'anthropic' ? (env?.OPENAI_API_KEY ? presets.sol?.ref : null) : (env?.ANTHROPIC_API_KEY ? presets.sonnet?.ref : null);
     if (other && !out.includes(other) && other !== p.ref) out.push(other);
   }
+  // 0.57.3 (Dec 10: OpenAI and Anthropic both refused for billing, and every chat reply was "billing problem"): a third provider
+  // last, when the gateway has its key. The owner opts in by putting GEMINI_API_KEY on the gateway (see the 0.57.3 deploy steps).
+  if (env?.GEMINI_API_KEY && LAST_RESORT && !out.includes(LAST_RESORT) && providerOf(p.ref) !== 'google') out.push(LAST_RESORT);
   return out;
 }
+export const LAST_RESORT = 'google/gemini-3.8-flash';
 export function patchFor(name, config, presets = PRESETS, env = process.env) {
   const p = presets[name];
   const entry = {...(config?.agents?.defaults?.models?.[p.ref] ?? {})};
@@ -146,6 +150,8 @@ export function patchFor(name, config, presets = PRESETS, env = process.env) {
   // An OpenAI fallback this box has not used needs its own entry (runtime and local compaction) and its context cap, as a primary does.
   const openaiRows = () => { const rows = config?.models?.providers?.openai?.models; return patch.models?.providers?.openai?.models || (Array.isArray(rows) ? rows : []); };
   for (const ref of fallbacks.slice(1)) {
+    // 0.57.3: the Gemini last resort needs its place on the gateway's model list too (OpenClaw refuses an unlisted model).
+    if (providerOf(ref) === 'google') { if (!config?.agents?.defaults?.models?.[ref]) patch.agents.defaults.models[ref] = {alias: 'gflash'}; continue; }
     const [fname, fp] = Object.entries(presets).find(([, x]) => x.ref === ref) || [];
     if (!fp || providerOf(ref) !== 'openai') continue;
     if (!config?.agents?.defaults?.models?.[ref]) patch.agents.defaults.models[ref] = {alias: fname, params: {...fp.params}, ...(fp.runtime ? {agentRuntime: {id: fp.runtime}} : {})};

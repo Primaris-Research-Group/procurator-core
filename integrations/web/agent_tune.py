@@ -62,6 +62,17 @@ class Tuner:
                 lead, why['model'] = later[0], 'high stakes and complexity 5: the next model this agent allows automatically'
         elif cx <= 1 and stakes == 'low' and a.get('economy_model') and a['economy_model'] in autos:
             lead, why['model'] = a['economy_model'], 'a one-line, low-stakes task: the agent\'s economy model'
+        # 0.57.3 (Dec 10 costs): research runs on the agent's lead model; drafting a filing or a demand runs on its draft model, and a
+        # request for depth ("go deep", "in-depth") on the next model it allows. Never off the agent's lead_models, never off Anthropic
+        # on a health task.
+        allowed = [m for m in tu['lead_models'] if not health or m == 'chat' or (models.get(m) or {}).get('provider') == 'anthropic']
+        drafting = bool(pick.get('drafting')) and a.get('draft_model') in allowed and a.get('draft_model') != lead
+        if drafting:
+            lead, why['model'] = a['draft_model'], 'drafting a filing or demand: the agent\'s draft model'
+        elif pick.get('deep'):
+            later = [m for m in allowed[allowed.index(lead) + 1:]] if lead in allowed else []
+            if later:
+                lead, why['model'] = later[0], 'you asked for depth: the next model this agent allows'
         # Helpers: a ceiling. The split itself comes from the parts the chat proposes; one per independent source.
         hlo, hhi = tu['helpers']
         helpers = max(hlo, min(hhi, a['helpers']['max'], free_helpers, sources if sources >= 2 else 0))
@@ -84,13 +95,16 @@ class Tuner:
         mult = 1 + 0.25 * max(0, cx - 3) + 0.25 * helpers + ((0.4 if stakes == 'high' else 0.2) if ver else 0)
         budget = min(bhi, max(blo, math.ceil(base * mult * 2) / 2))
         why['budget'] = 'about %s for complexity %d%s%s' % ('$%.2f' % budget, cx, ', %d helper%s' % (helpers, '' if helpers == 1 else 's') if helpers else '', ', a verifier' if ver else '')
+        if drafting or (pick.get('deep') and lead != a['lead']['model']):
+            budget = bhi
+            why['budget'] = 'the top of this agent\'s range ($%.2f): %s' % (budget, 'a draft on the draft model' if drafting else 'a deeper model')
         # Tools: action connectors the request did not call for are trimmed to drafts for this task.
         trimmed = [c for c, lvl in a['tools']['connectors'].items() if lvl == 'act' and ACTION_CONNECTORS.get(c) and ACTION_CONNECTORS[c] not in acts]
         why['tools'] = ('action tools of %s left out (the request does not ask for them; /job ID tools full restores them)' % ', '.join(trimmed)) if trimmed else 'every tool of the agent'
         setup = {'lead': {'model': lead, 'effort': eff}, 'economy_model': a.get('economy_model'), 'routine_model': a.get('routine_model'),
                  'helpers': {'max': helpers, 'model': a['helpers']['model'], 'effort': a['helpers']['effort']},
                  'verifier': {'on': ver, 'model': a['verifier']['model'], 'checks': a['verifier']['checks'], 'mode': mode, 'stakes': stakes},
-                 'budget_usd': budget, 'max_legs': a['limits']['max_legs'], 'reasons': why, '_removed_connectors': trimmed, 'owner': {}}
+                 'budget_usd': budget, 'base_budget': base, 'max_legs': a['limits']['max_legs'], 'reasons': why, 'drafting': bool(pick.get('drafting')), '_removed_connectors': trimmed, 'owner': {}}
         apply_hints(setup, a, hints, models, health)
         return setup
 

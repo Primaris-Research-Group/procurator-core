@@ -6,10 +6,21 @@ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Obje
 const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read'];   // 0.45.8: light_read
 // 0.37.0: what covers a control changes as the page moves; it is shown to the model and never part of an approval.
 const CONTROL_VOLATILE=['covered_by','options_count'];   // options_count: how many choices an open list shows right now
-const DRIVER_VERSION='0.46.1';
+const DRIVER_VERSION='0.47.1';   // 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
 // The broker says which reading features it understands (proto). Everything added since 0.36.0 is sent only when asked
 // for, so a newer driver on a home machine keeps working with an older server, and the other way round.
 const PROTO_EXTRAS=37;
+// 0.46.2 (web 0.56.6): a server that asks with proto 38 also gets, for a box that holds more than 500 characters, the text's
+// length and fingerprint (value_len, value_sha256), so a long entry can be reviewed and checked without its full text travelling
+// in every page read. An older server (proto 37) gets the read exactly as before.
+const PROTO_LONG_VALUES=38;
+const LONG_FILL=1000;   // a longer entry is never typed key by key (see fillReviewedField)
+// 0.46.3 (web 0.57.0, Dec 9, practice quiz: the picture of a question was read from a screenshot of the whole page, where it was
+// a few hundred pixels wide, and the owner was asked to approve a click to enlarge it). A look in figure mode (figure:true) now
+// returns the picture itself: the largest picture on the page at its own size (see figureShot), with no boxes over it. Nothing
+// is clicked, scrolled or requested from the website: the browser hands over what it already holds. A page with no picture gets
+// the screenshot it always got. The point probe also says when an unlabelled element is only a picture.
+const FIGURE_MIN=96,FIGURE_SIDE_MAX=7900,FIGURE_BYTES=4_400_000;
 const stable=x=>{
   if(!x||typeof x!=='object'||Array.isArray(x))return x;
   const o=Object.fromEntries(Object.entries(x).filter(([k])=>!VOLATILE.includes(k)));
@@ -311,7 +322,7 @@ async function chooseOption(page,loc,live,value){
   throw new Error('Choice did not register');
 }
 // One document's serializer (main page or an inlined frame). Runs inside the page.
-const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extras=false,textLimit=12000,wholeText=false})=>{
+const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extras=false,textLimit=12000,wholeText=false,longValues=false})=>{
     const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[aria-hidden="true"],[inert]');
     const preview=projectPreview?Array.from(document.querySelectorAll('[role="dialog"],dialog[open]')).filter(visible).at(-1):null;
     const main=projectScope?(preview||document.querySelector('main,[role="main"]')):null;
@@ -554,6 +565,8 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
         href:e.tagName==='A'?e.href:'',form_action:(f=>{if(!f)return '';if(typeof f.action==='string')return f.action;const a=f.getAttribute('action');try{return a?new URL(a,f.baseURI).href:f.ownerDocument.URL;}catch(_){return '';}})(e.form),disabled:!!e.disabled,checked:!!e.checked||e.getAttribute('aria-checked')==='true',
         pressed:e.getAttribute('aria-pressed'),selected:e.getAttribute('aria-selected')==='true',
         value:sensitive?'[manual entry only]':String(e.value??'').slice(0,500),value_truncated:!sensitive&&String(e.value||'').length>500,
+        // 0.46.2: the whole text of a long box leaves the page only to be fingerprinted by the driver (snapshot); it is never sent on.
+        ...(longValues&&!sensitive&&typeof e.value==='string'&&e.value.length>500&&e.value.length<=400000?{value_len:e.value.length,_value_full:e.value}:{}),
         options:e.tagName==='SELECT'?Array.from(e.options).slice(0,300).map(o=>({value:o.value.slice(0,120),label:o.label.replace(/\s+/g,' ').trim().slice(0,80)})):[]};
     }).filter(Boolean);
     controls.forEach((c,i)=>inChrome.set(c,!!elements[i].closest('header,nav,footer,[role="banner"],[role="navigation"],[role="contentinfo"]')));
@@ -802,7 +815,7 @@ async function inlineFrames(page,result,{frameOrigins=[],boxes=false}={}){
     try{
       const el=await frame.frameElement();const box=await el.boundingBox();if(!box||box.width<20||box.height<20)continue;
       const sel=prefix.get(frame.parentFrame())+(await elementPath(el))+' >> internal:control=enter-frame >> ';
-      const sub=await frame.evaluate(SERIALIZE,{query:CONTROL_QUERY,projectScope:false,projectPreview:false,boxes,extras:!!RUN.extras,wholeText:!!RUN.wholeText});
+      const sub=await frame.evaluate(SERIALIZE,{query:CONTROL_QUERY,projectScope:false,projectPreview:false,boxes,extras:!!RUN.extras,wholeText:!!RUN.wholeText,longValues:!!RUN.longValues});
       n++;prefix.set(frame,sel);RUN.frames.set(n,frame);const base=offset.get(frame.parentFrame())||[0,0],at=[base[0]+box.x,base[1]+box.y];offset.set(frame,at);
       const tag='f'+n,shown=inherits?mainOrigin:origin;
       if(typeof sub._full==='string'){RUN.frameTexts.push({origin:shown,text:sub._full});delete sub._full;delete sub._behind;}
@@ -930,6 +943,54 @@ async function readDoc(tab){
   if(solid<25*Math.max(1,out.read))return {error:'no_text_layer',name:out.title||name,pages:out.pages};
   const text=out.text.map((t,i)=>'--- page '+(i+1)+' of '+out.pages+' ---\n'+t).join('\n\n');
   return {name:out.title||name,pages:out.pages,read:out.read,text,cut:out.read<out.pages||text.length>=PDF_CHARS};
+}
+// 0.57.3 (B9, Dec 10 Leaveco leave "Designation Notice.pdf"): a file the site sends as a download. While this driver is connected,
+// Chrome hands downloads to it (a temporary folder removed when the step ends), so each one is read here and a copy kept in this
+// machine's Downloads folder (never over a file of the same name), as Chrome would have kept it. Only the text travels.
+const DL_MAX=3,DL_CHARS=60000,TEXT_FILE=/\.(txt|csv|tsv|json|xml|html?|md|ics|vcf)$/i;
+function keepPath(name){
+  const os=require('node:os'),path=require('node:path'),fs=require('node:fs');
+  // On the PC (WSL), Chrome runs inside Linux; the Windows Downloads folder of the same user is used when Linux has none.
+  let user='';try{user=os.userInfo().username;}catch{}
+  const dir=[path.join(os.homedir(),'Downloads'),user&&'/mnt/c/Users/'+user+'/Downloads'].find(d=>d&&fs.existsSync(d));if(!dir)return null;
+  const clean=String(name||'download').replace(/[\/\\:*?"<>|\x00-\x1f]/g,'_').replace(/^\.+/,'').slice(0,120)||'download';
+  const ext=path.extname(clean),stem=clean.slice(0,clean.length-ext.length);
+  for(let i=0;i<100;i++){const p=path.join(dir,i?stem+' ('+i+')'+ext:clean);if(!fs.existsSync(p))return p;}
+  return null;
+}
+async function readDownloads(list,{deadline=Date.now()+30000,keep=true}={}){
+  const fs=require('node:fs'),out=[];
+  for(const d of list.slice(0,DL_MAX)){
+    const doc={name:String(d.suggestedFilename()||'download').slice(0,120)};out.push(doc);
+    const left=Math.max(2000,Math.min(20000,deadline-Date.now()-8000));
+    let p=await within(d.path().catch(()=>null),left);
+    if(!p||p==='timeout'){doc.error=p==='timeout'?'not_finished':'download_failed';continue;}
+    let buf=null;try{const st=fs.statSync(p);doc.bytes=st.size;if(st.size>PDF_MAX)doc.error='too_large';else buf=fs.readFileSync(p);}catch{doc.error='download_failed';}
+    if(keep){const target=keepPath(doc.name);if(target){try{fs.copyFileSync(p,target,fs.constants.COPYFILE_EXCL);doc.saved=require('node:path').basename(target);}catch{}}}
+    if(!buf)continue;
+    let at=-1;for(let i=0;i<Math.min(buf.length-4,1024);i++)if(buf[i]===0x25&&buf[i+1]===0x50&&buf[i+2]===0x44&&buf[i+3]===0x46){at=i;break;}
+    if(at>=0){
+      const lib=pdfLib();if(!lib){doc.error='no_reader';continue;}
+      const r=await pdfText(buf,lib);if(r.error){doc.error=r.error;continue;}
+      const solid=r.text.reduce((n,t)=>n+t.replace(/\s/g,'').length,0);doc.pages=r.pages;
+      if(solid<25*Math.max(1,r.read)){doc.error='no_text_layer';continue;}
+      doc.read=r.read;doc.text=r.text.map((t,i)=>'--- page '+(i+1)+' of '+r.pages+' ---\n'+t).join('\n\n');doc.cut=r.read<r.pages;
+    }else if(TEXT_FILE.test(doc.name)&&!buf.subarray(0,2048).includes(0)){doc.text=buf.toString('utf8');}
+    else doc.error='not_text';
+  }
+  return out;
+}
+const DL_WHY={not_finished:'it had not finished downloading when the step ended',download_failed:'the download failed',not_text:'it is not a PDF or a text file'};
+function downloadText(docs,names){
+  let left=DL_CHARS;const parts=[];
+  for(const d of docs){
+    const q='"'+d.name+'"',kept=d.saved?' A copy is in the Downloads folder on this machine as "'+d.saved+'".':'';
+    if(d.error){parts.push('[This step downloaded '+q+(d.pages?' ('+d.pages+' pages)':'')+' but its text could not be read: '+(DL_WHY[d.error]||PDF_WHY[d.error]||'it could not be read')+'.'+kept+(d.saved?' The owner can open it there.':'')+']');continue;}
+    const text=d.text.length>left?d.text.slice(0,left):d.text;left-=text.length;
+    parts.push('[This step downloaded '+q+(d.pages?', '+d.pages+' page'+(d.pages===1?'':'s')+(d.cut?' (only the first '+d.read+' read)':''):'')+'. Its text follows'+(text.length<d.text.length?' (the first '+text.length+' characters)':'')+'; the page itself follows after it.'+kept+']\n'+text);
+  }
+  if(names.length>docs.length)parts.push('[Also downloaded, not read (only '+DL_MAX+' files are read per step): '+names.slice(docs.length).map(n=>'"'+n+'"').join(', ')+'.]');
+  return parts.join('\n\n')+'\n\n--- the page ---';
 }
 const PDF_WHY={no_reader:'the PDF reader is not installed on this machine (install the current browser worker)',too_large:'the file is larger than 20 MB',
   no_text_layer:'it is a scan with no text layer, and scans cannot be read on this machine yet',reader_timeout:'reading it took too long',reader_failed:'the file could not be parsed',
@@ -1176,6 +1237,13 @@ function platformOf(id,shadow){
   if(!p)return null;
   return {id,name:p[0],note:p[1]+(Object.prototype.hasOwnProperty.call(SHADOW_NOTE,shadow)?SHADOW_NOTE[shadow]:'')};
 }
+// 0.46.2: the fingerprint of a long box's text (sha256 of its UTF-8, line breaks as the page holds them); the text itself stays here.
+function sealLongValues(result){
+  for(const c of (result&&Array.isArray(result.controls)?result.controls:[])){
+    if(c&&typeof c._value_full==='string'){c.value_sha256=crypto.createHash('sha256').update(c._value_full,'utf8').digest('hex');delete c._value_full;}
+  }
+  return result;
+}
 async function snapshot(page,{projectScope=false,projectPreview=false,boxes=false,frameOrigins=RUN.frameOrigins,find=RUN.input?.find,textOffset=RUN.input?.operation==='snapshot'?RUN.input?.text_offset:0}={}) {
   const extras=!!RUN.extras&&!projectScope;
   RUN.frameTexts=[];RUN.fullText=null;RUN.frames=new Map();RUN.doc=false;
@@ -1185,13 +1253,14 @@ async function snapshot(page,{projectScope=false,projectPreview=false,boxes=fals
   const light=RUN.input?.light===true&&!projectScope;
   const grids=projectScope||projectPreview||light?[]:await GRID.readGrids(page);
   const result=await page.evaluate(SERIALIZE,{query:CONTROL_QUERY,projectScope,projectPreview,boxes,find:typeof find==='string'?find.slice(0,80):'',textOffset:Number.isInteger(textOffset)&&textOffset>0?textOffset:0,
-    extras,textLimit:extras?RUN.textLimit:12000,wholeText:extras&&!!RUN.wholeText});
+    extras,textLimit:extras?RUN.textLimit:12000,wholeText:extras&&!!RUN.wholeText,longValues:extras&&!!RUN.longValues});
   if(typeof result._full==='string'){RUN.fullText=result._full;RUN.fullBehind=!!result._behind;delete result._full;delete result._behind;}
   // 0.46.0: the platform's name and our note, for a server that asked for the newer fields; the page's word is checked against our list
   {const pf=extras?platformOf(result._platform,result._shadow):null;delete result._platform;delete result._shadow;if(pf)result.platform=pf;}
   if(grids.length)result.grids=grids.map(gridView);
   if(!projectScope&&!light)await inlineFrames(page,result,{frameOrigins,boxes});
   if(light)result.light_read=true;
+  sealLongValues(result);
   // 0.41.0: a PDF in this tab, or in a tab this page opened, is read as the page's text (see PDF_BYTES above).
   if(!projectScope&&!projectPreview){
     let src=null;
@@ -1839,7 +1908,11 @@ async function fillReviewedField(locator,value,control){
   let got=await read(),method=viaKeyboard?'keyboard':'fill';
   // Masked inputs and framework-controlled fields can swallow a bulk fill: type it, then
   // fall back to the native value setter plus input/change events React/Vue listen for.
-  if(got!==null&&!sameValue(got,value)&&!viaKeyboard){await locator.fill('');await locator.pressSequentially(value,{delay:25});got=await read();method='keyboard';}
+  // 0.46.2 (web 0.56.6): a long entry (a document for a text box) is never typed key by key: at 25 ms a key, 11,000 characters
+  // take almost five minutes, the step runs out of time halfway and the box is left holding part of the text. fill() above is
+  // already one insertion; when the box did not keep it, a long entry goes straight to the native setter below, and when that
+  // does not hold either the entry is reported as not made (nothing is sent with it).
+  if(got!==null&&!sameValue(got,value)&&!viaKeyboard&&String(value).length<=LONG_FILL){await locator.fill('');await locator.pressSequentially(value,{delay:25});got=await read();method='keyboard';}
   if(got!==null&&!sameValue(got,value)&&!control.editable){
     await locator.evaluate((el,v)=>{const proto=el instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
       Object.getOwnPropertyDescriptor(proto,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));},value);
@@ -2096,9 +2169,82 @@ async function probePoint(page,x,y){
     const hit=e&&(e.closest('button,a[href],input,select,textarea,label,[role="button"],[role="link"],[role="option"],[role="tab"],[role="menuitem"],[role="checkbox"],[role="radio"],[onclick],[tabindex]')||e);
     if(!hit)return {in_viewport:true,found:false};
     const label=(hit.getAttribute('aria-label')||hit.innerText||hit.value||hit.getAttribute('title')||hit.getAttribute('alt')||'').replace(/\s+/g,' ').trim().slice(0,120);
-    return {in_viewport:true,found:true,tag:hit.tagName.toLowerCase(),type:typeof hit.type==='string'?hit.type.toLowerCase():'',role:hit.getAttribute('role')||'',label,
+    const PICTURE='img,canvas,svg,picture,figure';
+    const media=hit.matches(PICTURE)||(!(hit.innerText||'').trim()&&!hit.matches('button,a[href],input,select,textarea,label')&&!!hit.querySelector('img,canvas,svg')&&!hit.querySelector('button,a[href],input,select,textarea'));
+    return {in_viewport:true,found:true,media,tag:hit.tagName.toLowerCase(),type:typeof hit.type==='string'?hit.type.toLowerCase():'',role:hit.getAttribute('role')||'',label,
       href:hit.tagName==='A'?hit.href:'',form_action:(f=>{if(!f)return '';if(typeof f.action==='string')return f.action;const a=f.getAttribute('action');try{return a?new URL(a,f.baseURI).href:f.ownerDocument.URL;}catch(_){return '';}})(hit.form),described:(hit.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).map(id=>document.getElementById(id)?.textContent||'').join(' ').replace(/\s+/g,' ').trim().slice(0,160)};
   },[x,y]);
+}
+// 0.46.3: the largest picture of the page. Returns null when the page has none (the caller then takes the ordinary screenshot).
+// Tried first (Chrome 150, Dec 9): a screenshot of the picture's rectangle with a scale factor. It only enlarges what is already
+// drawn, so a detail of 6 px in a 1600 px picture shown 400 px wide stayed a smear. What gives the real pixels:
+//   an <img> larger than it is shown   the file the page already loaded, from the browser's own store (CDP
+//                                      Page.getResourceContent: no request leaves, no script runs in the page), or a data: address
+//   a <canvas> larger than it is shown its own bitmap (toDataURL; a canvas the page may not read is skipped)
+//   anything else                      the rectangle as the page draws it, also when it is below the fold (nothing is scrolled)
+const FIGURE_KINDS=[['image/jpeg',b=>b[0]===0xff&&b[1]===0xd8&&b[2]===0xff],['image/png',b=>b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))],
+  ['image/gif',b=>b.subarray(0,4).toString('latin1')==='GIF8'],['image/webp',b=>b.subarray(0,4).toString('latin1')==='RIFF'&&b.subarray(8,12).toString('latin1')==='WEBP']];
+const imageKind=b=>b&&b.length>16?(FIGURE_KINDS.find(([,is])=>is(b))||[null])[0]:null;
+const FIGURE_SELECTOR='img,canvas,svg,video';
+async function figureShot(page,context){
+  const found=await page.evaluate(([MIN,SEL])=>{
+    const out=[];
+    [...document.querySelectorAll(SEL)].forEach((e,idx)=>{
+      const r=e.getBoundingClientRect(),st=getComputedStyle(e);
+      if(r.width<MIN||r.height<MIN||st.visibility==='hidden'||st.display==='none'||Number(st.opacity)===0)return;
+      if(e.closest('[aria-hidden="true"],nav,header,footer,[role="banner"],[role="navigation"]'))return;
+      if(e.tagName.toLowerCase()==='svg'&&e.closest('button,a,[role="button"]'))return;               // an icon inside a control
+      const tag=e.tagName.toLowerCase();
+      const nw=tag==='img'?e.naturalWidth:tag==='canvas'?e.width:tag==='video'?e.videoWidth:0,nh=tag==='img'?e.naturalHeight:tag==='canvas'?e.height:tag==='video'?e.videoHeight:0;
+      if(tag==='img'&&!(e.complete&&nw>0))return;                                                    // not loaded: nothing to read
+      const vw=Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0)),vh=Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,0));
+      const src=tag==='img'?String(e.currentSrc||e.src||''):'';
+      out.push({idx,tag,x:r.left+scrollX,y:r.top+scrollY,w:r.width,h:r.height,nw,nh,seen:vw*vh,area:r.width*r.height,src:src.length<=6_000_000?src:'',
+        alt:(e.getAttribute('alt')||e.getAttribute('aria-label')||e.getAttribute('title')||'').replace(/\s+/g,' ').trim().slice(0,160)});
+    });
+    // what is on screen comes first (the question is about what the assistant is looking at), then the largest
+    out.sort((a,b)=>(b.seen>0)-(a.seen>0)||b.area-a.area);
+    return {count:out.length,best:out[0]||null};
+  },[FIGURE_MIN,FIGURE_SELECTOR]);
+  const f=found&&found.best;if(!f)return null;
+  const larger=f.nw>0&&f.nh>0&&Math.max(f.nw/f.w,f.nh/f.h)>1.15&&Math.max(f.nw,f.nh)<=FIGURE_SIDE_MAX;
+  let image=null,type='image/jpeg',how='',sent=null,cdp=null;
+  try{cdp=await context.newCDPSession(page);}catch{}
+  try{
+    if(larger&&f.tag==='img'){
+      let bytes=null;
+      const data=/^data:image\/(?:png|jpeg|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/.exec(f.src);
+      if(data)bytes=Buffer.from(data[1],'base64');
+      else if(cdp&&/^https?:\/\//.test(f.src)){
+        try{
+          await within(cdp.send('Page.enable'),4000);
+          const tree=await within(cdp.send('Page.getFrameTree'),4000);
+          const got=tree&&tree!=='timeout'?await within(cdp.send('Page.getResourceContent',{frameId:tree.frameTree.frame.id,url:f.src}),10000):null;
+          if(got&&got!=='timeout'&&got.base64Encoded&&got.content)bytes=Buffer.from(got.content,'base64');
+        }catch{}
+      }
+      const kind=imageKind(bytes);
+      if(kind&&bytes.length<=FIGURE_BYTES){image=bytes;type=kind;how='the picture file the page loaded';sent=[f.nw,f.nh];}
+    }
+    if(!image&&larger&&f.tag==='canvas'){
+      const url=await page.evaluate(([SEL,idx])=>{try{return document.querySelectorAll(SEL)[idx].toDataURL('image/png');}catch(_){return '';}},[FIGURE_SELECTOR,f.idx]).catch(()=>'');
+      const bytes=/^data:image\/png;base64,/.test(url||'')?Buffer.from(url.slice(22),'base64'):null;
+      if(imageKind(bytes)==='image/png'&&bytes.length<=FIGURE_BYTES){image=bytes;type='image/png';how='the canvas\'s own pixels';sent=[f.nw,f.nh];}
+    }
+    if(!image&&cdp){
+      const clip={x:Math.max(0,Math.floor(f.x)),y:Math.max(0,Math.floor(f.y)),width:Math.ceil(f.w),height:Math.ceil(f.h),scale:1};
+      const shot=await within(cdp.send('Page.captureScreenshot',{format:'jpeg',quality:90,clip,captureBeyondViewport:true}),15000).catch(()=>null);
+      if(shot&&shot!=='timeout'&&shot.data){image=Buffer.from(shot.data,'base64');how='as the page shows it';sent=[clip.width,clip.height];}
+    }
+  }finally{if(cdp)await cdp.detach().catch(()=>{});}
+  if(!image&&f.seen>0){   // no CDP session (an unusual browser): the part on screen
+    const v=await page.evaluate(()=>({x:scrollX,y:scrollY,w:innerWidth,h:innerHeight}));
+    const x=Math.max(0,f.x-v.x),y=Math.max(0,f.y-v.y),w=Math.min(f.w,v.w-x),h=Math.min(f.h,v.h-y);
+    if(w>=FIGURE_MIN&&h>=FIGURE_MIN){image=await page.screenshot({type:'jpeg',quality:90,clip:{x,y,width:w,height:h},timeout:15000});how='the part on screen, as the page shows it';sent=[Math.round(w),Math.round(h)];}
+  }
+  if(!image||image.length>FIGURE_BYTES)return null;
+  return {image,type,info:{tag:f.tag,alt:f.alt,natural:f.nw>0?[f.nw,f.nh]:null,shown:[Math.round(f.w),Math.round(f.h)],sent,type,how,
+    on_screen:f.seen>0,whole_on_screen:f.seen>=f.area-1,pictures_on_page:found.count}};
 }
 // Phase 2 (0.17.0): traces and page archives go only to the broker's inbox; the broker moves them to its own state.
 const INBOX_PREFIX='/run/procurator-web/inbox/';
@@ -2565,10 +2711,34 @@ async function guardNever(page,never,hits){
   }catch{/* a browser that refuses interception: the server's landing check still holds */}
 }
 async function run(input,progress,connect){
-  RUN.neverHits=[];
+  RUN.neverHits=[];RUN.dialogs=[];
   const out=await runOperation(input,progress,connect);
   if(RUN.neverHits.length&&out&&typeof out==='object')out.never_blocked=[...new Set(RUN.neverHits)].slice(0,5);
+  // 0.47.0: every box the site opened during this operation, how it was answered, and whether a confirm was turned down
+  if(RUN.dialogs.length&&out&&typeof out==='object'){
+    out.dialogs=RUN.dialogs.slice(0,5);
+    if(RUN.dialogs.some(x=>x.answer==='cancel'&&x.type!=='alert'))out.page_dialog_cancelled=true;
+  }
   return out;
+}
+// 0.47.0: how a site's own dialog is answered. alert: OK (it only informs; its text is reported, often a validation message).
+// confirm, prompt and beforeunload: OK once, only on an operation the server marked dialog_ok (an approved final or commit step),
+// and never when the box names another action (delete, cancel an order or account, a payment or an amount); otherwise Cancel
+// ("Stay on page"), which commits nothing, and the text goes back so the owner can approve that exact box.
+const DIALOG_OTHER_ACTION=/\b(?:delet\w*|remov\w*|cancel\s+(?:your\s+|the\s+|this\s+)?(?:order|appointment|booking|reservation|subscription|account|membership|claim|request)|close\s+(?:your\s+|the\s+)?account|unsubscrib\w*|transfer|refund|pay(?:ment)?|charg\w*|purchas\w*|buy)\b|[$€£]\s?\d/i;
+function dialogRule(type,message,input,log){
+  if(type==='alert')return 'ok';
+  const allowed=input&&input.operation==='act'&&input.dialog_ok===true;
+  if(!allowed)return 'cancel';
+  if(log.some(x=>x.answer==='ok'&&x.type!=='alert'))return 'cancel';      // one confirmation per approved step
+  if(DIALOG_OTHER_ACTION.test(String(message||'')))return 'cancel';
+  return 'ok';
+}
+async function answerDialog(d,input,log){
+  const type=String(d.type()||''),message=wellFormed(String(d.message()||'').replace(/\s+/g,' ').trim().slice(0,300));
+  const answer=dialogRule(type,message,input,log);
+  log.push({type,message,answer,at:Date.now()});
+  if(answer==='ok')await d.accept();else await d.dismiss();
 }
 async function runOperation(input,progress=()=>{},connect=(url,options)=>chromium.connectOverCDP(url,options)){
   let browser,page,tracing=null;const adsClosed=[];
@@ -2584,6 +2754,11 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
     phase('connect');
     browser=await connect(input.connectUrl,{timeout:25000});
     const context=browser.contexts()[0];if(!context)throw new Error('No browser context');
+    // 0.47.0 (Dec 10, a regulator's complaint form): a site's own confirm(), alert(), prompt() or "Leave site?" box. With no listener the
+    // browser library answered every one with Cancel, so an approved Submit was silently not sent. Now each box is answered by
+    // dialogRule and reported with its text. Listening here also keeps the library from answering it by itself.
+    RUN.dialogs=[];
+    context.on('dialog',d=>{answerDialog(d,input,RUN.dialogs).catch(()=>{});});
     // 0.43.0 (web 0.51.19, Nov 28, MyChart Central's Lakeview link): tabs. `tabs` lists the open tabs (addresses without their
     // query, which can hold a one-time ticket) and closes the ones named; it reads no page.
     if(input.operation==='tabs'){
@@ -2633,7 +2808,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
     // 0.37.0: newer reading features only for a server that asks for them (so the exact-page check stays the same both ends).
     const extras=Number(input.proto)>=PROTO_EXTRAS,reading=extras&&input.operation==='snapshot';
     const findText=reading&&typeof input.find_text==='string'?input.find_text.replace(/\s+/g,' ').trim().slice(0,120):'';
-    RUN.extras=extras;RUN.wholeText=!!findText;RUN.fullText=null;RUN.frameTexts=[];
+    RUN.extras=extras;RUN.longValues=extras&&Number(input.proto)>=PROTO_LONG_VALUES;RUN.wholeText=!!findText;RUN.fullText=null;RUN.frameTexts=[];
     RUN.textLimit=reading&&Number.isInteger(input.text_limit)?Math.max(12000,Math.min(input.text_limit,240000)):12000;
     // Phase 6 mobile mode: a narrow viewport only (no user-agent or device change: no fingerprint change).
     try{const v=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
@@ -2647,6 +2822,11 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       phase('look');await settle(page,1200);
       const snap=await snapshot(page,{boxes:true});
       if((!input.relaxed&&LOGIN_URL.test(page.url()))||snap.controls.some(c=>c.type==='password'||(!input.relaxed&&c.value==='[manual entry only]')))return {ok:false,kind:'look_refused_signin'};
+      if(input.figure===true){
+        const fig=await figureShot(page,context).catch(()=>null);
+        if(fig){const view=await page.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1}));
+          return {ok:true,image_b64:fig.image.toString('base64'),image_type:fig.type,figure:fig.info,marks:[],viewport:view,url:page.url(),title:(await page.title()).slice(0,200),digest:digest(await snapshot(page))};}
+      }
       const marks=snap.controls.filter(c=>c.box).slice(0,80).map(c=>({ref:c.ref,label:String(c.label||'').slice(0,60),tag:c.tag,type:c.type,box:c.box}));
       await page.evaluate(marks=>{const root=document.createElement('div');root.id='__procurator_marks';root.setAttribute('aria-hidden','true');
         root.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483647';
@@ -3306,7 +3486,10 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       else if(mode==='page'){if(pageKey(before.url)!==input.expected_page)return {ok:false,kind:'stale',moved_to:String(before.url||'').slice(0,600)};}
       // 0.41.0: the step is for the page: its document tabs are closed first (the page under them is the one that was read).
       await closeDocTabs(page);
-      var tabsBefore=context.pages().length,downloads=[];page.on('download',d=>{try{downloads.push(String(d.suggestedFilename()||'').slice(0,120));}catch{}});
+      var tabsBefore=context.pages().length,downloads=[],dlFiles=[];
+      // 0.57.3 (B9): the download itself is kept, so its file can be read after the step (readDownloads).
+      const onDownload=d=>{try{downloads.push(String(d.suggestedFilename()||'').slice(0,120));dlFiles.push(d);}catch{}};
+      page.on('download',onDownload);context.on('page',p=>{try{p.on('download',onDownload);}catch{}});
       phase('action');var fills=[],stepsDone=0,lastEffect=Date.now(),clicked=false;trackPage(page);
       // 0.51.5 (Nov 23, FirstUp "Pay Stubs/W-2"): a link that opens in a NEW TAB was invisible (only the first tab is read), and a
       // link that took this tab to another website ended as "Origin changed after action" with no address. Both now come back as
@@ -3502,8 +3685,11 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       if(context.pages().length>tabsBefore){const t=context.pages()[context.pages().length-1];await t.waitForLoadState('domcontentloaded',{timeout:6000}).catch(()=>{});await t.waitForTimeout(600).catch(()=>{});after=await read();}
     }
     if(input.operation==='act'&&downloads.length&&typeof after.text==='string'){
-      // Told, not read: a file the site sends as a download is not opened here yet.
-      after.text=('[This step started a download: '+downloads.map(n=>'"'+n+'"').join(', ')+'. Downloaded files are not read yet; if the site can show the document in the browser instead (a View or Open choice), use that.]\n\n'+after.text);
+      // 0.57.3 (B9, Dec 10 Leaveco "Designation Notice.pdf": "I downloaded it but can't read the downloaded file"): the file is read
+      // on this machine (a PDF by pdf.js, plain text as it is) and a copy is kept in this machine's Downloads folder.
+      const docs=await readDownloads(dlFiles,{deadline,keep:input.keep_downloads!==false});
+      after.downloads=docs.map(d=>({name:d.name,bytes:d.bytes||0,pages:d.pages||0,read:!d.error,saved_as:d.saved||null,error:d.error||null}));
+      after.text=downloadText(docs,downloads)+'\n\n'+after.text;
     }
     if(input.operation!=='act')return {ok:true,snapshot:after};
     // Validator signal: what observably changed because of this action.
@@ -3563,7 +3749,59 @@ const BUSY_EVERY_MS=Math.min(5000,Number(process.env.PROCURATOR_DRIVER_BUSY_EVER
 // write that half as UTF-8 and every click there failed. Every string in an answer leaves this driver well formed (a lone half: U+FFFD).
 const wellFormed=t=>typeof t.toWellFormed==='function'?t.toWellFormed():t.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,'\uFFFD');
 const WELL_FORMED=(k,v)=>typeof v==='string'?wellFormed(v):v;
-if(require.main===module){
+// 0.47.0 (Dec 10, a regulator's complaint form): the dialog watch. The worker on the Mac or PC keeps one of these per browser for as long as
+// the browser runs. A site's box that opens when no operation is attached (after the driver let go, or from a late script) would
+// otherwise stay open, and every later connection to that browser would wait it out and fail. The watch sees each box when it
+// opens and reports it (one JSON line); the worker then answers the next job at once ("page_dialog_open") instead of a minute's
+// wait. A confirm that opens within FOLLOW_MS after an operation the server marked dialog_ok is answered by the same rule as in
+// the operation; any other box is held for the person at the screen, never answered by itself. Lines in: {"cmd":"after_ok",
+// "until":ms} and {"cmd":"answer","id":N,"accept":bool}. Lines out: {"event":"dialog"|"closed"|"answered"|"ready"|"lost",...}.
+async function watchDialogs(connectUrl,{connect=(url,o)=>chromium.connectOverCDP(url,o),write=l=>process.stdout.write(JSON.stringify(l,WELL_FORMED)+'\n'),
+  input=process.stdin,now=Date.now,checkEvery=2000,onLost=()=>process.exit(4)}={}){
+  const browser=await connect(connectUrl,{timeout:25000});
+  const context=browser.contexts()[0];if(!context)throw new Error('No browser context');
+  const held=new Map();let n=0,okUntil=0,tick=null;const okLog=[];
+  context.on('dialog',d=>{
+    const id=++n,type=String(d.type()||''),message=wellFormed(String(d.message()||'').replace(/\s+/g,' ').trim().slice(0,300));
+    let url='';try{url=String(d.page()?.url()||'').split('?')[0].slice(0,200);}catch{}
+    if(now()<=okUntil&&type!=='alert'){
+      const answer=dialogRule(type,message,{operation:'act',dialog_ok:true},okLog);
+      okLog.push({type,message,answer});
+      if(answer==='ok'){d.accept().catch(()=>{});write({event:'answered',id,type,message,url,answer:'ok',by:'rule'});return;}
+    }
+    held.set(id,{d,type,message,url,since:now()});write({event:'dialog',id,type,message,url,since:now()});
+  });
+  browser.on('disconnected',()=>{clearInterval(tick);write({event:'lost'});onLost();});
+  // A held box the person answered at the screen: its page answers again.
+  tick=setInterval(async()=>{
+    for(const [id,h] of held){
+      let open=true;
+      try{const p=h.d.page();if(!p||p.isClosed())open=false;else open=!(await Promise.race([p.evaluate('1').then(()=>true),new Promise(r=>setTimeout(()=>r(false),400))]));}catch{open=false;}
+      if(!open){held.delete(id);write({event:'closed',id});}
+    }
+  },checkEvery);tick.unref?.();
+  let buf='';
+  input.on('data',async c=>{
+    buf+=c;let i;
+    while((i=buf.indexOf('\n'))>=0){
+      const line=buf.slice(0,i);buf=buf.slice(i+1);
+      let m;try{m=JSON.parse(line);}catch{continue;}
+      if(m.cmd==='after_ok'){if(now()>okUntil)okLog.length=0;okUntil=now()+Math.min(120000,Math.max(0,Number(m.ms)||15000));}   // one window per approved step
+      else if(m.cmd==='answer'){
+        const h=held.get(Number(m.id));if(!h){write({event:'answered',id:m.id,ok:false,why:'no such box'});continue;}
+        held.delete(Number(m.id));
+        try{if(m.accept===true)await h.d.accept();else await h.d.dismiss();write({event:'answered',id:m.id,ok:true,answer:m.accept===true?'ok':'cancel',by:'request'});}
+        catch(e){write({event:'answered',id:m.id,ok:false,why:String(e?.message||e).slice(0,120)});}
+      }
+    }
+  });
+  write({event:'ready',version:DRIVER_VERSION});
+  return {browser,held};
+}
+if(require.main===module&&process.argv[2]==='--watch'){
+ watchDialogs(String(process.argv[3]||'')).catch(e=>{process.stdout.write(JSON.stringify({event:'lost',why:String(e?.message||e).slice(0,160)})+'\n',()=>process.exit(5));});
+}
+else if(require.main===module){
  RUN.letGo=true;   // 0.45.10: one operation, then this process ends
  let raw='';process.stdin.on('data',c=>{raw+=c;if(raw.length>200000)process.exit(2)});
  process.stdin.on('end',async()=>{
@@ -3607,4 +3845,4 @@ if(require.main===module){
 // 0.38.6: exported for runner.scope.test.cjs, which asks each for its own source and proves it names no
 // module constant. A function sent to the browser cannot see Node scope; 0.38.5 shipped one that did.
 const BROWSER_SIDE={OUTLOOK_ROWS,OUTLOOK_STATE,OUTLOOK_SCROLL,OUTLOOK_POINT,OUTLOOK_UNFOLD,OUTLOOK_MESSAGE,DOM_QUIET,PAGE_TEXT,PANELS,PANEL_BY_ID,PANEL_INFO,PANEL_OP,PDF_BYTES,RESOLVE,SCROLLER,SCROLL_PARENT,SERIALIZE,SHOW_MATCH,VISIBLE_TEXT};
-module.exports={PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};
+module.exports={watchDialogs,dialogRule,DIALOG_OTHER_ACTION,PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};

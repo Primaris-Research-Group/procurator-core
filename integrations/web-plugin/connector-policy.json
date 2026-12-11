@@ -230,6 +230,11 @@
    "outbound": true,
    "risk": "own_write"
   },
+  "cite_fetch": {
+   "class": "general",
+   "connector": "research",
+   "risk": "read"
+  },
   "clinical_calc": {
    "class": "general",
    "connector": "research",
@@ -283,6 +288,11 @@
   "devices_list": {
    "class": "general",
    "connector": "platform-stream",
+   "risk": "read"
+  },
+  "document_look": {
+   "class": "general",
+   "connector": "documents",
    "risk": "read"
   },
   "drive_read_document": {
@@ -957,6 +967,11 @@
   "project_sources": {
    "class": "general",
    "connector": "documents",
+   "risk": "read"
+  },
+  "search_web": {
+   "class": "general",
+   "connector": "research",
    "risk": "read"
   },
   "sms_cancel": {
