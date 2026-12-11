@@ -10,7 +10,7 @@ PROCURATOR is a self-hosted autonomous administrative agent for professionals. I
 
 It runs on **your own server** (a $12–24/month Ubuntu box) with **your own model keys**, on top of the open-source [OpenClaw](https://github.com/openclaw) gateway. No PROCURATOR cloud, no training on your data, no shared account.
 
-> **Status:** public preview (0.56.1). The safety kernel and its ~2,700 automated tests are mature; the installer, the home-computer workers and multi-computer setups are new and are proven on the developer's own boxes first. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited — see [SECURITY.md](SECURITY.md).
+> **Status:** public preview (0.57.3). The safety kernel and its ~2,700 automated tests are mature; the installer, the home-computer workers and multi-computer setups are new and are proven on the developer's own boxes first. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited — see [SECURITY.md](SECURITY.md).
 
 ## What it looks like
 
@@ -44,13 +44,15 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from its own repository t
 - **Phone calls** (Twilio + realtime voice): approved calls to businesses and agencies, automated-menu navigation, listen-in where you merge into the call. Voicemail for your own cell: the calls you miss are answered and each message is sent to you ([setup](docs/setup/voicemail.md); not proven yet).
 - **Web errands**: cloud browser or your own home PC, per-site rules, signed-in sites with logins you perform yourself, one approval per task, no double submits.
 - **Task packets (missions)**: Markdown packets for long projects, with evidence, journals, questions and deadlines — and a Composer that writes them with you.
-- **Research**: web, news, quotes, PubMed/Europe PMC/ClinicalTrials.gov, whole-document reading.
+- **Research that builds on itself**: web, news, quotes, PubMed/Europe PMC/ClinicalTrials.gov, whole-document reading; a research trail and a per-matter ledger so a settled question is not searched again; cases, federal regulations and U.S. Code sections fetched by citation (`cite_fetch`); legal research led by a mid-tier model and checked by another provider's model ([how](integrations/web-plugin/manual/research.md)).
+- **Routines** (new in 0.57): a low-stakes step you approve three times in a clean run can be saved, with your passkey, to run with one card a run or none. Never for money, messages, sign-ins, deletions, filings, health, banks, government or payroll ([how](integrations/web-plugin/manual/routines.md)).
+- **Handover** (new in 0.57): hand a task, a matter's research or a day of chat research to your own Claude, ChatGPT or Codex through PROCURATOR's remote connector, and bring their work back to be checked against the sources ([how](integrations/web-plugin/manual/handover.md)).
 - **Health logistics** (optional module, off by default): appointment and refill errands, portal paperwork, under explicit grants; labeled health values never leave to an unlisted recipient.
 - **Dashboard**: overview, packets, usage meter, accounts, connections, live browser view, approvals practice.
 - **Code builds (PROCURATOR-X)**: write a Markdown packet (or let the Composer interview you), pick the model, approve once; a builder on your own machine runs Claude Code or Codex in a fresh clone with push disabled. You watch progress in Telegram, the agent's questions wait for your answer, `/buildnote` steers it. Before the draft PR opens, the agent's own acceptance checks and the repo's tests run and **the other agent reviews the diff**; the PR carries the verification table, the review and screenshots of the running app ([docs/builds.md](https://github.com/Primaris-Research-Group/procurator-x/blob/main/docs/builds.md)).
 - **Any model, visible meter**: Anthropic, OpenAI or others per task family; `/ai` switches, `/meter` shows spend.
 
-Counted from the code (0.56.1): about **220 model tools** across **40 connector manifests**, about **130 owner commands**, **270+ test files**.
+Counted from the code (0.57.3): about **225 model tools** across **40 connector manifests**, about **130 owner commands**, **270+ test files**.
 
 ## Install
 

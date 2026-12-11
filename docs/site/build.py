@@ -53,7 +53,8 @@ TOPICS = {
     'machines': 'use/machines.md', 'signin': 'use/signin.md', 'sites': 'use/sites.md', 'email': 'use/email.md',
     'calls': 'use/calls.md', 'work': 'use/work.md', 'packets': 'use/packets.md', 'memory': 'use/memory.md',
     'health': 'use/health.md', 'devices': 'use/devices.md', 'models': 'use/models.md', 'settings': 'use/settings.md',
-    'dashboard': 'use/dashboard.md', 'about': 'use/about.md',
+    'dashboard': 'use/dashboard.md', 'about': 'use/about.md', 'routines': 'use/routines.md', 'research': 'use/research.md',
+    'handover': 'use/handover.md', 'links': 'use/links.md',
     'status': 'start/proven.md', 'troubleshooting': 'troubleshoot/index.md', 'testing': 'engineering/how-features-are-proven.md',
     'admin': 'setup/administer.md', 'releases': 'releases/history.md',
 }

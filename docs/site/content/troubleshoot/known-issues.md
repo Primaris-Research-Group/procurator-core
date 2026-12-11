@@ -15,7 +15,7 @@ Found on Dec 3, installing a household member's server from this repository. Eac
 |---|---|---|---|
 | I-1 | A fresh install stops at the gateway settings: `PROCURATOR_OWNER_ID is missing a value` | Blocks the install | One `sed` line, then the installer again: [Install, step 2](../setup/install.md#2-run-the-installer-10-minutes) |
 | I-2 | `curl … \| sudo bash` returns to the prompt right after *Gateway configured*, with no setup link | Blocks the install | Download the script first, then `sudo bash install.sh --repo …` (as the install page shows) |
-| I-3 | `setup-builder.sh --enroll-browser` stops with *Run from the procurator-deploy folder.* | Blocks adding a computer | Register the computer from the server's console: [Add a Mac, step 2](../setup/add-a-mac.md#2-register-it-whoever-manages-your-server) |
+| I-3 | `setup-builder.sh --enroll-browser` stops with *Run from the procurator-deploy folder.* | Blocks adding a computer | Register the computer from the server's console: [Add a Mac, step 2](../setup/add-a-mac.md#2-register-it-on-your-servers-console) |
 | I-4 | The dashboard says no passkey is enrolled and offers no way to make the first one | Blocks the vault | Make the link on the server: [Enroll a passkey](../setup/accounts-and-passkeys.md#enroll-a-passkey) |
 | I-5 | The Vault page shows *not paired* while a computer's pairing waits | Cosmetic | Reload the page |
 
