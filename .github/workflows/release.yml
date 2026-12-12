@@ -22,7 +22,7 @@ concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
 jobs:
   mac-pkg:
-    runs-on: macos-14
+    runs-on: macos-latest   # macos-14 is retired ("not supported", Dec 12)
     steps:
       - uses: actions/checkout@v4
         with: {ref: '${{ github.event.inputs.tag || github.ref }}'}
