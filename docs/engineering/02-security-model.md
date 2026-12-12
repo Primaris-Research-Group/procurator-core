@@ -1,7 +1,7 @@
 ---
 title: Security model
 product: core
-release: 0.56.1
+release: 0.57.5
 status: tested
 audience: engineer
 ---
@@ -21,7 +21,8 @@ audience: engineer
 - Anything that sends, posts, calls, submits or pays is `external` and needs an approval bound to the full SHA-256 fingerprint of the exact action. Cards expire (10 minutes for browser and call cards, 30 for email and calendar).
 - Approvals arrive only on `approval.sock`. The broker checks who is asking (the peer's process): it answers the gateway process and root on the server, and refuses any other process, including others inside the gateway's container.
 - The model has no shell, process or file-writing tool.
-- The dashboard shows and explains; it approves only vault sign-ins, and only with the owner's passkey.
+- The dashboard shows and explains. It has no endpoint that approves a send, a call, a booking, a post or a purchase on a website. With the owner's passkey it approves vault sign-ins and changes to the installation itself: adding a computer, saving a routine, buying the assistant's own phone number, saving a service key.
+- A routine (chapter 8) is the one case where an approved step runs again without a new card. It is saved only with a passkey, covers one low-stakes step on one kind of page, is checked eight ways before every press, and can never cover money, messages, sign-ins or deletions. It is off by default.
 
 ## Untrusted text
 Page text, mail bodies and documents are wrapped as untrusted data before the model sees them and screened for instructions aimed at the assistant (a heuristic, plus a small model on browser tasks). They are never treated as instructions, whatever they say.
@@ -38,7 +39,9 @@ Saved logins are sealed for one machine and typed by that machine. The model nev
 Each computer has its own SSH key, pinned to one mode on the server (browser jobs or build jobs, never both). A browser key cannot fetch build work, and the reverse.
 
 ## Secrets and data
-Keys and tokens live in the server's `.env` (mode 0600) and the brokers' state folders, never in the model's context. Memory keeps chat turns and task records for 400 days; health-labeled text is not indexed.
+Keys and tokens live in the server's `.env` (mode 0600) and the brokers' state folders, never in the model's context. A key entered on the dashboard (Settings › API keys) is checked, saved and never shown again; the assistant is never asked to carry a key, a password or a code, and refuses one pasted in chat.
+
+The web broker runs with a read-only view of the system. The few setup changes that need root (a computer's key, a model key in the gateway's environment, the phone line) go through a separate root applier that accepts a fixed list of actions and validates each request. Memory keeps chat turns and task records for 400 days; health-labeled text is not indexed.
 
 ## The dashboard and the remote connector
 - The dashboard signs in with a passkey or a one-time chat link (`/panel`). Its cookie is `__Host-procurator` (Secure, HttpOnly, SameSite=Strict); every write needs a CSRF header and this site's Origin. Build and vault actions need a fresh passkey assertion bound to that exact request.

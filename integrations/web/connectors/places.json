@@ -19,5 +19,5 @@
    "places_search"
   ]
  },
- "setup": "Optional Google Places API key: bin/set-web-key.sh places. Without it: OpenStreetMap Nominatim (no key, 1 request a second)."
+ "setup": "Optional Google Places API key (dashboard › Settings › API keys). Without it: OpenStreetMap Nominatim (no key, 1 request a second)."
 }

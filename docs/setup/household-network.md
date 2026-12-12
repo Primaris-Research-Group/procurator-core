@@ -1,7 +1,7 @@
 ---
 title: The household network
 product: core
-release: 0.56.1
+release: 0.57.5
 status: not proven
 audience: admin
 ---
@@ -32,7 +32,7 @@ Each member has their own **standard** (not administrator) Windows account on th
 - The PC's memory bounds how many people can have a browser open on it at once.
 
 ## Status
-**Not proven.** This page is written from the design and the code as released; the first real member is being set up now, and this page, [Add a family member](add-a-family-member.md) and [For the family member](member-guide.md) will be corrected from that run.
+**Not proven.** The first member's server was installed on Dec 3, 2026 and has been in daily use since, but it was set up by hand before these pages were finished. This page, [Add a family member](add-a-family-member.md) and [For the family member](member-guide.md) stay *Not proven* until a member has been added by following them as written.
 
 ## Not in this release
 A household layer on the admin's server (a registry of members, one-step "add a member", upgrades in order, spend caps and health in one place). Until then each member's server is made and upgraded by hand with the runbook.

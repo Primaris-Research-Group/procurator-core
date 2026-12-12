@@ -5,16 +5,19 @@ sources: ["integrations/web-plugin/manual/releases.md", "integrations/web-plugin
 ---
 # Releases
 
-This site documents release **@RELEASE@** of PROCURATOR core (browser worker @WORKER@, driver @DRIVER@). Each tagged release will get its own copy of these pages, with **latest** pointing at the newest.
+This site documents release **@RELEASE@** of PROCURATOR core (browser worker @WORKER@, driver @DRIVER@), the newest public release. The source, the release notes and the installers for each computer are on GitHub:
 
+- [The latest release](https://github.com/Primaris-Research-Group/procurator-core/releases/latest): notes, `PROCURATOR-for-Mac.pkg`, `PROCURATOR-for-Windows.cmd`, the shell installers and their SHA-256 checksums. [Download the installers](../setup/downloads.md) explains them.
 - [Release history](history.md): what changed in each release, from the product's own manual.
 - [What's proven](../start/proven.md): the status table for this release.
 - [Known issues](../troubleshoot/known-issues.md): open defects and limits of this release.
 - [Versions](../reference/versions.md): what one release is made of.
 
-## Before the first public tag
+## A public preview
 
-Release numbers below 1.0 have been used for one owner's own installation since October 2026. The first public release is tagged when the repository opens; until then these pages are a preview and nothing on them is a support promise.
+PROCURATOR has been in daily use on its maintainer's own accounts since November 2026, and its source has been public since December 2026. Releases below 1.0 are a **public preview**: the safety kernel (approvals, the vault, the never-list) is the most mature part; the installers and setup pages are the newest. Every feature carries the proof level it has earned, and nothing on these pages is a support promise.
+
+`main` only ever holds releases, so installing or upgrading from the repository always gives the newest one. Each release is tagged `vX.Y.Z`; the tag builds the Mac package and attaches the installers and checksums.
 
 ## Deprecations
 
@@ -25,4 +28,9 @@ Release numbers below 1.0 have been used for one owner's own installation since 
 
 ## Roadmap, in the open
 
-What is planned next is listed on the pages where you would look for it, marked **Not in this release**: the household network, PROCURATOR-X, signed releases and a `procurator` command for upgrade, backup and checks, the add-on API v1, platform kits beyond Salesforce, and the overnight live suite.
+What is planned next is listed on the pages where you would look for it, marked **Not in this release**:
+
+- **Setup:** signed installers, an **Update** button and `procurator upgrade`, first-time phone activation from the dashboard, a support bundle.
+- **Households:** a household layer on the admin's server (add a member in one step, upgrades in order).
+- **Browsing:** platform kits beyond Salesforce, the rerun of the live benchmark after the browsing rework, the overnight live suite.
+- **Building:** PROCURATOR-X (code builds on your own machines), the add-on API v1.

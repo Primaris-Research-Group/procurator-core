@@ -20,10 +20,11 @@ The assistant fills in your server's own address where this page shows `…`. It
 ## Public
 | What | Where |
 |---|---|
-| Home page | https://docs.assistant.example.com/procurator/ |
-| Documentation | https://docs.assistant.example.com/procurator/docs/ |
-| Install guide | https://docs.assistant.example.com/procurator/setup/install/ |
-| What is proven (the test record) | https://docs.assistant.example.com/procurator/start/proven/ |
+| Home page | https://procurator.primaris-research.org/ |
+| Documentation | https://docs.primaris-research.org/procurator/docs/ |
+| Install guide | https://docs.primaris-research.org/procurator/setup/install/ |
+| Installers for a Mac or a Windows PC | https://docs.primaris-research.org/procurator/setup/downloads/ |
+| What is proven (the test record) | https://docs.primaris-research.org/procurator/start/proven/ |
 | Source code | https://github.com/Primaris-Research-Group/procurator-core |
 | Questions and ideas | https://github.com/Primaris-Research-Group/procurator-core/discussions |
 | Security problems | Report them privately on the repository's Security tab, never in Discussions |

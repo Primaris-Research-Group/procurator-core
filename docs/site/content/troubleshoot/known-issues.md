@@ -7,17 +7,17 @@ sources: ["integrations/web-plugin/manual/status.md", "integrations/web-plugin/m
 
 The open problems of this release, from the release's fix list, its battery runs and its own notes. Each says what you would notice and what to do. Features that are simply not proven yet are on [What's proven](../start/proven.md), not here.
 
-## Installing (fixed in 0.56.3)
+## Setting up (new in 0.57.4 and 0.57.5)
 
-Found on Dec 3, installing a household member's server from this repository. Each has a short way round; the box went into daily use.
+The no-terminal setup is new. These are its known limits; each has a way round.
 
 | Id | What you may notice | Severity | What to do |
 |---|---|---|---|
-| I-1 | A fresh install stops at the gateway settings: `PROCURATOR_OWNER_ID is missing a value` | Blocks the install | One `sed` line, then the installer again: [Install, step 2](../setup/install.md#2-run-the-installer-10-minutes) |
-| I-2 | `curl … \| sudo bash` returns to the prompt right after *Gateway configured*, with no setup link | Blocks the install | Download the script first, then `sudo bash install.sh --repo …` (as the install page shows) |
-| I-3 | `setup-builder.sh --enroll-browser` stops with *Run from the procurator-deploy folder.* | Blocks adding a computer | Register the computer from the server's console: [Add a Mac, step 2](../setup/add-a-mac.md#2-register-it-on-your-servers-console) |
-| I-4 | The dashboard says no passkey is enrolled and offers no way to make the first one | Blocks the vault | Make the link on the server: [Enroll a passkey](../setup/accounts-and-passkeys.md#enroll-a-passkey) |
-| I-5 | The Vault page shows *not paired* while a computer's pairing waits | Cosmetic | Reload the page |
+| S-2 | macOS says it cannot check **PROCURATOR-for-Mac.pkg**; Windows shows **Windows protected your PC** for **PROCURATOR-for-Windows.cmd** | Expected | The preview installers are not signed yet. Confirm once: [Download the installers](../setup/downloads.md). Check the file against `SHA256SUMS.txt` on the release page |
+| S-3 | The Windows installer has not yet been run on a real PC | Needs its first run | If it stops, the window says why; running it again continues. The terminal way is proven: [Add a Windows PC](../setup/add-a-windows-pc.md#the-terminal-way-proven) |
+| S-4 | Phone calls cannot be switched on from the dashboard on a new server | Limit | The Phone page connects Twilio, the number, text messages and voicemail forwarding; first-time activation of the phone service follows in a later release |
+| S-5 | No **Update** button | Limit | Run the two installer lines again, then each computer's installer: [Upgrade](../setup/upgrade-and-backup.md) |
+| S-6 | Yahoo and AOL mailboxes are read only | Limit | Send from Gmail or iCloud |
 
 ## Open defects
 
@@ -50,10 +50,23 @@ Two behaviours are left as they are until the owner decides: background jobs clo
 - **Sites built on Salesforce** are read and operated in a lab of Salesforce's own page runtime (19 checks); not yet on a live site. Other business platforms are only *named* when a page is read.
 - **The iCloud relay** (sender name and attachments on iCloud mail) is the reference box's own setup; on a new install, iCloud mail is sent without it.
 - **Outlook**: read only; attachments and forwarded originals are not read.
+- **Routines, Handover, research reuse and the Install Manager** (0.57.0 to 0.57.5) pass their automated and lab tests and are deployed on the maintainer's server; none is proven live yet. [What's proven](../start/proven.md) has the row for each.
 - **The dashboard**: the Dec 3 battery's findings are fixed in this release, but its security rows have not been run yet.
 
 ## Being fixed next
 
 Reading a store's own order history before falling back to email (F20 is partly built), and removals the task added earlier (F16 is partly built).
+
+## Fixed since 0.56.1
+
+Found on Dec 3 while installing another person's server from this repository, and fixed by 0.57.0. If you see one of them, your server is older than this release: run the installer again.
+
+| Id | What it was | Fixed |
+|---|---|---|
+| I-1 | A fresh install stopped at the gateway settings: `PROCURATOR_OWNER_ID is missing a value` | 0.57.0 |
+| I-2 | `curl … \| sudo bash` returned to the prompt after *Gateway configured*, with no setup link | 0.57.0: the installer reads nothing from its own input, and a fresh-install gate runs it piped on every push |
+| I-3 | Adding a computer needed a second computer with SSH access | 0.57.0: `sudo procurator machine add`; 0.57.4: a join code from the dashboard |
+| I-4 | The dashboard offered no way to make the first passkey | 0.57.0: step 4 of the setup page |
+| I-5 | The Vault page showed *not paired* until reloaded | 0.57.5: the page waits and shows the approval |
 
 If you hit something not on this page, see [Getting help](help.md).

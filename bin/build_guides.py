@@ -36,7 +36,7 @@ BOOKS = {
     'setup-guide': {'title': 'Setup guide', 'sub': 'Install a server, add your computers, and set up a household with one server per person.',
                     'cover': 'docs/images/guides/household-network.png',
                     'pages': [('doc', p) for p in ('docs/setup/README.md', 'docs/setup/requirements.md', 'docs/install.md',
-                                                   'docs/setup/accounts-and-passkeys.md', 'docs/setup/check-your-install.md', 'docs/setup/add-a-mac.md',
+                                                   'docs/setup/accounts-and-passkeys.md', 'docs/setup/check-your-install.md', 'docs/setup/downloads.md', 'docs/setup/add-a-mac.md',
                                                    'docs/setup/add-a-windows-pc.md', 'docs/setup/several-computers.md',
                                                    'docs/setup/household-network.md', 'docs/setup/add-a-family-member.md',
                                                    'docs/setup/shared-windows-pc.md', 'docs/setup/member-guide.md',

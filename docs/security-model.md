@@ -16,10 +16,9 @@ Telegram (owner) ──▶ OpenClaw gateway (container, no credentials) ──to
 6. **Health values are labeled** at the source and checked at every exit by the taint check; they go only to recipients a health grant names, and never to public or workspace audiences.
 7. **Everything is logged** to the activity ledger (calls, browser tasks, emails, calendar changes) and visible in the dashboard and `/meter`.
 
-## Open items (0.30.0)
-- H1: a per-boot secret on `approval.sock` (privilege today is by socket path and file mode).
-- M1: `/webtask` binds 16 hex characters of the hash; the full hash should be checked server-side.
-- Independent audit.
+## Open items
+
+This page is the short form. The maintained description is the engineering guide: [the security model](engineering/02-security-model.md), [approvals and risk classes](engineering/08-approvals-and-risk-classes.md) and [the known gaps](engineering/12-known-security-gaps.md), which lists every finding of the internal review and its state. The two items first listed here are closed: the approval socket asks the kernel who is calling and answers only the gateway process and root (0.55.1, 0.55.2), and `/webtask` checks the full SHA-256 on the server (0.55.1). PROCURATOR has not been independently audited.
 
 ## Library autosave (0.33.0)
 

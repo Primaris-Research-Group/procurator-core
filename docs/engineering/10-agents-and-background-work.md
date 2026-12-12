@@ -1,7 +1,7 @@
 ---
 title: Agents and background work
 product: core
-release: 0.56.1
+release: 0.57.5
 status: tested
 audience: engineer
 ---
@@ -46,6 +46,33 @@ An agent file (schema 1) says:
 Agents are enforced in PROCURATOR's own plugins and broker rather than as separate gateway agents, so that adding or editing one needs no gateway restart and every task shares one store of memory, tasks and approvals.
 
 You can write your own agents: [Custom agents](15-custom-agents.md).
+
+## Checking: a second model reads the result
+
+A task with a verifier is read by a model from **another family** before its result is sent: a GPT model for a Claude lead, Claude for a GPT lead (Opus for high-stakes work, the mid tier otherwise). If the server refuses one checker, the other is used; a check that had to run on the same family is labelled; a result that could not be checked opens with `UNVERIFIED` and the reason. High-stakes tasks get two rounds. The checker skips claims the matter's research ledger already settled, re-reads only what changed after a fix, and returns exact `REPLACE` corrections that are applied in code when the rounds run out. A blank must be searched for before it stays blank.
+
+## Research that builds on itself (0.57.2, 0.57.3)
+
+| Part | What it is |
+|---|---|
+| **Research trail** | Every search and page read (`google_search`, `search_web`, `web_read`, `cite_fetch`) with its task and matter, kept 400 days. For a Google search only the query and the card number are kept |
+| **Research ledger** | Per matter: each research question as **settled** (the answer in PROCURATOR's words, its sources, a recheck date), **open**, or a **dead end** (the routes tried). Tasks fill it through `work_note` and `work_finish`; every session on the matter starts with it |
+| **Search guard** | Before a search runs, its citations (statutes, rules, bills, cases, dockets, firms) are matched to the ledger. A settled question not due for recheck returns the ledger entry instead of searching; a dead-end route is refused; a fourth search on one question in a task waits for a note. `recheck` with a reason overrides, and shows in the trail |
+| **Sources by citation** | `cite_fetch` reads a case (CourtListener), a federal regulation (eCFR) or a U.S. Code section by its citation and keeps the text 180 days |
+
+The gateway's own `web_search` is denied and replaced by `search_web`, which runs behind the same guard. A follow-up on a matter whose last task finished within 14 days **continues** that task with its findings and its agent, and a short question the ledger answers stays in chat.
+
+## Handing research to another AI, and taking it back (0.57.2)
+
+`/handover` builds a pack from a task, a matter or a day of chat research: the request, what is settled, open and tried, the findings, the trail, the sources with the page text PROCURATOR kept, the report and the verifier's notes. Claude, ChatGPT or Codex open it through the [remote connector](13-remote-mcp-connector.md). Work they send back is stored as **outside work**, labelled with the app, never acted on; its findings join the ledger as *outside, not yet checked* and never settle a question or stop a search by themselves. Health work, Google's answers and approval codes never go into a pack. Off by default; each app gets only the permissions the owner grants. **Tested**; not yet run live with the apps.
+
+## When a provider runs out of credit (0.57.3)
+
+The gateway's billing wording is recognised at the first refusal, which ends the retries. The owner gets one message naming the account. Tasks move to another provider's models where one is set up; a task with no other provider waits for credit (8 tries, 15.5 minutes apart) instead of running empty sessions; health tasks wait. Gemini closes the fallback lists when its key is on the gateway.
+
+## Models
+
+The chat and each agent choose from the models whose keys are on the server (`/ai`): Claude Opus, Sonnet and Haiku, and GPT models when an OpenAI key is added. Haiku 5.5 (0.57.5) is the cheapest and fastest, suited to quick one-step requests; long multi-step work does better on Sonnet. The meter prices each call, including the higher rate for a prompt over 100,000 tokens. Routine browser steps can run on a cheaper model than the chat (`/webspeed`).
 
 ## Matters
 

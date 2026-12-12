@@ -1,7 +1,7 @@
 ---
 title: For the family member
 product: core
-release: 0.56.1
+release: 0.57.5
 status: not proven
 audience: member
 ---
@@ -21,15 +21,17 @@ Your admin runs your server and the shared PC. **They can read the files on both
 
 ## Your first days
 1. **Say hi** and answer the few questions it asks. Say "skip" to pass on any.
-2. **Add a passkey:** send `/panel`, open the link on your phone, then **Settings › Sign-in and passkeys**.
+2. **Your passkey** is made in the last step of setup, on your own phone, and your recovery codes are downloaded there. To add another later: send `/panel`, open the link on your phone, then **Settings › Sign-in and passkeys**.
 3. **Sign in to your sites once,** on your own computer: `/homesignin SITE mac`, sign in in the window that opens, then `/homeready SITE mac`.
-4. **Ask for something small:** "What's on the front page of example.com?", then a real errand.
-5. **Learn the cards:** anything final arrives as a card with a **Copy approval line** button. Copy, paste, send. Nothing happens until you do.
+4. **Bring your passwords** (optional): export them from Chrome, Apple Passwords or your password manager on your computer, then press **Import on …** on your dashboard's **Vault** page. The file is read on your computer only.
+5. **Ask for something small:** "What's on the front page of example.com?", then a real errand.
+6. **Learn the cards:** anything final arrives as a card with a **Copy approval line** button. Copy, paste, send. Nothing happens until you do.
 
 ## The shared PC
 Your assistant can use it while **you are signed in to your Windows account** there (locked is fine). If you are signed out, it uses your own computer, or tells you none is available.
 
 ## Help
+- `/setup` shows what is set up and the one next step for anything missing.
 - `/manual` lists every topic; `/manual approvals`, `/manual machines` and `/manual troubleshooting` are good first reads.
 - Ask the assistant "how do I…?": it answers from the same manual.
 - For anything about the server or the shared PC, ask your household admin.

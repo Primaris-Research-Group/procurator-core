@@ -1,13 +1,13 @@
 ---
 title: Tools and connectors
 product: core
-release: 0.56.1
+release: 0.57.5
 status: reference
 audience: engineer
 ---
 # Tools and connectors
 
-A **connector** is one JSON manifest that describes an integration: how it signs in and every tool it gives the model, each with a risk class. PROCURATOR 0.56.1 ships 40 ([Connectors](../../integrations/web/connectors/)). The broker, the plugin gate in all three plugins, and the tests all read the same manifests, so a tool exists only if a manifest declares it.
+A **connector** is one JSON manifest that describes an integration: how it signs in and every tool it gives the model, each with a risk class. PROCURATOR 0.57.5 ships 41 ([Connectors](../../integrations/web/connectors/)). The broker, the plugin gate in all three plugins, and the tests all read the same manifests, so a tool exists only if a manifest declares it.
 
 ## The manifest (version 2)
 

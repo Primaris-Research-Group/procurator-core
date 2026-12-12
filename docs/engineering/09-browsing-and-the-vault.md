@@ -1,7 +1,7 @@
 ---
 title: Browsing and the vault
 product: core
-release: 0.56.1
+release: 0.57.5
 status: partly proven
 audience: engineer
 ---
@@ -55,6 +55,8 @@ Every control is classed before it is pressed (neutral, navigate, commit, final,
 
 A computer joins by running its installer (see [After install](../setup/add-a-mac.md)). Its worker fetches jobs from the server, runs them in Chrome profiles kept apart from your everyday Chrome, and reports. Each job writes one line to the worker's log (what, which browser, how it ended, how long; never page text). The server knows the driver version each release expects and the dashboard says when a computer needs its installer.
 
+A new computer joins with a one-time code from the dashboard and one passkey approval, which registers its browser key and pairs its vault together ([Computers](03-machines.md#registration)).
+
 A household where several people share computers and one server is **Not in this release**.
 
 ## Sign-ins and the vault
@@ -65,6 +67,8 @@ The vault is the default way in to a site that asks you to sign in. **Password s
 2. When a task needs it, the assistant asks the vault by site name. You approve **that exact request** with your passkey; the challenge is the hash of the request.
 3. The paired computer opens the login, checks that the page is on an address saved with the login, and types the user ID and password key by key into the site's own form. The model never sees the password, and the vault never types into a box a person could not see.
 4. Whatever the site asks after the password (where to send a code, the code, "trust this device") the assistant finishes with you in chat, only on a screen that is still part of that sign-in, for up to two hours. It never types into a password box there, never touches a human check, and never presses anything that orders, pays, enrolls or changes the account.
+
+**Bringing logins in (0.57.4).** A password export from Chrome, Apple Passwords, Firefox, 1Password, Bitwarden, LastPass, Dashlane, Proton Pass, NordPass, Keeper or KeePassXC is read **on a paired computer only**. A page there lists the logins (never the passwords) to tick; the owner approves the whole import once with a passkey after comparing a code; the computer seals every login for every paired computer, and the server receives sealed copies only. Banks and payment sites, entries without an https address and entries without a password are skipped; authenticator keys are counted and not imported. The dashboard's Vault page starts it (**Import on …**, worker 1.8.1). Tested.
 
 **Limits:** 3 minutes to approve; 3 failed sign-ins lock a login until it is saved again; 6 requests per login per hour; one open request per computer. Resets, new passwords and new accounts are yours. Site passkeys, emailed codes and links, authenticator keys and portal hops between sites are **Not proven**. The vault does not yet check whose account it landed in (known issue F3).
 

@@ -1,13 +1,13 @@
 ---
 title: Known security gaps
 product: core
-release: 0.56.1
+release: 0.57.5
 status: reference
 audience: engineer
 ---
 # Known security gaps
 
-An internal architecture and safety review in November 2026 listed what had to change before PROCURATOR could be shared. This page gives each finding and its state **as read in the 0.56.1 source**. Rows marked *to confirm* have not been re-checked against the code yet; every row is checked again at the first tagged release before this page is published.
+An internal architecture and safety review in November 2026 listed what had to change before PROCURATOR could be shared. This page gives each finding and its state **as read in the 0.56.1 source**, and then what the 0.57 releases added. Rows marked *to confirm* have not been re-checked against the code since; they are open items, not assurances.
 
 > **Not an audit.** The review was done inside the project. PROCURATOR has not been independently audited.
 
@@ -42,6 +42,16 @@ An internal architecture and safety review in November 2026 listed what had to c
 | M6 | Errors swallowed in places without a counter | *To confirm* |
 | M7 | The brokers run as root on the host | **Open.** The web broker's service runs as root; dropping root is planned |
 | M8 | Builds run on the owner's own computer | PROCURATOR-X; not in this release |
+
+## New with the 0.57 releases
+
+| Id | Gap | State at 0.57.5 |
+|---|---|---|
+| N1 | The Mac package and the Windows installer are not signed or notarized | **Open.** Preview installers: the operating system asks the owner to confirm once. Each release publishes SHA-256 checksums; signing is the next step |
+| N2 | A group of servers that shares one Google sign-in client through the optional relay also shares that client's secret, which ships with their release | **Open, by design of a shared web client.** The relay never sees a token and each server exchanges its own code with its own PKCE verifier; a server with its own client (`bin/set-oauth-client.sh google`) is not affected |
+| N3 | The dashboard can now start changes that need root (a computer's key, a model key in the gateway's environment, the phone line) | **Tested.** The web broker cannot make them itself: it writes a request that a root applier validates against a fixed list of actions, and each one needs a passkey session; adding a computer and buying a number also need an assertion bound to that exact change |
+| N4 | Routines let an approved step run without a card | **Tested.** Off by default; saved only with a passkey; eight checks before every press; money, messages, sign-ins, deletions and record-keeping sites can never be routines. Not yet run on a live website |
+| N5 | Handover gives other AI apps access to research | **Tested.** Off by default; per-app grants; health work, Google's answers and approval codes never leave; work that comes back is stored as outside work and never acted on |
 
 ## Found since, and fixed
 

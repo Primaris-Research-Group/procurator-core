@@ -37,7 +37,7 @@ Open **Overview** and read top to bottom:
 | Keep or audit every task | **Activity › Export task logs** (CSV or Excel, by date range) |
 | Find what it knows | **Memory** (search, pin, forget); **Library** (your files and notes, and what chat and packets may use) |
 | Manage sign-ins and accounts | **Vault**, **Accounts**, **Settings › Connections** (Google Calendar, Contacts, Tasks, Drive), **Settings › Sign-in and passkeys** |
-| Check the install | **Setup** (model key, Telegram, accounts; optional parts with their server command) |
+| Set up, add keys or a computer | **Setup** (each part's next step, live tests); **Settings › API keys**; **Machines › Add a computer** |
 
 ## Export task logs
 On **Activity**, pick **From** and **To** (Eastern days, both included) and the sources, then **Download CSV** or **Download Excel (.xlsx)**. One row per task or session: your chat (a row per day, and one per reply for the last 40 replies), background tasks and each work session, helpers (with their task as parent), verifiers, browser tasks (parent: the task or chat that ran them), packet sessions and log, the activity record, and other model usage by day.
@@ -50,7 +50,7 @@ On **Activity**, pick **From** and **To** (Eastern days, both included) and the 
 - Start at **Needs your attention**, and answer a waiting task within 7 days. After that it is archived: `/job ID` still shows what it left, but it can no longer be answered. Asking again starts it afresh. Overview and Agents name such tasks in one line.
 - When something looks stuck, look at **Live** and **Machines** first: a machine that is offline or needs its installer explains most stuck browser tasks.
 - Set a **daily budget**; without one, packet work has no daily stop.
-- After an update, **Machines** says "update needed" for a machine whose installer has not been run.
+- After an update, **Machines** says "update needed" until that machine's installer is run.
 
 ## Status
 Partly proven. Every page is in daily use. The Dec 3 browser battery covered most pages but did not run the security checks, the write rows or the core-only install; 0.56.1 fixes what it found that the code confirms. The task-log export is new: tested on sample records, not yet on the live server.

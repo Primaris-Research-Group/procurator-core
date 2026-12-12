@@ -1,7 +1,7 @@
 ---
 title: Add a family member
 product: core
-release: 0.56.1
+release: 0.57.5
 status: partly proven
 audience: admin
 ---
@@ -9,7 +9,7 @@ audience: admin
 
 The household admin's runbook: from a new server to a member whose assistant browses on their own computer and on the shared PC. Allow about **three hours**, with the member present for parts 3, 4 and 6. Write down anything that differs from this page; the next member then is a repeat.
 
-**Status: partly proven.** Run once, on Dec 3 (0.56.1), for one member with a Mac: about an hour from the new server to a box in daily use (chat, dashboard, the Mac as a browser, the vault, Gmail and Outlook reading). Parts 2, 4 and 5 needed the hand fixes written into them below; 0.56.3 removes them. The shared PC (part 6) has not been done yet.
+**Status: partly proven.** Run once, on Dec 3 (0.56.1), for one member with a Mac: about an hour from the new server to a box in daily use (chat, dashboard, the Mac as a browser, the vault, Gmail and Outlook reading). Parts 2, 4 and 5 needed fixes by hand on that day; release 0.57.0 removed them, and 0.57.4 and 0.57.5 replaced the terminal steps of parts 4 and 5 with the dashboard and the installers. The runbook has not yet been followed as written for a second member, and the shared PC (part 6) is not proven.
 
 ## 1. Before you start (with the member)
 - **Tell them, in your own words, before anything is made:** you run their server and can read its files; approvals still come only from their phone, and every vault sign-in needs their Face ID. They should agree.
@@ -25,7 +25,7 @@ The household admin's runbook: from a new server to a member whose assistant bro
    curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh -o install.sh
    sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
    ```
-   It installs Docker and the pinned gateway, starts the brokers, turns on HTTPS (a free `<address>.sslip.io` name unless you pass `--domain`), and ends with a **one-time setup link**. In 0.56.1 it first stops at the gateway settings (`PROCURATOR_OWNER_ID is missing a value`): make the one-line fix in [Install, step 2](../install.md#2-run-the-installer-10-minutes) and run it again. If it stops anywhere else, keep its whole output.
+   It installs Docker and the pinned gateway, starts the brokers, turns on HTTPS (a free `<address>.sslip.io` name unless you pass `--domain`), and ends with a **one-time setup link**. If it stops, keep its whole output; `sudo procurator doctor` afterwards checks each part and prints the fix for whatever fails.
 
 ## 3. The setup link (together, 10 minutes)
 Open the link in a browser, with the member beside you:
@@ -41,9 +41,9 @@ The bot then greets them and asks a few short questions (what to call them, thei
 The last step of their setup page, **Your passkey**, makes the one-time link. **The member creates the passkey on the phone they will sign in with**, in Chrome or Safari: on a computer, they scan the code the page shows with that phone. A passkey made on the computer, or on your device while you help, is not offered on their phone, and their phone will then ask for a passkey it does not have ([what to do](accounts-and-passkeys.md#when-the-phone-does-not-offer-the-passkey)). If the setup page is closed, `sudo procurator passkey-link` on **their** server's console makes a new link. The passkey approves their vault sign-ins with Face ID. They keep the recovery codes offline, not in a screenshot or a chat. Later passkeys are added from **Settings › Sign-in and passkeys**.
 
 ## 5. Their own computer (member, guided, 20 minutes)
-On the member's Mac (or PC), follow [Add a Mac](add-a-mac.md) (or [Add a Windows PC](add-a-windows-pc.md)). The installer asks for **their** server: `root@MEMBER_SERVER`. When it prints the registration line, register the computer on **their** server's console, as in [Add a Mac](add-a-mac.md), step 2. No admin computer is needed for this.
+The member opens **their** dashboard, signs in with their passkey, and presses **Machines › Add a computer › Make a join code**. On their Mac (or PC) they run its installer ([Download the installers](downloads.md)) and paste the join line; both screens show one pairing code, and one approval on their phone adds the computer and pairs its vault. The join line names their server, so the computer cannot end up on yours. The terminal way ([Add a Mac](add-a-mac.md), [Add a Windows PC](add-a-windows-pc.md)) works too: the installer asks for **their** server, `root@MEMBER_SERVER`, and the registration line is run on **their** server's console.
 
-Then the member pairs the vault on their computer (reload the Vault page if the request does not show), and signs in once to the first sites they want (`/homesignin SITE mac`, then `/homeready SITE mac`), in the Chrome window that opens, not in their everyday Chrome. If they have no Windows PC, send `/sync machine mac` before setting up the nightly ChatGPT mirror: it uses the PC unless told otherwise.
+Then the member signs in once to the first sites they want (`/homesignin SITE mac`, then `/homeready SITE mac`), in the Chrome window that opens, not in their everyday Chrome. If they have no Windows PC, send `/sync machine mac` before setting up the nightly ChatGPT mirror: it uses the PC unless told otherwise.
 
 ## 6. The shared PC (admin and member at the PC, 45 minutes)
 Follow [A shared Windows PC](shared-windows-pc.md): their Windows account, Ubuntu in it, a memory limit for the account, the Windows worker pointed at their server, registration, their sign-ins.
@@ -59,7 +59,7 @@ Follow [A shared Windows PC](shared-windows-pc.md): their Windows account, Ubunt
 | No crossover | Your own dashboard's Machines, and theirs | Each shows only its own computers; your own PC worker is unchanged |
 
 ## 8. Afterwards
-- **Upgrades:** upgrade your own server first; then theirs, by running the installer from the new release archive; then each of their computers' installers.
+- **Upgrades:** upgrade your own server first; then theirs, by running the installer again on their server; then each of their computers' installers.
 - **Spend:** their workspace's monthly limit caps it; their dashboard's Usage page shows it per day.
 - **What you do not do:** approve anything for them, read their chats, or use their saved logins. If they ask for help, they can share their screen or forward a message.
 

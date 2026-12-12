@@ -1,7 +1,7 @@
 ---
 title: About this guide
 product: core
-release: 0.56.1
+release: 0.57.5
 status: reference
 audience: engineer
 ---

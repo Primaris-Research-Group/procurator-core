@@ -20,5 +20,5 @@
    "balances"
   ]
  },
- "setup": "SimpleFIN Bridge access URL (bin/set-web-key.sh simplefin)."
+ "setup": "SimpleFIN Bridge setup token (dashboard › Settings › API keys)."
 }

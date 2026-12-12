@@ -7,6 +7,10 @@ sources: ["integrations/web-plugin/manual/admin.md", "integrations/web-plugin/ma
 
 Step-by-step fixes for problems on the server or a computer. Run the commands on the server unless a step says otherwise; `/opt/procurator` is where the installer puts the code. **First rule:** if something may already have happened (a press, a send, a call), check before you try again. PROCURATOR never repeats an outward action by itself.
 
+## Start here: `sudo procurator doctor`
+
+On a server set up with the installer, one command checks every part live (HTTPS, the AI key, Telegram, mail, each computer) and prints the fix for whatever fails. The dashboard's **Setup › Check everything** and `/setup check` in chat run the same tests. Use the runbooks below when the doctor points at one of them, or when the server itself is unwell.
+
 ## Every approval is refused after an update
 
 **You see:** approval lines refused, and "owner check" in the web service's log.
@@ -90,4 +94,5 @@ A test failed before anything was copied; the box is unchanged. Keep the output 
 | Mail broker | `sudo journalctl -u procurator-mail -n 200` |
 | Gateway | `cd /opt/procurator && sudo docker compose logs --tail 200 openclaw-gateway` |
 | A computer's worker | `python3 ~/Procurator/browser/browser_worker.py check`, and its `logs/worker.log` |
-| Whole-box check | `cd /opt/procurator && bash bin/test-deployment.sh` |
+| Every part, with fixes | `sudo procurator doctor` |
+| The maintainers' deploy battery | `cd /opt/procurator && bash bin/test-deployment.sh` (written for the deploy-script route, not for a box set up with `install.sh`) |

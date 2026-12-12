@@ -1,7 +1,7 @@
 ---
 title: Approvals and risk classes
 product: core
-release: 0.56.1
+release: 0.57.5
 status: proven
 audience: engineer
 ---
@@ -54,6 +54,27 @@ A repeated approval line does nothing a second time and says so. Media attached 
 Reading pages, scrolling, searching, closing pop-ups and cookie banners (with the privacy-preserving answer), ordinary links, typing facts you gave into a task you approved, a store's search box with the errand's own words, and a free booking when the task you approved allows it and nothing costs money. In the open browser (`/webrelaxed on`, off on new installs), ordinary sign-in steps such as "Next" also run without a card.
 
 Inside an approved errand, a removal the task's wording asks for ("remove the oat milk") runs under the task. Accounts, addresses, payment methods, memberships, orders and "remove all" stay yours.
+
+## Routines: a standing approval for one low-stakes step (0.57.0)
+
+A routine is the owner's standing permission for **one** step on **one** kind of page of **one** website the owner listed. It is never written by the model and never granted in chat.
+
+- **Learned, not configured.** When the owner approves the same step three times, unchanged, in one clean run, the broker offers to save it. The offer shows the step and the cards it came from, never what was typed.
+- **Saved with a passkey.** Turning Routines on, listing a website, saving an offer, raising a limit and choosing level 2 each need a passkey assertion bound to that exact change. Chat commands (`/routines off`, `/routine NAME pause|delete`) can only tighten.
+- **Level 1** starts each run with one card; **level 2** needs none and reports in one status line.
+- **Eight checks before every press:** the same website and kind of page; the same control, with today's class; only the kinds of fields it was learned with; no new button in the form; nothing on the never-list; no page error and nothing addressed to an assistant; switched on, unexpired, inside its limits, in a browser the owner is using; and the assistant did not mark the step unsure. One failure and that step comes as an ordinary card that names the check.
+- **Brakes:** two failed checks in a run, a page error, a bot check, an unconfirmed press or a declined card send the run back to cards. Limits: 40 presses a run, 5 runs a day, 30 days until renewal. Every run ends with a receipt that links each press to its checks.
+- **Never a routine, whatever is saved:** paying, ordering, booking, sending or posting to people, signing in, deleting or cancelling, account and security settings, uploads, signatures and attestations, filings, timesheets. Banks, brokerages, payment apps, health portals, government, mail, payroll and school-record sites cannot be listed at all.
+
+Off by default. **Tested** on lab pages with a software passkey; no routine has yet been learned or run on a live website. See [Routines](../../integrations/web-plugin/manual/routines.md).
+
+## Reading without a card each time (0.57.3)
+
+The owner's approval of a read-only errand covers the next read-only errands on the same website, in the same browser, with the same saved login, for 4 hours. Anything that types, chooses, buys, books or submits still gets its own card, and every vault sign-in still asks for Face ID.
+
+## A site's own confirmation boxes (driver 0.47.0)
+
+A page's own "Are you sure?" (a JavaScript confirm or prompt, or "Leave site?") is answered **OK** once, only on a step the owner approved as final or commit, and never when its text names deleting, cancelling, paying or an amount. In every other case it is answered **Cancel**. The box's text is recorded and reported either way, and a box left open is named at once.
 
 ## Buttons and their classes
 

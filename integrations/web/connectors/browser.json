@@ -202,5 +202,5 @@
    "webpolicy"
   ]
  },
- "setup": "Browserbase key (bin/connect-browserbase.py); optional home PC worker."
+ "setup": "Browserbase key (dashboard › Settings › API keys); optional home computers (dashboard › Machines › Add a computer)."
 }

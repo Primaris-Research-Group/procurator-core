@@ -1,7 +1,7 @@
 ---
 title: Dashboard API
 product: core
-release: 0.56.1
+release: 0.57.5
 status: partly proven
 audience: engineer
 ---
@@ -73,6 +73,27 @@ Downloads outside `api/v1`: `/assistant/dashboard/export/tasks.csv` and `tasks.x
 | POST | `connector/set`, `connector/revoke` | `{on}` or `{matter, allow}`; `{id}` | The remote MCP connector |
 | POST | `devices/revoke` | | Revokes a device token |
 | POST | `live/<task>/reveal` | | Asks for a `/livereveal` line in chat; nothing is revealed until you send it |
+
+## Setup, computers, keys and the phone (0.57.4, 0.57.5)
+
+Reading these, and `setup/check`, need any session. Every other `POST` here needs a passkey session, and the ones that grant something also need a fresh passkey assertion bound to the exact request.
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `setup` | The Setup guide: fifteen parts, each with its state and one next step |
+| POST | `setup/check` | Runs the live test of each part (keys, HTTPS, Telegram, mail) |
+| GET | `machines/joins` | Computers waiting to be added, each with its pairing code |
+| POST | `machines/join` | Makes a join line: one use, 15 minutes |
+| POST | `machines/joins/<id>/begin`, `/finish`, `/decline` | Approves a waiting computer with a passkey assertion bound to that join (adds its browser key and pairs its vault), or declines it |
+| GET | `keys`, `facts` | Which service keys and form details are saved: names and state, never a value |
+| POST | `keys/<name>`, `keys/<name>/remove` | Checks a key with its provider where that is free and saves it; removes it |
+| POST | `keys/restart` | Restarts the assistant so a new model key counts (refused during a phone call) |
+| POST | `facts/set`, `facts/remove` | Saves or removes one of your details for forms (`owner.phone`, `owner.address`, …) |
+| GET | `phone` | The phone line's state: account, number, voice key, text messages, voicemail forwarding |
+| POST | `phone/connect`, `phone/numbers` | Connects your Twilio account (checked with Twilio); lists numbers to choose or buy |
+| POST | `phone/buy/begin`, `phone/buy/finish` | Buys a number: the assertion is bound to the number and its monthly price, and a change of either voids it |
+
+Changes that need root (the gateway's environment, a computer's key, the phone line) are not made by the web broker itself. It writes a request for the root setup applier (`setup_core.py`), which accepts a fixed list of actions and validates each one.
 
 ## Passkey-only actions
 

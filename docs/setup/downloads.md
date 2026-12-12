@@ -41,4 +41,4 @@ Running the installer again later updates the computer and keeps its connection 
 The step-by-step pages, with the shell installers for people who prefer a terminal: [Add a Mac](add-a-mac.md) and [Add a Windows PC](add-a-windows-pc.md).
 
 ## Status
-Tested in release 0.57.5: the joining, the import page and the installers' own steps have automated tests, and the Mac package and the Windows installer are being run on new computers now. The Windows installer has not yet been run on a real PC; if it stops, the window says why, and running it again continues from where it stopped.
+**Tested** in release 0.57.5. The joining, the import page and the installers' own steps have automated tests; and the Mac package is built on a clean macOS machine by the `release` workflow for every release, which also checks the Node.js and Python it bundles. Neither installer has been proven on a new person's computer yet; those runs are under way. **The Windows installer has not yet been run on a real PC**: if it stops, the window says why, and running it again continues from where it stopped.

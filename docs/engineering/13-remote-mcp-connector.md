@@ -1,7 +1,7 @@
 ---
 title: Remote MCP connector
 product: core
-release: 0.56.1
+release: 0.57.5
 status: not proven
 audience: engineer
 ---
@@ -22,7 +22,7 @@ The app opens a consent page on your server. Approve it with your **passkey** (F
 
 Manage connections in chat with `/connector`: list them, revoke one, `/connector off` (the endpoint answers 503 at once), and `/connector matter NAME on|off` to let apps see one matter's items.
 
-## The five tools
+## The tools
 
 | Tool | What it does | Limit per connection per day |
 |---|---|---|
@@ -31,6 +31,18 @@ Manage connections in chat with `/connector`: list them, revoke one, `/connector
 | `save_to_procurator` | Saves a conversation into PROCURATOR's AI chat store (source "saved"), up to 60,000 characters | 20 |
 | `request_task` | Queues a task. **It does not start** until you send `/mcprun ID` in chat | 20 |
 | `task_status` | Checks one queued or running task | 300 |
+
+### With Handover on (0.57.2)
+
+Handover (off by default; Settings › Handover, passkey) adds tools for continuing PROCURATOR's research in the app and sending work back. Each connected app sees them only as far as the owner grants (`/connector grant ID all|tasks|memory|research|return`).
+
+| Tool | What it does |
+|---|---|
+| `handover_list`, `handover_open`, `handover_read` | Lists the packs handed to this app, opens one, reads its parts (findings, trail, sources, report, verifier's notes) |
+| `tasks_list`, `task_get` | The tasks the app may see, and one in full |
+| `memory_overview` | What memory holds, without its contents |
+| `research_search` | Searches the research trail and ledger the app may see |
+| `handover_return` | Sends the app's work back. It is stored as outside work, labelled with the app, never acted on |
 
 **Never available to a connected app:** anything health-labeled (checked again on every result; it fails closed), the items of a matter unless you turned that matter on, credentials, and any action that sends, calls, books or buys. Every call is logged with the tool, the time and a short note. The assistant itself cannot create, list or revoke connections; those actions are yours only.
 

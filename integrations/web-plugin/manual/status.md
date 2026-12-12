@@ -39,8 +39,8 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Outlook reader in chat (Mac or PC browser) | Proven | Nov 30, Mac and PC |
 | Outlook in background tasks | Partly proven | 0.52.6 path live Nov 30 |
 | Outlook attachments and forwarded originals | Limit | Not built yet |
-| Yahoo and AOL mail | Limit | Not built |
-| Calendar events and reminders | Tested | No live record in the release notes |
+| Gmail, Yahoo, AOL by app password (0.57.4) | Tested | Yahoo and AOL read only |
+| Calendar events and reminders | Tested | No live record |
 | Text messages after `/smssend` | Not proven | |
 | Phone calls after `/callapprove` (summary, transcript) | Proven | Real calls in Nov |
 | Listen-in calls | Proven | Live by Nov 11 |
@@ -60,7 +60,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 ## Browsing
 | Feature | Status | Evidence / what is missing |
 |---|---|---|
-| Reading pages on the Mac, the PC or the cloud browser | Proven | Live pilot Nov 29: 16 of 31 reading tasks passed (independent grader) |
+| Reading pages on the Mac, the PC or the cloud browser | Proven | Live pilot Nov 29: 16 of 31 reading tasks passed |
 | Forms, carts, bookings (write tasks) | Partly proven | Pilot: 3 of 9 write tasks passed; fixes in 0.53 to 0.55 pass the lab (all five batches); live rerun pending |
 | Whole pilot (40 live tasks) | Partly proven | 19 of 40 independent grade, 17 of 40 owner's final; about 12 cents a task |
 | PDF bills in the page | Proven | Mac, Nov 28 |
@@ -88,8 +88,8 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Health portals read on your home machine | Partly proven | A lab-results portal read live Nov 16 |
 | Health grants, bookings, pharmacy | Not proven | |
 | iPhone health pairing | Not proven | The iPhone app is not released |
-| Home devices, social posts | Not proven | No real device or account connected |
+| Home devices, social posts | Not proven | None connected yet |
 | Cost per browser task (target 10 to 25 cents) | Proven | Pilot: $4.72 for 40 tasks |
-| New installs for other people (installer, first passkey in Setup) | Partly proven | One member install Dec 3, by hand; the 0.57.0 fixes not yet run on a fresh server |
+| New installs for other people (installer, first passkey in Setup) | Partly proven | One member install Dec 3, by hand; CI installs on a new machine every push; no second member yet |
 
 Ask about one row: `/manual find WORDS`, for example `/manual find passkeys`.

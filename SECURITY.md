@@ -10,8 +10,8 @@ We aim to acknowledge a report within **3 days** and to ship a fix or mitigation
 
 | Version | Supported |
 |---|---|
-| The latest release (0.56.x) | Yes |
-| Earlier versions | No: working copies from before the first public release |
+| The latest release (0.57.x) | Yes |
+| Earlier versions | No: upgrade by running the installer again |
 
 ## In scope
 

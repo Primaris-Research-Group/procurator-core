@@ -13,6 +13,7 @@ All notable changes to PROCURATOR. The project was built as one owner's assistan
 - **Installers run again skip the join.** A Mac or PC that already reaches its server is not asked for a join line (a second join would have added it twice).
 - **Messages that named a terminal script** now point to Settings › API keys or Your details for forms.
 - Not in this release: turning on phone calls for the first time on a new server, a test-call button, and an update button; they follow.
+- **Documentation (Dec 12, after the tag).** The install guide, the setup guide and the site are rewritten around the installers and the Setup guide; the engineering guide gains Routines, Handover, research reuse, the join code, the root setup applier and the dashboard API's setup, key and phone endpoints; the known-gaps page lists what 0.57 added; `/manual links` and the Links page give the real public addresses (they showed an example host); connector setup notes point to Settings › API keys. The landing page lives at procurator.primaris-research.org.
 
 ## 0.57.4 — 2026-12-11 — the Install Manager (web 0.57.4, browser worker 1.8.0)
 

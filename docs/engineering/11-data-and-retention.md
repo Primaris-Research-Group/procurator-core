@@ -1,7 +1,7 @@
 ---
 title: Data and retention
 product: core
-release: 0.56.1
+release: 0.57.5
 status: tested
 audience: engineer
 ---
@@ -19,6 +19,13 @@ Everything PROCURATOR keeps about you is on your server or your own computers. T
 | Matters | Fact sheets with sources and deadlines | until you delete them | Tested |
 | Activity log | Every call, browser task, email, calendar change: tool and site names, times, status, cost | browsable and exportable over up to 400 days | Proven |
 | Search cards (`/gsearch`) | Google's answer, sources and suggestions, behind the dashboard | 30 days, then deleted | Proven |
+| Research trail | Every search and page read with its task and matter (for a Google search, only the query and the card number) | 400 days | Tested |
+| Research ledger | Per matter: settled answers with sources and recheck dates, open questions, dead ends | until you delete the matter | Tested |
+| Sources by citation | The text of a case, regulation or statute read by its citation | 180 days | Tested |
+| Handover packs and outside work | What you handed to another AI app, and what it sent back, labelled as outside work | a handoff expires after 30 days (7 or 90 on the dashboard) | Tested |
+| Routines | The saved step and its limits, and a receipt for each run (each press with its checks; never what was typed) | a routine expires after 30 days unless you renew it | Tested |
+| Calls and voicemail | The words spoken (no audio), the summary, who called and when | 365 days | Proven (calls); Not proven (voicemail) |
+| Service keys and your details for forms | Keys entered on Settings › API keys; phone, address and IDs under Your details for forms | until you remove them; mode-600 files, never shown again, never sent to the model | Tested |
 | Vault | Sealed logins, usable only on the computer they were sealed for | until you remove them | Proven |
 
 Conversations start fresh each night; memory carries what matters into the next day. `/memory find WORDS`, `/memory forget m#N | PHRASE`, `/memory off|on` control it; the dashboard's Memory page does the same.

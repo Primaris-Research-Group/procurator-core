@@ -6,13 +6,23 @@
 
 **Your admin, done. Nothing sent without you.**
 
-PROCURATOR is a self-hosted autonomous administrative agent for professionals. It reads and drafts your mail, keeps your calendar, phones businesses and agencies, fills in web forms on public and signed-in sites, runs long multi-step projects from task packets, and reports to you in Telegram. Anything that leaves your hands — an email, a text, a form submission, a purchase, a phone call — comes back to your phone first as an exact receipt, bound to a hash of the content, and runs only after you tap approve.
+PROCURATOR is an open-source, self-hosted AI agent that does the administrative work of a professional life. It reads and drafts your mail, signs in to your portals, fills the forms, files the claim, phones the business and runs long research in the background, from **your own server and your own computers**, and reports to you in Telegram.
 
-It runs on **your own server** (a $12–24/month Ubuntu box) with **your own model keys**, on top of the open-source [OpenClaw](https://github.com/openclaw) gateway. No PROCURATOR cloud, no training on your data, no shared account.
+It is built on one rule: **the model can do the work, but it cannot commit you.** Anything that leaves your hands (an email, a form submission, a purchase, a phone call) comes to your phone first as an exact receipt. Your approval is bound to a hash of that content and checked by code the model cannot reach. If the content changes, the approval is void.
 
-▶ **[Watch PROCURATOR file a real claim in 74 seconds](https://procurator.primaris-research.org/#watch)**
+▶ **[Watch PROCURATOR file a real claim in 74 seconds](https://procurator.primaris-research.org/#watch)** · [Home page](https://procurator.primaris-research.org/) · [Documentation](https://docs.primaris-research.org/procurator/docs/) · [Download the installers](https://docs.primaris-research.org/procurator/setup/downloads/)
 
-> **Status:** public preview (0.57.5). The safety kernel and its ~2,700 automated tests are mature; the installer, the home-computer workers and multi-computer setups are new and are proven on the developer's own boxes first. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited — see [SECURITY.md](SECURITY.md).
+## Why it is different
+
+| | |
+|---|---|
+| **Approval is enforced in code, not in a prompt** | Every tool the model can call is declared with a risk class; undeclared tools refuse. Anything external waits for your approval of its exact content, delivered on a channel the model cannot write to. The model cannot produce an approval, and a web page cannot talk it into one |
+| **The model never holds a credential** | Passwords are sealed to each of your computers and typed there by the vault after your Face ID. Keys and tokens stay with root-owned brokers on your server. There is nothing in the model's context to steal |
+| **It works where you are already signed in** | Browsing happens in Chrome on your own Mac or PC, from your home connection, with your sign-ins. No CAPTCHA solving, no disguised input, no proxies: when a site asks for a human, it hands you the page |
+| **Every capability carries its evidence** | Each feature is marked Proven, Partly proven, Tested or Not proven, with the date and what ran. [The test record](https://docs.primaris-research.org/procurator/start/proven/) is published as it is, failures included |
+| **Yours, end to end** | A $12–24/month Ubuntu server, your own model keys, the open-source [OpenClaw](https://github.com/openclaw) gateway. No PROCURATOR cloud, no account with us, no telemetry, no training on your data |
+
+> **Status:** public preview (0.57.5). PROCURATOR has been in daily use on its maintainer's own accounts since November 2026. The safety kernel and its roughly 3,400 automated tests are the mature part; the installers and the no-terminal setup are new and are being proven on other people's machines now. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited: see [SECURITY.md](SECURITY.md).
 
 ## What it looks like
 
@@ -40,48 +50,60 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from its own repository t
 
 ## What it does
 
-- **Approvals, by design.** Six risk classes (`read`, `draft`, `own_write`, `owner`, `external`, `public`); every external action is a native Telegram command (`/mailsend`, `/callapprove`, `/webtask`, `/smssend`, `/buildapprove`, …) carrying a hash of the exact content. A changed draft needs a new approval. A never-list (payments beyond your cap, new accounts, anything to unknown numbers) is enforced in code, not prompts.
-- **Email** (Gmail + iCloud): read, search, draft, send after approval, your Bcc on everything it sends.
-- **Calendar, contacts, tasks**: Google and Apple (CalDAV/CardDAV with an app-specific password — no developer account needed).
-- **Phone calls** (Twilio + realtime voice): approved calls to businesses and agencies, automated-menu navigation, listen-in where you merge into the call. Voicemail for your own cell: the calls you miss are answered and each message is sent to you ([setup](docs/setup/voicemail.md); not proven yet).
-- **Web errands**: cloud browser or your own home PC, per-site rules, signed-in sites with logins you perform yourself, one approval per task, no double submits.
-- **Task packets (missions)**: Markdown packets for long projects, with evidence, journals, questions and deadlines — and a Composer that writes them with you.
-- **Research that builds on itself**: web, news, quotes, PubMed/Europe PMC/ClinicalTrials.gov, whole-document reading; a research trail and a per-matter ledger so a settled question is not searched again; cases, federal regulations and U.S. Code sections fetched by citation (`cite_fetch`); legal research led by a mid-tier model and checked by another provider's model ([how](integrations/web-plugin/manual/research.md)).
-- **Routines** (new in 0.57): a low-stakes step you approve three times in a clean run can be saved, with your passkey, to run with one card a run or none. Never for money, messages, sign-ins, deletions, filings, health, banks, government or payroll ([how](integrations/web-plugin/manual/routines.md)).
-- **Handover** (new in 0.57): hand a task, a matter's research or a day of chat research to your own Claude, ChatGPT or Codex through PROCURATOR's remote connector, and bring their work back to be checked against the sources ([how](integrations/web-plugin/manual/handover.md)).
-- **Health logistics** (optional module, off by default): appointment and refill errands, portal paperwork, under explicit grants; labeled health values never leave to an unlisted recipient.
-- **Dashboard**: overview, packets, usage meter, accounts, connections, live browser view, approvals practice.
-- **Code builds (PROCURATOR-X)**: write a Markdown packet (or let the Composer interview you), pick the model, approve once; a builder on your own machine runs Claude Code or Codex in a fresh clone with push disabled. You watch progress in Telegram, the agent's questions wait for your answer, `/buildnote` steers it. Before the draft PR opens, the agent's own acceptance checks and the repo's tests run and **the other agent reviews the diff**; the PR carries the verification table, the review and screenshots of the running app ([docs/builds.md](https://github.com/Primaris-Research-Group/procurator-x/blob/main/docs/builds.md)).
-- **Any model, visible meter**: Anthropic, OpenAI or others per task family; `/ai` switches, `/meter` shows spend.
+**Your accounts and errands**
 
-Counted from the code (0.57.5): about **228 model tools** across **41 connector manifests**, about **134 owner commands**, **340+ test files**.
+- **Email** (Gmail, iCloud; Yahoo and AOL read-only; Outlook read in your own browser): read, search, draft, and send after you approve the exact message.
+- **Web errands on signed-in sites**: claims, carts, bookings, portal paperwork. It reads the page, fills the form, and stops for your card before anything final. Real runs: a pet-insurance claim filed end to end; carts built at three retailers; a patient portal read at home.
+- **A vault for sign-ins**: logins sealed per computer and typed there after your Face ID; one-time codes finished with you in chat. Import your logins from Chrome, Apple Passwords, 1Password, Bitwarden and seven other managers.
+- **Phone calls** (your own Twilio number): approved calls to businesses and agencies with a brief you set, phone-menu navigation, listen-in and takeover, a transcript afterwards. Voicemail for your cell: the calls you miss are answered and each message is sent to you ([setup](docs/setup/voicemail.md); not proven yet).
+- **Calendar, contacts, tasks**: Google and Apple.
+
+**Long work, checked**
+
+- **Background tasks under twelve built-in agents** (General, Deep research, Legal, Correspondence, Document analyst, Browser workflow and more) or your own. A result is read by a second model, from another provider when you have connected one, before you see it.
+- **Research that builds on itself**: every search and source is kept; a settled question is never searched twice; cases, federal regulations and U.S. Code sections are fetched by citation ([how](integrations/web-plugin/manual/research.md)).
+- **Handover**: hand a task or a matter's research to your own Claude, ChatGPT or Codex, and bring their work back to be checked against the sources ([how](integrations/web-plugin/manual/handover.md)).
+- **Task packets**: Markdown packets for multi-day projects, with evidence, journals, questions and deadlines, and a Composer that writes them with you.
+
+**Control**
+
+- **Approvals, by design.** Six risk classes (`read`, `draft`, `own_write`, `owner`, `external`, `public`). A never-list (banks, brokerages, payment apps, credit applications, purchases above your cap) is enforced in code, not prompts.
+- **Routines**: a low-stakes step you approved three times in a clean run can be saved, with your passkey, to run with one card a run or none. Never for money, messages, sign-ins, deletions, filings, health, banks, government or payroll ([how](integrations/web-plugin/manual/routines.md)).
+- **A dashboard on your server**: what is waiting for you, what it is doing now, cost and tokens by day, source and model, your machines, 90 days of activity with CSV and Excel export, and a Setup page that lists every part with its next step.
+- **Any model, visible meter**: Claude (Opus, Sonnet, Haiku) and GPT models per task; `/ai` switches, `/meter` shows spend, a daily budget pauses packet work.
+- **Health logistics** (optional module, off by default): appointments, refills and portal paperwork under explicit grants. Health pages open only on your own computers; labeled health values never leave to an unlisted recipient.
+
+**For builders**
+
+- **PROCURATOR-X** (an add-on from its own repository): code builds on your own Mac or PC with Claude Code or Codex. A Markdown packet becomes a verified draft pull request that the other agent reviewed and you approve ([editions](docs/editions.md)).
+- **Remote MCP connector, dashboard API, custom agents, connector manifests**: [the engineering guide](docs/engineering/README.md).
+
+Counted from the code (0.57.5): **228 model tools** across **41 connector manifests**, **134 owner commands**, **12 built-in agents**, about **3,400 automated tests** in **341 test files**. CI runs every suite, and a fresh install on a new machine, on every push.
 
 ## Install
 
-Three things, about 20 minutes, no terminal skills needed:
+About 20 minutes. You paste two lines once; everything after that is on web pages, on your phone and in an installer you double-click.
 
-1. **Rent an Ubuntu 24.04 server** (e.g. a $24/month 4 GB DigitalOcean droplet; 8 GB for PROCURATOR-X).
+1. **Rent an Ubuntu 24.04 server** (for example a $24/month 4 GB DigitalOcean droplet; 8 GB for PROCURATOR-X). No domain needed.
 2. **Paste two lines** into its console:
    ```bash
    curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh -o install.sh
    sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
    ```
-   A server installed from 0.56.1 or 0.56.2 needed two fixes by hand ([docs/install.md](docs/install.md), "If something goes
-   wrong"); the installer on `main` (0.57.0) needs none. PROCURATOR-X goes on afterwards with its own `install-x.sh`.
    It installs everything, turns on HTTPS (on your domain with `--domain`, or a free `<ip>.sslip.io` name), and prints a **one-time setup link**.
-3. **Open the link.** Paste your Anthropic key, paste the token @BotFather gives you, then tap **Open my bot** on your phone and press **Start**. That's the pairing: no codes, no user ids. Step 4 makes your **passkey**: create it on the phone you will sign in with (the page shows a code to scan). The page then hands you to the dashboard's **Accounts** tab, where iCloud and Gmail connect with one app password each, with step-by-step guidance.
-
-4. **Add your computers.** On the dashboard, **Machines › Add a computer** makes a join code. Download the installer, run it on the computer and paste the join line; one approval on your phone adds it:
+3. **Open the link.** Paste your Anthropic key, paste the token @BotFather gives you, then tap **Open my bot** on your phone and press **Start**. That is the pairing: no codes, no user ids. The last step makes your **passkey** on the phone you will sign in with.
+4. **Add your computers.** On the dashboard, **Machines › Add a computer** makes a join code. Download the installer, run it and paste the join line; one approval on your phone adds the computer and pairs its vault:
    - Mac: [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg) (macOS 12+, Apple silicon or Intel)
    - Windows: [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd) (Windows 11, or 10 21H2+, 64-bit)
 
    Both are preview builds, not yet signed: macOS asks for **Open Anyway** once (System Settings › Privacy & Security), Windows for **More info › Run anyway**. See [docs/setup/downloads.md](docs/setup/downloads.md).
+5. **Finish from the dashboard's Setup page.** It lists every part (email, Google, your passwords, service keys, phone, voicemail) with its one next step, and **Check everything** tests each live.
 
-Prefer a terminal? `sudo python3 bin/connect-accounts.py` does the same three steps with hidden input. Full guide: [docs/install.md](docs/install.md). A Mac app that also rents the server for you is in development ([docs/roadmap.md](docs/roadmap.md)).
+Full guide: [docs/install.md](docs/install.md). Prefer a terminal? Every step has one, listed there. What is still ahead (signed installers, an Update button): [docs/roadmap.md](docs/roadmap.md).
 
 ## Guides
 
-All three are published at **https://docs.primaris-research.org/procurator/**, with the command and tool reference and the known issues of each release.
+All three are published at **https://docs.primaris-research.org/procurator/docs/**, with the command and tool reference, what is proven and the known issues of each release.
 
 | Guide | For | Start at |
 |---|---|---|
@@ -94,20 +116,20 @@ Every page states how proven it is: Proven, Partly proven, Tested or Not proven.
 ## Layout
 
 ```
-bin/            installer, operator scripts (connect-*, set-*, test-deployment)
+bin/            installer (also installs the `procurator` command), the terminal route for setup (connect-*, set-*), release tools
 integrations/
   web/          web broker (Python, stdlib): dashboard, browser, packets, accounts, connectors, health
   web-plugin/   OpenClaw plugin: tools and Telegram commands for the web broker
-  mail/ mail-plugin/   mail broker + plugin (Gmail, iCloud)
+  mail/ mail-plugin/   mail broker + plugin (Gmail, iCloud, Yahoo, AOL)
   voice/ voice-plugin/ voice-http/   phone calls
   builder/      build relay: how your Mac and PC pull work from the box (the PROCURATOR-X builder adds its worker here)
-  browser-worker/      home-PC browser lane
-  apple-health/ google-output/ icloud-relay/   optional companions
+  browser-worker/      the browser worker for your Mac and PC, the vault's machine side, the installers
+  apple-health/ google-output/ icloud-relay/ oauth-relay/   optional companions
 compose.yaml    entry point: includes compose.upstream.yaml (OpenClaw's own file, pinned image),
                 compose.private.yaml (this project's local overrides: loopback ports, memory limits, health check)
                 and compose.google.yaml; compose.web/mail/voice.yaml add the broker sockets for each module
-site/           the project website
 docs/           setup, user and engineering guides; install, editions, API and manifest specs
+docs/site/      the documentation site and the landing page (procurator.primaris-research.org)
 ```
 
 ## Safety model in five lines
@@ -118,12 +140,12 @@ docs/           setup, user and engineering guides; install, editions, API and m
 4. Health values are labeled at the source and checked at every exit.
 5. Everything is logged to an activity ledger you can read in the dashboard.
 
-Details: [docs/security-model.md](docs/security-model.md).
+Details: [the security model](docs/engineering/02-security-model.md), [approvals and risk classes](docs/engineering/08-approvals-and-risk-classes.md) and [the known gaps](docs/engineering/12-known-security-gaps.md), stated plainly.
 
 ## Contributing and licence
 
-Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Questions and ideas go to [Discussions](https://github.com/Primaris-Research-Group/procurator-core/discussions). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
-Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). OpenClaw is MIT-licensed (`licenses/`).
+Apache License 2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). OpenClaw is MIT-licensed (`licenses/`).
 
-PROCURATOR is built by Primaris Research Group (PRG). Physicians interested in the research programme: see the website's recruitment section.
+PROCURATOR is built by Primaris Research Group, a small team of physicians and AI/ML engineers.

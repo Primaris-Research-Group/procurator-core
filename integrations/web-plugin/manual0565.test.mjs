@@ -59,7 +59,7 @@ test('the note for the owner\'s question carries the address and the running ver
   assert.doesNotMatch(n, /…\/assistant|fills in your server's own address/);
   assert.ok(n.length < 2600, n.length);
   const links = selfNote(['links'], undefined, ENV);
-  for (const u of ['https://docs.assistant.example.com/procurator/docs/', 'https://github.com/Primaris-Research-Group/procurator-core']) assert.ok(links.includes(u), u);
+  for (const u of ['https://docs.primaris-research.org/procurator/docs/', 'https://github.com/Primaris-Research-Group/procurator-core']) assert.ok(links.includes(u), u);
 });
 
 test('the hook: the owner\'s chat only, on questions about the assistant', () => {

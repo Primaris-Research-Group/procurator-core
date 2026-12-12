@@ -1,7 +1,7 @@
 ---
 title: Benchmarks and grading
 product: core
-release: 0.56.1
+release: 0.57.5
 status: partly proven
 audience: engineer
 ---
@@ -41,4 +41,4 @@ The failures were analysed one by one; the fixes in 0.53 to 0.55 pass every lab 
 
 ## Not in this release
 
-The overnight live suite that reran the pilot's tasks unattended was built on an earlier release line and has not been ported to 0.56.1.
+The overnight live suite that reran the pilot's tasks unattended was built on an earlier release line and has not been ported to the current release line.

@@ -1,7 +1,7 @@
 ---
 title: Testing
 product: core
-release: 0.56.1
+release: 0.57.5
 status: reference
 audience: engineer
 ---
@@ -10,18 +10,18 @@ audience: engineer
 Every change ships with its tests, and a defect fixed gets a test that fails without the fix.
 
 ## The suites
-| Suite | Run it with | At 0.56.1 (core) |
+| Suite | Run it with | At 0.57.5 (core) |
 |---|---|---|
-| Web broker and dashboard | `cd integrations/web && PROCURATOR_NO_KEYS=1 python3 testrun.py` | 1,744 pass (7 skipped) |
-| Web plugin and browser driver | `cd integrations/web-plugin && node --test` | 642 pass, 0 fail, 4 to do |
-| Browser worker and vault machine | `cd integrations/browser-worker && python3 -m unittest` | 141 pass |
-| Mail broker | `cd integrations/mail && PROCURATOR_NO_KEYS=1 python3 -m unittest` | 135 pass |
-| Mail and voice plugins | `node --test` in each | 8 and 72 pass |
-| Voice (HTTP) | `cd integrations/voice-http && python3 -m unittest` | 17 pass |
-| iCloud relay | `cd integrations/icloud-relay && python3 -m unittest` | pass |
-| Repository checks | `python3 -m unittest discover -s tests` | 69 pass |
+| Web broker and dashboard | `cd integrations/web && PROCURATOR_NO_KEYS=1 python3 testrun.py` | 2,104 pass (8 skipped) |
+| Web plugin and browser driver | `cd integrations/web-plugin && node --test` | 747 pass, 0 fail (10 skipped, 4 to do) |
+| Browser worker and vault machine | `cd integrations/browser-worker && python3 -m unittest` | 177 pass (1 skipped) |
+| Mail broker | `cd integrations/mail && PROCURATOR_NO_KEYS=1 python3 -m unittest` | 149 pass |
+| Mail and voice plugins | `node --test` in each | 8 and 91 pass |
+| Voice (HTTP) | `cd integrations/voice-http && python3 -m unittest` | 19 pass |
+| iCloud relay | `cd integrations/icloud-relay && python3 -m unittest` | 13 pass |
+| Repository checks | `python3 -m unittest discover -s tests` | 123 pass |
 
-`testrun.py` runs the web modules four at a time and lists any module that fails.
+About 3,400 tests in all, in 341 test files. `testrun.py` runs the web modules four at a time and lists any module that fails. The `tests` workflow runs every suite on every push; the web plugin's figure is its count there, with Chrome and the browser library installed.
 
 ## What the browser tests need
 - **Google Chrome**, and its path in `PROCURATOR_TEST_CHROME` (the workers drive real Chrome; a few tests depend on it).
@@ -31,6 +31,7 @@ Every change ships with its tests, and a defect fixed gets a test that fails wit
 
 ## What passing means
 - **Unit and lab tests** prove the code against our own pages and fixtures.
+- **The fresh-install gate** (`bin/install-gate.sh`, the `install-gate` workflow) runs the whole installer on a machine that has never had PROCURATOR, then again as an upgrade, on every push.
 - **The deploy test** (`bin/test-deployment.sh`, on a deployed box) proves services, sockets, gates and versions on a real server.
 - **Live runs** on real sites are what *Proven* means in the manual. Passing suites do not make a feature proven.
 

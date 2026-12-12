@@ -62,5 +62,5 @@
    "web_read"
   ]
  },
- "setup": "Optional keys: bin/set-web-key.sh travelpayouts | duffel. Google Search: bin/set-web-key.sh gemini. Case text by citation: bin/set-web-key.sh courtlistener (free token)."
+ "setup": "Optional keys on the dashboard (Settings › API keys): Travelpayouts and Duffel for travel, Gemini for Google Search, CourtListener (free token) for case text by citation."
 }

@@ -33,6 +33,11 @@ since: 0.20.0
 
 The dashboard shows overview, tasks, usage, machines, activity and traces. **Needs your attention** at the top of the Overview lists everything waiting for you: approvals in Telegram, background tasks with a question, machines to update. The dashboard can never approve anything except vault sign-ins (and builds on PROCURATOR-X) with your passkey.
 
+## Keys and your details (0.57.5)
+- **Settings › API keys** (passkey): OpenAI, Gemini, Browserbase, Google Places, Finnhub, YouTube, Duffel, Travelpayouts, SimpleFIN, CourtListener. A key is checked with its provider where that is free, saved on the server and never shown again. A model key counts after **Restart the assistant** (refused during a call).
+- **Settings › Your details for forms** (passkey): phone, address, date of birth, insurance IDs. The assistant sees only their names (`/webfacts`); values are filled in on the server.
+- Never paste a key, password or code in chat; the assistant will not ask for one.
+
 ## Model keys (since 0.56.1)
 - **Refused key.** If Anthropic or OpenAI refuses this server's key (it expired or was revoked), you get "KEY REFUSED" in Telegram once when it starts and once a day while it lasts, with the command that replaces the key, and "KEY WORKS AGAIN" afterwards. It is also in **Needs your attention** and on **Setup** in the dashboard.
 - **Expiry date.** Tell the assistant when a key expires: `/keyexpiry anthropic 2027-06-01`. It warns you 14 days and 3 days before, and on the day. `/keyexpiry` alone lists the dates. Only the date is stored, never a key.

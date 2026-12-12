@@ -1,7 +1,7 @@
 ---
 title: Voicemail for your cell phone
 product: core
-release: 0.56.3
+release: 0.57.5
 status: not proven
 audience: owner
 ---
@@ -49,7 +49,7 @@ Caller: …
 
 ## What you need
 
-- **Phone calls set up:** a Twilio line connected (`sudo python3 bin/connect-twilio.py`, see [Install](../install.md)) with realtime voice on.
+- **Phone calls set up:** your own Twilio number connected, with realtime voice on. The dashboard's **Setup › Phone** page connects your Twilio account, lists or buys the number (the price is shown and bound to your passkey approval) and points it at your server; its **Voicemail** card shows your carrier's forwarding code. Turning the phone service on for the first time on a new server is not a button yet ([Install, Status](../install.md#status)).
 - **Your name and pronoun** in `config/owner.json` (`"short_name"` and `"pronoun"`: `he`, `she` or `they`). The greeting says *Alex's AI assistant* and *they*. Without them it says *the owner's*.
 - **A carrier that supports conditional call forwarding.** Most US carriers do.
 
@@ -88,7 +88,7 @@ Each message should reach your chat as `VOICEMAIL — …`. The silent call shou
 
 Use the codes for **conditional** forwarding: your phone still rings first, and only calls you don't answer, decline, or can't take go to the assistant. Don't use your phone's "Call Forwarding" switch in Settings: on most phones it forwards every call, and your phone stops ringing.
 
-Dial these from your phone's own keypad. `NUMBER` is the assistant's line, ten digits.
+Dial these from your phone's own keypad. `NUMBER` is the assistant's line, ten digits. The dashboard's **Setup › Phone › Voicemail** card shows the code for your carrier with your number already in it.
 
 | Carrier | Turn on | Turn off |
 |---|---|---|

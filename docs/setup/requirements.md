@@ -1,7 +1,7 @@
 ---
 title: Requirements
 product: core
-release: 0.56.1
+release: 0.57.5
 status: reference
 audience: owner
 ---
@@ -29,11 +29,15 @@ It installs Docker Engine with the Compose plugin, git, Python 3 and Caddy (for 
 |---|---|---|
 | An AI model key | Yes | Anthropic (Claude) by default; others can be added. Use a key in its own workspace or project with a monthly spend limit, where your provider offers one |
 | A phone with the chat app | Yes | Telegram today. You create your own bot; only your account can talk to it |
-| A Mac or a Windows PC | Recommended | Your own computers do the browsing, with your own sign-ins. Without one, only the cloud browser is available, and never for health portals |
-| Google account | Optional | Gmail and Calendar, through your own Google OAuth client |
-| iCloud | Optional | Mail, calendar and contacts with an app-specific password |
-| Twilio | Optional | Phone calls |
+| A passkey | Yes | Made in setup, on the phone you sign in with (Face ID, Touch ID or your phone's screen lock). It approves vault sign-ins and anything on the dashboard that grants access |
+| A Mac or a Windows PC | Recommended | Your own computers do the browsing, with your own sign-ins. macOS 12 or later with Google Chrome; Windows 11, or Windows 10 21H2 or later, 64-bit ([installers](downloads.md)). Without one, only the cloud browser is available, and never for health portals |
+| Email | Optional | iCloud with an app-specific password (mail, calendar, contacts); Gmail, Yahoo and AOL with an app password; Outlook is read in your own signed-in browser |
+| Google account | Optional | Calendar, Contacts, Tasks and the Drive files you pick, through a Google sign-in |
+| A second model provider | Optional | An OpenAI or Gemini key: a fallback when one provider is down or out of credit, a checker from another model family for background tasks, and Google Search |
+| Twilio and an OpenAI key | Optional | Phone calls, text messages and voicemail on your own number |
 | Browserbase | Optional | The cloud browser, for non-sensitive pages when your computers are off |
+
+Optional keys are entered on the dashboard (**Settings › API keys**) after a passkey sign-in. None of them is ever shown again, and none reaches the model.
 
 ## What it costs
 - **The server**, at your provider's price.
@@ -44,5 +48,6 @@ It installs Docker Engine with the Compose plugin, git, Python 3 and Caddy (for 
 PROCURATOR itself is free and open source (Apache-2.0). There is no PROCURATOR cloud and no account with us.
 
 ## Not in this release
-- A Mac app that rents and sets up the server for you.
-- Signed release archives and a `procurator upgrade` command. Upgrades are done by running the installer again.
+- An app that rents and sets up the server for you. Today you create the server and paste two lines into its console; everything after that is on web pages and in installers.
+- Signed installers and release archives. The Mac package and the Windows installer are previews that your computer asks you to confirm once; each release publishes their SHA-256 checksums.
+- A `procurator upgrade` command and an **Update** button. Upgrades are done by running the installer again.

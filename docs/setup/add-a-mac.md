@@ -1,7 +1,7 @@
 ---
 title: Add a Mac
 product: core
-release: 0.56.1
+release: 0.57.5
 status: proven
 audience: owner
 ---
@@ -11,15 +11,23 @@ Your Mac becomes a browser for your assistant: its tasks open in a Chrome window
 
 ![Add a computer in four steps: run the installer, register it, sign in to your sites, pair the vault](../images/guides/add-a-computer.png)
 
-!!! tip "The quick way (0.57.5): download the installer"
-    [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg) brings its own Node.js and Python (no Homebrew, no Command Line Tools), then asks for a join line from **Machines › Add a computer** and adds this Mac with one approval on your phone. See [Download the installers](downloads.md). It is tested, not yet proven; the steps below are the terminal way, which is proven.
+## The quick way: the installer (Tested)
 
-## Before you start
+1. On your dashboard, open **Machines › Add a computer** and press **Make a join code** (it works once, for 15 minutes).
+2. On the Mac, download [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg) and open it. It brings its own Node.js and Python (no Homebrew, no Command Line Tools); **Google Chrome** is the one thing to install first. It asks for an administrator password once, and a **Set Up PROCURATOR** window then opens by itself.
+3. Paste the join line when the window asks for it.
+4. The Mac and your dashboard show the same **pairing code**. If they match, tap **Same code: add it** on your phone.
+
+That one approval registers the Mac's browser and pairs it with your vault, so you can skip steps 1, 2 and 4 below and go to [step 3](#3-sign-in-to-your-sites-once). The package is a preview and is not signed yet: macOS asks you to confirm it once ([how](downloads.md)). It has automated tests and is being run on new Macs now; the terminal way below is the one proven in daily use.
+
+## The terminal way (Proven)
+
+### Before you start
 - macOS with **Google Chrome**, **Node.js 18 or later** and **Python 3** (the installer checks all three and says what is missing).
 - Your server's address, as `root@YOUR_SERVER`.
-- The installer file `install-procurator-browser-mac.sh`. It is in `integrations/browser-worker/dist/` of the release; your admin can also send it to you.
+- The installer file `install-procurator-browser-mac.sh`. It is attached to [every release](https://github.com/Primaris-Research-Group/procurator-core/releases/latest) and is in `integrations/browser-worker/dist/` of the repository.
 
-## 1. Run the installer (on the Mac, as yourself)
+### 1. Run the installer (on the Mac, as yourself)
 Open Terminal in the folder with the file and run:
 
 ```bash
@@ -31,10 +39,10 @@ It asks for **your server** the first time and remembers it for updates. Then it
 2. makes this Mac's own key, which can only fetch browser jobs from your server;
 3. installs `~/Procurator/browser` (worker, driver and a Chrome profile separate from your everyday Chrome);
 4. adds a LaunchAgent so the worker starts at login and restarts if it stops; while on power it keeps the Mac awake (the display can still sleep);
-5. prints the one command that registers this Mac.
+5. asks for a **join line** from **Machines › Add a computer**. Paste one and the Mac is added after one approval on your phone, as above; press Enter instead and it prints the one command that registers this Mac.
 
-## 2. Register it (on your server's console)
-The installer prints two lines. Use the first, on the **server's console** (DigitalOcean: the droplet › Console; you are root there):
+### 2. Register it (on your server's console; not needed with a join line)
+Use the line the installer printed, on the **server's console** (DigitalOcean: the droplet › Console; you are root there):
 
 ```bash
 sudo procurator machine add mac 'ssh-ed25519 AAAA…'
@@ -42,33 +50,18 @@ sudo procurator machine add mac 'ssh-ed25519 AAAA…'
 
 It installs the relay, checks that this key can do nothing but fetch browser jobs, adds the key, and waits up to two minutes for the Mac's first check-in. `sudo procurator machine list` shows every registered computer and when it last checked in; `sudo procurator machine remove mac` takes one away.
 
-The second line (`bash bin/setup-builder.sh --enroll-browser mac '…'`) does the same from another computer that has root SSH to the server and a checkout of this repository.
-
-**In 0.56.1 and 0.56.2** neither works from a `procurator-core` checkout. There, on the server's console, with the name and key from the printed line:
-
-```bash
-NAME=mac                      # the name in the printed line: mac on a Mac, home on a Windows PC
-KEY='ssh-ed25519 AAAA…'       # the key in quotes from the printed line
-install -m 755 /opt/procurator/integrations/builder/build-relay.py /opt/procurator/bin/build-relay.py
-install -d -m 700 /var/lib/procurator-web/lanes /root/.ssh
-echo "restrict,command=\"/usr/bin/python3 /opt/procurator/bin/build-relay.py --browser $NAME\" $KEY procurator-browser-$NAME" >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
-```
-
 The key can only fetch browser jobs for that one machine: it cannot open a shell. On the Mac, `python3 ~/Procurator/browser/browser_worker.py check` then says the relay is ok, and within a minute `/weblane` shows the Mac online.
-
-When one checkout serves more than one server, the second line takes the server's address: `PROCURATOR_HOST=root@YOUR_SERVER bash bin/setup-builder.sh --enroll-browser mac '…'`.
 
 ## 3. Sign in to your sites once
 In the chat: `/homesignin SITE mac`. A Chrome window opens on the Mac; sign in there and tick "remember me" if offered. Sign in in **that** window: PROCURATOR uses its own Chrome profile, so a sign-in in your everyday Chrome does not count. Then `/homeready SITE mac`. The sign-in stays in that Chrome profile, on that Mac.
 
-## 4. Pair the vault (optional)
-To let the assistant sign in with logins you save from your phone, open the dashboard's **Vault** page on your phone, then on the Mac:
+## 4. Pair the vault (not needed with a join line)
+To let the assistant sign in with logins from your vault, open the dashboard's **Vault** page and press **Pair** beside the Mac. A page opens on the Mac with a code; check that it matches the one on the Vault page, and approve with your passkey. (From a terminal: `python3 ~/Procurator/browser/browser_worker.py vault-pair`.)
 
-```bash
-python3 ~/Procurator/browser/browser_worker.py vault-pair
-```
+Every vault sign-in afterwards asks for your Face ID on the phone, and the Mac types the password itself.
 
-If the Vault page still says *not paired* while the command waits, reload the page (in 0.56.1 it does not refresh by itself). Every vault sign-in afterwards asks for your Face ID on the phone, and the Mac types the password itself.
+## 5. Bring your passwords (optional)
+Export your passwords from Chrome, Apple Passwords or your password manager as a file on the Mac, then press **Import on Mac** on the dashboard's **Vault** page. A page opens on the Mac to choose the file and tick the logins; you approve once with your passkey. The file is read on the Mac only, and bank and payment sites are skipped. Delete the export file afterwards: it holds every password in plain text. See [Sign-ins and the vault](../../integrations/web-plugin/manual/signin.md).
 
 ## Check it
 ```bash
@@ -77,7 +70,7 @@ python3 ~/Procurator/browser/browser_worker.py check
 It ends with **READY**. The dashboard's **Machines** tab shows the Mac *online* and *up to date*.
 
 ## Updating
-Run the installer again after each release. It keeps your sign-ins and your server, and the Machines tab stops saying *update needed*.
+Run the installer again after each release (download the new package, or the new shell installer). It keeps your sign-ins, your server and your vault pairing, does not ask to join again, and the Machines tab stops saying *update needed*.
 
 ## If something goes wrong
 | You see | Meaning | What to do |
