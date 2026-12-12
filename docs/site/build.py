@@ -35,6 +35,26 @@ SITE = Path(__file__).resolve().parent
 PRODUCT = 'PROCURATOR core'
 REPO_URL = 'https://github.com/Primaris-Research-Group/procurator-core'   # the public name is the owner's decision (launch plan, decision 2)
 SITE_URL = 'https://docs.primaris-research.org/procurator/'
+# The product's public home (landing/home.json) is a GitHub Pages site of its own, built with --landing-only.
+HOME_REDIRECT = (
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>PROCURATOR</title>\n'
+    '<link rel="canonical" href="{home}">\n'
+    "<script>location.replace('{home}' + location.search + location.hash);</script>\n"
+    '<meta http-equiv="refresh" content="0; url={home}">\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"></head>\n'
+    '<body style="background:#0A0C12;color:#EDEFF3;font-family:system-ui,sans-serif;padding:40px;line-height:1.5">'
+    '<p>PROCURATOR\'s home is now <a href="{home}" style="color:#3BB8EE">{host}</a>. '
+    'The documentation stays here: <a href="docs/" style="color:#3BB8EE">Documentation</a>.</p></body></html>\n')
+# The home's 404 page sends any other path on the home host to the same path here, so a guessed or shortened address
+# (procurator.primaris-research.org/setup/install/) still reaches its page. The host is fixed; only the path is carried.
+HOME_404 = (
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>PROCURATOR</title>\n'
+    "<script>(function(){{var p=location.pathname.replace(/^\\/+/,'').replace(/^procurator\\//,'');"
+    "location.replace('{docs}' + p + location.search + location.hash);}})();</script>\n"
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"></head>\n'
+    '<body style="background:#0A0C12;color:#EDEFF3;font-family:system-ui,sans-serif;padding:40px;line-height:1.5">'
+    '<p><a href="{home}" style="color:#3BB8EE">PROCURATOR home</a> · <a href="{docs}docs/" style="color:#3BB8EE">Documentation</a></p>'
+    '</body></html>\n')
 
 # The manual's words (manual/about.md). "not in this release" is the site's own, for things the plan leaves out.
 LEVELS = {
@@ -688,6 +708,11 @@ class Build:
         built = self.work / 'site'
         self.landing(built)
         self.analytics(built)
+        home, live = self.home()
+        if live and not self.preview:
+            # The landing page lives at the home now. This root only forwards there (with #anchors); the landing's
+            # assets stay so old links to a clip or the sharing image keep working, and every deeper page is unchanged.
+            (built / 'index.html').write_text(HOME_REDIRECT.format(home=home, host=home.split('/')[2]))
         if self.source == 'private':
             self.unlink_repository(built)
         self.check_output(built, denylist)
@@ -701,9 +726,11 @@ class Build:
               % (PRODUCT, self.release, n_cmd, n_tool, n_conn, n_agent, n_msg, out))
 
     # ---------- the site root: the landing page ----------
-    def landing(self, built):
+    def landing(self, built, home=None):
         """docs/site/landing/index.html becomes the site's index.html, with this release's figures. The documentation's
-        own home is docs/. Its blocks <!--public-->...<!--/public--> and <!--private-->...<!--/private--> follow --source."""
+        own home is docs/. Its blocks <!--public-->...<!--/public--> and <!--private-->...<!--/private--> follow --source.
+        With home (the --landing-only build for the product's own host), the page's links into the documentation become
+        absolute addresses here, and its sharing address and canonical link name the home."""
         t = (SITE / 'landing' / 'index.html').read_text()
         keep, drop = ('public', 'private') if self.source == 'public' else ('private', 'public')
         t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (drop, drop), '', t, flags=re.S)
@@ -742,9 +769,12 @@ class Build:
                 poster=('poster="assets/%s" ' % html.escape(c['poster'])) if c.get('poster') else '') for c in clips))
         n_cmd = len([c for c in self.inventory['commands'] if c['name'] not in X_COMMANDS])
         n_tool = len([x for x in self.inventory['tools'] if x['name'] not in X_TOOLS])
-        for key, val in (('@SITE_URL@', SITE_URL), ('@REPO_URL@', REPO_URL), ('@INSTALL@', install), ('@RELEASE@', self.release),
+        for key, val in (('@SITE_URL@', home or SITE_URL), ('@REPO_URL@', REPO_URL), ('@INSTALL@', install), ('@RELEASE@', self.release),
                          ('@TOOLS@', str(n_tool)), ('@COMMANDS@', str(n_cmd))):
             t = t.replace(key, val)
+        if home:
+            t = re.sub(r'(href|action)="(?!#|assets/|[a-z][a-z0-9+.-]*:|/)([^"]*)"', lambda m: '%s="%s%s"' % (m.group(1), SITE_URL, m.group(2)), t)
+            t = t.replace('<link rel="icon"', '<link rel="canonical" href="%s">\n<link rel="icon"' % home, 1)
         if self.preview:   # file URLs: no directory indexes
             t = re.sub(r'href="((?:docs|start/proven|setup/install|setup/downloads)/)"', lambda m: 'href="%sindex.html"' % m.group(1) if m.group(1) == 'docs/' else 'href="%s.html"' % m.group(1).rstrip('/'), t)
         left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private|waitlist|clip|analytics)-->', t)
@@ -758,6 +788,52 @@ class Build:
                 shutil.copyfile(SITE / 'landing' / f, built / 'assets' / f)
         for f in ('dashboard-desktop.webp', 'dashboard-phone.webp'):   # the real-dashboard section's screenshots (demo data)
             shutil.copyfile(SITE / 'landing' / f, built / 'assets' / f)
+
+    def home(self):
+        """landing/home.json: the product's public home, {"url": "https://procurator.primaris-research.org/", "live": false}.
+        The home is a GitHub Pages site of its own (repository procurator-site) that builds this landing page with
+        --landing-only. While "live" is false the landing page also stays the root of this site. Set "live": true only once
+        the home answers over HTTPS: this site's root then forwards there, keeping #anchors."""
+        try:
+            h = json.loads((SITE / 'landing' / 'home.json').read_text())
+        except OSError:
+            return SITE_URL, False
+        except ValueError as e:
+            raise SystemExit('landing/home.json: %s' % e)
+        url = str(h.get('url') or '').strip()
+        if not re.fullmatch(r'https://[a-z0-9.-]+\.[a-z]{2,}/', url) or url == SITE_URL:
+            raise SystemExit('landing/home.json: "url" must be an https:// host address ending in / (not this site)')
+        if not isinstance(h.get('live', False), bool):
+            raise SystemExit('landing/home.json: "live" must be true or false')
+        return url, bool(h.get('live'))
+
+    def run_landing(self, out, denylist):
+        """--landing-only: the landing page alone, for the home's own host (landing/home.json). Its links into the
+        documentation point here (SITE_URL); its fonts, logo, clips and screenshots are its own copies, so nothing loads
+        from another host. A 404 page forwards any other path to the same page here."""
+        home, _ = self.home()
+        if home == SITE_URL:
+            raise SystemExit('--landing-only needs landing/home.json')
+        built = self.work / 'home'
+        if self.work.exists():
+            shutil.rmtree(self.work)
+        (built / 'assets').mkdir(parents=True)
+        shutil.copytree(self.src / 'docs/assets/fonts', built / 'assets/fonts')
+        shutil.copyfile(SITE / 'content/assets/favicon.svg', built / 'assets/favicon.svg')
+        self.landing(built, home=home)
+        self.analytics(built)
+        (built / '404.html').write_text(HOME_404.format(docs=SITE_URL, home=home))
+        (built / 'robots.txt').write_text('User-agent: *\nAllow: /\n')
+        (built / '.nojekyll').write_text('')
+        self.check_output(built, denylist)
+        left = re.findall(r'href="(?!#|assets/|https?:|mailto:)[^"]*"', (built / 'index.html').read_text())
+        if left:
+            raise SystemExit('landing-only: relative links left: %s' % sorted(set(left))[:10])
+        out = Path(out).resolve()
+        if out.exists():
+            shutil.rmtree(out)
+        shutil.copytree(built, out)
+        print('Built the home %s for release %s -> %s' % (home, self.release, out))
 
     def clips(self):
         """landing/clips.json: the recorded runs shown under "Watch real runs", in order. Each names its video and poster
@@ -859,8 +935,14 @@ def main():
     ap.add_argument('--denylist', help='private denylist (one literal or /regex/ per line); never committed')
     ap.add_argument('--source', choices=('public', 'private'), default='public',
                     help='private: the repository is not public yet; no links into it, and the landing page and banner say so')
+    ap.add_argument('--landing-only', action='store_true',
+                    help="only the landing page, for the product's own host (landing/home.json); no zensical needed")
     a = ap.parse_args()
-    Build(a.src, a.preview, a.source).run(a.out, a.denylist)
+    b = Build(a.src, a.preview, a.source)
+    if a.landing_only:
+        b.run_landing(a.out, a.denylist)
+    else:
+        b.run(a.out, a.denylist)
 
 
 if __name__ == '__main__':

@@ -12,6 +12,7 @@ Source of `https://docs.primaris-research.org/procurator/`: install, use, troubl
 | `root/` | The three files at the host's root (a redirect to `/procurator/`, the not-found page, `robots.txt`); the workflow copies them beside the built site |
 | `landing/waitlist.json` | The Buttondown username for the release-news sign-up (`{"buttondown": "NAME"}`). Empty: both sign-up forms (Early access, after the videos, and the one under Install) are left off the page. The forms are plain HTML posts, and the `utm_*` values of the visitor's link are sent with the sign-up so each ad campaign can be counted |
 | `landing/clips.json` | The recorded runs under "Watch real runs", in order: `id`, `file` and `poster` (files in `landing/`), `title`, and a `caption` that says when it was recorded and what was sped up or blurred; `"featured": true` shows that clip across the full width above the others. Blur personal details before a video is committed. No clips: the section and its links are left off |
+| `landing/home.json` | The product's own home, `{"url": "https://procurator.primaris-research.org/", "live": false}`. The home is a separate GitHub Pages site (repository `procurator-site`) that builds this landing page with `--landing-only`. While `live` is false this site's root also shows the landing page. Set `live` to true only once the home answers over HTTPS: this site's root then forwards there and keeps the `#anchor`, so addresses already printed in videos and posts still land on the page. Every deeper page (`docs/`, `setup/…`, `use/…`) stays here unchanged, and so do the landing's assets |
 | `landing/analytics.json` | The Google Analytics 4 measurement ID (`{"ga4": "G-…"}`). Set: the build adds the tag to every page, with advertising features off and consent denied by default in the EEA, the UK and Switzerland, plus events for video plays, sign-ups and the marked links (`data-ga`), and a one-line notice in the landing footer. It is the only script loaded from another host, and the output check allows exactly that one. Empty: no tag |
 
 Everything else comes from files the guides and the product already use, at build time: the user guide from `integrations/web-plugin/manual/*.md`; the setup and engineering guides from `docs/setup/`, `docs/install.md` and `docs/engineering/` (the same files `bin/build_guides.py` turns into books); `SECURITY.md` and `CONTRIBUTING.md`; the logo and fonts from `docs/images/` and `docs/assets/fonts/`; and the reference pages (Commands, Tools, Connectors, Built-in agents, Versions, Messages you may see), generated from the release tree. Edit the source files, never the pages. Write links between source files as relative file links; the build turns them into site links, and a link to a file the site does not show into a link to the repository.
@@ -24,6 +25,8 @@ python3 docs/site/build.py --out /tmp/docs-site              # as published, fro
 python3 docs/site/build.py --out /tmp/docs-preview --preview  # file links, preview banner
 python3 docs/site/build.py --out /tmp/docs-site --source private  # while the repository is private: no links into it
 ```
+
+`--landing-only --out DIR` builds the landing page alone for the home's host (`landing/home.json`), with its own copies of the fonts, logo, clips and screenshots, absolute links to the pages here, and a `404.html` that sends any other path on the home host to the same path here. It needs no Zensical; the `procurator-site` repository runs it from this repository's `main`.
 
 `--source private` keeps every link into the repository off the site (the words stay), labels the landing page and the banner *Private preview*, and points the install step at the install guide instead of the one-line installer.
 
@@ -43,6 +46,13 @@ The build fails on: a broken link or anchor (Zensical `--strict`); a page withou
    location = /procurator/ { return 301 https://docs.primaris-research.org/procurator/; }
    ```
    (Caddy: `redir /procurator* https://docs.primaris-research.org/procurator/ 301`.)
+
+### The product home (`procurator.primaris-research.org`)
+
+1. **DNS:** a `CNAME` record `procurator` → `primaris-research-group.github.io.` (covered by the organisation's verified domain).
+2. **Repository** `procurator-site` (public): its workflow checks out this repository's `main`, runs `--landing-only` and deploys to Pages, on every push, by hand, and on a schedule (it skips the deploy when nothing changed).
+3. **Pages** there: Source **GitHub Actions**; Custom domain `procurator.primaris-research.org`; **Enforce HTTPS** once the certificate is issued.
+4. Only then: `landing/home.json` `"live": true` here, and the host root (`root/index.html`) pointed at the home.
 
 `--source private` (no links into the repository, *Private preview* labels) is kept for a private fork's own preview; the public site is built without it.
 
