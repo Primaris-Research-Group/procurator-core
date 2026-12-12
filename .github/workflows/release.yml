@@ -5,10 +5,14 @@ name: release
 #   install-procurator-browser-mac.sh, install-procurator-browser-wsl.sh   the terminal installers
 #   SHA256SUMS.txt
 # The download links on the site and in the README use releases/latest/download/<name>, so these names stay fixed; the
-# versioned Mac package is attached too. Run by hand: Actions › release › Run workflow (it publishes the tag you give).
+# versioned Mac package is attached too. A release published on GitHub (Releases › Draft a new release, with a new vX.Y.Z tag
+# on main) runs it too, and gets the files and the changelog entry as its notes when it has none. Run by hand: Actions ›
+# release › Run workflow (for a tag that exists).
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag: {description: 'Existing tag to publish, e.g. v0.57.5', required: true}
@@ -74,6 +78,7 @@ jobs:
           PY
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber
+            if [ -z "$(gh release view "$TAG" --json body -q .body | tr -d '[:space:]')" ]; then gh release edit "$TAG" --notes-file notes.md; fi
           else
             gh release create "$TAG" out/* --title "PROCURATOR ${VER}" --notes-file notes.md --prerelease=false
           fi
