@@ -4,7 +4,15 @@
     "file": "clip-pet-claim.mp4",
     "poster": "clip-pet-claim.jpg",
     "title": "File a pet-insurance claim",
-    "caption": "A real account. It finds the latest vet invoice, signs in with your passkey, answers the claim form with you, and waits for your OK in Telegram before the upload and before Submit. Recorded Dec 11, 2026 on release 0.57.3; speed-ups marked, personal details blurred."
+    "caption": "A real account. It finds the latest vet invoice, signs in with your passkey, answers the claim form with you, and waits for your OK in Telegram before the upload and before Submit. Recorded Dec 11, 2026 on release 0.57.3; speed-ups marked, personal details blurred.",
+    "featured": true
+  },
+  {
+    "id": "phone-bill-addons",
+    "file": "clip-phone-bill.mp4",
+    "poster": "clip-phone-bill.jpg",
+    "title": "Find what you can cancel on a phone bill",
+    "caption": "A real account. It signs in after your Face ID approval, reads the plan and finds the phone insurance, then asks in Telegram before each click of the cancel. The carrier then showed a pending order, and PROCURATOR said it could not confirm the cancellation yet. Recorded Dec 11, 2026 on release 0.57.3; speed-ups marked, personal details blurred."
   },
   {
     "id": "patient-portal-labs",

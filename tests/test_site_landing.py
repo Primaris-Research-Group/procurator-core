@@ -53,6 +53,11 @@ class SiteLandingTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.b.clips()
 
+    def test_featured_clip_spans_the_row(self):
+        html = build.CLIP_HTML.format(id='a', file='a.mp4', title='A', caption='Recorded', poster='', span='; grid-column: 1 / -1')
+        self.assertIn('grid-column: 1 / -1', html)
+        self.assertNotIn('{', build.CLIP_HTML.format(id='a', file='a.mp4', title='A', caption='Recorded', poster='', span=''))
+
     def test_analytics_id_is_optional_and_checked(self):
         self.assertEqual(self.b.analytics_id(), '')
         self.write('analytics.json', {'ga4': 'G-ABC123XYZ'})

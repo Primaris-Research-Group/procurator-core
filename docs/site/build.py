@@ -141,7 +141,7 @@ def md_cell(s):
 
 # One recorded run on the landing page (landing/clips.json). data-clip names it in the analytics events.
 CLIP_HTML = (
-    '<figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">'
+    '<figure style="margin: 0; display: flex; flex-direction: column; gap: 12px{span}">'
     '<video controls preload="none" playsinline {poster}data-clip="{id}" style="width: 100%; aspect-ratio: 16 / 9; '
     'border-radius: 14px; border: 1px solid #232938; background: #000"><source src="assets/{file}" type="video/mp4"></video>'
     '<figcaption style="display: flex; flex-direction: column; gap: 6px">'
@@ -738,6 +738,7 @@ class Build:
         if clips:
             t = t.replace('@CLIPS@', '\n'.join(CLIP_HTML.format(
                 id=html.escape(c['id']), file=html.escape(c['file']), title=html.escape(c['title']), caption=html.escape(c['caption']),
+                span='; grid-column: 1 / -1' if c.get('featured') else '',
                 poster=('poster="assets/%s" ' % html.escape(c['poster'])) if c.get('poster') else '') for c in clips))
         n_cmd = len([c for c in self.inventory['commands'] if c['name'] not in X_COMMANDS])
         n_tool = len([x for x in self.inventory['tools'] if x['name'] not in X_TOOLS])
@@ -760,7 +761,8 @@ class Build:
 
     def clips(self):
         """landing/clips.json: the recorded runs shown under "Watch real runs", in order. Each names its video and poster
-        (files in landing/), a title and a caption that says when it was recorded and what was blurred or sped up."""
+        (files in landing/), a title and a caption that says when it was recorded and what was blurred or sped up.
+        "featured": true shows a clip across the full width above the others."""
         f = SITE / 'landing' / 'clips.json'
         if not f.exists():
             return []
