@@ -24,10 +24,12 @@ export function readUsage(u){
 // (0.56.0, checked against the consoles: OpenAI reads 5% and writes 125%; Anthropic reads 10% and writes 125%). Before 0.56.0
 // reads were 10% and OpenAI writes 100%, and OpenAI's cache writes were most of its bill (Terra: $200.58 of $311.70 in 30 days).
 // Only the meter and the dashboard use estimates: task and packet budgets still count what the gateway reports.
-let PRICES=null,CACHE=null;
+// 0.57.5: Haiku 5.5 costs 5x for a model call whose prompt is over 100K tokens (price_long, long_over in model-catalog.json).
+let PRICES=null,CACHE=null,LONG=null;
 export function priceOf(model,catalog=null){
- if(!PRICES||catalog){PRICES=new Map();CACHE=null;try{const c=catalog||JSON.parse(fs.readFileSync(new URL('./model-catalog.json',import.meta.url),'utf8'));
-  for(const group of [c.presets,c.agent_models])for(const v of Object.values(group||{}))if(v?.ref&&Array.isArray(v.price)&&v.price.length===2){PRICES.set(v.ref,v.price);PRICES.set(v.ref.split('/').pop(),v.price);}
+ if(!PRICES||catalog){PRICES=new Map();LONG=new Map();CACHE=null;try{const c=catalog||JSON.parse(fs.readFileSync(new URL('./model-catalog.json',import.meta.url),'utf8'));
+  for(const group of [c.presets,c.agent_models])for(const v of Object.values(group||{}))if(v?.ref&&Array.isArray(v.price)&&v.price.length===2){PRICES.set(v.ref,v.price);PRICES.set(v.ref.split('/').pop(),v.price);
+   if(Array.isArray(v.price_long)&&v.price_long.length===2&&v.long_over>0)for(const k of [v.ref,v.ref.split('/').pop()])LONG.set(k,{over:v.long_over,price:v.price_long});}
   if(c.cache_pricing&&typeof c.cache_pricing==='object')CACHE=c.cache_pricing;}catch{}}
  const m=String(model||'');return PRICES.get(m)||PRICES.get(m.split('/').pop())||null;
 }
@@ -41,8 +43,10 @@ export function cacheRates(model){
  const ok=v=>Number.isFinite(v)&&v>=0&&v<=4;
  return {read:ok(p.read)?p.read:d.read,write:ok(p.write)?p.write:d.write};
 }
+export function longPrice(model){priceOf(model);const m=String(model||'');return LONG?.get(m)||LONG?.get(m.split('/').pop())||null;}
 export function estimateCost(u,model){
- if(!u||u.cost>0)return 0;const p=priceOf(model);if(!p)return 0;
+ if(!u||u.cost>0)return 0;let p=priceOf(model);if(!p)return 0;
+ const l=longPrice(model);if(l&&(u.input+u.cacheRead+u.cacheWrite)/Math.max(1,u.calls||1)>l.over)p=l.price;
  const r=cacheRates(model);
  return (u.input*p[0]+u.cacheRead*p[0]*r.read+u.cacheWrite*p[0]*r.write+u.output*p[1])/1e6;
 }

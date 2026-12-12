@@ -5,6 +5,7 @@
 //    this plugin actually registered at start-up (so they never drift from the code),
 //  - /manual for the owner: the same topics in Telegram, paged, with search.
 // The manual describes; it grants nothing. Approvals stay where they are (native Telegram commands).
+import { liveSetupBlock } from './setup.mjs';
 import fs from 'node:fs';
 import {TURN_NOTE} from './capabilities.mjs';
 import {sessionKind} from './recall.mjs';
@@ -92,7 +93,7 @@ export const STATUS_WORDS = ['proven', 'partly proven', 'tested', 'not proven', 
 const STATUS_LABEL = Object.fromEntries(STATUS_WORDS.map(w => [w, w[0].toUpperCase() + w.slice(1)]));
 export const MANUAL_DIR = new URL('./manual/', import.meta.url);
 // The order of the contents; topics not named here follow in file order.
-const ORDER = ['about', 'start', 'links', 'approvals', 'routines', 'status', 'browser', 'tasks', 'machines', 'signin', 'sites', 'email', 'calls', 'work', 'packets',
+const ORDER = ['about', 'start', 'setup', 'links', 'approvals', 'routines', 'status', 'browser', 'tasks', 'machines', 'signin', 'sites', 'email', 'calls', 'work', 'packets',
   'memory', 'health', 'devices', 'models', 'settings', 'testing', 'troubleshooting', 'admin', 'releases', 'assistant'];
 // Section names of the manual before 0.56.0 (and common words), so older notes and habits still land on a topic.
 export const ALIASES = { purpose: 'start', scope: 'start', components: 'admin', safety: 'approvals', quality: 'work', agents: 'work', routes: 'machines',
@@ -264,7 +265,8 @@ export function pageText(text, size = 3600) {
   return pages.length || cur ? [...pages, ...(cur ? [cur] : [])] : [''];
 }
 
-export function registerSupport(api, inv, ownerContext) {
+// 0.57.4: `call` (the broker) adds this server's live setup list to the setup topic (setup.mjs liveSetupBlock).
+export function registerSupport(api, inv, ownerContext, call = null) {
   if (BOOK.errors.length) console.warn(`[procurator-web] manual: ${BOOK.errors.join('; ').slice(0, 300)}`);
   api.on?.('before_prompt_build', (_event, ctx) => {
     if (ctx.agentId !== 'main') return;
@@ -285,7 +287,11 @@ export function registerSupport(api, inv, ownerContext) {
   const sections = ['contents', ...BOOK.ids, ...Object.keys(ALIASES), ...Object.keys(ADDON_SECTIONS), 'tools', 'commands'];
   api.registerTool({ name: 'procurator_manual', label: 'procurator_manual', description: 'Your own manual: what you can do and how, approvals and safety, every feature with its status (proven live, partly proven, tested, not proven, limit), troubleshooting (symptom, meaning, next step), settings, release history, and the live list of commands and tools. Call it first for any how-to, can-you, does-it-work, why-did-it-fail or what-changed question, and when a workflow stalls; answer from it, name only commands it lists, and say the feature\'s status before promising it. Search with the owner\'s words (query) or read a topic (section).',
     parameters: { type: 'object', additionalProperties: false, properties: { section: { type: 'string', enum: [...new Set(sections)] }, query: { type: 'string', maxLength: 200, description: 'Search words instead of a topic, e.g. the owner\'s question.' } } },
-    async execute(_id, args) { return { content: [{ type: 'text', text: JSON.stringify(manual(inv, args || {})) }] }; } });
+    async execute(_id, args) {
+      const r = manual(inv, args || {});
+      if (call && (args || {}).section === 'setup' && r && typeof r.text === 'string') r.text += await liveSetupBlock(call);   // 0.57.4
+      return { content: [{ type: 'text', text: JSON.stringify(r) }] };
+    } });
   api.registerCommand({ name: 'manual', description: 'PROCURATOR manual: /manual (topics), /manual TOPIC [PAGE] (e.g. status, troubleshooting, browser, commands), /manual find WORDS (or just /manual WORDS).', channels: ['telegram'], requireAuth: true, acceptsArgs: true, async handler(ctx) {
     try {
       ownerContext(ctx);

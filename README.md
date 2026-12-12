@@ -10,7 +10,7 @@ PROCURATOR is a self-hosted autonomous administrative agent for professionals. I
 
 It runs on **your own server** (a $12–24/month Ubuntu box) with **your own model keys**, on top of the open-source [OpenClaw](https://github.com/openclaw) gateway. No PROCURATOR cloud, no training on your data, no shared account.
 
-> **Status:** public preview (0.57.3). The safety kernel and its ~2,700 automated tests are mature; the installer, the home-computer workers and multi-computer setups are new and are proven on the developer's own boxes first. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited — see [SECURITY.md](SECURITY.md).
+> **Status:** public preview (0.57.5). The safety kernel and its ~2,700 automated tests are mature; the installer, the home-computer workers and multi-computer setups are new and are proven on the developer's own boxes first. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited — see [SECURITY.md](SECURITY.md).
 
 ## What it looks like
 
@@ -52,7 +52,7 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from its own repository t
 - **Code builds (PROCURATOR-X)**: write a Markdown packet (or let the Composer interview you), pick the model, approve once; a builder on your own machine runs Claude Code or Codex in a fresh clone with push disabled. You watch progress in Telegram, the agent's questions wait for your answer, `/buildnote` steers it. Before the draft PR opens, the agent's own acceptance checks and the repo's tests run and **the other agent reviews the diff**; the PR carries the verification table, the review and screenshots of the running app ([docs/builds.md](https://github.com/Primaris-Research-Group/procurator-x/blob/main/docs/builds.md)).
 - **Any model, visible meter**: Anthropic, OpenAI or others per task family; `/ai` switches, `/meter` shows spend.
 
-Counted from the code (0.57.3): about **225 model tools** across **40 connector manifests**, about **130 owner commands**, **270+ test files**.
+Counted from the code (0.57.5): about **228 model tools** across **41 connector manifests**, about **134 owner commands**, **340+ test files**.
 
 ## Install
 
@@ -68,6 +68,12 @@ Three things, about 20 minutes, no terminal skills needed:
    wrong"); the installer on `main` (0.57.0) needs none. PROCURATOR-X goes on afterwards with its own `install-x.sh`.
    It installs everything, turns on HTTPS (on your domain with `--domain`, or a free `<ip>.sslip.io` name), and prints a **one-time setup link**.
 3. **Open the link.** Paste your Anthropic key, paste the token @BotFather gives you, then tap **Open my bot** on your phone and press **Start**. That's the pairing: no codes, no user ids. Step 4 makes your **passkey**: create it on the phone you will sign in with (the page shows a code to scan). The page then hands you to the dashboard's **Accounts** tab, where iCloud and Gmail connect with one app password each, with step-by-step guidance.
+
+4. **Add your computers.** On the dashboard, **Machines › Add a computer** makes a join code. Download the installer, run it on the computer and paste the join line; one approval on your phone adds it:
+   - Mac: [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg) (macOS 12+, Apple silicon or Intel)
+   - Windows: [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd) (Windows 11, or 10 21H2+, 64-bit)
+
+   Both are preview builds, not yet signed: macOS asks for **Open Anyway** once (System Settings › Privacy & Security), Windows for **More info › Run anyway**. See [docs/setup/downloads.md](docs/setup/downloads.md).
 
 Prefer a terminal? `sudo python3 bin/connect-accounts.py` does the same three steps with hidden input. Full guide: [docs/install.md](docs/install.md). A Mac app that also rents the server for you is in development ([docs/roadmap.md](docs/roadmap.md)).
 

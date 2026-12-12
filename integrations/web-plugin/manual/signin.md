@@ -17,6 +17,12 @@ since: 0.20.0
 - If you ask for the same sign-in again while its verification screen is still showing, you are not asked to approve again: the first one is picked up.
 - Resets, new passwords and new accounts are yours to do (`/webtakeover`); the vault never changes an account.
 
+## Bringing your passwords in (0.57.4)
+- **Import:** export your passwords from Chrome, Apple Passwords, Firefox, 1Password, Bitwarden, LastPass, Dashlane, Proton Pass, NordPass, Keeper or KeePassXC as a file on a paired computer, then on that computer run `python3 ~/Procurator/browser/browser_worker.py vault-import`. A page on that computer lists the logins (never the passwords) to tick; you approve the whole import **once** on the dashboard Vault page with your passkey, after checking the code matches. The computer seals every login for every paired computer; the server gets sealed copies only. Then delete the export file: it holds every password in plain text.
+- Skipped on purpose: banks and payment sites, entries without an https address, app-only entries, entries without a password. A site already in the vault is not replaced unless you tick it. One login per site: a second account for the same site is listed and left unticked.
+- Authenticator (one-time code) keys in an export are counted and **not** imported; passkeys are not in password exports.
+- **A computer added later:** Vault › **Copy logins to another computer**. The computer that has them opens its copies and seals them for the new one, after your passkey. Both must be on.
+
 ## Other ways in
 - **Saved site logins** you sign in to yourself: `/siteconnect NAME https://site/login`, then `/siteready`; list with `/sitelogins`, delete with `/sitedisconnect`.
 - **Sign in at the machine:** `/homesignin SITE [mac|pc]`, then `/homeready SITE`.

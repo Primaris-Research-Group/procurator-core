@@ -77,11 +77,11 @@ class FareCalendarTests(Base):
                 self.b.router.flight_fares(bad, opener=op)
 
     def test_without_a_token_it_says_how_to_get_one(self):
-        with self.assertRaisesRegex(ValueError, 'set-web-key.sh travelpayouts'):
+        with self.assertRaisesRegex(ValueError, 'Travelpayouts token \\(dashboard › Settings › API keys\\)'):
             self.b.router.flight_fares({'origin': 'ATL', 'destination': 'GYE'}, opener=Opener({}, {}))
 
     def test_routing_sends_flight_questions_to_the_fare_tools(self):
-        self.assertIn('travelpayouts', self.b.router.route('', 'cheapest round trip flights ATL to GYE', log=False)['alternatives'][0])
+        self.assertIn('Travelpayouts', self.b.router.route('', 'cheapest round trip flights ATL to GYE', log=False)['alternatives'][0])
         self.key('travelpayouts')
         out = self.b.router.route('', 'cheapest round trip flights ATL to GYE', log=False)
         self.assertEqual(out['route'], 'api'); self.assertIn('flight_fares', out['reason']); self.assertTrue(out['available']['travelpayouts'])

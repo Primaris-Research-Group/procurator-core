@@ -83,7 +83,7 @@ class Router:
             if rule['mode'] == 'owner_final':
                 reason += ' (the owner presses the final order button themselves)'
             if FLIGHT.search(intent):
-                alternatives.append('api (flight_fares calendar once a free Travelpayouts token is set: bin/set-web-key.sh travelpayouts; flight_search once a Duffel key is set)')
+                alternatives.append('api (flight_fares calendar once a free Travelpayouts token is set; flight_search once a Duffel key is set: dashboard › Settings › API keys)')
             if FLIGHT.search(intent) or HOTEL.search(intent):
                 reason += '. Start from travel_search_links: open the results page directly instead of typing into the search form'
         out = {'route': route, 'reason': reason, 'site': host or None, 'alternatives': alternatives,
@@ -130,7 +130,7 @@ class Router:
     def flights(self, args, opener=urllib.request.urlopen):
         token = self.key('duffel')
         if not token:
-            raise ValueError('Flight search needs a Duffel access token on the server (bin/set-web-key.sh duffel). Until then, search on a travel site in the browser.')
+            raise ValueError('Flight search needs a Duffel access token (dashboard › Settings › API keys). Until then, search on a travel site in the browser.')
         o, d = str(args.get('origin', '')).upper(), str(args.get('destination', '')).upper()
         if not IATA.match(o) or not IATA.match(d):
             raise ValueError('Give 3-letter airport codes (e.g. ATL, MIA).')
@@ -187,7 +187,7 @@ class Router:
         cheapest" and "is there a nonstop" in one or two calls; exact live prices still need flight_search or a travel site."""
         token = self.key('travelpayouts')
         if not token:
-            raise ValueError('The fare calendar needs a free Travelpayouts token on the server (bin/set-web-key.sh travelpayouts). Until then use travel_search_links and read the results in the browser.')
+            raise ValueError('The fare calendar needs a free Travelpayouts token (dashboard › Settings › API keys). Until then use travel_search_links and read the results in the browser.')
         o, d = str(args.get('origin', '')).upper(), str(args.get('destination', '')).upper()
         if not IATA.match(o) or not IATA.match(d):
             raise ValueError('Give 3-letter airport or city codes (e.g. ATL, GYE).')

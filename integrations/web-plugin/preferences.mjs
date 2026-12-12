@@ -2,6 +2,7 @@
 // bot's memory so it applies them without being told"). Stored privately next to the profile, shown
 // to the main agent before every turn, saved only from what the owner themselves says. A preference can
 // shape how work is done; it can never grant approval or lift a safety gate (those live in the brokers).
+import {OWNER_FILE} from './owner-config.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -24,15 +25,23 @@ export function readJson(file,fallback,max=200000){
  return JSON.parse(fs.readFileSync(file,'utf8'));
 }
 
-// What the owner already told us on Nov 4 (setup sessions): seeded once, editable like any other.
+// Seeded once on a new box, editable like any other. 0.57.4: the generic lines below, plus the owner's own time zone and city from
+// config/owner.json when setup has them (seedFor). Before 0.57.4 every install was seeded with the first owner's time zone and city.
 export const SEED=[
  ['communication','Never ask me to type slash commands for sign-ins or live views; send me the link yourself. When I must approve, point me to the system message with the exact line.'],
  ['communication','In Telegram, show options as short numbered lists (one per line, key facts separated by " · "), never tables.'],
  ['general','Ask me once per task and once more before money is spent; free bookings inside the limits I gave can be confirmed without asking again.'],
  ['scheduling','Add every confirmed appointment or booking to my Google Calendar, with the confirmation number, address and what to bring.'],
  ['shopping','When a site offers "Continue as guest", use it unless I say to sign in.'],
- ['scheduling','My time zone is Eastern (America/New_York); I live in Columbus, Georgia.'],
 ];
+const TZ=/^[A-Za-z]+(?:\/[A-Za-z0-9_+-]+){1,2}$/,CITY=/^[\p{L}\p{M} .,'-]{2,60}$/u;
+export function seedFor(owner){
+ const o=owner&&typeof owner==='object'?owner:{},out=SEED.map(x=>[...x]);
+ const tz=typeof o.timezone==='string'&&TZ.test(o.timezone)?o.timezone:'',city=typeof o.city==='string'&&CITY.test(o.city.trim())?o.city.trim():'';
+ if(tz||city)out.push(['scheduling',[tz?`My time zone is ${tz}`:'',city?`I live in ${city}`:''].filter(Boolean).join('; ')+'.']);
+ return out;
+}
+function readOwner(){try{return JSON.parse(fs.readFileSync(OWNER_FILE,'utf8'));}catch{return {};}}
 
 function clean(text){
  if(typeof text!=='string')throw new Error('Give the preference as one short sentence.');
@@ -43,9 +52,10 @@ function clean(text){
 }
 
 export class OwnerPreferences{
- constructor(directory,now=()=>new Date()){this.file=path.join(directory,'preferences.json');this.now=now;}
+ constructor(directory,now=()=>new Date(),owner=readOwner){this.file=path.join(directory,'preferences.json');this.now=now;this.owner=owner;}
  read(){
-  const data=readJson(this.file,()=>({version:1,next:SEED.length+1,seeded:true,items:SEED.map(([category,text],i)=>({id:i+1,category,text,source:'owner (setup, Nov 4 2026)',saved_at:'2026-11-04'}))}));
+  const seed=()=>{const items=seedFor(this.owner());return {version:1,next:items.length+1,seeded:true,items:items.map(([category,text],i)=>({id:i+1,category,text,source:'setup',saved_at:this.now().toISOString().slice(0,10)}))};};
+  const data=readJson(this.file,seed);
   if(data.version!==1||!Array.isArray(data.items)||data.items.length>MAX_PREFS+5)throw new Error('Preference storage needs operator inspection.');
   return data;
  }

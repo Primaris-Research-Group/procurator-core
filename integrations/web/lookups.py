@@ -96,7 +96,7 @@ class Lookups:
                         'open_status': None, 'map': 'https://www.openstreetmap.org/%s/%s' % (p.get('osm_type'), p.get('osm_id')) if p.get('osm_id') else None})
         return {'source': 'OpenStreetMap (Nominatim) — © OpenStreetMap contributors', 'query': text, 'places': out,
                 'note': 'OpenStreetMap often lacks phone numbers and hours; for a call, read the number from the business\'s own website. '
-                        'For complete listings the owner can add a Google Places key (bin/set-web-key.sh places).'}
+                        'For complete listings the owner can add a Google Places key (dashboard › Settings › API keys).'}
 
     # ---------- NPI Registry ----------
     def npi(self, a):

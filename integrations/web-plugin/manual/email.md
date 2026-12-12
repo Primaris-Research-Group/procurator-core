@@ -3,13 +3,15 @@ id: email
 title: Email, calendar, contacts and text messages
 audience: both
 status: proven
-keywords: [email, mail, gmail, icloud, outlook, send, draft, reply, attachment, trash, sender name, cc, calendar, event, reminder, tasks, contacts, sms, text message, mailsend, mailtrash, mailname]
+keywords: [email, mail, gmail, icloud, yahoo, aol, app password, test send, outlook, send, draft, reply, attachment, trash, sender name, cc, calendar, event, reminder, tasks, contacts, sms, text message, mailsend, mailtrash, mailname]
 commands: [/mailsend, /mailreview, /mailcancel, /mailtrash, /mailname, /mailautocc, /assistantemail, /calapprove, /smssend, /emailsite]
-tools: [mail_accounts, mail_create_draft, mail_request_review, mail_request_trash, mail_icloud_search, mail_icloud_read, mail_icloud_attachments, gmail_attachment_read, outlook_mail, calendar_events, calendar_create_event, calendar_update_event, calendar_add_reminder, tasks_add, contacts_search, sms_draft, sms_review]
+tools: [mail_accounts, mail_create_draft, mail_request_review, mail_request_trash, mail_icloud_search, mail_icloud_read, mail_icloud_attachments, gmail_attachment_read, mail_imap_recent, mail_imap_search, mail_imap_read, mail_imap_attachment_read, outlook_mail, calendar_events, calendar_create_event, calendar_update_event, calendar_add_reminder, tasks_add, contacts_search, sms_draft, sms_review]
 since: 0.1.0
 ---
 ## Email
 - **Gmail and iCloud:** read, search, summarize, open attachments (PDFs and images), draft replies and new mail. Ask: "What did the clinic send me this week?", "Draft a reply saying I can come Thursday".
+- **Gmail, Yahoo and AOL by app password (0.57.4):** a mailbox connected on the dashboard's Accounts tab (email address and app password, **Test read**, **Test send**) is read with `mail_imap_recent`, `mail_imap_search` and `mail_imap_read`, attachments with `mail_imap_attachment_read`. Read only: nothing is marked read or moved. `mail_accounts` lists these mailboxes and the account you marked **default for sending**.
+- **Sending from Gmail on a new server (0.57.4):** most new cloud servers cannot send mail by password (port 587 is blocked). Sign in with Google (Settings › Connections › Google) and Gmail is sent through Google's own interface, still only after `/mailsend`. Yahoo and AOL mailboxes are read only in this release.
 - **Sending:** a draft becomes a review card; it is sent only after `/mailsend ID CODE` (30 minutes). If you did not give a subject, the assistant writes one and you see it in the card (say "no subject" if you want none).
 - **Drafts in Apple Mail (0.56.3):** after saving a draft the assistant shows its To, Cc and Bcc addresses and subject. A new version of a draft replaces the earlier one: the earlier draft is cancelled and its copy moves from Drafts to Trash, unless you edited that copy in Mail (then both stay, and it names them). A draft holds only what you asked for; its own ideas come below it.
 - **iCloud search (0.56.3):** when iCloud refuses a search by sender or recipient, the assistant searches the message text for the same address and says so; a search it cannot run names what iCloud answered. `/mailreview ID` shows it again, `/mailcancel ID` drops it. Long emails (up to 12,000 characters) come in numbered parts; the code covers every part.
@@ -30,6 +32,7 @@ since: 0.1.0
 Drafted like email; sent only after `/smssend`.
 
 ## Status
+- Not proven (0.57.4): Gmail, Yahoo and AOL reading by app password; Gmail sending with Google sign-in; the Test read and Test send buttons.
 - Proven: Gmail and iCloud reading and drafting; sending after `/mailsend`; the Outlook reader in chat (Mac and PC).
 - Partly proven: Outlook inside background tasks; iCloud sender name and attachments through the relay (installed Dec 1; a sent attachment is not yet recorded).
 - Tested: long emails in parts (mail 0.9.8); trash; calendar changes.
@@ -43,6 +46,8 @@ Drafted like email; sent only after `/smssend`.
 | iCloud mail sends without the name or attachment | The relay is not connected | Ask the administrator to run the relay check |
 | Outlook asks you to sign in | The browser profile is signed out | Sign in on that machine (`/homesignin outlook.office.com`) |
 | "No Gmail account" | The Google connection lapsed | Ask the administrator to reconnect Google |
+| Test send says the server cannot reach the outgoing mail server | Port 587 is blocked on this server | Gmail: sign in with Google (Settings › Connections). iCloud: the iCloud relay on your Mac |
+| "That mailbox is not connected" | The mailbox id is wrong or it was disconnected | Accounts tab: connect it again; `mail_accounts` lists the ids |
 
 ## Limits
-No Yahoo or AOL mail; Outlook is read only (no sending, attachments or forwards); never sends without your code.
+Yahoo and AOL mail are read only (no sending); Outlook is read only (no sending, attachments or forwards); never sends without your code.

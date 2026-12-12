@@ -17,16 +17,17 @@ This guide takes you from nothing to a working assistant, then adds your own com
 | 2 | [Install on a server](../install.md): one command, then the setup link | Owner | Partly proven |
 | 3 | [Connect accounts and enroll a passkey](accounts-and-passkeys.md) | Owner | Partly proven |
 | 4 | [Check your install](check-your-install.md) | Owner | Tested |
-| 5 | [Add a Mac](add-a-mac.md) | Owner | Proven |
-| 6 | [Add a Windows PC](add-a-windows-pc.md) | Owner | Proven |
-| 7 | [Several computers](several-computers.md): which one opens a site | Owner | Proven |
-| 8 | [The household network](household-network.md): one server per person | Admin | Not proven |
-| 9 | [Add a family member](add-a-family-member.md): the admin's runbook | Admin | Not proven |
-| 10 | [A shared Windows PC](shared-windows-pc.md): one Windows account per person | Admin | Not proven |
-| 11 | [For the family member](member-guide.md) | Member | Not proven |
-| 12 | [Voicemail for your cell phone](voicemail.md): the assistant answers the calls you miss | Owner | Not proven |
-| 13 | [Upgrade, back up, uninstall](upgrade-and-backup.md) | Admin | Tested |
+| 5 | [Download the installers](downloads.md): the Mac package and the Windows installer, join with a code | Owner | Tested |
+| 5a | [Add a Mac](add-a-mac.md) | Owner | Proven |
+| 5b | [Add a Windows PC](add-a-windows-pc.md) | Owner | Proven |
+| 6 | [Several computers](several-computers.md): which one opens a site | Owner | Proven |
+| 7 | [The household network](household-network.md): one server per person | Admin | Not proven |
+| 8 | [Add a family member](add-a-family-member.md): the admin's runbook | Admin | Not proven |
+| 9 | [A shared Windows PC](shared-windows-pc.md): one Windows account per person | Admin | Not proven |
+| 10 | [For the family member](member-guide.md) | Member | Not proven |
+| 11 | [Voicemail for your cell phone](voicemail.md): the assistant answers the calls you miss | Owner | Not proven |
+| 12 | [Upgrade, back up, uninstall](upgrade-and-backup.md) | Admin | Tested |
 
-**Status words.** *Proven*: ran on real sites, accounts and machines. *Partly proven*: parts ran live, parts are tested only. *Tested*: passes automated tests, not yet run live. *Not proven*: written before the first real run; expect corrections. Pages 8 to 11 describe the household network, whose first real member is being set up now; they will be corrected from that run.
+**Status words.** *Proven*: ran on real sites, accounts and machines. *Partly proven*: parts ran live, parts are tested only. *Tested*: passes automated tests, not yet run live. *Not proven*: written before the first real run; expect corrections. Pages 7 to 10 describe the household network, whose first real member is being set up now; they will be corrected from that run.
 
 **Illustrations** in these guides show a generic chat app with demo data. PROCURATOR talks to you through a chat bot (Telegram today); the screens are not pictures of any one app.

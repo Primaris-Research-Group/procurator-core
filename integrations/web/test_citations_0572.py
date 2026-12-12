@@ -72,7 +72,7 @@ class Cites(unittest.TestCase):
         self.c.key_reader = lambda: None
         r = self.c.fetch('123 Ga. App. 456')
         self.assertEqual(r['reason'], 'not_set_up')
-        self.assertIn('set-web-key.sh courtlistener', r['tell_owner'])
+        self.assertIn('Settings › API keys', r['tell_owner'])
         self.assertEqual(self.net.calls, [])
 
     def test_cfr_and_usc(self):

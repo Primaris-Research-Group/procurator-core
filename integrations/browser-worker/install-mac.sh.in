@@ -55,17 +55,26 @@ fi
 
 echo "1/5 Checking Chrome, Node.js and Python; installing the driver library"
 [ -x "$CHROME" ] || { echo "  Google Chrome is not in /Applications. Install it from https://www.google.com/chrome/ and run this again."; exit 1; }
-NODE=$(command -v node || true)
-if [ -z "$NODE" ] || [ "$("$NODE" -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
+# 0.57.4 (worker 1.8.0): the Mac package (PROCURATOR for Mac.pkg) brings its own Node, Python and driver libraries and sets
+# PROCURATOR_NODE, PROCURATOR_PY3 and PROCURATOR_NODE_MODULES; nothing else needs to be installed first (no Homebrew, and no
+# Command Line Tools prompt, which /usr/bin/python3 would trigger). Without them this script uses what the Mac has, as before.
+NODE="${PROCURATOR_NODE:-$(command -v node || true)}"
+if [ -z "$NODE" ] || [ ! -x "$NODE" ] || [ "$("$NODE" -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
   echo "  Node.js 18 or later is needed: brew install node   then run this again."; exit 1
 fi
-NPM=$(command -v npm || true); [ -n "$NPM" ] || { echo "  npm not found next to Node.js."; exit 1; }
-PY3=$(python3 -c 'import sys; print(sys.executable)' 2>/dev/null || true)
+if [ -n "${PROCURATOR_PY3:-}" ]; then PY3="$PROCURATOR_PY3"; else PY3=$(python3 -c 'import sys; print(sys.executable)' 2>/dev/null || true); fi
 [ -n "$PY3" ] && "$PY3" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' || { echo "  Python 3.8 or later is needed."; exit 1; }
 mkdir -p "$BASE/node" "$BASE/logs" "$BASE/profiles" "$BASE/inbox"; chmod 700 "$HOME/Procurator" "$BASE" "$BASE/profiles" "$BASE/inbox"
-(cd "$BASE/node" && { [ -f package.json ] || "$NPM" init -y >/dev/null; } && "$NPM" install --silent --no-audit --no-fund playwright-core@1 >/dev/null)
-# 1.7.6: pdf.js, so a PDF a site opens (a bill, a statement) can be read on this machine. Without it everything else works.
-(cd "$BASE/node" && "$NPM" install --silent --no-audit --no-fund --omit=optional pdfjs-dist@4 >/dev/null 2>&1) || echo "  NOTE: the PDF reader (pdf.js) could not be installed. PDFs a site opens will be named but not read. Run this installer again while online."
+if [ -n "${PROCURATOR_NODE_MODULES:-}" ] && [ -d "$PROCURATOR_NODE_MODULES/playwright-core" ]; then
+  # the package's driver libraries (read-only, owned by root); the same paths as an npm install
+  rm -rf "$BASE/node/node_modules"; ln -s "$PROCURATOR_NODE_MODULES" "$BASE/node/node_modules"
+else
+  NPM=$(command -v npm || true); [ -n "$NPM" ] || { echo "  npm not found next to Node.js."; exit 1; }
+  [ -L "$BASE/node/node_modules" ] && rm -f "$BASE/node/node_modules"
+  (cd "$BASE/node" && { [ -f package.json ] || "$NPM" init -y >/dev/null; } && "$NPM" install --silent --no-audit --no-fund playwright-core@1 >/dev/null)
+  # 1.7.6: pdf.js, so a PDF a site opens (a bill, a statement) can be read on this machine. Without it everything else works.
+  (cd "$BASE/node" && "$NPM" install --silent --no-audit --no-fund --omit=optional pdfjs-dist@4 >/dev/null 2>&1) || echo "  NOTE: the PDF reader (pdf.js) could not be installed. PDFs a site opens will be named but not read. Run this installer again while online."
+fi
 echo "  $("$CHROME" --version 2>/dev/null) · Node $("$NODE" --version) · Python $("$PY3" -c 'import platform; print(platform.python_version())') · Playwright driver $("$NODE" -p "require('$BASE/node/node_modules/playwright-core/package.json').version") · PDF reader $("$NODE" -p "try{require('$BASE/node/node_modules/pdfjs-dist/package.json').version}catch(e){'not installed'}")"
 
 echo "2/5 Browser key for this Mac"
@@ -88,12 +97,16 @@ __VAULT_B64__
 VAULT_B64
 chmod 600 "$BASE/vault_machine.py" "$BASE/webauthn.py" "$BASE/vault_driver.cjs" "$BASE/signin_map.cjs" "$BASE/okta_flow.cjs" "$BASE/okta_steps.cjs"
 chmod 700 "$BASE/browser_worker.py.new"; mv "$BASE/browser_worker.py.new" "$BASE/browser_worker.py"; chmod 600 "$BASE/runner.cjs.new"; mv "$BASE/runner.cjs.new" "$BASE/runner.cjs"
-HOSTARG="$HOST" KEYARG="$KEY" LABELARG="$LABEL" CHROMEARG="$CHROME" NODEARG="$NODE" "$PY3" - "$BASE/config.json" "$BASE" <<'PY'
+KEEPRELAY="${PROCURATOR_KEEP_RELAY:-0}" HOSTARG="$HOST" KEYARG="$KEY" LABELARG="$LABEL" CHROMEARG="$CHROME" NODEARG="$NODE" "$PY3" - "$BASE/config.json" "$BASE" <<'PY'
 import json,os,sys
 p,base=sys.argv[1],sys.argv[2]
 c=json.load(open(p)) if os.path.exists(p) else {}
-c['relay']=['ssh','-F','/dev/null','-i',os.environ['KEYARG'],'-o','IdentitiesOnly=yes','-o','BatchMode=yes','-o','ConnectTimeout=15',
-            '-o','ServerAliveInterval=15','-o','StrictHostKeyChecking=accept-new',os.environ['HOSTARG']]
+# 0.57.4: the Mac package runs this again on every update; a Mac that already joined its server keeps that connection
+# (PROCURATOR_KEEP_RELAY). A new one starts with a placeholder that never resolves until the join line names the server.
+keep=os.environ.get('KEEPRELAY')=='1' and c.get('relay') and not str(c['relay'][-1]).endswith('not-joined.invalid')
+if not keep:
+    c['relay']=['ssh','-F','/dev/null','-i',os.environ['KEYARG'],'-o','IdentitiesOnly=yes','-o','BatchMode=yes','-o','ConnectTimeout=15',
+                '-o','ServerAliveInterval=15','-o','StrictHostKeyChecking=accept-new',os.environ['HOSTARG']]
 c.update(label=os.environ['LABELARG'],chrome=os.environ['CHROMEARG'],node=os.environ['NODEARG'],runner=os.path.join(base,'runner.cjs'),
          playwright=os.path.join(base,'node','node_modules','playwright-core'))
 c.setdefault('headed',True);c.setdefault('profiles',{});c.setdefault('mac_launch','open')
@@ -139,7 +152,24 @@ sleep 3
 pgrep -f "$BASE/browser_worker.py run" >/dev/null && echo "  Mac browser worker is running" || echo "  not running yet; see $BASE/logs/launchd.log and $BASE/logs/worker.log"
 echo "  Power: while plugged in, the worker keeps the Mac awake (the display can still sleep). A closed lid still sleeps it."
 
-echo "5/5 Register this Mac with the droplet (once)"
+# 0.57.4 (worker 1.8.0): join with the dashboard's join line; one phone approval adds this Mac and pairs its vault.
+echo "5/5 Add this Mac to your PROCURATOR server (once)"
+ENROLL=""
+JOINED=0
+if [ -n "${PROCURATOR_SKIP_JOIN:-}" ]; then
+  echo "  This Mac is already added to your server; its connection is kept."; JOINED=1
+elif [ -z "${PROCURATOR_JOIN:-}" ] && ! grep -q 'not-joined.invalid' "$BASE/config.json" 2>/dev/null && "$PY3" "$BASE/browser_worker.py" check >/dev/null 2>&1; then
+  # 0.57.5 (Dec 12): running this installer again on a Mac that is already added asked for a join line; a new join would have
+  # added it a second time (mac-2). The server answers this Mac's key, so it is added already.
+  echo "  This Mac is already added to your server (it answered just now); nothing to join."; JOINED=1
+elif [ -n "${PROCURATOR_JOIN:-}" ] || [ -t 0 ]; then
+  echo "  On the dashboard: Machines > Add a computer > Make a join code, and paste the join line here."
+  if "$PY3" "$BASE/browser_worker.py" join ${PROCURATOR_JOIN:+"$PROCURATOR_JOIN"}; then
+    JOINED=1
+    launchctl kickstart -k "$DOMAIN/$AGENT" 2>/dev/null || true      # the worker restarts with the new connection
+  fi
+fi
+if [ $JOINED -eq 0 ]; then
 REPO="$(cd "$(dirname "$0")/../../.." 2>/dev/null && pwd || true)"
 ENROLL="bash bin/setup-builder.sh --enroll-browser $NAME '$PUB'"
 if [ -n "$REPO" ] && [ -f "$REPO/bin/setup-builder.sh" ] && [ -t 0 ]; then
@@ -156,6 +186,7 @@ if [ -n "$ENROLL" ]; then
   echo "  $ENROLL"
   echo
 fi
+fi
 # 1.2.3 (Nov 15): the installer said "running" for a worker that could not reach the droplet, and the Mac was offline until
 # a test noticed. Ask the worker that was just installed to reach the droplet now, and say what happened.
 if CHECK_OUT=$("$PY3" "$BASE/browser_worker.py" check 2>&1); then
@@ -166,7 +197,9 @@ else
   if [ -n "$ENROLL" ]; then echo "     This is expected until this Mac is registered with the command above."
   else echo "     The assistant cannot use this Mac until this is fixed. Send $BASE/logs/worker.log to Claude."; fi
 fi
+if [ $JOINED -eq 0 ]; then
 echo "Sign-in vault (optional): to let this Mac sign in with logins you save from your phone, pair it once, here:"
 echo "  $PY3 $BASE/browser_worker.py vault-pair   (have the dashboard's Vault page open on your phone)"
+fi
 echo "Then, per site, in Telegram:  /homesignin leaveco mac   (a Chrome window opens on this Mac; sign in once, tick 'remember me'),"
 echo "then  /homeready leaveco mac .  Check here:  $PY3 $BASE/browser_worker.py check"

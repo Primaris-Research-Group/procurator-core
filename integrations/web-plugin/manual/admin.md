@@ -38,6 +38,9 @@ On the server's console, as root. `sudo procurator help` lists them.
 |---|---|
 | `sudo procurator passkey-link` | A one-time link (10 minutes) and its QR code, to add a dashboard passkey. Open it on the phone that will hold the passkey. A new link retires an unused earlier one |
 | `sudo procurator setup-link` | A new one-time setup link (`--reconfigure` on a box that already has an owner) |
+| `sudo procurator setup` | Every part of this server (keys, Telegram, passkey, computers, vault, email, phone…) and the next step for each; the same list as Dashboard › Setup and `/setup` (`/manual setup`) |
+| `sudo procurator doctor` | The same with a live check of each part (HTTPS, the AI key, Telegram, mail) and the fix for a failure |
+| `sudo procurator admin-key add 'KEY label'` | On a household server: the admin's login key; `admin-key list`, `admin-key remove LABEL` |
 | `sudo procurator machine add NAME 'KEY'` | Registers a Mac or PC browser with the line its installer printed; `machine list`, `machine remove NAME` |
 | `sudo procurator status` | The gateway container; also `start`, `stop`, `version` |
 

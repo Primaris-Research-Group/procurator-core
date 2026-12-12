@@ -42,6 +42,9 @@ import dashboard_memory as DMEM   # 0.50.0: Memory page
 import dashboard_searches as DSRCH   # 0.50.2: Searches (Google Search cards)
 import dashboard_routines as DRT   # 0.57.0: Routines (learned approvals)
 import dashboard_handover as DCW   # 0.57.2: Handover and the research trail and ledger
+import dashboard_setup as DSU   # 0.57.4: the Install Manager's setup guide
+import dashboard_phone as DPH   # 0.57.4: Phone page (Twilio, number, voicemail forwarding)
+import dashboard_keys as DK     # 0.57.5: Settings › API keys and owner facts (no terminal)
 import dashboard_export as DEX   # 0.56.1: task-log export (CSV and Excel) on Activity
 import model_catalog
 import packets
@@ -269,13 +272,14 @@ class Sessions:
         return bool(r and r['expires'] >= self.now())
 
 
-class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews):   # 0.46.1: add-on views first, from their manifests
+class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
     def __init__(self, broker, state_dir, db_path, vitals=None, now=time.time):
         self.broker, self.state, self.now = broker, Path(state_dir), now
         self.sessions = Sessions(db_path, now)
         self.vitals = vitals
         self.passkeys_init()   # 0.44.0 passkeys; core since 0.46.1 (dashboard_passkeys.py)
         self.vault_init(Path(db_path).parent)   # 0.45.0: the sign-in vault (sealed logins for the home machines)
+        self.keys_init(Path(db_path).parent)    # 0.57.5: Settings › API keys (/var/lib/procurator-web), owner facts
         for name in ADD.dashboard_hooks('init'):   # 0.46.1: add-ons (PROCURATOR-X: the owner build-action channel)
             getattr(self, name)()
         self.alerts = {}
@@ -767,6 +771,14 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 r = self.routines_api(method, parts, body, sid)   # 0.57.0
             if r is None:
                 r = self.handover_api(method, parts, body, sid)   # 0.57.2
+            if r is None:
+                r = self.setup_api(method, parts, body, sid)   # 0.57.4
+            if r is None:
+                r = self.join_api(method, parts, body, sid)    # 0.57.4: computers joining by code
+            if r is None:
+                r = self.phone_api(method, parts, body, sid)   # 0.57.4: Phone page
+            if r is None:
+                r = self.keys_api(method, parts, body, sid)    # 0.57.5: Settings › API keys, owner facts
         except PermissionError as e:
             raise ValueError(str(e))
         if r is not None:
@@ -1027,7 +1039,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 '<div class="shell"><nav aria-label="Sections" class="strip side">%s</nav><div class="col">'
                 '<main id="main" tabindex="-1"><div id="msg" class="msg" role="status" aria-live="polite" tabindex="-1" hidden></div>%s</main><footer>Private page · ' + ('builds and ' if ADD.has('x') else '') + 'vault sign-ins are approved here with your passkey; calls, emails, purchases and submissions stay Telegram approvals.</footer>'
                 '</div></div><script nonce="%s">%s</script></body></html>') % (esc(csrf), esc(title), B.head(ROOT), nonce, B.fonts(ROOT) + A.CSS + DV.CSS, ROOT, B.mark(ROOT, 30), esc(when(self.now())), ROOT,
-                                                                               esc(label), groups, side, body, nonce, A.JS + DP.JS + ADD.dashboard_js() + DV.JS + DRT.JS)
+                                                                               esc(label), groups, side, body, nonce, A.JS + DP.JS + ADD.dashboard_js() + DV.JS + DRT.JS + DSU.JS + DPH.JS)
 
     def page_overview(self):
         o = self.overview()
@@ -1440,7 +1452,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 '<section class="card"><h2>Saved logins and standing permission</h2><ul class="plain">%s</ul><p class="sub">Standing permission (tasks start without /webtask): %s. Change with <span class="tg">/siteauto NAME on</span> · <span class="tg">/siteauto NAME off</span>. Final submits are always reviewed.</p></section>'
                 '<section class="card"><h2>Defaults</h2><div class="kv"><b>Packet cadence</b><span>%d min</span><b>Waking hours</b><span>%s ET</span><b>Packets ticking at once</b><span>%d</span></div></section>'
                 '<section class="card wide"><h2>Dashboard devices (up to %d)</h2><ul class="plain">%s</ul><p class="sub">Sign out everywhere: <span class="tg">/panel logout</span> in Telegram.</p></section>'
-                + self.routines_settings_card().replace('%', '%%') + self.passkeys_html(sid).replace('%', '%%') + self.connections_card().replace('%', '%%') + self.remote_connector_card().replace('%', '%%') + self.handover_settings_card().replace('%', '%%') + '</div>') % (
+                + self.routines_settings_card().replace('%', '%%') + self.passkeys_html(sid).replace('%', '%%') + self.connections_card().replace('%', '%%') + self.remote_connector_card().replace('%', '%%') + self.handover_settings_card().replace('%', '%%') + self.keys_card(sid).replace('%', '%%') + self.facts_card(sid).replace('%', '%%') + '</div>') % (
             esc(s['model']['label']), esc(', '.join(s['model']['fallbacks']) or 'none'), models_card, 'primary' if not s['quiet_mode'] else 'danger', 'false' if s['quiet_mode'] else 'true', 'Turn quiet mode off' if s['quiet_mode'] else 'Turn quiet mode on',
             ('%g' % s['daily_budget_usd']) if s['daily_budget_usd'] else '', ('$%.2f' % s['purchase_cap_usd']) if isinstance(s['purchase_cap_usd'], (int, float)) else 'not set', s['purchase_cards'],
             ''.join('<li><b>%s</b> %s</li>' % (esc(l['site']), A.chip(l['status'])) for l in s['logins']) or '<li class="empty">none saved</li>', esc(', '.join(s['siteauto']) or 'none'),
@@ -1511,6 +1523,32 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 '(connect-google.py, connect-icloud.py) and are in use. They are managed there; the forms below add an account with an app password.</p>%s'
                 '<p class="sub">Assistant\'s own address: %s</p></section>') % (rows, esc(sa['assistant_address'] or 'not set (/assistantemail)'))
 
+    def mail_owner(self, action, args):
+        """0.57.4: one owner action on the mail broker (this process is root on the server; peercheck admits it). Only the
+        dashboard's own fixed actions use it (the sender name)."""
+        import socket
+        path = Path(os.environ.get('PROCURATOR_MAIL_OWNER_SOCKET', str(Path(self.MAIL_SOCKET).with_name('approval.sock'))))
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as c:
+                c.settimeout(5)
+                c.connect(str(path))
+                c.sendall(json.dumps({'action': action, 'args': args}).encode() + b'\n')
+                r = json.loads(c.makefile('rb').readline(65536) or b'{}')
+        except (OSError, ValueError):
+            raise ValueError('The mail service did not answer; nothing was changed.')
+        if not r.get('ok'):
+            raise ValueError(str(r.get('error') or 'The mail service refused it.')[:300])
+        return r.get('result') or {}
+
+    def google_send(self):
+        """0.57.4: the Gmail API route for Test send (the owner's Google sign-in with gmail.send), or None."""
+        try:
+            from gmail_api import GmailApi
+            api = GmailApi(self.broker.social_parts()['oauth'])
+            return api.send_bytes if api.account() else None
+        except Exception:
+            return None
+
     def accounts_list(self):
         if not self.accounts:
             raise ValueError('Accounts are not available on this server.')
@@ -1529,9 +1567,25 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 blocked = [k for k, v in r['services'].items() if v.get('state') == 'blocked']
                 msg = 'Connected %s: %s live' % (r['email'], ', '.join(lit) or 'nothing yet')
                 if blocked:
-                    msg += ' · %s via the Mac companion or relay' % ', '.join(blocked)
+                    msg += (' · %s: sign in with Google to send (Settings › Connections)' if r['provider'] == 'gmail' else ' · %s via the Mac companion or relay') % ', '.join(blocked)
                 return {'account': r, 'message': msg + '.'}
+            if parts == ['name']:
+                # 0.57.4 (D1): the name shown with the owner's address; the mail broker keeps it (same as /mailname).
+                r = self.mail_owner('mail_name_set', {'name': str(body.get('name') or '').strip()[:80]})
+                self._mail_status = None
+                return {'name': r.get('name'), 'message': ('New emails will show: %s <your address>.' % r['name']) if r.get('name') else 'New emails will show only your address.'}
             if len(parts) == 2 and re.fullmatch(r'[a-z0-9-]{3,60}', parts[0] or ''):
+                if parts[1] == 'test-read':
+                    t = self.accounts.test_read(parts[0])
+                    return {'test': t, 'message': ('Read test passed: %s in the inbox.' % t['messages']) if t['ok'] else 'Read test failed: ' + (t.get('error') or '')}
+                if parts[1] == 'test-send':
+                    t = self.accounts.test_send(parts[0], google_send=self.google_send())
+                    return {'test': t, 'message': ('Test message sent to %s%s. Look for "PROCURATOR test message".' % (t['to'], ' with your Google sign-in' if t.get('route') == 'google' else ''))
+                            if t['ok'] else 'Test send failed: ' + (t.get('error') or '')}
+                if parts[1] == 'default':
+                    r = self.accounts.set_default(parts[0])
+                    self._mail_status = None
+                    return {**r, 'message': 'The assistant sends from %s when you do not name an account.' % r['email']}
                 if parts[1] == 'recheck':
                     r = self.accounts.recheck(parts[0])
                     return {'account': r, 'message': 'Checked again: ' + ('all good.' if r['status'] == 'connected' else 'please reconnect — ' + (r.get('error') or ''))}
@@ -1545,6 +1599,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
     def page_accounts(self):
         if not self.accounts:
             return '<section class="card"><p class="msg bad">Accounts are not available on this server.</p></section>'
+        from accounts import OUTLOOK_CARD, SEND_PROVIDERS
         data = self.accounts.list()
         sa = self.server_accounts() or {'accounts': []}
         on_server = {a['provider'] for a in sa['accounts']}
@@ -1552,8 +1607,21 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
         for a in data['accounts']:
             by_provider.setdefault(a['provider'], []).append(a)
         labels = {'mail': 'Mail', 'send': 'Send mail', 'calendar': 'Calendar', 'contacts': 'Contacts'}
+        short = {'icloud': 'Apple', 'gmail': 'Google', 'yahoo': 'Yahoo', 'aol': 'AOL'}
+        sample = {'icloud': 'you@icloud.com', 'gmail': 'you@gmail.com', 'yahoo': 'you@yahoo.com', 'aol': 'you@aol.com'}
+        google_send = None
+        default = self.accounts.default_send()
 
-        def service_row(name, s):
+        def blocked_chip(provider):
+            # 0.57.4 (D2): say the route that works from this server, not one that cannot.
+            if provider == 'gmail':
+                nonlocal google_send
+                if google_send is None:
+                    google_send = bool(self.google_send())
+                return 'via Google sign-in' if google_send else 'sign in with Google to send'
+            return 'via Mac or relay'
+
+        def service_row(name, s, provider):
             state = s.get('state')
             extra = ''
             if name == 'mail' and s.get('messages') is not None:
@@ -1562,23 +1630,47 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 extra = ' · ' + esc(', '.join(s['calendars'][:6])) + (' …' if len(s['calendars']) > 6 else '')
             if name == 'contacts' and s.get('addressbooks'):
                 extra = ' · %d address book%s' % (s['addressbooks'], '' if s['addressbooks'] == 1 else 's')
-            note = ('<div class="sub">%s</div>' % esc(s.get('error', ''))) if state != 'ok' and s.get('error') else ''
-            return '<li><b>%s</b> %s<span class="sub">%s</span>%s</li>' % (labels.get(name, name), A.chip('live' if state == 'ok' else ('via Mac or relay' if state == 'blocked' else 'not working')), extra, note)
+            note = ('<div class="sub">%s</div>' % esc(s.get('error', ''))) if state not in ('ok', 'blocked') and s.get('error') else ''
+            return '<li><b>%s</b> %s<span class="sub">%s</span>%s</li>' % (labels.get(name, name), A.chip('live' if state == 'ok' else (blocked_chip(provider) if state == 'blocked' else 'not working')), extra, note)
+
+        def tests_block(a):
+            t = a.get('tests') or {}
+            out = []
+            rd = t.get('read')
+            if rd:
+                out.append('<li><b>Test read</b> %s <span class="sub">%s%s</span>%s</li>' % (
+                    A.chip('passed' if rd.get('ok') else 'failed'), esc(when(rd.get('at'))), (' · %s in the inbox' % rd['messages']) if rd.get('ok') else '',
+                    ('<div class="sub">Newest: %s</div>' % esc(' · '.join(rd.get('subjects') or []))) if rd.get('ok') and rd.get('subjects') else
+                    (('<div class="sub">%s</div>' % esc(rd.get('error') or '')) if not rd.get('ok') else '')))
+            sd = t.get('send')
+            if sd:
+                out.append('<li><b>Test send</b> %s <span class="sub">%s%s</span>%s</li>' % (
+                    A.chip('passed' if sd.get('ok') else 'failed'), esc(when(sd.get('at'))), (' · to %s%s' % (esc(sd.get('to') or ''), ', with Google sign-in' if sd.get('route') == 'google' else '')) if sd.get('ok') else '',
+                    ('<div class="sub">%s</div>' % esc(sd.get('error') or '')) if not sd.get('ok') else ''))
+            return ('<ul class="plain">%s</ul>' % ''.join(out)) if out else ''
+
+        def account_card(a):
+            sendable = a['provider'] in SEND_PROVIDERS
+            is_default = sendable and default == a['provider']
+            buttons = ('<button class="small" data-post="/accounts/%s/test-read">Test read</button> ' % esc(a['id']) +
+                       ('<button class="small" data-post="/accounts/%s/test-send" data-confirm="Send one test message from %s to itself?">Test send</button> ' % (esc(a['id']), esc(a['email'])) if sendable else '') +
+                       ('<button class="small" data-post="/accounts/%s/default">Default for sending</button> ' % esc(a['id']) if sendable and not is_default else '') +
+                       '<button class="small" data-post="/accounts/%s/recheck">Check again</button> '
+                       '<button class="small danger" data-post="/accounts/%s/disconnect" data-confirm="Disconnect %s? Its app password is deleted from this server.">Disconnect</button>' % (
+                           esc(a['id']), esc(a['id']), esc(a['email'])))
+            return ('<div class="acct"><div><b>%s</b> %s%s <span class="sub">checked %s · mailbox id <span class="tg">%s</span></span>%s</div><ul class="plain">%s</ul>%s<div class="actions">%s</div></div>') % (
+                esc(a['email']), A.chip(a['status']), (' ' + A.chip('default for sending')) if is_default else '', esc(when(a['checked'])), esc(a['id']),
+                ('<div class="msg bad">%s</div>' % esc(a['error'])) if a.get('error') else '',
+                ''.join(service_row(k, v, a['provider']) for k, v in a['services'].items()), tests_block(a), buttons)
 
         cards = []
         for p in data['providers']:
-            connected = ''.join(
-                '<div class="acct"><div><b>%s</b> %s <span class="sub">checked %s</span>%s</div><ul class="plain">%s</ul><div class="actions">'
-                '<button class="small" data-post="/accounts/%s/recheck">Check again</button> '
-                '<button class="small danger" data-post="/accounts/%s/disconnect" data-confirm="Disconnect %s? Its app password is deleted from this server.">Disconnect</button></div></div>' % (
-                    esc(a['email']), A.chip(a['status']), esc(when(a['checked'])), ('<div class="msg bad">%s</div>' % esc(a['error'])) if a.get('error') else '',
-                    ''.join(service_row(k, v) for k, v in a['services'].items()), esc(a['id']), esc(a['id']), esc(a['email']))
-                for a in by_provider.get(p['id'], []))
+            connected = ''.join(account_card(a) for a in by_provider.get(p['id'], []))
             guide = ''
             if p.get('steps'):
                 # 0.30.0: numbered walk-through + the mistake people make most, right above the form.
                 guide = ('<ol class="steps">%s</ol><p class="sub"><a class="btn" href="%s" target="_blank" rel="noopener">Open the %s page ↗</a></p>%s') % (
-                    ''.join('<li>%s</li>' % esc(x) for x in p['steps']), esc(p['password_url']), 'Apple' if p['id'] == 'icloud' else 'Google',
+                    ''.join('<li>%s</li>' % esc(x) for x in p['steps']), esc(p['password_url']), short.get(p['id'], p['title']),
                     ('<p class="sub"><b>Common mistake:</b> %s</p>' % esc(p['mistakes'])) if p.get('mistakes') else '')
             form = guide + ('<form class="inline" data-post="/accounts/connect" data-msg="#acct-msg" autocomplete="off"><input type="hidden" name="provider" value="%s">'
                     '<div><label>Email address</label><input type="email" name="email" aria-label="Email address" required placeholder="%s" autocomplete="username"></div>'
@@ -1586,66 +1678,36 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                     '<button class="primary">Connect and check</button></form>'
                     '<p class="sub">%s <a href="%s" target="_blank" rel="noopener">Open the page where you make one ↗</a></p>'
                     '<p class="sub">We check %s against %s right now, keep the password only on this server (never in chat, logs or the model), and show you what works. %s</p>') % (
-                        esc(p['id']), 'you@icloud.com' if p['id'] == 'icloud' else 'you@gmail.com', esc(p['password_label']), esc(p['password_help']), esc(p['password_url']),
-                        esc(', '.join(labels.get(s, s) for s in p['services'])), 'Apple' if p['id'] == 'icloud' else 'Google', esc(p['not_here']))
+                        esc(p['id']), sample.get(p['id'], 'you@example.com'), esc(p['password_label']), esc(p['password_help']), esc(p['password_url']),
+                        esc(', '.join(labels.get(s, s) for s in p['services'])), short.get(p['id'], p['title']), esc(p['not_here']))
             google_extra = ''
             if p['id'] == 'gmail':
-                google_extra = ('<h3>Calendar, Contacts, Tasks and Drive</h3><p class="sub">These need Google sign-in rather than a password. Use <b>Connections</b> on the Settings tab: '
+                google_extra = ('<h3>Calendar, Contacts, Tasks, Drive and sending</h3><p class="sub">These need Google sign-in rather than a password. Use <b>Connections</b> on the Settings tab: '
                                 'provider <span class="tg">Google</span> › Connect. PROCURATOR asks only for calendar, contacts, tasks, sending mail and files it creates — never to read your mailbox, '
-                                'which is why mail reading uses the app password above.</p>')
+                                'which is why mail reading uses the app password above. On a server that cannot reach Gmail\'s outgoing server (most new cloud servers), the sign-in is also how Gmail is sent.</p>')
             none_here = ('<p class="sub">Connected on this server (above), not through this form. Add one here only for another account.</p>' if p['id'] in on_server
-                         else '<p class="sub">No %s account connected yet.</p>' % ('Apple' if p['id'] == 'icloud' else 'Google'))
+                         else '<p class="sub">No %s account connected yet.</p>' % short.get(p['id'], p['title']))
             cards.append('<section class="card wide"><h2>%s</h2>%s<h3>Add an account</h3>%s%s</section>' % (esc(p['title']), connected or none_here, form, google_extra))
+        o = OUTLOOK_CARD
+        cards.append('<section class="card wide"><h2>%s</h2><p class="sub">%s</p><ol class="steps">%s</ol><p class="sub"><a href="/setup">Setup › A computer</a> · '
+                     '<a href="%s" target="_blank" rel="noopener">Microsoft\'s notice ↗</a></p></section>' % (
+                         esc(o['title']), esc(o['why']), ''.join('<li>%s</li>' % esc(x) for x in o['steps']), esc(o['docs'])))
+        st = self.mail_status()
+        try:
+            name_now = (self.mail_owner('mail_name', {}) or {}).get('name') if st else None
+        except ValueError:
+            name_now = None
+        name_card = ('<section class="card wide"><h2>Your name on email</h2><p class="sub">Shown with your address on mail the assistant sends from Gmail and iCloud: %s. '
+                     'Same as <span class="tg">/mailname</span> in Telegram.</p><form class="inline" data-post="/accounts/name" data-msg="#acct-msg" autocomplete="off">'
+                     '<div><label>Name</label><input type="text" name="name" maxlength="80" aria-label="Name on your email" value="%s" placeholder="Pat Lee"></div>'
+                     '<button>Save</button></form><p class="sub">Leave it empty to show only your address.</p></section>') % (
+                         ('<b>%s</b>' % esc(name_now)) if name_now else 'your address only', esc(name_now or '')) if st else ''
         intro = ('<section class="card wide"><h2>Accounts</h2><p class="small">Connect the accounts PROCURATOR should work from. One email address and one app password per account; the check takes a few seconds. '
-                 'Passwords never reach the assistant or Telegram. If you change your Apple or Google password later, every app password stops working and you reconnect here.</p>'
+                 'Then press <b>Test read</b> and <b>Test send</b> on each one. Passwords never reach the assistant or Telegram. If you change your Apple or Google password later, every app password stops working and you reconnect here.</p>'
                  '<div id="acct-msg" class="msg" role="status" aria-live="polite" tabindex="-1" hidden></div></section>')
-        return '<div class="grid">' + intro + self.server_accounts_card() + ''.join(cards) + '</div>'
+        return '<div class="grid">' + intro + self.server_accounts_card() + name_card + ''.join(cards) + '</div>'
 
-    def page_setup(self):
-        """0.30.0: everything the box needs, with the one next step for each missing piece. No secret is read into the page."""
-        import setup_core
-        st = setup_core.setup_status()
-        n_accounts = len((self.accounts.list() if self.accounts else {'accounts': []})['accounts'])
-        sa = self.server_accounts() or {'accounts': [], 'calendar': False}   # 0.56.0: mailboxes connected with the console scripts
-        n_server = len(sa['accounts'])
-        try:
-            google = next((p for p in self.broker.call('oauth_list', {}, True).get('providers', []) if p.get('id') == 'google'), {})
-        except Exception:
-            google = {}
-        g_ok = bool(google.get('accounts')) or google.get('status') == 'connected' or sa['calendar']
-
-        def row(ok, title, done_text, todo_html, optional=False):
-            mark = A.chip('ready' if ok else ('optional' if optional else 'needed'))
-            return '<li><b>%s</b> %s<div class="sub">%s</div></li>' % (esc(title), mark, esc(done_text) if ok else todo_html)
-
-        # 0.56.1: a key the provider refuses is not "ready", and the date the owner gave for it is shown (provider_health.py)
-        try:
-            keys = self.broker.providers.status()
-        except Exception:
-            keys = {'refused': [], 'expiry': []}
-        key_refused = any(r.get('provider') == 'anthropic' for r in keys.get('refused', []))
-        key_ok = bool(st['model_key']) and not key_refused
-        soon = next((e for e in keys.get('expiry', []) if e.get('provider') == 'anthropic'), None)
-        key_date = (' Expires %s (%s).' % (soon['expires'], 'today' if soon['days_left'] == 0 else ('%d days ago' % -soon['days_left'] if soon['days_left'] < 0 else 'in %d days' % soon['days_left'])) if soon
-                    else ' No expiry date kept: send /keyexpiry anthropic YYYY-MM-DD in Telegram to be warned before it lapses.')
-        steps = [
-            row(key_ok, 'AI model key', 'Anthropic key saved and checked' + self.openai_words(st) + key_date,
-                ('Anthropic refuses the saved key (it may have expired). ' if key_refused else '') +
-                'On the server: <span class="tg">sudo python3 bin/connect-accounts.py --anthropic-only</span>'),
-            row(st['telegram_token'] and st['owner'], 'Telegram, paired to you', 'Your bot answers only to you.',
-                'On the server: <span class="tg">sudo bash bin/install.sh --setup-link</span> and open the link, or <span class="tg">sudo python3 bin/connect-accounts.py --telegram-only</span>'),
-            row(n_accounts + n_server > 0, 'Apple / Google accounts', '%d account%s connected%s.' % (n_accounts + n_server, '' if n_accounts + n_server == 1 else 's', (' (%d on the server: %s)' % (n_server, ', '.join(a['title'] for a in sa['accounts']))) if n_server else ''),
-                'Open the <a href="%s/accounts">Accounts</a> tab: one email and one app password each.' % ROOT),
-            row(g_ok, 'Google Calendar, Contacts, Tasks', 'Signed in with Google.' if not sa['calendar'] or google.get('accounts') else 'Calendar and Tasks connected on the server (connect-google.py).',
-                'Settings › Connections › Google › Connect (needs the Google client set once: <span class="tg">bash bin/set-oauth-client.sh google</span>).', optional=True),
-            row(st['twilio'], 'Phone calls', 'Twilio number connected.', 'On the server: <span class="tg">sudo python3 bin/connect-twilio.py</span>', optional=True),
-            row(st['browserbase'], 'Cloud browser', 'Browserbase key saved.', 'On the server: <span class="tg">sudo python3 bin/connect-browserbase.py</span>', optional=True),
-        ]
-        edition = 'PROCURATOR-X (developer edition)' if st['edition'] == 'x' else 'PROCURATOR (standard edition)'
-        done = sum(1 for ok in (key_ok, st['telegram_token'] and st['owner'], n_accounts + n_server > 0) if ok)
-        return ('<div class="grid"><section class="card wide"><h2>Setup</h2><p class="small">%d of 3 essentials done. %s%s</p>'
-                '<ul class="plain">%s</ul></section></div>') % (
-                    done, esc(edition), (' · ' + esc(st['domain'])) if st['domain'] else '', ''.join(steps))
+    # 0.57.4: page_setup is dashboard_setup.SetupViews.page_setup (the Install Manager's ordered guide).
 
     def bot_token(self):
         try:
@@ -2040,6 +2102,47 @@ def handler_for(dash):
             code, out = dash.setup.handle('POST', token, sub, body, origin_ok)
             return self.send(code, json.dumps(out), 'application/json', headers=[('Cache-Control', 'no-store')])
 
+        def join_send(self, fn):
+            import machine_join
+            try:
+                return self.send(200, json.dumps({'ok': True, **fn()}), 'application/json')
+            except machine_join.JoinError as e:
+                return self.send(400, json.dumps({'ok': False, 'error': str(e)}), 'application/json')
+
+        def join_post(self, oid, sub):
+            """No session: the join code (or the offer's secret) is the proof. JSON, small, and marked as coming from the installer."""
+            if self.headers.get('X-Procurator-Join') != '1' or (self.headers.get('Content-Type') or '').split(';')[0].strip() != 'application/json':
+                return self.send(400, '{"ok":false,"error":"Bad request."}', 'application/json')
+            try:
+                length = int(self.headers.get('Content-Length') or 0)
+                body = json.loads(self.rfile.read(length).decode('utf-8')) if 0 < length <= 4096 else None
+            except ValueError:
+                body = None
+            if not isinstance(body, dict):
+                return self.send(400, '{"ok":false,"error":"Bad request."}', 'application/json')
+            ip = (self.headers.get('X-Forwarded-For') or self.client_address[0] or '').split(',')[0].strip()
+            j = dash.joins
+            if not oid:
+                return self.join_send(lambda: j.offer(body, ip))
+            return self.join_send(lambda: j.vault(oid, body.get('secret'), body.get('vault_key')))
+
+        def join_get(self, oid, secret):
+            return self.join_send(lambda: dash.joins.status(oid, secret))
+
+        def setup_claim(self, ping, token):
+            """0.57.4 (plan A1): the no-terminal start (setup_wizard.Claims). /setup/ping answers the start page (any origin, state
+            word only); /setup/claim?t=TOKEN mints the one-time setup link once and goes to it."""
+            import setup_wizard
+            if not dash.setup:
+                return self.send(404, message_page('Not found.'))
+            claims = setup_wizard.Claims(dash.setup.links.path.parent)
+            if ping:
+                return self.send(200, json.dumps({'state': claims.state()}), 'application/json', headers=[('Access-Control-Allow-Origin', '*')])
+            url = claims.redeem(token, dash.setup.links, ORIGIN)
+            if not url:
+                return self.send(410, message_page('This start link was already used or has expired. On the server, run: sudo procurator setup-link'))
+            return self.send(302, '', headers=[('Location', url)])
+
         def do_GET(self):
             path, _, qs = self.path.partition('?')
             query = urllib.parse.parse_qs(qs)
@@ -2063,6 +2166,11 @@ def handler_for(dash):
             m = re.fullmatch(r'/setup/([A-Za-z0-9_-]{40,64})(/status)?', rest)
             if m:
                 return self.setup_get(m.group(1), bool(m.group(2)))
+            m = re.fullmatch(r'/join/([a-f0-9]{16})/status', rest)
+            if m:
+                return self.join_get(m.group(1), (query.get('s') or [''])[0])
+            if rest in ('/setup/claim', '/setup/ping'):
+                return self.setup_claim(rest == '/setup/ping', (query.get('t') or [''])[0])
             if rest in ('/app', '/app/'):
                 # 0.28.0: Telegram Mini App entry (menu button). Telegram's web client frames it; every other route keeps frame-ancestors 'none'.
                 import miniapp
@@ -2097,6 +2205,13 @@ def handler_for(dash):
                 return self.send(200, page, nonce=nonce, frame_src='https://www.browserbase.com https://*.browserbase.com')
             if rest.startswith('/mock-ehr/'):
                 return self.raw(*mock_ehr_forward('GET', rest, qs, dict(self.headers), b''))
+            if rest == '/oauth/relay-check':
+                # 0.57.4: the PROCURATOR sign-in relay asks this once a week before it will send sign-ins back here (oauth_store.py)
+                try:
+                    proof = dash.broker.call('oauth_relay_proof', {'c': (query.get('c') or [''])[0]}, True).get('proof')
+                except Exception:
+                    proof = None
+                return self.send(200 if proof else 404, proof or 'Not found.', 'text/plain; charset=utf-8')
             if rest == '/oauth/callback':
                 # 0.27.0: every OAuth provider returns here (oauth_store.py); the single-use state protects it.
                 one = lambda k: (query.get(k) or [''])[0]
@@ -2267,7 +2382,7 @@ def handler_for(dash):
                 elif rest == '/usage':
                     body, tab = dash.page_usage() + dash.searches_usage_card(), 'usage'
                 elif rest == '/machines':
-                    body, tab = dash.page_machines(), 'machines'
+                    body, tab = '<div class="grid">%s</div>' % dash.join_card(dash.vault_can_act(sid)) + dash.page_machines(), 'machines'   # 0.57.4: Add a computer
                 elif re.fullmatch(r'/traces/[a-f0-9]{16}', rest):
                     body, tab = dash.page_traces(rest.rsplit('/', 1)[1]), 'usage'
                 elif rest == '/activity':
@@ -2276,6 +2391,8 @@ def handler_for(dash):
                     body, tab = dash.page_accounts(), 'accounts'
                 elif rest == '/setup':
                     body, tab = dash.page_setup(), 'setup'
+                elif rest == '/phone':
+                    body, tab = dash.page_phone(sid), 'setup'   # 0.57.4 (Track E)
                 elif rest == '/settings':
                     body, tab = dash.page_settings(sid), 'settings'
                 elif rest == '/vault':
@@ -2438,6 +2555,9 @@ def handler_for(dash):
             m = re.fullmatch(re.escape(ROOT) + r'/setup/([A-Za-z0-9_-]{40,64})/(model|bot|pair|restart|passkey)', path)
             if m:
                 return self.setup_post(m.group(1), m.group(2))
+            m = re.fullmatch(re.escape(ROOT) + r'/join(?:/([a-f0-9]{16})/(vault))?', path)
+            if m:                                              # 0.57.4: a computer joining with the owner's join code (machine_join.py)
+                return self.join_post(m.group(1), m.group(2))
             m = re.fullmatch(re.escape(ROOT) + r'/login/([A-Za-z0-9_-]{40,64})', path)
             if m:
                 return self.login_post(m.group(1))

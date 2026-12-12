@@ -1,7 +1,7 @@
 {
  "version": 1,
- "updated": "2026-11-22",
- "comment": "The one list of AI models PROCURATOR offers (web 0.42.0). Read by the plugin (/ai, /effort, packets) and by the broker (Packet Composer, dashboard). To offer a new model: add an entry here and deploy; or, without a deploy, /ai PROVIDER/MODEL-ID in Telegram adds it to the chat only. price = USD per million tokens [input, output]. efforts = the reasoning levels the provider accepts for the model. 0.49.0: agent_models are offered to agents only (lead, helper, verifier, routine steps), never to /ai; an entry with \"needs\" runs only when that key is on the gateway.",
+ "updated": "2026-12-12",
+ "comment": "The one list of AI models PROCURATOR offers (web 0.42.0). Read by the plugin (/ai, /effort, packets) and by the broker (Packet Composer, dashboard). To offer a new model: add an entry here and deploy; or, without a deploy, /ai PROVIDER/MODEL-ID in Telegram adds it to the chat only. price = USD per million tokens [input, output]. efforts = the reasoning levels the provider accepts for the model. 0.57.5: Haiku moved from agent_models to presets (chat and agents); price_long/long_over = the price above that prompt size (Haiku 5.5: 5x over 100K tokens, checked on Anthropic's pricing page Dec 12). 0.49.0: agent_models are offered to agents only (lead, helper, verifier, routine steps), never to /ai; an entry with \"needs\" runs only when that key is on the gateway.",
  "presets": {
   "sonnet": {
    "ref": "anthropic/claude-sonnet-5-5",
@@ -107,6 +107,27 @@
     "xhigh",
     "max"
    ]
+  },
+  "haiku": {
+   "ref": "anthropic/claude-haiku-5-5",
+   "label": "Claude Haiku 5.5",
+   "price": [
+    0.1,
+    0.5
+   ],
+   "price_long": [
+    0.5,
+    2.5
+   ],
+   "long_over": 100000,
+   "about": "Anthropic's small fast model: a tenth of Terra's price, strongest at quick one-step requests; long multi-step jobs do better on Sonnet or Terra",
+   "fallback": "anthropic/claude-sonnet-5-5",
+   "efforts": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "provider_default_effort": "medium"
   }
  },
  "legacy_labels": {
@@ -114,16 +135,6 @@
   "openai/gpt-5.6-terra": "GPT-5.6 Terra"
  },
  "agent_models": {
-  "haiku": {
-   "ref": "anthropic/claude-haiku-5-5",
-   "label": "Claude Haiku 5.5",
-   "about": "Anthropic's small fast model: agents' routine steps and economy model (not offered for the chat)",
-   "efforts": [
-    "low",
-    "medium",
-    "high"
-   ]
-  },
   "argon": {
    "ref": "google/gemini-4-argon",
    "label": "Gemini 4 Argon",

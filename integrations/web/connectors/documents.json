@@ -35,6 +35,9 @@
   },
   "mail_icloud_attachment_read": {
    "risk": "read"
+  },
+  "mail_imap_attachment_read": {
+   "risk": "read"
   }
  },
  "actions": {

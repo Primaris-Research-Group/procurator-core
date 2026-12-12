@@ -49,7 +49,7 @@ LEVELS = {
 
 # Manual topic -> page. The assistant-only topic is not published.
 TOPICS = {
-    'start': 'use/index.md', 'approvals': 'use/approvals.md', 'browser': 'use/browser.md', 'tasks': 'use/tasks.md',
+    'start': 'use/index.md', 'setup': 'use/setup.md', 'approvals': 'use/approvals.md', 'browser': 'use/browser.md', 'tasks': 'use/tasks.md',
     'machines': 'use/machines.md', 'signin': 'use/signin.md', 'sites': 'use/sites.md', 'email': 'use/email.md',
     'calls': 'use/calls.md', 'work': 'use/work.md', 'packets': 'use/packets.md', 'memory': 'use/memory.md',
     'health': 'use/health.md', 'devices': 'use/devices.md', 'models': 'use/models.md', 'settings': 'use/settings.md',
@@ -67,7 +67,7 @@ DOCS = {
     'docs/setup/README.md': 'setup/index.md', 'docs/setup/requirements.md': 'setup/requirements.md',
     'docs/install.md': 'setup/install.md', 'docs/setup/accounts-and-passkeys.md': 'setup/accounts-and-passkeys.md',
     'docs/setup/check-your-install.md': 'setup/check-your-install.md', 'docs/setup/add-a-mac.md': 'setup/add-a-mac.md',
-    'docs/setup/add-a-windows-pc.md': 'setup/add-a-windows-pc.md', 'docs/setup/several-computers.md': 'setup/several-computers.md',
+    'docs/setup/add-a-windows-pc.md': 'setup/add-a-windows-pc.md', 'docs/setup/downloads.md': 'setup/downloads.md', 'docs/setup/several-computers.md': 'setup/several-computers.md',
     'docs/setup/household-network.md': 'setup/household-network.md', 'docs/setup/add-a-family-member.md': 'setup/add-a-family-member.md',
     'docs/setup/shared-windows-pc.md': 'setup/shared-windows-pc.md', 'docs/setup/member-guide.md': 'setup/member-guide.md',
     'docs/setup/voicemail.md': 'setup/voicemail.md', 'docs/setup/upgrade-and-backup.md': 'setup/upgrade-and-backup.md',
@@ -746,7 +746,7 @@ class Build:
                          ('@TOOLS@', str(n_tool)), ('@COMMANDS@', str(n_cmd))):
             t = t.replace(key, val)
         if self.preview:   # file URLs: no directory indexes
-            t = re.sub(r'href="((?:docs|start/proven|setup/install)/)"', lambda m: 'href="%sindex.html"' % m.group(1) if m.group(1) == 'docs/' else 'href="%s.html"' % m.group(1).rstrip('/'), t)
+            t = re.sub(r'href="((?:docs|start/proven|setup/install|setup/downloads)/)"', lambda m: 'href="%sindex.html"' % m.group(1) if m.group(1) == 'docs/' else 'href="%s.html"' % m.group(1).rstrip('/'), t)
         left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private|waitlist|clip|analytics)-->', t)
         if left:
             raise SystemExit('landing page: unfilled %s' % sorted(set(left)))

@@ -44,7 +44,12 @@
       "sms_status",
       "sms_cancel",
       "mail_icloud_attachments",
-      "mail_icloud_links"
+      "mail_icloud_links",
+      "mail_imap_recent",
+      "mail_imap_search",
+      "mail_imap_folders",
+      "mail_imap_read",
+      "mail_imap_attachments"
     ]
   }
 }

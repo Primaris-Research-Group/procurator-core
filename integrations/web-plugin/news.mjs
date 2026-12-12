@@ -115,7 +115,7 @@ export async function quotes(args={},{fetch:fetchImpl=globalThis.fetch,now=Date.
   try{return await chart(symbol,fetchImpl,now(),wait);}
   catch(e){
    if(key){try{return await finnhub(symbol,key,fetchImpl,now());}catch{}}
-   return {symbol,error:/429/.test(String(e?.message))?'rate-limited by the data source; try again in a minute'+(key?'':' (a backup source can be added: bin/set-api-key.sh finnhub)'):String(e?.message||'unavailable').slice(0,120)};
+   return {symbol,error:/429/.test(String(e?.message))?'rate-limited by the data source; try again in a minute'+(key?'':' (a backup source can be added: a Finnhub key in dashboard › Settings › API keys)'):String(e?.message||'unavailable').slice(0,120)};
   }
  }));
  return {source:'Yahoo Finance (free market data; may be delayed up to ~15 minutes for some exchanges)',retrieved_at:new Date(now()).toISOString(),quotes:results,
@@ -123,7 +123,7 @@ export async function quotes(args={},{fetch:fetchImpl=globalThis.fetch,now=Date.
 }
 // YouTube search (Nov 5): the official Data API with the owner's own key (bin/set-api-key.sh youtube).
 export async function youtube(args={},{fetch:fetchImpl=globalThis.fetch,key=apiKey('youtube')}={}){
- if(!key)throw new Error('YouTube search is not set up: the owner adds a free YouTube Data API key with bin/set-api-key.sh youtube.');
+ if(!key)throw new Error('YouTube search is not set up: the owner adds a free YouTube Data API key on the dashboard (Settings › API keys).');
  const q=String(args.query??'').trim();if(!q||q.length>200)throw new Error('Give search words (up to 200 characters).');
  const n=Number.isInteger(args.limit)&&args.limit>=1&&args.limit<=10?args.limit:5;
  const r=await fetchImpl('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&safeSearch=moderate&maxResults='+n+'&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(key),{signal:AbortSignal.timeout(9000)});

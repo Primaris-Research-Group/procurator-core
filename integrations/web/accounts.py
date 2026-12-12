@@ -79,7 +79,53 @@ PROVIDERS = {
                   'Google shows 16 letters in four groups once. Copy them and paste them below, with your Gmail address.'],
         'mistakes': 'Work or school Google accounts (Google Workspace) cannot make app passwords any more; connect a personal Gmail here. If the apppasswords page says the setting is not available, 2-Step Verification is still off.',
     },
+    # 0.57.4 (plan D1): Yahoo and AOL by app password, read only (the mail broker reads them with mail_imap_*; sending stays on
+    # Gmail and iCloud). Server names and the app-password pages from each provider's help (help.yahoo.com SLN4075 / SLN15241,
+    # help.aol.com, checked Dec 11, 2026).
+    'yahoo': {
+        'title': 'Yahoo Mail',
+        'password_label': 'App password',
+        'password_help': 'Yahoo Account Security › External connections › Create app password. Shown once. Not your Yahoo password.',
+        'password_url': 'https://login.yahoo.com/account/security',
+        'imap': ('imap.mail.yahoo.com', 993), 'smtp': ('smtp.mail.yahoo.com', 465),
+        'caldav': None, 'carddav': None,
+        'services': ['mail'],
+        'not_here': 'Read only in this release: PROCURATOR reads and searches this mailbox; it sends from Gmail or iCloud.',
+        'domains': ('yahoo.com', 'ymail.com', 'rocketmail.com'),
+        'steps': ['Open login.yahoo.com/account/security and sign in.',
+                  'Under "External connections", choose Create app password (or Generate and manage app passwords).',
+                  'Type "PROCURATOR" as the app name and press Generate password.',
+                  'Copy the password Yahoo shows once and paste it below, with your Yahoo address.'],
+        'mistakes': 'Use the app password, not your Yahoo password. A Yahoo app password keeps working after you change your Yahoo password; delete it there to cut access.',
+    },
+    'aol': {
+        'title': 'AOL Mail',
+        'password_label': 'App password',
+        'password_help': 'AOL Account Security › Generate app password. Shown once. Not your AOL password.',
+        'password_url': 'https://login.aol.com/account/security',
+        'imap': ('imap.aol.com', 993), 'smtp': ('smtp.aol.com', 465),
+        'caldav': None, 'carddav': None,
+        'services': ['mail'],
+        'not_here': 'Read only in this release: PROCURATOR reads and searches this mailbox; it sends from Gmail or iCloud.',
+        'domains': ('aol.com', 'aim.com'),
+        'steps': ['Open login.aol.com/account/security and sign in.',
+                  'Choose Generate app password (under "App passwords"), name it "PROCURATOR" and press Generate password.',
+                  'Copy the password AOL shows once and paste it below, with your AOL address.'],
+        'mistakes': 'Use the app password, not your AOL password.',
+    },
 }
+# 0.57.4: Outlook and Microsoft 365 have no card with a password. Microsoft ended password (basic) sign-in for Outlook.com
+# mail on September 16, 2024, app passwords included; PROCURATOR reads Outlook in its own Chrome window on the owner's computer.
+OUTLOOK_CARD = {
+    'title': 'Outlook and Microsoft 365',
+    'why': 'Microsoft turned off password sign-in for Outlook mail (app passwords included) in September 2024, so there is nothing to paste here.',
+    'steps': ['Add a computer first (Setup › A computer).',
+              'In PROCURATOR\'s Chrome window on that computer, open outlook.office.com and sign in once.',
+              'Ask the assistant "what is in my Outlook inbox?". It reads Outlook there, read only.'],
+    'docs': 'https://support.microsoft.com/office/c5d65390-9676-4763-b41f-d7986499a90d',
+}
+SEND_PROVIDERS = ('gmail', 'icloud')      # 0.57.4: the accounts the mail broker sends from
+TEST_SENDS_PER_HOUR = 5
 # Google OAuth provider for oauth_store.PROVIDERS: sensitive scopes only (verification without a CASA audit); gmail.readonly and
 # gmail.modify are RESTRICTED and deliberately absent — mail reading goes over IMAP with an app password instead.
 GOOGLE_OAUTH = {
@@ -125,21 +171,66 @@ def probe_imap(host, port, user, password, timeout=12):
         return {'ok': False, 'error': 'Could not reach %s (%s).' % (host, e.__class__.__name__)}
 
 
-def probe_smtp(host, port, user, password, timeout=8):
-    """Login only; nothing is sent. 'blocked' means the host cannot reach port 587 (DigitalOcean's default for new accounts)."""
+def smtp_open(host, port, timeout=8):
+    """0.57.4: port 465 is TLS from the start (AOL, Yahoo); 587 upgrades with STARTTLS (Apple, Google)."""
+    if port == 465:
+        s = smtplib.SMTP_SSL(host, port, timeout=timeout, context=ssl.create_default_context())
+        s.ehlo()
+        return s
+    s = smtplib.SMTP(host, port, timeout=timeout)
+    s.ehlo()
+    s.starttls(context=ssl.create_default_context())
+    s.ehlo()
+    return s
+
+
+def probe_smtp(host, port, user, password, timeout=8, message=None):
+    """Login only, unless message (bytes) is given: then that one message goes to the account's own address (Test send).
+    'blocked' means the host cannot reach the port (DigitalOcean's default for new accounts)."""
     try:
-        with smtplib.SMTP(host, port, timeout=timeout) as s:
-            s.ehlo()
-            s.starttls(context=ssl.create_default_context())
-            s.ehlo()
+        with smtp_open(host, port, timeout=timeout) as s:
             s.login(user, password)
+            if message is not None:
+                refused = s.sendmail(user, [user], message)
+                if refused:
+                    return {'ok': False, 'error': 'The outgoing mail server refused the test message.'}
             return {'ok': True}
     except smtplib.SMTPAuthenticationError:
         return {'ok': False, 'error': 'The outgoing mail server did not accept this email and app password.'}
     except (socket.timeout, ConnectionRefusedError, OSError):
-        return {'ok': False, 'blocked': True, 'error': 'This host cannot reach the outgoing mail server (port 587 is blocked here). Sending will go through the Mac companion or the private relay.'}
+        return {'ok': False, 'blocked': True, 'error': 'This server cannot reach the outgoing mail server (port %d is blocked here).' % port}
     except smtplib.SMTPException as e:
         return {'ok': False, 'error': 'Outgoing mail check failed (%s).' % e.__class__.__name__}
+
+
+def probe_read(host, port, user, password, timeout=12, newest=3):
+    """0.57.4 (Test read): the inbox count and the newest few subjects, read only (EXAMINE, BODY.PEEK; nothing marked read)."""
+    import email.header
+    try:
+        with imaplib.IMAP4_SSL(host, port, ssl_context=ssl.create_default_context(), timeout=timeout) as c:
+            c.login(user, password)
+            typ, data = c.select('INBOX', readonly=True)
+            if typ != 'OK':
+                return {'ok': False, 'error': 'Signed in, but the inbox could not be opened.'}
+            count = int(data[0]) if data and data[0] and data[0].isdigit() else 0
+            subjects = []
+            if count:
+                lo = max(1, count - newest + 1)
+                typ, rows = c.fetch('%d:%d' % (lo, count), '(BODY.PEEK[HEADER.FIELDS (SUBJECT)])')
+                for row in rows if typ == 'OK' else []:
+                    if isinstance(row, tuple) and len(row) == 2:
+                        raw = row[1].decode('utf-8', 'replace').split(':', 1)[-1].strip()
+                        try:
+                            text = str(email.header.make_header(email.header.decode_header(raw)))
+                        except Exception:
+                            text = raw
+                        subjects.append(' '.join(text.split())[:90] or '(no subject)')
+                subjects.reverse()
+            return {'ok': True, 'messages': count, 'subjects': subjects}
+    except imaplib.IMAP4.error:
+        return {'ok': False, 'error': 'The mail server did not accept this email and app password.'}
+    except (OSError, socket.timeout, ssl.SSLError) as e:
+        return {'ok': False, 'error': 'Could not reach %s (%s).' % (host, e.__class__.__name__)}
 
 
 def probe_caldav(base, user, password):
@@ -158,7 +249,7 @@ def probe_carddav(base, user, password):
         return {'ok': False, 'error': str(e)}
 
 
-PROBES = {'imap': probe_imap, 'smtp': probe_smtp, 'caldav': probe_caldav, 'carddav': probe_carddav}
+PROBES = {'imap': probe_imap, 'smtp': probe_smtp, 'caldav': probe_caldav, 'carddav': probe_carddav, 'read': probe_read}
 
 
 class Accounts:
@@ -170,6 +261,9 @@ class Accounts:
         with self.db() as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, provider TEXT, email TEXT, services TEXT, status TEXT,
                 checked REAL, error TEXT, created REAL, UNIQUE(provider, email));''')
+            # 0.57.4: the last Test read / Test send results per account (no message content beyond three subjects).
+            if 'tests' not in [r[1] for r in db.execute('PRAGMA table_info(accounts)')]:
+                db.execute('ALTER TABLE accounts ADD COLUMN tests TEXT')
 
     @contextmanager
     def db(self):
@@ -206,7 +300,7 @@ class Accounts:
     def provider(pid):
         p = PROVIDERS.get(pid) if isinstance(pid, str) else None
         if not p:
-            raise AccountError('Choose Apple (iCloud) or Google (Gmail).')
+            raise AccountError('Choose Apple (iCloud), Google (Gmail), Yahoo or AOL.')
         return p
 
     @staticmethod
@@ -230,6 +324,10 @@ class Accounts:
             pw = re.sub(r'[\s-]', '', pw).lower()
             if not re.fullmatch(r'[a-z]{16}', pw):
                 raise AccountError('A Google app password is 16 letters (Google shows them in four groups). Nothing was saved.')
+        elif pid in ('yahoo', 'aol'):
+            pw = re.sub(r'\s', '', pw)
+            if not re.fullmatch(r'[\x21-\x7e]{12,64}', pw):
+                raise AccountError('Paste the app password exactly as %s showed it (letters, no spaces). Nothing was saved.' % ('Yahoo' if pid == 'yahoo' else 'AOL'))
         if not pw:
             raise AccountError('Enter the app password. Nothing was saved.')
         return pw
@@ -244,11 +342,12 @@ class Accounts:
             # A wrong password fails everything the same way; stop here so the owner sees one message, not four.
             err = imap['error']
             if 'did not accept' in err:
-                err += (' Check the email is your Apple Account email and the password is a NEW app-specific password (not your Apple password).'
-                        if pid == 'icloud' else
-                        ' Check it is your Gmail address and a NEW app password; work/school (Workspace) accounts cannot use app passwords.')
+                err += {'icloud': ' Check the email is your Apple Account email and the password is a NEW app-specific password (not your Apple password).',
+                        'gmail': ' Check it is your Gmail address and a NEW app password; work/school (Workspace) accounts cannot use app passwords.'}.get(
+                            pid, ' Check the address and that the password is a NEW app password, not your account password.')
             return {'ok': False, 'services': services, 'error': err}
-        services['send'] = self.probes['smtp'](p['smtp'][0], p['smtp'][1], email, password)
+        if 'send' in p['services']:
+            services['send'] = self.probes['smtp'](p['smtp'][0], p['smtp'][1], email, password)
         if p.get('caldav'):
             services['calendar'] = self.probes['caldav'](p['caldav'], email, password)
         if p.get('carddav'):
@@ -278,7 +377,7 @@ class Accounts:
         summary = self.summary(result['services'])
         t = self.now()
         with self.db() as db:
-            db.execute('INSERT INTO accounts VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET services=excluded.services, status=excluded.status, checked=excluded.checked, error=NULL',
+            db.execute('INSERT INTO accounts(id, provider, email, services, status, checked, error, created) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET services=excluded.services, status=excluded.status, checked=excluded.checked, error=NULL',
                        (aid, pid, email, json.dumps(summary), 'connected', t, None, t))
         return {'id': aid, 'provider': pid, 'email': email, 'services': summary, 'status': 'connected'}
 
@@ -292,6 +391,89 @@ class Accounts:
             else:
                 db.execute("UPDATE accounts SET status='reconnect', checked=?, error=? WHERE id=?", (t, result['error'][:200], aid))
         return self.get(aid)
+
+    # ---------- 0.57.4 (plan D1): Test read, Test send, default for sending ----------
+    def _tests(self, aid):
+        with self.db() as db:
+            row = db.execute('SELECT tests FROM accounts WHERE id=?', (str(aid or ''),)).fetchone()
+        if not row:
+            raise AccountError('That account is not connected.')
+        try:
+            return json.loads(row['tests'] or '{}')
+        except ValueError:
+            return {}
+
+    def _save_tests(self, aid, tests):
+        with self.db() as db:
+            db.execute('UPDATE accounts SET tests=? WHERE id=?', (json.dumps(tests), aid))
+
+    def test_read(self, aid):
+        creds = self.credentials(aid)
+        tests = self._tests(aid)
+        r = self.probes['read'](creds['imap'][0], creds['imap'][1], creds['username'], creds['password'])
+        tests['read'] = {'ok': bool(r.get('ok')), 'at': self.now(), 'messages': r.get('messages'), 'subjects': list(r.get('subjects') or [])[:3],
+                         'error': None if r.get('ok') else str(r.get('error', ''))[:200]}
+        self._save_tests(aid, tests)
+        return tests['read']
+
+    @staticmethod
+    def test_message(address, when):
+        from email.message import EmailMessage
+        from email.utils import formatdate, make_msgid
+        m = EmailMessage()
+        m['From'], m['To'], m['Subject'] = address, address, 'PROCURATOR test message'
+        m['Date'] = formatdate(when, localtime=False)
+        m['Message-ID'] = make_msgid(domain=address.split('@', 1)[1])
+        m.set_content('This is the test message you asked for on the PROCURATOR dashboard (Accounts › Test send).\n'
+                      'It went from your own address to your own address. You can delete it.\n')
+        return m.as_bytes()
+
+    def test_send(self, aid, google_send=None):
+        """One message from the account to itself. Routes: the provider's outgoing server with the app password; when this
+        server cannot reach it and the account is Gmail, the owner's Google sign-in (google_send(bytes, address) -> id), if any."""
+        creds = self.credentials(aid)
+        if creds.get('provider') not in SEND_PROVIDERS:
+            raise AccountError('PROCURATOR reads this mailbox but does not send from it in this release.')
+        tests = self._tests(aid)
+        now = self.now()
+        recent = [t for t in tests.get('send_times', []) if now - t < 3600]
+        if len(recent) >= TEST_SENDS_PER_HOUR:
+            raise AccountError('%d test messages in the last hour already; try again later.' % TEST_SENDS_PER_HOUR)
+        address = creds['email']
+        data = self.test_message(address, now)
+        r = self.probes['smtp'](creds['smtp'][0], creds['smtp'][1], creds['username'], creds['password'], message=data)
+        route = 'smtp'
+        if not r.get('ok') and r.get('blocked') and creds.get('provider') == 'gmail' and google_send:
+            try:
+                google_send(data, address)
+                r, route = {'ok': True}, 'google'
+            except Exception as e:
+                r = {'ok': False, 'blocked': True, 'error': 'This server cannot reach Gmail\'s outgoing server, and sending with your Google sign-in failed: ' + str(e)[:160]}
+        elif not r.get('ok') and r.get('blocked'):
+            r = dict(r, error=r['error'] + (' Sign in with Google (Settings › Connections › Google) and Gmail is sent through Google instead.'
+                                              if creds.get('provider') == 'gmail' else
+                                              ' iCloud mail is sent through the iCloud relay on your Mac (bin/connect-icloud-relay.py).'))
+        recent.append(now)
+        tests['send_times'] = recent
+        tests['send'] = {'ok': bool(r.get('ok')), 'at': now, 'route': route if r.get('ok') else None, 'blocked': bool(r.get('blocked')),
+                         'error': None if r.get('ok') else str(r.get('error', ''))[:300], 'to': address}
+        self._save_tests(aid, tests)
+        return tests['send']
+
+    def default_send(self):
+        try:
+            return json.loads((self.secrets / 'accounts' / 'default-send.json').read_text()).get('account')
+        except (OSError, ValueError):
+            return None
+
+    def set_default(self, aid):
+        row = self.get(aid)
+        if not row:
+            raise AccountError('That account is not connected.')
+        if row['provider'] not in SEND_PROVIDERS:
+            raise AccountError('Only a Gmail or iCloud account can be the default for sending.')
+        self._write_json(self.secrets / 'accounts' / 'default-send.json', {'account': row['provider'], 'email': row['email'], 'set': self.now()})
+        return {'account': row['provider'], 'email': row['email']}
 
     def disconnect(self, aid):
         with self.db() as db:
@@ -338,8 +520,14 @@ class Accounts:
 
     @staticmethod
     def _row(r):
+        try:
+            tests = json.loads(r['tests'] or '{}') if 'tests' in r.keys() else {}
+        except ValueError:
+            tests = {}
+        tests.pop('send_times', None)
         return {'id': r['id'], 'provider': r['provider'], 'title': PROVIDERS.get(r['provider'], {}).get('title', r['provider']), 'email': r['email'],
-                'services': json.loads(r['services'] or '{}'), 'status': r['status'], 'checked': r['checked'], 'error': r['error'], 'created': r['created']}
+                'services': json.loads(r['services'] or '{}'), 'status': r['status'], 'checked': r['checked'], 'error': r['error'], 'created': r['created'],
+                'tests': tests}
 
     # ---------- for brokers: which account serves what ----------
     def for_service(self, service, provider=None):

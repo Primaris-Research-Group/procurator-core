@@ -29,6 +29,30 @@ LABEL="${BROWSER_LABEL:-Home PC}"
 BASE="$HOME/Procurator/browser"
 KEY="$HOME/.ssh/procurator_browser"
 grep -qi microsoft /proc/version 2>/dev/null || { echo "Run this inside Ubuntu on WSL (open the Ubuntu app on Windows)."; exit 1; }
+# 0.57.5 (worker 1.8.1, the Windows installer PROCURATOR-for-Windows.cmd): --prepare-root runs as root and installs only the system
+# packages (the steps that asked for the Ubuntu password), so the setup that follows, as the normal user, needs no sudo.
+if [ "${1:-}" = "--prepare-root" ]; then
+  [ "$(id -u)" = 0 ] || { echo "--prepare-root runs as root."; exit 1; }
+  export DEBIAN_FRONTEND=noninteractive
+  need=()
+  command -v python3 >/dev/null || need+=(python3)
+  command -v ssh >/dev/null || need+=(openssh-client)
+  command -v curl >/dev/null || need+=(curl)
+  command -v gpg >/dev/null || need+=(gnupg)
+  python3 -c 'import cryptography' 2>/dev/null || need+=(python3-cryptography)
+  [ ${#need[@]} -eq 0 ] || { apt-get update -qq && apt-get install -y -qq "${need[@]}" >/dev/null; }
+  if ! command -v google-chrome >/dev/null; then
+    install -d -m 755 /etc/apt/keyrings
+    curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor --yes -o /etc/apt/keyrings/google-chrome.gpg
+    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list
+    apt-get update -qq && apt-get install -y -qq google-chrome-stable >/dev/null
+  fi
+  if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
+    curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null && apt-get install -y -qq nodejs >/dev/null
+  fi
+  echo "  system packages ready: $(google-chrome --version 2>/dev/null) · Node $(node --version 2>/dev/null)"
+  exit 0
+fi
 [ "$(id -u)" != 0 ] || { echo "Run as your normal Ubuntu user, not root (no sudo)."; exit 1; }
 DISTRO="${WSL_DISTRO_NAME:-Ubuntu}"
 PS="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command"
@@ -107,12 +131,16 @@ __VAULT_B64__
 VAULT_B64
 chmod 600 "$BASE/vault_machine.py" "$BASE/webauthn.py" "$BASE/vault_driver.cjs" "$BASE/signin_map.cjs" "$BASE/okta_flow.cjs" "$BASE/okta_steps.cjs"
 chmod 700 "$BASE/browser_worker.py.new"; mv "$BASE/browser_worker.py.new" "$BASE/browser_worker.py"; chmod 600 "$BASE/runner.cjs.new"; mv "$BASE/runner.cjs.new" "$BASE/runner.cjs"
-HOSTARG="$HOST" KEYARG="$KEY" LABELARG="$LABEL" CHROME="$(lin google-chrome)" NODEARG="$NODE" python3 - "$BASE/config.json" "$BASE" <<'PY'
+KEEPRELAY="${PROCURATOR_KEEP_RELAY:-0}" HOSTARG="$HOST" KEYARG="$KEY" LABELARG="$LABEL" CHROME="$(lin google-chrome)" NODEARG="$NODE" python3 - "$BASE/config.json" "$BASE" <<'PY'
 import json,os,sys
 p,base=sys.argv[1],sys.argv[2]
 c=json.load(open(p)) if os.path.exists(p) else {}
-c['relay']=['ssh','-F','/dev/null','-i',os.environ['KEYARG'],'-o','IdentitiesOnly=yes','-o','BatchMode=yes','-o','ConnectTimeout=15',
-            '-o','ServerAliveInterval=15','-o','StrictHostKeyChecking=accept-new',os.environ['HOSTARG']]
+# 0.57.5: the Windows installer runs this again on every update; a PC that already joined its server keeps that connection
+# (PROCURATOR_KEEP_RELAY, as on the Mac). A new one starts with a placeholder that never resolves until the join line names it.
+keep=os.environ.get('KEEPRELAY')=='1' and c.get('relay') and not str(c['relay'][-1]).endswith('not-joined.invalid')
+if not keep:
+    c['relay']=['ssh','-F','/dev/null','-i',os.environ['KEYARG'],'-o','IdentitiesOnly=yes','-o','BatchMode=yes','-o','ConnectTimeout=15',
+                '-o','ServerAliveInterval=15','-o','StrictHostKeyChecking=accept-new',os.environ['HOSTARG']]
 c.update(label=os.environ['LABELARG'],chrome=os.environ['CHROME'],node=os.environ['NODEARG'],runner=os.path.join(base,'runner.cjs'),
          playwright=os.path.join(base,'node','node_modules','playwright-core'))
 c.setdefault('headed',True);c.setdefault('profiles',{})
@@ -185,7 +213,23 @@ $PS "powercfg /change standby-timeout-ac 0" >/dev/null 2>&1 && echo "  sleep whi
 sleep 5
 pgrep -f "$BASE/browser_worker.py run" >/dev/null && echo "  home browser worker is running" || echo "  not running yet; it starts at your next Windows sign-in (or run the nohup command above)"
 
-echo "5/5 Register this PC (once). Either on your server's own console (the provider's web console works; no other computer needed):"
+# 0.57.4 (worker 1.8.0): join with the dashboard's join line; one phone approval adds this PC and pairs its vault.
+echo "5/5 Add this PC to your PROCURATOR server (once)"
+JOINED=0
+if [ -n "${PROCURATOR_SKIP_JOIN:-}" ]; then
+  echo "  This PC is already added to your server; its connection is kept."; JOINED=1
+elif [ -z "${PROCURATOR_JOIN:-}" ] && ! grep -q 'not-joined.invalid' "$BASE/config.json" 2>/dev/null && python3 "$BASE/browser_worker.py" check >/dev/null 2>&1; then
+  # 0.57.5 (Dec 12): an installer run again on a PC that is already added asked for a join line (a new join would add pc-2).
+  echo "  This PC is already added to your server (it answered just now); nothing to join."; JOINED=1
+elif [ -n "${PROCURATOR_JOIN:-}" ] || [ -t 0 ]; then
+  echo "  On the dashboard: Machines > Add a computer > Make a join code, and paste the join line here."
+  if python3 "$BASE/browser_worker.py" join ${PROCURATOR_JOIN:+"$PROCURATOR_JOIN"}; then
+    JOINED=1
+    pkill -f "$BASE/browser_worker.py run" 2>/dev/null || true      # the keeper loop starts it again with the new connection
+  fi
+fi
+if [ $JOINED -eq 0 ]; then
+echo "  Without a join line: on your server's own console (the provider's web console works; no other computer needed):"
 echo
 echo "  sudo procurator machine add $NAME '$PUB'"
 echo
@@ -195,5 +239,6 @@ echo "  bash bin/setup-builder.sh --enroll-browser $NAME '$PUB'"
 echo
 echo "Sign-in vault (optional): to let this PC sign in with logins you save from your phone, pair it once, here:"
 echo "  python3 ~/Procurator/browser/browser_worker.py vault-pair   (have the dashboard's Vault page open on your phone)"
+fi
 echo "Then, for each site you want on the home browser, send in Telegram:  /homesignin leaveco   (a Chrome window opens here;"
 echo "sign in, tick 'remember me' if offered), then  /homeready leaveco .  Check here:  python3 ~/Procurator/browser/browser_worker.py check"

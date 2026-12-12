@@ -1,0 +1,41 @@
+{
+ "manifest_version": 2,
+ "id": "imap-mail",
+ "version": "1.0.0",
+ "title": "Mailboxes by app password (Gmail, Yahoo, AOL)",
+ "description": "0.57.4: read-only IMAP reading of mailboxes connected on the dashboard's Accounts tab. Nothing is marked read, moved or deleted; sending stays on gmail or icloud with /mailsend.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-mail",
+ "auth": {
+  "type": "token"
+ },
+ "tools": {
+  "mail_imap_attachments": {
+   "risk": "read"
+  },
+  "mail_imap_folders": {
+   "risk": "read"
+  },
+  "mail_imap_read": {
+   "risk": "read"
+  },
+  "mail_imap_recent": {
+   "risk": "read"
+  },
+  "mail_imap_search": {
+   "risk": "read"
+  }
+ },
+ "actions": {
+  "mail": [
+   "imap_attachment",
+   "imap_attachments",
+   "imap_folders",
+   "imap_list",
+   "imap_read",
+   "imap_search"
+  ]
+ },
+ "setup": "Dashboard \u203a Accounts: email address and app password; Test read."
+}

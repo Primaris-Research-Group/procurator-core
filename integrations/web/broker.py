@@ -2563,6 +2563,8 @@ class Broker:
         redirect=__import__('owner_config').public_base()+'/assistant/dashboard/oauth/callback'
         if action=='oauth_begin':return p['oauth'].begin(a.get('provider'),a.get('redirect_uri') or redirect)
         if action=='oauth_complete':return p['oauth'].complete(a.get('state'),a.get('code'),a.get('error'))
+        if action=='oauth_relay_proof':return {'proof':p['oauth'].relay_proof(a.get('c'))}   # 0.57.4: the sign-in relay's registration check
+        if action in ('gmail_api_ready','gmail_api_send'):return __import__('gmail_api').GmailApi(p['oauth']).call(action,a,privileged)   # 0.57.4 (D3): the mail broker's last step when it cannot send by password
         if action=='oauth_disconnect':return p['oauth'].disconnect(a.get('grant'))
         if action=='oauth_rename':return p['oauth'].rename(a.get('provider'),a.get('alias'),a.get('new_alias'))
         if action=='events_route':return p['events'].route(a)
@@ -3159,6 +3161,15 @@ class Broker:
         if handler:return handler(action,args,privileged)
         if action=='owner_message':return self.owner_message(args if isinstance(args,dict) else {},privileged)
         if isinstance(action,str) and action in self.routines.ACTIONS:return self.routines.call(action,args,privileged)   # 0.57.0: owner socket only
+        if action in ('setup_guide','setup_check'):   # 0.57.4: the Install Manager's guide (setup_guide.py); owner socket only, read-only
+            import setup_guide
+            def _google():
+                try:return next((p for p in self.call('oauth_list',{},True).get('providers',[]) if p.get('id')=='google'),{})
+                except Exception:return {}
+            def _refused():
+                try:return any(r.get('provider')=='anthropic' for r in self.providers.status().get('refused',[]))
+                except Exception:return False
+            return setup_guide.SetupGuide(live={'mail_status':setup_guide.mail_status,'google':_google,'key_refused':_refused}).call(action,args,privileged)
         # 0.49.0: agents. agents_list and agent_get are model-facing (read); every other agents action needs the owner socket.
         # 0.49.2: the list is agent_profiles.ACTIONS (the owner's own agents and the builder added).
         if isinstance(action,str) and action in self.agents.ACTIONS:
@@ -3505,6 +3516,9 @@ class Broker:
         if isinstance(action,str) and action.startswith('home_'):
             # 0.28.0 (B4): physical-world policy (home_policy.py); the bridge is the mock home in the test profile, none otherwise.
             return self.home_call(action,args if isinstance(args,dict) else {},privileged)
+        if action in ('gmail_api_ready','gmail_api_send'):
+            # 0.57.4 (D3): Gmail sending with the owner's Google sign-in; the owner socket only (root on the server is the mail broker).
+            return self.social_call(action,args if isinstance(args,dict) else {},privileged)
         if isinstance(action,str) and action.split('_',1)[0] in ('social','media','oauth','events'):
             # 0.27.0: public posts (publish.py), media bound into approvals (media.py), one OAuth store (oauth_store.py),
             # inbound events, always untrusted (events.py). Outside the browser lock.
@@ -4019,7 +4033,7 @@ class Broker:
             if action=='upload_stage':return self.uploads.stage(str(args.get('session_id') or ''),str(args.get('inbox_name') or ''),str(args.get('name') or ''))
             if action=='upload_list':return {'files':self.uploads.listing(str(args.get('session_id') or ''))}
             if action=='owner_fact_keys':
-                return {'keys':self.vault.keys(),'how':'Type {{owner.KEY}} as a field value (e.g. {{owner.phone}}); the broker fills it in. You never see the values. Keys the owner has not saved cannot be used; the owner adds them on the server with bin/set-owner-fact.sh KEY.'}
+                return {'keys':self.vault.keys(),'how':'Type {{owner.KEY}} as a field value (e.g. {{owner.phone}}); the broker fills it in. You never see the values. Keys the owner has not saved cannot be used; the owner adds them on the dashboard (Settings › Your details for forms).'}
             if action=='watch_link':
                 # Watch-only live view sent to the owner's Telegram (never to the model).
                 s=self.session(args.get('id'));link=self.watch_link(s['id'])

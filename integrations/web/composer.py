@@ -910,7 +910,7 @@ class Composer:
             return DEFAULT_MODEL
 
     def resolve(self, choice):
-        """A choice (sonnet|opus|sol|terra|main|None = the owner's default) → (name, why)."""
+        """A choice (a catalog name such as sonnet, terra or haiku|main|None = the owner's default) → (name, why)."""
         c = choice or self.default_choice()
         if c == 'main':
             ref = None
@@ -930,7 +930,7 @@ class Composer:
         if c in ('default', 'none'):
             c = None
         if c is not None and c not in tuple(MODELS) + ('main',):
-            raise ComposerError('Choose sonnet, opus, sol, terra, main (same as the chat) or default.')
+            raise ComposerError('Choose %s, main (same as the chat) or default.' % ', '.join(MODELS))
         with self.db() as db:
             db.execute('UPDATE sessions SET model=?,updated=? WHERE id=?', (c, self.now(), sid))
         name, why = self.resolve(c)

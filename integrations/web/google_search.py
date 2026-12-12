@@ -413,7 +413,7 @@ class GoogleSearch:
             return self.unavailable('daily_budget', 'Today\'s Google Search budget is used ($%.2f of $%.2f).' % (day, s['daily_usd']))
         key = self.key()
         if not key:
-            return self.unavailable('not_set_up', 'Google Search is not set up on this server (the owner runs: bash bin/set-web-key.sh gemini).')
+            return self.unavailable('not_set_up', 'Google Search is not set up on this server (the owner adds a Gemini key: dashboard › Settings › API keys).')
         e = eastern(self.clock())
         today = '%s, %s %d, %d' % (e.strftime('%A'), e.strftime('%B'), e.day, e.year)
         prompt = '%s\nToday is %s (Eastern).%s\n\nQuestion: %s' % (

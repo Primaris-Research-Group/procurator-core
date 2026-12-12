@@ -22,6 +22,7 @@ nav = [
     { "Install on a server" = "setup/install.md" },
     { "Accounts and passkeys" = "setup/accounts-and-passkeys.md" },
     { "Check your install" = "setup/check-your-install.md" },
+    { "Download the installers" = "setup/downloads.md" },
     { "Add a Mac" = "setup/add-a-mac.md" },
     { "Add a Windows PC" = "setup/add-a-windows-pc.md" },
     { "Several computers" = "setup/several-computers.md" },
@@ -35,6 +36,7 @@ nav = [
   ] },
   { "Use" = [
     { "Start here" = "use/index.md" },
+    { "Setup: what is left to do" = "use/setup.md" },
     { "How this guide works" = "use/about.md" },
     { "Approvals and safety" = "use/approvals.md" },
     { "Routines" = "use/routines.md" },

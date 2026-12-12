@@ -249,6 +249,20 @@ def pair_request(machine, fp):
     return canon({'v': 1, 'purpose': 'procurator-vault-pair', 'machine': machine, 'fingerprint': fp})
 
 
+def import_request(machine, digest):
+    """0.57.4: what the owner approves for a vault import batch (built the same way in browser-worker/vault_import.py)."""
+    return canon({'v': 1, 'purpose': 'procurator-vault-import', 'machine': machine, 'digest': digest})
+
+
+def copy_request(source, target, target_key_sha, entries_digest):
+    """0.57.4: what the owner approves to copy logins from one computer to another (same in browser-worker/vault_import.py)."""
+    return canon({'v': 1, 'purpose': 'procurator-vault-copy', 'source': source, 'target': target, 'key': target_key_sha, 'entries': entries_digest})
+
+
+def entries_digest(blobs):
+    return sha(canon(sorted((e, sha(b)) for e, b in blobs.items())))
+
+
 def passkey_add_request(machine, record_sha):
     return canon({'v': 1, 'purpose': 'procurator-vault-passkey', 'machine': machine, 'record': record_sha})
 
@@ -385,6 +399,18 @@ class SignInVault:
             os.replace(tmp, root / 'vault-owner.json')
         except Exception:
             pass
+        try:
+            self.imports.publish_targets()                 # 0.57.4: the paired machines' public keys, for an import at a computer
+        except Exception:
+            pass
+
+    @property
+    def imports(self):
+        """0.57.4: moving passwords into the vault (signin_vault_import.py)."""
+        if getattr(self, '_imports', None) is None:
+            from signin_vault_import import VaultImports
+            self._imports = VaultImports(self)
+        return self._imports
 
     def _offer(self, name):
         try:
@@ -419,6 +445,9 @@ class SignInVault:
             if pk:
                 v['passkey_offer'] = {'code': show(sha(pk['record'])), 'site': pk['d']['site'], 'label': pk['d']['label'], 'rp_id': pk['d']['rp_id'],
                                       'login_url': pk['d']['login_url']}
+            imp = self.imports.view(name) if row else None      # 0.57.4: a password import waiting from this computer
+            if imp:
+                v['import_offer'] = imp
             out.append(v)
         return out
 
@@ -448,6 +477,7 @@ class SignInVault:
         path.write_text(json.dumps(approval))
         os.chmod(path, 0o600)
         self.log('paired', show(fp), machine=name, cred_id=proof['cred_id'])
+        self.imports.publish_targets()             # 0.57.4
         return {'message': 'Approved. Now type yes on the %s to finish.' % self.lanes.label({'name': name}), 'code': show(fp)}
 
     # ---------------------------------------------------------------- 0.46.0: site passkeys offered by a machine
@@ -522,6 +552,7 @@ class SignInVault:
         if not n:
             raise ValueError('That machine is not paired.')
         self.log('machine_removed', machine=name)
+        self.imports.publish_targets()             # 0.57.4
         return {'message': 'Removed. Its sealed copies were deleted here; it can no longer be asked to sign in. If the machine was lost, change those passwords.'}
 
     # ---------------------------------------------------------------- 0.51.6: sign-in maps, extra fields, the sign-in agent

@@ -39,6 +39,17 @@ case "$action" in
   machine)
     exec python3 bin/machine.py "$@"
     ;;
+  # 0.57.4: the Install Manager's list (integrations/web/setup_guide.py): every part of this box, and the next step for each.
+  setup)
+    exec python3 integrations/web/setup_guide.py status "$@"
+    ;;
+  doctor)
+    [[ $EUID -eq 0 ]] || { echo "Run as root: sudo procurator doctor"; exit 1; }
+    exec python3 integrations/web/setup_guide.py doctor "$@"
+    ;;
+  admin-key)
+    exec python3 bin/admin_key.py "$@"
+    ;;
   version)
     exec python3 -c 'import json;print("PROCURATOR", json.load(open("integrations/web-plugin/package.json"))["version"])'
     ;;
@@ -50,6 +61,9 @@ Usage: sudo procurator <command>      (the same as ./bin/assistant <command> in 
   setup-link [--reconfigure]    a new one-time setup link
   machine add NAME 'KEY'        register a Mac or PC browser (its installer prints this line)
   machine list | remove NAME
+  setup                         every part of this box (server, keys, Telegram, passkey, computers, vault, email, phone …) and the next step
+  doctor                        the same with a live check of each part, and how to fix a failure
+  admin-key add 'KEY label' | list | remove LABEL     the household admin's login key
   status | start | stop         the gateway container
   version
   cli <OpenClaw arguments>

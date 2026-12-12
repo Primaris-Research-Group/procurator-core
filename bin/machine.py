@@ -152,6 +152,19 @@ def self_test(relay, name):
         return ok and run('id').returncode != 0 and run('pull').returncode != 0
 
 
+def register(name, pub, root=ROOT, auth=None, lanes=None):
+    """0.57.4: the four steps of `machine add` without the wait, for the root applier (a computer joined by code from the
+    dashboard). Returns 'added', 'replaced' or 'unchanged'; raises MachineError."""
+    name, pub = clean_name(name), clean_key(pub)
+    relay = install_relay(root)
+    if not self_test(relay, name):
+        raise MachineError('The relay self-test failed, so nothing was registered. Run the installer again on the server.')
+    lanes = Path(lanes or LANES)
+    lanes.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(lanes, 0o700)
+    return add_key(auth or AUTH, name, pub, relay)
+
+
 def say_check_in(name, c):
     return '%s checked in %d s ago · %s · profiles: %s' % (c['label'], c['seconds'], c['chrome'], ', '.join(p for p in c['profiles'] if p) or 'none yet')
 

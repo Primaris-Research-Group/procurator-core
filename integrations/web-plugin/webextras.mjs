@@ -190,6 +190,6 @@ export function registerWebExtras(api,call,ownerContext,{gateway,chat}={}){
  });
  command('webfacts','Owner facts saved on the server for forms: lists key names only.',async()=>{
   const r=await call('owner_fact_keys',{});
-  return (r.keys.length?'Saved owner facts (values stay on the server):\n'+r.keys.map(k=>'• '+k).join('\n'):'No owner facts saved yet.')+'\n\nAdd or change one on the server: bash bin/set-owner-fact.sh owner.phone (you type the value hidden). SSN, card numbers, passwords and codes are never stored.';
+  return (r.keys.length?'Saved owner facts (values stay on the server):\n'+r.keys.map(k=>'• '+k).join('\n'):'No owner facts saved yet.')+'\n\nAdd or change one on the dashboard: Settings › Your details for forms. SSN, card numbers, passwords and codes are never stored.';
  });
 }

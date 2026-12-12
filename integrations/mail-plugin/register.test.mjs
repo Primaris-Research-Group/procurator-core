@@ -9,13 +9,13 @@ test('owner native context checks reject other users and non-Telegram channels',
 test('model tools have no approval or send action; only trusted native command can send',async()=>{
   const tools=[],commands=[],calls=[];
   registerMail({registerTool:t=>tools.push(t),registerCommand:c=>commands.push(c)},async(...args)=>{calls.push(args);return {id:'a'.repeat(16),status:'sent',receipt:'fake'};});
-  assert.equal(tools.length,32);   // 0.25.0: + contacts_search and four sms_* tools; 0.38.0: + mail_icloud_links; 0.9.3: + mail_icloud_attachments
+  assert.equal(tools.length,37);   // 0.57.4: + five mail_imap_* tools; 0.25.0: + contacts_search and four sms_* tools; 0.38.0: + mail_icloud_links; 0.9.3: + mail_icloud_attachments
   for(const t of tools) await t.execute('fake',{});
   assert.ok(calls.every(([a,,p])=>a!=='send'&&a!=='trash'&&a!=='sms_send'&&a!=='assistant_address_set'&&!p));
   const send=commands.find(c=>c.name==='mailsend');
   const args='a'.repeat(16)+' '+'b'.repeat(16);
   await send.handler({...owner,senderId:'attacker',args});
-  assert.equal(calls.length,32);   // 0.9.3: + mail_icloud_attachments
+  assert.equal(calls.length,37);   // 0.57.4: + mail_imap_*; 0.9.3: + mail_icloud_attachments
   await send.handler({...owner,args});
   assert.deepEqual(calls.at(-1),['send',{id:'a'.repeat(16),hash:'b'.repeat(16)},true]);
   const sms=commands.find(c=>c.name==='smssend');

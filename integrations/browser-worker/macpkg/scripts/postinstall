@@ -1,0 +1,14 @@
+#!/bin/bash
+# PROCURATOR for Mac (0.57.4), runs as root after the files are in place. Keeps the runtime for this Mac's processor, makes the
+# files read-only for everyone but root, and opens the setup window for the person who is signed in (it then runs as them).
+R="/Library/Application Support/PROCURATOR"
+case "$(/usr/bin/uname -m)" in arm64) KEEP=arm64; DROP=x86_64;; *) KEEP=x86_64; DROP=arm64;; esac
+/bin/rm -rf "$R/runtime/$DROP"
+/bin/ln -sfn "$R/runtime/$KEEP" "$R/runtime/current"
+/usr/sbin/chown -R root:wheel "$R"
+/bin/chmod -R go-w "$R"
+WHO=$(/usr/bin/stat -f%Su /dev/console)
+if [ -z "${COMMAND_LINE_INSTALL:-}" ] && [ -n "$WHO" ] && [ "$WHO" != root ] && [ "$WHO" != loginwindow ] && [ "$WHO" != _mbsetupuser ]; then
+  /bin/launchctl asuser "$(/usr/bin/id -u "$WHO")" /usr/bin/sudo -u "$WHO" /usr/bin/open -a Terminal "$R/Set Up PROCURATOR.command" || true
+fi
+exit 0

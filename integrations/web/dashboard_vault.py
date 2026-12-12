@@ -26,6 +26,9 @@ class VaultViews:
     def vault_init(self, db_dir):
         self.signin_vault = SignInVault(self.broker, db_dir, self.passkeys, D().ORIGIN, now=self.now, public_base=D().PUBLIC)
         self.broker.signin_vault = self.signin_vault
+        import machine_join, setup_core                      # 0.57.4: computers joining with a code (one approval: relay key + vault)
+        self.setup_applier = setup_core.FileApplier(db_dir)  # 0.57.4: also the Phone page's Twilio steps
+        self.joins = machine_join.Joins(self.signin_vault, self.setup_applier, db_dir, now=self.now)
 
     def vault_can_act(self, sid):
         o = self.owner_of(sid)
@@ -57,6 +60,21 @@ class VaultViews:
             return v.passkey_add_decline(str(body.get('machine') or ''))
         if rest == ['machines', 'remove']:
             return v.machine_remove(body.get('machine'))
+        # 0.57.4: password import from a computer, and copying logins to another computer (vault_import.py)
+        if len(rest) == 3 and rest[0] in ('import', 'pair') and rest[2] == 'open':      # 0.57.5: a page opens on that computer
+            return v.imports.open_on(str(rest[1]), rest[0] + '_open')
+        if len(rest) == 3 and rest[0] == 'import' and rest[2] in ('begin', 'finish', 'decline', 'status'):
+            name = str(rest[1])
+            if rest[2] == 'begin':
+                return v.imports.begin(name)
+            if rest[2] == 'finish':
+                return v.imports.finish(name, body)
+            if rest[2] == 'decline':
+                return v.imports.decline(name)
+            return v.imports.ingest(name)
+        if rest in (['copy', 'begin'], ['copy', 'finish']):
+            src, dst = str(body.get('source') or ''), str(body.get('target') or '')
+            return v.imports.copy_begin(src, dst) if rest[1] == 'begin' else v.imports.copy_finish(src, dst, body)
         if rest == ['entries']:
             return v.entry_add(body)
         if rest == ['entries', 'remove']:
@@ -78,6 +96,50 @@ class VaultViews:
             if verb == 'choose':                               # 0.51.17: where the site sends its code
                 return v.choose(rid, str(body.get('choice') or ''))
         raise ValueError('Not found.')
+
+    # ---------------------------------------------------------------- 0.57.4: import and copy
+    def vault_import_block(self, o, can):
+        """A password import waiting from one computer: what will be imported, for which computers, the code to compare."""
+        p = o.get('progress') or {}
+        sites = ', '.join(esc(x['label']) for x in o['sites'][:40]) + (' and %d more' % (len(o['sites']) - 40) if len(o['sites']) > 40 else '')
+        targets = ' · '.join('%s (key %s)' % (esc(t['label']), esc(t['key'])) for t in o['targets'])
+        if o['approved']:
+            state = ('<div class="sub" data-vault-import-progress="%s">Approved. Saved %d of %d%s.</div>' % (
+                esc(o['machine']), p.get('saved') or 0, o['count'], (' · ' + esc('; '.join(p.get('errors') or [])[:300])) if p.get('errors') else ''))
+        elif o['declined']:
+            state = '<div class="sub">Declined. Nothing was imported.</div>'
+        elif not o['targets_current']:
+            state = '<div class="msg warn">Your paired computers changed since this import was prepared. Start it again on the computer.</div>'
+        else:
+            state = (' <span class="actions"><button class="primary" data-vault-import="%s">Same code: approve</button>'
+                     ' <button class="danger" data-vault-import-decline="%s">Decline</button></span>' % (esc(o['machine']), esc(o['machine']))) if can else ''
+        return ('<div class="msg warn" id="import-%s"><b>Import %d login%s from this computer</b> into the vault, sealed for: %s.%s '
+                'The computer shows a code; it must be exactly <code class="code-big">%s</code>.%s'
+                '<details><summary>The sites</summary><p class="small">%s</p></details></div>') % (
+            esc(o['machine']), o['count'], '' if o['count'] == 1 else 's', targets,
+            (' Replaces the saved login for: %s.' % esc(', '.join(o['replaces']))) if o['replaces'] else '', esc(o['code']), state, sites)
+
+    def vault_import_cards(self, can, paired):
+        v = self.signin_vault
+        try:
+            copies = v.imports.copy_options() if len(paired) > 1 else []
+        except Exception:
+            copies = []
+        copy = ''.join('<li>%d login%s on %s %s not on %s. %s</li>' % (
+            c['count'], '' if c['count'] == 1 else 's', esc(c['source_label']), 'is' if c['count'] == 1 else 'are', esc(c['target_label']),
+            ('<button class="small primary" data-vault-copy=\'%s\'>Copy to %s</button>' % (esc(json.dumps({'source': c['source'], 'target': c['target']})), esc(c['target_label']))) if can else '')
+            for c in copies)
+        # 0.57.5: started here; a page opens on the computer (worker 1.8.1). The terminal command is no longer the way in.
+        buttons = ' '.join('<button class="primary" data-vault-open="import/%s"%s>Import on %s</button>' % (
+            esc(m['name']), '' if m.get('online') else ' disabled title="offline"', esc(m['label'])) for m in paired) if can else ''
+        how = ('<section class="card wide"><h2>Import your passwords</h2><p class="small">Bring your logins from Chrome, Apple Passwords, Firefox, 1Password, '
+               'Bitwarden, LastPass, Dashlane, Proton Pass, NordPass, Keeper or KeePassXC. First export them from that app as a file on the computer. '
+               'Then press Import below: a page opens on that computer to choose the file and tick the logins. '
+               'The file is read on the computer only; this server receives sealed copies. You approve the whole import once, here, with your passkey. '
+               'Banks and payment sites are skipped. The page offers to delete the export file afterwards.</p>%s</section>') % (
+            ('<p class="actions">%s</p>' % buttons) if buttons else '') if paired else ''
+        return how + (('<section class="card wide"><h2>Copy logins to another computer</h2><ul class="plain">%s</ul><p class="sub">The computer that has them opens its '
+                       'copies and seals them for the other one; you approve with your passkey. Both must be on.</p></section>') % copy if copy else '')
 
     # ---------------------------------------------------------------- pages
     def vault_attention_li(self):
@@ -102,12 +164,15 @@ class VaultViews:
             chip = {'paired': A.chip('paired', 'ok'), 'passkeys_changed': A.chip('pair again', 'warn'), 'not_paired': A.chip('not paired', '')}[m['state']]
             extra = ''
             if m['state'] in ('paired', 'passkeys_changed'):
-                extra += '<div class="sub">Pairing code <code>%s</code>%s</div>' % (esc(m['code']), ' · your passkeys changed since this machine was paired; run vault-pair on it again so it trusts the current ones' if m['state'] == 'passkeys_changed' else '')
+                extra += '<div class="sub">Pairing code <code>%s</code>%s</div>' % (esc(m['code']), (' · your passkeys changed since this machine was paired; pair it again so it trusts the current ones'
+                                                                                           + (' <button class="small primary" data-vault-open="pair/%s">Pair again</button>' % esc(m['name']) if can and m.get('online') else ''))
+                                                                                          if m['state'] == 'passkeys_changed' else '')
             if m.get('waiting'):
                 extra += ('<div class="msg warn">Waiting to pair. The machine shows a code; it must be exactly <code class="code-big">%s</code>.%s</div>' % (
                     esc(m['waiting']['code']), (' <button class="primary" data-vault-pair="%s">Same code: approve</button>' % esc(m['name'])) if can else ''))
             elif m['state'] == 'not_paired':
-                extra += '<div class="sub">At that machine, run: <span class="tg">python3 ~/Procurator/browser/browser_worker.py vault-pair</span></div>'
+                extra += ('<div class="sub">%s</div>' % (('<button class="small primary" data-vault-open="pair/%s">Pair</button> A page opens on that computer with a code to compare.' % esc(m['name']))
+                          if can and m.get('online') else 'Turn it on and sign in to the dashboard with your passkey to pair it.'))
             if m.get('passkey_offer'):
                 o = m['passkey_offer']
                 extra += ('<div class="msg warn" id="pk-offer-%s"><b>New passkey login:</b> %s <span class="sub">(%s)</span> for <code>%s</code>, sign-in page <code class="wrap">%s</code>. '
@@ -115,6 +180,8 @@ class VaultViews:
                     esc(m['name']), esc(o['label']), esc(o['site']), esc(o['rp_id']), esc(o['login_url']), esc(o['code']),
                     (' <span class="actions"><button class="primary" data-vault-passkey="%s">Same code: approve</button>'
                      ' <button class="danger" data-vault-passkey-decline="%s">Decline</button></span>' % (esc(m['name']), esc(m['name']))) if can else '')
+            if m.get('import_offer'):                          # 0.57.4
+                extra += self.vault_import_block(m['import_offer'], can)
             remove = ('<button class="small danger" data-post="/vault/machines/remove" data-body=\'{"machine":"%s"}\' data-confirm="Remove this machine from the vault? Its sealed copies are deleted here.">Remove</button>' % esc(m['name'])) if can and m['state'] != 'not_paired' else ''
             rows.append('<li><div><b>%s</b> %s %s<div class="sub">%s · worker %s</div>%s</div>%s</li>' % (
                 esc(m['label']), chip, '' if m['online'] else A.chip('offline', 'warn'), esc(m['name']), esc(m['worker'] or '?'), extra, remove))
@@ -181,13 +248,13 @@ class VaultViews:
             esc(D().when(a['at'])), esc(a['event'].replace('_', ' ')), esc(a['site'] or '—'), esc(a['machine'] or '—'), esc(' · '.join(x for x in (a['origin'], a['detail'], a['task']) if x))) for a in v.audit())
         return ('<div class="grid">%s%s<p id="vault-page-msg" class="msg wide" role="status" aria-live="polite" hidden></p>'
                 '<section class="card wide"><h2>Machines</h2><p class="small">A machine can open a saved login only after you approve the sign-in with your passkey, and it checks that approval itself.</p>%s</section>'
-                '<section class="card wide"><h2>Saved logins</h2>%s</section>%s'
+                '<section class="card wide"><h2>Saved logins</h2>%s</section>%s%s'
                 '<section class="card wide"><h2>Vault activity</h2>%s<p class="sub">No password, code, user ID or sealed data is ever logged.</p></section>'
                 '<section class="card wide"><h2>What this protects, and what it does not</h2><p class="small">The assistant never sees a password and cannot have one typed without your Face ID. '
                 'This server stores only sealed data. Limit: this page is served by the server, so if the server itself were taken over, a password you enter here during that time could be captured. '
                 'Logins already saved stay sealed.</p></section></div>') % (
             need, ('<section class="card wide attention"><h2>Waiting for you</h2><ul class="plain">%s</ul></section>' % waiting) if waiting else '',
-            machines_html, logins_html, add, ('<table><tr><th>When</th><th>Event</th><th>Login</th><th>Machine</th><th>Details</th></tr>%s</table>' % audit) if audit else '<p class="empty">Nothing yet.</p>')
+            machines_html, logins_html, self.vault_import_cards(can, paired), add, ('<table><tr><th>When</th><th>Event</th><th>Login</th><th>Machine</th><th>Details</th></tr>%s</table>' % audit) if audit else '<p class="empty">Nothing yet.</p>')
 
     def page_vault_approve(self, rid, sid):
         try:
@@ -289,6 +356,28 @@ function asResp(c){const r=c.response;return{credential_id:b2u(c.rawId),response
 const originOf=u=>{const x=new URL(u);if(x.protocol!=='https:'&&!/^(127\.0\.0\.1|localhost)$/.test(x.hostname))throw new Error('Addresses must start with https://');return x.origin;};
 
 // ---- pairing: the owner compared the code on the machine with the one shown here
+// ---- 0.57.4: approve or decline a password import; copy logins to another computer
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-vault-import],button[data-vault-import-decline],button[data-vault-copy]');if(!b||b.disabled)return;b.disabled=true;const out=$('#vault-page-msg');
+ try{let j;
+  if(b.dataset.vaultImportDecline){j=await post('/vault/import/'+b.dataset.vaultImportDecline+'/decline',{});}
+  else if(b.dataset.vaultImport){const m=b.dataset.vaultImport;const o=await post('/vault/import/'+m+'/begin',{});const c=await navigator.credentials.get(pubGet(o));
+   j=await post('/vault/import/'+m+'/finish',{ceremony:o.ceremony,...asResp(c)});}
+  else{const p=JSON.parse(b.dataset.vaultCopy);say(out,'Copying… the computer opens and seals each login (up to a minute).','');const o=await post('/vault/copy/begin',p);
+   const c=await navigator.credentials.get(pubGet(o));j=await post('/vault/copy/finish',{...p,ceremony:o.ceremony,...asResp(c)});}
+  say(out,j.message,'ok');setTimeout(()=>location.reload(),2500);}
+ catch(err){say(out,err.message,'bad');b.disabled=false;}});
+// 0.57.5: Import on / Pair: the computer opens a page itself (no terminal)
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-vault-open]');if(!b||b.disabled)return;b.disabled=true;const out=$('#vault-page-msg');
+ try{say(out,'Asking the computer to open the page…','');const j=await post('/vault/'+b.dataset.vaultOpen+'/open',{});say(out,j.message,'ok');
+  // wait here for what the computer sends (the import to approve, or the pairing code), then show it
+  const [kind,name]=b.dataset.vaultOpen.split('/'),until=Date.now()+20*60000;
+  const wait=async()=>{if(Date.now()>until)return;try{const r=await fetch(base+'/api/vault',{credentials:'same-origin',cache:'no-store'});const v=await r.json();
+   const m=(v.machines||[]).find(x=>x.name===name);if(m&&(kind==='import'?m.import_offer:m.waiting)){location.reload();return;}}catch(e){}setTimeout(wait,4000);};setTimeout(wait,4000);}
+ catch(err){say(out,err.message,'bad');b.disabled=false;}});
+// imports approved and still being sealed: ask the server to save what arrived, every 3 s, until finished
+for(const el of document.querySelectorAll('[data-vault-import-progress]')){const m=el.dataset.vaultImportProgress;
+ const tick=async()=>{try{const j=await post('/vault/import/'+m+'/status',{});el.textContent='Approved. Saved '+j.saved+' of '+j.total+(j.errors&&j.errors.length?' · not saved: '+j.errors.join('; '):'')+(j.error?' · '+j.error:'')+'.';
+  if(!j.finished)setTimeout(tick,3000);}catch(e){setTimeout(tick,6000);}};tick();}
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-vault-pair]');if(!b||b.disabled)return;b.disabled=true;const out=$('#vault-page-msg');
  try{const machine=b.dataset.vaultPair;const o=await post('/vault/pair/begin',{machine});const c=await navigator.credentials.get(pubGet(o));
   const j=await post('/vault/pair/finish',{machine,ceremony:o.ceremony,...asResp(c)});say(out,j.message,'ok');setTimeout(()=>location.reload(),2500);}
@@ -378,5 +467,6 @@ if(codeForm)codeForm.addEventListener('submit',async e=>{e.preventDefault();if(b
  try{const sealed=await seal(R.machine_key,{v:1,kind:'code',entry:R.entry,machine:R.machine,request:R.id},{code:code.value.trim()});code.value='';
   done(await post('/vault/requests/'+R.id+'/code',{sealed}));}
  catch(err){say(msg,err.message,'bad');}finally{busy=false;btn.disabled=false;}});
+window.procuratorVault={post,pubGet,asResp};   // 0.57.4: the Machines page's join buttons (dashboard_setup.JS)
 })();
 '''

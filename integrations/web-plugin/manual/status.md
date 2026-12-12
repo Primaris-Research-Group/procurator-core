@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.57.3)
+title: What is proven, tested and not proven (release 0.57.5)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -19,18 +19,18 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Dashboard (guide: /manual dashboard) | Partly proven | Dec 3 battery; its findings fixed in 0.56.1, security rows not yet run |
 | Approval fingerprints (full hash), owner-socket check | Tested | Fixed in 0.55.2; proven once `/webstats` answers with the escape hatch off |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
-| PRESS AGAIN card for an unconfirmed press; the page read again 5, 15 and 45 s after it | Tested | 0.56.1: a lab page in real Chrome; not yet on a live site |
+| PRESS AGAIN card; the page read again 5, 15 and 45 s after a press | Tested | 0.56.1: lab page in real Chrome; not live |
 | Refused-key and key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1; no live refusal yet |
-| Research reuse, Handover (0.57.2); Legal costs, site dialogs, credit wait (0.57.3) | Tested | Not live; worker 1.7.30 |
-| Page vision: figure mode reads a picture at its full size | Tested | 0.57.0, real Chrome; cloud browser now, Mac and PC after the worker rebuild; no live medical image yet |
+| Research reuse, Handover (0.57.2); Legal costs, site dialogs, credit wait (0.57.3); Install Manager: `/setup`, join code, password import, email tests, Phone page (0.57.4); API keys and import from the dashboard, Windows installer (0.57.5) | Tested | Not live; workers 1.7.30-1.8.1 |
+| Page vision: figure mode reads a picture at its full size | Tested | 0.57.0, real Chrome; no live medical image yet |
 | Routines: an approved step runs with fewer cards (`/manual routines`) | Tested | 0.57.0: test pages and a software passkey; none learned or run live |
 | A machine that goes offline: last check-in and what was using it, no guessed cause | Tested | 0.57.0 |
 | After the vault's password, verification is finished with you in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not yet on a live site |
 | The vault opens its own browser without a first page read | Tested | 0.56.1; not yet live |
 | Page watch on the Mac and PC: a page that runs away is stopped and reloaded | Tested | 0.56.1: lab pages in real Chrome; not yet live |
-| Salesforce-built sites and pages in native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab of Salesforce's page runtime in real Chrome; not yet on a live site |
+| Salesforce-built sites and pages in native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab in real Chrome; not yet live |
 | The read names the platform that drew a page (Salesforce, Microsoft, ServiceNow, SAP, Oracle) | Tested | marker pages only; only Salesforce has a lab |
-| Credit applications refused; search typing and named removals inside an approved errand without extra cards | Tested | 0.56.1: unit tests; not yet run on a live site |
+| Credit applications refused; search typing and removals in an approved errand without extra cards | Tested | 0.56.1: unit tests; not live |
 | A completed task keeps your Mac or PC browser open | Tested | 0.56.0-h1: unit tests; live check pending |
 | Gmail and iCloud: read, search, draft, send after `/mailsend` | Proven | Daily use |
 | Long emails in numbered review parts (up to 12,000 characters) | Tested | Mail 0.9.8; live send pending |

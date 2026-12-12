@@ -22,6 +22,8 @@
 #    4. the gateway container reports healthy;
 #    5. `procurator version`, `procurator passkey-link` (a link to this server, whose page opens), and
 #       `procurator machine add | list | remove` all work on the server's own console;
+#   5b. (0.57.4) `procurator setup` and `procurator doctor` answer, the mail probe wrote SMTP_OUT, and the start page's claim
+#       route works once;
 #    6. a second piped run (an upgrade in place) exits 0.
 # Exit code 0 only when every check passed. The log of both installer runs is kept in /var/tmp/procurator-gate/.
 set -uo pipefail
@@ -108,6 +110,18 @@ $SUDO timeout 200 procurator machine add gate "$(cat "$LOGS/gate-key.pub")" > "$
 check "procurator machine add registers a computer's key" "grep -q 'Registered \"gate\"' '$LOGS/machine.txt' && $SUDO grep -q 'procurator-browser-gate\$' /root/.ssh/authorized_keys" "$(head -n 3 "$LOGS/machine.txt" | tr '\n' ' ' | cut -c1-240)"
 check "that key can reach the relay and nothing else" "echo '{}' | $SUDO env SSH_ORIGINAL_COMMAND=bhello python3 '$DEST/bin/build-relay.py' --browser gate | grep -q '\"ok\"' && ! $SUDO env SSH_ORIGINAL_COMMAND=id python3 '$DEST/bin/build-relay.py' --browser gate </dev/null >/dev/null 2>&1"
 check "procurator machine list shows it, and remove takes it away" "$SUDO procurator machine list | grep -q '^gate ' && $SUDO procurator machine remove gate | grep -q 'Removed' && ! $SUDO grep -q 'procurator-browser-gate\$' /root/.ssh/authorized_keys"
+
+echo "== 5b. the Install Manager (0.57.4)"
+$SUDO procurator setup > "$LOGS/setup.txt" 2>&1
+check "procurator setup lists the parts and names the next one" "grep -q '^PROCURATOR setup: ' '$LOGS/setup.txt' && grep -q 'Server' '$LOGS/setup.txt' && grep -q 'next: ' '$LOGS/setup.txt'" "$(head -n 4 "$LOGS/setup.txt" | tr '\n' ' ' | cut -c1-240)"
+$SUDO procurator doctor > "$LOGS/doctor.txt" 2>&1
+check "procurator doctor runs the live checks (HTTPS passes on a new server)" "grep -q 'check: ok HTTPS on' '$LOGS/doctor.txt'" "$(grep -m2 'check:' "$LOGS/doctor.txt" | tr '\n' ' ' | cut -c1-240)"
+check "the outgoing-mail probe wrote its answer" "$SUDO grep -Eq '^SMTP_OUT=(open|blocked)$' /etc/procurator/instance.env"
+CLAIM=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' | cut -c1-43)
+CLAIM_HASH=$(printf '%s' "$CLAIM" | sha256sum | cut -c1-64)
+$SUDO python3 "$DEST/integrations/web/setup_wizard.py" claim-register --hash "$CLAIM_HASH" >/dev/null 2>&1
+check "the start page's ping says a claim is waiting" "curl -fsS 'https://$DOMAIN/assistant/dashboard/setup/ping' | grep -q '\"waiting\"'"
+check "the claim link goes once to a fresh setup link" "[[ \"\$(curl -s -o /dev/null -w '%{http_code}' 'https://$DOMAIN/assistant/dashboard/setup/claim?t=$CLAIM')\" == 302 ]] && [[ \"\$(curl -s -o /dev/null -w '%{http_code}' 'https://$DOMAIN/assistant/dashboard/setup/claim?t=$CLAIM')\" == 410 ]]"
 
 echo "== 6. the installer again, piped (an upgrade in place)"
 cat "$INSTALLER" | $SUDO bash -s -- --repo "$REPO" --branch "$BRANCH" > "$LOGS/install-2.log" 2>&1

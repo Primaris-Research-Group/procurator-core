@@ -108,7 +108,7 @@ export function registerMissions(api,call,ownerContext,{wake,mail,runAgent,notif
   return text?{appendContext:text}:undefined;
  },{priority:82,registrationId:'procurator-missions'});
 
- api.registerCommand({name:'mission',description:'Missions: /mission · /mission upload [name] · /mission activate|pause|resume|close NAME · /mission cadence NAME MINUTES · /mission budget NAME AMOUNT|none · /mission model NAME sonnet|opus|sol|terra|main · /mission dryrun NAME',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
+ api.registerCommand({name:'mission',description:'Missions: /mission · /mission upload [name] · /mission activate|pause|resume|close NAME · /mission cadence NAME MINUTES · /mission budget NAME AMOUNT|none · /mission model NAME sonnet|opus|sol|terra|haiku|main · /mission dryrun NAME',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
   ownerContext(ctx);
   // "dry run", "dry-run" and "dry_run" are accepted for dryrun (typed on a phone, Nov 6).
   const words=(ctx.args||'').trim().replace(/^dry[\s_-]+run\b/i,'dryrun').split(/\s+/).filter(Boolean);
@@ -126,7 +126,7 @@ export function registerMissions(api,call,ownerContext,{wake,mail,runAgent,notif
    if(!slug)return {text:'Add the mission name, e.g. /mission '+verb+' bg'};
    const args={mission:slug.toLowerCase(),action:verb};if(verb==='cadence')args.minutes=Number(extra);
    if(verb==='budget'){if(!extra)return {text:'Add the amount, e.g. /mission budget '+slug+' 25 (or none)'};args.budget_usd=/^none$/i.test(extra)?null:String(extra).replace(/^\$/,'');}
-   if(verb==='model'){if(!extra)return {text:'Add the model: sonnet, opus, sol, terra or main'};args.model=/^main$/i.test(extra)?'':String(extra).toLowerCase();}
+   if(verb==='model'){if(!extra)return {text:'Add the model: sonnet, opus, sol, terra, haiku or main'};args.model=/^main$/i.test(extra)?'':String(extra).toLowerCase();}
    const o=await call('mission_owner',args,true);await refresh();
    if(verb==='activate'||verb==='resume')setTimeout(()=>tick().catch(()=>{}),2000);
    return {text:`Mission ${o.mission}: ${o.status}${o.next_tick?' · next work session '+o.next_tick:''}.${verb==='activate'?' The assistant starts with a read-only review of the packet.':''}`};

@@ -29,7 +29,7 @@ version = re.search(rb"VERSION = '([^']+)'", worker).group(1).decode()
 # and the driver that types. Built with fixed times so the installer only changes when a file does.
 buf = io.BytesIO()
 with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0) as gz, tarfile.open(fileobj=gz, mode='w') as tar:
-    for name, src in (('vault_machine.py', os.path.join(HERE, 'vault_machine.py')), ('webauthn.py', os.path.join(HERE, '..', 'web', 'webauthn.py')),
+    for name, src in (('vault_machine.py', os.path.join(HERE, 'vault_machine.py')), ('vault_import.py', os.path.join(HERE, 'vault_import.py')), ('webauthn.py', os.path.join(HERE, '..', 'web', 'webauthn.py')),
                       ('vault_driver.cjs', os.path.join(HERE, 'vault_driver.cjs')),
                       ('signin_map.cjs', os.path.join(HERE, 'signin_map.cjs')),
                       # 1.5.0: the Okta adapter the driver loads
@@ -55,3 +55,25 @@ for template, name in (('install-wsl.sh.in', 'install-procurator-browser-wsl.sh'
         f.write(out)
     os.chmod(path, 0o755)
     print('wrote', path, '(browser worker', version + ')')
+# 0.57.5 (worker 1.8.1): the Windows installer, one double-click file. A short cmd header starts Windows PowerShell on the part of
+# this same file after the #PS1START line, which carries the WSL installer above (base64) and runs it inside Ubuntu.
+wsl = open(os.path.join(HERE, 'dist', 'install-procurator-browser-wsl.sh'), 'rb').read()
+HEADER = (
+    '@echo off\r\n'
+    'rem PROCURATOR for Windows %s: sets up this PC as a home browser for your PROCURATOR server. Double-click to run.\r\n'
+    'setlocal\r\n'
+    'set "PROCURATOR_SELF=%%~f0"\r\n'
+    'set "PROCURATOR_ARGS=%%*"\r\n'
+    'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:PROCURATOR_SELF);$i=$t.IndexOf(\'#\'+\'PS1START\');& ([ScriptBlock]::Create($t.Substring($i)))"\r\n'
+    'set rc=%%errorlevel%%\r\n'
+    'echo.\r\n'
+    'pause\r\n'
+    'exit /b %%rc%%\r\n') % version
+ps = open(os.path.join(HERE, 'winpkg', 'procurator-windows.ps1.in')).read().replace('__VERSION__', version)
+first, rest = ps.split('\n', 1)
+ps = first + '\n$InstallerB64 = \'' + base64.b64encode(wsl).decode() + '\'\n' + rest
+path = os.path.join(HERE, 'dist', 'PROCURATOR-for-Windows.cmd')
+with open(path, 'wb') as f:
+    f.write(HEADER.encode() + ps.replace('\r\n', '\n').replace('\n', '\r\n').encode())
+print('wrote', path, '(browser worker', version + ')')
+

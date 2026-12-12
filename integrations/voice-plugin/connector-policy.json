@@ -713,6 +713,36 @@
    "connector": "icloud-mail",
    "risk": "read"
   },
+  "mail_imap_attachment_read": {
+   "class": "general",
+   "connector": "documents",
+   "risk": "read"
+  },
+  "mail_imap_attachments": {
+   "class": "general",
+   "connector": "imap-mail",
+   "risk": "read"
+  },
+  "mail_imap_folders": {
+   "class": "general",
+   "connector": "imap-mail",
+   "risk": "read"
+  },
+  "mail_imap_read": {
+   "class": "general",
+   "connector": "imap-mail",
+   "risk": "read"
+  },
+  "mail_imap_recent": {
+   "class": "general",
+   "connector": "imap-mail",
+   "risk": "read"
+  },
+  "mail_imap_search": {
+   "class": "general",
+   "connector": "imap-mail",
+   "risk": "read"
+  },
   "mail_manage": {
    "class": "general",
    "connector": "gmail",

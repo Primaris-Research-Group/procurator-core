@@ -100,14 +100,14 @@ test('commands are owner-only: /ai, /ai NAME and one-tap /ai_NAME', async () => 
   const {models} = fixture();
   const cmds = [];
   registerModelSwitch({registerCommand: c => cmds.push(c)}, models, ctx => { if (!ctx.owner) throw new Error('Only the owner.'); });
-  assert.deepEqual(cmds.map(c => c.name), ['ai', 'ai_sonnet', 'ai_opus', 'ai_fable', 'ai_sol', 'ai_astra', 'ai_terra', 'effort']);
+  assert.deepEqual(cmds.map(c => c.name), ['ai', 'ai_sonnet', 'ai_opus', 'ai_fable', 'ai_sol', 'ai_astra', 'ai_terra', 'ai_haiku', 'effort']);
   assert.match((await cmds[0].handler({owner: false})).text, /Only the owner/);
   assert.match((await cmds[0].handler({owner: true, args: ''})).text, /AI model for PROCURATOR/);
   assert.match((await cmds[0].handler({owner: true, args: 'opus'})).text, /Switching PROCURATOR to Claude Opus 5\.5/);
   await models.lastApply; assert.match(await models.ready, /now uses Claude Opus 5\.5/);
   assert.match((await cmds[1].handler({owner: true})).text, /Switching PROCURATOR to Claude Sonnet 5\.5/);
   await models.lastApply; assert.match(await models.ready, /now uses Claude Sonnet 5\.5/);
-  assert.equal(Object.keys(PRESETS).length, 6);
+  assert.equal(Object.keys(PRESETS).length, 7);   // 0.57.5: + haiku
 });
 
 test('a patch call that times out is judged by the saved config: applied = success, not applied = clear failure', async () => {
@@ -157,7 +157,7 @@ test('0.24.1: a GPT Composer needs the broker\'s own OpenAI key', async () => {
   let keys = {anthropic: true, openai: false};
   const call = async (a, args) => ({composer: {model: 'sonnet', label: 'Claude Sonnet 5.5'}, packets: {model: 'main', label: 'same as the chat (/ai)'}, keys, ...(args?.set ? {composer: {model: args.set.composer, label: 'GPT-6.1 Terra'}} : {})});
   registerModelSwitch({registerCommand: c => cmds.push(c)}, models, () => {}, call);
-  assert.match((await cmds[0].handler({owner: true, args: 'composer terra'})).text, /bin\/set-web-key\.sh openai/);
+  assert.match((await cmds[0].handler({owner: true, args: 'composer terra'})).text, /Settings › API keys › OpenAI/);
   assert.match((await cmds[0].handler({owner: true, args: 'packets terra'})).text, /now use/);      // packet sessions run in the gateway, which has the key
   keys = {anthropic: true, openai: true};
   assert.match((await cmds[0].handler({owner: true, args: 'composer terra'})).text, /Packet Composer now uses GPT-6\.1 Terra/);
@@ -215,7 +215,7 @@ test('0.42.0: the catalog is the one list: GPT-6.2 Sol, GPT-6.2 Astra and Claude
   for (const [k, p] of Object.entries(PRESETS)) {
     assert.ok(p.fallback && p.fallback !== p.ref, k + ' has a different model as fallback');
     assert.ok(p.efforts.length && p.efforts.every(e => EFFORTS.includes(e)), k + ' efforts');
-    assert.match(p.note, /\$\d+ in \/ \$\d+ out per million tokens/);
+    assert.match(p.note, /\$[\d.]+ in \/ \$[\d.]+ out per million tokens/);
     if (p.ref.startsWith('openai/')) { assert.equal(p.runtime, 'openclaw'); assert.deepEqual(p.params, {responsesServerCompaction: false, responsesCompactEndpoint: false}); assert.match(p.note, /OpenAI account/); }
     else assert.ok(p.params.anthropicServerCompaction);
   }
@@ -276,7 +276,7 @@ test('0.42.0: /ai new lists chat models the providers offer that /ai does not, n
   const f = fixture2({list});
   const out = await f.models.newModels();
   const lines = out.split('\n').filter(l => l.startsWith('/ai '));
-  assert.deepEqual(lines, ['/ai openai/gpt-6.3-sol', '/ai openai/gpt-6.2-luna', '/ai anthropic/claude-haiku-5-5 — Claude Haiku 5.5']);
+  assert.deepEqual(lines, ['/ai openai/gpt-6.3-sol', '/ai openai/gpt-6.2-luna']);   // 0.57.5: Haiku is in the catalog now, so not "new"
   assert.doesNotMatch(out, /realtime|embedding|2026-11-17|gpt-6\.1-sol/);
   const r = await discover(new Set(), {}, async () => { throw new Error('x'); });
   assert.deepEqual(r.models, []); assert.match(r.errors.join(';'), /no OpenAI key/);
@@ -376,9 +376,9 @@ test('0.42.0: /ai effort, /ai new and /ai remove route through /ai; packets and 
   assert.match((await effort.handler({args: ''})).text, /Effort is how hard the model thinks/);
   assert.match((await ai.handler({args: 'new'})).text, /Nothing new/);
   assert.match((await ai.handler({args: 'remove nothing'})).text, /No model you added/);
-  assert.match((await ai.handler({args: ''})).text, /MODEL: sonnet · opus · fable · sol · astra · terra · main/);
+  assert.match((await ai.handler({args: ''})).text, /MODEL: sonnet · opus · fable · sol · astra · terra · haiku · main/);
   assert.match((await ai.handler({args: 'packets astra'})).text, /now use GPT-6\.2 Astra/);
-  assert.match((await ai.handler({args: 'composer gpt-6.3-sol'})).text, /Unknown model "gpt-6\.3-sol"\. Choices for Packet Composer: sonnet, opus, fable, sol, astra, terra, main/);
+  assert.match((await ai.handler({args: 'composer gpt-6.3-sol'})).text, /Unknown model "gpt-6\.3-sol"\. Choices for Packet Composer: sonnet, opus, fable, sol, astra, terra, haiku, main/);
   const owner = [];
   registerModelSwitch({registerCommand: c => owner.push(c)}, f.models, () => { throw new Error('Only the owner.'); }, call);
   assert.match((await owner.find(c => c.name === 'effort').handler({args: 'max'})).text, /Only the owner/);

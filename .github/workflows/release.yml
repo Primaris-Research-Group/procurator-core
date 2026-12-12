@@ -1,0 +1,79 @@
+name: release
+# 0.57.5: the installers people download, attached to the GitHub release of each version tag (vX.Y.Z):
+#   PROCURATOR-for-Mac.pkg       built here on a macOS runner from integrations/browser-worker/macpkg (unsigned preview)
+#   PROCURATOR-for-Windows.cmd   integrations/browser-worker/dist (made by bundle.py; the tests workflow checks the .sh files are fresh)
+#   install-procurator-browser-mac.sh, install-procurator-browser-wsl.sh   the terminal installers
+#   SHA256SUMS.txt
+# The download links on the site and in the README use releases/latest/download/<name>, so these names stay fixed; the
+# versioned Mac package is attached too. Run by hand: Actions › release › Run workflow (it publishes the tag you give).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag: {description: 'Existing tag to publish, e.g. v0.57.5', required: true}
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+jobs:
+  mac-pkg:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.event.inputs.tag || github.ref }}'}
+      - name: Build the unsigned Mac package
+        run: bash integrations/browser-worker/macpkg/build-mac-pkg.sh --unsigned
+      - name: Check the package
+        run: |
+          set -e
+          PKG=$(ls integrations/browser-worker/macpkg/out/PROCURATOR-for-Mac-*.pkg)
+          pkgutil --expand-full "$PKG" /tmp/pkg-check
+          find /tmp/pkg-check -name 'python3*' -path '*bin*' | head -5
+          du -h "$PKG"
+      - uses: actions/upload-artifact@v4
+        with: {name: mac-pkg, path: 'integrations/browser-worker/macpkg/out/PROCURATOR-for-Mac-*.pkg', retention-days: 30}
+  publish:
+    needs: mac-pkg
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.event.inputs.tag || github.ref }}'}
+      - uses: actions/download-artifact@v4
+        if: needs.mac-pkg.result == 'success'
+        with: {name: mac-pkg, path: out}
+      - name: Collect the files
+        run: |
+          set -e
+          mkdir -p out
+          cp integrations/browser-worker/dist/PROCURATOR-for-Windows.cmd integrations/browser-worker/dist/install-procurator-browser-mac.sh \
+             integrations/browser-worker/dist/install-procurator-browser-wsl.sh out/
+          if ls out/PROCURATOR-for-Mac-*.pkg >/dev/null 2>&1; then cp out/PROCURATOR-for-Mac-*.pkg out/PROCURATOR-for-Mac.pkg; fi
+          (cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: Publish the release
+        run: |
+          set -e
+          VER="${TAG#v}"
+          python3 - "$VER" > notes.md <<'PY'
+          import re, sys
+          ver = sys.argv[1]
+          text = open('CHANGELOG.md').read()
+          m = re.search(r'^## %s .*?(?=^## )' % re.escape(ver), text, re.S | re.M)
+          body = m.group(0) if m else '## %s\n' % ver
+          print(body)
+          print('### Install on a computer\n')
+          print('- **Mac:** PROCURATOR-for-Mac.pkg (macOS 12+, Apple silicon or Intel). Unsigned preview: System Settings > Privacy & Security > Open Anyway, once.')
+          print('- **Windows PC:** PROCURATOR-for-Windows.cmd (Windows 11, or 10 21H2+, 64-bit). Unsigned preview: More info > Run anyway.')
+          print('- Then paste the join line from your dashboard (Machines > Add a computer) and approve on your phone. Guide: https://docs.primaris-research.org/procurator/setup/downloads/')
+          PY
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --title "PROCURATOR ${VER}" --notes-file notes.md --prerelease=false
+          fi

@@ -189,7 +189,7 @@ class SearchTests(Base):
         g2 = self.make(key=None)
         r = g2.call('google_search', {'query': 'x y', 'session_kind': 'chat'})
         self.assertEqual(r['reason'], 'not_set_up')
-        self.assertIn('set-web-key.sh gemini', r['detail'])
+        self.assertIn('Settings › API keys', r['detail'])
         self.assertEqual(self.stub.calls, [])
 
     def test_error_no_retry_no_key_leak(self):

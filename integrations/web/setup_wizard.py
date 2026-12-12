@@ -51,6 +51,62 @@ def _h(v):
     return hashlib.sha256(v.encode()).hexdigest()
 
 
+CLAIM_FILE = 'setup-claim.json'
+CLAIM_HASH = re.compile(r'[0-9a-f]{64}')
+CLAIM_TOKEN = re.compile(r'[A-Za-z0-9_-]{40,64}')
+CLAIM_HOURS = 48
+
+
+class Claims:
+    """0.57.4 (plan A1): the no-terminal start. The start page makes a random claim token in the visitor's browser and puts only its
+    SHA-256 into the droplet's user data (cloud-init). The installer registers that hash here. Opening
+    /assistant/dashboard/setup/claim?t=TOKEN once, within 48 hours of install, mints the one-time setup link and goes to it.
+    The token is single use; the hash alone opens nothing; the start page stores nothing on any server."""
+
+    def __init__(self, state_dir, now=time.time):
+        self.path = Path(state_dir) / CLAIM_FILE
+        self.now = now
+
+    def register(self, hash_hex):
+        if not isinstance(hash_hex, str) or not CLAIM_HASH.fullmatch(hash_hex):
+            raise ValueError('The claim is a SHA-256 in hex (64 characters).')
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix('.tmp')
+        tmp.write_text(json.dumps({'hash': hash_hex, 'created': self.now(), 'used': None}))
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, self.path)
+
+    def _read(self):
+        try:
+            return json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            return None
+
+    def state(self):
+        rec = self._read()
+        if not rec:
+            return 'none'
+        if rec.get('used'):
+            return 'claimed'
+        return 'waiting' if rec.get('created', 0) + CLAIM_HOURS * 3600 >= self.now() else 'expired'
+
+    def redeem(self, token, links, base):
+        """The setup link's address, or None (wrong, used or expired token). Marks the claim used before minting."""
+        if not isinstance(token, str) or not CLAIM_TOKEN.fullmatch(token):
+            return None
+        rec = self._read()
+        if not rec or rec.get('used') or rec.get('created', 0) + CLAIM_HOURS * 3600 < self.now():
+            return None
+        if not secrets.compare_digest(rec.get('hash', ''), _h(token)):
+            return None
+        rec['used'] = self.now()
+        tmp = self.path.with_suffix('.tmp')
+        tmp.write_text(json.dumps(rec))
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, self.path)
+        return links.mint(base)
+
+
 class SetupLinks:
     """The one live setup link, stored as a hash in the web broker's state directory."""
 
@@ -466,7 +522,14 @@ def main(argv):
     m.add_argument('--state-dir', default=os.environ.get('PROCURATOR_WEB_STATE', '/var/lib/procurator-web'))
     ap_apply = sub.add_parser('apply', help='apply the pending wizard request (root; run by the setup service)')
     ap_apply.add_argument('--state-dir', default=os.environ.get('PROCURATOR_WEB_STATE', '/var/lib/procurator-web'))
+    c = sub.add_parser('claim-register', help='0.57.4: register the start page\'s claim hash (cloud-init route)')
+    c.add_argument('--hash', required=True)
+    c.add_argument('--state-dir', default=os.environ.get('PROCURATOR_WEB_STATE', '/var/lib/procurator-web'))
     a = ap.parse_args(argv)
+    if a.cmd == 'claim-register':
+        Claims(a.state_dir).register(a.hash.strip().lower())
+        print('claim registered: open the start page and press "Open my setup" (valid %d hours, once)' % CLAIM_HOURS)
+        return 0
     if a.cmd == 'apply':
         out = run_applier(a.state_dir, core.Box())
         print('setup: %s' % ('nothing to do' if out is None else ('ok' if out.get('ok') else 'failed: ' + out.get('error', ''))))

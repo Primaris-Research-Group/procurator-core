@@ -13,7 +13,7 @@ A **task packet** describes a job worked through over days: the goal, what "done
 
 ## How to use it
 - Make one by chat: `/compose describe the job` (or the Compose tab on the dashboard). The Composer asks questions, shows the packet as it grows, checks it, previews the plan and saves a **draft**. It never runs anything.
-- Activate it yourself: `/mission activate NAME`. Control: `/mission pause|resume|close NAME`, `/mission cadence NAME MINUTES`, `/mission budget NAME AMOUNT|none`, `/mission model NAME sonnet|opus|sol|terra|main`, `/mission dryrun NAME` (a plan with no actions).
+- Activate it yourself: `/mission activate NAME`. Control: `/mission pause|resume|close NAME`, `/mission cadence NAME MINUTES`, `/mission budget NAME AMOUNT|none`, `/mission model NAME sonnet|opus|sol|terra|haiku|main`, `/mission dryrun NAME` (a plan with no actions).
 - `/mission upload [name]` gives a link to upload a packet folder.
 - `/eventroute SOURCE KIND PACKET` wakes a packet when an email or event of that kind arrives.
 - Every action inside a mission keeps its normal card (email, call, browser).

@@ -3,7 +3,7 @@ import {definePluginEntry} from 'openclaw/plugin-sdk/plugin-entry';
 import {callGatewayFromCli} from 'openclaw/plugin-sdk/gateway-runtime';
 import {chatRunner} from './directrun.mjs';
 import {registerRecall} from './recall.mjs';
-import {withInventory,registerSupport} from './support.mjs';
+import {withInventory,registerSupport,dashboardUrl} from './support.mjs';
 import {registerWeb,ownerContext,broker} from './register.mjs';
 import {Workflows,registerWorkflows} from './workflow.mjs';
 import {OwnerProfile,registerProfile} from './profile.mjs';
@@ -18,6 +18,7 @@ import {registerActivity,mailBroker} from './activity.mjs';
 import {UsageMeter,registerUsage} from './usage.mjs';
 import {registerSitePolicy,registerSigninWake} from './sites.mjs';
 import {registerRoutines} from './routines.mjs';
+import {registerSetup} from './setup.mjs';
 import {registerFollowups} from './followup.mjs';
 import {registerRemindCheck} from './remindcheck.mjs';
 import {registerStop} from './stop.mjs';
@@ -142,6 +143,8 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerSitePolicy(api,broker,ownerContext);
  // 0.57.0: Routines in Telegram: look and tighten only (routines.mjs). Anything that lets more run without a card is the dashboard, with a passkey.
  registerRoutines(api,broker,ownerContext);
+ // 0.57.4: the Install Manager's list in Telegram (setup.mjs; read-only).
+ registerSetup(api,broker,ownerContext,dashboardUrl);
  // 0.46.1: add-ons (addons.mjs, generated from integrations/web/addons/*.json). PROCURATOR-X registers code builds here;
  // core passes what an add-on may use and nothing else.
  for(const a of ADDONS)a.register(api,{broker,gateway,ownerContext,meter});
@@ -173,7 +176,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerCoach(api,broker,ownerContext,{gateway,wake:(text,key,reason)=>brief.wake(text,key,reason)});
  // 0.20.0: conversation memory (recall.mjs + broker recall.py) and the agent support module (manual, identity, /manual).
  registerRecall(api,broker,ownerContext,{exclude:usedHealthTools});
- registerSupport(api,inventory.inv,ownerContext);
+ registerSupport(api,inventory.inv,ownerContext,broker);   // 0.57.4: broker for the setup topic's live list
  // 0.25.0: /connectors — what is connected, each connector's tools by risk, and any manifest problems.
  registerConnectors(api,broker,ownerContext);
  // 0.25.0: /mcprun — tasks queued by Claude Desktop / Claude Code / ChatGPT through bin/procurator-mcp.py start only when the owner says so.

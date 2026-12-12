@@ -71,7 +71,7 @@ class LookupTests(unittest.TestCase):
         self.assertIn('nominatim.openstreetmap.org', o.reqs[0].full_url)
         self.assertIn('PROCURATOR', o.reqs[0].headers.get('User-agent'))
         self.assertEqual(r['places'][0]['phone'], '+13055550123')
-        self.assertIn('places', r['note'])
+        self.assertIn('Google Places key (dashboard › Settings › API keys)', r['note'])
 
     def test_phone_normalization(self):
         self.assertEqual(phone_e164('(305) 555-0142'), '+13055550142')

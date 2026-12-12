@@ -16,7 +16,7 @@ PLUGINS = HERE.parent
 
 # Actions plugins call only through the approval socket (owner commands); they are deliberately absent from the manifests.
 OWNER_ONLY = {
-    'web': set('''routines_state routines_change sync_status sync_now sync_set sync_signin sync_ready sync_resume sync_skip sync_machine connector_status connector_set connector_revoke gsearch_forget gsearch_set gsearch_status gsearch_task_line activate build_actions_wait build_action_done activity_owner owner_message bench_list bench_start composer_bench composer_daily dashboard_link dashboard_logout execute
+    'web': set('''setup_guide setup_check oauth_relay_proof gmail_api_ready gmail_api_send routines_state routines_change sync_status sync_now sync_set sync_signin sync_ready sync_resume sync_skip sync_machine connector_status connector_set connector_revoke gsearch_forget gsearch_set gsearch_status gsearch_task_line activate build_actions_wait build_action_done activity_owner owner_message bench_list bench_start composer_bench composer_daily dashboard_link dashboard_logout execute
 health_connection_add health_effect_owner_confirm health_grant_approve health_grant_revoke health_portal_authorize health_sync_pair_code
 home_profile home_ready home_signin in_progress injection_screen_set key_expiry lane_set look_budget_set model_settings pause recall_digest
 recall_forget recall_set recall_status recall_turn resolve resume site_connect site_disconnect site_ready takeover task_speed

@@ -11,6 +11,9 @@ Your Mac becomes a browser for your assistant: its tasks open in a Chrome window
 
 ![Add a computer in four steps: run the installer, register it, sign in to your sites, pair the vault](../images/guides/add-a-computer.png)
 
+!!! tip "The quick way (0.57.5): download the installer"
+    [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg) brings its own Node.js and Python (no Homebrew, no Command Line Tools), then asks for a join line from **Machines › Add a computer** and adds this Mac with one approval on your phone. See [Download the installers](downloads.md). It is tested, not yet proven; the steps below are the terminal way, which is proven.
+
 ## Before you start
 - macOS with **Google Chrome**, **Node.js 18 or later** and **Python 3** (the installer checks all three and says what is missing).
 - Your server's address, as `root@YOUR_SERVER`.

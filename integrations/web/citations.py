@@ -176,7 +176,7 @@ class Citations:
                     k = self.key_reader() if self.key_reader else None
                     if not k:
                         return {'ok': False, 'citation': c, 'reason': 'not_set_up',
-                                'tell_owner': 'Case text by citation needs the free CourtListener API token (on the Mac: bash bin/set-web-key.sh courtlistener).',
+                                'tell_owner': 'Case text by citation needs the free CourtListener API token (dashboard › Settings › API keys).',
                                 'route': 'Meanwhile: web_read on the court\'s own opinion page, or google_search for the case.'}
                     r = self.courtlistener(c, k)
                 elif kind == 'cfr':

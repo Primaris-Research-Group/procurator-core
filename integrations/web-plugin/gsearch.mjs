@@ -77,7 +77,7 @@ export function parseCommand(text) {
 
 export function statusText(s) {
   const usd = v => '$' + Number(v || 0).toFixed(2);
-  const state = !s.key_set ? 'NOT SET UP (on the Mac: bash bin/set-web-key.sh gemini)' : s.enabled ? 'on' : 'OFF (/gsearch on)';
+  const state = !s.key_set ? 'NOT SET UP (dashboard › Settings › API keys › Google Gemini)' : s.enabled ? 'on' : 'OFF (/gsearch on)';
   const last = (s.last || []).map(c => `- ${c.card} ${c.when}: ${String(c.query).slice(0, 80)}${c.searched ? '' : ' (no search run)'}${c.task ? ' · ' + c.task : ''}`);
   return [`Google Search: ${state}. Model ${s.model}.`,
     ...(s.failing ? [`FAILING: the last ${s.failing.count} searches failed since ${s.failing.since}: ${String(s.failing.reason || '').replace(/^Google answered: /, '')}.`] : []),

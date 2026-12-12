@@ -26,7 +26,7 @@ MANUAL = ROOT / 'integrations' / 'web-plugin' / 'manual'
 STATUS_WORDS = ('proven', 'partly proven', 'tested', 'not proven', 'limit', 'reference')
 
 # The user guide: manual topics in reading order. 'assistant' is written for the assistant and is never published.
-USER_TOPICS = ['start', 'approvals', 'routines', 'dashboard', 'machines', 'browser', 'tasks', 'signin', 'sites', 'email', 'calls',
+USER_TOPICS = ['start', 'setup', 'approvals', 'routines', 'dashboard', 'machines', 'browser', 'tasks', 'signin', 'sites', 'email', 'calls',
                'work', 'research', 'handover', 'packets', 'memory', 'models', 'settings', 'health', 'devices', 'troubleshooting', 'testing',
                'status', 'admin', 'releases', 'links', 'about']
 

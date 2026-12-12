@@ -673,7 +673,8 @@ class InstallerTests(unittest.TestCase):
             got = {m.name: tar.extractfile(m).read() for m in tar.getmembers()}
             want = {'vault_machine.py': HERE / 'vault_machine.py', 'webauthn.py': REPO / 'web' / 'webauthn.py', 'vault_driver.cjs': HERE / 'vault_driver.cjs',
                     'okta_flow.cjs': HERE / 'okta_flow.cjs', 'okta_steps.cjs': HERE / 'okta_steps.cjs',     # 1.5.0: the Okta adapter
-                    'signin_map.cjs': HERE / 'signin_map.cjs'}                                                 # 1.7.0: sign-in maps
+                    'signin_map.cjs': HERE / 'signin_map.cjs',                                                 # 1.7.0: sign-in maps
+                    'vault_import.py': HERE / 'vault_import.py'}                                               # 1.8.0: vault-import
             self.assertEqual(set(got), set(want))
             for name, path in want.items():
                 self.assertEqual(got[name], path.read_bytes(), installer + ' is stale: run python3 integrations/browser-worker/bundle.py')

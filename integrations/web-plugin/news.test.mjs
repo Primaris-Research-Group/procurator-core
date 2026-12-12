@@ -65,10 +65,10 @@ test('quotes fall back to Finnhub with their key when Yahoo rate-limits, labelli
  assert.equal(spx.quoted_as,'SPY');assert.match(spx.note,/via SPY ETF/);assert.equal(spx.change_pct,0.55);assert.equal(spx.source,'Finnhub');
  assert.ok(seen.some(([u,k])=>u.includes('finnhub.io')&&k==='test-key-123'&&!u.includes('test-key-123')),'key goes in a header, not the URL');
  const none=await quotes({symbols:['AAPL']},{fetch:async()=>({ok:false,status:429,text:async()=>''}),now:()=>1793900000000,wait:async()=>{},key:null});
- assert.match(none.quotes[0].error,/set-api-key.sh finnhub/);
+ assert.match(none.quotes[0].error,/Finnhub key in dashboard › Settings › API keys/);
 });
 test('youtube search needs their key and returns links only',async()=>{
- await assert.rejects(youtube({query:'x'},{key:null}),/set-api-key.sh youtube/);
+ await assert.rejects(youtube({query:'x'},{key:null}),/Settings › API keys/);
  const out=await youtube({query:'FEA tutorial',limit:2},{key:'k-12345678',fetch:async()=>({ok:true,json:async()=>({items:[{id:{videoId:'abc'},snippet:{title:'FEA &amp; you',channelTitle:'Prof',publishedAt:'2026-01-01'}}]})})});
  assert.equal(out.videos[0].url,'https://www.youtube.com/watch?v=abc');assert.equal(out.videos[0].title,'FEA & you');
  assert.equal(apiKey('missing','/nonexistent'),null);assert.ok(FINNHUB_PROXY['^GSPC']);

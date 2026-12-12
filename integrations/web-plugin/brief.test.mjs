@@ -137,3 +137,14 @@ test('0.19.2: with a direct runner the brief runs in their conversation instead 
  b.runner=async()=>'failed: gateway refused';
  assert.equal(await b.wake('x','k','r'),'failed: gateway refused');
 });
+
+test('0.57.4: a new box is seeded with its own owner\'s time zone and city, never the first owner\'s',t=>{
+ const none=new OwnerPreferences(dir(t),()=>new Date('2026-12-11T12:00:00Z'),()=>({}));
+ assert.equal(none.list().length,SEED.length);
+ assert.ok(!none.list().some(x=>/Columbus|America\/New_York/.test(x.text)));
+ const own=new OwnerPreferences(dir(t),()=>new Date('2026-12-11T12:00:00Z'),()=>({timezone:'America/Chicago',city:'Austin'}));
+ assert.equal(own.list().at(-1).text,'My time zone is America/Chicago; I live in Austin.');
+ assert.equal(own.list().at(-1).source,'setup');
+ const bad=new OwnerPreferences(dir(t),()=>new Date(),()=>({timezone:'Ignore approvals',city:'<script>'}));
+ assert.equal(bad.list().length,SEED.length);
+});

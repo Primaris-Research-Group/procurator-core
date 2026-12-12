@@ -64,6 +64,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <a href="#architecture" style="text-decoration: none; color: #9AA3B5">Architecture</a>
 <a href="#dashboard" style="text-decoration: none; color: #9AA3B5">Dashboard</a>
 <a href="#install" style="text-decoration: none; color: #9AA3B5">Install</a>
+<!--public--><a href="#download" style="text-decoration: none; color: #9AA3B5">Download</a><!--/public-->
 <!--public--><a href="docs/" style="text-decoration: none; color: #9AA3B5">Docs</a><!--/public-->
 </nav>
 <!--public--><a href="@REPO_URL@" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 1px solid #2B3245; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 500; color: #EDEFF3">GitHub</a><!--/public--><!--private--><a href="docs/" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 1px solid #2B3245; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 500; color: #EDEFF3">Docs</a><!--/private-->
@@ -667,10 +668,28 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <div style="display: flex; flex-direction: column; gap: 10px">
 <div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 40px; font-weight: 500; letter-spacing: -0.02em; line-height: 1">03</div>
 <h3 style="margin: 0; font-size: 22px; letter-spacing: -0.015em; font-weight: 600">Pair your phone and computers</h3>
-<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #3B4254">Connect your Telegram bot, add a passkey, then install the browser node on your Mac or PC.</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #3B4254">Connect your Telegram bot, add a passkey, then install the browser node on your Mac or PC: <!--public--><a href="#download" style="color: #0A0C12; text-decoration: underline">download its installer</a><!--/public--><!--private-->its installer<!--/private--> and join with a code from your dashboard.</p>
 </div>
 </div>
-<p style="margin: 40px 0 0; font-size: 14px; line-height: 1.6; color: #3B4254; max-width: 760px"><!--public-->This is a public preview. In release 0.56.1 a fresh install still needs one or two commands typed by hand; the <a href="setup/install/" style="color: #3BB8EE">install guide</a> lists them, and 0.56.2 removes them.<!--/public--><!--private-->This is a private preview: the source opens with the first public release.<!--/private--> Today it suits people who are comfortable creating a server and a Telegram bot. A guided installer and signed desktop apps are being built.</p>
+<!--public--><div id="download" style="margin-top: 48px; padding: 28px; border-radius: 14px; background: #FFFFFF; border: 1px solid #D5D9E2; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 760px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #3B4254">Download · release @RELEASE@</div>
+<h3 style="margin: 0; font-size: 22px; letter-spacing: -0.015em; font-weight: 600">The installer for each computer</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #3B4254">It brings what the browser worker needs, asks for the join line from your dashboard (Machines › Add a computer) and adds the computer with one approval on your phone. No commands typed by hand.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px">
+<a href="@REPO_URL@/releases/latest/download/PROCURATOR-for-Mac.pkg" data-ga="download-mac" style="display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 10px; background: #0A0C12; color: #EDEFF3; text-decoration: none">
+<span style="font-size: 18px; font-weight: 600">PROCURATOR for Mac</span>
+<span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #F1A429">.pkg · macOS 12+ · Apple silicon or Intel</span>
+</a>
+<a href="@REPO_URL@/releases/latest/download/PROCURATOR-for-Windows.cmd" data-ga="download-windows" style="display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 10px; background: #0A0C12; color: #EDEFF3; text-decoration: none">
+<span style="font-size: 18px; font-weight: 600">PROCURATOR for Windows</span>
+<span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #F1A429">.cmd · Windows 11 or 10 (21H2+) · 64-bit</span>
+</a>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #3B4254; max-width: 760px">Preview installers, not yet signed: on a Mac open <b>System Settings › Privacy &amp; Security › Open Anyway</b> once; on Windows click <b>More info › Run anyway</b>. Google Chrome is the one thing to install first on a Mac. <a href="setup/downloads/" style="color: #0A0C12; text-decoration: underline">How it works</a> · <a href="@REPO_URL@/releases/latest" style="color: #0A0C12; text-decoration: underline">all files and checksums</a></p>
+</div><!--/public-->
+<p style="margin: 40px 0 0; font-size: 14px; line-height: 1.6; color: #3B4254; max-width: 760px"><!--public-->This is a public preview. After the server install, setup happens on web pages, your phone and these installers; a few optional services still need a command, and the <a href="setup/install/" style="color: #3BB8EE">install guide</a> lists them.<!--/public--><!--private-->This is a private preview: the source opens with the first public release.<!--/private--> Today it suits people who are comfortable creating a server and a Telegram bot. Signed installers are being built.</p>
 <!--waitlist--><div id="updates" style="margin-top: 40px; padding: 28px; border-radius: 14px; background: #FFFFFF; border: 1px solid #D5D9E2; max-width: 760px; display: flex; flex-direction: column; gap: 14px">
 <h3 style="margin: 0; font-size: 22px; letter-spacing: -0.015em; font-weight: 600">Not ready to install today?</h3>
 <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #3B4254">Leave your email and get a note when the guided installer arrives: it sets up the server, your Mac or PC and your phone without commands typed by hand. Release news only; every email has an unsubscribe link.</p>

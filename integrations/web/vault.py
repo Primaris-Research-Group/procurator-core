@@ -79,7 +79,7 @@ class Vault:
         known = self._read()
         missing = [k for k in keys if k not in known]
         if missing:
-            raise ValueError('No saved owner fact named %s. Saved keys: %s. The owner adds one on the server with bin/set-owner-fact.sh KEY.' % (', '.join(missing), ', '.join(sorted(known)) or 'none yet'))
+            raise ValueError('No saved owner fact named %s. Saved keys: %s. The owner adds one on the dashboard (Settings › Your details for forms).' % (', '.join(missing), ', '.join(sorted(known)) or 'none yet'))
         return not re.sub(r'[\s,./()\-#]', '', PLACEHOLDER.sub('', text))
 
     def substitute(self, text):

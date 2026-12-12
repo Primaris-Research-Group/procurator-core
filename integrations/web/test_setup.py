@@ -451,8 +451,37 @@ class DashboardRouteTests(unittest.TestCase):
                 self.assertTrue(json.loads(out)['model'])
                 self.assertNotIn(KEY, out)
                 self.assertEqual(req('GET', '/assistant/dashboard/setup')[0], 401, 'the Setup tab itself needs a session')
+                # 0.57.4 (A1): the no-terminal start. Only the hash is on the server; the token works once and goes to a fresh setup link.
+                import hashlib
+                claim = 'C' * 43
+                self.assertEqual(json.loads(req('GET', '/assistant/dashboard/setup/ping')[1]), {'state': 'none'})
+                wiz.Claims(td).register(hashlib.sha256(claim.encode()).hexdigest())
+                self.assertEqual(json.loads(req('GET', '/assistant/dashboard/setup/ping')[1]), {'state': 'waiting'})
+                self.assertEqual(req('GET', '/assistant/dashboard/setup/claim?t=' + 'D' * 43)[0], 410)
+                c = http.client.HTTPConnection('127.0.0.1', srv.server_address[1], timeout=5)
+                c.request('GET', '/assistant/dashboard/setup/claim?t=' + claim)
+                r = c.getresponse(); r.read()
+                self.assertEqual(r.status, 302)
+                fresh = r.getheader('Location').rsplit('/', 1)[1]
+                self.assertNotEqual(fresh, tok, 'a new setup link was minted')
+                self.assertEqual(req('GET', '/assistant/dashboard/setup/' + fresh)[0], 200)
+                self.assertEqual(req('GET', '/assistant/dashboard/setup/' + tok)[0], 410, 'the earlier link stops working')
+                self.assertEqual(req('GET', '/assistant/dashboard/setup/claim?t=' + claim)[0], 410, 'single use')
+                self.assertEqual(json.loads(req('GET', '/assistant/dashboard/setup/ping')[1]), {'state': 'claimed'})
             finally:
                 srv.shutdown()
+
+    def test_claim_expires(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as td:
+            now = [1000.0]
+            cl = wiz.Claims(td, now=lambda: now[0])
+            cl.register(hashlib.sha256(b'E' * 43).hexdigest())
+            now[0] += wiz.CLAIM_HOURS * 3600 + 1
+            self.assertEqual(cl.state(), 'expired')
+            self.assertIsNone(cl.redeem('E' * 43, wiz.SetupLinks(td), 'https://x.example'))
+            with self.assertRaises(ValueError):
+                cl.register('not-a-hash')
 
 
 if __name__ == '__main__':

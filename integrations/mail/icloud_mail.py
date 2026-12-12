@@ -25,6 +25,31 @@ COOLDOWNS = (60, 180, 600, 900)
 LOCK_WAIT = 60
 _GATE = threading.Lock()
 _SESSION = {'client': None, 'key': None, 'last': 0.0, 'cool_until': 0.0, 'strikes': 0}
+# 0.57.4: the same reader serves Gmail, Yahoo and AOL mailboxes connected with an app password on the Accounts tab (their
+# secret file carries "imap": [host, 993]). Each server gets its own session, lock and cooldown, so one provider's refusals
+# never slow another. Only these servers are used, whatever a credential file says.
+ICLOUD_HOST = 'imap.mail.me.com'
+IMAP_HOSTS = (ICLOUD_HOST, 'imap.gmail.com', 'imap.mail.yahoo.com', 'imap.aol.com')
+_HOSTS = {}
+_HOSTS_LOCK = threading.Lock()
+
+
+def imap_host(config):
+    imap = config.get('imap') if isinstance(config, dict) else None
+    if imap is None:
+        return ICLOUD_HOST
+    if not isinstance(imap, (list, tuple)) or len(imap) != 2 or imap[0] not in IMAP_HOSTS or imap[1] != 993:
+        raise ValueError('This mailbox names a mail server PROCURATOR does not use. Reconnect it on the Accounts tab.')
+    return imap[0]
+
+
+def _state(host):
+    if host == ICLOUD_HOST:
+        return _SESSION, _GATE
+    with _HOSTS_LOCK:
+        if host not in _HOSTS:
+            _HOSTS[host] = ({'client': None, 'key': None, 'last': 0.0, 'cool_until': 0.0, 'strikes': 0}, threading.Lock())
+        return _HOSTS[host]
 
 
 class ICloudBusy(Exception):
@@ -38,8 +63,9 @@ def _unavailable(error):
     return isinstance(error, imaplib.IMAP4.error) and b'UNAVAILABLE' in str(error).encode().upper()
 
 
-def _drop():
-    client, _SESSION['client'], _SESSION['key'] = _SESSION['client'], None, None
+def _drop(state=None):
+    state = _SESSION if state is None else state
+    client, state['client'], state['key'] = state['client'], None, None
     if client is not None:
         try:
             client.logout()
@@ -47,20 +73,21 @@ def _drop():
             pass
 
 
-def _session(config, key, now=time.monotonic, sleep=time.sleep, opener=None):
+def _session(config, key, now=time.monotonic, sleep=time.sleep, opener=None, state=None, host=ICLOUD_HOST):
     """Return a signed-in client: the cached one when fresh and alive, otherwise one new sign-in (governed)."""
-    client = _SESSION['client']
+    S = _SESSION if state is None else state
+    client = S['client']
     if client is not None:
-        if _SESSION['key'] == key and now() - _SESSION['last'] < IDLE_REUSE:
+        if S['key'] == key and now() - S['last'] < IDLE_REUSE:
             try:
                 if client.noop()[0] == 'OK':
                     return client
             except Exception:
                 pass
-        _drop()
-    if now() < _SESSION['cool_until']:
-        raise ICloudBusy(_SESSION['cool_until'] - now())
-    opener = opener or (lambda: imaplib.IMAP4_SSL('imap.mail.me.com', 993, ssl_context=ssl.create_default_context(), timeout=20))
+        _drop(S)
+    if now() < S['cool_until']:
+        raise ICloudBusy(S['cool_until'] - now())
+    opener = opener or (lambda: imaplib.IMAP4_SSL(host, 993, ssl_context=ssl.create_default_context(), timeout=20))
     for attempt in (1, 2):
         fresh = opener()
         try:
@@ -75,11 +102,11 @@ def _session(config, key, now=time.monotonic, sleep=time.sleep, opener=None):
             if attempt == 1:
                 sleep(RETRY_WAIT)
                 continue
-            _SESSION['strikes'] += 1
-            wait = COOLDOWNS[min(_SESSION['strikes'], len(COOLDOWNS)) - 1]
-            _SESSION['cool_until'] = now() + wait
+            S['strikes'] += 1
+            wait = COOLDOWNS[min(S['strikes'], len(COOLDOWNS)) - 1]
+            S['cool_until'] = now() + wait
             raise ICloudBusy(wait) from None
-        _SESSION.update(client=fresh, key=key, strikes=0, cool_until=0.0, last=now())
+        S.update(client=fresh, key=key, strikes=0, cool_until=0.0, last=now())
         return fresh
 
 
@@ -97,21 +124,23 @@ class ICloudMailbox:
     def connect(self):
         config = json.loads(self.credential_file.read_text())
         key = hashlib.sha256((config['username'] + '\0' + config['password']).encode()).hexdigest()
-        if not _GATE.acquire(timeout=LOCK_WAIT):
-            raise TimeoutError('iCloud mail is busy with another request.')
+        host = imap_host(config)
+        state, gate = _state(host)
+        if not gate.acquire(timeout=LOCK_WAIT):
+            raise TimeoutError(('iCloud mail' if host == ICLOUD_HOST else 'That mailbox') + ' is busy with another request.')
         try:
-            client = _session(config, key)
+            client = _session(config, key, state=state, host=host)
             try:
                 yield client
             except ValueError:
-                _SESSION['last'] = time.monotonic()
+                state['last'] = time.monotonic()
                 raise
             except BaseException:
-                _drop()
+                _drop(state)
                 raise
-            _SESSION['last'] = time.monotonic()
+            state['last'] = time.monotonic()
         finally:
-            _GATE.release()
+            gate.release()
 
     @staticmethod
     def folder(client, kind):

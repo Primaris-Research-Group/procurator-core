@@ -752,13 +752,62 @@ def vpasskeyed(name, _data):
     return {'ok': True, 'approval': a if isinstance(a, dict) else None}
 
 
+def vimport(name, data):
+    """0.57.4 (vault import, plan Track C). With no manifest: the paired machines' PUBLIC keys and the sites already in the vault,
+    which the broker keeps in lanes/vault-import-targets.json. With a manifest: this machine's import batch (site names and
+    addresses, never a password) for the owner to approve on the dashboard. A new batch cancels an older one."""
+    base = lane_dir(name)
+    text = data.get('manifest')
+    if text is None:
+        t = read_json(os.path.join(LANES, 'vault-import-targets.json'), {}) or {}
+        return {'ok': True, 'machine': name, 'targets': t.get('targets') or {}, 'existing': t.get('existing') or []}
+    if not isinstance(text, str) or not 100 <= len(text) <= 1024 * 1024:
+        raise RelayError('manifest must be text')
+    try:
+        m = json.loads(text)
+    except ValueError:
+        raise RelayError('manifest must be JSON')
+    if not isinstance(m, dict) or m.get('purpose') != 'procurator-vault-import' or m.get('machine') != name or not ID.match(str(m.get('batch') or '')):
+        raise RelayError('manifest is not an import batch for this machine')
+    for f in ('vault-import-approval.json',):
+        try:
+            os.unlink(os.path.join(base, f))
+        except OSError:
+            pass
+    lane_write(os.path.join(base, 'vault-import.json'), {'machine': name, 'manifest': text, 'at': now_ms()})
+    return {'ok': True}
+
+
+def vimported(name, data):
+    """The owner's approval (or refusal) of this machine's import batch, and how far the dashboard has saved it."""
+    base = lane_dir(name)
+    a = read_json(os.path.join(base, 'vault-import-approval.json'))
+    s = read_json(os.path.join(base, 'vault-import-saved.json'))
+    return {'ok': True, 'approval': a if isinstance(a, dict) else None, 'saved': s if isinstance(s, dict) else None}
+
+
+def vimport_put(name, data):
+    """One chunk of SEALED logins for the approved batch (each sealed for one machine; this server cannot open them)."""
+    batch, chunk, items = str(data.get('batch') or ''), data.get('chunk'), data.get('items')
+    if not ID.match(batch) or not isinstance(chunk, int) or not 0 <= chunk < 100 or not isinstance(items, list) or not 1 <= len(items) <= 200:
+        raise RelayError('bad chunk')
+    base = lane_dir(name)
+    a = read_json(os.path.join(base, 'vault-import-approval.json'))
+    if not isinstance(a, dict) or a.get('batch') != batch or a.get('declined'):
+        raise RelayError('this batch is not approved')
+    d = os.path.join(base, 'vault-import-sealed')
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    lane_write(os.path.join(d, '%s-%02d.json' % (batch, chunk)), {'batch': batch, 'chunk': chunk, 'last': bool(data.get('last')), 'items': items, 'at': now_ms()})
+    return {'ok': True}
+
+
 def browser_main(argv_cmd, stdin, name):
     if not NAME.match(name or ''):
         raise RelayError('bad machine name')
     parts = (argv_cmd or '').split()
     if not parts:
         raise RelayError('no command')
-    raw = stdin.read(B_MAX_IN + 1) if parts[0] in ('bhello', 'bpull', 'bresult', 'vpair', 'vpaired', 'vpasskey', 'vpasskeyed') else ''
+    raw = stdin.read(B_MAX_IN + 1) if parts[0] in ('bhello', 'bpull', 'bresult', 'vpair', 'vpaired', 'vpasskey', 'vpasskeyed', 'vimport', 'vimported', 'vimport_put') else ''
     if len(raw) > B_MAX_IN:
         raise RelayError('input too large')
     data = json.loads(raw) if raw.strip() else {}
@@ -778,6 +827,12 @@ def browser_main(argv_cmd, stdin, name):
         return vpasskey(name, data)
     if parts[0] == 'vpasskeyed' and len(parts) == 1:
         return vpasskeyed(name, data)
+    if parts[0] == 'vimport' and len(parts) == 1:          # 0.57.4: vault import
+        return vimport(name, data)
+    if parts[0] == 'vimported' and len(parts) == 1:
+        return vimported(name, data)
+    if parts[0] == 'vimport_put' and len(parts) == 1:
+        return vimport_put(name, data)
     raise RelayError('unknown command')
 
 

@@ -20,6 +20,18 @@
 #
 #   sudo bash bin/install.sh --setup-link [--reconfigure]   print a fresh setup link (the old one stops working)
 #
+# 0.57.4 (Install Manager, plan Track A):
+#   --claim-hash HEX      the no-terminal start: the start page put this hash in the droplet's user data (cloud-init); the person
+#                         who holds the matching token opens /assistant/dashboard/setup/claim once and lands on the setup link
+#   --household           a household box (a member's server that an admin made): shown in setup; admin keys are tracked
+#   --admin-key 'KEY lbl' adds the household admin's login key (sudo procurator admin-key ... later)
+#   --release URL         install a SIGNED release (RELEASE.json, its signature, MANIFEST.sha256, the archive) instead of a git
+#                         checkout; refused until RELEASE_PUBKEY below is set (fresh servers only in 0.57.4)
+#   --no-firewall         leave the firewall alone (a fresh install otherwise allows only 22, 80 and 443)
+#   A fresh install also turns on automatic security updates, and every run probes outgoing mail (port 587) and writes
+#   SMTP_OUT=open|blocked to /etc/procurator/instance.env, so Setup can say when mail must be sent through Google sign-in.
+#   At the end the setup link is also printed as a QR code. `sudo procurator setup` and `sudo procurator doctor` show the rest.
+#
 # 0.57.0: the whole installer runs inside main(), called on the last line. Started from a pipe (curl | sudo bash), bash has then
 # read all of it before any step runs, so a program that reads its standard input (docker compose run did, on Dec 3) cannot
 # swallow the rest of the script, and a download cut off half way runs nothing. Standard input is /dev/null for every step;
@@ -69,8 +81,12 @@ settle_local_edits() {
 }
 
 main() {
+# 0.57.4 (plan A5): the public half of the Primaris Research Group release key. Set when the first signed release is published
+# (python3 bin/release_files.py keygen prints it). Empty: --release is refused and the git route is used.
+RELEASE_PUBKEY=""
 REPO=""; BRANCH="main"; DOMAIN=""; LOCAL=0; TZ_NAME="${TZ:-America/New_York}"; DEST=/opt/procurator; EDITION=""
 LINK_ONLY=0; RECONFIGURE=0; NO_PROXY=0; WEB_STATE=/var/lib/procurator-web
+CLAIM_HASH=""; HOUSEHOLD=0; ADMIN_KEY=""; FIREWALL=1; RELEASE_URL=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --repo) REPO="$2"; shift 2;;
@@ -83,6 +99,11 @@ while [[ $# -gt 0 ]]; do
     --no-proxy) NO_PROXY=1; shift;;
     --dest) DEST="$2"; shift 2;;
     --local) LOCAL=1; shift;;
+    --claim-hash) CLAIM_HASH="${2,,}"; shift 2;;
+    --household) HOUSEHOLD=1; shift;;
+    --admin-key) ADMIN_KEY="$2"; HOUSEHOLD=1; shift 2;;
+    --no-firewall) FIREWALL=0; shift;;
+    --release) RELEASE_URL="${2%/}"; shift 2;;
     -h|--help) [[ -f "$0" ]] && sed -n '2,/^set -euo pipefail/p' "$0" | sed '$d' || echo "See docs/install.md"; exit 0;;
     *) echo "Unknown option: $1"; exit 2;;
   esac
@@ -91,6 +112,7 @@ done
 
 [[ -z "$EDITION" || "$EDITION" == "standard" || "$EDITION" == "x" ]] || fail "--edition is standard (PROCURATOR) or x (PROCURATOR-X, an add-on)."
 [[ $EUID -eq 0 ]] || fail "Run as root (sudo)."
+[[ -z "$CLAIM_HASH" || "$CLAIM_HASH" =~ ^[0-9a-f]{64}$ ]] || fail "--claim-hash is the 64-character hash the start page gave you."
 
 mint_link() {   # prints the one-time setup URL (integrations/web/setup_wizard.py); needs DOMAIN
   local args=(mint --base "https://${DOMAIN}" --state-dir "$WEB_STATE")
@@ -125,6 +147,28 @@ if ! command -v docker >/dev/null 2>&1; then
   apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-compose-plugin >/dev/null
 fi
 docker compose version >/dev/null 2>&1 || fail "Docker Compose plugin is missing after install."
+FRESH=1; [[ -f "$DEST/.env" ]] && FRESH=0
+
+# ---------- 1a. hardening on a fresh server (0.57.4, plan A3) ----------
+if [[ $FRESH -eq 1 ]]; then
+  say "Turning on automatic security updates"
+  apt-get install -y -qq unattended-upgrades >/dev/null 2>&1 || true
+  printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
+  if [[ $FIREWALL -eq 1 ]] && command -v ufw >/dev/null 2>&1; then
+    if ufw status 2>/dev/null | grep -q '^Status: inactive'; then
+      say "Firewall: allowing only SSH (22), HTTP (80) and HTTPS (443)"
+      { ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable; } >/dev/null || say "The firewall could not be turned on; continuing without it."
+    else
+      say "A firewall is already set on this server; leaving its rules as they are (ports 80 and 443 must be open for HTTPS)."
+    fi
+  fi
+fi
+# Outgoing mail: many cloud providers block port 587 on new servers (DigitalOcean did on Dec 3). Setup uses the answer.
+SMTP_OUT=blocked
+for h in smtp.gmail.com smtp.mail.me.com; do
+  if timeout 5 bash -c "</dev/tcp/$h/587" 2>/dev/null; then SMTP_OUT=open; break; fi
+done
+[[ $SMTP_OUT == open ]] || say "Outgoing mail port 587 is blocked on this server: sending will go through Google sign-in (Setup says how)."
 systemctl enable --now docker >/dev/null
 if [[ $MEM_MB -lt 3500 && ! -f /swapfile ]]; then
   say "Adding 2 GB of swap (small box)"
@@ -144,14 +188,66 @@ if [[ -n "$DOMAIN" && -n "$PUBLIC_IP" && "$DOMAIN" != *.sslip.io ]]; then
 fi
 
 # ---------- 2. code ----------
-if [[ $LOCAL -eq 1 ]]; then
+if [[ -n "$RELEASE_URL" ]]; then
+  # 0.57.4 (plan A5): a signed release instead of a git checkout. Fresh servers only in this release; upgrading a server by
+  # release (with backup and roll-back) is `procurator upgrade` in 0.57.5.
+  [[ -n "$RELEASE_PUBKEY" ]] || fail "This installer has no release key yet, so it cannot check a release. Use --repo instead."
+  [[ "$RELEASE_URL" =~ ^https:// ]] || fail "--release is an https:// address."
+  [[ -e "$DEST" ]] && fail "$DEST already exists. Upgrading by release comes with 'procurator upgrade' (0.57.5); run the installer with --repo to upgrade now."
+  RTMP=$(mktemp -d)
+  say "Downloading the release from $RELEASE_URL"
+  for f in RELEASE.json RELEASE.json.sig MANIFEST.sha256; do curl -fsSL --max-time 60 -o "$RTMP/$f" "$RELEASE_URL/$f" || fail "Could not download $f."; done
+  ARCHIVE=$(python3 -c 'import json,sys,re; a=json.load(open(sys.argv[1]))["archive"]; print(a if re.fullmatch(r"procurator-[0-9a-z.-]+\.tgz", a) else "")' "$RTMP/RELEASE.json")
+  [[ -n "$ARCHIVE" ]] || fail "RELEASE.json does not name a release archive."
+  curl -fsSL --max-time 600 -o "$RTMP/$ARCHIVE" "$RELEASE_URL/$ARCHIVE" || fail "Could not download $ARCHIVE."
+  mkdir -p "$DEST.new"
+  # --- verify-release (kept identical to bin/release_files.py verify; tests/test_release_files_0574.py runs this block) ---
+  python3 - "$RELEASE_PUBKEY" "$RTMP" "$DEST.new" <<'PYVERIFY' || { rm -rf "$DEST.new" "$RTMP"; fail "The release did not verify (above). Nothing was installed."; }
+import base64, hashlib, json, os, sys, tarfile
+from pathlib import Path
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+pub, d, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+h = lambda b: hashlib.sha256(b).hexdigest()
+body = (d / 'RELEASE.json').read_bytes()
+try:
+    Ed25519PublicKey.from_public_bytes(base64.b64decode(pub)).verify(base64.b64decode((d / 'RELEASE.json.sig').read_bytes().strip()), body)
+except Exception:
+    sys.exit('The release signature does not match the release key.')
+rel = json.loads(body)
+if h((d / rel['archive']).read_bytes()) != rel['archive_sha256']:
+    sys.exit('The archive differs from the signed release.')
+man = (d / 'MANIFEST.sha256').read_bytes()
+if h(man) != rel['manifest_sha256']:
+    sys.exit('MANIFEST.sha256 differs from the signed release.')
+expect = dict((l.partition('  ')[2], l.partition('  ')[0]) for l in man.decode().splitlines())
+seen = set()
+with tarfile.open(d / rel['archive'], 'r:gz') as tar:
+    for m in tar.getmembers():
+        name = m.name[len('procurator/'):] if m.name.startswith('procurator/') else ''
+        if not name or not m.isfile() or name.startswith('/') or '..' in Path(name).parts:
+            sys.exit('Unexpected entry in the archive: %s' % m.name[:80])
+        data = tar.extractfile(m).read()
+        if expect.get(name) != h(data):
+            sys.exit('%s differs from the manifest.' % name)
+        seen.add(name)
+        p = out / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+        os.chmod(p, m.mode & 0o755)
+if seen != set(expect):
+    sys.exit('The archive and the manifest list different files.')
+print('VERIFIED: PROCURATOR %s (%s), %d files' % (rel['version'], rel['channel'], len(seen)))
+PYVERIFY
+  # --- end verify-release ---
+  mv "$DEST.new" "$DEST"; rm -rf "$RTMP"
+elif [[ $LOCAL -eq 1 ]]; then
   SRC="$(cd "$(dirname "$0")/.." && pwd)"
   if [[ "$SRC" != "$DEST" ]]; then
     say "Copying the checkout to $DEST"
     mkdir -p "$DEST"; cp -a "$SRC"/. "$DEST"/
   fi
 else
-  [[ -n "$REPO" ]] || fail "Pass --repo <git url> (or --local from a checkout)."
+  [[ -n "$REPO" ]] || fail "Pass --repo <git url>, --release <url> (a signed release) or --local (from a checkout)."
   if [[ -d "$DEST/.git" ]]; then
     say "Updating the code in $DEST"
     # 0.46.1: files this installer regenerates for the add-ons present go back to the release copy first, so the pull is clean
@@ -208,13 +304,14 @@ fi
 mkdir -p /etc/procurator; chmod 700 /etc/procurator
 # 0.47.6: the owner's settings a re-install must not lose (owner id, the two mail addresses, the phone line; written by the
 # Setup pages, the deploy scripts or by hand) are carried over from the old file.
-KEEP=$(grep -E '^PROCURATOR_(OWNER_ID|MAIL_GMAIL|MAIL_ICLOUD|VOICE_LINE|RELAXED_DEFAULT|TEST_SERVICES)=' /etc/procurator/instance.env 2>/dev/null || true)
+KEEP=$(grep -E '^(PROCURATOR_(OWNER_ID|MAIL_GMAIL|MAIL_ICLOUD|VOICE_LINE|RELAXED_DEFAULT|TEST_SERVICES)|HOUSEHOLD)=' /etc/procurator/instance.env 2>/dev/null || true)
 {
   echo "# Written by bin/install.sh on $(date -u +%FT%TZ). No secrets here."
   echo "DOMAIN=${DOMAIN}"
   [[ -n "$DOMAIN" ]] && echo "PROCURATOR_PUBLIC_BASE=https://${DOMAIN}"
-  [[ -n "$DOMAIN" ]] && echo "PROCURATOR_PUBLIC_BASE=https://${DOMAIN}"
   [[ -n "$KEEP" ]] && printf '%s\n' "$KEEP"
+  [[ $HOUSEHOLD -eq 1 ]] && ! grep -q '^HOUSEHOLD=' <<<"$KEEP" && echo "HOUSEHOLD=1"
+  echo "SMTP_OUT=${SMTP_OUT}"
   # 0.55.1: a new box starts site-bound (R10-A) and without the synthetic test services (B3); a re-install keeps the choice.
   grep -q '^PROCURATOR_RELAXED_DEFAULT=' <<<"$KEEP" || echo "PROCURATOR_RELAXED_DEFAULT=off"
   grep -q '^PROCURATOR_TEST_SERVICES=' <<<"$KEEP" || echo "PROCURATOR_TEST_SERVICES=off"
@@ -233,6 +330,9 @@ DIR=$(grep '^INSTALL_DIR=' /etc/procurator/instance.env 2>/dev/null | cut -d= -f
 exec bash "$DIR/bin/assistant" "$@"
 WRAP
 chmod 755 /usr/local/bin/procurator
+if [[ -n "$ADMIN_KEY" ]]; then
+  python3 "$DEST/bin/admin_key.py" add "$ADMIN_KEY" || fail "The --admin-key line was not accepted (above)."
+fi
 
 # ---------- 5. broker services ----------
 say "Installing broker services"
@@ -361,6 +461,15 @@ EOF
   exit 0
 fi
 
+if [[ -n "$CLAIM_HASH" && -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then
+  python3 "$DEST/integrations/web/setup_wizard.py" claim-register --hash "$CLAIM_HASH" --state-dir "$WEB_STATE" >/dev/null
+  echo "=========================================================================================="
+  echo "  PROCURATOR is installed. Go back to the start page and press 'Open my setup'."
+  echo "  (Server address: $DOMAIN. The start link works once, within 48 hours."
+  echo "   Lost it? On this server: sudo procurator setup-link)"
+  echo "=========================================================================================="
+  exit 0
+fi
 if [[ -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then
   LINK=$(mint_link)
   cat <<EOF
@@ -376,6 +485,9 @@ if [[ -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then
   The link works once and expires in 24 hours (new one: sudo bash $DEST/bin/install.sh --setup-link).
 ------------------------------------------------------------------------------------------
 EOF
+  # 0.57.4: the same link as a QR code, to open it on the phone that will hold the passkey. Never paste it into a chat.
+  python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import qr; print(qr.terminal(sys.argv[2], ansi=sys.stdout.isatty()))' "$DEST/integrations/web" "$LINK" 2>/dev/null || true
+  echo "  Scan it with your phone's camera. Do not paste the link into a chat."
 else
   echo "PROCURATOR is installed. Finish setup in this terminal:  sudo python3 $DEST/bin/connect-accounts.py"
 fi
@@ -392,7 +504,7 @@ fi
 echo
 echo "Optional later: phone calls (bin/connect-twilio.py), cloud browser (bin/connect-browserbase.py), Google sign-in (bin/set-oauth-client.sh google)."
 echo "Upgrade any time by running this installer again; nothing in .env, config/ or state/ is replaced."
-echo "Server commands: sudo procurator help   (a new passkey link: sudo procurator passkey-link)"
+echo "Server commands: sudo procurator help   (what is set up and what is next: sudo procurator setup)"
 }
 
 main "$@" </dev/null; exit $?

@@ -1,0 +1,102 @@
+#PS1START
+# PROCURATOR for Windows __VERSION__ (web 0.57.5): one file that sets up this PC as a home browser for a PROCURATOR server.
+# Double-click PROCURATOR-for-Windows.cmd. It (1) installs WSL and Ubuntu if this PC has none (Windows asks for permission once,
+# and may want a restart), (2) installs Chrome, Node.js and Python inside Ubuntu, (3) runs the same PC installer as before
+# (install-procurator-browser-wsl.sh, embedded below) as a normal Ubuntu user, which asks for the dashboard's join line and adds
+# this PC with one approval on your phone. Running it again updates the PC and keeps its connection and sign-ins.
+# Built by integrations/browser-worker/bundle.py; Windows PowerShell 5.1 (no newer syntax).
+$ErrorActionPreference = 'Continue'
+$Version = '__VERSION__'
+$env:WSL_UTF8 = '1'
+function Say([string]$m) { Write-Host $m }
+function Stop-Setup([string]$m) { Write-Host ''; Write-Host ('STOPPED: ' + $m) -ForegroundColor Red; exit 1 }
+
+Write-Host ('PROCURATOR for Windows ' + $Version + ': setting up this PC''s browser for your PROCURATOR server') -ForegroundColor Cyan
+Write-Host ''
+$self = $env:PROCURATOR_SELF
+$elevated = ([string]$env:PROCURATOR_ARGS) -match 'elevated'
+$build = [Environment]::OSVersion.Version.Build
+if ($build -lt 19044) { Stop-Setup ('This PC runs Windows build ' + $build + '. PROCURATOR needs Windows 11, or Windows 10 21H2 or later (Settings > Windows Update).') }
+if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { Stop-Setup 'PROCURATOR''s PC browser needs a 64-bit Intel or AMD PC (Chrome for Linux has no ARM build).' }
+
+function Get-Distro {
+  $out = & wsl.exe -l -q 2>$null
+  if ($LASTEXITCODE -ne 0 -or -not $out) { return $null }
+  foreach ($l in $out) {
+    $n = ([string]$l -replace "`0", '').Trim()
+    if ($n -match '^Ubuntu') { return $n }
+  }
+  return $null
+}
+
+if ($elevated) {
+  Say '1/4 Installing WSL and Ubuntu 24.04 (this window has administrator rights; it takes several minutes)'
+  & wsl.exe --install -d Ubuntu-24.04 --no-launch
+  Say ''
+  Say 'Done here. If Windows says a restart is needed, restart the PC, then double-click PROCURATOR-for-Windows again.'
+  Say 'Otherwise close this window: the first window continues by itself.'
+  exit 0
+}
+
+function Register-StoreUbuntu {
+  # Ubuntu installed with --no-launch (or from the Store) but never opened: register it without asking for a user.
+  $launcher = Get-Command 'ubuntu2404.exe', 'ubuntu.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($launcher) { & $launcher.Source install --root | Out-Null }
+}
+
+$D = Get-Distro
+if (-not $D) { Register-StoreUbuntu; $D = Get-Distro }
+if (-not $D) {
+  Say '1/4 This PC has no Ubuntu on WSL yet. Windows will ask for permission to install it (one time).'
+  try {
+    $p = Start-Process -FilePath $env:ComSpec -ArgumentList ('/c ""' + $self + '" elevated"') -Verb RunAs -Wait -PassThru
+  } catch {
+    Stop-Setup 'Permission was not given, so nothing was installed. Double-click the file again and choose Yes when Windows asks.'
+  }
+  $D = Get-Distro
+  if (-not $D) { Register-StoreUbuntu; $D = Get-Distro }
+  if (-not $D) { Stop-Setup 'Ubuntu is not ready yet. Restart the PC (WSL needs it the first time), then double-click PROCURATOR-for-Windows again.' }
+} else {
+  Say ('1/4 Ubuntu on WSL: ' + $D)
+}
+
+Say ('2/4 Preparing Ubuntu: Chrome, Node.js and Python (several minutes the first time)')
+Say '    If Ubuntu asks to create a user, type a short user name and a password: PROCURATOR does not need them again.'
+& wsl.exe -d $D -u root -e true 2>$null
+if ($LASTEXITCODE -ne 0) {
+  # A Store install of Ubuntu that was never opened: register it without asking for a user (the launcher's install --root).
+  $num = ($D -replace '[^0-9]', '')
+  $launcher = Get-Command ('ubuntu' + $num + '.exe'), 'ubuntu.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($launcher) { & $launcher.Source install --root | Out-Null }
+  & wsl.exe -d $D -u root -e true 2>$null
+  if ($LASTEXITCODE -ne 0) { Stop-Setup 'Ubuntu is installed but not set up yet. Open Ubuntu once from the Start menu, choose a user name and password, close it, then double-click this file again.' }
+}
+$dir = Join-Path $env:LOCALAPPDATA 'PROCURATOR'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+$win = Join-Path $dir 'install-procurator-browser-wsl.sh'
+[IO.File]::WriteAllBytes($win, [Convert]::FromBase64String($InstallerB64))
+$lin = ((& wsl.exe -d $D -u root -e wslpath -a -u $win) | Out-String).Trim()
+if (-not $lin) { Stop-Setup 'Ubuntu could not read the installer file from Windows.' }
+& wsl.exe -d $D -u root -e bash $lin --prepare-root
+if ($LASTEXITCODE -ne 0) { Stop-Setup 'Ubuntu could not install Chrome or Node.js (see above). Check the internet connection, then double-click this file again.' }
+
+$U = ((& wsl.exe -d $D -e whoami) | Out-String).Trim()
+if (-not $U -or $U -eq 'root') {
+  Say '  making an Ubuntu user "procurator" for the browser worker (it has no password and no administrator rights)'
+  & wsl.exe -d $D -u root -e bash -c "id -u procurator >/dev/null 2>&1 || useradd -m -s /bin/bash procurator; grep -q '^\[user\]' /etc/wsl.conf 2>/dev/null || printf '\n[user]\ndefault=procurator\n' >> /etc/wsl.conf"
+  & wsl.exe --terminate $D | Out-Null
+  $U = 'procurator'
+}
+
+Say '3/4 Installing the browser worker, then adding this PC to your server'
+Say '    When it asks, make a join code on your dashboard (Machines > Add a computer) and paste the join line here (right-click pastes).'
+& wsl.exe -d $D -u $U -e env 'PROCURATOR_HOST=root@not-joined.invalid' 'PROCURATOR_KEEP_RELAY=1' ('BROWSER_LABEL=' + $env:COMPUTERNAME) bash $lin
+$rc = $LASTEXITCODE
+Remove-Item -Force $win -ErrorAction SilentlyContinue
+Say ''
+if ($rc -eq 0) {
+  Say '4/4 Finished. The browser worker starts by itself when you sign in to Windows. You can close this window.'
+} else {
+  Stop-Setup 'The setup inside Ubuntu stopped (see above). Fix that, then double-click PROCURATOR-for-Windows again; it keeps what is done.'
+}
+exit 0

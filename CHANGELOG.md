@@ -2,6 +2,28 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.57.5 — 2026-12-12 — setup without a terminal, a Windows installer, Haiku in the chat (web 0.57.5, browser worker 1.8.1)
+
+- **Download the installers (tested; the Windows installer has not yet run on a real PC).** `PROCURATOR-for-Mac.pkg` and `PROCURATOR-for-Windows.cmd` are attached to each release by the new `release` workflow ([docs/setup/downloads.md](docs/setup/downloads.md)). The Windows file is one double-click: it installs WSL and Ubuntu 24.04 when the PC has none (one administrator prompt, maybe a restart), prepares Ubuntu as root (`install-procurator-browser-wsl.sh --prepare-root`), makes a passwordless, non-administrator user when Ubuntu has none, then runs the PC installer with the join prompt. Both are unsigned previews.
+- **Settings › API keys.** OpenAI, Gemini, Browserbase, Google Places, Finnhub, YouTube, Duffel, Travelpayouts, SimpleFIN and CourtListener keys are entered on the dashboard with a passkey sign-in, checked with the provider where that is free, saved where the part that uses them reads them, and never shown again. OpenAI and Gemini also go into the gateway's environment through the root setup applier; a **Restart the assistant** button follows (refused during a phone call; it runs on its own so the page answers at once). The `set-web-key.sh`, `set-api-key.sh`, `connect-browserbase.py` and `connect-openai-voice.py` scripts still work.
+- **Settings › Your details for forms.** Owner facts (phone, address, date of birth, insurance IDs) are saved on the dashboard; the assistant still sees only their names.
+- **The Vault page starts the work on the computer.** **Import on …** and **Pair** ask the computer (worker 1.8.1, vault jobs `import_open` and `pair_open`) to open a page in its own browser: choose the export file (or one found in Downloads), tick the logins, compare the code; the Vault page waits and shows the approval. Under WSL these pages listen on Ubuntu's own address, because the shared-PC setting of 1.7.28 had made `localhost` unreachable from Windows.
+- **Phone page.** Shows whether the voice key is saved, and turns text messages on and off (10DLC or toll-free registration).
+- **`/ai haiku`.** Claude Haiku 5.5 joins the chat models ($0.10 / $0.50 per million tokens; 5x for a call whose prompt is over 100K tokens, which the meter prices), with Sonnet as its backup; missions, packets and the Composer take it too.
+- **Installers run again skip the join.** A Mac or PC that already reaches its server is not asked for a join line (a second join would have added it twice).
+- **Messages that named a terminal script** now point to Settings › API keys or Your details for forms.
+- Not in this release: turning on phone calls for the first time on a new server, a test-call button, and an update button; they follow.
+
+## 0.57.4 — 2026-12-11 — the Install Manager (web 0.57.4, browser worker 1.8.0)
+
+- **Setup guide (`/setup`, `sudo procurator doctor`, the dashboard's Setup page).** Fifteen ordered modules (server, model key, Telegram, passkey, about you, a computer, the vault, passwords, email, Google, phone, voicemail, cloud browser, AI apps, household), each with its state, the next step and a live test where one exists.
+- **A computer joins with a code.** Machines › Add a computer makes a join line (15 minutes, once); the computer's installer takes it, both screens show one pairing code, and one approval adds the computer's browser key and pairs its vault. The Mac package (`integrations/browser-worker/macpkg`) brings its own Node.js and Python.
+- **Passwords into the vault from an export** (Chrome, Apple Passwords, Firefox, 1Password, Bitwarden, LastPass, Dashlane, Proton Pass, NordPass, Keeper, KeePassXC): read on the computer only, sealed there for every paired computer after one passkey approval; banks and payment sites are skipped. Logins can be copied to a computer paired later.
+- **Email.** Gmail, Yahoo and AOL mailboxes read by app password (`mail_imap_*`); **Test read** and **Test send** on each account card; Gmail sent through Google sign-in when outgoing mail ports are blocked; a default sending account.
+- **Phone page.** Connect your Twilio account, choose or buy a number (the price is checked again and bound to your passkey approval), point it at the server after checking that the phone service answers, and your carrier's code to forward missed calls (Verizon, T-Mobile, others).
+- **Shared Google sign-in** through an optional relay (`integrations/oauth-relay`), so a new server needs no Google Cloud project of its own.
+- Not run live outside the developer's box.
+
 ## 0.57.3 — 2026-12-11 — Routines, Handover, research that builds on itself, cheaper legal research, site confirmation boxes (web 0.57.3, browser worker 1.7.30, driver 0.47.1)
 
 This entry covers 0.56.3 to 0.57.3 as released on the maintainer's box; 0.57.0's install and passkey work is listed below. None of it has run on a box other than the maintainer's, and the items marked "not run live" have passed their automated and lab tests only.

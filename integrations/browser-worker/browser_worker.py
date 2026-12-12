@@ -17,6 +17,8 @@ Commands:
   python3 browser_worker.py check      configuration, Chrome, Node, relay reachability
   python3 browser_worker.py profiles   list site profiles and whether they are marked signed in
   python3 browser_worker.py vault-pair   pair this machine with the PROCURATOR vault (once, at this machine; see vault_machine.py)
+  python3 browser_worker.py join 'SERVER CODE'     add this computer with the join line from Dashboard > Machines (0.57.4; one approval)
+  python3 browser_worker.py vault-import [FILE] [--yes]   import passwords from an export file into the vault (0.57.4; one passkey approval)
   python3 browser_worker.py vault-status whether this machine is paired, with which passkeys, and where its key is kept
   python3 browser_worker.py vault-passkey add NAME SIGN-IN-ADDRESS [--label "Uber Eats"] [--user EMAIL]
                                        1.4.0: give PROCURATOR its own passkey on a site you sign in to with a passkey (at
@@ -26,9 +28,9 @@ Commands:
                                        1.7.28, Windows only (the installer runs it): turn off Windows' localhost pass-through
                                        in this Windows account's .wslconfig; --keep only reports
 """
-import base64, hashlib, json, os, platform, re, shutil, signal, socket, stat, subprocess, sys, threading, time, urllib.parse, urllib.request
+import base64, glob, hashlib, json, os, platform, re, shutil, signal, socket, stat, subprocess, sys, threading, time, urllib.parse, urllib.request
 
-VERSION = '1.7.30'   # 1.7.30 (Dec 11, web 0.57.3): carries browser driver 0.47.1, which reads a downloaded PDF or text file and keeps a copy in Downloads (Leaveco, Dec 10). 1.7.29 (Dec 11, web 0.57.3; a regulator's complaint form, Dec 10): driver 0.47.0, which answers a site's own "Are you sure?" boxes by rule and reports them, and the dialog watch: one long-lived driver process per browser sees every such box as it opens; a box held open makes the next job answer at once (page_dialog_open) instead of waiting out a minute, and a confirm that opens just after an approved final step is answered by the same rule. Earlier: 1.7.28 (Dec 5, a Windows PC that more than one person uses, each in their own Windows account): the installer gives each Windows account its own scheduled task ("PROCURATOR browser (<Windows user>)"; the single name let one account's install or --remove replace or delete another account's task) and turns off Windows' localhost pass-through for this account's Ubuntu (.wslconfig, [wsl2] localhostForwarding=false: Windows' localhost is shared by every signed-in account, and Chrome's control port has no password); `check` tests whether Windows' localhost reaches this Ubuntu; new command `wslconfig`. The driver is unchanged. Earlier: 1.7.26 (Dec 2 evening, web 0.56.1, fix list F25, F24, F14): the page watch (a page process that runs away or answers nothing is stopped and its page loaded again; the server tells the owner), "the page is busy" before a job instead of a minute's wait, one log line per driver job, and browser driver 0.45.10. Earlier: 1.7.25 (Dec 2, web 0.55.1, Codex pass 1): carries browser driver 0.45.9 (the never-list is enforced in the browser: a navigation of the working page to a never-list website fails before it leaves the browser; an entry that cannot be read back, or whose box was replaced, never counts as typed, and a send waits; on a page with many links the page's own fields and buttons are listed before links). # 1.7.24 (Dec 1, web 0.55.0, Phase 6 release 4): carries browser driver 0.45.8 (a light page read when a full one did not complete; each control names its form, so a form's entries and its send button can be one approved action, and the button is pressed only if every entry took). # 1.7.23 (Dec 1, web 0.54.5): carries browser driver 0.45.7 (over 120 controls, what is on the screen is listed first: microsoft.com's "Sign in" links were never listed). # 1.7.22 (Dec 1, web 0.54.3): carries browser driver 0.45.6 (the open browser: any web address for pictures, reading, clicks and redirects; up to 4 tabs, opened, switched and closed on request). # 1.7.21 (Dec 1, web 0.54.2): carries browser driver 0.45.5 (a screenshot is taken wherever the page has gone; in the owner's relaxed mode the big sign-in services count as the site). Before, 1.7.20: 1.7.20 (Nov 30 night, web 0.54.1): carries browser driver 0.45.4 (a page read names its closed sections: a closed <details> summary, aria-expanded=false outside menus). Before, 1.7.19: 1.7.19 (Nov 30 night, web 0.54.0): carries browser driver 0.45.3 (stay on the site: a tab the page opens by itself, such as an advertisement, is closed at once and named in the answer, never followed). Before, 1.7.18: 1.7.18 (Nov 30 night): vault driver: after the password the page is watched until it settles, and a "verify your identity" question in a dialog over the account page (Log Out in its header) is read, never taken for signed in (pet insurance, twice); carries browser driver 0.45.2 (half an emoji never leaves the driver; a tab Okta's dashboard opens a moment after the click is followed). Before, 1.7.17: 1.7.17 (Nov 30 evening): carries browser driver 0.45.1 (the owner's screenshot always arrives or says why: three ways to take it, password and code boxes painted over in every frame; a single sign-on tab followed to the app). 1.7.16 (Nov 30, Phase 6 release 2): carries browser driver 0.45.0 (key steps: Enter in a search box, Escape; drop zones listed and given files by drag and drop; editable search boxes; credential field names as whole words; the page-tool call with the Tool object). Before: 1.7.15 (Nov 28, Stage 3): carries browser driver 0.44.0 (hour grids read as one entry; the grid operation). Before: 1.7.14 (Nov 28, Verizon, fourth run): the choice was read and pressed, Verizon moved to another of its addresses, and the choose step called that a wrong address and blanked the tab. The saved-addresses rule is for typing; after a choice the page may land anywhere. Before: 1.7.13 (Nov 28, Verizon, third run): 1.7.12 read no way on the live page. The reader no longer takes a page-wide wrapper for site furniture, reads a native dropdown a site draws over, offers a destination that is only shown, and logs what such a screen is made of when it reads nothing. Before: 1.7.12 (Nov 28, Verizon live on the Mac): the "where should the code go" reader reads only the part of the page that asks (never the site's menus) and knows dropdowns, drawn dropdowns, menu buttons, rows, two-step choices and a send button that wakes late. Before: 1.7.11 (Nov 28, MyChart Central's link to a health system): tabs, phase 1. Carries browser driver 0.43.0: a tab that a click opens on another website is kept open and named when the droplet asks, instead of being read for its address and closed (which threw away the sign-in the site passed to it); later steps run in the tab the droplet names; a new `tabs` job lists the open tabs (addresses without their query) and closes the ones named. The vault is unchanged. 1.7.10 (Nov 27, sandbox batch 9: patient-portal sign-ins that hop to a shared identity site; and the two Verizon gaps): a remember-this-device choice on the screen where the code is chosen or typed (a tick box the site ticked, or Verizon's "Remember verification on this device" selected) follows the owner's saved choice, not the site's; a way the owner approves in an app ("Send notification") is waited on for up to 40 s with nothing pressed, then signed in, or no_phone_approval (not a try); "Log in with the <network> account", the only way in on a practice page, is pressed (never a social company, a passkey, a code or a link: typing still needs the shared address saved with the login); after the password or the code on a hop's identity site, the visitor is signed in only once the page has left that site or shows Sign out: a slow way back ("Returning you to your organisation...") is waited for, and a screen that stays there, such as a list of linked organisations, is another_screen_on_identity_site (never sent to the sign-in agent, never a try; before: "signed in"). 1.7.9 (Nov 27, Lakeview through MyChart Central; Verizon on Nov 26): a site that asks where to send its one-time code ("How would you like to receive the code? Text to my phone / Send to my email", "Select how you want to verify") is no longer an unknown screen or a code screen: the vault reads the site's ways (text, email, call, app, push; at most six) and answers needs_choice, keeping this browser for the sign-in; nothing is pressed until the owner chooses on the phone approval page; the choice must be one of the ways read here, is used once, and is pressed as read (a radio by its label, then the site's own Send button; a button way by itself); then the code step as before. 1.7.8 (Nov 27, Lakeview MyChart and the patient-portal sandbox, batch 7): a sign-in map's box that is there but not usable yet (disabled, covered or still being laid out) is looked at again for up to 8 s before the map is called changed; a password box a map lists on a user-ID-first screen, which no person can use there, is left for after Continue instead of failing the map; before Continue the page is read again and its user box must hold the user ID (an app that replaced its form after load had swallowed it; an empty new box gets it once more, anything else stops the run, not a try); "We could not sign you in with that username and password" and "We could not verify that username or password" are read as a wrong password; "Log in again" on a timed-out page opens the form; the vault driver exits only once its answer is written (on macOS a large answer, such as the sign-in agent's page outline, was cut off: "the driver gave no answer"); a page read that fails is logged typed=no. 1.7.7 (Nov 27, /webshot from any machine): screenshots sent to the owner's Telegram (runner 0.42.0) are taken with every password, one-time-code and card box greyed out, so a picture of the live browser never shows a secret; 'whole page' pictures capture the full length of the page (up to 6,000 pixels). Nothing else changes. 1.7.6 (Nov 27, a phone bill on the PC): PDFs a site opens are read. The browser driver (runner 0.41.0) works in the task's own tab (the one no other tab opened; before, whichever tab Chrome listed first, which after a bill opened could be the bill), and a PDF that tab opened in a new tab, shows in a frame, or is itself, is read as the page's text: the bytes from the browser, the text by pdf.js on this machine in a child process with a time limit, nothing written to disk. A click that changes nothing waits up to 4 s for a document tab. A download is named in the step's result. The installer adds pdf.js next to the Playwright driver; `check` shows it. 1.7.5 (Nov 26, sandbox batches 4 to 6: 18 more test pages, 75 cases): a human check is known by what a person sees, whoever draws it. A picture grid, a slider or a game in a dialog or frame over the form after Log in is named (site_wants_human_check) and is never a try: before, the run ended still_on_sign_in_page, which counted, so three such checks locked a login; the same puzzle as a whole page is a human check page (it read as signed in after the password and as "no sign-in form" before it); an "I am human" box that holds the button is a gate in the page or in a frame of any address. The vault still never ticks, drags, holds or solves anything. "New login location detected, please check your email" is site_wants_email_approval, not a wrong password (1.7.4's wording "check your email" counted it as a try); "check your ..." counts as a wrong password only with the user ID or password named. A refusal page after the password ("We can't process your request right now") is site_had_a_problem, never signed in; "We didn't hear from you / Send another request" is another screen, never signed in; nothing is pressed on a screen that waits for the owner's phone (its "Try another way" was pressed before); page text inside shadow roots is read for these screens. Chrome profiles: Chrome's second password store (the copy of a Google account's passwords, "Login Data For Account") is counted, and removed at start when Chrome sign-in is off in the profile; a leftover Google account record is removed; `check` lists what Chrome itself still holds. 1.7.4 (Nov 26, the sandbox suite's first 99 cases on 24 test pages): the site's answer is read more carefully. "Something went wrong. Please try again." is no longer taken for a wrong password (site_had_a_problem: the owner is not told the password is wrong and no try is spent); "does not match our records", "Please check your username and password" and an old form's message line are recognised as a wrong password; a form an app draws again while the vault types gets the user ID and password once more, once, and is never counted as a try (form_changed_while_typing); a box labelled "Email, verified username or SSO code" is the user box, not a code box; an app that greys its form out and answers after 8 seconds is waited for, and a spinner page is not judged until it settles; a form inside a closed shadow root is read through Chrome's own protocol and used like any other; after the password, an approval waiting on the phone, "Is this your device?" left open or "Where should we send your code?" is never "signed in" (another screen; without the sign-in agent another_screen_after_password, not a try); "Trust this browser?" and "Is this your device?" follow the owner's remember-this-device choice (the answer that changes nothing when that one is missing); after the user ID, a session already open at the identity provider that carries the page to the account is signed in; nothing is pressed on an address not saved with the login, not even a sign-in tab; test addresses may be <name>.localhost (test harness only). 1.7.3 (Nov 25, survey of about 80 sign-in pages read live): the visibility rule. A box counts only when a person could see and click it: nothing transparent around it, not cut off by a wrapper, and a click at its place really lands on it (signin_map.cjs SEEN, one test used by the vault's page reading, its sign-in maps, the agent's outline and the Okta adapter, and asked again in view just before the first key). So a password box hidden under the Continue button (Netflix), inside a transparent wrapper (X, DoorDash) or cut off no longer turns a user-ID page into a password step, and no key goes into it; a text box set for robots (Workday) is never typed into or offered as a field; a cookie notice over the real boxes gets its reject answer, and when it has none the stop is named (sign_in_box_covered); a box that cannot be seen at the last look stops the run with nothing typed (sign_in_box_hidden, not a failed try); a tick box drawn over an invisible real one (Okta, Intuit, Atlassian) is pressed by its label; a form covered for a moment by the page's own 'signing in' layer is not read as signed in. 1.7.2 (Nov 25, Walmart and ShiftLog live tests): a human check that takes the whole page (Walmart's "Robot or human? PRESS & HOLD") is named as such (site_shows_human_check_page) before the form, after the user ID and after the password, never pressed, and never read as "signed in"; a list of ways in with a texted code preselected gets its Password choice and then its Continue, only when Password is the one selected choice; a choice labelled "code" is no longer taken for a code box; a consent screen after the password is another step (sandbox, Nov 24); every vault run is written to the worker log with where it stopped and why (never a user ID, password or code); the assistant's Chrome profiles start with Chrome's password manager, autofill and Chrome sign-in off, and the log says when a profile still holds passwords Chrome saved earlier. 1.7.1 (Nov 24, ALDI live test): the vault types as a person types — key by key, then Tab out of the box, so a form that records a value only when its box is left (Salesforce) sees it; a box must hold the focus before a key is sent; a cookie banner over the form gets its reject answer (never accept all); the tab acts as focused while the vault works in it (focus emulation); after a failed sign-in the password boxes are emptied with keys and the tab leaves the page. 1.7.0 (Nov 23): sign-in maps and the sign-in agent: the vault follows a map of a site's sign-in (presses to the form, which box is which, extra fields such as an Institution list), checked here before anything is pressed or typed; surveys read the saved sign-in page for the agent; an approved sign-in that meets an unknown screen may be continued for three checked steps. 1.6.1 (Nov 23): the vault finds the sign-in form itself (pop-ups, Sign in buttons, the sign-in tab, user ID then password, the password way over a code, the form's own button once enabled, never create-account, social sign-in or an "I am human" box); the task driver follows a link that opens a same-site new tab, and reports a link to another website (left_site, with its address) instead of failing. 1.6.0 (Nov 23): the nightly AI chat mirror — mirror_list and mirror_chat, read-only, accepted only in the chatgpt-mirror and claude-mirror profiles, which accept nothing else. 1.5.0 (Nov 23): the vault's Okta adapter (okta_flow.cjs, okta_steps.cjs): Okta sign-ins step by step (user ID, password, the method the login names, the site's own send-code button, the owner's code, keep-signed-in and optional prompts); codes get five minutes. 1.4.0 (Nov 21): site passkeys in the vault — vault-passkey add/list/remove; a passkey made for PROCURATOR on a site is kept in this Mac's Keychain only and used for one approved sign-in at a time. 1.3.2 (Nov 21, practice-quiz live test): refuses to submit a password with an empty user box when no user ID was saved; reports what the site said (wrong user ID or password / locked / human check) instead of 'still on sign in page'. 1.3.1 (Nov 21): vault-pair no longer says to restart the worker (it does not need it). 1.3.0: PROCURATOR vault — pairing, sealed logins opened and typed on this machine only, after a passkey approval checked here. 1.2.5: repairs the shared SSH connection
+VERSION = '1.8.1'   # 1.8.1 (Dec 12, web 0.57.5): the dashboard's Vault page starts a password import or a pairing on this computer (vault jobs import_open and pair_open): a page opens here in the everyday browser, to choose the export file (or one found in Downloads), tick the logins and see the code to compare; nothing is typed in a terminal. Under WSL these pages (and vault-import's review page) listen on this Ubuntu's own address, because 1.7.28 turned off Windows' localhost pass-through. Earlier: 1.8.0 (Dec 11, web 0.57.4, Install Manager): vault-import (passwords from an export file, sealed here for every paired computer after one passkey approval; review page on 127.0.0.1) and the vault job 'copy' (seal this computer's logins for another paired computer). Earlier: 1.7.30 (Dec 11, web 0.57.3): carries browser driver 0.47.1, which reads a downloaded PDF or text file and keeps a copy in Downloads (Leaveco, Dec 10). 1.7.29 (Dec 11, web 0.57.3; a regulator's complaint form, Dec 10): driver 0.47.0, which answers a site's own "Are you sure?" boxes by rule and reports them, and the dialog watch: one long-lived driver process per browser sees every such box as it opens; a box held open makes the next job answer at once (page_dialog_open) instead of waiting out a minute, and a confirm that opens just after an approved final step is answered by the same rule. Earlier: 1.7.28 (Dec 5, a Windows PC that more than one person uses, each in their own Windows account): the installer gives each Windows account its own scheduled task ("PROCURATOR browser (<Windows user>)"; the single name let one account's install or --remove replace or delete another account's task) and turns off Windows' localhost pass-through for this account's Ubuntu (.wslconfig, [wsl2] localhostForwarding=false: Windows' localhost is shared by every signed-in account, and Chrome's control port has no password); `check` tests whether Windows' localhost reaches this Ubuntu; new command `wslconfig`. The driver is unchanged. Earlier: 1.7.26 (Dec 2 evening, web 0.56.1, fix list F25, F24, F14): the page watch (a page process that runs away or answers nothing is stopped and its page loaded again; the server tells the owner), "the page is busy" before a job instead of a minute's wait, one log line per driver job, and browser driver 0.45.10. Earlier: 1.7.25 (Dec 2, web 0.55.1, Codex pass 1): carries browser driver 0.45.9 (the never-list is enforced in the browser: a navigation of the working page to a never-list website fails before it leaves the browser; an entry that cannot be read back, or whose box was replaced, never counts as typed, and a send waits; on a page with many links the page's own fields and buttons are listed before links). # 1.7.24 (Dec 1, web 0.55.0, Phase 6 release 4): carries browser driver 0.45.8 (a light page read when a full one did not complete; each control names its form, so a form's entries and its send button can be one approved action, and the button is pressed only if every entry took). # 1.7.23 (Dec 1, web 0.54.5): carries browser driver 0.45.7 (over 120 controls, what is on the screen is listed first: microsoft.com's "Sign in" links were never listed). # 1.7.22 (Dec 1, web 0.54.3): carries browser driver 0.45.6 (the open browser: any web address for pictures, reading, clicks and redirects; up to 4 tabs, opened, switched and closed on request). # 1.7.21 (Dec 1, web 0.54.2): carries browser driver 0.45.5 (a screenshot is taken wherever the page has gone; in the owner's relaxed mode the big sign-in services count as the site). Before, 1.7.20: 1.7.20 (Nov 30 night, web 0.54.1): carries browser driver 0.45.4 (a page read names its closed sections: a closed <details> summary, aria-expanded=false outside menus). Before, 1.7.19: 1.7.19 (Nov 30 night, web 0.54.0): carries browser driver 0.45.3 (stay on the site: a tab the page opens by itself, such as an advertisement, is closed at once and named in the answer, never followed). Before, 1.7.18: 1.7.18 (Nov 30 night): vault driver: after the password the page is watched until it settles, and a "verify your identity" question in a dialog over the account page (Log Out in its header) is read, never taken for signed in (pet insurance, twice); carries browser driver 0.45.2 (half an emoji never leaves the driver; a tab Okta's dashboard opens a moment after the click is followed). Before, 1.7.17: 1.7.17 (Nov 30 evening): carries browser driver 0.45.1 (the owner's screenshot always arrives or says why: three ways to take it, password and code boxes painted over in every frame; a single sign-on tab followed to the app). 1.7.16 (Nov 30, Phase 6 release 2): carries browser driver 0.45.0 (key steps: Enter in a search box, Escape; drop zones listed and given files by drag and drop; editable search boxes; credential field names as whole words; the page-tool call with the Tool object). Before: 1.7.15 (Nov 28, Stage 3): carries browser driver 0.44.0 (hour grids read as one entry; the grid operation). Before: 1.7.14 (Nov 28, Verizon, fourth run): the choice was read and pressed, Verizon moved to another of its addresses, and the choose step called that a wrong address and blanked the tab. The saved-addresses rule is for typing; after a choice the page may land anywhere. Before: 1.7.13 (Nov 28, Verizon, third run): 1.7.12 read no way on the live page. The reader no longer takes a page-wide wrapper for site furniture, reads a native dropdown a site draws over, offers a destination that is only shown, and logs what such a screen is made of when it reads nothing. Before: 1.7.12 (Nov 28, Verizon live on the Mac): the "where should the code go" reader reads only the part of the page that asks (never the site's menus) and knows dropdowns, drawn dropdowns, menu buttons, rows, two-step choices and a send button that wakes late. Before: 1.7.11 (Nov 28, MyChart Central's link to a health system): tabs, phase 1. Carries browser driver 0.43.0: a tab that a click opens on another website is kept open and named when the droplet asks, instead of being read for its address and closed (which threw away the sign-in the site passed to it); later steps run in the tab the droplet names; a new `tabs` job lists the open tabs (addresses without their query) and closes the ones named. The vault is unchanged. 1.7.10 (Nov 27, sandbox batch 9: patient-portal sign-ins that hop to a shared identity site; and the two Verizon gaps): a remember-this-device choice on the screen where the code is chosen or typed (a tick box the site ticked, or Verizon's "Remember verification on this device" selected) follows the owner's saved choice, not the site's; a way the owner approves in an app ("Send notification") is waited on for up to 40 s with nothing pressed, then signed in, or no_phone_approval (not a try); "Log in with the <network> account", the only way in on a practice page, is pressed (never a social company, a passkey, a code or a link: typing still needs the shared address saved with the login); after the password or the code on a hop's identity site, the visitor is signed in only once the page has left that site or shows Sign out: a slow way back ("Returning you to your organisation...") is waited for, and a screen that stays there, such as a list of linked organisations, is another_screen_on_identity_site (never sent to the sign-in agent, never a try; before: "signed in"). 1.7.9 (Nov 27, Lakeview through MyChart Central; Verizon on Nov 26): a site that asks where to send its one-time code ("How would you like to receive the code? Text to my phone / Send to my email", "Select how you want to verify") is no longer an unknown screen or a code screen: the vault reads the site's ways (text, email, call, app, push; at most six) and answers needs_choice, keeping this browser for the sign-in; nothing is pressed until the owner chooses on the phone approval page; the choice must be one of the ways read here, is used once, and is pressed as read (a radio by its label, then the site's own Send button; a button way by itself); then the code step as before. 1.7.8 (Nov 27, Lakeview MyChart and the patient-portal sandbox, batch 7): a sign-in map's box that is there but not usable yet (disabled, covered or still being laid out) is looked at again for up to 8 s before the map is called changed; a password box a map lists on a user-ID-first screen, which no person can use there, is left for after Continue instead of failing the map; before Continue the page is read again and its user box must hold the user ID (an app that replaced its form after load had swallowed it; an empty new box gets it once more, anything else stops the run, not a try); "We could not sign you in with that username and password" and "We could not verify that username or password" are read as a wrong password; "Log in again" on a timed-out page opens the form; the vault driver exits only once its answer is written (on macOS a large answer, such as the sign-in agent's page outline, was cut off: "the driver gave no answer"); a page read that fails is logged typed=no. 1.7.7 (Nov 27, /webshot from any machine): screenshots sent to the owner's Telegram (runner 0.42.0) are taken with every password, one-time-code and card box greyed out, so a picture of the live browser never shows a secret; 'whole page' pictures capture the full length of the page (up to 6,000 pixels). Nothing else changes. 1.7.6 (Nov 27, a phone bill on the PC): PDFs a site opens are read. The browser driver (runner 0.41.0) works in the task's own tab (the one no other tab opened; before, whichever tab Chrome listed first, which after a bill opened could be the bill), and a PDF that tab opened in a new tab, shows in a frame, or is itself, is read as the page's text: the bytes from the browser, the text by pdf.js on this machine in a child process with a time limit, nothing written to disk. A click that changes nothing waits up to 4 s for a document tab. A download is named in the step's result. The installer adds pdf.js next to the Playwright driver; `check` shows it. 1.7.5 (Nov 26, sandbox batches 4 to 6: 18 more test pages, 75 cases): a human check is known by what a person sees, whoever draws it. A picture grid, a slider or a game in a dialog or frame over the form after Log in is named (site_wants_human_check) and is never a try: before, the run ended still_on_sign_in_page, which counted, so three such checks locked a login; the same puzzle as a whole page is a human check page (it read as signed in after the password and as "no sign-in form" before it); an "I am human" box that holds the button is a gate in the page or in a frame of any address. The vault still never ticks, drags, holds or solves anything. "New login location detected, please check your email" is site_wants_email_approval, not a wrong password (1.7.4's wording "check your email" counted it as a try); "check your ..." counts as a wrong password only with the user ID or password named. A refusal page after the password ("We can't process your request right now") is site_had_a_problem, never signed in; "We didn't hear from you / Send another request" is another screen, never signed in; nothing is pressed on a screen that waits for the owner's phone (its "Try another way" was pressed before); page text inside shadow roots is read for these screens. Chrome profiles: Chrome's second password store (the copy of a Google account's passwords, "Login Data For Account") is counted, and removed at start when Chrome sign-in is off in the profile; a leftover Google account record is removed; `check` lists what Chrome itself still holds. 1.7.4 (Nov 26, the sandbox suite's first 99 cases on 24 test pages): the site's answer is read more carefully. "Something went wrong. Please try again." is no longer taken for a wrong password (site_had_a_problem: the owner is not told the password is wrong and no try is spent); "does not match our records", "Please check your username and password" and an old form's message line are recognised as a wrong password; a form an app draws again while the vault types gets the user ID and password once more, once, and is never counted as a try (form_changed_while_typing); a box labelled "Email, verified username or SSO code" is the user box, not a code box; an app that greys its form out and answers after 8 seconds is waited for, and a spinner page is not judged until it settles; a form inside a closed shadow root is read through Chrome's own protocol and used like any other; after the password, an approval waiting on the phone, "Is this your device?" left open or "Where should we send your code?" is never "signed in" (another screen; without the sign-in agent another_screen_after_password, not a try); "Trust this browser?" and "Is this your device?" follow the owner's remember-this-device choice (the answer that changes nothing when that one is missing); after the user ID, a session already open at the identity provider that carries the page to the account is signed in; nothing is pressed on an address not saved with the login, not even a sign-in tab; test addresses may be <name>.localhost (test harness only). 1.7.3 (Nov 25, survey of about 80 sign-in pages read live): the visibility rule. A box counts only when a person could see and click it: nothing transparent around it, not cut off by a wrapper, and a click at its place really lands on it (signin_map.cjs SEEN, one test used by the vault's page reading, its sign-in maps, the agent's outline and the Okta adapter, and asked again in view just before the first key). So a password box hidden under the Continue button (Netflix), inside a transparent wrapper (X, DoorDash) or cut off no longer turns a user-ID page into a password step, and no key goes into it; a text box set for robots (Workday) is never typed into or offered as a field; a cookie notice over the real boxes gets its reject answer, and when it has none the stop is named (sign_in_box_covered); a box that cannot be seen at the last look stops the run with nothing typed (sign_in_box_hidden, not a failed try); a tick box drawn over an invisible real one (Okta, Intuit, Atlassian) is pressed by its label; a form covered for a moment by the page's own 'signing in' layer is not read as signed in. 1.7.2 (Nov 25, Walmart and ShiftLog live tests): a human check that takes the whole page (Walmart's "Robot or human? PRESS & HOLD") is named as such (site_shows_human_check_page) before the form, after the user ID and after the password, never pressed, and never read as "signed in"; a list of ways in with a texted code preselected gets its Password choice and then its Continue, only when Password is the one selected choice; a choice labelled "code" is no longer taken for a code box; a consent screen after the password is another step (sandbox, Nov 24); every vault run is written to the worker log with where it stopped and why (never a user ID, password or code); the assistant's Chrome profiles start with Chrome's password manager, autofill and Chrome sign-in off, and the log says when a profile still holds passwords Chrome saved earlier. 1.7.1 (Nov 24, ALDI live test): the vault types as a person types — key by key, then Tab out of the box, so a form that records a value only when its box is left (Salesforce) sees it; a box must hold the focus before a key is sent; a cookie banner over the form gets its reject answer (never accept all); the tab acts as focused while the vault works in it (focus emulation); after a failed sign-in the password boxes are emptied with keys and the tab leaves the page. 1.7.0 (Nov 23): sign-in maps and the sign-in agent: the vault follows a map of a site's sign-in (presses to the form, which box is which, extra fields such as an Institution list), checked here before anything is pressed or typed; surveys read the saved sign-in page for the agent; an approved sign-in that meets an unknown screen may be continued for three checked steps. 1.6.1 (Nov 23): the vault finds the sign-in form itself (pop-ups, Sign in buttons, the sign-in tab, user ID then password, the password way over a code, the form's own button once enabled, never create-account, social sign-in or an "I am human" box); the task driver follows a link that opens a same-site new tab, and reports a link to another website (left_site, with its address) instead of failing. 1.6.0 (Nov 23): the nightly AI chat mirror — mirror_list and mirror_chat, read-only, accepted only in the chatgpt-mirror and claude-mirror profiles, which accept nothing else. 1.5.0 (Nov 23): the vault's Okta adapter (okta_flow.cjs, okta_steps.cjs): Okta sign-ins step by step (user ID, password, the method the login names, the site's own send-code button, the owner's code, keep-signed-in and optional prompts); codes get five minutes. 1.4.0 (Nov 21): site passkeys in the vault — vault-passkey add/list/remove; a passkey made for PROCURATOR on a site is kept in this Mac's Keychain only and used for one approved sign-in at a time. 1.3.2 (Nov 21, practice-quiz live test): refuses to submit a password with an empty user box when no user ID was saved; reports what the site said (wrong user ID or password / locked / human check) instead of 'still on sign in page'. 1.3.1 (Nov 21): vault-pair no longer says to restart the worker (it does not need it). 1.3.0: PROCURATOR vault — pairing, sealed logins opened and typed on this machine only, after a passkey approval checked here. 1.2.5: repairs the shared SSH connection
 MAC = sys.platform == 'darwin'     # 1.2.0: macOS has no /proc; process checks, vitals and Chrome start differ there
 BASE = os.path.expanduser(os.environ.get('PROCURATOR_BROWSER_HOME', '~/Procurator/browser'))
 CONFIG = os.path.join(BASE, 'config.json')
@@ -1373,6 +1375,19 @@ class Worker:
             return out
         return run
 
+    def local_task(self, action):
+        """1.8.1: open (or show again) the import or pairing page on this computer. Answers at once; the page does the rest."""
+        cur = LOCAL_TASKS.get(action)
+        if cur and cur.alive():
+            open_local(cur.url)
+            return {'ok': True, 'already': True}
+        if action == 'import_open' and not self.vault.paired():
+            return {'ok': False, 'error': 'not_paired'}
+        rc = lambda cmd, d: relay(self.cfg, cmd, d)
+        t = (ImportSession(self.vault, rc) if action == 'import_open' else PairSession(self.vault, rc)).start()
+        LOCAL_TASKS[action] = t
+        return {'ok': True, 'opened': True, **({'found': len(t.found)} if action == 'import_open' else {'code': t.code})}
+
     def vault_job(self, job):
         """1.3.0: prepare / fill / code / cancel for one vault sign-in. Answers with a status and a reason, never a value."""
         if not self.vault:
@@ -1383,6 +1398,11 @@ class Worker:
                 return self.vault.cancel(job)
             if action == 'forget':
                 return self.vault.forget(job)
+            if action in ('import_open', 'pair_open'):   # 1.8.1: started from the dashboard's Vault page; a page opens here
+                return self.local_task(action)
+            if action == 'copy':                   # 0.57.4: copy logins to another paired computer (owner-approved)
+                import vault_import as VI
+                return VI.copy_job(self.vault, job)
             if action == 'prepare':
                 if not isinstance(sid, str) or not SID.match(sid):
                     return {'ok': False, 'error': 'bad job'}
@@ -1621,6 +1641,523 @@ def cmd_vault_pair(ask=input, wait=time.sleep):
             return 0
         wait(3)
     print('No approval arrived from the dashboard. Approve on the phone, then run vault-pair again.'); return 1
+
+# ---------------------------------------------------------------- 0.57.4 (worker 1.8.0): join by code
+HOSTNAME = re.compile(r'^(?=.{4,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$')
+
+def join_http(url, body=None, timeout=25):
+    """HTTPS through curl (it uses the system's certificates on macOS, where a python.org Python may have none). Returns JSON."""
+    cmd = ['curl', '-sS', '--max-time', str(timeout), '--proto', '=https', '-H', 'X-Procurator-Join: 1', '-w', '\n%{http_code}']
+    if body is not None:
+        cmd += ['-H', 'Content-Type: application/json', '--data-binary', '@-']
+    r = subprocess.run(cmd + [url], input=json.dumps(body) if body is not None else None, capture_output=True, text=True, timeout=timeout + 5)
+    if r.returncode != 0:
+        raise RuntimeError('could not reach %s (%s)' % (urllib.parse.urlsplit(url).hostname, (r.stderr.strip() or 'curl failed')[:160]))
+    text, _, code = r.stdout.rpartition('\n')
+    try:
+        out = json.loads(text or '{}')
+    except ValueError:
+        raise RuntimeError('the server answered HTTP %s, not PROCURATOR' % code)
+    if not out.get('ok'):
+        raise RuntimeError(out.get('error') or 'the server refused (HTTP %s)' % code)
+    return out
+
+def cmd_join(argv, ask=input, wait=time.sleep, http=join_http, timeout_s=900):
+    """Add this computer to a PROCURATOR server with the join line from Dashboard > Machines > Add a computer. One approval on the
+    phone adds this computer's browser key and pairs its vault; this computer checks that approval itself."""
+    line = ' '.join(a for a in argv if not a.startswith('--')).strip() or ask('Paste the join line from the dashboard (server address and code): ').strip()
+    parts = line.replace('https://', '').split()
+    if len(parts) < 2:
+        print('That is not a join line. It looks like: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH'); return 1
+    host, code = parts[0].strip('/').lower(), ''.join(parts[1:])
+    if not HOSTNAME.match(host):
+        print('That server address does not look right: %s' % host); return 1
+    c = load_config()
+    m = vault_machine()
+    if not m:
+        print('The vault cannot run here: ' + VAULT_WHY[0]); return 1
+    import vault_machine as VM
+    relay_cmd = list(c.get('relay') or [])
+    try:
+        key = relay_cmd[relay_cmd.index('-i') + 1]
+        pub = open(key + '.pub').read().split()
+    except (ValueError, IndexError, OSError):
+        print('This computer has no browser key yet. Run its installer first.'); return 1
+    base = 'https://%s/assistant/dashboard' % host
+    want = os.environ.get('BROWSER_NAME') or c.get('name') or ('mac' if platform.system() == 'Darwin' else 'pc')
+    try:
+        o = http(base + '/join', {'code': code, 'name': want, 'label': c.get('label') or want, 'ssh_key': ' '.join(pub[:2]),
+                                  'platform': 'Mac' if platform.system() == 'Darwin' else 'Windows (WSL)'})
+        machine = o['machine']
+        vpub, fp = m.pair_offer(machine, {'origin': o['origin'], 'passkeys': o['passkeys']})
+        v = http(base + '/join/%s/vault' % o['offer'], {'secret': o['secret'], 'vault_key': vpub})
+    except (RuntimeError, KeyError, VM.VaultError) as e:
+        print('Could not join: %s' % e); return 1
+    if v.get('code') != VM.show(fp):
+        print('The server computed a different pairing code than this computer. Stop: nothing was added.'); return 1
+    print('This computer: %s' % machine)
+    print('Pairing code: %s' % VM.show(fp))
+    print('On the dashboard (Machines) the same code is shown. If it matches, tap "Same code: add it" (Face ID).')
+    deadline, st = time.monotonic() + timeout_s, {}
+    while time.monotonic() < deadline:
+        try:
+            st = http(base + '/join/%s/status?s=%s' % (o['offer'], urllib.parse.quote(o['secret'])))
+        except RuntimeError as e:
+            print('  (waiting: %s)' % e)
+        if st.get('state') in ('approved', 'declined'):
+            break
+        wait(3)
+    if st.get('state') != 'approved':
+        print('Declined on the dashboard. Nothing was added.' if st.get('state') == 'declined' else 'No approval in 15 minutes. Run the installer again.'); return 1
+    try:
+        m.pair_finish(st['approval'])
+    except VM.VaultError as e:
+        print('Not added: %s' % e); return 1
+    kh = os.path.join(BASE, 'known_hosts')
+    with open(kh + '.tmp', 'w') as f:
+        f.write(''.join('%s %s\n' % (host, k) for k in o['ssh'].get('host_keys') or []))
+    os.chmod(kh + '.tmp', 0o600); os.replace(kh + '.tmp', kh)
+    pinned = bool(o['ssh'].get('host_keys'))
+    new = []
+    skip = False
+    for i, a in enumerate(relay_cmd):
+        if skip:
+            skip = False; continue
+        if a == '-o' and i + 1 < len(relay_cmd) and relay_cmd[i + 1].split('=')[0] in ('StrictHostKeyChecking', 'UserKnownHostsFile'):
+            skip = True; continue
+        new.append(a)
+    target = '%s@%s' % (o['ssh'].get('user') or 'root', host)
+    new = new[:-1] + ['-o', 'StrictHostKeyChecking=%s' % ('yes' if pinned else 'accept-new'), '-o', 'UserKnownHostsFile=%s' % kh, target]
+    c['relay'], c['name'] = new, machine
+    save_config(c)
+    print('Added as "%s" and paired with the vault. The browser worker connects by itself within a minute.' % machine)
+    return 0
+
+# ---------------------------------------------------------------- 0.57.4 (worker 1.8.0): vault-import
+EXPORT_NAME = re.compile(r'(passw|export|bitwarden|1password|lastpass|dashlane|proton|nordpass|keeper|keepass|credential).*\.(csv|json|1pux)$', re.I)
+
+def find_exports(now=time.time):
+    """Password export files saved in the last two days in this user's Downloads (and Windows Downloads under WSL)."""
+    dirs = [os.path.expanduser('~/Downloads')] + sorted(glob.glob('/mnt/c/Users/*/Downloads'))
+    out = []
+    for d in dirs:
+        try:
+            for n in os.listdir(d):
+                p = os.path.join(d, n)
+                if EXPORT_NAME.search(n) and os.path.isfile(p) and now() - os.path.getmtime(p) < 2 * 86400:
+                    out.append(p)
+        except OSError:
+            continue
+    return sorted(out, key=os.path.getmtime, reverse=True)
+
+REVIEW_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROCURATOR: import passwords</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:30px auto;padding:0 16px;color:#14181f}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e3e6eb;padding:6px 8px;text-align:left;vertical-align:top}.f{color:#8c1d16;font-size:13px}
+.s{color:#5a6272;font-size:13px}button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 18px;background:#2f6fd6;color:#fff;cursor:pointer}
+input[type=search]{font:inherit;padding:7px 10px;width:260px}</style></head><body><h1>Import passwords into the PROCURATOR vault</h1>
+<p class="s">Read on this computer only. Passwords are not shown here and are not sent anywhere until you approve on your phone; then they are sent sealed.
+Banks, payment sites and entries without an https address are skipped.</p><p id="sum"></p>
+<p><input type="search" id="q" placeholder="Search sites"> <a href="#" id="all">Select all</a> · <a href="#" id="none">Select none</a></p>
+<table><thead><tr><th></th><th>Site</th><th>Address</th><th>User</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<p><button id="go">Ask my phone to approve</button> <button id="stop" style="background:#888">Cancel</button></p><p id="msg" class="s"></p>
+<script>const D=__DATA__;const T=__TOKEN__;const tb=document.getElementById('rows');
+document.getElementById('sum').textContent=D.summary.total+' logins in the file · '+D.summary.importable+' can be imported · '+D.summary.authenticator_keys+' authenticator keys (not imported) · '+D.summary.passkeys+' passkeys (not in password exports)';
+for(const r of D.rows){const tr=document.createElement('tr');tr.dataset.k=(r.site+' '+r.host+' '+r.label).toLowerCase();
+ tr.innerHTML='<td><input type="checkbox" '+(r.importable?'':'disabled ')+(r.default?'checked ':'')+'data-n="'+r.n+'"></td><td></td><td class="s"></td><td class="s"></td><td class="f"></td>';
+ tr.children[1].textContent=r.site||'—';tr.children[2].textContent=r.host||'';tr.children[3].textContent=r.user?'yes':'no';tr.children[4].textContent=r.flags.map(f=>D.words[f]).join(', ');tb.appendChild(tr);}
+document.getElementById('q').oninput=e=>{const q=e.target.value.toLowerCase();for(const tr of tb.children)tr.hidden=q&&!tr.dataset.k.includes(q);};
+const pick=v=>e=>{e.preventDefault();for(const c of tb.querySelectorAll('input:not([disabled])'))if(!c.closest('tr').hidden)c.checked=v;};
+document.getElementById('all').onclick=pick(true);document.getElementById('none').onclick=pick(false);
+const send=async body=>{await fetch('/'+T+'/choose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});document.body.innerHTML='<h1>Done here</h1><p>Go back to the terminal, then approve on your phone (dashboard › Vault).</p>';};
+document.getElementById('go').onclick=()=>send({chosen:[...tb.querySelectorAll('input:checked')].map(c=>+c.dataset.n)});
+document.getElementById('stop').onclick=()=>send({chosen:null});</script></body></html>"""
+
+def review_in_browser(rows, summary, words, opener=None, timeout=900):
+    """A page on 127.0.0.1 (this computer only, one random token) to tick what to import. Returns row numbers, or None."""
+    import http.server, secrets as _s, threading as _t, webbrowser
+    token, box = _s.token_urlsafe(24), {}
+    page = REVIEW_PAGE.replace('__DATA__', json.dumps({'rows': [{k: r[k] for k in ('n', 'site', 'host', 'label', 'user', 'flags', 'importable', 'default')} for r in rows],
+                                                        'summary': summary, 'words': words}).replace('</', '<\\/')).replace('__TOKEN__', json.dumps(token))
+    done = _t.Event()
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            if self.path != '/' + token:
+                self.send_response(404); self.end_headers(); return
+            b = page.encode()
+            self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'")
+            self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+
+        def do_POST(self):
+            if self.path != '/%s/choose' % token or done.is_set():
+                self.send_response(404); self.end_headers(); return
+            try:
+                d = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), 200000)))
+                ch = d.get('chosen')
+                box['chosen'] = None if ch is None else [int(n) for n in ch][:5000]
+            except (ValueError, TypeError):
+                self.send_response(400); self.end_headers(); return
+            self.send_response(204); self.end_headers(); done.set()
+    srv = http.server.HTTPServer((local_page_host(), 0), H)      # 1.8.1: under WSL, this Ubuntu's address (1.7.28 closed localhost)
+    _t.Thread(target=srv.serve_forever, daemon=True).start()
+    url = 'http://%s:%d/%s' % (srv.server_address[0], srv.server_address[1], token)
+    print('Review page: %s' % url)
+    try:
+        (opener or (lambda u: subprocess.run(['cmd.exe', '/c', 'start', '', u], capture_output=True) if os.path.exists('/mnt/c/Windows') else webbrowser.open(u)))(url)
+    except Exception:
+        pass
+    done.wait(timeout)
+    srv.shutdown()
+    return box.get('chosen') if done.is_set() else None
+
+def cmd_vault_import(argv, ask=input):
+    """Import passwords from an export file into the vault (sealed here for every paired computer, after one passkey approval)."""
+    c = load_config()
+    m = vault_machine()
+    if not m:
+        print('The vault cannot run here: ' + VAULT_WHY[0]); return 1
+    import vault_import as VI
+    args = [a for a in argv if not a.startswith('--')]
+    path = args[0] if args else None
+    if not path:
+        found = find_exports()
+        if found:
+            print('Export file found: %s' % found[0])
+            path = found[0] if ask('Use it? [Y/n] ').strip().lower() in ('', 'y', 'yes') else None
+        if not path:
+            path = ask('Drag the export file here (or type its path), then Enter: ').strip().strip("'").strip('"')
+    path = os.path.expanduser(path or '')
+    try:
+        with open(path, 'rb') as fh:
+            data = fh.read(VI.MAX_FILE + 1)
+    except OSError as e:
+        print('Could not read the file: %s' % e); return 1
+
+    def choose(rows, summ):
+        print('%d logins in the file; %d can be imported, %d selected. Skipped: %s.' % (summ['total'], summ['importable'], summ['selected'],
+              ', '.join('%d %s' % (summ[k], VI.FLAG_WORDS[k]) for k in VI.FLAG_WORDS if summ.get(k)) or 'none'))
+        if summ['authenticator_keys']:
+            print('%d authenticator keys are in the file. They are not imported (PROCURATOR does not type authenticator codes yet).' % summ['authenticator_keys'])
+        if '--yes' in argv:
+            return [r['n'] for r in rows if r['default']]
+        return review_in_browser(rows, summ, VI.FLAG_WORDS)
+    try:
+        out = VI.run_import(m, lambda cmd, d: relay(c, cmd, d), data, never=never_host, choose=choose)
+    except (VI.ImportError_, ValueError) as e:
+        print('Not imported: %s' % e); return 1
+    finally:
+        data = None
+    if out.get('stopped'):
+        print('Stopped. Nothing was imported.'); return 1
+    if out.get('declined'):
+        print('Declined on the dashboard. Nothing was imported.'); return 1
+    if not out.get('ok'):
+        print('No approval arrived from the dashboard in 10 minutes. Nothing was sealed; run vault-import again.'); return 1
+    s = out.get('saved') or {}
+    print('Saved %s of %d logins in the vault.%s' % (s.get('saved', '?'), out['sent'], (' Not saved: ' + '; '.join(s.get('errors') or [])) if s.get('errors') else ''))
+    if ask('Delete the export file now (it holds every password in plain text)? [Y/n] ').strip().lower() in ('', 'y', 'yes'):
+        try:
+            os.remove(path)
+            print('Deleted. Also empty the Trash / Recycle Bin if you moved a copy there.')
+        except OSError as e:
+            print('Could not delete it (%s). Delete it yourself.' % e)
+    return 0
+
+# ---------------------------------------------------------------- 1.8.1 (web 0.57.5): import and pairing started from the dashboard
+def local_page_host():
+    """Where a page on this computer listens: 127.0.0.1, or under WSL this Ubuntu's own address, because 1.7.28 turned off Windows'
+    localhost pass-through to this Ubuntu (Windows' browser could not open a 127.0.0.1 page here). The token in the address
+    is what admits a visitor."""
+    if not os.path.exists('/mnt/c/Windows'):
+        return '127.0.0.1'
+    try:
+        ips = subprocess.run(['hostname', '-I'], capture_output=True, text=True, timeout=5).stdout.split()
+    except Exception:
+        ips = []
+    v4 = [i for i in ips if re.fullmatch(r'\d{1,3}(\.\d{1,3}){3}', i) and not i.startswith('127.')]
+    return v4[0] if v4 else '127.0.0.1'
+
+def open_local(url):
+    """Open a page of this computer in its own browser (the person's everyday one, not the assistant's Chrome profiles)."""
+    try:
+        if os.path.exists('/mnt/c/Windows'):
+            subprocess.run(['cmd.exe', '/c', 'start', '', url], capture_output=True, timeout=20)
+        elif sys.platform == 'darwin':
+            subprocess.run(['open', url], capture_output=True, timeout=20)
+        else:
+            import webbrowser
+            webbrowser.open(url)
+    except Exception as e:
+        log('could not open the local page: %s' % e)
+
+LOCAL_STYLE = """body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:30px auto;padding:0 16px;color:#14181f}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e3e6eb;padding:6px 8px;text-align:left;vertical-align:top}.f{color:#8c1d16;font-size:13px}
+.s{color:#5a6272;font-size:13px}button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 18px;background:#2f6fd6;color:#fff;cursor:pointer;margin:4px 6px 4px 0}
+button.g{background:#888}.code{font:700 26px ui-monospace,monospace;letter-spacing:2px}.box{border:1px solid #e3e6eb;border-radius:10px;padding:14px 16px;margin:14px 0}
+input[type=search]{font:inherit;padding:7px 10px;width:260px}"""
+
+IMPORT_PAGE2 = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROCURATOR: import passwords</title><style>__STYLE__</style></head><body><h1>Import passwords into the PROCURATOR vault</h1>
+<p class="s">This page runs on this computer only. The export file is read here; passwords are never shown and leave this computer only sealed,
+after you approve on your phone. Banks, payment sites and entries without an https address are skipped.</p><div id="app"></div>
+<script>const T=__TOKEN__,W=__WORDS__;const app=document.getElementById('app');let last='',busy=false;
+const post=(p,b,h)=>fetch('/'+T+p,{method:'POST',headers:h||{'Content-Type':'application/json'},body:b});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function tick(){let j;try{j=await (await fetch('/'+T+'/state',{cache:'no-store'})).json();}catch(e){setTimeout(tick,3000);return;}
+ const key=j.state+'|'+j.msgs.join('|')+'|'+(j.rows?j.rows.length:0);if(key!==last&&!busy){last=key;draw(j);}if(!['done','stopped','closed'].includes(j.state))setTimeout(tick,1500);}
+function draw(j){let h='';
+ if(j.msgs.length)h+='<div class="box">'+j.msgs.map(m=>'<div>'+esc(m).replace(/Code: ([A-Z0-9-]+)/,'Code: <span class="code">$1</span>')+'</div>').join('')+'</div>';
+ if(j.state==='pick'){h+='<h2>1. Your export file</h2><p>Export your passwords from Chrome, Apple Passwords, 1Password, Bitwarden or another password manager as a file, then choose it here.</p>';
+  for(const f of j.found)h+='<p><button data-use="'+f.n+'">Use '+esc(f.name)+'</button> <span class="s">'+esc(f.when)+'</span></p>';
+  h+='<p><input type="file" id="file" accept=".csv,.json,.1pux,text/csv,application/json"> <button id="up">Read this file</button></p>';}
+ if(j.state==='review'){h+='<h2>2. Choose what to import</h2><p>'+esc(j.summary)+'</p><p><input type="search" id="q" placeholder="Search sites"> <a href="#" id="all">Select all</a> · <a href="#" id="none">Select none</a></p>'+
+  '<table><thead><tr><th></th><th>Site</th><th>Address</th><th>User</th><th></th></tr></thead><tbody id="rows">'+j.rows.map(r=>'<tr data-k="'+esc((r.site+' '+r.host+' '+r.label).toLowerCase())+'"><td><input type="checkbox" '+(r.importable?'':'disabled ')+(r.default?'checked ':'')+'data-n="'+r.n+'"></td><td>'+esc(r.site||'-')+'</td><td class="s">'+esc(r.host||'')+'</td><td class="s">'+(r.user?'yes':'no')+'</td><td class="f">'+esc(r.flags.map(f=>W[f]).join(', '))+'</td></tr>').join('')+
+  '</tbody></table><p><button id="go">Ask my phone to approve</button> <button class="g" id="stop">Cancel</button></p>';}
+ if(j.state==='approve')h+='<h2>3. Approve on your phone</h2><p>On your phone, open the dashboard › Vault. If it shows the same code as above, tap <b>Same code: approve</b> (Face ID). Keep this page open.</p>';
+ if(j.state==='done'){h+='<h2>Done</h2>';if(j.can_delete)h+='<p><button id="del">Delete the export file now</button> <span class="s">It holds every password in plain text.</span></p>';
+  else if(j.name)h+='<p><b>Delete '+esc(j.name)+'</b> from your Downloads now, and empty the Trash / Recycle Bin: it holds every password in plain text.</p>';h+='<p class="s">You can close this page.</p>';}
+ if(j.state==='stopped'||j.state==='closed')h+='<p>Nothing more happens on this page. You can close it.</p>';
+ app.innerHTML=h;
+ for(const b of app.querySelectorAll('[data-use]'))b.onclick=async()=>{busy=true;await post('/use',JSON.stringify({n:+b.dataset.use}));busy=false;last='';tick();};
+ const up=document.getElementById('up');if(up)up.onclick=async()=>{const f=document.getElementById('file').files[0];if(!f)return;busy=true;up.disabled=true;
+  await post('/upload',await f.arrayBuffer(),{'Content-Type':'application/octet-stream','X-Name':encodeURIComponent(f.name)});busy=false;last='';tick();};
+ const tb=document.getElementById('rows');if(tb){document.getElementById('q').oninput=e=>{const q=e.target.value.toLowerCase();for(const tr of tb.children)tr.hidden=q&&!tr.dataset.k.includes(q);};
+  const pick=v=>e=>{e.preventDefault();for(const c of tb.querySelectorAll('input:not([disabled])'))if(!c.closest('tr').hidden)c.checked=v;};
+  document.getElementById('all').onclick=pick(true);document.getElementById('none').onclick=pick(false);
+  document.getElementById('go').onclick=async()=>{await post('/choose',JSON.stringify({chosen:[...tb.querySelectorAll('input:checked')].map(c=>+c.dataset.n)}));last='';tick();};
+  document.getElementById('stop').onclick=async()=>{await post('/choose',JSON.stringify({chosen:null}));last='';tick();};}
+ const del=document.getElementById('del');if(del)del.onclick=async()=>{await post('/delete','{}');last='';tick();};}
+tick();</script></body></html>"""
+
+class LocalPage:
+    """A page on this computer for one task (import, pairing): one random token in its address, closed when the task ends."""
+    def __init__(self, routes, page, host=None):
+        import http.server, secrets as _s
+        self.token, self.routes, self.page = _s.token_urlsafe(24), routes, page
+        me = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def reply(self, code, body=b'', ctype='application/json'):
+                self.send_response(code); self.send_header('Content-Type', ctype); self.send_header('Cache-Control', 'no-store')
+                self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'")
+                self.send_header('Referrer-Policy', 'no-referrer'); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+
+            def route(self, method):
+                pre = '/' + me.token
+                if self.path == pre and method == 'GET':
+                    return self.reply(200, me.page.replace('__TOKEN__', json.dumps(me.token)).encode(), 'text/html; charset=utf-8')
+                if not self.path.startswith(pre + '/'):
+                    return self.reply(404)
+                fn = me.routes.get((method, self.path[len(pre):]))
+                if not fn:
+                    return self.reply(404)
+                n = int(self.headers.get('Content-Length') or 0)
+                if n > 26 * 1024 * 1024:
+                    return self.reply(413)
+                try:
+                    out = fn(self.rfile.read(n) if n else b'', self.headers)
+                except Exception as e:
+                    out = {'ok': False, 'error': str(e)[:200]}
+                self.reply(200, json.dumps(out).encode())
+
+            def do_GET(self):
+                self.route('GET')
+
+            def do_POST(self):
+                self.route('POST')
+        self.srv = http.server.ThreadingHTTPServer((host or local_page_host(), 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = 'http://%s:%d/%s' % (self.srv.server_address[0], self.srv.server_address[1], self.token)
+
+    def close(self):
+        try:
+            self.srv.shutdown(); self.srv.server_close()
+        except Exception:
+            pass
+
+class ImportSession:
+    """1.8.1: a password import the owner started from the dashboard's Vault page. A page opens on this computer: choose the export
+    file (or one found in Downloads), tick the logins, approve on the phone. Same import as vault-import (vault_import.run_import);
+    nothing is typed in a terminal."""
+    def __init__(self, m, relay_call, finder=None, opener=open_local, host=None, timeout=1800, run=None, now=time.time):
+        import vault_import as VI
+        self.VI, self.m, self.relay_call, self.now = VI, m, relay_call, now
+        self.found = (finder or find_exports)()[:5]
+        self.state, self.msgs, self.rows, self.summ, self.result = 'pick', [], None, None, None
+        self.data, self.name, self.path, self.chosen = None, None, None, None
+        self.data_ev, self.choose_ev, self.ended = threading.Event(), threading.Event(), threading.Event()
+        self.deadline, self.run = now() + timeout, run or VI.run_import
+        page = IMPORT_PAGE2.replace('__STYLE__', LOCAL_STYLE).replace('__WORDS__', json.dumps(VI.FLAG_WORDS))
+        self.page = LocalPage({('GET', '/state'): self.view, ('POST', '/use'): self.use, ('POST', '/upload'): self.upload,
+                               ('POST', '/choose'): self.choose_post, ('POST', '/delete'): self.delete}, page, host=host)
+        self.url, self.opener = self.page.url, opener
+
+    def alive(self):
+        return not self.ended.is_set() and self.now() < self.deadline
+
+    def say(self, line):
+        self.msgs.append(str(line)[:300]); del self.msgs[:-10]
+
+    def view(self, body, headers):
+        out = {'state': self.state, 'msgs': self.msgs, 'name': self.name, 'can_delete': bool(self.path and self.state == 'done' and os.path.exists(self.path)),
+               'found': [{'n': i, 'name': os.path.basename(p), 'when': time.strftime('%b %d %H:%M', time.localtime(os.path.getmtime(p)))}
+                         for i, p in enumerate(self.found) if os.path.exists(p)] if self.state == 'pick' else []}
+        if self.state == 'review' and self.rows is not None:
+            s = self.summ
+            out['rows'] = [{k: r[k] for k in ('n', 'site', 'host', 'label', 'user', 'flags', 'importable', 'default')} for r in self.rows]
+            out['summary'] = '%d logins in the file · %d can be imported · %d authenticator keys (not imported)' % (s['total'], s['importable'], s['authenticator_keys'])
+        return out
+
+    def _take(self, data, name, path=None):
+        if self.state != 'pick':
+            return {'ok': False, 'error': 'not choosing a file now'}
+        if not data or len(data) > self.VI.MAX_FILE:
+            return {'ok': False, 'error': 'that file is empty or too large'}
+        self.data, self.name, self.path = data, name, path
+        self.state = 'reading'; self.data_ev.set()
+        return {'ok': True}
+
+    def use(self, body, headers):
+        try:
+            n = int(json.loads(body or b'{}').get('n'))
+            p = self.found[n]
+        except (ValueError, TypeError, IndexError, AttributeError):
+            return {'ok': False, 'error': 'no such file'}
+        with open(p, 'rb') as fh:
+            return self._take(fh.read(self.VI.MAX_FILE + 1), os.path.basename(p), p)
+
+    def upload(self, body, headers):
+        name = urllib.parse.unquote(str(headers.get('X-Name') or 'the export file'))[:120]
+        return self._take(body, os.path.basename(name))
+
+    def choose(self, rows, summ):
+        self.rows, self.summ, self.chosen = rows, summ, None
+        self.choose_ev.clear(); self.state = 'review'
+        if not self.choose_ev.wait(max(1, self.deadline - self.now())):
+            return None
+        self.rows = None
+        if self.chosen is not None:
+            self.state = 'approve'
+        return self.chosen
+
+    def choose_post(self, body, headers):
+        if self.state != 'review':
+            return {'ok': False}
+        try:
+            ch = json.loads(body or b'{}').get('chosen')
+            self.chosen = None if ch is None else [int(n) for n in ch][:5000]
+        except (ValueError, TypeError, AttributeError):
+            return {'ok': False}
+        self.choose_ev.set()
+        return {'ok': True}
+
+    def delete(self, body, headers):
+        if self.state != 'done' or not self.path:
+            return {'ok': False}
+        try:
+            os.remove(self.path)
+            self.say('Deleted %s. Also empty the Trash / Recycle Bin if a copy is there.' % self.name)
+        except OSError as e:
+            self.say('Could not delete it (%s). Delete it yourself.' % e)
+        self.path = None
+        return {'ok': True}
+
+    def work(self):
+        VI = self.VI
+        try:
+            while self.alive() and self.state not in ('done', 'stopped'):
+                if not self.data_ev.wait(5):
+                    continue
+                self.data_ev.clear()
+                data, self.data = self.data, None
+                try:
+                    out = self.run(self.m, self.relay_call, data, never=never_host, choose=self.choose, say=self.say)
+                except (VI.ImportError_, ValueError) as e:
+                    self.say('Not imported: %s Choose another file.' % e); self.state = 'pick'; continue
+                finally:
+                    data = None
+                if out.get('stopped'):
+                    self.say('Cancelled. Nothing was imported.'); self.state = 'stopped'
+                elif out.get('declined'):
+                    self.say('Declined on the dashboard. Nothing was imported.'); self.state = 'stopped'
+                elif not out.get('ok'):
+                    self.say('No approval arrived from the dashboard in 10 minutes. Nothing was sealed; start the import again from the Vault page.'); self.state = 'stopped'
+                else:
+                    s = out.get('saved') or {}
+                    self.say('Saved %s of %d logins in the vault.%s' % (s.get('saved', '?'), out['sent'], (' Not saved: ' + '; '.join(s.get('errors') or [])) if s.get('errors') else ''))
+                    self.state = 'done'
+                log('vault import from the dashboard: %s' % self.state)
+        except Exception as e:
+            log('vault import from the dashboard failed: %s' % e); self.say('Stopped: %s' % str(e)[:200]); self.state = 'stopped'
+        finally:
+            if self.state not in ('done', 'stopped'):
+                self.state = 'closed'
+            self.ended.set()
+            t = threading.Timer(600, self.page.close); t.daemon = True; t.start()   # the page still shows the result (and Delete) for 10 minutes
+
+    def start(self):
+        threading.Thread(target=self.work, daemon=True).start()
+        self.opener(self.url)
+        return self
+
+PAIR_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROCURATOR: pair this computer with the vault</title><style>__STYLE__</style></head><body><h1>Pair this computer with the PROCURATOR vault</h1>
+<div id="app"></div><script>const T=__TOKEN__;const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function tick(){let j;try{j=await (await fetch('/'+T+'/state',{cache:'no-store'})).json();}catch(e){setTimeout(tick,3000);return;}
+ app.innerHTML=(j.code?'<p>Pairing code for <b>'+esc(j.machine)+'</b>:</p><p class="code">'+esc(j.code)+'</p>':'')+'<p>'+esc(j.message)+'</p>';
+ if(j.state==='waiting')setTimeout(tick,2000);}
+tick();</script></body></html>"""
+
+class PairSession:
+    """1.8.1: pairing (again) started from the dashboard's Vault page, for a computer that is online but not paired, or whose owner
+    passkeys changed. The pairing code shows on a page here, so the owner still compares it at the computer before approving."""
+    def __init__(self, m, relay_call, opener=open_local, host=None, wait=time.sleep, tries=60):
+        import vault_machine as VM
+        VM.crypto()
+        self.m, self.relay_call, self.wait, self.tries = m, relay_call, wait, tries
+        first = relay_call('vpair', {})
+        self.machine = first.get('machine')
+        pub, fp = m.pair_offer(self.machine, first.get('owner'))
+        relay_call('vpair', {'public_key': pub})
+        self.code, self.state = VM.show(fp), 'waiting'
+        self.message = 'On your phone (dashboard › Vault) this computer shows the same code. If it does, tap Same code: approve. If it differs, do not approve.'
+        self.page = LocalPage({('GET', '/state'): lambda b, h: {'state': self.state, 'code': self.code, 'machine': self.machine, 'message': self.message}},
+                              PAIR_PAGE.replace('__STYLE__', LOCAL_STYLE), host=host)
+        self.url, self.opener, self.ended = self.page.url, opener, threading.Event()
+
+    def alive(self):
+        return not self.ended.is_set()
+
+    def work(self):
+        try:
+            for _ in range(self.tries):
+                got = self.relay_call('vpaired', {})
+                if got.get('approval'):
+                    self.m.pair_finish(got['approval'])
+                    self.state, self.message = 'done', 'Paired. This computer now accepts sign-in approvals only from your current passkeys. You can close this page.'
+                    log('vault paired from the dashboard'); return
+                self.wait(3)
+            self.state, self.message = 'stopped', 'No approval arrived in 3 minutes. Start the pairing again from the Vault page.'
+        except Exception as e:
+            self.state, self.message = 'stopped', 'Not paired: %s' % str(e)[:200]
+            log('vault pairing from the dashboard failed: %s' % e)
+        finally:
+            self.ended.set(); t = threading.Timer(300, self.page.close); t.daemon = True; t.start()
+
+    def start(self):
+        threading.Thread(target=self.work, daemon=True).start()
+        self.opener(self.url)
+        return self
+
+LOCAL_TASKS = {}
 
 # ---------------------------------------------------------------- 1.4.0: vault-passkey
 def run_vault_driver(cfg, connect_url, op, payload, timeout=75):
@@ -1982,12 +2519,16 @@ def cmd_check():
     return 0 if ok else 1
 
 def main(argv):
-    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey', 'wslconfig'):
+    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey', 'wslconfig', 'vault-import', 'join'):
         print(__doc__); return 2
     if argv[0] == 'wslconfig':
         return cmd_wslconfig(argv[1:])
     if argv[0] == 'check':
         return cmd_check() or cmd_vault_status()
+    if argv[0] == 'join':                  # 0.57.4: join a server with the dashboard's join line
+        return cmd_join(argv[1:])
+    if argv[0] == 'vault-import':          # 0.57.4
+        return cmd_vault_import(argv[1:])
     if argv[0] == 'vault-pair':
         return cmd_vault_pair()
     if argv[0] == 'vault-status':

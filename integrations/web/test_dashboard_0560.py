@@ -171,10 +171,10 @@ class AccountTests(Base):
         page = self.dash.page_accounts()
         self.assertIn('Connected on this server', page); self.assertIn('someone@gmail.example', page)
         self.assertNotIn('No Google account connected yet', page); self.assertNotIn('No Apple account connected yet', page)
-        setup = self.dash.page_setup()
-        self.assertIn('3 of 3 essentials done' if 'Telegram, paired to you</b> <span class="chip ready' in setup else 'essentials done', setup)
-        self.assertIn('2 accounts connected (2 on the server: Google, Apple (iCloud))', setup)
-        self.assertIn('Calendar and Tasks connected on the server', setup)
+        setup = self.dash.page_setup()          # 0.57.4: the Install Manager's guide (setup_guide.py) reads the same mail service
+        self.assertIn('id="setup-email"><b>Email</b> <span class="chip done ready">done</span>', setup)
+        self.assertIn('someone@gmail.example (gmail).', setup)        # the placeholder iCloud address is not shown
+        self.assertIn('Signed in with Google', setup)
 
     def test_a_silent_mail_service_is_said_not_guessed(self):
         self.assertIsNone(self.dash.mail_status())

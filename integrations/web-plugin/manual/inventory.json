@@ -48,6 +48,11 @@
    "description": "Switch the AI model to Claude Fable 5.2"
   },
   {
+   "name": "ai_haiku",
+   "plugin": "web",
+   "description": "Switch the AI model to Claude Haiku 5.5"
+  },
+  {
    "name": "ai_opus",
    "plugin": "web",
    "description": "Switch the AI model to Claude Opus 5.5"
@@ -445,7 +450,7 @@
   {
    "name": "mission",
    "plugin": "web",
-   "description": "Missions: /mission \u00b7 /mission upload [name] \u00b7 /mission activate|pause|resume|close NAME \u00b7 /mission cadence NAME MINUTES \u00b7 /mission budget NAME AMOUNT|none \u00b7 /mission model NAME sonnet|opus|sol|terra|main \u00b7 /mission dryrun NAME"
+   "description": "Missions: /mission \u00b7 /mission upload [name] \u00b7 /mission activate|pause|resume|close NAME \u00b7 /mission cadence NAME MINUTES \u00b7 /mission budget NAME AMOUNT|none \u00b7 /mission model NAME sonnet|opus|sol|terra|haiku|main \u00b7 /mission dryrun NAME"
   },
   {
    "name": "panel",
@@ -531,6 +536,11 @@
    "name": "routing",
    "plugin": "web",
    "description": "Whether work requests start as background tasks by themselves: /routing \u00b7 /routing off \u00b7 /routing auto"
+  },
+  {
+   "name": "setup",
+   "plugin": "web",
+   "description": "Setup: what is set up on this server and the next step for each part \u00b7 /setup check (live check)"
   },
   {
    "name": "siteauto",
@@ -1162,6 +1172,30 @@
   },
   {
    "name": "mail_icloud_search",
+   "plugin": "mail"
+  },
+  {
+   "name": "mail_imap_attachment_read",
+   "plugin": "web"
+  },
+  {
+   "name": "mail_imap_attachments",
+   "plugin": "mail"
+  },
+  {
+   "name": "mail_imap_folders",
+   "plugin": "mail"
+  },
+  {
+   "name": "mail_imap_read",
+   "plugin": "mail"
+  },
+  {
+   "name": "mail_imap_recent",
+   "plugin": "mail"
+  },
+  {
+   "name": "mail_imap_search",
    "plugin": "mail"
   },
   {

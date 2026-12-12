@@ -20,9 +20,9 @@ import urllib.error
 # provider -> (name the owner reads, how to replace the key)
 PROVIDERS = {
     'anthropic': ('Anthropic', 'python3 bin/connect-accounts.py --anthropic-only   (on the server)'),
-    'openai': ('OpenAI', 'bash bin/set-web-key.sh openai   (on the server)'),
-    'gemini': ('Google Gemini', 'bash bin/set-web-key.sh gemini   (on the server)'),
-    'browserbase': ('Browserbase', 'python3 bin/connect-browserbase.py   (on the server)'),
+    'openai': ('OpenAI', 'dashboard › Settings › API keys › OpenAI'),
+    'gemini': ('Google Gemini', 'dashboard › Settings › API keys › Google Gemini'),
+    'browserbase': ('Browserbase', 'dashboard › Settings › API keys › Browserbase'),
 }
 AUTH_CODES = (401, 403)
 ALERT_EVERY = 24 * 3600

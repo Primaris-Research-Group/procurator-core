@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Start PROCURATOR on your own server</title>
+<style>
+:root{--ink:#14181f;--sub:#5a6272;--line:#dfe3ea;--bg:#fbfbfc;--card:#fff;--blue:#2f6fd6;--orange:#e8792b;--ok:#0f6b46;--okbg:#dff5ea;--warn:#7a4a00;--warnbg:#fff1d6}
+@media (prefers-color-scheme:dark){:root{--ink:#e9ecf2;--sub:#9aa3b2;--line:#2b313c;--bg:#11141a;--card:#171b22;--okbg:#143b2b;--ok:#7fe0b3;--warnbg:#3f2d0c;--warn:#f3c777}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}h2{font-size:18px;margin:0 0 6px}
+.lede{color:var(--sub);margin:0 0 28px}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps>li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px 18px 60px;margin:0 0 14px;position:relative}
+ol.steps>li::before{content:counter(s);position:absolute;left:18px;top:16px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:600;display:grid;place-items:center;font-size:14px}
+.sub{color:var(--sub);font-size:14px}
+pre{background:#0f1319;color:#d8e1f0;border-radius:8px;padding:12px 14px;overflow:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0;white-space:pre-wrap;word-break:break-all}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:8px;padding:9px 16px;background:var(--blue);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary{background:transparent;color:var(--blue);border:1px solid var(--blue)}
+button:disabled,.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+input{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:8px;width:220px;background:var(--card);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.status{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;background:var(--warnbg);color:var(--warn)}
+.status.ok{background:var(--okbg);color:var(--ok)}
+.note{border-left:3px solid var(--orange);padding:4px 0 4px 12px;margin:22px 0 0;color:var(--sub);font-size:14px}
+ul{margin:6px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Start PROCURATOR on your own server</h1>
+<p class="lede">No terminal. You create a server at DigitalOcean, paste one block of text into it, and come back here. About 15 minutes, most of it waiting.</p>
+
+<ol class="steps">
+<li>
+<h2>Create the server</h2>
+<p class="sub">At DigitalOcean: <b>Create › Droplets</b>. Choose <b>Ubuntu 24.04</b>, the <b>4 GB</b> size (8 GB if you will run several browsers), a region near you, and your SSH key if you have one.
+Then open <b>Advanced options › Add initialization scripts</b> and paste this:</p>
+<pre id="userdata">making your start code…</pre>
+<div class="row"><button id="copy" type="button" disabled>Copy</button><span class="sub" id="copied" role="status"></span></div>
+<p class="sub">Press <b>Create Droplet</b>. The server installs PROCURATOR by itself.</p>
+</li>
+<li>
+<h2>Tell this page the server's address</h2>
+<p class="sub">When the droplet is created, copy its <b>ipv4</b> address from the droplet's page.</p>
+<div class="row"><label for="ip" class="sub">IP address</label><input id="ip" inputmode="decimal" autocomplete="off" placeholder="203.0.113.10"><span class="status" id="state" role="status" hidden></span></div>
+</li>
+<li>
+<h2>Open your setup</h2>
+<p class="sub">When the status says <b>Ready</b>, open your setup. It asks for your AI key, makes your Telegram bot with you, and sets up your passkey. Open it on the phone you will use, or scan it.</p>
+<div class="row"><a class="btn" id="open" href="#" aria-disabled="true" rel="noreferrer">Open my setup</a></div>
+<p class="sub" id="where"></p>
+</li>
+</ol>
+
+<p class="note">What this page does: it makes a random start code in this browser. Only a fingerprint of the code goes into the server's text above; the code itself stays in this tab, and this page sends nothing anywhere. The code opens your setup once, within 48 hours.
+If you close this tab before step 3, open the droplet's <b>Console</b> and run <code>sudo procurator setup-link</code> instead.</p>
+</main>
+<script>
+(() => {
+  const REPO = 'https://github.com/Primaris-Research-Group/procurator-core.git';
+  const RAW = 'https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh';
+  const $ = id => document.getElementById(id);
+  const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  let token = null;
+  try { token = sessionStorage.getItem('procurator-start'); } catch (e) {}
+  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+    try { sessionStorage.setItem('procurator-start', token); } catch (e) {}
+  }
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)).then(d => {
+    const text = '#cloud-config\nruncmd:\n  - bash -c \'curl -fsSL ' + RAW + ' | bash -s -- --repo ' + REPO + ' --claim-hash ' + hex(d) + ' > /var/log/procurator-install.log 2>&1\'\n';
+    $('userdata').textContent = text;
+    $('copy').disabled = false;
+    $('copy').onclick = () => navigator.clipboard.writeText(text).then(() => { $('copied').textContent = 'Copied.'; }, () => { $('copied').textContent = 'Select the text and copy it.'; });
+  });
+  const ipOk = v => /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(v);
+  let timer = null;
+  const base = ip => 'https://' + ip.replace(/\./g, '-') + '.sslip.io/assistant/dashboard/setup';
+  function show(word, ok) { const s = $('state'); s.hidden = false; s.textContent = word; s.className = 'status' + (ok ? ' ok' : ''); }
+  async function ping(ip) {
+    try {
+      const r = await fetch(base(ip) + '/ping', { cache: 'no-store', mode: 'cors', referrerPolicy: 'no-referrer' });
+      const st = (await r.json()).state;
+      if (st === 'waiting') { show('Ready', true); $('open').setAttribute('aria-disabled', 'false'); return; }
+      if (st === 'claimed') { show('Already opened', true); $('where').textContent = 'Your setup was opened. To open it again, run sudo procurator setup-link in the droplet\'s Console.'; return; }
+      show(st === 'expired' ? 'Start code expired' : 'Installing…');
+    } catch (e) { show('Installing… (usually 10–15 minutes)'); }
+    timer = setTimeout(() => ping(ip), 15000);
+  }
+  $('ip').addEventListener('input', () => {
+    clearTimeout(timer);
+    const ip = $('ip').value.trim();
+    $('open').setAttribute('aria-disabled', 'true');
+    if (!ipOk(ip)) { $('state').hidden = true; return; }
+    $('open').href = base(ip) + '/claim?t=' + encodeURIComponent(token);
+    $('where').textContent = 'Your server: ' + ip.replace(/\./g, '-') + '.sslip.io';
+    ping(ip);
+  });
+})();
+</script>
+</body>
+</html>

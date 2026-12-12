@@ -40,6 +40,47 @@ def icloud_path():
     legacy = STATE / 'icloud.json'
     return legacy if legacy.exists() else WEB_SECRETS / 'accounts' / 'icloud-mail.json'
 
+# 0.57.4: Gmail, Yahoo and AOL mailboxes connected with an app password on the dashboard's Accounts tab are read over IMAP
+# with the same read-only reader as iCloud (mail_imap_* tools). The model names a mailbox by its id (gmail-pat); the secret
+# file it maps to is chosen here and never by a path from the caller.
+IMAP_MAILBOX = re.compile(r'(gmail|yahoo|aol)-[a-z0-9-]{1,40}')
+IMAP_PROVIDERS = ('gmail', 'yahoo', 'aol')
+
+
+def imap_mailboxes():
+    out = []
+    try:
+        for f in sorted((WEB_SECRETS / 'accounts').glob('*.json')):
+            if not IMAP_MAILBOX.fullmatch(f.stem):
+                continue
+            try:
+                d = json.loads(f.read_text())
+            except (OSError, ValueError):
+                continue
+            if d.get('provider') in IMAP_PROVIDERS and d.get('email') and d.get('imap'):
+                out.append({'mailbox': f.stem, 'provider': d['provider'], 'email': str(d['email'])[:200]})
+    except OSError:
+        pass
+    return out
+
+
+def imap_path(mailbox):
+    if not isinstance(mailbox, str) or not IMAP_MAILBOX.fullmatch(mailbox):
+        raise ValueError('Name the mailbox by its id from mail_accounts (mailboxes), e.g. gmail-pat.')
+    if mailbox not in {m['mailbox'] for m in imap_mailboxes()}:
+        raise ValueError('That mailbox is not connected. The owner connects it on the dashboard\'s Accounts tab.')
+    return WEB_SECRETS / 'accounts' / (mailbox + '.json')
+
+
+def default_account():
+    """0.57.4: the account the owner marked "default for sending" on the Accounts tab (gmail or icloud), else None."""
+    try:
+        d = json.loads((WEB_SECRETS / 'accounts' / 'default-send.json').read_text())
+        return d.get('account') if d.get('account') in ('gmail', 'icloud') else None
+    except (OSError, ValueError):
+        return None
+
+
 RUN = Path('/run/procurator-mail')
 RELAY_ID_PREFIX = 'procurator-'         # 0.9.3: the relay's Message-ID contract (see where drafts are built); kept verbatim
 NOT_SENT_AFTER_S = 120              # 0.9.3: a failed iCloud send the relay never recorded is settled as not sent after this
@@ -97,6 +138,8 @@ OWNER = _owner_id()
 ACCOUNTS = _accounts()
 LOCK = threading.RLock()
 WEB_TOOLS = Path('/run/procurator-web/tools.sock')
+WEB_OWNER = Path('/run/procurator-web/approval.sock')    # 0.57.4: owner socket (peercheck admits root on this server)
+OUTBOX = STATE / 'outbox'                                # 0.57.4: approved messages handed to the web broker, root only
 
 
 def utc():
@@ -340,21 +383,73 @@ class Provider:
             raise GoogleError(google_error_reason(err, write='--readonly' not in args))
         return json.loads(done.stdout)
 
-    def gmail_ready(self):
+    def gog_send_ready(self):
         try:
             receipt = json.loads((BASE / 'google/last-consent-receipt.json').read_text())
             return receipt.get('gmail_send') is True and receipt.get('refresh_check_valid') is True
         except (OSError, ValueError):
             return False
 
+    # 0.57.4 (plan D3): a server with no gog client (a new user's) sends Gmail with the owner's Google sign-in, which the web
+    # broker holds (integrations/web/gmail_api.py). This broker keeps the draft, the approval and the checks; it hands over the
+    # approved bytes as a root-only file and gets Google's message id back. Asked over the web broker's OWNER socket.
+    def web_owner(self, action, args, timeout=70):
+        import socket
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(timeout)
+            s.connect(str(WEB_OWNER))
+            s.sendall(json.dumps({'action': action, 'args': args}).encode() + b'\n')
+            reply = json.loads(s.makefile('rb').readline(65536) or b'{}')
+        if not reply.get('ok'):
+            raise RuntimeError(str(reply.get('error'))[:300])
+        return reply.get('result') or {}
+
+    def gmail_api_ready(self):
+        cached = getattr(self, '_gapi', None)
+        if cached and cached[0] > time.time() - 60:
+            return cached[1]
+        try:
+            ok = bool(self.web_owner('gmail_api_ready', {'address': ACCOUNTS.get('gmail')}, timeout=5).get('ready'))
+        except Exception:
+            ok = False
+        self._gapi = (time.time(), ok)
+        return ok
+
+    def gmail_ready(self):
+        return self.gog_send_ready() or self.gmail_api_ready()
+
     def send(self, raw):
+        if not self.gog_send_ready() and self.gmail_api_ready():
+            return self.send_via_google_signin(raw)
         result = self.gog(['gmail', 'send', '--raw-file', '-'], raw)
         identifier = result.get('messageId') or result.get('id') or result.get('message', {}).get('id')
         if not identifier:
             raise RuntimeError('Google returned no message receipt.')
         return identifier
 
+    def send_via_google_signin(self, raw):
+        import hashlib, secrets as _secrets
+        data = raw.encode() if isinstance(raw, str) else bytes(raw)
+        OUTBOX.mkdir(mode=0o700, parents=True, exist_ok=True)
+        name = _secrets.token_hex(16) + '.eml'
+        path = OUTBOX / name
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, 'wb') as f:
+                f.write(data)
+            out = self.web_owner('gmail_api_send', {'name': name, 'sha256': hashlib.sha256(data).hexdigest(), 'address': ACCOUNTS.get('gmail')})
+        finally:
+            try:
+                path.unlink()
+            except OSError:
+                pass
+        if not out.get('id'):
+            raise RuntimeError('Gmail returned no message receipt.')
+        return 'gapi:' + out['id']
+
     def reconcile(self, message_id):
+        if not self.gog_send_ready():
+            return None          # 0.57.4: with only gmail.send, the Sent folder cannot be read; the API's answer was final
         result = self.gog(['--readonly', '--gmail-no-send', 'gmail', 'messages', 'search',
                            'in:sent rfc822msgid:' + message_id, '--max', '5'])
         messages = result.get('messages', [])
@@ -518,6 +613,10 @@ class Provider:
     def icloud_folders(self, limit=100, offset=0):
         from icloud_reader import ICloudReader
         return ICloudReader(icloud_path()).folders(limit=limit, offset=offset)
+
+    def imap_reader(self, mailbox):
+        from icloud_reader import ICloudReader
+        return ICloudReader(imap_path(mailbox))
 
     def activity(self, entry):
         # Nov 5: activity log lives in the browser broker. Best effort; a short local socket call.
@@ -947,6 +1046,8 @@ class Broker:
                         'icloud_connected': (icloud_path()).exists(), 'icloud_send_enabled': self.provider.icloud_send_ready(),
                         'icloud_native_drafts_enabled': True, 'gmail_modify_authorized': self.provider.gmail_modify_ready(),
                         'google_calendar_tasks_authorized': self.provider.calendar_ready(),
+                        'mailboxes': imap_mailboxes(), 'default_account': default_account(),
+                        'mailboxes_note': 'Mailboxes are read with mail_imap_recent / mail_imap_search / mail_imap_read (mailbox = its id). Sending goes from gmail or icloud only.',
                         'manage': 'mark_read/mark_unread/junk/not_junk immediately; move to Trash only after owner /mailtrash approval; never permanent delete.',
                         'approval': 'Every send requires the authenticated owner native Telegram command after exact preview.',
                         'owner_copy': self.auto_cc_rules(),
@@ -1032,6 +1133,40 @@ class Broker:
                 data = got.pop('data')
                 import base64
                 return {**got, 'sha256': hashlib.sha256(data).hexdigest(), 'data_b64': base64.b64encode(data).decode('ascii')}
+            if action in ('imap_list', 'imap_search', 'imap_read', 'imap_folders', 'imap_attachments', 'imap_attachment'):
+                # 0.57.4: the iCloud reader on a Gmail, Yahoo or AOL mailbox (app password, Accounts tab). Read-only: EXAMINE and
+                # BODY.PEEK, nothing marked read, moved or deleted.
+                args = dict(args)
+                reader = self.provider.imap_reader(args.pop('mailbox', None))
+                if action == 'imap_folders':
+                    if set(args) - {'limit', 'offset'}:
+                        raise ValueError('Unsupported folder listing field.')
+                    return reader.folders(limit=args.get('limit', 100), offset=args.get('offset', 0))
+                if action in ('imap_list', 'imap_search'):
+                    if set(args) - {'limit', 'folder_id', 'before_uid', 'uidvalidity', 'filters'}:
+                        raise ValueError('Unsupported mailbox browsing field.')
+                    limit = args.get('limit', 25)
+                    if type(limit) is not int or not 1 <= limit <= 50:
+                        raise ValueError('Limit must be 1–50; follow the returned UID cursor for older messages.')
+                    if action == 'imap_list' and args.get('filters'):
+                        raise ValueError('Use mail_imap_search for filtered browsing.')
+                    if action == 'imap_search' and not args.get('filters'):
+                        raise ValueError('Give at least one filter (from, to, subject, text, since, before, unread).')
+                    return reader.browse(folder_id=args.get('folder_id', 'inbox'), limit=limit, before_uid=args.get('before_uid'),
+                                         uidvalidity=args.get('uidvalidity'), filters=args.get('filters'), message_uid=None)
+                if not isinstance(args.get('uid'), str) or not isinstance(args.get('uidvalidity'), str):
+                    raise ValueError('uid and uidvalidity come from mail_imap_recent / mail_imap_search.')
+                if set(args) - ({'uid', 'uidvalidity', 'folder_id'} | ({'index'} if action == 'imap_attachment' else set())):
+                    raise ValueError('Unsupported message read field.')
+                if action == 'imap_attachment':
+                    got = reader.attachment(folder_id=args.get('folder_id', 'inbox'), uidvalidity=args['uidvalidity'], message_uid=args['uid'], index=args.get('index'))
+                    data = got.pop('data')
+                    import base64
+                    return {**got, 'sha256': hashlib.sha256(data).hexdigest(), 'data_b64': base64.b64encode(data).decode('ascii')}
+                if action == 'imap_attachments':
+                    return reader.attachments(folder_id=args.get('folder_id', 'inbox'), uidvalidity=args['uidvalidity'], message_uid=args['uid'])
+                return reader.browse(folder_id=args.get('folder_id', 'inbox'), limit=25, before_uid=None, uidvalidity=args['uidvalidity'],
+                                     filters=None, message_uid=args['uid'])
             if action == 'icloud_read':
                 if not isinstance(args.get('uid'), str):
                     raise ValueError('An iCloud message UID is required.')

@@ -9,6 +9,9 @@ audience: owner
 
 On Windows the browser worker runs inside **Ubuntu on WSL2**, in **your own Windows account**. Its Chrome windows appear on your Windows desktop (Windows 11 shows Linux windows directly), and that is where you sign in to a site once.
 
+!!! tip "The quick way (0.57.5): download the installer"
+    [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd) installs WSL and Ubuntu if needed, sets up Chrome and Node.js inside Ubuntu, then asks for a join line from **Machines › Add a computer** and adds this PC with one approval on your phone. Double-click it in the Windows account the worker should belong to. See [Download the installers](downloads.md). It is tested in its parts but has not yet been run on a real PC; the steps below are the terminal way, which is proven.
+
 ## Before you start
 - Windows 11 with **WSL2 and Ubuntu**, in the Windows account the worker will belong to. In PowerShell, as that account: `wsl --install -d Ubuntu` (turning WSL on for the first time on a PC needs an administrator once).
 - Your server's address, as `root@YOUR_SERVER`.

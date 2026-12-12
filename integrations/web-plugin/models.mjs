@@ -30,7 +30,9 @@ function presetFrom(name, e) {
   const openai = providerOf(e.ref) === 'openai';
   const price = Array.isArray(e.price) && e.price.length === 2 ? e.price : null;
   return {ref: e.ref, label: e.label || e.ref.slice(e.ref.indexOf('/') + 1), about: e.about || '', price,
-    note: [e.about, price ? `${money(price[0])} in / ${money(price[1])} out per million tokens` : 'price not in the catalog', openai ? 'billed to your OpenAI account' : ''].filter(Boolean).join(' · '),
+    note: [e.about, price ? `${money(price[0])} in / ${money(price[1])} out per million tokens` : 'price not in the catalog',
+      Array.isArray(e.price_long) && e.long_over ? `${money(e.price_long[0])} / ${money(e.price_long[1])} for a reply whose conversation is over ${Math.round(e.long_over / 1000)}K tokens` : '',
+      openai ? 'billed to your OpenAI account' : ''].filter(Boolean).join(' · '),
     fallback: e.fallback || (e.ref === 'anthropic/claude-sonnet-5-5' ? 'anthropic/claude-opus-5-5' : 'anthropic/claude-sonnet-5-5'),
     params: paramsFor(e.ref), ...(openai ? {runtime: 'openclaw'} : {}),
     efforts: Array.isArray(e.efforts) && e.efforts.length ? e.efforts.filter(x => EFFORTS.includes(x)) : EFFORTS.slice(),
@@ -459,7 +461,7 @@ export async function switchScope(call, scope, name, env = process.env, fetchImp
     // The Composer is called by the server's browser broker, not the gateway: it needs its own OpenAI key for GPT models.
     if (scope === 'composer' && PRESETS[key].ref.startsWith('openai/')) {
       const now = await call('model_settings', {}, true).catch(() => null);
-      if (now?.keys && !now.keys.openai) return `Not switched: the Packet Composer runs on the server's broker, which has no OpenAI key yet. Add it once on the Mac with: bash bin/set-web-key.sh openai — then send /ai composer ${key} again.`;
+      if (now?.keys && !now.keys.openai) return `Not switched: the Packet Composer runs on the server's broker, which has no OpenAI key yet. Add it once on the dashboard (Settings › API keys › OpenAI), then send /ai composer ${key} again.`;
     }
   }
   const d = await call('model_settings', {set: {[scope]: key}}, true);

@@ -22,12 +22,14 @@ are re-checked against the provider's current documentation; 'mock-social' is th
 """
 import base64
 import hashlib
+import hmac
 import json
 import os
 import re
 import secrets
 import sqlite3
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from contextlib import contextmanager
@@ -92,10 +94,41 @@ class OAuthError(ValueError):
     pass
 
 
+# 0.57.4 (plan C0/C1): the shared PROCURATOR app. config/oauth-shared.json (shipped with the release, set by the publisher):
+#   {"relay": "https://auth.assistant.example.com", "google": {"client_id": "...apps.googleusercontent.com", "client_secret": "..."}}
+# When a provider has no client of the server's own (secrets/oauth/<provider>-client.json, the environment, or the provider entry),
+# the shared client is used and the provider sends the browser to the relay, which sends it back here. The relay never sees a
+# token: the code is exchanged here with this server's PKCE verifier. A client of the server's own always wins.
+SHARED_FILE = Path(os.environ.get('PROCURATOR_OAUTH_SHARED', '/opt/procurator/config/oauth-shared.json'))
+RELAY_REGISTER_DAYS = 7
+
+
+def http_json(url, data, timeout=20):
+    req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={'Content-Type': 'application/json', 'Accept': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode() or '{}')
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode() or '{}')
+        except ValueError:
+            return {'ok': False, 'error': 'HTTP %d' % e.code}
+
+
+def _b64d(s):
+    return base64.urlsafe_b64decode(s + '=' * (-len(s) % 4))
+
+
+def relay_mac(secret_b64, payload):
+    return b64url(hmac.new(_b64d(secret_b64), payload.encode(), hashlib.sha256).digest())
+
+
 class OAuthStore:
-    def __init__(self, path, secrets_dir=SECRETS, now=time.time, post=http_form, identities=None, client_secret=None, providers=None, test_profile=False):
+    def __init__(self, path, secrets_dir=SECRETS, now=time.time, post=http_form, identities=None, client_secret=None, providers=None, test_profile=False,
+                 post_json=None, shared_file=None):
         """identities: {provider: fn(access_token) -> [{external_id, display, kind}]} (adapters supply them)."""
         self.path, self.secrets, self.now, self.post = str(path), Path(secrets_dir), now, post
+        self.post_json, self.shared_file = post_json or http_json, shared_file or SHARED_FILE      # 0.57.4: the relay
         self.identities = identities or {}
         self.client_secret = client_secret or self._secret_from_file
         self.providers = providers or PROVIDERS
@@ -126,14 +159,91 @@ class OAuthStore:
         except (OSError, ValueError):
             return None
 
-    def client_id(self, provider):
+    def own_client_id(self, provider):
         p = self.providers.get(provider) or {}
         return (p.get('client_id') or os.environ.get('PROCURATOR_OAUTH_%s_CLIENT_ID' % provider.upper().replace('-', '_'))
                 or (self.client_file(provider) or {}).get('client_id') or '')
 
+    def client_id(self, provider):
+        return self.own_client_id(provider) or ((self.shared(provider) or {}).get('client_id') or '')
+
     def _secret_from_file(self, provider):
         env = os.environ.get('PROCURATOR_OAUTH_%s_CLIENT_SECRET' % provider.upper().replace('-', '_'))
-        return env or (self.client_file(provider) or {}).get('client_secret')
+        if self.own_client_id(provider):
+            return env or (self.client_file(provider) or {}).get('client_secret')
+        return (self.shared(provider) or {}).get('client_secret')
+
+    # ---------- 0.57.4: the shared app through the relay ----------
+    def shared(self, provider):
+        """The publisher's client for this provider, or None: {'client_id', 'client_secret', 'relay'}."""
+        try:
+            d = json.loads(Path(self.shared_file).read_text())
+        except (OSError, ValueError):
+            return None
+        c = d.get(provider) if isinstance(d, dict) else None
+        relay = str((d or {}).get('relay') or '').rstrip('/')
+        if not isinstance(c, dict) or not c.get('client_id') or not relay.startswith('https://'):
+            return None
+        return {'client_id': c['client_id'], 'client_secret': c.get('client_secret') or '', 'relay': relay}
+
+    def uses_relay(self, provider):
+        return not self.own_client_id(provider) and bool(self.shared(provider))
+
+    def _relay_file(self):
+        return self.secrets / 'oauth' / 'relay.json'
+
+    def relay_secret(self):
+        f = self._relay_file()
+        try:
+            d = json.loads(f.read_text())
+            if isinstance(d, dict) and len(_b64d(d.get('secret', ''))) >= 32:
+                return d
+        except (OSError, ValueError):
+            pass
+        d = {'secret': b64url(secrets.token_bytes(32)), 'registered': {}}
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix('.tmp')
+        tmp.write_text(json.dumps(d))
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, f)
+        return d
+
+    def relay_proof(self, challenge):
+        """The answer to the relay's registration challenge (the dashboard serves it at /oauth/relay-check)."""
+        if not isinstance(challenge, str) or not re.fullmatch(r'[A-Za-z0-9_-]{16,64}', challenge):
+            return None
+        return relay_mac(self.relay_secret()['secret'], challenge)
+
+    def relay_register(self, relay, origin):
+        d = self.relay_secret()
+        key = relay + ' ' + origin
+        if (d.get('registered') or {}).get(key, 0) > self.now() - RELAY_REGISTER_DAYS * 86400:
+            return
+        out = self.post_json(relay + '/register', {'origin': origin, 'secret': d['secret']})
+        if not out.get('ok'):
+            raise OAuthError('The PROCURATOR sign-in relay did not accept this server (%s). Check that %s is reachable over HTTPS, then try again.' % (
+                re.sub(r'[^\w .:/-]', '', str(out.get('error') or 'no answer'))[:120], origin))
+        d.setdefault('registered', {})[key] = self.now()
+        f = self._relay_file()
+        tmp = f.with_suffix('.tmp')
+        tmp.write_text(json.dumps(d))
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, f)
+
+    def _wrap_state(self, flow_state, origin):
+        payload = b64url(json.dumps({'o': origin, 's': flow_state}, separators=(',', ':')).encode())
+        return payload + '.' + relay_mac(self.relay_secret()['secret'], payload)
+
+    def _unwrap_state(self, state):
+        """A state that came back through the relay: check this server signed it, and return its own flow id."""
+        payload, _, sig = str(state or '').partition('.')
+        try:
+            inner = json.loads(_b64d(payload)).get('s')
+        except (ValueError, TypeError, AttributeError):
+            return None
+        if not sig or not hmac.compare_digest(sig, relay_mac(self.relay_secret()['secret'], payload)):
+            return None
+        return inner if isinstance(inner, str) else None
 
     def status(self, pid):
         p = self.providers[pid]
@@ -177,8 +287,15 @@ class OAuthStore:
     def begin(self, provider, redirect_uri):
         p = self.provider(provider)
         state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
+        sent_state = state
+        if self.uses_relay(provider):                  # 0.57.4: the shared app returns through the relay, then here
+            relay = self.shared(provider)['relay']
+            u = urllib.parse.urlsplit(redirect_uri)
+            origin = '%s://%s' % (u.scheme, u.netloc)
+            self.relay_register(relay, origin)
+            redirect_uri, sent_state = relay + '/oauth/callback', self._wrap_state(state, origin)
         q = {'response_type': 'code', 'client_id': self.client_id(provider),
-             'redirect_uri': redirect_uri, 'scope': ' '.join(p['scopes']), 'state': state}
+             'redirect_uri': redirect_uri, 'scope': ' '.join(p['scopes']), 'state': sent_state}
         if not q['client_id']:
             raise OAuthError('%s has no client id configured (Setup > Connections, advanced).' % p['title'])
         q.update(p.get('extra_auth') or {})  # e.g. Google: access_type=offline + prompt=consent so a refresh token is issued
@@ -191,6 +308,8 @@ class OAuthStore:
         return {'url': p['auth_url'] + ('&' if '?' in p['auth_url'] else '?') + urllib.parse.urlencode(q), 'state': state, 'expires_in': 600}
 
     def complete(self, state, code, error=None):
+        if '.' in str(state or ''):                    # 0.57.4: came back through the relay
+            state = self._unwrap_state(state) or ''
         with self.db() as db:
             flow = db.execute('SELECT * FROM oauth_flows WHERE state=?', (str(state or ''),)).fetchone()
             if not flow:

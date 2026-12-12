@@ -93,7 +93,7 @@ test('/gsearch commands', async () => {
 
 test('status text without a key, and the task pattern', () => {
   assert.match(statusText({key_set: false, enabled: true, model: 'm', searches_month: 0, month_cap: 1, free_month: 5000, spent_24h_usd: 0, daily_usd: 1,
-    finder: false, finder_pages: 3, card_days: 30, cards: 0}), /NOT SET UP \(on the Mac: bash bin\/set-web-key\.sh gemini\)[\s\S]*finder\): off/);
+    finder: false, finder_pages: 3, card_days: 30, cards: 0}), /NOT SET UP \(dashboard › Settings › API keys › Google Gemini\)[\s\S]*finder\): off/);
   assert.equal(taskOf('agent:main:deepwork-7-p2-l1'), 'T-7');
   assert.equal(taskOf('agent:main:deepwork-7-v1'), 'T-7');
   assert.equal(taskOf('agent:main:telegram:direct:1'), null);

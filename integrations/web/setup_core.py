@@ -455,4 +455,100 @@ def apply_request(req, box, opener=_urlopen):
             raise SetupError('Internal: no owner id.')
         out = finish(box, None, bot, owner, timezone=req.get('timezone', ''), opener=opener, restart=False)
         return {'ok': True, 'bot': out['bot'], 'owner_name': out['owner_name'], 'owner_first': str(owner.get('first_name') or '')[:40], 'restart': True}
+    if action == 'machine_add':          # 0.57.4: a computer the owner approved on the dashboard (machine_join.py)
+        sys.path.insert(0, str(box.root / 'bin'))
+        import machine as M
+        try:
+            how = M.register(str(req.get('name') or ''), str(req.get('ssh_key') or ''), root=box.root)
+        except M.MachineError as e:
+            raise SetupError(str(e))
+        return {'ok': True, 'how': how}
+    if action == 'key_save':             # 0.57.5: Settings › API keys (api_keys.py): admin key files and the gateway's variables
+        import api_keys
+        try:
+            return api_keys.root_save(str(req.get('name') or ''), req.get('value'), install=box.root)
+        except api_keys.KeyError_ as e:
+            raise SetupError(str(e))
+    if action == 'gateway_restart':      # 0.57.5: after a key that the gateway reads; refused during a phone call
+        return gateway_restart(box)
+    if str(action or '').startswith('phone_'):   # 0.57.4 (Track E): every Twilio call runs here, with the token from twilio.json
+        return {'ok': True, **phone_step(req, box)}
     raise SetupError('Unknown setup step.')
+
+
+GATEWAY_CONTAINER = 'procurator-openclaw-gateway-1'
+COMPOSE_EXTRA = ('compose.private.yaml', 'compose.web.yaml', 'compose.mail.yaml', 'compose.voice.yaml', 'compose.google.yaml')
+
+
+def compose_args(root):
+    """The compose files the installer and the deploy scripts use (the ones present), as -f arguments."""
+    out = ['-f', 'compose.yaml']
+    for f in COMPOSE_EXTRA:
+        if (Path(root) / f).is_file():
+            out += ['-f', f]
+    return out
+
+
+def call_in_progress(box):
+    """True while a phone call is in progress, or when that cannot be checked on a running gateway (bin/call-guard.mjs, as the
+    deploy scripts ask). A stopped gateway has no call."""
+    guard = getattr(box, 'call_guard', None)
+    if guard:
+        return guard()
+    if not box.gateway_running():
+        return False
+    g = Path(box.root) / 'bin' / 'call-guard.mjs'
+    if not g.is_file():
+        return False
+    try:
+        with open(g, 'rb') as fh:
+            r = subprocess.run(['docker', 'exec', '-i', GATEWAY_CONTAINER, 'node', '--input-type=module'], stdin=fh, capture_output=True, timeout=40)
+        return r.returncode != 0
+    except (OSError, subprocess.TimeoutExpired):
+        return True
+
+
+def gateway_restart(box):
+    """Recreate the gateway so it reads its environment files again. Runs on its own (systemd-run), so the page answers at once
+    and a restart never waits on the dashboard's 60-second limit."""
+    if call_in_progress(box):
+        raise SetupError('A phone call is in progress (or could not be checked). Restart after the call.')
+    unit = 'procurator-gateway-restart-%d' % int(time.time())
+    box.run(['systemd-run', '--unit', unit, '--collect', '--no-block', '--working-directory', str(box.root), '/usr/bin/docker', 'compose']
+            + compose_args(box.root) + ['up', '-d', '--no-build', '--force-recreate', 'openclaw-gateway'], timeout=60)
+    return {'ok': True, 'message': 'The assistant is restarting (about 3 minutes). Telegram answers again when it is back.'}
+
+
+INSTANCE_ENV = Path(os.environ.get('PROCURATOR_INSTANCE_ENV', '/etc/procurator/instance.env'))
+
+
+def gateway_line(box):
+    """The number the gateway's phone service is set up for (voice-call fromNumber), or None."""
+    try:
+        c = json.loads((Path(box.root) / 'state' / 'openclaw.json').read_text())
+        return ((c.get('plugins') or {}).get('entries') or {}).get('voice-call', {}).get('config', {}).get('fromNumber') or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def phone_step(req, box, opener=None, probe=None):
+    import phone_setup as PS
+    action = req.get('action')
+    try:
+        if action == 'phone_connect':
+            return PS.connect(req.get('sid'), req.get('token'), state=STATE_VOICE, opener=opener)
+        if action == 'phone_numbers':
+            return PS.numbers(req.get('area_code') or None, state=STATE_VOICE, opener=opener)
+        if action == 'phone_buy':
+            return PS.buy(req.get('number'), req.get('monthly_usd'), state=STATE_VOICE, opener=opener)
+        if action == 'phone_wire':
+            env = read_env(INSTANCE_ENV)
+            base = env.get('PROCURATOR_PUBLIC_BASE') or ('https://' + env['DOMAIN'] if env.get('DOMAIN') else '')
+            out = PS.wire(req.get('number'), base, state=STATE_VOICE, opener=opener, probe=probe, gateway_line=gateway_line(box))
+            write_env(INSTANCE_ENV, {'PROCURATOR_VOICE_LINE': out['number']})
+            return out
+        if action == 'phone_sms':                  # 0.57.5: text messages on/off (was bin/connect-sms.py)
+            return PS.sms_set(bool(req.get('on')), req.get('registration'), state=STATE_VOICE)
+    except PS.PhoneError as e:
+        raise SetupError(str(e))
+    raise SetupError('Unknown phone step.')
