@@ -8,6 +8,13 @@
     "featured": true
   },
   {
+    "id": "takeout-pickup-order",
+    "file": "clip-takeout-order.mp4",
+    "poster": "clip-takeout-order.jpg",
+    "title": "Order takeout for pickup",
+    "caption": "A real store. From one Telegram message it builds a pickup order on a Windows PC, swaps in the closest item when one is missing, and asks before it types your name and email and before it picks how to pay. It stops at the card form with nothing charged. Recorded Dec 12, 2026 on release 0.57.5; speed-ups marked, personal details blurred."
+  },
+  {
     "id": "phone-bill-addons",
     "file": "clip-phone-bill.mp4",
     "poster": "clip-phone-bill.jpg",
