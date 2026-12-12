@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- The site's home page, built from docs/site/landing/index.html by docs/site/build.py (placeholders @...@ and the
-     public/private blocks are filled there). Design source: the PROCURATOR landing canvas. Fonts and images are this
-     site's own files; nothing loads from another host. -->
+     public/private blocks are filled there). Design source: the PROCURATOR landing canvas. Fonts, images and videos are
+     this site's own files. The one script from another host is the Google Analytics tag, added by build.py to every
+     page only while landing/analytics.json names a measurement ID. -->
 <title>PROCURATOR · a local, autonomous, and auditable open-source AI agent</title>
 <meta name="description" content="PROCURATOR runs on your own server and your own computers. It signs in, files the claim, builds the cart and works your inbox, and every send, submit and purchase waits for your approval.">
 <meta property="og:title" content="PROCURATOR">
@@ -56,6 +57,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <span style="font-weight: 600; font-size: 16px; letter-spacing: 0.1em">PROCURATOR</span>
 </a>
 <nav class="nav-links" aria-label="Sections" style="display: flex; gap: 32px; font-size: 14px">
+<!--clip--><a href="#watch" style="text-decoration: none; color: #9AA3B5">Watch</a><!--/clip-->
 <a href="#whats-new" style="text-decoration: none; color: #9AA3B5">What's new</a>
 <a href="#capabilities" style="text-decoration: none; color: #9AA3B5">Capabilities</a>
 <a href="#approval" style="text-decoration: none; color: #9AA3B5">Approvals</a>
@@ -79,10 +81,11 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <h1 style="margin: 0; font-size: clamp(30px, 3.7vw, 52px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 600; text-wrap: balance">A local, autonomous, and auditable <span style="color: #F1A429">open-source AI agent.</span></h1>
 <p style="margin: 0; font-size: 18px; line-height: 1.55; color: #9AA3B5; max-width: 640px">PROCURATOR is built for professionals. It signs in to your portals, files the claim, builds the cart and works your inbox, from your own server and your own computers. Every send, submit and purchase waits for your approval.</p>
 <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; align-items: center">
-<!--public--><a href="@REPO_URL@" style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 10px; background: #F1A429; color: #0A0C12; text-decoration: none; font-size: 16px; font-weight: 600">View on GitHub</a><!--/public--><!--private--><a href="docs/" style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 10px; background: #F1A429; color: #0A0C12; text-decoration: none; font-size: 16px; font-weight: 600">Read the docs</a><!--/private-->
+<!--public--><a href="@REPO_URL@" data-ga="hero-github" style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 10px; background: #F1A429; color: #0A0C12; text-decoration: none; font-size: 16px; font-weight: 600">View on GitHub</a><!--/public--><!--private--><a href="docs/" data-ga="hero-docs" style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 10px; background: #F1A429; color: #0A0C12; text-decoration: none; font-size: 16px; font-weight: 600">Read the docs</a><!--/private-->
+<!--clip--><a href="#watch" data-ga="hero-watch" style="display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 22px; border-radius: 10px; border: 1px solid #2B3245; text-decoration: none; font-size: 16px; font-weight: 600; color: #EDEFF3"><span aria-hidden="true" style="display: inline-block; width: 0; height: 0; border-left: 10px solid #F1A429; border-top: 6px solid transparent; border-bottom: 6px solid transparent"></span>Watch it work</a><!--/clip-->
 <a href="#capabilities" style="display: inline-flex; align-items: center; height: 52px; padding: 0 20px; text-decoration: none; font-size: 16px; font-weight: 500; color: #EDEFF3">See what is proven</a>
 </div>
-<!--waitlist--><p style="margin: 0; font-size: 14px; line-height: 1.5; color: #7C869B">Not ready to set up a server? <a href="#updates" style="color: #3BB8EE">Get an email when the easier installer ships</a>.</p><!--/waitlist-->
+<!--waitlist--><p style="margin: 0; font-size: 14px; line-height: 1.5; color: #7C869B">Not ready to set up a server? <a href="#early-access" data-ga="hero-early-access" style="color: #3BB8EE">Get an email when the guided installer ships</a>.</p><!--/waitlist-->
 </div>
 
 <div style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 24px">
@@ -254,14 +257,36 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 </section>
 <!--clip-->
 <section id="watch" style="border-top: 1px solid #1A1F2C">
-<div style="max-width: 960px; margin: 0 auto; padding: 56px 32px; display: flex; flex-direction: column; gap: 16px">
-<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">Watch a real run</div>
-<h2 style="margin: 0; font-size: clamp(26px, 2.8vw, 38px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">One errand, start to approval, unedited.</h2>
-<video controls preload="none" playsinline @CLIP_POSTER@style="width: 100%; border-radius: 14px; border: 1px solid #232938; background: #000"><source src="assets/run.mp4" type="video/mp4"></video>
-<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #7C869B">@CLIP_CAPTION@</p>
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 820px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">Watch real runs</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.2vw, 44px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 600">You ask from your phone. Your own computer does the work. Nothing is sent until you approve it.</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #9AA3B5">Screen recordings of the Mac browser beside the Telegram chat on an iPhone. Long waits are cut or sped up, and every speed-up is marked on screen.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 32px">
+@CLIPS@
+</div>
 </div>
 </section>
 <!--/clip-->
+<!--waitlist--><section id="early-access" style="border-top: 1px solid #1A1F2C; background: #11151F">
+<div style="max-width: 1200px; margin: 0 auto; padding: 64px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 32px 56px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">Early access</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.2vw, 44px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 600">Want one working for you?</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #9AA3B5">Leave your email. You get a note when the guided installer ships (it sets up the server, your Mac or PC and your phone for you) and when a new recorded run is posted. Nothing else.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<form data-waitlist data-where="after-videos" action="@WAITLIST_ACTION@" method="post" target="_blank" style="display: flex; flex-wrap: wrap; gap: 10px">
+<label for="pc-email-top" style="position: absolute; left: -9999px">Email address</label>
+<input id="pc-email-top" type="email" name="email" required autocomplete="email" placeholder="you@example.com" style="flex: 1 1 240px; min-width: 0; height: 52px; padding: 0 16px; border: 1px solid #2B3245; border-radius: 10px; font-size: 16px; font-family: inherit; color: #EDEFF3; background: #0A0C12">
+<input type="hidden" name="embed" value="1"><input type="hidden" name="tag" value="landing-early-access">
+<button type="submit" style="height: 52px; padding: 0 24px; border: 0; border-radius: 10px; background: #F1A429; color: #0A0C12; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer">Get early access</button>
+</form>
+<p style="margin: 0; font-size: 12px; line-height: 1.6; color: #7C869B">Your address goes to Buttondown, the mailing-list service, and is used only for these emails. Buttondown asks you to confirm it first, and every email has an unsubscribe link.</p>
+</div>
+</div>
+</section><!--/waitlist-->
 
 <section style="border-top: 1px solid #1A1F2C; border-bottom: 1px solid #1A1F2C">
 <div style="max-width: 1200px; margin: 0 auto; padding: 36px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 24px">
@@ -648,8 +673,8 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <p style="margin: 40px 0 0; font-size: 14px; line-height: 1.6; color: #3B4254; max-width: 760px"><!--public-->This is a public preview. In release 0.56.1 a fresh install still needs one or two commands typed by hand; the <a href="setup/install/" style="color: #3BB8EE">install guide</a> lists them, and 0.56.2 removes them.<!--/public--><!--private-->This is a private preview: the source opens with the first public release.<!--/private--> Today it suits people who are comfortable creating a server and a Telegram bot. A guided installer and signed desktop apps are being built.</p>
 <!--waitlist--><div id="updates" style="margin-top: 40px; padding: 28px; border-radius: 14px; background: #FFFFFF; border: 1px solid #D5D9E2; max-width: 760px; display: flex; flex-direction: column; gap: 14px">
 <h3 style="margin: 0; font-size: 22px; letter-spacing: -0.015em; font-weight: 600">Not ready to install today?</h3>
-<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #3B4254">Leave your email and get a note when 0.56.2 ships an installer with no commands typed by hand, and again when the guided installer arrives. Release news only; every email has an unsubscribe link.</p>
-<form data-waitlist action="@WAITLIST_ACTION@" method="post" target="_blank" style="display: flex; flex-wrap: wrap; gap: 10px">
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #3B4254">Leave your email and get a note when the guided installer arrives: it sets up the server, your Mac or PC and your phone without commands typed by hand. Release news only; every email has an unsubscribe link.</p>
+<form data-waitlist data-where="install" action="@WAITLIST_ACTION@" method="post" target="_blank" style="display: flex; flex-wrap: wrap; gap: 10px">
 <label for="pc-email" style="position: absolute; left: -9999px">Email address</label>
 <input id="pc-email" type="email" name="email" required autocomplete="email" placeholder="you@example.com" style="flex: 1 1 240px; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid #B8BFCC; border-radius: 8px; font-size: 16px; font-family: inherit; color: #0A0C12; background: #FFFFFF">
 <input type="hidden" name="embed" value="1"><input type="hidden" name="tag" value="landing-page">
@@ -697,6 +722,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 </div>
 </div>
 <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #7C869B; max-width: 900px">Company and product names identify where PROCURATOR has been tested. No affiliation or endorsement is implied. Health features handle reading and logistics; they are not medical advice. Early release, not independently audited. © 2026 Primaris Research Group. Apache-2.0.</p>
+<!--analytics--><p style="margin: 0; font-size: 12px; line-height: 1.6; color: #5B6475; max-width: 900px">This site counts visits, video plays and sign-ups with Google Analytics, with its advertising features off. In the EEA, the UK and Switzerland it sets no analytics cookies.</p><!--/analytics-->
 </div>
 </footer>
 

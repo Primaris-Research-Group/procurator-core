@@ -139,6 +139,35 @@ def md_cell(s):
     return str(s or '').replace('|', '\\|').replace('\n', ' ').strip()
 
 
+# One recorded run on the landing page (landing/clips.json). data-clip names it in the analytics events.
+CLIP_HTML = (
+    '<figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">'
+    '<video controls preload="none" playsinline {poster}data-clip="{id}" style="width: 100%; aspect-ratio: 16 / 9; '
+    'border-radius: 14px; border: 1px solid #232938; background: #000"><source src="assets/{file}" type="video/mp4"></video>'
+    '<figcaption style="display: flex; flex-direction: column; gap: 6px">'
+    '<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">{title}</span>'
+    '<span style="font-size: 13px; line-height: 1.6; color: #7C869B">{caption}</span></figcaption></figure>')
+
+# Google Analytics 4 (landing/analytics.json). No ad features. In the EEA, the UK and Switzerland consent defaults to denied,
+# so there Google receives only cookieless pings. Events: video_start / video_complete (data-clip), sign_up (the
+# release-news forms) and select_content (links marked data-ga).
+GA_TAG = (
+    '<script async src="https://www.googletagmanager.com/gtag/js?id=@GA4@"></script>'
+    '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}'
+    "var pcNo={ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'};"
+    "gtag('consent','default',Object.assign({analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI',"
+    "'FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH']},pcNo));"
+    "gtag('consent','default',Object.assign({analytics_storage:'granted'},pcNo));"
+    "gtag('js',new Date());gtag('config','@GA4@',{allow_google_signals:false,allow_ad_personalization_signals:false});"
+    "document.addEventListener('DOMContentLoaded',function(){"
+    "document.querySelectorAll('video[data-clip]').forEach(function(v){var s=0;"
+    "v.addEventListener('play',function(){if(!s){s=1;gtag('event','video_start',{video_title:v.dataset.clip});}});"
+    "v.addEventListener('ended',function(){gtag('event','video_complete',{video_title:v.dataset.clip});});});"
+    "document.querySelectorAll('form[data-waitlist]').forEach(function(f){f.addEventListener('submit',function(){"
+    "gtag('event','sign_up',{method:'buttondown',form_location:f.dataset.where||''});});});"
+    "document.querySelectorAll('[data-ga]').forEach(function(a){a.addEventListener('click',function(){"
+    "gtag('event','select_content',{content_type:'link',item_id:a.dataset.ga});});});});</script>\n")
+
 class Build:
     def __init__(self, src, preview, source='public'):
         self.source = source   # 'private' until the repository is public: no links into it, and the site says so
@@ -658,6 +687,7 @@ class Build:
             raise SystemExit('zensical build failed:\n  ' + '\n  '.join(keep[:80] or log.splitlines()[-40:]))
         built = self.work / 'site'
         self.landing(built)
+        self.analytics(built)
         if self.source == 'private':
             self.unlink_repository(built)
         self.check_output(built, denylist)
@@ -686,8 +716,9 @@ class Build:
         else:
             install = ('<a href="setup/install/" style="color: #3BB8EE">Read the install guide</a>'
                        '<span style="color: #7C869B"> · the installer opens with the first public release</span>')
-        # The waitlist (landing/waitlist.json: the Buttondown username) and the real-run clip (landing/run.mp4 with run.json)
-        # appear only when they are set up, so the page never shows a form that goes nowhere or an empty player.
+        # The waitlist (landing/waitlist.json: the Buttondown username), the recorded runs (landing/clips.json) and the
+        # analytics notice (landing/analytics.json) appear only when they are set up, so the page never shows a form that
+        # goes nowhere, an empty player or a notice for a tag that is not there.
         waitlist = ''
         try:
             waitlist = (json.loads((SITE / 'landing' / 'waitlist.json').read_text()).get('buttondown') or '').strip()
@@ -695,25 +726,19 @@ class Build:
             waitlist = ''
         if waitlist and not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', waitlist):
             raise SystemExit('landing/waitlist.json: "buttondown" must be the Buttondown username (letters, digits, - or _)')
-        clip, clip_info = SITE / 'landing' / 'run.mp4', {}
-        if clip.exists():
-            try:
-                clip_info = json.loads((SITE / 'landing' / 'run.json').read_text())
-            except (OSError, ValueError):
-                raise SystemExit('landing/run.mp4 needs landing/run.json with its "caption" (when and where it was recorded)')
-            if not str(clip_info.get('caption') or '').strip():
-                raise SystemExit('landing/run.json: "caption" is required')
-        for name, on in (('waitlist', bool(waitlist)), ('clip', clip.exists())):
+        clips = self.clips()
+        ga = self.analytics_id()
+        for name, on in (('waitlist', bool(waitlist)), ('clip', bool(clips)), ('analytics', bool(ga))):
             if on:
                 t = re.sub(r'<!--/?%s-->' % name, '', t)
             else:
                 t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (name, name), '', t, flags=re.S)
         if waitlist:
             t = t.replace('@WAITLIST_ACTION@', 'https://buttondown.com/api/emails/embed-subscribe/' + waitlist)
-        if clip.exists():
-            poster = SITE / 'landing' / 'run.jpg'
-            t = t.replace('@CLIP_CAPTION@', html.escape(str(clip_info['caption']).strip()))
-            t = t.replace('@CLIP_POSTER@', 'poster="assets/run.jpg" ' if poster.exists() else '')
+        if clips:
+            t = t.replace('@CLIPS@', '\n'.join(CLIP_HTML.format(
+                id=html.escape(c['id']), file=html.escape(c['file']), title=html.escape(c['title']), caption=html.escape(c['caption']),
+                poster=('poster="assets/%s" ' % html.escape(c['poster'])) if c.get('poster') else '') for c in clips))
         n_cmd = len([c for c in self.inventory['commands'] if c['name'] not in X_COMMANDS])
         n_tool = len([x for x in self.inventory['tools'] if x['name'] not in X_TOOLS])
         for key, val in (('@SITE_URL@', SITE_URL), ('@REPO_URL@', REPO_URL), ('@INSTALL@', install), ('@RELEASE@', self.release),
@@ -721,17 +746,59 @@ class Build:
             t = t.replace(key, val)
         if self.preview:   # file URLs: no directory indexes
             t = re.sub(r'href="((?:docs|start/proven|setup/install)/)"', lambda m: 'href="%sindex.html"' % m.group(1) if m.group(1) == 'docs/' else 'href="%s.html"' % m.group(1).rstrip('/'), t)
-        left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private|waitlist|clip)-->', t)
+        left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private|waitlist|clip|analytics)-->', t)
         if left:
             raise SystemExit('landing page: unfilled %s' % sorted(set(left)))
         (built / 'index.html').write_text(t)
         shutil.copyfile(self.src / 'docs/images/procurator-logo-dark.svg', built / 'assets' / 'procurator-logo.svg')
         shutil.copyfile(SITE / 'landing' / 'procurator-social.png', built / 'assets' / 'procurator-social.png')
-        for f in ('run.mp4', 'run.jpg'):
-            if clip.exists() and (SITE / 'landing' / f).exists():
+        for c in clips:
+            for f in filter(None, (c['file'], c.get('poster'))):
                 shutil.copyfile(SITE / 'landing' / f, built / 'assets' / f)
         for f in ('dashboard-desktop.webp', 'dashboard-phone.webp'):   # the real-dashboard section's screenshots (demo data)
             shutil.copyfile(SITE / 'landing' / f, built / 'assets' / f)
+
+    def clips(self):
+        """landing/clips.json: the recorded runs shown under "Watch real runs", in order. Each names its video and poster
+        (files in landing/), a title and a caption that says when it was recorded and what was blurred or sped up."""
+        f = SITE / 'landing' / 'clips.json'
+        if not f.exists():
+            return []
+        try:
+            clips = json.loads(f.read_text())
+        except ValueError as e:
+            raise SystemExit('landing/clips.json: %s' % e)
+        for c in clips:
+            for k in ('id', 'file', 'title', 'caption'):
+                if not str(c.get(k) or '').strip():
+                    raise SystemExit('landing/clips.json: every clip needs "%s"' % k)
+            for k in ('file', 'poster'):
+                v = c.get(k)
+                if v and (not re.fullmatch(r'[a-z0-9][a-z0-9-]*\.(mp4|jpg|webp)', v) or not (SITE / 'landing' / v).exists()):
+                    raise SystemExit('landing/clips.json: %s %r must be a file in landing/ (lower case, digits, -)' % (k, v))
+        return clips
+
+    def analytics_id(self):
+        """landing/analytics.json: the Google Analytics 4 measurement ID ({"ga4": "G-..."}). Empty: no tag anywhere."""
+        try:
+            ga = (json.loads((SITE / 'landing' / 'analytics.json').read_text()).get('ga4') or '').strip()
+        except (OSError, ValueError):
+            ga = ''
+        if ga and not re.fullmatch(r'G-[A-Z0-9]{4,20}', ga):
+            raise SystemExit('landing/analytics.json: "ga4" must be a GA4 measurement ID such as G-ABC123XYZ')
+        return ga
+
+    def analytics(self, built):
+        """Adds the Google Analytics tag to every page (the landing page and the guide). The only script this site loads
+        from another host; check_output allows exactly this one address and nothing else."""
+        ga = self.analytics_id()
+        if not ga:
+            return
+        tag = GA_TAG.replace('@GA4@', ga)
+        for f in built.rglob('*.html'):
+            t = f.read_text()
+            if '</head>' in t and 'googletagmanager.com' not in t:
+                f.write_text(t.replace('</head>', tag + '</head>', 1))
 
     def unlink_repository(self, built):
         """While the repository is private, a link into it is a dead end for a visitor: keep the words, drop the link."""
@@ -759,6 +826,9 @@ class Build:
         # The site's own public address is a decided public name; it is taken out before the denylist scan (which, in the
         # owner's copy, forbids the owner's apex domain) so that only other uses of that domain are caught.
         own_host = re.sub(r'^https?://([^/]+)/.*$', r'\1', SITE_URL)
+        # The one exception to "nothing loads from another host": the Google Analytics loader, exactly as analytics() adds it.
+        ga = self.analytics_id()
+        ga_loader = ('<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>' % ga) if ga else ''
         for f in built.rglob('*'):
             if not f.is_file() or f.suffix not in ('.html', '.js', '.json', '.xml', '.txt', '.css', '.svg'):
                 continue
@@ -773,7 +843,7 @@ class Build:
                     for m in rx.finditer(plain):
                         if not re.search(r'(^|\D)555(\D|$)', m.group(0)):
                             bad.append('%s: %s (%s)' % (name, what, m.group(0)))
-                for m in loads.finditer(t):
+                for m in loads.finditer(t.replace(ga_loader, '') if ga_loader else t):
                     bad.append('%s: loads from another host: %s' % (name, m.group(0)[:120]))
         if bad:
             raise SystemExit('Output check failed (nothing was copied):\n  ' + '\n  '.join(sorted(set(bad))[:80]))

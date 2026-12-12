@@ -1,0 +1,16 @@
+[
+  {
+    "id": "pet-insurance-claim",
+    "file": "clip-pet-claim.mp4",
+    "poster": "clip-pet-claim.jpg",
+    "title": "File a pet-insurance claim",
+    "caption": "A real account. It finds the latest vet invoice, signs in with your passkey, answers the claim form with you, and waits for your OK in Telegram before the upload and before Submit. Recorded Dec 11, 2026 on release 0.57.3; speed-ups marked, personal details blurred."
+  },
+  {
+    "id": "patient-portal-labs",
+    "file": "clip-patient-portal.mp4",
+    "poster": "clip-patient-portal.jpg",
+    "title": "Read your latest lab results",
+    "caption": "Sign in with Face ID and a texted code, then read the newest lipid panel on your own computer and report what the lab flagged. A fictional portal with a synthetic patient, built to show the same steps run on live portals. Recorded Dec 6, 2026; speed-ups marked."
+  }
+]
