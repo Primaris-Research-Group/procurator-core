@@ -115,13 +115,21 @@ echo "== 5b. the Install Manager (0.57.4)"
 $SUDO procurator setup > "$LOGS/setup.txt" 2>&1
 check "procurator setup lists the parts and names the next one" "grep -q '^PROCURATOR setup: ' '$LOGS/setup.txt' && grep -q 'Server' '$LOGS/setup.txt' && grep -q 'next: ' '$LOGS/setup.txt'" "$(head -n 4 "$LOGS/setup.txt" | tr '\n' ' ' | cut -c1-240)"
 $SUDO procurator doctor > "$LOGS/doctor.txt" 2>&1
-check "procurator doctor runs the live checks (HTTPS passes on a new server)" "grep -q 'check: ok HTTPS on' '$LOGS/doctor.txt'" "$(grep -m2 'check:' "$LOGS/doctor.txt" | tr '\n' ' ' | cut -c1-240)"
+# 0.57.5: a CI runner (--here) takes no connections from outside, so no certificate can be issued there: the doctor's live
+# checks must run, and HTTPS must pass only on a real new server (--ssh).
+if [[ "$MODE" == ssh ]]; then
+  check "procurator doctor runs the live checks (HTTPS passes on a new server)" "grep -q 'check: ok HTTPS on' '$LOGS/doctor.txt'" "$(grep -m2 'check:' "$LOGS/doctor.txt" | tr '\n' ' ' | cut -c1-240)"
+else
+  check "procurator doctor runs the live checks (HTTPS is checked on a real server: --ssh)" "grep -q 'check: ' '$LOGS/doctor.txt'" "$(head -n 3 "$LOGS/doctor.txt" | tr '\n' ' ' | cut -c1-240)"
+fi
 check "the outgoing-mail probe wrote its answer" "$SUDO grep -Eq '^SMTP_OUT=(open|blocked)$' /etc/procurator/instance.env"
 CLAIM=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' | cut -c1-43)
 CLAIM_HASH=$(printf '%s' "$CLAIM" | sha256sum | cut -c1-64)
 $SUDO python3 "$DEST/integrations/web/setup_wizard.py" claim-register --hash "$CLAIM_HASH" >/dev/null 2>&1
-check "the start page's ping says a claim is waiting" "curl -fsS 'https://$DOMAIN/assistant/dashboard/setup/ping' | grep -q '\"waiting\"'"
-check "the claim link goes once to a fresh setup link" "[[ \"\$(curl -s -o /dev/null -w '%{http_code}' 'https://$DOMAIN/assistant/dashboard/setup/claim?t=$CLAIM')\" == 302 ]] && [[ \"\$(curl -s -o /dev/null -w '%{http_code}' 'https://$DOMAIN/assistant/dashboard/setup/claim?t=$CLAIM')\" == 410 ]]"
+# 0.57.5: asked of the dashboard on this machine (as the setup page above), so the gate also runs where no connection from
+# outside can come in (a CI runner).
+check "the start page's ping says a claim is waiting" "[[ \"\$(web '/assistant/dashboard/setup/ping')\" == 200 ]] && grep -q '\"waiting\"' '$LOGS/page.html'"
+check "the claim link goes once to a fresh setup link" "[[ \"\$(web '/assistant/dashboard/setup/claim?t=$CLAIM')\" == 302 ]] && [[ \"\$(web '/assistant/dashboard/setup/claim?t=$CLAIM')\" == 410 ]]"
 
 echo "== 6. the installer again, piped (an upgrade in place)"
 cat "$INSTALLER" | $SUDO bash -s -- --repo "$REPO" --branch "$BRANCH" > "$LOGS/install-2.log" 2>&1

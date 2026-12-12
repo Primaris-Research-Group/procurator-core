@@ -9,7 +9,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'bin'))
 import release_files as R
 
+try:
+    import cryptography  # noqa: F401  (signing a release needs it; CI's plain Python may not have it)
+    HAVE_CRYPTO = True
+except ImportError:
+    HAVE_CRYPTO = False
 
+
+@unittest.skipUnless(HAVE_CRYPTO, 'the cryptography package is not installed')
 class ReleaseTest(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -78,6 +85,7 @@ if __name__ == '__main__':
     unittest.main()
 
 
+@unittest.skipUnless(HAVE_CRYPTO, 'the cryptography package is not installed')
 class InstallerVerifierTest(unittest.TestCase):
     """The verifier bin/install.sh carries (it must run before any release code is trusted) agrees with release_files.verify."""
 
