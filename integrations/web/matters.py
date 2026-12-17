@@ -178,11 +178,27 @@ class Matters:
         """The matter a request is about: its name, title or an alias appears in the text (the longest match wins)."""
         t = ' ' + re.sub(r'[^a-z0-9]+', ' ', str(text or '').lower()) + ' '
         best = (0, None)
-        for m in self.list():
+        all_m = self.list()
+        for m in all_m:
             for w in [m['id'].replace('-', ' '), m['title'].lower()] + m['aliases']:
                 w = re.sub(r'[^a-z0-9]+', ' ', w).strip()
                 if len(w) >= 4 and (' ' + w + ' ') in t and len(w) > best[0]:
                     best = (len(w), m['id'])
+        if best[1]:
+            return best[1]
+        # 0.58.0 (T-122, Dec 14): "Harlow" alone did not find the matter harlow-refund, so the task ran without its research ledger and
+        # fact sheet. A distinctive word of a matter's name finds it too: five letters or more, not a generic word, and in no other
+        # matter's name. A full name, title or alias (above) always wins.
+        # 0.58.2 (Dec 16, T-132): only the NAME part of a matter id counts, its first word. "onboarding", the second word of
+        # northwind-onboarding, filed "Start Project Atlas onboarding" under the Northwind matter and loaded its notes into the task.
+        words = {}
+        for m in all_m:
+            for w in set(m['id'].split('-')[:1]):
+                if len(w) >= 5 and w not in GENERIC_WORDS and not w.isdigit():
+                    words.setdefault(w, []).append(m['id'])
+        for w, ids in words.items():
+            if len(ids) == 1 and (' ' + w + ' ') in t and len(w) > best[0]:
+                best = (len(w), ids[0])
         return best[1]
 
     # ------------------------------------------------------------------ facts and deadlines
@@ -384,5 +400,12 @@ class Matters:
 
 
 MODEL_ACTIONS = ('matters_list', 'matter_get', 'matter_save', 'date_calc')
+# Words of a matter's name that say what kind of matter it is, not which one (matters.resolve).
+GENERIC_WORDS = frozenset('refund claim claims dispute matter legal lease grievance appeal insurance review research account project email issue case '
+                          'complaint arbitration billing payment payments contract lawsuit filing taxes return rental house apartment medical hospital '
+                          'bills letter letters application renewal license licence personal business company office general other notes admin '
+                          # 0.58.2 (H3, Dec 16: "Project Atlas onboarding" matched northwind-onboarding): task words, not names
+                          'onboarding profile setup update updates interests picture photo preferences settings signup register verify '
+                          'verification training'.split())
 OWNER_ACTIONS = ('matter_resolve', 'matter_sheet', 'matter_create', 'matter_forget', 'matter_alias', 'matter_remove')
 ACTIONS = MODEL_ACTIONS + OWNER_ACTIONS

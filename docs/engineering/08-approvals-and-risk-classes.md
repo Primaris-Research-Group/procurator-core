@@ -1,7 +1,7 @@
 ---
 title: Approvals and risk classes
 product: core
-release: 0.57.5
+release: 0.58.3
 status: proven
 audience: engineer
 ---
@@ -71,6 +71,28 @@ Off by default. **Tested** on lab pages with a software passkey; no routine has 
 ## Reading without a card each time (0.57.3)
 
 The owner's approval of a read-only errand covers the next read-only errands on the same website, in the same browser, with the same saved login, for 4 hours. Anything that types, chooses, buys, books or submits still gets its own card, and every vault sign-in still asks for Face ID.
+
+## Fewer cards on routine errands: task grants (0.58.3)
+
+A **grant** is something the one task card covers on a routine errand. `normalize_task` (`integrations/web/task_policy.py`) writes the grants into the task. It writes none on an errand with a price, a spending limit, booking limits, free-booking confirmation or a sign-up, in a health browser, or on a site on the Routines never-list (banks, payment apps, health, government). Grants are part of the task's hash and are shown on its card. A page cannot add one, and neither can the model.
+
+| Grant | Runs without its own card when |
+|---|---|
+| `save` | A plain Save, Save and close, Update or Create of the owner's own content. The page shows no total and is not a checkout, billing, account-security or application page. The form holds no password, payment field or ticked agreement, and no contact or bank field this task changed. At most 30 a task |
+| `ticks` | An ordinary tick in the form being edited. Never an agreement, marketing, an add-on, payment, or who can see something (`VISIBILITY`) |
+| `close` | Cancel or Discard of an open editor, with nothing typed in that step |
+| `repeat_step` | The one button the card names, up to its count plus 3 (`{"label": "Submit Your Answer", "count": 15}`). `normalize_repeat` refuses any label that pays, orders, books, agrees, claims credit, applies, sends, deletes or finishes an exam |
+| `source_files` | A web or e-mail address in a typed value counts as given when it is found word for word in a file the owner staged for the errand (`plan_deviation`) |
+
+- **Order of checks.** `autonomous_decision` applies the grants only after every existing stop. Payment, sign-in, account protection, a credential field, a removal and an agreement are decided first. A grant never applies on a page that holds text addressed to an assistant (`injection_flags`).
+- **Rejected saves.** A save the site rejected (a page error) runs once more after the fix. The next save of that page is a card.
+- **Second presses.** A Save with different entries is a different save (`journal.new_save`). The same entries again are a second press, and a third press of one button is never made.
+- **Removals.** The site's own "Are you sure?" for a removal the owner approved on a card less than 3 minutes earlier, on the same page, with the same removal word, is part of that card.
+- **Read-only tasks.** A read-only task in the owner's own browser starts with a notice: the server refuses every change in it anyway. An autonomous task that continues the same errand (the earlier task paused, expired or waiting; approved by the owner in the last 24 hours; nothing new in scope) starts under that approval.
+- **Switches.** `/cards all` (owner setting `cards_mode`) turns all of this off. A task prepared with `cards: "all"` has no grants.
+- **What the owner sees.** Every step that ran under a grant is a `task_events` row of kind `auto_step`. The owner sees one progress line that is edited in place, and a receipt when the task completes or is stopped.
+
+**Tested:** the 51 step cards of one day are the fixtures of `test_0583_cards.py` (51 under the old rules, 7 under the new), plus every always-a-card class. **Not run live.**
 
 ## A site's own confirmation boxes (driver 0.47.0)
 

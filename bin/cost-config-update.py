@@ -15,8 +15,12 @@ Changes (each printed before -> after):
      preferences, the activity log and saved logins live in their own stores and are not affected.
   3. Anthropic server-side compaction at 80,000 input tokens (120,000 until 0.20.4) for Sonnet 5.5 (instead of ~700,000): older
      conversation is summarized by Anthropic so later calls stay small.
-  4. Main assistant prompt cache kept 1 hour instead of 5 minutes, so a reply 10-50 minutes after the last one
-     reads the cache (10% price) instead of rewriting it (125%). The phone agent keeps the 5-minute cache.
+  4. (Nov 5 to 0.58.0) Main assistant prompt cache kept 1 hour instead of 5 minutes, so a reply 10-50 minutes after the last
+     one reads the cache (10% price) instead of rewriting it (125%). The phone agent keeps the 5-minute cache.
+     0.58.1 (Dec 16): this script no longer sets the main agent's cache life. The chat now runs on an OpenAI model, and every
+     background task, helper, verifier and browser step worker is a session of the main agent, so the 1-hour setting made 92% of
+     the Claude cache writes cost 2x input (Claude Console, Dec 10-15: $32.90 of $61.45). bin/cache-config-update.py (cache_life)
+     now decides it per model: Claude models on the 5-minute cache, the chat's own Claude model kept on 1 hour when it had it.
 """
 import json, os, shutil, sys, time
 
@@ -67,8 +71,7 @@ def apply(c, tz='UTC'):
 
     if 'main' not in entries:
         raise ValueError('agents.entries.main not found; inspect before applying cost settings.')
-    mp = entries['main'].setdefault('params', {})
-    note('main agent cacheRetention', mp.get('cacheRetention', p.get('cacheRetention', '(default short)')), 'long'); mp['cacheRetention'] = 'long'
+    # 0.58.1: the main agent's cacheRetention is left as found; bin/cache-config-update.py (cache_life) owns it now.
     if isinstance(entries.get('phone'), dict):
         pp = entries['phone'].setdefault('params', {})
         if 'cacheRetention' not in pp:
@@ -119,9 +122,11 @@ def self_test():
     assert d['heartbeat'] == {'agentId': 'main', 'every': '0m'}
     assert c['session']['reset'] == {'mode': 'daily', 'atHour': 9}
     assert d['models'][MODEL]['params'] == {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000}
-    assert c['agents']['entries']['main']['params'] == {'cacheRetention': 'long'}
+    assert c['agents']['entries']['main'] == {'workspace': '/w'}            # 0.58.1: the main agent's cache life is not set here
     assert c['agents']['entries']['phone']['params'] == {'cacheRetention': 'short'}
-    assert len(ch) == 6, ch
+    assert len(ch) == 5, ch
+    kept = json.loads(json.dumps(base)); kept['agents']['entries']['main']['params'] = {'cacheRetention': 'long'}
+    assert apply(kept)[0]['agents']['entries']['main']['params'] == {'cacheRetention': 'long'}   # and one already there is not touched
     again, ch2 = apply(c)
     assert ch2 == ['session.reset left as set: {"mode": "daily", "atHour": 9}'], ch2
     assert apply(json.loads(json.dumps(base)), 'America/New_York')[0]['session']['reset']['atHour'] == 4

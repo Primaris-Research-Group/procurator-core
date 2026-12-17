@@ -343,27 +343,60 @@ def chunks(sealed, size=100):
 
 
 def copy_job(m, job):
-    """Droplet job 'copy' (owner-approved with a passkey): open this computer's sealed logins and seal them for another paired
-    computer. Answers with sealed data for the target only; nothing readable leaves this function."""
+    """Droplet job 'copy': open this computer's sealed logins and seal them for another paired computer. Answers with sealed data
+    for the target only; nothing readable leaves this function. This computer decides by itself whether the target may have them:
+      * 'assertion' (0.57.4): the owner approved this very copy with a passkey (these entries, that key), or
+      * 'proof' (1.8.2, web 0.57.7: "any saved login on any of my computers"): the owner PAIRED the target. The proof is the target's
+        own pairing approval: the owner's passkey signature over the target's name and the fingerprint of its key. It is checked
+        here against the passkeys THIS computer was paired with, and the fingerprint is worked out here from the key the logins
+        would be sealed for. So a computer the owner never paired cannot be named, whatever the server says; and a computer the
+        owner removed from the vault is refused once this computer has heard of the removal ('revoked', kept in its state)."""
     try:
         st = m.state()
         source, target, key, blobs = m.name(), str(job.get('target') or ''), str(job.get('target_key') or ''), job.get('blobs')
         if not st or not source:
             return {'ok': False, 'error': 'not_paired'}
+        gone = [x for x in (job.get('revoked') or []) if isinstance(x, str) and re.fullmatch(r'[a-f0-9]{64}', x)][:500] if isinstance(job.get('revoked'), list) else []
+        if gone:
+            st = m.revoke(gone)
         if job.get('source') != source or not re.fullmatch(r'[a-z0-9-]{1,20}', target) or target == source or not re.fullmatch(r'[A-Za-z0-9_-]{80,100}', key):
             return {'ok': False, 'error': 'bad_job'}
         if not isinstance(blobs, dict) or not 1 <= len(blobs) <= MAX_BATCH:
             return {'ok': False, 'error': 'bad_job'}
-        req = copy_request(source, target, VM.sha(key), entries_digest(blobs))
-        m._verify(job.get('assertion'), VM.challenge_of(req), st['passkeys'], st['origin'])
+        kinds = ('login',)
+        if job.get('proof') is not None:
+            proof = job.get('proof')
+            keys = proof.get('passkeys') if isinstance(proof, dict) else None
+            if (not isinstance(keys, list) or not 1 <= len(keys) <= 20 or not all(isinstance(p, dict) and isinstance(p.get('cred_id'), str) and isinstance(p.get('public_key'), str)
+                                                                                   and len(p['cred_id']) <= 1400 and len(p['public_key']) <= 2000 for p in keys)):
+                return {'ok': False, 'error': 'bad_job'}
+            if VM.sha(key) in (st.get('revoked') or []):
+                raise VM.VaultError('that computer was removed from the vault; pair it again')
+            fp = VM.fingerprint(target, key, st['origin'], keys)
+            if fp != proof.get('fingerprint'):
+                raise VM.VaultError('the pairing approval is not for that computer and key')
+            m._verify(proof.get('assertion'), VM.challenge_of(VM.pair_request(target, fp)), st['passkeys'], st['origin'])
+            kinds = ('login', 'meta')
+        else:
+            req = copy_request(source, target, VM.sha(key), entries_digest(blobs))
+            m._verify(job.get('assertion'), VM.challenge_of(req), st['passkeys'], st['origin'])
         out = {}
         for entry, blob in blobs.items():
-            data, _kind = m.open_sealed(blob, entry, ('login',))
-            out[entry] = seal(key, {'v': 1, 'kind': 'login', 'entry': entry, 'machine': target}, data)
+            data, kind = m.open_sealed(blob, entry, kinds)
+            out[entry] = seal(key, {'v': 1, 'kind': kind, 'entry': entry, 'machine': target}, data)
             data = None
         return {'ok': True, 'sealed': out}
     except VM.VaultError as e:
         return {'ok': False, 'error': 'refused', 'detail': str(e)[:200]}
+
+
+def revoke_job(m, job):
+    """Droplet job 'revoke' (1.8.2): the owner removed a computer from the vault (or paired it again with a new key). Its key is
+    remembered here and never sealed for again. Forgetting needs no approval: it can only take away."""
+    gone = [x for x in (job.get('revoked') or []) if isinstance(x, str) and re.fullmatch(r'[a-f0-9]{64}', x)][:500] if isinstance(job.get('revoked'), list) else []
+    if not m.state() or not m.name():
+        return {'ok': False, 'error': 'not_paired'}
+    return {'ok': True, 'revoked': len(m.revoke(gone).get('revoked') or [])}
 
 
 def run_import(m, relay_call, data, never=lambda url: False, choose=None, say=print, wait=time.sleep, timeout_s=600):

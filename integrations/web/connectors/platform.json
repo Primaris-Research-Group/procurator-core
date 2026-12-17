@@ -15,6 +15,7 @@
   "web": [
    "activity_record",
    "autostart_logins",
+   "cards_mode",
    "gates_status",
    "get",
    "health_taint_check",

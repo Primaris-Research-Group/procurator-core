@@ -24,13 +24,22 @@ Commands:
                                        1.4.0: give PROCURATOR its own passkey on a site you sign in to with a passkey (at
                                        this machine; you sign in once yourself, then click the site's "Create a passkey")
   python3 browser_worker.py vault-passkey list | remove NAME
+  python3 browser_worker.py vault-google add NAME SIGN-IN-ADDRESS --account EMAIL [--label "a jobs site"] [--also OTHER-ADDRESS] [--wait SECONDS]
+                                       1.9.0: a site you enter with "Sign in with Google" (Google already signed in in this
+                                       computer's PROCURATOR browser). Nothing secret is saved. --wait (up to 20): when Google
+                                       asks you to verify, wait that long for you to answer at this computer. --also: another
+                                       address of the same website the sign-in comes back to (up to four)
+  python3 browser_worker.py vault-google list | remove NAME
+  python3 browser_worker.py owner-chrome status | on PROFILE | off PROFILE
+                                       1.9.0, at this machine only: let Chrome itself be signed in to your Google account in
+                                       that profile, with Chrome's own password manager and passkeys on (off by default)
   python3 browser_worker.py wslconfig PATH [--keep]
                                        1.7.28, Windows only (the installer runs it): turn off Windows' localhost pass-through
                                        in this Windows account's .wslconfig; --keep only reports
 """
 import base64, glob, hashlib, json, os, platform, re, shutil, signal, socket, stat, subprocess, sys, threading, time, urllib.parse, urllib.request
 
-VERSION = '1.8.1'   # 1.8.1 (Dec 12, web 0.57.5): the dashboard's Vault page starts a password import or a pairing on this computer (vault jobs import_open and pair_open): a page opens here in the everyday browser, to choose the export file (or one found in Downloads), tick the logins and see the code to compare; nothing is typed in a terminal. Under WSL these pages (and vault-import's review page) listen on this Ubuntu's own address, because 1.7.28 turned off Windows' localhost pass-through. Earlier: 1.8.0 (Dec 11, web 0.57.4, Install Manager): vault-import (passwords from an export file, sealed here for every paired computer after one passkey approval; review page on 127.0.0.1) and the vault job 'copy' (seal this computer's logins for another paired computer). Earlier: 1.7.30 (Dec 11, web 0.57.3): carries browser driver 0.47.1, which reads a downloaded PDF or text file and keeps a copy in Downloads (Leaveco, Dec 10). 1.7.29 (Dec 11, web 0.57.3; a regulator's complaint form, Dec 10): driver 0.47.0, which answers a site's own "Are you sure?" boxes by rule and reports them, and the dialog watch: one long-lived driver process per browser sees every such box as it opens; a box held open makes the next job answer at once (page_dialog_open) instead of waiting out a minute, and a confirm that opens just after an approved final step is answered by the same rule. Earlier: 1.7.28 (Dec 5, a Windows PC that more than one person uses, each in their own Windows account): the installer gives each Windows account its own scheduled task ("PROCURATOR browser (<Windows user>)"; the single name let one account's install or --remove replace or delete another account's task) and turns off Windows' localhost pass-through for this account's Ubuntu (.wslconfig, [wsl2] localhostForwarding=false: Windows' localhost is shared by every signed-in account, and Chrome's control port has no password); `check` tests whether Windows' localhost reaches this Ubuntu; new command `wslconfig`. The driver is unchanged. Earlier: 1.7.26 (Dec 2 evening, web 0.56.1, fix list F25, F24, F14): the page watch (a page process that runs away or answers nothing is stopped and its page loaded again; the server tells the owner), "the page is busy" before a job instead of a minute's wait, one log line per driver job, and browser driver 0.45.10. Earlier: 1.7.25 (Dec 2, web 0.55.1, Codex pass 1): carries browser driver 0.45.9 (the never-list is enforced in the browser: a navigation of the working page to a never-list website fails before it leaves the browser; an entry that cannot be read back, or whose box was replaced, never counts as typed, and a send waits; on a page with many links the page's own fields and buttons are listed before links). # 1.7.24 (Dec 1, web 0.55.0, Phase 6 release 4): carries browser driver 0.45.8 (a light page read when a full one did not complete; each control names its form, so a form's entries and its send button can be one approved action, and the button is pressed only if every entry took). # 1.7.23 (Dec 1, web 0.54.5): carries browser driver 0.45.7 (over 120 controls, what is on the screen is listed first: microsoft.com's "Sign in" links were never listed). # 1.7.22 (Dec 1, web 0.54.3): carries browser driver 0.45.6 (the open browser: any web address for pictures, reading, clicks and redirects; up to 4 tabs, opened, switched and closed on request). # 1.7.21 (Dec 1, web 0.54.2): carries browser driver 0.45.5 (a screenshot is taken wherever the page has gone; in the owner's relaxed mode the big sign-in services count as the site). Before, 1.7.20: 1.7.20 (Nov 30 night, web 0.54.1): carries browser driver 0.45.4 (a page read names its closed sections: a closed <details> summary, aria-expanded=false outside menus). Before, 1.7.19: 1.7.19 (Nov 30 night, web 0.54.0): carries browser driver 0.45.3 (stay on the site: a tab the page opens by itself, such as an advertisement, is closed at once and named in the answer, never followed). Before, 1.7.18: 1.7.18 (Nov 30 night): vault driver: after the password the page is watched until it settles, and a "verify your identity" question in a dialog over the account page (Log Out in its header) is read, never taken for signed in (pet insurance, twice); carries browser driver 0.45.2 (half an emoji never leaves the driver; a tab Okta's dashboard opens a moment after the click is followed). Before, 1.7.17: 1.7.17 (Nov 30 evening): carries browser driver 0.45.1 (the owner's screenshot always arrives or says why: three ways to take it, password and code boxes painted over in every frame; a single sign-on tab followed to the app). 1.7.16 (Nov 30, Phase 6 release 2): carries browser driver 0.45.0 (key steps: Enter in a search box, Escape; drop zones listed and given files by drag and drop; editable search boxes; credential field names as whole words; the page-tool call with the Tool object). Before: 1.7.15 (Nov 28, Stage 3): carries browser driver 0.44.0 (hour grids read as one entry; the grid operation). Before: 1.7.14 (Nov 28, Verizon, fourth run): the choice was read and pressed, Verizon moved to another of its addresses, and the choose step called that a wrong address and blanked the tab. The saved-addresses rule is for typing; after a choice the page may land anywhere. Before: 1.7.13 (Nov 28, Verizon, third run): 1.7.12 read no way on the live page. The reader no longer takes a page-wide wrapper for site furniture, reads a native dropdown a site draws over, offers a destination that is only shown, and logs what such a screen is made of when it reads nothing. Before: 1.7.12 (Nov 28, Verizon live on the Mac): the "where should the code go" reader reads only the part of the page that asks (never the site's menus) and knows dropdowns, drawn dropdowns, menu buttons, rows, two-step choices and a send button that wakes late. Before: 1.7.11 (Nov 28, MyChart Central's link to a health system): tabs, phase 1. Carries browser driver 0.43.0: a tab that a click opens on another website is kept open and named when the droplet asks, instead of being read for its address and closed (which threw away the sign-in the site passed to it); later steps run in the tab the droplet names; a new `tabs` job lists the open tabs (addresses without their query) and closes the ones named. The vault is unchanged. 1.7.10 (Nov 27, sandbox batch 9: patient-portal sign-ins that hop to a shared identity site; and the two Verizon gaps): a remember-this-device choice on the screen where the code is chosen or typed (a tick box the site ticked, or Verizon's "Remember verification on this device" selected) follows the owner's saved choice, not the site's; a way the owner approves in an app ("Send notification") is waited on for up to 40 s with nothing pressed, then signed in, or no_phone_approval (not a try); "Log in with the <network> account", the only way in on a practice page, is pressed (never a social company, a passkey, a code or a link: typing still needs the shared address saved with the login); after the password or the code on a hop's identity site, the visitor is signed in only once the page has left that site or shows Sign out: a slow way back ("Returning you to your organisation...") is waited for, and a screen that stays there, such as a list of linked organisations, is another_screen_on_identity_site (never sent to the sign-in agent, never a try; before: "signed in"). 1.7.9 (Nov 27, Lakeview through MyChart Central; Verizon on Nov 26): a site that asks where to send its one-time code ("How would you like to receive the code? Text to my phone / Send to my email", "Select how you want to verify") is no longer an unknown screen or a code screen: the vault reads the site's ways (text, email, call, app, push; at most six) and answers needs_choice, keeping this browser for the sign-in; nothing is pressed until the owner chooses on the phone approval page; the choice must be one of the ways read here, is used once, and is pressed as read (a radio by its label, then the site's own Send button; a button way by itself); then the code step as before. 1.7.8 (Nov 27, Lakeview MyChart and the patient-portal sandbox, batch 7): a sign-in map's box that is there but not usable yet (disabled, covered or still being laid out) is looked at again for up to 8 s before the map is called changed; a password box a map lists on a user-ID-first screen, which no person can use there, is left for after Continue instead of failing the map; before Continue the page is read again and its user box must hold the user ID (an app that replaced its form after load had swallowed it; an empty new box gets it once more, anything else stops the run, not a try); "We could not sign you in with that username and password" and "We could not verify that username or password" are read as a wrong password; "Log in again" on a timed-out page opens the form; the vault driver exits only once its answer is written (on macOS a large answer, such as the sign-in agent's page outline, was cut off: "the driver gave no answer"); a page read that fails is logged typed=no. 1.7.7 (Nov 27, /webshot from any machine): screenshots sent to the owner's Telegram (runner 0.42.0) are taken with every password, one-time-code and card box greyed out, so a picture of the live browser never shows a secret; 'whole page' pictures capture the full length of the page (up to 6,000 pixels). Nothing else changes. 1.7.6 (Nov 27, a phone bill on the PC): PDFs a site opens are read. The browser driver (runner 0.41.0) works in the task's own tab (the one no other tab opened; before, whichever tab Chrome listed first, which after a bill opened could be the bill), and a PDF that tab opened in a new tab, shows in a frame, or is itself, is read as the page's text: the bytes from the browser, the text by pdf.js on this machine in a child process with a time limit, nothing written to disk. A click that changes nothing waits up to 4 s for a document tab. A download is named in the step's result. The installer adds pdf.js next to the Playwright driver; `check` shows it. 1.7.5 (Nov 26, sandbox batches 4 to 6: 18 more test pages, 75 cases): a human check is known by what a person sees, whoever draws it. A picture grid, a slider or a game in a dialog or frame over the form after Log in is named (site_wants_human_check) and is never a try: before, the run ended still_on_sign_in_page, which counted, so three such checks locked a login; the same puzzle as a whole page is a human check page (it read as signed in after the password and as "no sign-in form" before it); an "I am human" box that holds the button is a gate in the page or in a frame of any address. The vault still never ticks, drags, holds or solves anything. "New login location detected, please check your email" is site_wants_email_approval, not a wrong password (1.7.4's wording "check your email" counted it as a try); "check your ..." counts as a wrong password only with the user ID or password named. A refusal page after the password ("We can't process your request right now") is site_had_a_problem, never signed in; "We didn't hear from you / Send another request" is another screen, never signed in; nothing is pressed on a screen that waits for the owner's phone (its "Try another way" was pressed before); page text inside shadow roots is read for these screens. Chrome profiles: Chrome's second password store (the copy of a Google account's passwords, "Login Data For Account") is counted, and removed at start when Chrome sign-in is off in the profile; a leftover Google account record is removed; `check` lists what Chrome itself still holds. 1.7.4 (Nov 26, the sandbox suite's first 99 cases on 24 test pages): the site's answer is read more carefully. "Something went wrong. Please try again." is no longer taken for a wrong password (site_had_a_problem: the owner is not told the password is wrong and no try is spent); "does not match our records", "Please check your username and password" and an old form's message line are recognised as a wrong password; a form an app draws again while the vault types gets the user ID and password once more, once, and is never counted as a try (form_changed_while_typing); a box labelled "Email, verified username or SSO code" is the user box, not a code box; an app that greys its form out and answers after 8 seconds is waited for, and a spinner page is not judged until it settles; a form inside a closed shadow root is read through Chrome's own protocol and used like any other; after the password, an approval waiting on the phone, "Is this your device?" left open or "Where should we send your code?" is never "signed in" (another screen; without the sign-in agent another_screen_after_password, not a try); "Trust this browser?" and "Is this your device?" follow the owner's remember-this-device choice (the answer that changes nothing when that one is missing); after the user ID, a session already open at the identity provider that carries the page to the account is signed in; nothing is pressed on an address not saved with the login, not even a sign-in tab; test addresses may be <name>.localhost (test harness only). 1.7.3 (Nov 25, survey of about 80 sign-in pages read live): the visibility rule. A box counts only when a person could see and click it: nothing transparent around it, not cut off by a wrapper, and a click at its place really lands on it (signin_map.cjs SEEN, one test used by the vault's page reading, its sign-in maps, the agent's outline and the Okta adapter, and asked again in view just before the first key). So a password box hidden under the Continue button (Netflix), inside a transparent wrapper (X, DoorDash) or cut off no longer turns a user-ID page into a password step, and no key goes into it; a text box set for robots (Workday) is never typed into or offered as a field; a cookie notice over the real boxes gets its reject answer, and when it has none the stop is named (sign_in_box_covered); a box that cannot be seen at the last look stops the run with nothing typed (sign_in_box_hidden, not a failed try); a tick box drawn over an invisible real one (Okta, Intuit, Atlassian) is pressed by its label; a form covered for a moment by the page's own 'signing in' layer is not read as signed in. 1.7.2 (Nov 25, Walmart and ShiftLog live tests): a human check that takes the whole page (Walmart's "Robot or human? PRESS & HOLD") is named as such (site_shows_human_check_page) before the form, after the user ID and after the password, never pressed, and never read as "signed in"; a list of ways in with a texted code preselected gets its Password choice and then its Continue, only when Password is the one selected choice; a choice labelled "code" is no longer taken for a code box; a consent screen after the password is another step (sandbox, Nov 24); every vault run is written to the worker log with where it stopped and why (never a user ID, password or code); the assistant's Chrome profiles start with Chrome's password manager, autofill and Chrome sign-in off, and the log says when a profile still holds passwords Chrome saved earlier. 1.7.1 (Nov 24, ALDI live test): the vault types as a person types — key by key, then Tab out of the box, so a form that records a value only when its box is left (Salesforce) sees it; a box must hold the focus before a key is sent; a cookie banner over the form gets its reject answer (never accept all); the tab acts as focused while the vault works in it (focus emulation); after a failed sign-in the password boxes are emptied with keys and the tab leaves the page. 1.7.0 (Nov 23): sign-in maps and the sign-in agent: the vault follows a map of a site's sign-in (presses to the form, which box is which, extra fields such as an Institution list), checked here before anything is pressed or typed; surveys read the saved sign-in page for the agent; an approved sign-in that meets an unknown screen may be continued for three checked steps. 1.6.1 (Nov 23): the vault finds the sign-in form itself (pop-ups, Sign in buttons, the sign-in tab, user ID then password, the password way over a code, the form's own button once enabled, never create-account, social sign-in or an "I am human" box); the task driver follows a link that opens a same-site new tab, and reports a link to another website (left_site, with its address) instead of failing. 1.6.0 (Nov 23): the nightly AI chat mirror — mirror_list and mirror_chat, read-only, accepted only in the chatgpt-mirror and claude-mirror profiles, which accept nothing else. 1.5.0 (Nov 23): the vault's Okta adapter (okta_flow.cjs, okta_steps.cjs): Okta sign-ins step by step (user ID, password, the method the login names, the site's own send-code button, the owner's code, keep-signed-in and optional prompts); codes get five minutes. 1.4.0 (Nov 21): site passkeys in the vault — vault-passkey add/list/remove; a passkey made for PROCURATOR on a site is kept in this Mac's Keychain only and used for one approved sign-in at a time. 1.3.2 (Nov 21, practice-quiz live test): refuses to submit a password with an empty user box when no user ID was saved; reports what the site said (wrong user ID or password / locked / human check) instead of 'still on sign in page'. 1.3.1 (Nov 21): vault-pair no longer says to restart the worker (it does not need it). 1.3.0: PROCURATOR vault — pairing, sealed logins opened and typed on this machine only, after a passkey approval checked here. 1.2.5: repairs the shared SSH connection
+VERSION = '1.9.0'   # 1.9.0 (Dec 16; sites that offer only "Sign in with Google"): the vault's "Sign in with Google" step (vault_driver.cjs `google`, vault_machine.py: a Google login added and kept at this machine, the site's own Google button and the saved account's tile pressed after the owner's approval, nothing typed, every other Google screen left to the owner) and the owner's Chrome mode (`owner-chrome on PROFILE`, at this machine only, off by default: Chrome's own sign-in, password manager and passkeys stay on in that profile). Earlier: 1.8.2 (Dec 12, web 0.57.7): ANY SAVED LOGIN ON ANY PAIRED COMPUTER: the vault job 'copy' also seals this computer's logins for another computer on the strength of that computer's own pairing approval (the owner's passkey signature over its name and key, checked here against the passkeys this computer was paired with), so a login saved before a computer was paired reaches it without a further approval; a computer the owner removed is remembered here (vault job 'revoke') and never sealed for again. THE PAGE WATCH acts sooner on a page whose memory is exploding (ALDI, Dec 12: 2 GB to 7.4 GB between two looks): at once at twice the memory line or when it grew by 1 GB since the last look, and it looks every 3 s while a page is hot; before it stops a page it asks Chrome what that page is running (the top script frames by address and function name, the page's own counters: nodes, listeners, script heap), and writes that to this log. Earlier: 1.8.1 (Dec 12, web 0.57.5): the dashboard's Vault page starts a password import or a pairing on this computer (vault jobs import_open and pair_open): a page opens here in the everyday browser, to choose the export file (or one found in Downloads), tick the logins and see the code to compare; nothing is typed in a terminal. Under WSL these pages (and vault-import's review page) listen on this Ubuntu's own address, because 1.7.28 turned off Windows' localhost pass-through. Earlier: 1.8.0 (Dec 11, web 0.57.4, Install Manager): vault-import (passwords from an export file, sealed here for every paired computer after one passkey approval; review page on 127.0.0.1) and the vault job 'copy' (seal this computer's logins for another paired computer). Earlier: 1.7.30 (Dec 11, web 0.57.3): carries browser driver 0.47.1, which reads a downloaded PDF or text file and keeps a copy in Downloads (Leaveco, Dec 10). 1.7.29 (Dec 11, web 0.57.3; a regulator's complaint form, Dec 10): driver 0.47.0, which answers a site's own "Are you sure?" boxes by rule and reports them, and the dialog watch: one long-lived driver process per browser sees every such box as it opens; a box held open makes the next job answer at once (page_dialog_open) instead of waiting out a minute, and a confirm that opens just after an approved final step is answered by the same rule. Earlier: 1.7.28 (Dec 5, a Windows PC that more than one person uses, each in their own Windows account): the installer gives each Windows account its own scheduled task ("PROCURATOR browser (<Windows user>)"; the single name let one account's install or --remove replace or delete another account's task) and turns off Windows' localhost pass-through for this account's Ubuntu (.wslconfig, [wsl2] localhostForwarding=false: Windows' localhost is shared by every signed-in account, and Chrome's control port has no password); `check` tests whether Windows' localhost reaches this Ubuntu; new command `wslconfig`. The driver is unchanged. Earlier: 1.7.26 (Dec 2 evening, web 0.56.1, fix list F25, F24, F14): the page watch (a page process that runs away or answers nothing is stopped and its page loaded again; the server tells the owner), "the page is busy" before a job instead of a minute's wait, one log line per driver job, and browser driver 0.45.10. Earlier: 1.7.25 (Dec 2, web 0.55.1, Codex pass 1): carries browser driver 0.45.9 (the never-list is enforced in the browser: a navigation of the working page to a never-list website fails before it leaves the browser; an entry that cannot be read back, or whose box was replaced, never counts as typed, and a send waits; on a page with many links the page's own fields and buttons are listed before links). # 1.7.24 (Dec 1, web 0.55.0, Phase 6 release 4): carries browser driver 0.45.8 (a light page read when a full one did not complete; each control names its form, so a form's entries and its send button can be one approved action, and the button is pressed only if every entry took). # 1.7.23 (Dec 1, web 0.54.5): carries browser driver 0.45.7 (over 120 controls, what is on the screen is listed first: microsoft.com's "Sign in" links were never listed). # 1.7.22 (Dec 1, web 0.54.3): carries browser driver 0.45.6 (the open browser: any web address for pictures, reading, clicks and redirects; up to 4 tabs, opened, switched and closed on request). # 1.7.21 (Dec 1, web 0.54.2): carries browser driver 0.45.5 (a screenshot is taken wherever the page has gone; in the owner's relaxed mode the big sign-in services count as the site). Before, 1.7.20: 1.7.20 (Nov 30 night, web 0.54.1): carries browser driver 0.45.4 (a page read names its closed sections: a closed <details> summary, aria-expanded=false outside menus). Before, 1.7.19: 1.7.19 (Nov 30 night, web 0.54.0): carries browser driver 0.45.3 (stay on the site: a tab the page opens by itself, such as an advertisement, is closed at once and named in the answer, never followed). Before, 1.7.18: 1.7.18 (Nov 30 night): vault driver: after the password the page is watched until it settles, and a "verify your identity" question in a dialog over the account page (Log Out in its header) is read, never taken for signed in (pet insurance, twice); carries browser driver 0.45.2 (half an emoji never leaves the driver; a tab Okta's dashboard opens a moment after the click is followed). Before, 1.7.17: 1.7.17 (Nov 30 evening): carries browser driver 0.45.1 (the owner's screenshot always arrives or says why: three ways to take it, password and code boxes painted over in every frame; a single sign-on tab followed to the app). 1.7.16 (Nov 30, Phase 6 release 2): carries browser driver 0.45.0 (key steps: Enter in a search box, Escape; drop zones listed and given files by drag and drop; editable search boxes; credential field names as whole words; the page-tool call with the Tool object). Before: 1.7.15 (Nov 28, Stage 3): carries browser driver 0.44.0 (hour grids read as one entry; the grid operation). Before: 1.7.14 (Nov 28, Verizon, fourth run): the choice was read and pressed, Verizon moved to another of its addresses, and the choose step called that a wrong address and blanked the tab. The saved-addresses rule is for typing; after a choice the page may land anywhere. Before: 1.7.13 (Nov 28, Verizon, third run): 1.7.12 read no way on the live page. The reader no longer takes a page-wide wrapper for site furniture, reads a native dropdown a site draws over, offers a destination that is only shown, and logs what such a screen is made of when it reads nothing. Before: 1.7.12 (Nov 28, Verizon live on the Mac): the "where should the code go" reader reads only the part of the page that asks (never the site's menus) and knows dropdowns, drawn dropdowns, menu buttons, rows, two-step choices and a send button that wakes late. Before: 1.7.11 (Nov 28, MyChart Central's link to a health system): tabs, phase 1. Carries browser driver 0.43.0: a tab that a click opens on another website is kept open and named when the droplet asks, instead of being read for its address and closed (which threw away the sign-in the site passed to it); later steps run in the tab the droplet names; a new `tabs` job lists the open tabs (addresses without their query) and closes the ones named. The vault is unchanged. 1.7.10 (Nov 27, sandbox batch 9: patient-portal sign-ins that hop to a shared identity site; and the two Verizon gaps): a remember-this-device choice on the screen where the code is chosen or typed (a tick box the site ticked, or Verizon's "Remember verification on this device" selected) follows the owner's saved choice, not the site's; a way the owner approves in an app ("Send notification") is waited on for up to 40 s with nothing pressed, then signed in, or no_phone_approval (not a try); "Log in with the <network> account", the only way in on a practice page, is pressed (never a social company, a passkey, a code or a link: typing still needs the shared address saved with the login); after the password or the code on a hop's identity site, the visitor is signed in only once the page has left that site or shows Sign out: a slow way back ("Returning you to your organisation...") is waited for, and a screen that stays there, such as a list of linked organisations, is another_screen_on_identity_site (never sent to the sign-in agent, never a try; before: "signed in"). 1.7.9 (Nov 27, Lakeview through MyChart Central; Verizon on Nov 26): a site that asks where to send its one-time code ("How would you like to receive the code? Text to my phone / Send to my email", "Select how you want to verify") is no longer an unknown screen or a code screen: the vault reads the site's ways (text, email, call, app, push; at most six) and answers needs_choice, keeping this browser for the sign-in; nothing is pressed until the owner chooses on the phone approval page; the choice must be one of the ways read here, is used once, and is pressed as read (a radio by its label, then the site's own Send button; a button way by itself); then the code step as before. 1.7.8 (Nov 27, Lakeview MyChart and the patient-portal sandbox, batch 7): a sign-in map's box that is there but not usable yet (disabled, covered or still being laid out) is looked at again for up to 8 s before the map is called changed; a password box a map lists on a user-ID-first screen, which no person can use there, is left for after Continue instead of failing the map; before Continue the page is read again and its user box must hold the user ID (an app that replaced its form after load had swallowed it; an empty new box gets it once more, anything else stops the run, not a try); "We could not sign you in with that username and password" and "We could not verify that username or password" are read as a wrong password; "Log in again" on a timed-out page opens the form; the vault driver exits only once its answer is written (on macOS a large answer, such as the sign-in agent's page outline, was cut off: "the driver gave no answer"); a page read that fails is logged typed=no. 1.7.7 (Nov 27, /webshot from any machine): screenshots sent to the owner's Telegram (runner 0.42.0) are taken with every password, one-time-code and card box greyed out, so a picture of the live browser never shows a secret; 'whole page' pictures capture the full length of the page (up to 6,000 pixels). Nothing else changes. 1.7.6 (Nov 27, a phone bill on the PC): PDFs a site opens are read. The browser driver (runner 0.41.0) works in the task's own tab (the one no other tab opened; before, whichever tab Chrome listed first, which after a bill opened could be the bill), and a PDF that tab opened in a new tab, shows in a frame, or is itself, is read as the page's text: the bytes from the browser, the text by pdf.js on this machine in a child process with a time limit, nothing written to disk. A click that changes nothing waits up to 4 s for a document tab. A download is named in the step's result. The installer adds pdf.js next to the Playwright driver; `check` shows it. 1.7.5 (Nov 26, sandbox batches 4 to 6: 18 more test pages, 75 cases): a human check is known by what a person sees, whoever draws it. A picture grid, a slider or a game in a dialog or frame over the form after Log in is named (site_wants_human_check) and is never a try: before, the run ended still_on_sign_in_page, which counted, so three such checks locked a login; the same puzzle as a whole page is a human check page (it read as signed in after the password and as "no sign-in form" before it); an "I am human" box that holds the button is a gate in the page or in a frame of any address. The vault still never ticks, drags, holds or solves anything. "New login location detected, please check your email" is site_wants_email_approval, not a wrong password (1.7.4's wording "check your email" counted it as a try); "check your ..." counts as a wrong password only with the user ID or password named. A refusal page after the password ("We can't process your request right now") is site_had_a_problem, never signed in; "We didn't hear from you / Send another request" is another screen, never signed in; nothing is pressed on a screen that waits for the owner's phone (its "Try another way" was pressed before); page text inside shadow roots is read for these screens. Chrome profiles: Chrome's second password store (the copy of a Google account's passwords, "Login Data For Account") is counted, and removed at start when Chrome sign-in is off in the profile; a leftover Google account record is removed; `check` lists what Chrome itself still holds. 1.7.4 (Nov 26, the sandbox suite's first 99 cases on 24 test pages): the site's answer is read more carefully. "Something went wrong. Please try again." is no longer taken for a wrong password (site_had_a_problem: the owner is not told the password is wrong and no try is spent); "does not match our records", "Please check your username and password" and an old form's message line are recognised as a wrong password; a form an app draws again while the vault types gets the user ID and password once more, once, and is never counted as a try (form_changed_while_typing); a box labelled "Email, verified username or SSO code" is the user box, not a code box; an app that greys its form out and answers after 8 seconds is waited for, and a spinner page is not judged until it settles; a form inside a closed shadow root is read through Chrome's own protocol and used like any other; after the password, an approval waiting on the phone, "Is this your device?" left open or "Where should we send your code?" is never "signed in" (another screen; without the sign-in agent another_screen_after_password, not a try); "Trust this browser?" and "Is this your device?" follow the owner's remember-this-device choice (the answer that changes nothing when that one is missing); after the user ID, a session already open at the identity provider that carries the page to the account is signed in; nothing is pressed on an address not saved with the login, not even a sign-in tab; test addresses may be <name>.localhost (test harness only). 1.7.3 (Nov 25, survey of about 80 sign-in pages read live): the visibility rule. A box counts only when a person could see and click it: nothing transparent around it, not cut off by a wrapper, and a click at its place really lands on it (signin_map.cjs SEEN, one test used by the vault's page reading, its sign-in maps, the agent's outline and the Okta adapter, and asked again in view just before the first key). So a password box hidden under the Continue button (Netflix), inside a transparent wrapper (X, DoorDash) or cut off no longer turns a user-ID page into a password step, and no key goes into it; a text box set for robots (Workday) is never typed into or offered as a field; a cookie notice over the real boxes gets its reject answer, and when it has none the stop is named (sign_in_box_covered); a box that cannot be seen at the last look stops the run with nothing typed (sign_in_box_hidden, not a failed try); a tick box drawn over an invisible real one (Okta, Intuit, Atlassian) is pressed by its label; a form covered for a moment by the page's own 'signing in' layer is not read as signed in. 1.7.2 (Nov 25, Walmart and ShiftLog live tests): a human check that takes the whole page (Walmart's "Robot or human? PRESS & HOLD") is named as such (site_shows_human_check_page) before the form, after the user ID and after the password, never pressed, and never read as "signed in"; a list of ways in with a texted code preselected gets its Password choice and then its Continue, only when Password is the one selected choice; a choice labelled "code" is no longer taken for a code box; a consent screen after the password is another step (sandbox, Nov 24); every vault run is written to the worker log with where it stopped and why (never a user ID, password or code); the assistant's Chrome profiles start with Chrome's password manager, autofill and Chrome sign-in off, and the log says when a profile still holds passwords Chrome saved earlier. 1.7.1 (Nov 24, ALDI live test): the vault types as a person types — key by key, then Tab out of the box, so a form that records a value only when its box is left (Salesforce) sees it; a box must hold the focus before a key is sent; a cookie banner over the form gets its reject answer (never accept all); the tab acts as focused while the vault works in it (focus emulation); after a failed sign-in the password boxes are emptied with keys and the tab leaves the page. 1.7.0 (Nov 23): sign-in maps and the sign-in agent: the vault follows a map of a site's sign-in (presses to the form, which box is which, extra fields such as an Institution list), checked here before anything is pressed or typed; surveys read the saved sign-in page for the agent; an approved sign-in that meets an unknown screen may be continued for three checked steps. 1.6.1 (Nov 23): the vault finds the sign-in form itself (pop-ups, Sign in buttons, the sign-in tab, user ID then password, the password way over a code, the form's own button once enabled, never create-account, social sign-in or an "I am human" box); the task driver follows a link that opens a same-site new tab, and reports a link to another website (left_site, with its address) instead of failing. 1.6.0 (Nov 23): the nightly AI chat mirror — mirror_list and mirror_chat, read-only, accepted only in the chatgpt-mirror and claude-mirror profiles, which accept nothing else. 1.5.0 (Nov 23): the vault's Okta adapter (okta_flow.cjs, okta_steps.cjs): Okta sign-ins step by step (user ID, password, the method the login names, the site's own send-code button, the owner's code, keep-signed-in and optional prompts); codes get five minutes. 1.4.0 (Nov 21): site passkeys in the vault — vault-passkey add/list/remove; a passkey made for PROCURATOR on a site is kept in this Mac's Keychain only and used for one approved sign-in at a time. 1.3.2 (Nov 21, practice-quiz live test): refuses to submit a password with an empty user box when no user ID was saved; reports what the site said (wrong user ID or password / locked / human check) instead of 'still on sign in page'. 1.3.1 (Nov 21): vault-pair no longer says to restart the worker (it does not need it). 1.3.0: PROCURATOR vault — pairing, sealed logins opened and typed on this machine only, after a passkey approval checked here. 1.2.5: repairs the shared SSH connection
 MAC = sys.platform == 'darwin'     # 1.2.0: macOS has no /proc; process checks, vitals and Chrome start differ there
 BASE = os.path.expanduser(os.environ.get('PROCURATOR_BROWSER_HOME', '~/Procurator/browser'))
 CONFIG = os.path.join(BASE, 'config.json')
@@ -61,6 +70,16 @@ def save_config(c):
         json.dump(c, f, indent=2)
     os.chmod(tmp, 0o600)
     os.replace(tmp, CONFIG)
+
+def owner_chrome(profile, cfg=None):
+    """1.9.0: whether the owner turned on, AT THIS COMPUTER, Chrome's own sign-in, password manager and passkeys for this
+    profile (`owner-chrome on PROFILE`). Read from this computer's own config file at every Chrome start; the droplet has no
+    job that writes it. Anything unreadable means off."""
+    try:
+        names = (cfg if cfg is not None else load_config()).get('owner_chrome')
+    except Exception:
+        return False
+    return isinstance(names, list) and isinstance(profile, str) and bool(PROFILE.match(profile)) and profile in names
 
 def never_host(url):
     host = (urllib.parse.urlsplit(url or '').hostname or '').lower()
@@ -388,7 +407,7 @@ def app_bundle(chrome):
     i = chrome.find('.app/')
     return chrome[:i + 4] if i > 0 else None
 
-def keep_session(user_data_dir):
+def keep_session(user_data_dir, owner=False):
     """Chrome keeps session cookies (sign-ins without "remember me") across restarts only with "continue where you left off".
     Also mark the last exit clean, so Chrome does not offer to restore after a crash."""
     path = os.path.join(user_data_dir, 'Default', 'Preferences')
@@ -410,19 +429,29 @@ def keep_session(user_data_dir):
     # saved Google passwords and passkeys into a profile the assistant works in). Signing in to Google's web pages still works.
     want = [(prefs, 'credentials_enable_service', False), (prefs, 'credentials_enable_autosignin', False), (profile, 'password_manager_enabled', False),
             (autofill, 'profile_enabled', False), (autofill, 'credit_card_enabled', False)]
+    if owner:
+        # 1.9.0 (Dec 15; the owner's decision, for the profiles he names at this computer with `owner-chrome on`): in such a
+        # profile Chrome may be signed in to his Google account, and Chrome's own password manager and passkeys (Google
+        # Password Manager) work on the pages the assistant opens. What 1.7.2 switched off is switched back on; Chrome's
+        # sign-in is allowed again; nothing of the account is removed. Addresses and cards stay off: he asked for sign-ins.
+        # In this profile a saved password is filled by Chrome with no approval on the phone, and a passkey still asks for
+        # this computer's own unlock in a Chrome or system dialog, which only a person at the computer can answer.
+        want = [(prefs, 'credentials_enable_service', True), (profile, 'password_manager_enabled', True),
+                (autofill, 'profile_enabled', False), (autofill, 'credit_card_enabled', False),
+                (signin, 'allowed', True), (signin, 'allowed_on_next_startup', True)]
     # Chrome sign-in is turned off only in a profile that is NOT signed in to Chrome now. Turning it off under a signed-in,
     # syncing profile makes Chrome remove that account at its next start, and what Chrome then does with the profile's data is
     # the owner's decision, not this worker's: he signs out of Chrome himself first (the caller writes that to the log).
     services = (prefs.get('google') or {}).get('services') if isinstance(prefs.get('google'), dict) else None
     services = services if isinstance(services, dict) else {}
     chrome_signed_in = bool(services.get('account_id')) or services.get('consented_to_sync') is True
-    if not chrome_signed_in:
+    if not chrome_signed_in and not owner:
         want += [(signin, 'allowed', False), (signin, 'allowed_on_next_startup', False)]
     private = all(d.get(k) is v for d, k, v in want)
-    note = 'chrome_signed_in' if chrome_signed_in else None
+    note = 'owner_chrome' if owner else 'chrome_signed_in' if chrome_signed_in else None
     # 1.7.5 (Nov 26, the Mac's profile): a Google account that was signed in to Chrome here before 1.7.2 left its record
     # (account_info) behind although Chrome sign-in is off. With no Chrome sign-in the record names nobody who is signed in: removed.
-    stale = (not chrome_signed_in) and bool(prefs.get('account_info'))
+    stale = (not chrome_signed_in) and not owner and bool(prefs.get('account_info'))
     if stale:
         prefs.pop('account_info', None)
         private = False
@@ -527,19 +556,23 @@ class Chrome:
         reap_orphans(profile, [p['proc'].pid for p in self.procs.values()])   # 1.1.1: and none left from an earlier worker
         os.makedirs(PROFILES, mode=0o700, exist_ok=True)
         udd = os.path.join(PROFILES, profile)
-        note = keep_session(udd)
+        owner = owner_chrome(profile)
+        note = keep_session(udd, owner=owner)
+        if owner:
+            log('profile %s: the owner\'s Chrome mode is ON (owner-chrome). Chrome\'s own password manager and passkeys work in this '
+                'profile; Chrome fills a saved password without an approval on the phone' % profile)
         if note == 'chrome_signed_in':
             log('profile %s: Chrome itself is signed in to a Google account (sync can bring saved passwords into this profile). In that browser open '
                 'chrome://settings/syncSetup, turn sync off and sign out of Chrome; a Google session on web pages may stay. The worker turns '
                 'Chrome sign-in off at the next start after that' % profile)
-        n = saved_logins(udd)
+        n = 0 if owner else saved_logins(udd)
         if n:
             log('profile %s: Chrome holds %d saved password(s) from before 1.7.2. Chrome no longer offers to save or fill them; '
                 'delete them in that browser at chrome://password-manager/passwords. If that page lists none, Chrome can no longer '
                 'read them: with this browser closed, delete the file "Login Data" in %s' % (profile, n, os.path.join(udd, 'Default')))
         # 1.7.5: the second store. With Chrome sign-in off in this profile nothing uses it, and this profile's Chrome is not
         # running at this point: the copy is removed. Under a Chrome that is still signed in it is the owner's to remove.
-        m = saved_logins(udd, ACCOUNT_STORE)
+        m = 0 if owner else saved_logins(udd, ACCOUNT_STORE)       # 1.9.0: in the owner's Chrome mode the copy is his, and stays
         if m and note != 'chrome_signed_in':
             log('profile %s: %s Chrome\'s copy of %d password(s) from a Google account that was signed in to Chrome here earlier (file "%s"). '
                 'Chrome sign-in is off in this profile; the passwords themselves stay in that Google account'
@@ -654,6 +687,12 @@ WATCH_CPU_PCT = 150          # of one processor, as Activity Monitor and Chrome'
 WATCH_CPU_S = 60
 WATCH_MEM_MB = 2048
 WATCH_HUNG_S = 60
+# 1.8.2 (Dec 12, ALDI on the Mac, twice in two minutes: under the 2 GB line at one look, 7.4 GB when the second look in a row
+# stopped it; about 5 GB in the 15 to 30 s between two looks). Memory that explodes is acted on at the first look that shows it,
+# and a page that is getting hot is looked at every 3 s, not every 10.
+WATCH_HOT_EVERY_S = 3
+WATCH_MEM_JUMP_MB = 1024     # at or above 1.5 times the memory line AND this much more than at the look before: stopped at once
+WATCH_BLAME_S = 6.0          # how long the watch may ask Chrome what the page is running before it stops it
 WATCH_HUNG_CPU_PCT = 80      # a page that answers nothing AND works flat out is hung; one that waits (a dialog) is left alone
 ASK_S = 2.5                  # how long a page has to answer "1"
 
@@ -734,6 +773,27 @@ class LocalSocket:
                 m = json.loads(self._message(deadline))
                 if m.get('id') == mine:
                     return m.get('result') if 'result' in m else {'error': m.get('error')}
+                self._keep(m)
+        except (TimeoutError, OSError, ValueError):
+            return None
+
+    def _keep(self, m):
+        # 1.8.2: only the one event the blame capture waits for is kept (a page announces thousands of scripts when asked)
+        if m.get('method') == 'Debugger.paused' and len(getattr(self, 'events', [])) < 8:
+            self.events = getattr(self, 'events', []) + [m.get('params') or {}]
+        elif m.get('method') == 'Debugger.scriptParsed':          # which file a script is: a halted frame names its script by id
+            p = m.get('params') or {}
+            scripts = self.__dict__.setdefault('scripts', {})
+            if isinstance(p.get('scriptId'), str) and isinstance(p.get('url'), str) and p['url'] and len(scripts) < 5000:
+                scripts[p['scriptId']] = p['url'][:300]
+
+    def event(self, timeout):
+        """The next Debugger.paused event's parameters, or None when none came in time."""
+        deadline = time.monotonic() + timeout
+        try:
+            while not getattr(self, 'events', []):
+                self._keep(json.loads(self._message(deadline)))
+            return self.events.pop(0)
         except (TimeoutError, OSError, ValueError):
             return None
 
@@ -859,7 +919,7 @@ def host_of(url):
 
 class PageWatch:
     def __init__(self, chrome, cfg=None, now=time.time, processes=page_processes, memory=mac_memory, pages=chrome_pages, answers=page_answers,
-                 kill=os.kill, sleep=time.sleep, reload=None, say=None, held=None):
+                 kill=os.kill, sleep=time.sleep, reload=None, say=None, held=None, blame=None):
         w = (cfg or {}).get('watch') if isinstance((cfg or {}).get('watch'), dict) else {}
         num = lambda k, d, lo, hi: min(hi, max(lo, w[k])) if type(w.get(k)) in (int, float) else d
         self.off = bool(w.get('off'))
@@ -872,6 +932,14 @@ class PageWatch:
         self.hot = {}        # pid -> since when it has been at or above the processor line without a break
         self.busy = {}       # pid -> since when at or above the "flat out" line
         self.big = {}        # pid -> looks in a row at or above the memory line
+        self.mem_before = {} # pid -> memory (MB) at the look before this one (1.8.2: memory that explodes between two looks)
+        self.hurry = False   # 1.8.2: a page process is getting hot: the next look comes after WATCH_HOT_EVERY_S
+        self.noted = set()   # pids whose first hot look was written to the log
+        # 1.8.2: before a page is stopped, Chrome is asked what it is running (off with "watch": {"blame": false})
+        self.blame = (blame or self._blame) if w.get('blame', True) is not False else None
+        self.armed = {}      # (session, tab id) -> an open debugging connection to a page that is getting hot (see arm)
+        self.cool = {}       # session -> calm looks in a row since it was armed
+        self.blame_key = None
         self.silent = {}     # (session, tab id) -> since when the page has answered nothing
         # Off unless the owner sets "watch": {"freeze_idle_seconds": N} in config.json (N >= 60). A browser no job has used for
         # that long has its tabs frozen (their scripts stop; the page stays as it is); the next job wakes them first. It is OFF
@@ -938,9 +1006,10 @@ class PageWatch:
                 rate[pid] = max(0.0, (p['cpu_s'] - before[1]) / (now - before[0]) * 100)
                 since_look[pid] = before[0]           # what was measured is the time since the look before this one
             self.last[pid] = (now, p['cpu_s'])
-        for d in (self.last, self.hot, self.busy, self.big):
+        for d in (self.last, self.hot, self.busy, self.big, self.mem_before):
             for pid in [x for x in d if x not in table]:
                 d.pop(pid, None)
+        self.noted &= set(table)
         for pid, pct in rate.items():
             for line, since in ((self.cpu_pct, self.hot), (WATCH_HUNG_CPU_PCT, self.busy)):
                 if pct >= line:
@@ -954,12 +1023,33 @@ class PageWatch:
                 mem[pid] = max(mem.get(pid, 0), mb)
         for pid in table:
             self.big[pid] = self.big.get(pid, 0) + 1 if mem[pid] >= self.mem_mb else 0
+        # 1.8.2: exploding memory is not given a second look: at twice the line, or at one and a half times the line having grown
+        # by a gigabyte since the look before. (A page that only touches the line once is still given its second look.)
+        burst = {pid for pid in table if mem[pid] >= 2 * self.mem_mb or
+                 (mem[pid] >= 1.5 * self.mem_mb and pid in self.mem_before and mem[pid] - self.mem_before[pid] >= WATCH_MEM_JUMP_MB)}
+        self.mem_before = dict(mem)
+        warm = [pid for pid in table if mem[pid] >= self.mem_mb / 2 or rate.get(pid, 0) >= min(self.cpu_pct, WATCH_HUNG_CPU_PCT)]
+        self.hurry = bool(warm)
         open_keys = set()
         for key, c in list(self.chrome.procs.items()):
             if not SID.match(str(key)) or c['proc'].poll() is not None:
                 continue                              # the owner's own sign-in window is never watched
             mine = [pid for pid, p in table.items() if p['profile'] == c['profile']]
             pages = self.pages(c['port'])
+            for pid in [p for p in mine if p in warm and p not in self.noted]:
+                self.noted.add(pid)       # once per page process: when it started to climb, for the timeline in this log
+                self.say('watch: browser %s: page process %d is at %d MB and %d%% of a processor; looking every %d s' % (
+                    str(key)[:8], pid, int(mem.get(pid, 0)), int(rate.get(pid, 0)), WATCH_HOT_EVERY_S))
+            if any(p in warm for p in mine):
+                self.cool.pop(key, None)
+                if self.blame and not self.held(key):
+                    for t in [x for x in pages if x['type'] == 'page' and (key, x['id']) not in self.armed][:2]:
+                        self.arm(key, t)
+            elif any(k[0] == key for k in self.armed):
+                self.cool[key] = self.cool.get(key, 0) + 1
+                if self.cool[key] >= 3:              # calm at three looks in a row: its debugger is turned off again
+                    self.cool.pop(key, None)
+                    self.disarm(key)
             for t in [] if key in self.frozen else pages:
                 k = (key, t['id']); open_keys.add(k)
                 if self.answers(t['ws']):
@@ -968,7 +1058,7 @@ class PageWatch:
                     self.silent.setdefault(k, now)
             why = pid = None
             over = [p for p in mine if p in self.hot and now - self.hot[p] >= self.cpu_s]
-            large = [p for p in mine if self.big.get(p, 0) >= 2]
+            large = [p for p in mine if self.big.get(p, 0) >= 2 or p in burst]
             hung = [t for t in pages if (key, t['id']) in self.silent and now - self.silent[(key, t['id'])] >= self.hung_s]
             flat = [p for p in mine if p in self.busy and now - self.busy[p] >= self.hung_s - WATCH_EVERY_S]
             if large:
@@ -988,6 +1078,8 @@ class PageWatch:
         for d in (self.used, ):
             for key in [k for k in d if k not in self.chrome.procs]:
                 d.pop(key, None)
+        for key in {k[0] for k in self.armed if k[0] not in self.chrome.procs}:
+            self.disarm(key, ask=False)
         self.frozen &= set(self.chrome.procs)
         return [d for d in done if d]
 
@@ -1001,6 +1093,14 @@ class PageWatch:
         if '--type=renderer' not in cmd or not m or os.path.realpath(m.group(1)) != os.path.realpath(os.path.join(PROFILES, c['profile'])):
             return None
         silent_before = [t for t in pages if not self.answers(t['ws'], 1.0)]
+        if self.blame:
+            try:
+                self.blame_key = key
+                for line in self.blame_lines(self.blame(pages)):
+                    self.say('watch: browser %s: %s' % (str(key)[:8], line))
+            except Exception as e:
+                self.say('watch: browser %s: what the page was running could not be read (%s)' % (str(key)[:8], type(e).__name__))
+            self.disarm(key, ask=False)
         try:
             self.kill(pid, signal.SIGKILL)
         except OSError:
@@ -1030,6 +1130,121 @@ class PageWatch:
         self.incidents.append(incident); self.changed = True
         return incident
 
+    # ---- 1.8.2: what was the page running? (Dec 2 and Dec 12, ALDI: twice the page ran away and nobody could say whose code it was)
+    COUNTERS = ('Nodes', 'Documents', 'Frames', 'JSEventListeners', 'JSHeapUsedSize', 'JSHeapTotalSize', 'LayoutCount', 'RecalcStyleCount', 'ScriptDuration', 'LayoutDuration', 'TaskDuration')
+
+    def arm(self, key, t):
+        """A page that is getting hot may soon stop answering, and a page that answers nothing cannot be asked to turn its
+        debugger on. So it is turned on now, while the page still answers, on a connection that is then kept: Chrome can halt
+        a script through a debugger that is already on even when the script never lets go. Breakpoints are switched off first,
+        so a `debugger` statement of the page's own never halts it because of us. Nothing is read from the page. The connection
+        is given up as soon as the page is calm again (disarm)."""
+        try:
+            w = LocalSocket(t['ws'], timeout=1.5)
+        except Exception:
+            return False
+        try:
+            ok = w.call('Debugger.enable', {}, 1.5) is not None and w.call('Debugger.setBreakpointsActive', {'active': False}, 1.0) is not None
+        except Exception:
+            ok = False
+        if not ok:
+            w.close()
+            return False
+        self.armed[(key, t['id'])] = w
+        return True
+
+    def disarm(self, key, ask=True):
+        for k in [k for k in self.armed if k[0] == key]:
+            w = self.armed.pop(k)
+            try:
+                if ask:
+                    w.call('Debugger.disable', {}, 0.5)
+            except Exception:
+                pass
+            w.close()
+
+    def _blame(self, pages, budget=WATCH_BLAME_S):
+        """Asked of Chrome itself, through the page's own debugging address on this machine, just before the page is stopped:
+        three times, where the page's script stands right now (Debugger.pause; through the connection kept since the page got
+        hot when there is one, see arm), and the page's counters (how many elements, listeners, how much script memory). Only
+        names of functions and addresses of script files are kept, never anything the page shows or holds. [] when the page
+        gives nothing in time; never more than `budget` seconds."""
+        out, end = [], time.monotonic() + budget
+        left = lambda most: max(0.2, min(most, end - time.monotonic()))
+        for t in [p for p in pages if p.get('type') == 'page'][:2]:
+            if end - time.monotonic() < 1.5:
+                break
+            one = {'host': host_of(t['url']), 'counters': {}, 'stacks': [], 'armed': False}
+            w, mine = self.armed.get((self.blame_key, t['id'])), False
+            one['armed'] = w is not None
+            try:
+                if w is None:
+                    w, mine = LocalSocket(t['ws'], timeout=1.5), True
+                    if w.call('Debugger.enable', {}, left(1.5)) is None:
+                        w.close(); w = None
+                for _ in range(3 if w is not None else 0):
+                    if end - time.monotonic() < 0.8:
+                        break
+                    w.call('Debugger.pause', {}, left(0.8))
+                    ev = w.event(left(1.5))
+                    if not ev:
+                        break
+                    one['stacks'].append([self._frame_of(f, getattr(w, 'scripts', {})) for f in (ev.get('callFrames') or [])[:6] if isinstance(f, dict)])
+                    w.call('Debugger.resume', {}, left(0.5))
+                    time.sleep(0.12)
+            except Exception:
+                pass
+            finally:
+                if w is not None and mine:
+                    w.close()
+            try:                                   # the counters need the page to answer; a page that never lets go gives none
+                c = LocalSocket(t['ws'], timeout=1.0)
+                try:
+                    if c.call('Performance.enable', {}, left(0.8)) is not None:
+                        m = c.call('Performance.getMetrics', {}, left(0.8))
+                        for x in (m or {}).get('metrics') or []:
+                            if isinstance(x, dict) and x.get('name') in self.COUNTERS and type(x.get('value')) in (int, float):
+                                one['counters'][x['name']] = x['value']
+                finally:
+                    c.close()
+            except Exception:
+                pass
+            out.append(one)
+        return out
+
+    @staticmethod
+    def _frame_of(f, scripts=None):
+        """One script frame as 'function (host/path:line)'. Names are cut to plain identifier characters and addresses to host and
+        path, so nothing a page could write as a sentence gets into the log."""
+        fn = re.sub(r'[^A-Za-z0-9_$.]', '', str(f.get('functionName') or ''))[:48] or '(anonymous)'
+        loc = f.get('location') if isinstance(f.get('location'), dict) else {}
+        url = str(f.get('url') or (scripts or {}).get(loc.get('scriptId')) or '')
+        try:
+            u = urllib.parse.urlsplit(url)
+            where = (re.sub(r'[^A-Za-z0-9.-]', '', u.hostname or '') + re.sub(r'[^A-Za-z0-9._/~-]', '', u.path or ''))[:110] if u.scheme in ('http', 'https') else \
+                re.sub(r'[^A-Za-z0-9._-]', '', url)[:60]
+        except ValueError:
+            where = ''
+        line = loc.get('lineNumber')
+        return '%s (%s%s)' % (fn, where or 'script with no address', ':%d' % (line + 1) if type(line) is int and 0 <= line < 10 ** 7 else '')
+
+    @staticmethod
+    def blame_lines(found):
+        lines = []
+        for one in found or []:
+            c = one.get('counters') or {}
+            if c:
+                gb = lambda k: '%.1f GB' % (c[k] / 1073741824) if k in c else '?'
+                n = lambda k: '{:,}'.format(int(c[k])) if k in c else '?'
+                lines.append('before the stop, %s held %s elements, %s listeners, %s documents, %s frames; script memory %s of %s; %s layouts, %s style passes' % (
+                    one.get('host') or 'the page', n('Nodes'), n('JSEventListeners'), n('Documents'), n('Frames'), gb('JSHeapUsedSize'), gb('JSHeapTotalSize'), n('LayoutCount'), n('RecalcStyleCount')))
+            for i, st in enumerate(one.get('stacks') or [], 1):
+                lines.append('before the stop, %s was running (look %d): %s' % (one.get('host') or 'the page', i, ' < '.join(st) if st else 'no script'))
+            if not c and not one.get('stacks'):
+                lines.append('before the stop, %s gave nothing about what it was running (%s)' % (one.get('host') or 'the page',
+                    'its debugger was on, but no script was caught' if one.get('armed') else 'it stopped answering before its debugger could be turned on'))
+        return lines[:10]
+
     def _reload(self, port, t):
         """Load the page again in the same tab (its process is gone; the tab is still there). True when Chrome took the request."""
         try:
@@ -1048,7 +1263,7 @@ class PageWatch:
                 self.tick()
             except Exception as e:
                 self.say('watch: %s: %s' % (type(e).__name__, str(e)[:200]))
-            self.sleep(WATCH_EVERY_S)
+            self.sleep(WATCH_HOT_EVERY_S if self.hurry else WATCH_EVERY_S)
 
 def localize(inp):
     """Droplet inbox paths in a job -> files in this PC's inbox. Returns (input, {local: droplet}) for files to send back."""
@@ -1400,9 +1615,16 @@ class Worker:
                 return self.vault.forget(job)
             if action in ('import_open', 'pair_open'):   # 1.8.1: started from the dashboard's Vault page; a page opens here
                 return self.local_task(action)
-            if action == 'copy':                   # 0.57.4: copy logins to another paired computer (owner-approved)
+            if action == 'copy':                   # 0.57.4: copy logins to another paired computer (owner-approved); 1.8.2: or one the owner paired
                 import vault_import as VI
-                return VI.copy_job(self.vault, job)
+                out = VI.copy_job(self.vault, job)
+                log('vault copy to %s: %s' % (re.sub(r'[^a-z0-9-]', '', str(job.get('target') or ''))[:20] or '?',
+                    ('%d login(s) sealed for it (%s)' % (len(out.get('sealed') or {}), 'it is a paired computer' if job.get('proof') is not None else 'approved by the owner'))
+                    if out.get('ok') else 'refused: %s' % str(out.get('detail') or out.get('error') or '')[:160]))
+                return out
+            if action == 'revoke':                 # 1.8.2: a computer the owner removed from the vault is never sealed for again
+                import vault_import as VI
+                return VI.revoke_job(self.vault, job)
             if action == 'prepare':
                 if not isinstance(sid, str) or not SID.match(sid):
                     return {'ok': False, 'error': 'bad job'}
@@ -2287,6 +2509,114 @@ def cmd_vault_passkey(argv, ask=input, wait=time.sleep):
     finally:
         stop()
 
+OWNER_CHROME_SAYS = (
+    'In this profile Chrome itself may be signed in to your Google account, and Chrome\'s own password manager and passkeys',
+    '(Google Password Manager) work on the pages PROCURATOR opens there. Know what changes:',
+    '  1. Chrome fills a saved password by itself. There is NO approval on your phone for that sign-in.',
+    '  2. Every login saved in that Google account can be used by the browser the assistant works in (the never-list still',
+    '     keeps it away from banks and payment sites).',
+    '  3. A passkey still asks for THIS computer\'s unlock (Touch ID, its password, Windows Hello). Only you, at this',
+    '     computer, can answer that. PROCURATOR never does.',
+    'The vault is unchanged: logins saved there still need your approval for every sign-in.')
+
+def cmd_owner_chrome(argv, ask=input):
+    """owner-chrome status | on PROFILE | off PROFILE. Run at the machine: only its own config file holds this switch."""
+    c = load_config()
+    names = [n for n in (c.get('owner_chrome') or []) if isinstance(n, str) and PROFILE.match(n)] if isinstance(c.get('owner_chrome'), list) else []
+    sub = argv[0] if argv else 'status'
+    if sub == 'status' and len(argv) <= 1:
+        print('The owner\'s Chrome mode is %s.' % ('ON for: ' + ', '.join(sorted(names)) if names else 'off for every profile on this computer'))
+        print('Turn it on for the shared profile:  owner-chrome on procurator      Turn it off:  owner-chrome off procurator')
+        return 0
+    if sub not in ('on', 'off') or len(argv) != 2 or not PROFILE.match(argv[1]):
+        print('Use: owner-chrome status  |  owner-chrome on PROFILE  |  owner-chrome off PROFILE   (the shared profile is "procurator")'); return 2
+    profile = argv[1]
+    if sub == 'on':
+        if profile in names:
+            print('Already on for %s.' % profile); return 0
+        print('\n'.join(OWNER_CHROME_SAYS))
+        if ask('Turn the owner\'s Chrome mode ON for the profile "%s" on this computer? Type yes: ' % profile).strip().lower() != 'yes':
+            print('Nothing changed.'); return 1
+        c['owner_chrome'] = sorted(set(names + [profile])); save_config(c)
+        print('On for %s, from the next time that browser starts. Then, in that browser window: sign in to Chrome with your Google' % profile)
+        print('account (the person icon, "Turn on sync"), and enter your Google Password Manager PIN when a passkey first asks for it.')
+        return 0
+    if profile not in names:
+        print('It was not on for %s.' % profile); return 0
+    c['owner_chrome'] = sorted(n for n in names if n != profile); save_config(c)
+    print('Off for %s. Chrome\'s password manager is off again from the next start of that browser. Chrome stays signed in to your' % profile)
+    print('Google account until you sign out of Chrome there (chrome://settings/syncSetup); the worker\'s log reminds you at each start.')
+    return 0
+
+def cmd_vault_google(argv, ask=input, wait=time.sleep):
+    """vault-google add NAME SIGN-IN-ADDRESS --account EMAIL [--label L] [--wait SECONDS] | list | remove NAME. Run at the machine.
+    1.9.0: a site you enter with "Sign in with Google". Nothing secret is saved: the login names the site's sign-in page and the
+    ONE Google account whose tile may be pressed. Google must already be signed in in this computer's PROCURATOR browser."""
+    m = vault_machine()
+    if not m:
+        print('The vault cannot run here: ' + VAULT_WHY[0]); return 1
+    import vault_machine as VM
+    sub = argv[0] if argv else ''
+    mine = {e: r for e, r in m.site_passkeys().items() if r.get('via') == 'google'}
+    if sub == 'list':
+        if not mine:
+            print('No Google logins on this machine yet. Add one: vault-google add NAME SIGN-IN-ADDRESS --account EMAIL'); return 0
+        for e, r in sorted(mine.items(), key=lambda x: x[1].get('site', '')):
+            print('  %-14s %-24s %-30s %s' % (r.get('site'), r.get('label'), r.get('account'), 'listed in the vault' if r.get('confirmed') else 'NOT confirmed (unused)'))
+        return 0
+    if sub == 'remove' and len(argv) == 2:
+        gone = [e for e, r in mine.items() if r.get('site') == argv[1].lower()]
+        for e in gone:
+            m.passkey_forget(e)
+        print(('Deleted the %s Google login from this machine. Also remove it on the dashboard (Vault).' if gone else 'No Google login named %s on this machine.') % argv[1])
+        return 0 if gone else 1
+    if sub != 'add' or len(argv) < 3:
+        print('Use: vault-google add NAME SIGN-IN-ADDRESS --account EMAIL [--label "a jobs site"] [--also OTHER-ADDRESS] [--wait SECONDS]  |  vault-google list  |  vault-google remove NAME'); return 2
+    site, url, opts, rest = argv[1].lower(), argv[2], {}, argv[3:]
+    while rest:
+        if rest[0] in ('--label', '--account', '--wait') and len(rest) > 1:
+            opts[rest[0][2:]] = rest[1]; rest = rest[2:]
+        elif rest[0] == '--also' and len(rest) > 1:
+            opts.setdefault('also', []).append(rest[1]); rest = rest[2:]
+        else:
+            print('Unknown option: %s' % rest[0]); return 2
+    if never_host(url) or any(never_host(a) for a in opts.get('also') or []):
+        print('That website is on the never-browsed list (banks, brokerages, payment apps). Nothing was saved.'); return 1
+    try:
+        VM.crypto()
+        entry, record = m.google_store(site, opts.get('label') or site, url, opts.get('account'), int(opts.get('wait') or 0) if str(opts.get('wait') or '0').isdigit() else 0, opts.get('also') or [])
+    except VM.VaultError as e:
+        print('Not saved: %s' % e); return 1
+    except Exception as e:
+        print(e); return 1
+    c = load_config()
+    try:
+        relay(c, 'vpasskey', {'record': record})
+    except Exception as e:
+        m.passkey_forget(entry)
+        print('Could not reach the server (%s). Nothing was kept.' % e); return 1
+    rec = json.loads(record)
+    print('Google login for %s: sign-in page %s, Google account %s. Kept on this machine only; nothing secret is in it.' % (rec['label'], url, m.site_passkeys()[entry]['account']))
+    print('Code: %s' % VM.show(VM.sha(record)))
+    print('On your phone open the dashboard > Vault: the new login shows the same code. Tap Approve (Face ID). Waiting up to 3 minutes...')
+    for _ in range(PK_ADD_WAIT_S // 3):
+        got = relay(c, 'vpasskeyed', {}).get('approval') or {}
+        if got.get('record') == VM.sha(record) and got.get('declined'):
+            m.passkey_forget(entry)
+            print('Declined on the phone. Deleted here.'); return 1
+        if got.get('record') == VM.sha(record):
+            try:
+                m.passkey_confirm(entry, got)
+            except VM.VaultError as e:
+                m.passkey_forget(entry)
+                print('Not listed: %s. Deleted here.' % e); return 1
+            print('Done. The assistant can now ask to sign in to %s on this machine; you approve each sign-in with Face ID. It presses the' % rec['label'])
+            print('site\'s Google button and your account\'s tile, and nothing else. If Google asks you to verify, it stops for you.')
+            return 0
+        wait(3)
+    m.passkey_forget(entry)
+    print('No approval came from the phone. Deleted here; run this again.'); return 1
+
 def single_instance():
     """One worker per PC. 1.0.2 (Nov 6 QA): a PID number in the lock file is trusted only if that process really is a
     worker; WSL reuses PIDs quickly, and an unrelated process holding the old number made a new worker quit."""
@@ -2519,8 +2849,12 @@ def cmd_check():
     return 0 if ok else 1
 
 def main(argv):
-    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey', 'wslconfig', 'vault-import', 'join'):
+    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey', 'wslconfig', 'vault-import', 'join', 'owner-chrome', 'vault-google'):
         print(__doc__); return 2
+    if argv[0] == 'vault-google':          # 1.9.0
+        return cmd_vault_google(argv[1:])
+    if argv[0] == 'owner-chrome':          # 1.9.0
+        return cmd_owner_chrome(argv[1:])
     if argv[0] == 'wslconfig':
         return cmd_wslconfig(argv[1:])
     if argv[0] == 'check':

@@ -18,6 +18,7 @@ since: 0.20.0
 - Resets, new passwords and new accounts are yours to do (`/webtakeover`); the vault never changes an account.
 
 ## Bringing your passwords in (0.57.4)
+- **Every computer:** a saved login works on every paired computer. One saved before a computer was paired is carried to it by itself (the computer that has it seals it for the other; both must be on, browser helper 1.8.2 or later). Nothing to press. A site passkey stays on the computer that made it.
 - **Import:** export your passwords from Chrome, Apple Passwords, Firefox, 1Password, Bitwarden, LastPass, Dashlane, Proton Pass, NordPass, Keeper or KeePassXC as a file on a paired computer, then press **Import on …** on the dashboard's Vault page (0.57.5; or run `python3 ~/Procurator/browser/browser_worker.py vault-import` on that computer). A page on that computer lists the logins (never the passwords) to tick; you approve the whole import **once** on the dashboard Vault page with your passkey, after checking the code matches. The computer seals every login for every paired computer; the server gets sealed copies only. Then delete the export file: it holds every password in plain text.
 - Skipped on purpose: banks and payment sites, entries without an https address, app-only entries, entries without a password. A site already in the vault is not replaced unless you tick it. One login per site: a second account for the same site is listed and left unticked.
 - Authenticator (one-time code) keys in an export are counted and **not** imported; passkeys are not in password exports.

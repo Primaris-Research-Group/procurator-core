@@ -41,7 +41,7 @@ Paying, ordering, booking, sending or posting to people, signing in, deleting or
 Tested (0.57.0): learning, both levels, all eight checks, the brakes, the passkey rule and the settings page, on test pages and a software passkey. **Not proven live**: no routine has yet been learned or run on a real website.
 
 ## Limits
-- Chat browser steps only: not inside a browser task (`/webtask` has its own scope) and not in a browser a background job holds.
+- Chat browser steps only: not inside a browser task (`/webtask` has its own scope) and not in a browser a background job holds. Inside a task, since 0.58.3 the task card itself covers saves of your own content and one repeated step on a routine errand (`/manual approvals`).
 - Only while you are using the chat ("attended"); nothing runs on a schedule.
 - A new page layout or a renamed button means the checks fail and cards come back; save a new routine from the next clean run.
 

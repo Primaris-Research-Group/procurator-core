@@ -195,7 +195,7 @@ class AttentionTests(Base):
         self.assertIn('task:T-20', ids); self.assertNotIn('task:T-21', ids); self.assertIn('machine:home', ids)
         self.assertLess(ids.index('task:T-20'), ids.index('machine:home'))       # blocking first
         html = self.dash.attention_html()
-        self.assertNotIn(' hidden', html[:120]); self.assertIn('Needs your attention (', html); self.assertIn('/jobcancel T-20', html)
+        self.assertNotIn(' hidden', html[:120]); self.assertIn('Needs your attention (', html); self.assertIn('data-post="/tasks/T-20/close"', html)   # 0.57.6: Close, not /jobcancel
         self.assertNotIn('Nothing is waiting for you', self.dash.page_overview())
 
     def test_empty_inbox_and_api_shape(self):
@@ -255,7 +255,7 @@ class SmallerFixes(Base):
 
     def test_task_age_and_models_missing_a_key(self):
         now = time.time()
-        self.assertIn('waiting since 9 days ago: answer it or /jobcancel T-20', self.dash.task_age({'id': 'T-20', 'status': 'needs_owner', 'updated': now - 9 * 86400}))
+        self.assertIn('waiting since 9 days ago: answer it, or close it once it is handled', self.dash.task_age({'id': 'T-20', 'status': 'needs_owner', 'updated': now - 9 * 86400}))
         self.assertEqual(self.dash.task_age({'id': 'T-1', 'status': 'running', 'updated': now - 60}), '')
         with mock.patch.dict(os.environ, {'GEMINI_API_KEY': ''}):
             import agent_profiles as AP

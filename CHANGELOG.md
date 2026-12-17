@@ -2,6 +2,63 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.3 — 2026-12-16 — fewer approval cards, a cheaper chat, heavy research on your own plan (web 0.58.3, browser worker 1.9.0)
+
+This entry covers 0.57.6 to 0.58.3 as released on the maintainer's box. Items marked "not run live" have passed their automated tests only.
+
+**Fewer approval cards on routine errands (0.58.3; not run live).** One day of ordinary errands on the maintainer's box (a practice quiz, a profile on a job site, a résumé upload) sent 62 approval cards. On an errand with no price, no booking and no sign-up, the one task card now also covers:
+- saving your own edits on that site (Save, Save and close, Update, Create), when the form holds no price, password, payment field or ticked agreement, and no contact or bank field the task changed;
+- ordinary tick boxes in the form being edited, and closing an editor without saving;
+- one repeated low-stakes step the card names with a count (a practice-quiz answer, "up to 18 times");
+- uploading the files the card names, and typing a web or e-mail address found word for word in a file you gave for the errand.
+
+The card says all of this in plain words. You get one line that follows those steps (edited in place) and a list when the task ends.
+
+**Still a card every time,** checked before any of the above: money, agreements and terms, sign-in, e-mail, phone, address and bank details, anything sent to a person or an organization (applications, claims, messages), deleting (the site's own "Are you sure?" within 3 minutes on the same page is part of that card), who can see something, files the card does not name, and every step on a health, bank, payment or government site.
+
+Also in 0.58.3:
+- A read-only task in your own browser starts by itself with a notice. The same errand continued within a day, with nothing new in its scope, needs no new card.
+- A menu or a "More details" button is navigation, not a commitment.
+- A Save pressed again with different entries is a different save. The same entries again are still a second press, and a third press of one button is never made.
+- `/cards` shows the setting, and `/cards all` brings every card back. "Show me each answer" in a request does the same for that one errand.
+
+Replayed against the 62 cards of that day, the rules leave 15. The day's steps are the fixtures of `integrations/web/test_0583_cards.py`.
+
+**Token guardrails (0.58.1, 0.58.2; not measured over a full day yet).**
+- **Limits on one reply.** After 12 model calls or $0.30 a reply stops using tools and answers with what is done. At 24 calls or $0.60 it is stopped and you are told. `/budget` shows and sets them.
+- **Browser steps from the chat go to the cheaper step worker.** The chat's third step in a row on an errand goes there, and so does a task that starts without `/webtask`.
+- **Effort.** Background tasks run at medium effort at most, unless the request says "research this".
+- **Prompt cache.** Claude models keep a 5-minute prompt cache, where background tasks were paying for the 1-hour one. `/meter cache` shows what each model and each kind of work reads from the cache, writes to it, or sends uncached.
+- **Activity in code.** The activity log is written by the server, not by a model turn.
+- **Optional Haiku chat.** `bin/chat-default-config-update.py` puts the chat on Claude Haiku 5.5 at medium effort, with Terra as its fallback; `/ai NAME` changes it back.
+
+**Heavy research waits for you (0.58.0; not run live).** Research likely to cost $2 or more on the API stops before any model runs, as a task waiting for you, with three answers:
+- `/handover prep ID` gathers your records into one Markdown pack for your own ChatGPT, Claude or Codex plan. The collector runs on the cheapest model, at most $0.40.
+- `/job ID run` runs it here on the API.
+- `/jobcancel ID` drops it; nothing was spent.
+
+When the work comes back, PROCURATOR checks in code that every citation exists in the pack and every quoted passage is in its record. A finish run (at most $0.75, on a mid-tier model of the other family) then writes your answer. `/heavy` sets the limit ($0.50 to $25). See `/manual heavy`.
+
+**Handover to your phone (0.57.10).** `/handover send ID` posts a Handover pack into the chat as one Markdown file (or a `zip`), to share into ChatGPT or Claude on a phone. `/handover brief ID` gives its handoff note and the outside work as text.
+
+**Long errands and the browser (0.57.6 to 0.58.2).**
+- **Long errands keep going (0.57.8, 0.57.9).** An approved errand runs on one approval: the step worker works in rounds until the list is done, a card is due, or the steps on the card are used. A run that goes quiet for 15 minutes is reported once. `/jobs` says where an approved browser task stands.
+- **Shopping errands (0.57.9).** Each product is opened by its link and added on its own page, and the cart is checked once at the end. No site is put on the narrow layout automatically.
+- **Step timings (0.57.9).** `bin/web-task-report.sh ID` shows the seconds of each step and page read.
+- **Saved logins on every computer (0.57.7, worker 1.8.2).** A saved login works on every paired computer; one saved before a computer was paired is sealed for it by a computer that has it. List errands can run to 300 steps. The computer you name beats a `/weblane` pin.
+- **Tasks waiting for you close (0.57.6).** They close when a follow-up delivered, when their approved browser task finishes, or when you close them (`/jobcancel ID`, `/jobcancel waiting`, the dashboard's **Close**).
+- **Borrowing an idle browser (0.58.2).** A task waiting for a computer's browser borrows it in a new tab when nothing has used it for 5 minutes, and gives it back.
+- **One errand no longer cancels another (0.58.2).** Approving a task pauses another errand's task on the same browser, by name, and `/webcontinue` resumes it.
+- **Clearer cards (0.58.2).** Cards name the choices a page keeps as codes and mark the fields the task changed. An errand that cannot spend money says "Money: none".
+- **Matters (0.58.0, 0.58.2).** A task finds its matter from a name inside the matter's own words, and `/job ID matter NAME` links one afterwards. Words such as "onboarding" or "profile" never pick a matter.
+
+**"Sign in with Google" in the vault, and the owner's Chrome mode (browser worker 1.9.0; not run live).**
+- **The Google login.** `browser_worker.py vault-google add NAME SIGN-IN-ADDRESS --account EMAIL`, typed at the computer, saves a login that presses the site's own Google button and, on Google's own address only, the saved account's tile. Nothing is typed and no secret is stored.
+- **Google's other screens are yours.** Every other Google screen (verify it's you, a passkey, consent, a missing account) stops with a named result and nothing pressed.
+- **The owner's Chrome mode.** `owner-chrome on PROFILE`, typed at the computer, lets one worker profile keep Chrome's sign-in and password manager. It is off by default, and no server job can turn it on.
+
+**Documentation.** The user guide gains the **Heavy research** topic. The engineering guide is updated for task grants, the step worker and the token guardrails, and Sign in with Google.
+
 ## 0.57.5 — 2026-12-12 — setup without a terminal, a Windows installer, Haiku in the chat (web 0.57.5, browser worker 1.8.1)
 
 - **Download the installers (tested; the Windows installer has not yet run on a real PC).** `PROCURATOR-for-Mac.pkg` and `PROCURATOR-for-Windows.cmd` are attached to each release by the new `release` workflow ([docs/setup/downloads.md](docs/setup/downloads.md)). The Windows file is one double-click: it installs WSL and Ubuntu 24.04 when the PC has none (one administrator prompt, maybe a restart), prepares Ubuntu as root (`install-procurator-browser-wsl.sh --prepare-root`), makes a passwordless, non-administrator user when Ubuntu has none, then runs the PC installer with the join prompt. Both are unsigned previews.

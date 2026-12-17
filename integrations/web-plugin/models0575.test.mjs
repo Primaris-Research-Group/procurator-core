@@ -5,20 +5,20 @@ import {PRESETS, patchFor, loadCatalog} from './models.mjs';
 import {agentModels} from './agents.mjs';
 import {estimateCost, priceOf} from './usage.mjs';
 
-test('0.57.5: /ai haiku exists, costs a tenth of Terra, falls back to Sonnet, offers low/medium/high', () => {
+test('0.57.5: /ai haiku exists, costs a tenth of Terra, falls back to Terra (0.58.2; was Sonnet), offers low/medium/high', () => {
   const h = PRESETS.haiku;
   assert.equal(h.ref, 'anthropic/claude-haiku-5-5');
   assert.deepEqual(h.price, [0.1, 0.5]);
   assert.deepEqual(PRESETS.terra.price, [1, 5]);
-  assert.equal(h.fallback, 'anthropic/claude-sonnet-5-5');
+  assert.equal(h.fallback, 'openai/gpt-6.1-terra');   // 0.58.2: another provider, so an Anthropic outage does not stop the chat
   assert.deepEqual(h.efforts, ['low', 'medium', 'high']);
   assert.match(h.note, /\$0\.10 in \/ \$0\.50 out/);
   assert.match(h.note, /over 100K tokens/);
   const patch = patchFor('haiku', {}, PRESETS, {});
   assert.equal(patch.agents.entries.main.model.primary, 'anthropic/claude-haiku-5-5');
-  assert.deepEqual(patch.agents.entries.main.model.fallbacks, ['anthropic/claude-sonnet-5-5']);
+  assert.deepEqual(patch.agents.entries.main.model.fallbacks, ['openai/gpt-6.1-terra']);
   assert.equal(patch.agents.defaults.models['anthropic/claude-haiku-5-5'].params.anthropicCompactThreshold, 80000);   // stays under the 100K price step
-  assert.deepEqual(patchFor('haiku', {}, PRESETS, {OPENAI_API_KEY: 'x'}).agents.entries.main.model.fallbacks, ['anthropic/claude-sonnet-5-5', PRESETS.sol.ref]);
+  assert.deepEqual(patchFor('haiku', {}, PRESETS, {OPENAI_API_KEY: 'x'}).agents.entries.main.model.fallbacks, ['openai/gpt-6.1-terra']);   // 0.58.2: already another provider
 });
 
 test('0.57.5: Terra stays a /ai choice; agents still see Haiku and the Gemini models', () => {

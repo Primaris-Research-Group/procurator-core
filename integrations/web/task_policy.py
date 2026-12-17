@@ -503,6 +503,98 @@ def task_removes(control,spec):
     named={w for w in re.findall(r"[a-z][a-z'-]{2,}",(label+' '+space(str(c.get('group') or ''))).lower()) if w not in ABOUT_STOP and w not in REMOVE_WORDS}
     plural=lambda ws:ws|{w[:-1] for w in ws if w.endswith('s') and len(w)>3}|{w[:-2] for w in ws if w.endswith('es') and len(w)>4}
     return bool(plural(named)&plural(asked))
+# ------------------------------------------------------------------------------------------ 0.58.3: task grants
+# Dec 16, 2026: one day of routine errands (a practice quiz, a job-site profile, a resume) sent the owner 62 approval cards: 18 for
+# "Submit Your Answer", 15 for Save on his own profile, 4 ticks, 3 uploads of the file he had just given, 2 for a menu classed as a
+# commitment. The owner: "build a set of rules for these routine non-extremely high stakes tasks to be more autonomous... bring
+# down the total amount of approval cards to 15-20". A grant is what the ONE task card covers on a routine errand. It is written
+# into the task by normalize_task (never by a page), shown on the card, and checked here, in code, step by step. Everything that
+# was always the owner's stays a card and is checked first: money, agreements, sign-in, account identity, sending to a person or
+# an organization, deleting, who can see something, health and official sites, other files, a page that looks wrong.
+GRANTS=('close','save','ticks')
+GRANT_SAVE_MAX=30        # saves under one task approval
+GRANT_REPEAT_EXTRA=3     # presses of the repeated step beyond the count on the card (a changed answer)
+GRANT_SAVE=re.compile(r"^\W*(?:save(?:\s+changes)?(?:\s+(?:and|&)\s+(?:close|exit|finish|continue))?|update|done(?:\s+editing)?|apply\s+changes|create(?:\s+(?:your|my|a|new))?(?:\s+[\w-]+){1,2})\W*$",re.I)
+GRANT_SAVE_NOT=re.compile(r'\b(account|order|payment|subscription|membership|post|request|claim|application|ticket|appointment|booking|reservation|invoice|password|alert|listing|campaign|transfer|message|review|offer|bid)\b',re.I)
+GRANT_PATH_NOT=re.compile(r'\b(account\s+settings|security|wallet|yourpayments|payments?|billing|address(?:es|\s+book)?|login|password|banking|bank\s+(?:account|details|information|info|transfer)|direct\s+deposit|tax|benefits?|enroll\w*|claims?|checkout|apply|application)\b',re.I)
+VISIBILITY=re.compile(r"\b(visib\w*|public(?:ly)?|private|shar(?:e|es|ed|ing)|anyone|everyone|employers?|recruiters?|searchable|discoverable|publish\w*|post(?:ed|ing)?|show\s+(?:my|me|on)|display\s+(?:my|on)|open\s+to|hide\s+(?:my|from))\b",re.I)
+EDITOR_CLOSE=re.compile(r"^\W*(?:cancel|discard(?:\s+changes)?|don'?t\s+save|close\s+without\s+saving)\W*$",re.I)
+OPENER_LABEL=re.compile(r'^\W*(?:(?:show|see|view|read)\s+(?:more|less|details?|all)|more(?:\s+details?)?|details?|expand|collapse)\W*$',re.I)
+REPEAT_NEVER=re.compile(r'\b(pay\w*|purchase|buy|order|check\s*out|book|reserve|donat\w*|bid|transfer|agree|accept|consent|sign|attest\w*|certif\w*|authori[sz]e|acknowledge|claim|cme|moc|credits?|finish|end\s+(?:quiz|exam|test)|grade|apply|application|enroll\w*|register|subscribe|send|delete|remove|cancel|post|publish|share|vote)\b',re.I)
+
+def normalize_repeat(value,validate_text):
+    """B2: {label, count} of the one low-stakes button a task may press again and again (a practice-quiz answer), or None."""
+    if value is None:return None
+    if not isinstance(value,dict) or set(value)!={'label','count'}:raise ValueError('repeat_step needs the exact button label and the count: {"label":"Submit Your Answer","count":15}.')
+    if not isinstance(value['label'],str):raise ValueError('repeat_step label must be text.')
+    label=validate_text(space(value['label']),60)
+    if len(label)<3 or REPEAT_NEVER.search(label) or SENSITIVE.search(label) or AUTH.search(label) or PAYMENT.search(label) or DESTRUCTIVE.search(label) or CONSENT.search(label):
+        raise ValueError('That button cannot be a repeated step (money, agreements, credit claims, sending, deleting and sign-in always come to the owner one by one).')
+    if type(value['count']) is not int or not 1<=value['count']<=60:raise ValueError('repeat_step count is 1 to 60.')
+    return {'label':label,'count':value['count']}
+
+def _plain_page(plan):
+    path=urllib.parse.unquote(urllib.parse.urlsplit(plan.get('url') or '').path)
+    return plan.get('detected_total') is None and not CHECKOUT_PAGE.search(path) and not CHECKOUT_CONTEXT.search(path) and not SIGNUP_PAGE.search(path)
+
+def grant_tick(control,plan):
+    """B5: an ordinary tick in the form being edited. Never an agreement, marketing, an add-on, payment or who can see something."""
+    c=control or {};label=space(c.get('label') or '')
+    if (c.get('type') or '')!='checkbox' or not label:return False
+    if CONSENT.search(label) or PAYMENT.search(label) or AUTH.search(label) or DESTRUCTIVE.search(label) or SENSITIVE.search(label) or final_word(label) or TICK_COMMITS.search(label) or VISIBILITY.search(label):return False
+    if c.get('described') and DESCRIBED_WARNING.search(space(c.get('described'))):return False
+    return _plain_page(plan)
+
+def grant_repeat(repeat,control,plan,use):
+    """B2: the task's own repeated press, inside its count, on a page with no price."""
+    c=control or {};label=space(c.get('label') or '')
+    if not repeat or not label or loose_text(label)!=loose_text(repeat['label']):return False
+    if int((use or {}).get('repeat') or 0)>=repeat['count']+GRANT_REPEAT_EXTRA:return False
+    if c.get('described') and DESCRIBED_WARNING.search(space(c.get('described'))):return False
+    if REPEAT_NEVER.search(space(plan.get('title') or '')) and re.search(r'\b(cme|moc|credits?|attest\w*|certif\w*)\b',space(plan.get('title') or ''),re.I):return False
+    return _plain_page(plan) and not plan.get('page_errors')
+
+def grant_close(control,plan,index=0):
+    """B6: Cancel or Discard on a page that holds an edit form, with nothing typed before it in this step: it closes the editor."""
+    c=control or {};label=space(c.get('label') or '')
+    if not EDITOR_CLOSE.match(label) or (c.get('type') or '')=='submit' or c.get('tag') not in ('button','a','input','div','span'):return False
+    if c.get('described') and DESCRIBED_WARNING.search(space(c.get('described'))):return False
+    if plan.get('page_warnings') or any(x.get('kind') in ('fill','select','upload') for x in (plan.get('steps') or [])[:index]):return False
+    return _plain_page(plan) and bool(plan.get('visible_form_values'))
+
+def grant_save(control,plan,spec,use):
+    """B1: saving the owner's own content. The label is a plain save; the page has no price and is not an account-security, payment
+    or application page; the form holds no ticked agreement; and no field this task changed is a credential, a contact detail or
+    money routing. Counted per task."""
+    c=control or {};label=space(c.get('label') or '')
+    if not GRANT_SAVE.match(label) or GRANT_SAVE_NOT.search(label) or PAYMENT.search(label) or CONSENT.search(label) or DESTRUCTIVE.search(label) or AUTH.search(label):return False
+    if c.get('described') and DESCRIBED_WARNING.search(space(c.get('described'))):return False
+    if not _plain_page(plan) or GRANT_PATH_NOT.search(path_words(plan.get('url'))) or spec.get('signup'):return False
+    if int((use or {}).get('save') or 0)>=GRANT_SAVE_MAX:return False
+    changed={space(x) for x in plan.get('task_changed') or []}|{space((x.get('control') or {}).get('label') or '') for x in plan.get('steps') or [] if x.get('kind') in ('fill','select')}
+    known=plan.get('task_changed') is not None
+    for v in plan.get('visible_form_values') or []:
+        name=space(v.get('label') or '');typ=(v.get('type') or '').lower()
+        if typ=='password' or SENSITIVE.search(name) or PAYMENT.search(name):return False
+        if typ=='checkbox' and v.get('checked') and (CONSENT_ACT.search(name) or re.search(r'\bterms\b',name,re.I)):return False
+        if (name in changed or not known) and space(str(v.get('value') or '')) and ACCOUNT.search(name):return False
+    return True
+
+def grant_line(spec):
+    """The card's own words for what this task approval covers (0.58.3)."""
+    if spec.get('cards')=='all':return ['You asked to see every step: each save and each submit comes to you as its own card.']
+    g=set(spec.get('grants') or []);out=[]
+    if g:
+        parts=[]
+        if 'save' in g:parts.append('save your own edits on this site (Save, Save and close, Update, Create) when the form has no price, password, payment or contact field')
+        if 'ticks' in g:parts.append('tick ordinary boxes in the form it is editing')
+        if 'close' in g:parts.append('close an editor without saving')
+        if spec.get('repeat_step'):parts.append('press %s up to %d times'%(_q(spec['repeat_step']['label']),spec['repeat_step']['count']+GRANT_REPEAT_EXTRA))
+        out.append('THIS ONE APPROVAL ALSO COVERS (no card for each): '+'; '.join(parts)+'. You get one line that follows them and a list at the end.')
+        out.append('Still a card every time: agreements and terms, anything sent to a person or an organization (applications, claims, messages), deleting, who can see something, files not named here, sign-in, payment.')
+    if spec.get('source_files'):out.append('Values it may type from your own files: '+', '.join(spec['source_files'])+' (addresses and e-mail found in them word for word).')
+    return out
+
 def autonomous_decision(spec,plan):
     """Return (allowed, reason) for one prepared step in an autonomous task.
 
@@ -516,6 +608,10 @@ def autonomous_decision(spec,plan):
     limit=spec.get('spend_limit_usd');total=plan.get('detected_total')
     over=limit is not None and total is not None and total>limit
     preapproved_final=False
+    # 0.58.3: grants apply only on a page that holds no text addressed to the assistant; what ran under one is listed in plan['_granted'] for the task controller
+    grants=set() if plan.get('injection_flags') else set(spec.get('grants') or [])
+    repeat=spec.get('repeat_step') if grants else None
+    use=plan.get('grant_use') or {};granted=plan['_granted'] if isinstance(plan.get('_granted'),list) else []   # the task controller's list; other callers leave the plan as it is
     if spec.get('fill_form') and plan_deviation(spec,plan):return False,'plan_deviation'
     for step in plan['steps']:
         kind=step['kind']
@@ -588,7 +684,9 @@ def autonomous_decision(spec,plan):
             if not opener or PAYMENT.search(label) or CONSENT.search(label) or DESTRUCTIVE.search(label):return False,'signup_credentials'
             continue
         cookie=bool(plan.get('cookie_notice')) and COOKIE_LABEL.search(label) and not final_word(label) and not PAYMENT.search(label)
-        if c['type']=='checkbox' and not cookie and not loosely_in(label,options) and not filter_tick(c,plan,spec,step.get('tick_context')):return False,'checkbox'
+        if c['type']=='checkbox' and not cookie and not loosely_in(label,options) and not filter_tick(c,plan,spec,step.get('tick_context')):
+            if not ('ticks' in grants and grant_tick(c,plan)):return False,'checkbox'
+            granted.append({'grant':'tick','label':label[:80]})
         if dismisses(c):continue
         if AUTH.search(label) and not relaxed_signin_ok(step,plan):return False,'login'
         if loosely_in(label,options) and not final_word(label):   # 0.56.1 (F15): "Pickup – today" is the approved "Pickup today"
@@ -596,6 +694,9 @@ def autonomous_decision(spec,plan):
             continue
         if CHECKOUT_NAV.search(label):
             if over:return False,'over_limit'
+            continue
+        if repeat and not page_err and not over and grant_repeat(repeat,c,plan,use):   # 0.58.3 (B2)
+            granted.append({'grant':'repeat','label':label[:80]})
             continue
         checkout_context=bool(CHECKOUT_PAGE.search(urllib.parse.urlsplit(plan.get('url','')).path)) or total is not None
         if final_word(label) or (SOFT_FINAL.search(label) and checkout_context) or (c['type']=='submit' and COMMIT.search(label) and not search_submit(label)):
@@ -611,6 +712,9 @@ def autonomous_decision(spec,plan):
         if DESTRUCTIVE.search(label) and task_removes(c,spec) and not page_err:   # 0.56.1 (F16)
             if over:return False,'over_limit'
             continue
+        if 'close' in grants and grant_close(c,plan,plan['steps'].index(step)):   # 0.58.3 (B6)
+            granted.append({'grant':'close','label':label[:80]})
+            continue
         if DESTRUCTIVE.search(label):return False,'destructive'
         if CONSENT.search(label) and not topic_link(c):return False,'consent'
         if over:return False,'over_limit'
@@ -624,6 +728,12 @@ def autonomous_decision(spec,plan):
             # 0.55.0 (release 4.4): in a type-then-send review the button also sends the entries typed just before it in the same review.
             typed+=[space(x.get('value','')) for x in plan['steps'][:plan['steps'].index(step)] if x.get('kind')=='fill' and space(x.get('value',''))]
             if typed and all(fact_matches(v,facts) for v in typed):cls='routine_entries'
+        if cls=='commit' and tc.get('basis')=='entries' and 'save' in grants and not over and grant_save(c,plan,spec,use):
+            # 0.58.3 (B1). B7: on a page that shows an error (the site rejected the first save and named the field) ONE more save
+            # of that page runs; the next goes to the owner.
+            if page_err and int((use.get('retry') or {}).get(urllib.parse.urlsplit(plan.get('url') or '').path,0))>=1:return False,'page_error'
+            granted.append({'grant':'retry' if page_err else 'save','label':label[:80]})
+            continue
         if page_err and cls not in ('navigate','neutral'):return False,'page_error'
         if cls in ('final','commit','protected'):return False,cls
     if preapproved_final and plan.get('injection_flags'):return False,'injection'
@@ -736,7 +846,7 @@ def owner_granted_cvs_guest(spec,plan,control):
 def space(value):
     return ' '.join(value.split())
 
-# 0.20.4 (Nov 6, hotels.com): the task approved "Destination: Miami, Florida" and the bot typed "Miami" into the search box;
+# 0.20.4 (Nov 6, hotels.com): the task approved "Destination: Springfield" and the bot typed "Miami" into the search box;
 # only exact copies of an approved fact were allowed, so the search was refused. An entry is now allowed when it says no
 # more than an approved fact: the fact itself, the value after a short "Label:" in it, the start of either (what you
 # type before picking from a suggestion list, at least 3 characters), the same date in another format, or the number
@@ -862,7 +972,7 @@ def lifetime_line(spec):
     return 'Browser lifetime: '+str(spec.get('session_minutes',15))+' minutes from creation; metered browser usage applies.'
 
 def normalize_task(args,session,validate_url,validate_text):
-    if set(args)-{'request_id','session_id','title','goal','read_urls','fields','options','clicks','max_steps','completion_text','mode','facts','spend_limit_usd','limits','free_booking_auto_confirm','fill_form','partner_origins','upload_files','grid_entries','never'}:
+    if set(args)-{'request_id','session_id','title','goal','read_urls','fields','options','clicks','max_steps','completion_text','mode','facts','spend_limit_usd','limits','free_booking_auto_confirm','fill_form','partner_origins','upload_files','grid_entries','never','repeat_step','source_files','cards'}:
         raise ValueError('Unsupported task field.')
     mode=args.get('mode','exact')
     if mode not in ('exact','autonomous','research'):raise ValueError('Task mode must be exact, autonomous or research.')
@@ -916,9 +1026,15 @@ def normalize_task(args,session,validate_url,validate_text):
             raise ValueError('This control requires a separate exact action review.')
         if item['type']=='radio' and item['tag']!='input':raise ValueError('Unsupported routine radio control.')
         normalized_clicks.append(item)
-    ceiling=60 if autonomous else 20
-    maximum=args.get('max_steps',40 if autonomous else 12)
-    if type(maximum) is not int or not 1<=maximum<=ceiling:raise ValueError('Choose a task action limit from 1 to '+str(ceiling)+'.')
+    # 0.57.7 (Dec 12, ALDI: a 31-line shopping list, about four steps an item, under a ceiling of 60 steps; it could never have
+    # finished on one approval). An errand that carries a list (its approved facts) may ask for 12 more steps per fact, up to 300,
+    # and gets 10 more per fact when it names no budget. The owner's card shows the number; a final order, a payment and the
+    # spending limit are unchanged.
+    listed=len([x for x in args.get('facts',[]) if isinstance(x,str)]) if autonomous and isinstance(args.get('facts'),list) else 0
+    ceiling=min(300,60+12*listed) if autonomous else 20
+    maximum=args.get('max_steps',(40 if listed<4 else min(ceiling,40+10*listed)) if autonomous else 12)
+    if type(maximum) is not int or not 1<=maximum<=ceiling:
+        raise ValueError('Choose a task action limit from 1 to '+str(ceiling)+'.'+(' (60, plus 12 for every approved fact of a list errand, at most 300.)' if autonomous else ''))
     marker=validate_text(args.get('completion_text',''),160)
     # Origin allowlist (Phase 1): forms may post only to this website or up to three partner sites the owner approves
     # with the task (a scheduler or payment provider the business uses).
@@ -962,13 +1078,31 @@ def normalize_task(args,session,validate_url,validate_text):
     if never and research:raise ValueError('A read-only task already refuses the cart and the checkout; omit never.')
     # 0.57.3 (B10, Dec 10 Leaveco letters): an errand in the owner's signed-in account that is not shopping (no price, no booking
     # limits, no shopping words) rules out the cart and the checkout by itself, and its card says what it does on an account.
-    if not research and 'never' not in args and session.get('site_login') and limit is None and not limits and not SHOPPING.search(title+' '+goal):
+    # 0.58.2 (Dec 16, the job site: shopping wording on job interests, onboarding and a profile photo): also when the site is signed in
+    # through the owner's own Chrome (Sign in with Google) and not a saved login, and not for paying a bill or a fee (MONEY_WORDS).
+    if not research and 'never' not in args and limit is None and not limits and not SHOPPING.search(title+' '+goal) and not MONEY_WORDS.search(title+' '+goal):
         never,never_auto=['cart','checkout'],True
     else:never_auto=False
     if never and limit is not None and 'checkout' in never:raise ValueError('A spending limit is for a task that may reach checkout; omit spend_limit_usd or the "checkout" limit.')
     spec.update(mode='research' if research else 'autonomous',facts=list(dict.fromkeys(facts)),spend_limit_usd=float(limit) if limit is not None else None,limits=limits,free_booking_auto_confirm=auto,fill_form=False if research else fill)
     if never:spec['never']=never   # only when given, so every earlier task keeps its approved hash
     if never_auto:spec['never_auto']=True
+    # 0.58.3 (Dec 16: 62 approval cards in one day of routine errands; see GRANTS below). A routine errand (no price, no limit, no
+    # booking, no sign-up, not a health browser) carries grants: what the ONE task approval covers. The card lists them in plain
+    # words. cards='all' (the owner said "show me each step", or /cards all) gives a task without them.
+    cards=args.get('cards','fewer')
+    if cards not in ('fewer','all'):raise ValueError('cards must be "fewer" or "all".')
+    repeat=normalize_repeat(args.get('repeat_step'),validate_text)
+    sources=args.get('source_files',[])
+    if not isinstance(sources,list) or len(sources)>5 or any(not isinstance(x,str) or not 1<=len(x)<=120 for x in sources):raise ValueError('Use at most five staged file names in source_files.')
+    if research and (repeat or sources):raise ValueError('A read-only task has no repeated step and types no values from a file; omit repeat_step and source_files.')
+    plain=limit is None and not limits and not auto and not SHOPPING.search(title+' '+goal) and not MONEY_WORDS.search(title+' '+goal)
+    if not research and plain and cards!='all' and not session.get('signup') and not session.get('health'):
+        spec['grants']=list(GRANTS)
+        if repeat:spec['repeat_step']=repeat
+    elif repeat and cards!='all':raise ValueError('repeat_step is only for a routine errand: no price, spending limit, booking limits or sign-up. Leave it out; each press then comes to the owner as a card.')
+    if sources and not research:spec['source_files']=list(dict.fromkeys(sources))
+    if cards=='all' and not research:spec['cards']='all'
     return spec
 
 def routine_allowed(spec,plan):
@@ -1176,14 +1310,16 @@ def preview(spec):
         *['  + '+_visible(grid_entry_words(e)) for e in spec['grid_entries']],
         'They are NOT saved by that. The page\'s Save is one separate approval, and its card lists what would be saved.'])
 
+MONEY_WORDS = re.compile(r'\b(pay|pays|paying|payment|bill|bills|invoice|donat\w*|fees?|tuition|deposit|transfer|refill|prescription|copay|tip)\b',re.I)   # 0.58.2
 SHOPPING = re.compile(r'\b(order|buy|purchase|shop\w*|cart|basket|check\s*out|book|booking|reserv\w*|deliver\w*|pick\s*-?up|grocer\w*|restaurant|meal|food|tickets?|flights?|hotels?|rental|price|cheapest|deal|coupon|subscribe|subscription|renew)\b',re.I)
 
 def auto_line(spec):
     """0.56.1 (F11): what an autonomous task does without asking, built from what THIS task may do. A task approved with
     never=[cart] does not say "add to cart"; with never=[checkout] it says Next/Continue, not Checkout."""
     never=spec.get('never') or []
-    if spec.get('site_login') and 'cart' in never and 'checkout' in never:
-        # 0.57.3 (B10): an errand in the owner's account, not shopping
+    if 'cart' in never and 'checkout' in never and (spec.get('site_login') or spec.get('never_auto')):
+        # 0.57.3 (B10): an errand in the owner's account, not shopping (0.58.2: also signed in through the owner's own Chrome; an
+        # owner's own "no cart, no checkout" on a shopping site keeps the shopping words)
         return ('Without asking you it will: accept/close cookie banners and pop-ups, open pages, menus, letters and documents, pick options'+
                 (', fill in the form' if spec.get('fill_form') else '')+', press Next/Continue, and type the details above.')
     parts=['accept/close cookie banners','choose delivery/pickup','browse menus and pages','pick sizes/options']
@@ -1210,12 +1346,13 @@ def _preview(spec):
             *(['Partner websites the forms may send to: '+', '.join(spec['partner_origins'])] if spec.get('partner_origins') else []),
             *(['Files it may upload without asking again: '+', '.join(spec['upload_files'])] if spec.get('upload_files') else []),
             *(['On your account it never changes passwords, contact details, bank/direct deposit, beneficiaries, tax settings or coverage, and every final submission (claims, leave entries, applications) comes to you for review first.'] if spec.get('site_login') else []),
-            ('Money: none. It cannot add to a cart or check out; anything with a price or payment comes back to you.' if spec.get('site_login') and limit is None and {'cart','checkout'}<=set(spec.get('never') or []) else
+            ('Money: none. It cannot add to a cart or check out; anything with a price or payment comes back to you.' if limit is None and {'cart','checkout'}<=set(spec.get('never') or []) else
              'Spending limit: '+('$%.2f'%limit if limit is not None else ('none — free bookings only; anything with a price comes back to you' if spec.get('free_booking_auto_confirm') else 'none set — the final review still shows the real total'))),
             'Details it may type: '+(' · '.join(_q(x) for x in spec.get('facts',[])+[f['value'] for f in spec['fields']]) or 'none'),
             *(['FORM FILLING: it also fills in the form itself with your answers (dates, times, hours, reasons, yes/no choices) and redoes fields a page reload cleared, without asking you. Never passwords, codes, card or Social Security numbers. You see every entry in the final review before anything is submitted.'] if spec.get('fill_form') else []),
             *(['Choices you made that it may pick: '+' · '.join(_q(x) for x in spec['options'])] if spec['options'] else []),
             auto_line(spec),
+            *grant_line(spec),
             *(['It will NOT (you ruled these out, and the server refuses them in this task): '+'; '.join(NEVER_WORDS[k] for k in spec['never'])+'.'] if spec.get('never') and not spec.get('never_auto') else []),
             *(['Only within: '+' · '.join(x for x in [
                 ', '.join(_day(d) for d in spec['limits']['dates']) if spec['limits'].get('dates') else '',
@@ -1405,6 +1542,12 @@ def classify_target(control,page=None):
     # alone do not count (a time slot and "Continue" stays routine). An autonomous task still runs it without a card when every
     # typed entry is a fact the owner gave (basis: entries).
     typed_n=int(page.get('typed') or 0)
+    # 0.58.3 (C3; Dec 16: the practice-quiz site's answer-status dropdown and the contracting site's "More details" were classed COMMIT because typed entries sat
+    # in the same form). A control the page itself marks as a menu or an expander, or whose whole label is "More details" and the
+    # like, opens something; it does not send the form. Never a submit button, and every check above (final, payment, removal,
+    # warning) has already run.
+    if typ!='submit' and (c.get('haspopup') or c.get('combobox') or isinstance(c.get('expanded'),bool) or tag=='summary' or OPENER_LABEL.match(label)):
+        return out('navigate','opens a menu or a section')
     if typed_n and (typ=='submit' or (in_form and typ=='button')) and not page.get('search_only') and not search_submit(label):
         return {**out('commit','"%s" sends %d typed entr%s'%(label[:40] or 'the form',typed_n,'y' if typed_n==1 else 'ies')),'basis':'entries'}
     if NAV_LABEL.search(label):return out('navigate','navigation button')
@@ -1426,6 +1569,8 @@ def origin_allowed(spec,origin,session=None):
     if session is not None and in_scope(session,origin):return True
     return origin in (spec or {}).get('partner_origins',[])
 
+def _addr(value):
+    return re.sub(r'https?://|\bwww\.','',str(value or '')).rstrip('/').replace('/ ',' ')
 EMAIL_LIKE = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 URL_LIKE = re.compile(r'\b(?:https?://|www\.)\S+',re.I)
 AMOUNT_LIKE = re.compile(r'^\$\s?\d{1,3}(?:,?\d{3})*(?:\.\d{2})?$|^\d{1,3}(?:,\d{3})*\.\d{2}$')
@@ -1433,10 +1578,14 @@ def plan_deviation(spec,plan):
     """Plan check: in a form-filling task a free value may be typed, but never an email address, web address or
     money amount the owner did not give (the classic injected 'send it to me instead'). Returns a reason or None."""
     known=' '.join([spec.get('title',''),spec.get('goal','')]+list(spec.get('facts',[]))+[f['value'] for f in spec.get('fields',[])]).lower()
+    # 0.58.3 (B4; Dec 16, the LinkedIn address from the owner's own resume got two cards): text of the files the owner gave for this
+    # errand (spec source_files, read by the broker into plan owner_text) counts as given. An address is compared without its
+    # scheme, "www." and closing slash, since a resume prints "profiles.example.net/in/name" and a site wants "https://www.profiles.example.net/in/name".
+    owned=_addr(known+' '+str(plan.get('owner_text') or '').lower())
     for step in plan.get('steps',[]):
         if step['kind']!='fill':continue
         v=space(step.get('value',''))
         for m in EMAIL_LIKE.findall(v)+URL_LIKE.findall(v):
-            if m.lower() not in known:return 'the entry "%s" (an email or web address) is not in the task the owner approved'%m[:80]
+            if m.lower() not in known and not (plan.get('owner_text') and len(_addr(m.lower()))>=8 and _addr(m.lower()) in owned):return 'the entry "%s" (an email or web address) is not in the task the owner approved'%m[:80]
         if AMOUNT_LIKE.match(v) and v not in known and v.replace('$','').strip() not in known:return 'the amount "%s" is not in the task the owner approved'%v[:40]
     return None

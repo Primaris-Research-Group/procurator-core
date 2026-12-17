@@ -3,6 +3,7 @@ import json
 import time
 import uuid
 import re
+import urllib.parse
 from task_policy import normalize_task,preview,routine_allowed,autonomous_decision,STOP_GUIDANCE,HOME_TASK_HOURS,HOME_TASK_EXTEND_HOURS,HOME_TASK_MAX_HOURS,space
 
 def site_of_spec(spec):
@@ -11,11 +12,74 @@ def site_of_spec(spec):
     host=_u.urlsplit(spec.get('origin') or '').hostname or 'unknown'
     return host[4:] if host.startswith('www.') else host
 
+# 0.58.2 (H2, Dec 16: approving the profile-picture task cancelled Project Atlas's browser task, which was waiting for the owner's
+# identity check, and nobody was told). An approved task replaces only an earlier version of the SAME errand on its browser: the same
+# conversation, the same website and a title sharing at least half its words. Another errand's RUNNING task is paused (/webcontinue
+# resumes it) and the owner is told by name; one waiting for the owner, or a card not yet approved, is kept as it is.
+ERRAND_STOP={'the','and','for','with','your','task','browser','page','site','from','this','that'}
+def _title_words(t):return {w for w in re.findall(r'[a-z0-9]{3,}',str(t or '').lower())}-ERRAND_STOP
+def same_errand(old,new,old_ctx=None,new_ctx=None):
+    if old_ctx and new_ctx and old_ctx.get('sessionKey')!=new_ctx.get('sessionKey'):return False
+    if site_of_spec(old)!=site_of_spec(new):return False
+    a,b=_title_words(old.get('title')),_title_words(new.get('title'))
+    return bool(a and b) and len(a&b)*2>=min(len(a),len(b))
+
+# 0.58.2 (M5, Dec 16: after the job interests were saved, the check reopened the preferences editor and the owner asked "Can you click
+# save?"): a task is not complete while an edit form is open on its page. The first try is refused with how to close it.
+EDITOR_URL=re.compile(r'[?&](?:edit|editing|update_[a-z_]+|mode=edit)(?:=|&|$)|/edit(?:/|$|\?)',re.I)
+SAVE_WORDS=('save','save changes','update','save preferences','save and close','save & close','done editing')
+CANCEL_WORDS=('cancel','discard','discard changes')
+def editor_open(snap):
+    labels={' '.join(str(c.get('label') or '').lower().split()) for c in (snap or {}).get('controls') or [] if c.get('tag') in ('button','input','a')}
+    save=any(l in SAVE_WORDS for l in labels)
+    return bool(save and (any(l in CANCEL_WORDS for l in labels) or EDITOR_URL.search(str((snap or {}).get('url') or ''))))
+
 RUN_WINDOW_S=35*60
+# 0.57.8 (Dec 13, ALDI list on the PC, T-116 / browser task 4b2df8d2): an approved 180-step errand ran 25 worker steps, then the rest in ONE
+# turn of the owner's conversation (30 minutes at most), and stopped at 10:09 with the task still active and nobody working on it; /jobs
+# kept saying "waiting for your approval". Three parts here: (1) worker ROUNDS: a round that stopped at its own step limit, or was cut by
+# the clock after real steps, is followed by another round on the cheap model, decided here from the task's record and never from what
+# the worker wrote; (2) a run of the owner's conversation that FAILED in the middle of routine steps is handed back to the worker; (3) an
+# active task whose run went quiet (lost in a restart, hung) is told to the owner once, with the continue button. A conversation that
+# ended its own turn is not second-guessed: /jobs and the chat's task line then say "approved, not running" and how to continue.
+ROUND_STEPS=25            # what one worker round is asked to stop at (web-plugin/webextras.mjs WORKER_TEXT)
+ROUND_FULL=20             # (0.57.8) a round that took this many steps stopped at its limit, not at something it could not do
+# 0.57.9, from the server's record of browser task a2b80ac00ba645ea (Dec 13, the first errand on 0.57.8): the worker ended its four runs
+# by itself after 1, 19, 8 and 5 steps, so no round was ever followed by another; the main model then did 61 of the 88 steps in the
+# owner's conversation, which failed three times with "Context overflow" and used all three hand-backs. A round that made progress
+# is now followed by another round (a fresh worker session) however it ended; only a round that did next to nothing goes to the main
+# model. The worker can still ask for the main model in words (webextras.mjs, NEEDS MAIN), and every gate ends the rounds as before.
+ROUND_GO=3                # a round that took at least this many steps is followed by another
+ROUND_MIN=5               # a round cut by the clock goes again only after this many steps
+ROUNDS_MAX=24
+HANDBACK_MAX=3            # times one task is handed back to the worker after a failed run of the conversation
+STALL_RUN_S=15*60         # a run is recorded as working on an active task, but no step for this long: the owner is told once
+STEP_FRESH_S=4*60         # a step this recent means the task is being worked on, whatever the run records say (see progress)
+RUN_STATES=('claimed','accepted','wake_requested','run_started','observed')
+STEP_OK=('completed','stale','not_dispatched','fields_incomplete')
 # 0.57.3 (B11, Dec 10 Leaveco: five /webtask approvals for read-only reads of one website in a morning, each with a vault Face ID): the
 # owner's own approval of a READ-ONLY task covers the next read-only tasks on the same website, the same browser (Mac, PC or cloud)
 # and the same saved login for this long after he gave it. It never covers a task that may type a form, buy, book or submit.
 READ_GRANT_S=4*3600
+# 0.58.1 (Dec 16; both provider consoles read that morning): a browser step taken in the owner's chat was one model call of about 77,000
+# tokens for one click (OpenAI log, 07:15), and the routine-step worker (a small session on the cheap model) had carried almost nothing
+# since Dec 13. Cause: the worker is started from /webtask and /webcontinue only. A task that starts WITHOUT /webtask (the owner's standing
+# permission for a saved login, or his approval of a read-only task that still covers this one: 0.57.3) was told "continue with
+# web_task_step", so the chat model did every step itself; and the fewer cards the owner had to approve, the less the worker ran.
+# Such a task is now handed to the worker by the plugin (tasks.mjs autostartToWorker; task_lane answers "handoff"), in the turn that
+# prepared it. While that worker run is on record, only the worker's own session steps the task (two sessions pressing on one page would
+# repeat each other): 27 minutes outlasts one worker round (25), and each further round renews the record.
+WORKER_HOLD_S=27*60
+# 0.58.2 (Dec 16, both consoles read at 6 PM): from noon to 6:14 PM the chat (GPT-6.1 Terra, about 57,000 tokens a call) took 106 browser
+# steps itself, 21 of them in one six-minute turn, on tasks the routine-step worker could have stepped at a tenth of the price. The
+# plugin now hands an active errand to the worker when the chat starts stepping it (tasks.mjs: from its third step); task_handoff is
+# the server's half. At most HANDOFFS_MAX a task, so a task the worker keeps handing back is finished by the main model.
+HANDOFFS_MAX=2
+HOLD_EVENTS=("event_id LIKE 'autostart:%' OR event_id LIKE 'handoff:%'")
+WORKER_HOLDS=('The routine-step worker has this task and is working on it now, so this step was NOT taken: two sessions pressing on one page would '
+              'repeat each other. Do not step, look at or read this task\'s browser in this turn. End your turn with one short line to the owner '
+              'that it is under way (or NO_REPLY when he was already told). You are woken with the worker\'s report when it stops; then check '
+              'its work and finish the task.')
 
 class Tasks:
     def __init__(self,broker,validate_url,validate_text,hasher):
@@ -73,7 +137,19 @@ class Tasks:
                 'pending_checks':checks,'submitted':self.b.journal.submits(r['id']) if hasattr(self.b,'journal') else [],'next_check':'Read a fresh web_browser_snapshot; do not repeat the interaction.' if any(x['status']=='verification_pending' for x in checks) else None}
     def active(self,identifier):
         r=self.row(identifier)
-        if r['status']!='active':raise ValueError('Task is '+r['status']+'. Check its pending question, approval, or expiry.')
+        if r['status']!='active':
+            why=''
+            try:     # 0.57.7: a cancelled task says who cancelled it (the owner's /webstop, or a newer task the owner approved)
+                res=json.loads(r['result']) if r['result'] else {}
+                if r['status']=='cancelled' and isinstance(res,dict) and res.get('stopped_by')=='owner':
+                    why=' The OWNER stopped it himself with /webstop: it did not fail and the system did not cancel it. Tell him exactly that and ask what he wants next; going on needs a new task he approves.'
+                elif r['status']=='cancelled' and isinstance(res,dict) and res.get('superseded_by'):
+                    why=' It was replaced by task '+str(res['superseded_by'])[:16]+', which the owner approved for the same browser.'
+                elif r['status']=='paused' and isinstance(res,dict) and res.get('paused_for'):   # 0.58.2 (H2)
+                    why=(' It was PAUSED, not cancelled: the owner approved another errand on this browser (task '+str(res['paused_for'])[:16]+'). '
+                         'Nothing was undone. Tell the owner in one line; /webcontinue '+r['id']+' resumes it once that task is done. Do not start a new task for it.')
+            except ValueError:pass
+            raise ValueError('Task is '+r['status']+'.'+(why or ' Check its pending question, approval, or expiry.'))
         return r
     def context(self,value):
         if not isinstance(value,dict) or set(value)-{'agentId','sessionKey','sessionId','accountId'}:raise ValueError('Missing native task conversation context.')
@@ -86,14 +162,188 @@ class Tasks:
         s=b.session(spec['session_id']);home=self.home(s)
         expires=time.time()+HOME_TASK_HOURS*3600 if home else s['created']+s.get('timeout_seconds',900)
         if s['status']!='open' or (not home and expires-time.time()<60):raise ValueError('The browser session is ending; open a new session and task grant.')
+        replace,pause,_keep=self.neighbours(r,spec,context)
         b.event(r['id'],event)
         with b.db() as db:
             db.execute("UPDATE web_tasks SET status='active',activated=?,expires=?,context=? WHERE id=?",(time.time(),expires,json.dumps(context),r['id']))
-            # An owner-approved revision (e.g. changed date/time) replaces older tasks on this browser.
-            for old in db.execute("SELECT id,spec FROM web_tasks WHERE id<>? AND status IN ('draft','reviewed','active','awaiting_approval','paused','needs_attention')",(r['id'],)).fetchall():
-                if json.loads(old['spec'])['session_id']==spec['session_id']:
-                    db.execute("UPDATE web_tasks SET status='cancelled',result=? WHERE id=?",(json.dumps({'superseded_by':r['id']}),old['id']))
-                    db.execute("UPDATE plans SET status='superseded' WHERE task_id=? AND status IN ('prepared','reviewed')",(old['id'],))
+            # An owner-approved revision of the same errand (e.g. changed date/time) replaces the older one on this browser (0.58.2: only that).
+            for oid,_,_ in replace:
+                db.execute("UPDATE web_tasks SET status='cancelled',result=? WHERE id=?",(json.dumps({'superseded_by':r['id']}),oid))
+                db.execute("UPDATE plans SET status='superseded' WHERE task_id=? AND status IN ('prepared','reviewed')",(oid,))
+            for oid,_,_ in pause:
+                db.execute("UPDATE web_tasks SET status='paused',result=? WHERE id=?",(json.dumps({'paused_for':r['id'],
+                    'note':'Paused, not failed: the owner approved another errand on this browser ("%s", task %s). Nothing was undone. '
+                           '/webcontinue %s resumes this task when that one is done.'%(str(spec.get('title') or '')[:80],r['id'],oid)}),oid))
+        for oid,title,_ in pause:
+            b.event(oid,'paused_for',{'task':r['id']})
+            try:b.telegram('Paused browser task %s ("%s") while %s ("%s") runs on the same browser. Nothing was undone; /webcontinue %s resumes it.'%(
+                oid,str(title)[:60],r['id'],str(spec.get('title') or '')[:60],oid))
+            except Exception:pass
+
+    def neighbours(self,r,spec,context):
+        """0.58.2 (H2): the other open tasks on this task's browser, as (replace, pause, keep) lists of (id, title, status)."""
+        replace,pause,keep=[],[],[]
+        with self.b.db() as db:
+            rows=db.execute("SELECT id,spec,status,context FROM web_tasks WHERE id<>? AND status IN ('draft','reviewed','active','awaiting_approval','paused','needs_attention')",(r['id'],)).fetchall()
+        for old in rows:
+            try:ospec=json.loads(old['spec'])
+            except ValueError:continue
+            if ospec.get('session_id')!=spec['session_id']:continue
+            try:octx=json.loads(old['context']) if old['context'] else None
+            except ValueError:octx=None
+            row=(old['id'],ospec.get('title') or '',old['status'])
+            if same_errand(ospec,spec,octx,context):replace.append(row)
+            elif old['status']=='active':pause.append(row)
+            else:keep.append(row)
+        return replace,pause,keep
+
+    def neighbour_line(self,r,spec,context):
+        """0.58.2 (H2): what approving does to the other tasks on this browser, in the review card (was: "Approving replaces any older
+        task on this browser")."""
+        try:rep,pau,kep=self.neighbours(r,spec,context)
+        except Exception:return ''
+        name=lambda x:'"'+str(x[1])[:60]+'" ('+x[0]+')'
+        out=[]
+        if rep:out.append('Approving replaces '+', '.join(name(x) for x in rep)+' (an earlier version of this errand).')
+        if pau:out.append('Approving PAUSES '+', '.join(name(x) for x in pau)+', running on this browser; /webcontinue '+pau[0][0]+' resumes it afterwards.')
+        if kep:out.append('Kept as it is: '+', '.join(name(x)+(' (waiting for you)' if x[2] in ('needs_attention','awaiting_approval') else '') for x in kep)+'.')
+        return ' '.join(out)+(' ' if out else '')
+
+    # ------------------------------------------------------------------------------------------ 0.58.3: task grants
+    def no_grants(self,spec,s):
+        """Why this website's tasks carry no grants (every step keeps its card), or None."""
+        if s.get('health') or s.get('signup'):return 'health or sign-up browser'
+        try:
+            from routines import never_site
+            host=(urllib.parse.urlsplit(spec.get('origin') or '').hostname or '').lower()
+            return never_site(spec.get('site_domain') or host,self.b) if host else None
+        except Exception:return 'the site could not be checked'
+
+    def errand_grant(self,r,spec):
+        """C2: the owner-approved task this one continues, or None. Same errand (same_errand), same browser, approved by the owner
+        himself in the last 24 hours, now paused, expired or waiting for him (a running task is not replaced without its card, and a
+        finished or stopped one is over), and nothing in the new
+        scope that the old one lacked: files (staged before that approval), typed details, choices, partner sites, the repeated
+        step, grants, form filling, limits."""
+        b=self.b;now=time.time()
+        where=lambda x:(x.get('home_browser') or 'cloud',x.get('site_login') or '',x.get('origin') or '')
+        sub=lambda k:set(map(json.dumps,spec.get(k) or []))<=set(map(json.dumps,old.get(k) or []))
+        with b.db() as db:
+            rows=db.execute("SELECT t.id,t.spec,t.status,e.ts FROM web_tasks t JOIN task_events e ON e.task_id=t.id AND e.kind='activated' "
+                            "WHERE t.id<>? AND e.ts>? ORDER BY e.ts DESC LIMIT 50",(r['id'],now-24*3600)).fetchall()
+        for row in rows:
+            try:old=json.loads(row['spec'])
+            except ValueError:continue
+            if old.get('mode')!='autonomous' or row['status'] not in ('paused','expired','needs_attention') or where(old)!=where(spec) or not same_errand(old,spec):continue
+            if not all(sub(k) for k in ('facts','fields','options','partner_origins','grants','upload_files')):continue
+            if not set(spec.get('source_files') or [])<=set(old.get('source_files') or [])|set(old.get('upload_files') or []):continue
+            if not set(old.get('never') or [])<=set(spec.get('never') or []):continue
+            if spec.get('spend_limit_usd') is not None or spec.get('limits') or spec.get('free_booking_auto_confirm') or spec.get('signup') or spec.get('grid_entries') or spec.get('clicks') or spec.get('read_urls'):continue
+            if spec.get('fill_form') and not old.get('fill_form'):continue
+            if spec.get('cards')=='all' or old.get('cards')=='all':continue
+            a,o=spec.get('repeat_step'),old.get('repeat_step')
+            if a and (not o or a['label']!=o['label'] or a['count']>o['count']):continue
+            try:
+                if any(b.uploads.get(spec['session_id'],n)['ts']>row['ts'] for n in list(spec.get('upload_files') or [])+list(spec.get('source_files') or [])):continue
+            except Exception:continue
+            return {'id':row['id'],'at':row['ts']}
+        return None
+
+    def grant_use(self,task_id):
+        """What ran under this task's grants so far: saves, presses of the repeated step, and retries per page."""
+        use={'save':0,'repeat':0,'retry':{}}
+        with self.b.db() as db:rows=db.execute("SELECT detail FROM task_events WHERE task_id=? AND kind='auto_step'",(task_id,)).fetchall()
+        for row in rows:
+            try:d=json.loads(row['detail'] or '{}')
+            except ValueError:continue
+            for g in d.get('grants') or []:
+                if g=='repeat':use['repeat']+=1
+                elif g in ('save','retry'):use['save']+=1
+                if g=='retry':use['retry'][d.get('path') or '']=use['retry'].get(d.get('path') or '',0)+1
+        return use
+
+    def confirms_approved(self,r,plan):
+        """A6: this step answers the site's own "are you sure?" for a removal the owner approved on a card less than three minutes
+        ago, on the same page: one click, the same removal word, and not the very same button (that would be a second press)."""
+        from task_policy import DESTRUCTIVE
+        from journal import page_key
+        steps=plan.get('steps') or []
+        if len(steps)!=1 or steps[0].get('kind')!='click':return False
+        c=steps[0].get('control') or {};m=DESTRUCTIVE.search(space(c.get('label') or ''))
+        if not m or len(space(c.get('label') or ''))>40:return False
+        b=self.b
+        with b.db() as db:e=db.execute("SELECT ts,detail FROM task_events WHERE task_id=? AND kind='owner_approval' ORDER BY rowid DESC LIMIT 1",(r['id'],)).fetchone()
+        if not e or time.time()-e['ts']>180:return False
+        try:
+            old=b.plan(json.loads(e['detail'])['plan']);before=json.loads(old['plan'])
+        except Exception:return False
+        if old.get('status')!='completed' or page_key(before.get('url'))!=page_key(plan.get('url')):return False
+        last=next((st.get('control') or {} for st in reversed(before.get('steps') or []) if st.get('kind')=='click'),None)
+        if not last:return False
+        n=DESTRUCTIVE.search(space(last.get('label') or ''))
+        if not n or n.group(0).lower()!=m.group(0).lower():return False
+        same=all((last.get(k) or '')==(c.get(k) or '') for k in ('label','type','tag','form_action'))
+        return not same
+
+    def auto_step(self,r,spec,plan,granted,result):
+        """A step ran under a grant: keep it for the receipt and the counts, and move the owner's one progress line."""
+        b=self.b
+        try:
+            path=urllib.parse.urlsplit(plan.get('url') or '').path[:120]
+            entries=[(space((st.get('control') or {}).get('label') or '')[:30]+': '+space(str(st.get('value') or ''))[:50]) for st in plan.get('steps') or [] if st.get('kind') in ('fill','select')][:4]
+            changed={space(x) for x in plan.get('task_changed') or []}
+            if any(g['grant'] in ('save','retry') for g in granted):
+                entries+=[space(v.get('label') or '')[:30]+': '+('ticked' if v.get('checked') else space(str(v.get('value') or ''))[:50]) for v in plan.get('visible_form_values') or []
+                          if space(v.get('label') or '') in changed and (v.get('type') or '')!='password'][:6-len(entries)]
+            b.event(r['id'],'auto_step',{'grants':[g['grant'] for g in granted],'label':granted[-1]['label'][:60],'path':path,'status':str((result or {}).get('status') or '')[:24],'entries':entries})
+            rows=self.auto_steps(r['id'])
+            text='Task '+r['id']+' · '+spec.get('title','')[:60]+'\n'+str(len(rows))+' step'+('' if len(rows)==1 else 's')+' under your task approval so far: '+self.auto_summary(rows)+'.\nLast: "'+rows[-1]['label']+'" on '+rows[-1]['path']+'\nStop: /webstop '+r['id']
+            send=getattr(b.provider,'telegram_status',None)
+            with b.db() as db:m=db.execute("SELECT detail FROM task_events WHERE task_id=? AND kind='auto_line' ORDER BY rowid DESC LIMIT 1",(r['id'],)).fetchone()
+            mid=json.loads(m['detail']).get('mid') if m and m['detail'] else None
+            if send:
+                new=send(text,mid)
+                if new and new!=mid:b.event(r['id'],'auto_line',{'mid':new})
+            elif not m:
+                b.telegram(text);b.event(r['id'],'auto_line',{'mid':None})
+        except Exception:pass
+
+    def auto_steps(self,task_id):
+        out=[]
+        with self.b.db() as db:rows=db.execute("SELECT ts,detail FROM task_events WHERE task_id=? AND kind='auto_step' ORDER BY rowid",(task_id,)).fetchall()
+        for row in rows:
+            try:out.append({'ts':row['ts'],**json.loads(row['detail'] or '{}')})
+            except ValueError:continue
+        return [x for x in out if x.get('label') is not None]
+
+    @staticmethod
+    def auto_summary(rows):
+        n={}
+        for x in rows:n[x['label']]=n.get(x['label'],0)+1
+        return ', '.join('"%s"%s'%(k,' ×%d'%v if v>1 else '') for k,v in n.items())[:300]
+
+    def receipt(self,r,spec):
+        """The list the owner gets when the task ends: every step that ran under his task approval without its own card."""
+        rows=self.auto_steps(r['id'])
+        if not rows:return None
+        from broker import owner_clock
+        lines=[];i=0
+        while i<len(rows):
+            j=i
+            while j+1<len(rows) and rows[j+1]['label']==rows[i]['label'] and not rows[j+1].get('entries') and not rows[i].get('entries'):j+=1
+            x=rows[i];what={'repeat':'pressed','save':'saved','retry':'saved again after the site rejected it','tick':'ticked','close':'closed without saving','confirm':'confirmed (the removal you approved)'}.get((x.get('grants') or [''])[-1],'pressed')
+            head=owner_clock(x['ts'])+(('–'+owner_clock(rows[j]['ts'])) if j>i else '')+'  "'+x['label']+'"'+(' ×%d'%(j-i+1) if j>i else '')+' — '+what+' · '+x.get('path','')[:70]
+            lines.append(head+(''.join('\n     '+e for e in x.get('entries') or [])))
+            i=j+1
+        text='STEPS THAT RAN UNDER YOUR TASK APPROVAL — '+r['id']+'\n'+spec.get('title','')[:80]+'\n'+str(len(rows))+' step'+('' if len(rows)==1 else 's')+' without their own card:\n'+'\n'.join(lines)
+        return text[:3800]+('\n…' if len(text)>3800 else '')
+
+    def send_receipt(self,r,spec):
+        try:
+            with self.b.db() as db:sent=db.execute("SELECT 1 FROM task_events WHERE task_id=? AND kind='receipt'",(r['id'],)).fetchone()
+            text=None if sent else self.receipt(r,spec)
+            if text:self.b.telegram(text);self.b.event(r['id'],'receipt',{})
+        except Exception:pass
 
     def read_grant(self,r,spec):
         """0.57.3 (B11): the owner-approved read-only task whose approval covers this one, or None."""
@@ -156,14 +406,16 @@ class Tasks:
             except Exception:pass
     NO_PROGRESS_LIMIT=3
     FAILURE_LIMIT=5
-    def budget(self,task_id,spec,result,plan,took=None):
+    def budget(self,task_id,spec,result,plan,took=None,ops=None):
         """Validator signals and stop rules: repeated no-op steps or failed clicks pause the task."""
         b=self.b;status=result.get('status');out=result.get('result') or {}
         progress=out.get('progress');fills=out.get('fills') or []
         b.event(task_id,'step',{'plan':result.get('id'),'status':status,'changed':progress.get('changed') if progress else None,'reason':out.get('reason'),'lane':self.lane_of(spec),
             # 0.39.1: seconds the server and the home browser spent on this step (page read, policy, the action, the check after it);
             # the rest of the gap between two steps is the model and the gateway. bin/web-task-report.sh prints both.
-            **({'browser_s':round(took,1)} if took is not None else {}),**({'reads':1} if plan.get('page_read')=='reused' else {})})
+            **({'browser_s':round(took,1)} if took is not None else {}),**({'reads':1} if plan.get('page_read')=='reused' else {}),
+            # 0.57.9: what those seconds were made of: each driver operation of this step, timed where it left the server
+            **({'ops':ops} if isinstance(ops,dict) and ops else {})})
         with b.db() as db:t=db.execute('SELECT no_progress,failures,status FROM web_tasks WHERE id=?',(task_id,)).fetchone()
         streak,failures=t['no_progress'] or 0,t['failures'] or 0
         if status=='completed' and progress is not None:streak=0 if progress.get('changed') else streak+1
@@ -244,6 +496,23 @@ class Tasks:
     RUNGS={'search':'the site\'s own search (type the key words; press Enter when there is no search button)',
            'address':'an address on this site: a section or category page from its links, or the search and filter words in the address (?q=…)',
            'control':'the site\'s menus, category pages, site map or footer links, or another control on the page (a tab, "show more", another filter or sort)'}
+    def handoff(self,r,spec,ev,worker):
+        """0.58.1: should the plugin hand this task to the routine-step worker now, in the turn that prepared it? Only a task that started
+        without /webtask under the owner's own standing permission or read-only approval (never a health read or a test run, which have
+        their own rules), that the worker has not had, with nothing waiting for the owner and no continuation on record. A read-only task
+        waits for its requirements: the worker has no tool to write them and its first step would be refused."""
+        if not worker or r['status']!='active' or r['pending_action']:return False
+        if not ('autostarted' in ev or 'read_grant_reused' in ev) or 'worker' in ev or 'handback' in ev:return False
+        if spec.get('mode')=='research' and int(r.get('steps_used') or 0)==0 and not self.requirements(r['id']):return False
+        with self.b.db() as db:
+            return db.execute('SELECT 1 FROM web_task_resumes WHERE task_id=? LIMIT 1',(r['id'],)).fetchone() is None
+    def worker_holds(self,r,runtime_context):
+        """0.58.1: True while the worker run of a hand-off (event autostart:ID) is on record, for a caller that is not that worker."""
+        key=r.get('worker_key')
+        if not key or (runtime_context or {}).get('sessionKey')==key:return False
+        with self.b.db() as db:
+            run=db.execute("SELECT status,updated FROM web_task_resumes WHERE task_id=? AND ("+HOLD_EVENTS+") ORDER BY updated DESC LIMIT 1",(r['id'],)).fetchone()
+        return bool(run and run['status']=='accepted' and time.time()-(run['updated'] or 0)<WORKER_HOLD_S)
     def requirements(self,task_id):
         with self.b.db() as db:
             e=db.execute("SELECT detail FROM task_events WHERE task_id=? AND kind='requirements' ORDER BY rowid DESC LIMIT 1",(task_id,)).fetchone()
@@ -262,6 +531,80 @@ class Tasks:
             else:k=('control',label+'@'+here)
             if k not in keys:keys.append(k)
         return keys
+    def progress(self,r):
+        """0.57.8: where an approved task stands, for /jobs, /job, the chat's task line and the stall notice. Counts and times only."""
+        spec=json.loads(r['spec']);now=time.time();tid=r['id']
+        with self.b.db() as db:
+            step=db.execute("SELECT ts FROM task_events WHERE task_id=? AND kind='step' ORDER BY rowid DESC LIMIT 1",(tid,)).fetchone()
+            began=db.execute("SELECT ts FROM task_events WHERE task_id=? AND kind IN ('worker','handback') ORDER BY rowid DESC LIMIT 1",(tid,)).fetchone()
+            run=db.execute('SELECT status,updated FROM web_task_resumes WHERE task_id=? ORDER BY updated DESC LIMIT 1',(tid,)).fetchone()
+        running=bool(run and run['status'] in RUN_STATES and now-(run['updated'] or 0)<RUN_WINDOW_S)
+        # The server's record of browser task 4b2df8d2 (Dec 13): the run PROCURATOR started was recorded 'completed' at 09:38:44, and the
+        # steps went on until 10:09:40 in a follow-up turn of the conversation that no receipt names. So a recent step counts as work too.
+        working=running or bool(step and now-step['ts']<STEP_FRESH_S)
+        seen=max(float(x) for x in (r.get('activated') or 0,step['ts'] if step else 0,began['ts'] if began else 0,(run['updated'] or 0) if run else 0))
+        used=int(r.get('steps_used') or 0);most=int(spec.get('max_steps') or 0)
+        idle=max(0,now-seen) if seen else 0
+        stalled=bool(r['status']=='active' and r.get('activated') and not r['pending_action'] and running and idle>=STALL_RUN_S)
+        return {'state':r['status'],'steps_used':used,'max_steps':most,'last_step':step['ts'] if step else None,'idle_s':int(idle),'working':working,
+                'run':run['status'] if run else None,'run_working':running,'pending':bool(r['pending_action']),'stalled':stalled,'seen':seen}
+    def next_round(self,r,spec,lane,after):
+        """0.57.8: after a run on this task ended, does the cheap worker take another round? Decided from the task's own record."""
+        no=lambda why:{'again':False,'why':why}
+        kind=after.get('kind');before=after.get('steps_before')
+        if kind not in ('worker','worker_timeout','main_failed'):return no('unknown')
+        # A failed turn of the conversation is taken up again on the main model too (the server's record of Dec 13: the gateway refused
+        # the worker's model in the first second, so the whole errand was the main model's, and its turn ended at the 30-minute limit).
+        if not lane['worker'] and kind!='main_failed':return no('the main model has this task (two-speed off, moved back, or not an errand)')
+        if r['status']!='active':return no('the task is '+str(r['status']))
+        if r['pending_action']:return no('a step waits for the owner')
+        if lane['steps_left']<=0:return no('no steps left')
+        if lane['rounds']>=min(ROUNDS_MAX,int(spec.get('max_steps') or 0)//ROUND_MIN+3):return no('round limit')
+        with self.b.db() as db:
+            e=db.execute("SELECT kind,ts,detail FROM task_events WHERE task_id=? AND kind IN ('step','review_needed','read_only_refused','paused_by_budget','escalated','bench_step_limit','stopped','complete') ORDER BY rowid DESC LIMIT 1",(r['id'],)).fetchone()
+            backs=db.execute("SELECT COUNT(*) n FROM task_events WHERE task_id=? AND kind='handback'",(r['id'],)).fetchone()['n']
+        try:last=json.loads(e['detail']).get('status') if e and e['kind']=='step' and e['detail'] else None
+        except ValueError:last=None
+        if last not in STEP_OK:return no('the last step was not an ordinary one')
+        if kind=='main_failed':
+            if backs>=HANDBACK_MAX:return no('handed back %d times already'%backs)
+            if self.progress(r)['run_working']:return no('a run is already working on it')      # two reports of one failed turn
+            if time.time()-e['ts']>RUN_WINDOW_S:return no('no step in that run')
+            self.b.event(r['id'],'handback',{'n':backs+1,'steps_used':int(r.get('steps_used') or 0)})
+            return {'again':True,'why':'the run of the conversation failed in the middle of ordinary steps','by':'worker' if lane['worker'] else 'main'}
+        did=int(r.get('steps_used') or 0)-before if type(before) is int else 0
+        need=ROUND_GO if kind=='worker' else ROUND_MIN
+        if did<need:return no('the round took %d steps'%did)
+        return {'again':True,'why':'the round took %d steps and routine work may remain'%did if kind=='worker' else 'the round ran out of time after %d steps'%did,'did':did}
+    def watch(self):
+        """0.57.8: an approved task that is still active, whose run is recorded as working but has taken no step for STALL_RUN_S (a run lost
+        in a gateway restart, a hung session): the owner is told once per stop, with the continue button. A pause, a card waiting for him
+        and a run that failed (its own message says so) are not repeated here."""
+        b=self.b;told=[]
+        with b.db() as db:rows=db.execute("SELECT id FROM web_tasks WHERE status='active' AND activated IS NOT NULL ORDER BY activated DESC LIMIT 20").fetchall()
+        for x in rows:
+            try:
+                r=self.row(x['id'])
+                if r['status']!='active':continue
+                p=self.progress(r)
+                if not p['stalled']:continue
+                with b.db() as db:n=db.execute("SELECT ts FROM task_events WHERE task_id=? AND kind='stall_noticed' ORDER BY rowid DESC LIMIT 1",(r['id'],)).fetchone()
+                if n and n['ts']>=p['seen']:continue
+                spec=json.loads(r['spec'])
+                b.event(r['id'],'stall_noticed',{'idle_s':p['idle_s'],'steps_used':p['steps_used'],'working':p['working']})
+                text=('BROWSER TASK STOPPED — '+r['id']+'\n'+str(spec.get('title') or '')[:120]+': no step for '+str(max(1,p['idle_s']//60))+' minutes'
+                      +', and the run that was working on it has gone quiet'
+                      +' ('+str(p['steps_used'])+' of '+str(p['max_steps'])+' steps used). Your approval still stands and the page is where it was left.\n'
+                      '/webcontinue '+r['id']+' goes on from here; /webstop '+r['id']+' ends it.')
+                # the quiet run's receipt no longer counts as "being worked on", so the owner's /webcontinue starts at once
+                with b.db() as db:db.execute("UPDATE web_task_resumes SET status='failed',updated=? WHERE task_id=? AND status IN (%s)"%','.join('?'*len(RUN_STATES)),(time.time(),r['id'],*RUN_STATES))
+                b.event(r['id'],'run_failed',{'run':'watch','reason':'no step for %d minutes'%(p['idle_s']//60)})
+                if self.pilot_held(r['id'],text,spec):continue
+                try:b.send_with_buttons(text,self.buttons(r['id'],spec,paused=True))
+                except Exception:pass
+                told.append(r['id'])
+            except Exception:continue
+        return told
     def steps_left(self,r,spec):
         gate=self.b.bench.pilot.step_gate() if getattr(self.b,'bench',None) else None
         if gate:return 0
@@ -527,7 +870,12 @@ class Tasks:
             if s['status']!='open':raise ValueError('Open the task browser first.')
             rid=self.text(args.get('request_id'),100)
             if len(rid)<8:raise ValueError('Use a stable task request_id.')
-            spec=normalize_task(args,s,self.url,self.text);encoded=json.dumps(spec,ensure_ascii=False)
+            if args.get('mode')=='autonomous' and 'cards' not in args and b.cards_mode()=='all':args={**args,'cards':'all'}   # 0.58.3: the owner's /cards all
+            spec=normalize_task(args,s,self.url,self.text)
+            if spec.get('grants') and self.no_grants(spec,s):   # 0.58.3: health, bank, payment and official sites keep every card
+                spec.pop('grants');spec.pop('repeat_step',None)
+            for name in spec.get('source_files',[]):b.uploads.get(s['id'],name)   # each named file must already be staged
+            encoded=json.dumps(spec,ensure_ascii=False)
             if s.get('health') and spec.get('mode')!='research':
                 raise ValueError('A health portal browser takes read-only tasks only (mode research): the assistant opens pages, follows links and reads. '
                                  'Typing, choosing, messages, scheduling, payments and sign-in are the owner\'s.')
@@ -601,8 +949,38 @@ class Tasks:
             with b.db() as db:ev=[x['kind'] for x in db.execute('SELECT kind FROM task_events WHERE task_id=?',(r['id'],))]
             speed=self.call('task_speed',{},True)
             escalated='paused_by_budget' in ev or 'escalated' in ev
-            return {'id':r['id'],'status':r['status'],'autonomous':spec.get('mode')=='autonomous','two_speed':bool(speed.get('on')),'cheap_model':speed.get('cheap_model','haiku'),
-                    'escalated':escalated,'worker':bool(speed.get('on')) and spec.get('mode') in ('autonomous','research') and not escalated,'worker_key':r.get('worker_key')}
+            lane={'id':r['id'],'status':r['status'],'autonomous':spec.get('mode')=='autonomous','two_speed':bool(speed.get('on')),'cheap_model':speed.get('cheap_model','haiku'),
+                    'escalated':escalated,'worker':bool(speed.get('on')) and spec.get('mode') in ('autonomous','research') and not escalated,'worker_key':r.get('worker_key'),
+                    # 0.57.8: what a round needs to know, and (with after) whether the worker goes again
+                    'steps_used':int(r.get('steps_used') or 0),'max_steps':int(spec.get('max_steps') or 0),'steps_left':self.steps_left(r,spec),
+                    'pending':bool(r['pending_action']),'rounds':ev.count('worker'),
+                    'browser_session':spec.get('session_id')}      # 0.57.9: the worker is told which browser is the task's
+            lane['mode']=spec.get('mode');lane['handoff']=self.handoff(r,spec,ev,lane['worker'])   # 0.58.1: a task that started without /webtask
+            if isinstance(args.get('after'),dict):lane.update(self.next_round(r,spec,lane,args['after']))
+            return lane
+        if action=='task_handoff':
+            # 0.58.2: the chat started stepping an errand the worker can do; hand it over from inside the chat's own run (its receipt
+            # is marked handed_off, so it does not count as a run in progress), and say no when the worker should not have it.
+            if not privileged:raise ValueError('Owner only.')
+            self.same_context(r,args.get('context'))
+            no=lambda why:{'claimed':False,'why':why}
+            if r['status']!='active':return no('the task is '+r['status'])
+            if r['pending_action']:return no('a step waits for the owner')
+            with b.db() as db:ev=[x['kind'] for x in db.execute('SELECT kind FROM task_events WHERE task_id=?',(r['id'],))]
+            speed=self.call('task_speed',{},True)
+            if not speed.get('on'):return no('two-speed is off (/webspeed)')
+            if spec.get('mode') not in ('autonomous','research'):return no('only errands and read-only tasks go to the worker')
+            if 'paused_by_budget' in ev or 'escalated' in ev:return no('the worker could not do this task before')
+            n=ev.count('handoff')
+            if n>=HANDOFFS_MAX:return no('handed to the worker %d times already'%n)
+            if spec.get('mode')=='research' and int(r.get('steps_used') or 0)==0 and not self.requirements(r['id']):return no('its requirements are not written yet')
+            if self.worker_holds(r,{}):return no('the worker is on it now')
+            event='handoff:%s:%d'%(r['id'],n+1)
+            with b.db() as db:
+                db.execute("UPDATE web_task_resumes SET status='handed_off',updated=? WHERE task_id=? AND status IN (%s)"%','.join('?'*len(RUN_STATES)),(time.time(),r['id'],*RUN_STATES))
+                db.execute('INSERT OR REPLACE INTO web_task_resumes VALUES(?,?,?,?)',(event,r['id'],'claimed',time.time()))
+            b.event(r['id'],'handoff',{'n':n+1,'why':self.text(str(args.get('why') or ''),120)})
+            return {'claimed':True,'event_id':event,'n':n+1}
         if action=='task_delegate':
             if not privileged:raise ValueError('Owner only.')
             key=self.text(args.get('worker_key'),120)
@@ -657,6 +1035,25 @@ class Tasks:
                 b.send_with_buttons('BROWSER TASK STARTED — '+r['id']+' (your standing permission for your '+spec['site_login']+' login; /siteauto '+spec['site_login']+' off turns it off)\n\n'+preview(spec)+
                     '\n\nNothing is submitted without you: the final submit comes to you for approval with every entry listed.\nPause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec))
                 return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started under the owner\'s standing permission for this saved login; no /webtask is needed. Continue now with web_task_step and fill the whole form yourself; send web_browser_review only for the final submit (or another stop).'}
+            # 0.58.3 (C1; Dec 16: two read-only tasks each waited for a start card). A read-only task in the owner's own browser starts
+            # by itself with a notice. Its authority is that it cannot change anything: research_decision refuses every cart, booking,
+            # sign-in, upload, agreement and submit on the server, whatever the assistant sends. /cards all brings the card back.
+            if spec.get('mode')=='research' and args.get('runtime_context') and b.cards_mode()!='all' and self.home(hs) and not hs.get('health'):
+                context=self.context(args.get('runtime_context'))
+                self.start(r,spec,context,'autostarted');b.event(r['id'],'read_autostart',{})
+                b.send_with_buttons('READ-ONLY TASK STARTED — '+r['id']+'\nNothing to approve: a read-only task in your own browser starts by itself (/cards all brings the start card back). The server refuses every change in it.\n\n'+preview(spec)+
+                    '\n\nPause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec))
+                return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started read-only; no /webtask is needed and no card was sent. Continue with web_task_step and finish with web_task_complete.'}
+            # 0.58.3 (C2): the same errand, continued after a pause, a sign-in or a restart, with nothing new in its scope, runs under
+            # the approval the owner gave it within the last 24 hours.
+            earlier=self.errand_grant(r,spec) if spec.get('mode')=='autonomous' and args.get('runtime_context') and b.cards_mode()!='all' else None
+            if earlier:
+                context=self.context(args.get('runtime_context'))
+                self.start(r,spec,context,'autostarted');b.event(r['id'],'errand_continued',{'from':earlier['id']})
+                from broker import owner_clock
+                b.send_with_buttons('TASK CONTINUED — '+r['id']+'\nUnder your approval of task '+earlier['id']+' at '+owner_clock(earlier['at'])+' (the same errand on the same website, and nothing new in what it may do). Nothing to approve.\n\n'+preview(spec)+
+                    '\n\nPause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec))
+                return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Continued under the owner\'s approval of task '+earlier['id']+' (same errand, same scope); no /webtask is needed. Continue with web_task_step.'}
             grant=self.read_grant(r,spec) if args.get('runtime_context') else None
             if grant:
                 context=self.context(args.get('runtime_context'))
@@ -668,9 +1065,12 @@ class Tasks:
                     '\n\nPause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec))
                 return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started read-only under the owner\'s approval of read-only task '+grant['id']+
                         ' on this website and browser (it covers read-only tasks here for 4 hours); no /webtask is needed. Continue with web_task_step and finish with web_task_complete.'}
-            b.send_with_buttons('BROWSER TASK REVIEW — '+r['id']+'\n\n'+preview(spec)+'\n\nApprove this task scope: tap ✅ Copy approval line below, then paste and send it (or send the entire line):\n/webtask '+r['id']+' '+r['hash'][:16]+'\n'+(('Free booking inside these limits: no further approval; you get the confirmation. Anything with a price or outside the limits comes back to you. ' if spec.get('free_booking_auto_confirm') else 'You will get one more approval before the final order/booking. ') if spec.get('mode')=='autonomous' else 'Final submissions still require /webapprove. ')+'Approving replaces any older task on this browser. '+'Pause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec,approve='/webtask '+r['id']+' '+r['hash'][:16]))
+            try:rc_ctx=self.context(args.get('runtime_context')) if args.get('runtime_context') else None
+            except ValueError:rc_ctx=None
+            b.send_with_buttons('BROWSER TASK REVIEW — '+r['id']+'\n\n'+preview(spec)+'\n\nApprove this task scope: tap ✅ Copy approval line below, then paste and send it (or send the entire line):\n/webtask '+r['id']+' '+r['hash'][:16]+'\n'+(('Free booking inside these limits: no further approval; you get the confirmation. Anything with a price or outside the limits comes back to you. ' if spec.get('free_booking_auto_confirm') else 'You will get one more approval before the final order/booking. ') if spec.get('mode')=='autonomous' else 'Final submissions still require /webapprove. ')+self.neighbour_line(r,spec,rc_ctx)+'Pause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec,approve='/webtask '+r['id']+' '+r['hash'][:16]))
             with b.db() as db:db.execute("UPDATE web_tasks SET status='reviewed',reviewed=? WHERE id=?",(time.time(),r['id']))
-            return {'id':r['id'],'status':'reviewed','review_delivered_to_owner':True}
+            from broker import CARD_SENT_REPLY
+            return {'id':r['id'],'status':'reviewed','review_delivered_to_owner':True,'your_reply':CARD_SENT_REPLY}
         if action=='task_activate':
             if not privileged:raise ValueError('Only the native Telegram owner command can activate a browser task.')
             import approval_hash   # 0.55.1 (M1): the full hash of the scope about to start must equal what was reviewed
@@ -693,6 +1093,9 @@ class Tasks:
                     'next':'Now take the first step. Before the final answer, check each requirement off in web_task_complete (requirements_check) with the page that shows it.'}
         if action=='task_step':
             self.model_context(r,args.get('runtime_context'))
+            # 0.58.1: a task handed to the worker in the turn that prepared it is stepped by the worker alone until that run is off the record
+            if self.worker_holds(r,args.get('runtime_context')):
+                return {'id':r['id'],'status':'worker_has_task','stop_reason':'worker_running','steps_used':int(r.get('steps_used') or 0),'next':WORKER_HOLDS}
             self.active(r['id']);b.hold(except_plan=b.repeat_arg(args));step_began=time.time()   # 0.56.1: a PRESS AGAIN review is not held up by the press it repeats
             # 0.52.1 (/webbench pilot): a case has a step limit (50, as WebBench counts); past it no further step is taken.
             limit=b.bench.pilot.step_gate() if getattr(b,'bench',None) else None
@@ -722,7 +1125,7 @@ class Tasks:
             with b.db() as db:db.execute('INSERT OR IGNORE INTO web_task_requests VALUES(?,?,?,?)',(rid,r['id'],fingerprint,p['id']))
             if saved['status'] in ('completed','stale','uncertain','verification_pending','acknowledged_uncertain','executing','not_dispatched','fields_incomplete','left_site'):return b.public_plan(saved)
             plan=json.loads(saved['plan'])
-            preapproved=False
+            preapproved=False;granted=[]
             if plan.get('repeat_of') and spec.get('mode')!='research':
                 # 0.56.1: pressing an unconfirmed button again is never covered by a task's own authority, however the task was
                 # approved. It goes to the owner on its own PRESS AGAIN card (the journal refuses it without that approval too).
@@ -739,7 +1142,15 @@ class Tasks:
                     guide=STOP_GUIDANCE['read_only'] if reason=='read_only' else STOP_GUIDANCE.get(reason,STOP_GUIDANCE['read_only']).replace('SESSION_ID',spec['session_id'])+' (This is a read-only task: do not send web_browser_review.)'
                     return {'id':r['id'],'status':'refused_read_only','stop_reason':reason,'reason':guide,'route_ladder':self.ladder(r,spec)}
             elif spec.get('mode')=='autonomous':
+                if spec.get('grants') or spec.get('source_files'):   # 0.58.3: what the task's grants have covered so far, and the owner's own files
+                    plan['grant_use']=self.grant_use(r['id'])
+                    if spec.get('source_files') and any(st.get('kind')=='fill' for st in plan['steps']):plan['owner_text']=b.owner_text(spec)
+                plan['_granted']=[]
                 allowed,reason=autonomous_decision(spec,plan)
+                if not allowed and reason in ('destructive','commit','final') and not plan.get('page_errors') and self.confirms_approved(r,plan):   # 0.58.3 (A6)
+                    allowed,reason=True,'routine'
+                    plan['_granted']=[{'grant':'confirm','label':space((plan['steps'][0].get('control') or {}).get('label') or '')[:80]}]
+                granted=(plan.get('_granted') or []) if allowed else []
                 preapproved=allowed and reason=='final_preapproved'
                 if not allowed:
                     # 0.53.0: the rule that sent this step to the owner is kept with the task, so over-asking can be seen afterwards
@@ -769,8 +1180,11 @@ class Tasks:
                 # Authority: the owner's /webtask approval of this exact free-booking scope.
                 with b.db() as db:db.execute('UPDATE plans SET reviewed=? WHERE id=?',(time.time(),p['id']))
                 saved=b.plan(p['id'])
-            result=b.perform(saved);self.after_action(r['id'],result['status'])
-            result=self.budget(r['id'],spec,result,plan,took=time.time()-step_began)
+            granted=granted if spec.get('mode')=='autonomous' else []
+            result=b.perform(saved,grant='save') if any(g['grant'] in ('save','retry') for g in granted) else b.perform(saved)
+            self.after_action(r['id'],result['status'])
+            if granted and not result.get('refused'):self.auto_step(r,spec,plan,granted,result)
+            result=self.budget(r['id'],spec,result,plan,took=time.time()-step_began,ops=b.ops_since(spec['session_id'],step_began) if hasattr(b,'ops_since') else None)
             if spec.get('mode') in ('research','autonomous') and isinstance(result,dict):
                 with b.db() as db:e=db.execute("SELECT detail FROM task_events WHERE task_id=? AND kind='step' ORDER BY rowid DESC LIMIT 1",(r['id'],)).fetchone()
                 try:changed=json.loads(e['detail']).get('changed') if e and e['detail'] else None
@@ -824,6 +1238,13 @@ class Tasks:
             if len(steps)!=1 or steps[0]['kind']!='click' or not (steps[0]['control']['type']=='submit' or COMMIT.search(final_label) or autonomous_final):
                 raise ValueError('The last approved action was not a final submission/commitment.')
             snap=b.snapshot(b.session(spec['session_id']))
+            if spec.get('mode')=='autonomous' and editor_open(snap):
+                with b.db() as db:warned=db.execute("SELECT 1 FROM task_events WHERE task_id=? AND kind='editor_open'",(r['id'],)).fetchone()
+                if not warned:
+                    b.event(r['id'],'editor_open',{'url':str(snap.get('url') or '')[:200]})
+                    raise ValueError('An edit form is open on the page (Save and Cancel are showing). A check must not leave one open: the owner sees Save and '
+                                     'thinks something is unsaved. If everything is already saved, close it with Cancel or X (that saves nothing more), read the '
+                                     'saved page, then call web_task_complete again. If something is NOT saved, say so instead.')
             if spec['completion_text']:
                 if spec['completion_text'] not in snap['text']:raise ValueError('The expected confirmation is not visible. Inspect the site; never repeat a submission.')
                 outcome={'confirmation':spec['completion_text'],'approved_final_action_id':final['id']}
@@ -833,6 +1254,7 @@ class Tasks:
                 if not found:raise ValueError('No confirmation is visible yet. Inspect the page and report what it shows; never repeat the final submission.')
                 outcome={'confirmation':' '.join(found.group(0).split())[:200],'confirmation_rule':'visible confirmation phrase after the owner-approved final action','approved_final_action_id':final['id']}
             b.event(r['id'],'complete',{'confirmation':outcome.get('confirmation','')[:200]})
+            self.send_receipt(r,spec)   # 0.58.3: every step that ran under the task approval without its own card
             try:
                 with b.db() as db:
                     rows=db.execute('SELECT kind,label,cls,page_sig,value_key,tag,ctype FROM task_journal WHERE task_id=? ORDER BY id',(r['id'],)).fetchall()
@@ -852,7 +1274,17 @@ class Tasks:
         if action in ('task_pause','task_resume','task_stop'):
             if not privileged:raise ValueError('Only the authenticated owner can change task execution state.')
             # 0.19.1 (Nov 6 QA): /webstop works from any conversation and on a task never activated: stopping only removes authority.
-            if action!='task_stop':self.same_context(r,args.get('context'))
+            elsewhere=False
+            if action!='task_stop':
+                try:self.same_context(r,args.get('context'))
+                except ValueError:
+                    # 0.58.2 (H2): a task paused because the owner approved another errand on its browser may be resumed by the
+                    # owner's own /webcontinue from the chat, also when a background task's session owns it: it becomes active again
+                    # and that session continues it at its next step (no continuation is started in the chat).
+                    try:res=json.loads(r['result']) if r['result'] else {}
+                    except ValueError:res={}
+                    if not (action=='task_resume' and r['status']=='paused' and isinstance(res,dict) and res.get('paused_for')):raise
+                    elsewhere=True
             if action=='task_resume':
                 if r['status'] in ('paused','awaiting_approval'):
                     with b.db() as db:
@@ -867,13 +1299,18 @@ class Tasks:
                 with b.db() as db:db.execute("UPDATE web_tasks SET status='paused' WHERE id=?",(r['id'],))
             else:
                 if r['status'] in ('complete','cancelled'):return self.public(r)
+                # 0.57.7 (Dec 12, ALDI: the owner sent /webstop; the assistant then reported "the browser task was cancelled by the system,
+                # and the log doesn't say why"). A task the owner stops says so in its own record, in words the assistant can repeat.
+                why={'stopped_by':'owner','how':'/webstop','at':int(time.time()),'steps_used':r['steps_used'],
+                     'note':'The OWNER stopped this task himself with /webstop. It did not fail and nothing else cancelled it. What it had done up to then stands '
+                            '(read the page or the cart to see); nothing more was done after the stop. Say that plainly, and ask what he wants next.'}
                 with b.db() as db:
-                    db.execute("UPDATE web_tasks SET status='cancelled' WHERE id=?",(r['id'],))
+                    db.execute("UPDATE web_tasks SET status='cancelled',result=COALESCE(result,?) WHERE id=?",(json.dumps(why),r['id']))
                     db.execute("UPDATE plans SET status='cancelled' WHERE task_id=? AND status IN ('prepared','reviewed')",(r['id'],))
                 try:b.call('close',{'id':spec['session_id']})
                 except Exception:pass
-                b.event(r['id'],'stopped')
-            return self.public(self.row(r['id']))
+                b.event(r['id'],'stopped');self.send_receipt(r,spec)
+            return {**self.public(self.row(r['id'])),**({'resumed_elsewhere':True} if elsewhere else {})}
         if action=='task_resume_claim':
             if not privileged:raise ValueError('Continuation receipts are native-owner only.')
             self.same_context(r,args.get('context'))

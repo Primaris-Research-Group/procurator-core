@@ -52,9 +52,11 @@ import {registerQuality,markSystemText} from './quality.mjs';
 import {registerGoogleSearch} from './gsearch.mjs';
 import {registerResearch} from './research.mjs';
 import {registerHandover} from './handover.mjs';
+import {registerHeavy} from './heavy.mjs';
 import {registerQuick} from './quickcmd.mjs';
 import {registerTurnBlocks} from './turnblocks.mjs';
 import {withCommandLines} from './cmdlines.mjs';
+import {TurnBudget,withTurnBudget,registerEconomy} from './economy.mjs';
 export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and Administrative Workflows',description:'Private workflow checkpoints, bounded owner-approved browser tasks and exact final-action approvals.',register(api){
  // 0.20.0: record every tool and command this plugin registers, for the manual (support.mjs).
  // 0.25.0: every tool passes the connector gate (declared in a manifest; outbound tools checked for health details).
@@ -68,6 +70,9 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // 0.39.0: the turn clock behind the background-work hand-off reminder (deepwork.mjs). One per process.
  const CLOCK=Symbol.for('procurator.deepwork.clock');const clock=globalThis[CLOCK]||(globalThis[CLOCK]=new TurnClock());
  api=withTurnClock(api,clock);
+ // 0.58.2: limits on one turn of the owner's chat (economy.mjs): over the soft limit its tools refuse, at the hard limit the turn is stopped.
+ const BUDGET=Symbol.for('procurator.turnBudget');const budget=globalThis[BUDGET]||(globalThis[BUDGET]=new TurnBudget('/home/node/.openclaw/procurator-admin'));
+ api=withTurnBudget(api,budget);
  const inventory=withInventory(api);api=inventory.api;
  // 0.56.1 r10 (B6): several commands in one message run one by one (cmdlines.mjs).
  api=withCommandLines(api);
@@ -126,6 +131,9 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // hand a task, a matter's research or a day of chat research to Claude, ChatGPT or Codex, and take their work back (/handover).
  registerResearch(api,{call:broker,ownerContext});
  registerHandover(api,{call:broker,ownerContext,dw});
+ // 0.58.0: the heavy-research gate (heavy.mjs; broker heavy.py): research likely to cost more than the owner's limit does not start by itself;
+ // PROCURATOR prepares a work-order pack for his own ChatGPT or Claude plan, takes the return file back, and checks and summarizes it (/heavy).
+ registerHeavy(api,{dw,call:broker,ownerContext});
  // 0.51.7: "close the browser", "close all browsers", "what's running" as the whole message are answered in code, no model call (quickcmd.mjs; /quick off).
  registerQuick(api,{call:broker,ownerContext,dw,dir:'/home/node/.openclaw/procurator-admin'});
  registerSigninWake(broker,(text,key,reason)=>brief.wake(text,key,reason));
@@ -138,6 +146,8 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // 0.51.21: what the gateway's own /stop leaves running is said and cleaned up; /stopall; the chat's own turn in /jobs (stop.mjs).
  registerStop(api,{call:broker,dw,ownerContext,gateway,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
  registerActivity(api,broker,ownerContext);
+ // 0.58.2: the turn meter, the hard stop, the activity record of a chat turn written in code, and /budget (economy.mjs).
+ registerEconomy(api,{budget,call:broker,gateway,ownerContext,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-budget:'+key})});
  const meter=new UsageMeter('/home/node/.openclaw/procurator-admin');
  registerUsage(api,meter,ownerContext,{call:broker});
  registerSitePolicy(api,broker,ownerContext);

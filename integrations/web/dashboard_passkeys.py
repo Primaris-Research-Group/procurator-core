@@ -94,7 +94,7 @@ class PasskeyViews:
 
     # ---------------------------------------------------------------- the attention inbox (0.56.0: structured, for core and add-ons)
     # blocks: the work an item holds up (ids or short names); choices: what the owner can decide and what each leads to (X plan §14).
-    ATTENTION_KEYS = ('id', 'kind', 'title', 'detail', 'since', 'href', 'command', 'blocking', 'source', 'blocks', 'choices')
+    ATTENTION_KEYS = ('id', 'kind', 'title', 'detail', 'since', 'href', 'command', 'blocking', 'source', 'blocks', 'choices', 'close')   # 0.57.6: close
 
     def attention_items(self):
         """Everything waiting for the owner, one list, newest first within each kind: Telegram approvals, background tasks that
@@ -114,10 +114,17 @@ class PasskeyViews:
         try:
             for t in self.task_lists()[0]:   # 0.56.1 (D3): the same rule as Agents › Tasks now
                 if t.get('status') == 'needs_owner':
-                    since = t.get('updated') or t.get('created')
+                    since = t.get('finished') or t.get('updated') or t.get('created')   # 0.57.6: since it ended waiting (epoch s)
                     since = since / 1000.0 if since and since > 1e11 else since
+                    try:
+                        doc = self.broker.work.get(t['id']) or {}
+                    except Exception:
+                        doc = {}
+                    # 0.57.6: why it waits, and a Close that works ("stop it with /jobcancel" was refused for these tasks)
+                    import dashboard_agents as DA
                     items.append({'id': 'task:' + str(t['id']), 'kind': 'task', 'title': '%s needs you: %s' % (t['id'], str(t.get('title') or '')[:120]),
-                                  'detail': 'Answer it in Telegram, or stop it with /jobcancel %s.' % t['id'], 'command': '/job %s' % t['id'], 'since': since, 'blocking': True, 'source': 'core'})
+                                  'detail': 'It %s. Answer it in Telegram, or close it here once it is handled.' % DA.waiting_why(doc), 'command': '/job %s' % t['id'],
+                                  'close': '/tasks/%s/close' % t['id'], 'since': since, 'blocking': True, 'source': 'core'})
         except Exception:
             pass
         try:
@@ -150,6 +157,8 @@ class PasskeyViews:
             d = (self.now() - float(it['since'])) / 86400
             age = ' · today' if d < 1 else ' · %d day%s' % (d, '' if int(d) == 1 else 's')
         act = ('<a href="%s%s">Open</a>' % (D().ROOT, A.esc(it['href']))) if it.get('href') else ('<span class="tg">%s</span>' % A.esc(it['command'])) if it.get('command') else ''
+        if it.get('kind') == 'task' and re.fullmatch(r'/tasks/T-\d{1,6}/close', str(it.get('close') or '')):   # 0.57.6: Close (core tasks only)
+            act = (act + ' ' if act else '') + self.close_button(it['close'].split('/')[2])
         extra = ''
         if it.get('blocks'):
             extra += '<div class="sub">Holds up: %s</div>' % A.esc(', '.join(str(x)[:60] for x in list(it['blocks'])[:6]))

@@ -14,6 +14,15 @@ Copy (a newly paired computer gets the logins another one has): the owner approv
 passkey bound to those entries' sealed copies and the target's key; the source computer opens its copies and seals them for
 the target; only sealed data comes back.
 
+Sharing (0.57.7, browser worker 1.8.2; owner, Dec 12: "I don't want any rules that limit which password on which machine"):
+every paired computer holds every saved login. A login a paired computer lacks (saved before it was paired) is carried to it from a
+computer that holds it, with no further approval: the source computer checks the TARGET'S OWN PAIRING APPROVAL (the owner's passkey
+signature over its name and key, kept here as the proof) against the passkeys it was paired with, opens its copy and seals it for
+the target. It happens when a computer is paired, when the Vault page is opened, and just before a sign-in on a computer that
+lacks the login. A computer the owner removes is revoked: its key is told to the others, which never seal for it again. What still
+needs the owner: pairing a computer (once), and every sign-in (Face ID), as before. Site passkeys stay on the computer that
+made them.
+
 Limits: one open batch per computer, 1,000 logins per batch, 3 approved imports a day. Every batch writes one audit row, counts
 only. Nothing here can read a password.
 """
@@ -21,6 +30,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -30,6 +40,17 @@ from signin_vault import ID, MACHINE, SITE, check_blob, origin_of, sha, test_ori
 MAX_BATCH = 1000
 PER_DAY = 3
 OFFER_S = 1800
+SHARE_FROM = (1, 8, 2)      # 0.57.7: the browser worker that seals for a computer on the strength of that computer's pairing
+SHARE_WHY = {               # why a login could not be carried to a computer just now, for the owner (and the assistant's words)
+    'not_paired': 'the %(target)s is not paired with the vault yet (dashboard > Vault > pair this computer, once)',
+    'no_proof': 'the server no longer has the %(target)s\'s pairing approval (it was paired before 0.57.7 kept them, or its passkeys changed since): '
+                'pair the %(target)s again once on the dashboard Vault page (or use "Copy logins" there, one approval)',
+    'no_holder_online': 'the computer that holds it (%(holders)s) is offline; it is carried over by itself as soon as that computer is on',
+    'holder_old': 'the %(holders)s\'s PROCURATOR browser helper is older than 1.8.2 and cannot carry logins yet: run the browser installer on it once',
+    'no_answer': 'the %(holders)s did not answer in time; ask again in a minute',
+    'refused': 'the %(holders)s refused to carry it: %(detail)s',
+    'busy': 'the vault is carrying logins between computers right now; ask again in a minute',
+}
 
 
 def canon(obj):
@@ -43,6 +64,8 @@ def show(hexdigest):
 class VaultImports:
     def __init__(self, vault):
         self.v = vault
+        self._sharing = threading.Lock()         # 0.57.7: one carry between computers at a time
+        self._soon_at = 0                        # when the background carry last started
 
     @property
     def lanes_root(self):
@@ -289,6 +312,175 @@ class VaultImports:
             blobs = dict(sorted(blobs.items())[:MAX_BATCH])
         digest = RQ.entries_digest(blobs)
         return blobs, keys[target], RQ.copy_request(source, target, sha(keys[target]), digest), digest
+
+    # ---------------------------------------------------------------- 0.57.7: every paired computer holds every saved login
+    def keep_proof(self, machine, public_key, approval):
+        """The owner's pairing approval of a computer, kept for the other computers to check (see the module text)."""
+        if not isinstance(approval, dict) or not isinstance(approval.get('assertion'), dict) or not isinstance(approval.get('fingerprint'), str):
+            return
+        with self.v.lock, self.v.db() as db:
+            db.execute('INSERT OR REPLACE INTO proofs VALUES(?,?,?,?,?,?)', (machine, public_key, approval['fingerprint'], json.dumps(approval['assertion']),
+                                                                              json.dumps(self.v.pk.public_keys()), self.v.now()))
+
+    def proof_of(self, machine):
+        """{'fingerprint','assertion','passkeys'} for a paired computer, or None. A computer paired before 0.57.7 has its approval
+        in its lane folder (vault-approval.json) and was paired under the passkeys on file now, or it has none usable."""
+        with self.v.db() as db:
+            m = db.execute("SELECT public_key, fingerprint FROM machines WHERE name=? AND state='paired'", (machine,)).fetchone()
+            r = db.execute('SELECT * FROM proofs WHERE machine=?', (machine,)).fetchone()
+        if not m:
+            return None
+        if r and r['public_key'] == m['public_key'] and r['fingerprint'] == m['fingerprint']:
+            try:
+                return {'fingerprint': r['fingerprint'], 'assertion': json.loads(r['assertion']), 'passkeys': json.loads(r['passkeys'])}
+            except ValueError:
+                return None
+        if self.v.current_fingerprint(machine, m['public_key']) != m['fingerprint']:
+            return None                                  # paired under other passkeys than those on file: nothing to rebuild it from
+        a = self._read(self.lanes_root / machine / 'vault-approval.json')
+        if not isinstance(a, dict) or a.get('fingerprint') != m['fingerprint'] or not isinstance(a.get('assertion'), dict):
+            return None
+        self.keep_proof(machine, m['public_key'], a)
+        return {'fingerprint': m['fingerprint'], 'assertion': a['assertion'], 'passkeys': self.v.pk.public_keys()}
+
+    def revoke_key(self, machine, public_key):
+        """A computer was removed (or paired again with a new key): its key is never sealed for again. Told to the online
+        computers now, and to every computer with its next carry."""
+        if not public_key:
+            return
+        with self.v.lock, self.v.db() as db:
+            db.execute('INSERT OR REPLACE INTO revoked VALUES(?,?,?)', (sha(public_key), machine, self.v.now()))
+            db.execute('DELETE FROM proofs WHERE machine=? AND public_key=?', (machine, public_key))
+        self.v.run_async(self._tell_revoked)
+
+    def revoked(self):
+        with self.v.db() as db:
+            return [r['key_sha'] for r in db.execute('SELECT key_sha FROM revoked ORDER BY at DESC LIMIT 500')]
+
+    def _tell_revoked(self):
+        gone = self.revoked()
+        for name in self.paired_keys():
+            if gone and self._worker(name) >= SHARE_FROM and (self.v.lanes.machine(name) or {}).get('online'):
+                try:
+                    self.v._job(name, {'action': 'revoke', 'revoked': gone}, timeout=20, grace=5)
+                except Exception:
+                    pass
+
+    def _worker(self, name):
+        try:
+            return tuple(int(x) for x in re.findall(r'\d+', str((self.v.lanes.machine(name) or {}).get('version') or ''))[:3])
+        except ValueError:
+            return ()
+
+    def share_plan(self, source, target, entries=None):
+        """Saved logins (a stored password, or the addresses of an ask-every-time login) sealed for `source` and not for `target`:
+        {entry: (source's sealed copy, kind)}. Site passkeys are not here: their key lives on the computer that made it."""
+        with self.v.db() as db:
+            rows = db.execute("SELECT s.entry, s.blob, e.mode FROM sealed s JOIN entries e ON e.id=s.entry WHERE s.machine=? AND e.mode IN ('stored','ask') "
+                              "AND s.entry NOT IN (SELECT entry FROM sealed WHERE machine=?) ORDER BY s.entry", (source, target)).fetchall()
+        return {r['entry']: (r['blob'], 'meta' if r['mode'] == 'ask' else 'login') for r in rows if entries is None or r['entry'] in entries}
+
+    def share_gaps(self):
+        """{computer: how many saved logins it lacks that another paired computer holds}."""
+        keys = self.paired_keys()
+        out = {}
+        for t in keys:
+            need = set()
+            for s0 in keys:
+                if s0 != t:
+                    need |= set(self.share_plan(s0, t))
+            if need:
+                out[t] = len(need)
+        return out
+
+    def share(self, targets=None, entries=None, wait=50):
+        """Carry what paired computers lack. targets: names (default: every paired computer); entries: entry ids (default: all).
+        Returns {'copied': {computer: n}, 'why': {computer: (code, {words})}}: why names what is still missing there and the reason.
+        One carry at a time; a second caller waits up to `wait` seconds (0: gives up at once)."""
+        keys, copied, why = self.paired_keys(), {}, {}
+        label = lambda n: self.v.lanes.noun(n)
+        got = self._sharing.acquire(timeout=wait) if wait and wait > 0 else self._sharing.acquire(blocking=False)
+        if not got:
+            return {'copied': {}, 'why': {t: ('busy', {}) for t in (targets or [])}}
+        try:
+            order = list(self.v.lanes.machine_order())
+            sources = sorted(keys, key=lambda n: (order.index(n) if n in order else len(order), n))
+            for t in (targets if targets is not None else sorted(keys)):
+                if t not in keys:
+                    why[t] = ('not_paired', {'target': label(t)})
+                    continue
+                plans = {s0: self.share_plan(s0, t, entries) for s0 in sources if s0 != t}
+                if not any(plans.values()):
+                    continue
+                proof = self.proof_of(t)
+                if not proof:
+                    why[t] = ('no_proof', {'target': label(t)})
+                    continue
+                holders = [s0 for s0 in sources if plans.get(s0)]
+                for s0 in holders:
+                    plan = {e: v for e, v in self.share_plan(s0, t, entries).items()}       # again: an earlier source may have covered some
+                    if not plan:
+                        continue
+                    words = {'target': label(t), 'holders': label(s0)}
+                    if not (self.v.lanes.machine(s0) or {}).get('online'):
+                        why[t] = ('no_holder_online', {'target': label(t), 'holders': ' and '.join(label(h) for h in holders)})
+                        continue
+                    if self._worker(s0) < SHARE_FROM:
+                        why[t] = ('holder_old', words)
+                        continue
+                    batch = dict(sorted(plan.items())[:MAX_BATCH])
+                    out = self.v._job(s0, {'action': 'copy', 'source': s0, 'target': t, 'target_key': keys[t], 'blobs': {e: b for e, (b, _k) in batch.items()},
+                                           'proof': proof, 'revoked': self.revoked()}, timeout=min(50, max(20, wait or 50)), grace=5)
+                    if out is None:
+                        why[t] = ('no_answer', words)
+                        continue
+                    if not out.get('ok'):
+                        why[t] = ('refused', {**words, 'detail': str(out.get('detail') or out.get('error') or 'no reason given')[:160]})
+                        self.v.log('share_refused', '%s -> %s: %s' % (s0, t, why[t][1]['detail']), machine=t)
+                        continue
+                    sealed, n = out.get('sealed') if isinstance(out.get('sealed'), dict) else {}, 0
+                    with self.v.lock, self.v.db() as db:
+                        if not db.execute("SELECT 1 FROM machines WHERE name=? AND state='paired' AND public_key=?", (t, keys[t])).fetchone():
+                            break                                   # removed or paired again meanwhile: nothing is saved for the old key
+                        for entry, blob in sealed.items():
+                            if entry not in batch:
+                                continue
+                            try:
+                                check_blob(blob, entry, t, (batch[entry][1],))
+                            except ValueError:
+                                continue
+                            if db.execute('SELECT 1 FROM entries WHERE id=?', (entry,)).fetchone():
+                                db.execute('INSERT OR REPLACE INTO sealed VALUES(?,?,?,?)', (entry, t, blob, sha(blob)))
+                                n += 1
+                    if n:
+                        copied[t] = copied.get(t, 0) + n
+                        self.v.log('shared', '%d login%s %s -> %s (paired computer)' % (n, '' if n == 1 else 's', s0, t), machine=t)
+                if not any(self.share_plan(s0, t, entries) for s0 in sources if s0 != t):
+                    why.pop(t, None)                                # nothing is missing there any more
+        finally:
+            self._sharing.release()
+        return {'copied': copied, 'why': why}
+
+    def share_soon(self, force=False):
+        """Best effort, in the background: after a pairing (force), when the Vault page is read, after a sign-in carried one login.
+        What could not be carried is tried again at most every ten minutes this way (a sign-in on that computer always tries)."""
+        if not force and self.v.now() - self._soon_at < 600:
+            return
+        self._soon_at = self.v.now()
+        def run():
+            try:
+                if self.share_gaps():
+                    self.share(wait=0)
+            except Exception:
+                pass
+        self.v.run_async(run)
+
+    def why_text(self, why):
+        code, words = why
+        try:
+            return SHARE_WHY.get(code, code) % {'target': 'computer', 'holders': 'other computer', 'detail': '', **(words or {})}
+        except (KeyError, TypeError, ValueError):
+            return str(code)
 
     # ---------------------------------------------------------------- 0.57.5: started from the Vault page (no terminal)
     def open_on(self, name, action):

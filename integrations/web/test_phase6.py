@@ -133,6 +133,7 @@ class FrameAndViewportTests(Base):
         self.assertIn({'frame_origins': ['https://scheduler.example.com']}, [o for op, o in self.provider.options if op == 'act'])
 
     def test_mobile_trial_after_two_cap_trips_kept_or_reverted(self):
+        self.b.NARROW_TRIALS = True     # 0.57.9: the trial is off by default (test_0579_steps.NoAutomaticNarrowLayout); its logic is kept for later
         s = self.b.session(self.s['id'])
         self.provider.snap['controls_truncated'] = True
         self.b.call('snapshot', {'id': self.s['id']}); self.b.call('snapshot', {'id': self.s['id']})

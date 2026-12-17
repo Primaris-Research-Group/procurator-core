@@ -42,6 +42,7 @@ class VaultViews:
         if method == 'GET':
             if parts == ['vault']:
                 v.publish_owner()
+                v.imports.share_soon()                 # 0.57.7: what a paired computer lacks is carried to it in the background
                 return {'machines': [{k: m[k] for k in m if k != 'public_key'} for m in v.machines()], 'logins': v.entries(), 'waiting': v.waiting()}
             if len(parts) == 3 and parts[1] == 'requests':
                 return {'request': v.view(parts[2])}
@@ -138,8 +139,11 @@ class VaultViews:
                'The file is read on the computer only; this server receives sealed copies. You approve the whole import once, here, with your passkey. '
                'Banks and payment sites are skipped. The page offers to delete the export file afterwards.</p>%s</section>') % (
             ('<p class="actions">%s</p>' % buttons) if buttons else '') if paired else ''
-        return how + (('<section class="card wide"><h2>Copy logins to another computer</h2><ul class="plain">%s</ul><p class="sub">The computer that has them opens its '
-                       'copies and seals them for the other one; you approve with your passkey. Both must be on.</p></section>') % copy if copy else '')
+        # 0.57.7: logins reach every paired computer by themselves; this card shows only while some have not arrived, and its button is
+        # the way around a computer whose pairing approval the server no longer has.
+        return how + (('<section class="card wide"><h2>Logins still on their way to another computer</h2><ul class="plain">%s</ul><p class="sub">Every paired computer gets every '
+                       'saved login by itself: the computer that has them seals them for the other one as soon as both are on (browser helper 1.8.2 or later). '
+                       'If they do not arrive, the button does the same with one approval of your passkey.</p></section>') % copy if copy else '')
 
     # ---------------------------------------------------------------- pages
     def vault_attention_li(self):
@@ -207,11 +211,9 @@ class VaultViews:
             lrows.append(('<li><div><b>%s</b> <span class="sub">%s</span> %s%s<div class="sub">%s · on %s%s</div>' % (
                 esc(e['label']), esc(e['site']), A.chip('passkey for %s' % e.get('rp_id', '') if pk else 'asks phone each time' if e['mode'] == 'ask' else 'password sealed', 'ok' if pk else ''),
                 (' ' + A.chip('locked', 'bad')) if e['locked'] else '', esc(', '.join(e['origins'])), esc(', '.join(e['machines']) or 'no machine'),
-                (' · <b>not on %s</b> (saved before it was paired)' % esc(', '.join(missing))) if missing else '')) + how + (
-                # 0.51.14 (Nov 27): one tap fills the form with this login's name and addresses; the iPhone fills the password; saving seals it for every machine.
-                ('<div><button class="small primary" data-vault-refill=\'%s\'>Add to all machines</button></div>' % esc(json.dumps({
-                    'site': e['site'], 'label': e['label'], 'url': e['login_url'], 'more': ' '.join(o for o in e['origins'] if o != e['login_url'].split('/', 3)[0] + '//' + e['login_url'].split('/', 3)[2])})))
-                 if missing and can and paired else '') + '</div>' + (
+                # 0.57.7: every paired computer gets every saved login by itself (signin_vault_import.share); there is no per-login
+                # "Add to all machines" any more. Until it has arrived the line says so.
+                (' · <b>not on %s yet</b> (it is carried there by itself when both computers are on)' % esc(', '.join(missing))) if missing else '')) + how + '</div>' + (
                 ('<button class="small danger" data-post="/vault/entries/remove" data-body=\'{"id":"%s"}\' data-confirm="%s">Remove</button>' % (
                     esc(e['id']), 'Remove this passkey login? The machine deletes its key; also delete the passkey on the site.' if pk else 'Remove this login and its sealed copies?')) if can else '') + '</li>')
         logins_html = ('<ul class="plain rows vault">%s</ul>' % ''.join(lrows)) if lrows else '<p class="empty">No login saved yet.</p>'

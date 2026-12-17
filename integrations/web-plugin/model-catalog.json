@@ -121,7 +121,7 @@
    ],
    "long_over": 100000,
    "about": "Anthropic's small fast model: a tenth of Terra's price, strongest at quick one-step requests; long multi-step jobs do better on Sonnet or Terra",
-   "fallback": "anthropic/claude-sonnet-5-5",
+   "fallback": "openai/gpt-6.1-terra",
    "efforts": [
     "low",
     "medium",

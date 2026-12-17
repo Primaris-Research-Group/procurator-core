@@ -13,7 +13,7 @@ A small **browser worker** runs on your Mac and/or Windows PC (inside Ubuntu on 
 
 ## Which machine opens a site
 1. Hard rules (health portals only on your machines).
-2. What you said for this request ("on my PC") or `/routeonce SITE mac|pc|cloud` (next browser only).
+2. What you said for this request ("on my PC") or `/routeonce SITE mac|pc|cloud` (next browser only). Since 0.57.7 the computer you name wins over a `/weblane` pin to your other computer, for that browser; a pin still decides home versus cloud.
 3. Your standing pin: `/weblane SITE home|mac|pc|cloud|either|default` (`/weblane` alone shows the status).
 4. What worked before on that site (older runs count less).
 5. Where the site's saved login is signed in.
@@ -54,7 +54,7 @@ The dashboard's **Machines** tab shows each machine's order, pause and vault pai
 |---|---|---|
 | "The computer with this browser is not reachable" | The machine is asleep, off or offline, or its worker stopped | Wake it; check its worker (`check`); or use the other machine or the cloud |
 | "offline … why is not known yet" (since 0.57.0) | An offline machine cannot report. You are told its last check-in and what was using it; the cause arrives with its first check-in, in Telegram | Wait for that message; a page is kept if it only slept, lost if it restarted |
-| "in use" / "waiting for the browser" | Another task or your chat holds that machine's browser | `/jobs` shows who; wait, or close it |
+| "in use" / "waiting for the browser" | Another task, a browser task waiting for you, or your chat holds that machine's browser (one idle 5 minutes is lent to the task in a new tab) | `/jobs` shows who; finish it, wait, or close it |
 | "Driver … older" | The worker is behind the server | Reinstall the worker |
 | A saved login will not open on the other machine | Its usual machine is offline and the other has no history with it | Say which machine for this task ("on my PC") or wake the usual one |
 | A Chrome window you did not expect | `/homesignin` or a takeover opened it | Sign in, then `/homeready SITE` |

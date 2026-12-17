@@ -372,7 +372,7 @@ export class ModelSwitch {
       `Chat model ${this.labelOf(cur.ref)}: ${this.effortLine(config, cur.ref)}`];
     const think = await this.sessionThink();
     if (think) lines.push(`This chat also has /think ${think}, which wins here. /think default clears it.`);
-    if (this.jobs) lines.push(`Background jobs: ${this.jobs.effortLabel()}`);
+    if (this.jobs) lines.push(`Background jobs: ${this.jobs.effortLabel()}`, ...(this.jobs.effortNote ? [this.jobs.effortNote()] : []));
     lines.push('', 'Saved per model:');
     for (const p of Object.values(all)) lines.push(`${p.label}: ${this.effortLine(config, p.ref)}`);
     lines.push('', `Set: /effort ${EFFORTS.join('|')} (chat model) · /effort high ${other} (another model) · /effort jobs high (background jobs only) · /effort default`,

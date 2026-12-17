@@ -344,6 +344,7 @@ class SignInVault:
         self.stopped_at = 0.0          # 0.56.1: the owner's last stop: nothing approved before it is picked up again
         self.windows = {}              # 0.53.3: request id -> the open second step (kept in memory: ten minutes at most)
         self.run_async = lambda fn, *a: threading.Thread(target=fn, args=a, daemon=True).start()   # tests run it inline
+        self._carry_why = {}        # 0.57.7: (entry, machine) -> why the login could not be carried there at the last sign-in request
         with self.db() as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS machines(name TEXT PRIMARY KEY,public_key TEXT,fingerprint TEXT,state TEXT,paired REAL,cred_id TEXT);
             CREATE TABLE IF NOT EXISTS entries(id TEXT PRIMARY KEY,site TEXT UNIQUE,label TEXT,origins TEXT,login_url TEXT,mode TEXT,created REAL,updated REAL,fails INTEGER DEFAULT 0,locked REAL);
@@ -352,7 +353,9 @@ class SignInVault:
               expires REAL,mode TEXT,step TEXT,once TEXT,created REAL,approved REAL,cred_id TEXT,reason TEXT,code_tries INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,at REAL,request TEXT,site TEXT,origin TEXT,machine TEXT,task TEXT,cred_id TEXT,event TEXT,detail TEXT);
             CREATE TABLE IF NOT EXISTS maps(site TEXT PRIMARY KEY,map TEXT,source TEXT,state TEXT,updated REAL);
-            CREATE TABLE IF NOT EXISTS extras(site TEXT,name TEXT,value TEXT,updated REAL,PRIMARY KEY(site,name));''')
+            CREATE TABLE IF NOT EXISTS extras(site TEXT,name TEXT,value TEXT,updated REAL,PRIMARY KEY(site,name));
+            CREATE TABLE IF NOT EXISTS proofs(machine TEXT PRIMARY KEY,public_key TEXT,fingerprint TEXT,assertion TEXT,passkeys TEXT,at REAL);
+            CREATE TABLE IF NOT EXISTS revoked(key_sha TEXT PRIMARY KEY,machine TEXT,at REAL);''')
             for table, col in (('requests', 'map_sha TEXT'), ('requests', 'extras_sha TEXT'), ('requests', 'message TEXT'), ('requests', 'info TEXT'),
                                ('requests', 'cost REAL'), ('entries', 'secret_names TEXT'), ('requests', 'choices TEXT'), ('requests', 'touched REAL')):
                 try:
@@ -454,6 +457,17 @@ class SignInVault:
     def paired(self):
         return [m for m in self.machines() if m['state'] in ('paired', 'passkeys_changed')]
 
+    def paired_now(self, name, public_key, approval, old_key=None):
+        """0.57.7: a computer the owner pairs is a member of the vault for every saved login. Its pairing approval is kept as the
+        proof the other computers check, a key it replaces is revoked, and the logins it lacks are carried to it in the background."""
+        try:
+            self.imports.keep_proof(name, public_key, approval)
+            if old_key and old_key != public_key:
+                self.imports.revoke_key(name, old_key)
+            self.imports.share_soon(force=True)
+        except Exception:
+            pass
+
     def pair_begin(self, name):
         o = self._offer(name) if MACHINE.match(str(name or '')) else None
         if not o:
@@ -478,6 +492,7 @@ class SignInVault:
         os.chmod(path, 0o600)
         self.log('paired', show(fp), machine=name, cred_id=proof['cred_id'])
         self.imports.publish_targets()             # 0.57.4
+        self.paired_now(name, o['public_key'], approval, old['public_key'] if old else None)
         return {'message': 'Approved. Now type yes on the %s to finish.' % self.lanes.label({'name': name}), 'code': show(fp)}
 
     # ---------------------------------------------------------------- 0.46.0: site passkeys offered by a machine
@@ -542,6 +557,7 @@ class SignInVault:
 
     def machine_remove(self, name):
         with self.lock, self.db() as db:
+            was = db.execute("SELECT public_key FROM machines WHERE name=? AND state='paired'", (str(name),)).fetchone()
             n = db.execute("UPDATE machines SET state='removed' WHERE name=? AND state='paired'", (str(name),)).rowcount
             db.execute('DELETE FROM sealed WHERE machine=?', (str(name),))
         for f in ('vault-approval.json', 'vault-pair.json'):
@@ -551,6 +567,8 @@ class SignInVault:
                 pass
         if not n:
             raise ValueError('That machine is not paired.')
+        if was:
+            self.imports.revoke_key(str(name), was['public_key'])      # 0.57.7: the other computers never seal for its key again
         self.log('machine_removed', machine=name)
         self.imports.publish_targets()             # 0.57.4
         return {'message': 'Removed. Its sealed copies were deleted here; it can no longer be asked to sign in. If the machine was lost, change those passwords.'}
@@ -1031,6 +1049,7 @@ class SignInVault:
         # had to open the site, and opening a site the owner had once signed in to by hand demanded that manual sign-in again, so the
         # vault could never start. Now: the browser named by session_id if it is usable, else a home browser already open on this
         # login's website, else the vault opens the saved sign-in page itself on a machine that holds the login (the one the owner named).
+        self._carry(e, a.get('session_id'), a.get('browser'))      # 0.57.7: the login is taken to the computer that lacks it first
         s = self._session_for(e, a.get('session_id'), a.get('browser'))
         machine, sid = self.lanes.parts(s['provider_id'])
         with self.db() as db:
@@ -1109,6 +1128,44 @@ class SignInVault:
             paired = {x['name'] for x in db.execute("SELECT name FROM machines WHERE state='paired'")}
         return [m for m in held if m in paired]
 
+    def _carry(self, e, session_id=None, want=None):
+        """0.57.7 (owner, Dec 12: "I don't want any rules that limit which password on which machine"). Every paired computer
+        holds every saved login. Before a sign-in, a login the computer in question lacks is carried there from a computer that
+        holds it (signin_vault_import.share: no approval beyond that computer's own pairing). The computer in question: the one
+        the owner named, else the one of the browser named, else, when no computer that holds the login is online, every paired
+        computer that is. Why it could not be carried, when it could not, is kept for the refusal's words."""
+        if e['mode'] not in ('stored', 'ask'):
+            return
+        have, target = self._holders(e), None
+        if want and str(want) != 'home':
+            target = machine_name(want)
+        elif session_id:
+            try:
+                pid = str(self.b.session(session_id).get('provider_id') or '')
+                target = self.lanes.parts(pid)[0] if pid.startswith('home:') else None
+            except Exception:
+                target = None
+        status = {m['name']: m for m in self.lanes.machines()}
+        with self.db() as db:
+            paired = [x['name'] for x in db.execute("SELECT name FROM machines WHERE state='paired' ORDER BY name")]
+        if target:
+            targets = [target] if target in paired and target not in have else []
+        elif any(status.get(m, {}).get('online') for m in have):
+            targets = []
+        else:
+            targets = [m for m in paired if m not in have and status.get(m, {}).get('online')]
+        if not targets:
+            return
+        try:
+            out = self.imports.share(targets=targets, entries={e['id']}, wait=45)
+        except Exception as err:
+            out = {'why': {t: ('refused', {'target': self.lanes.noun(t), 'holders': 'other computer', 'detail': str(err)[:120]}) for t in targets}}
+        for t in targets:
+            self._carry_why.pop((e['id'], t), None)
+        for t, why in (out.get('why') or {}).items():
+            self._carry_why[(e['id'], t)] = why
+        self.imports.share_soon(force=True)        # the other logins that computer lacks follow in the background
+
     def _not_on_text(self, e, machine):
         have = self._holders(e)
         noun = self.lanes.noun(machine)
@@ -1116,10 +1173,21 @@ class SignInVault:
             return ('The vault login "%s" is not sealed for any paired machine. Tell the owner to save it again on the dashboard (Vault > Add login, same short name): '
                     'it is then sealed for every paired machine. Do not offer a manual sign-in.' % e['site'])
         other = have[0]
-        return ('The vault login "%s" is not on the owner\'s %s yet: it was saved before the %s was paired, and only the owner\'s phone can seal a password for a new machine. '
-                'It is on their %s. Sign in there now with web_vault_signin site=%s browser=%s (the vault opens the page itself), or, if the owner wants the %s, tell him to tap '
-                '"Add to all machines" next to this login on the dashboard Vault page once (his iPhone fills the password). Do not offer a manual sign-in.'
-                % (e['site'], noun, noun, ' and '.join(self.lanes.noun(m) for m in have), e['site'], machine_word(other), noun))
+        there = ' and '.join(self.lanes.noun(m) for m in have)
+        if e['mode'] == 'passkey':
+            return ('The login "%s" signs in with a site passkey, and that passkey lives on the owner\'s %s only (a passkey\'s key never leaves the computer that made it). '
+                    'Sign in there with web_vault_signin site=%s browser=%s. For the %s the owner adds a passkey for this site at that computer (vault-passkey add). '
+                    'Do not offer a manual sign-in.' % (e['site'], there, e['site'], machine_word(other), noun))
+        with self.db() as db:
+            is_paired = bool(db.execute("SELECT 1 FROM machines WHERE name=? AND state='paired'", (machine,)).fetchone())
+        why = self._carry_why.get((e['id'], machine))
+        reason = (self.imports.why_text(why) if why else
+                  'the %s is not paired with the vault yet (the owner pairs it once on the dashboard Vault page; every saved login then reaches it by itself)' % noun
+                  if not is_paired else 'it has not been carried there yet; ask for the sign-in again')
+        # 0.57.7: no "Add to all machines" any more. A paired computer gets every saved login by itself; this names what stopped it.
+        return ('The vault login "%s" is not on the owner\'s %s yet. Every paired computer gets every saved login by itself, with no step for the owner, but it could not be '
+                'carried to the %s just now: %s. Tell the owner that in one sentence. Meanwhile it is on their %s: web_vault_signin site=%s browser=%s signs in there '
+                '(the vault opens the page itself). Do not offer a manual sign-in.' % (e['site'], noun, noun, reason, there, e['site'], machine_word(other)))
 
     def _pick_machine(self, e, want=None):
         have = self._holders(e)
@@ -1412,7 +1480,13 @@ class SignInVault:
         return {'logins': [{'site': e['site'], 'label': e['label'], 'machines': e['machines'], 'kind': 'passkey' if e['mode'] == 'passkey' else 'password',
                             'asks_phone_for_password': e['mode'] == 'ask', 'locked': e['locked'],
                             'tries_left': 0 if e['locked'] else max(0, MAX_FAILS - (e['fails'] or 0))} for e in self.entries()],
-                'note': 'Use web_vault_signin with the site name in a home browser. You never see or type the password.', 'lock_rule': STRIKE_RULE}
+                # 0.57.7 (Dec 12, ALDI: the assistant refused the PC from this list, "saved only for the Mac"): the list is where a login is
+                # now, not where it may be used.
+                'note': ('Use web_vault_signin with the site name in a home browser. You never see or type the password. "machines" is where each login is '
+                         'held right now, NOT a limit: a saved password works on every paired computer. Asked for a sign-in on a computer that does not hold it '
+                         'yet, call web_vault_signin with browser= that computer: the vault carries the login there first, by itself. Never tell the owner a '
+                         'password is "only for" one computer, and never refuse from this list. (kind "passkey" is the exception: a site passkey stays on the computer that made it.)'),
+                'lock_rule': STRIKE_RULE}
 
     # ---------------------------------------------------------------- the owner's side (dashboard, passkey session)
     def view(self, rid):

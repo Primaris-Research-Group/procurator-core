@@ -87,6 +87,10 @@ export function gateTool(tool, policy, { plugin = 'plugin', check = webCheck } =
 // (the setup changed since the session started) does not run. The owner's chat and other sessions are not narrowed here.
 // Fail closed: a task or packet session with no lookup, no setup, or a lookup that throws gets no tools from this plugin.
 export const SCOPE_KEY = Symbol.for('procurator.agentScope');
+// 0.58.0 (heavy-research gate): after a tool ran in a task session, its result is offered to the web plugin's capture hook
+// (heavy.mjs). A prep run's full reads of the owner's records are copied into the work-order pack by code, so the model never
+// retypes a record. Offered, never awaited; a missing or failing hook changes nothing about the call.
+export const CAPTURE_KEY = Symbol.for('procurator.assetCapture');
 const SCOPED = /^agent:main:(?:deepwork-|mission-)/;
 // 0.51.7 (token economy): the browser-task worker (agent:main:webtask-ID, one model call per page step) uses only its task tools,
 // as its instructions say (web-plugin toolscope.mjs). The web plugin already hid the rest; here, every plugin does, so the mail and
@@ -147,7 +151,9 @@ export function scoped(tool, opts, ctx, wrap, registry = globalThis) {
   const guard = t => (!t || typeof t.execute !== 'function') ? t : { ...t, async execute(...args) {
     const now = scopeFor(ctx?.sessionKey, registry);
     if (now && !now.tools.has(t.name)) return refuse(`Tool ${t.name} is not part of this task's agent${now.agent ? ' (' + now.agent + ')' : ''}${now.why ? ': ' + now.why : ''}. Nothing was done. If the task needs it, say so with work_suggest_agent.`);
-    return t.execute(...args);
+    const out = await t.execute(...args);
+    try { const cap = registry[CAPTURE_KEY]; if (typeof cap === 'function') cap(ctx?.sessionKey, t.name, args[1], out); } catch { }
+    return out;
   } };
   if (Array.isArray(built)) return direct(built.filter(allow).map(guard));
   if (!built.name && nameOf(tool, opts)) built.name = nameOf(tool, opts);

@@ -467,9 +467,10 @@ class Vault(unittest.TestCase):
         with self.assertRaises(ValueError) as c:
             self.v.signin({'site': 'portal', 'browser': 'pc'})
         msg = str(c.exception)
-        for words in ("not on the owner's PC", 'saved before the PC was paired', 'It is on their Mac', 'browser=mac', 'Add to all machines', 'Do not offer a manual sign-in'):
+        # 0.57.7: a paired computer gets every saved login by itself; an unpaired one is named as that, and there is no "Add to all machines"
+        for words in ("not on the owner's PC", 'the PC is not paired with the vault yet', 'it is on their Mac', 'browser=mac', 'Do not offer a manual sign-in'):
             self.assertIn(words, msg)
-        self.assertNotIn('homesignin', msg)
+        self.assertNotIn('homesignin', msg); self.assertNotIn('Add to all machines', msg)
         self.assertEqual(self.jobs, [], 'nothing was sent to a machine')
 
     def test_an_offline_machine_and_a_cloud_browser_are_explained(self):
@@ -484,17 +485,16 @@ class Vault(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'in the cloud.*without session_id: the vault opens the sign-in page on a home machine itself'):
             self.v.signin({'site': 'portal', 'session_id': 'ab' * 8})
 
-    def test_the_vault_page_offers_add_to_all_machines_for_a_login_saved_before_a_machine_paired(self):
-        # 0.51.14: the owner could not see which machine held a login; one tap now refills the form (never a password).
+    def test_the_vault_page_says_a_login_is_on_its_way_and_has_no_add_to_all_machines(self):
+        # 0.51.14 offered "Add to all machines" per login. 0.57.7: every paired computer gets every saved login by itself, so the page
+        # only says where one has not arrived yet; no per-login button, nothing for the owner to do.
         self.pair(); self.add()
         real = self.v.machines
         self.v.machines = lambda: real() + [{'name': 'home', 'label': 'PC', 'state': 'paired', 'online': True, 'worker': '1.7.6', 'code': 'aaaa', 'public_key': PUB}]
         self.dash.vault_can_act = lambda sid: True
         html = self.dash.page_vault('sid')
-        self.assertIn('not on PC</b> (saved before it was paired)', html)
-        self.assertIn('data-vault-refill', html); self.assertIn('Add to all machines', html)
-        self.assertIn('&quot;url&quot;: &quot;%s/login&quot;' % SITE, html)
-        self.assertNotIn('password', html.split('data-vault-refill')[1].split('</button>')[0].lower())
+        self.assertIn('not on PC yet</b> (it is carried there by itself when both computers are on)', html)
+        self.assertNotIn('data-vault-refill=', html); self.assertNotIn('Add to all machines</button>', html)
 
     def test_the_assistant_is_sent_to_the_vault_instead_of_a_manual_sign_in_window(self):
         # 0.51.4 (Nov 23 live test): "log in using my vault credentials" opened the owner's manual window on the same domain.

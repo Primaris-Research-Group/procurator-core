@@ -135,12 +135,19 @@ class Planner(Base):
         with self.assertRaises(ValueError):
             self.L.choose(None, practice=True, prefer='mac', owner_once=True)
 
-    def test_assistant_choice_does_not_override_a_pin_but_the_owners_route_does(self):
+    def test_a_named_home_machine_wins_over_a_pin_to_the_other_one_and_only_the_owners_route_reaches_the_cloud(self):
+        # 0.48.0 refused browser=pc on a site pinned to the Mac (only /routeonce got past the pin). 0.57.7 (Dec 12, ALDI: the owner
+        # said "use the PC" twice and was refused twice): between his own computers, the one named for this browser wins; the pin
+        # stays for every other browser, and still keeps the site out of the cloud unless he routes it there himself.
         self.machines(mac_sites=['outlook'], pc_sites=['outlook'])
         self.L.set_rule('outlook.office.com', 'home:mac')
+        lane, machine, why = self.L.choose('https://outlook.office.com', site='outlook', prefer='pc')
+        self.assertEqual((lane, machine), ('home', 'home')); self.assertIn('usually runs on their Mac', why)
+        self.assertEqual(self.L.choose('https://outlook.office.com', site='outlook')[1], 'mac')
         with self.assertRaises(ValueError):
-            self.L.choose('https://outlook.office.com', site='outlook', prefer='pc')
+            self.L.choose('https://outlook.office.com', site='outlook', prefer='cloud')
         self.assertEqual(self.L.choose('https://outlook.office.com', site='outlook', prefer='pc', owner_once=True)[1], 'home')
+        self.assertEqual(self.L.choose('https://outlook.office.com', site='outlook', prefer='cloud', owner_once=True)[0], 'cloud')
 
     def test_paused_usual_machine_is_skipped(self):
         self.machines(mac_sites=['outlook'], pc_sites=['outlook'])

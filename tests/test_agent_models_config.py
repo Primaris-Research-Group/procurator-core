@@ -41,7 +41,8 @@ class AgentModelsConfig(unittest.TestCase):
         self.assertEqual(amc.main(['x', str(p)]), 0)
         c = json.loads(p.read_text())
         allow = c['agents']['entries']['main']['modelPolicy']['allow']
-        self.assertEqual(allow, ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol', 'anthropic/claude-sonnet-5-5', 'anthropic/claude-opus-5-5'])
+        # 0.57.8: the routine-step worker's model too (Dec 13: "model not allowed: anthropic/claude-haiku-5-5")
+        self.assertEqual(allow, ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol', 'anthropic/claude-sonnet-5-5', 'anthropic/claude-opus-5-5', 'anthropic/claude-haiku-5-5'])
         self.assertEqual(c['agents']['entries']['main']['model'], box['agents']['entries']['main']['model'])
         self.assertEqual(c['agents']['entries']['phone'], {'model': 'anthropic/claude-sonnet-5-5'})
         self.assertNotIn('modelPolicy', c['agents']['defaults'])

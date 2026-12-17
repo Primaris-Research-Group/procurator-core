@@ -60,6 +60,8 @@ PACKET_KINDS = ('administrative', 'research', 'legal', 'coding', 'engineering', 
 DRAFT_RE = re.compile(r'\b(?:draft|write|prepare|build|redo|revise)\b[^.\n]{0,60}?\b(?:complaint|petition|pleading|motion|demand(?: letter)?|'
                       r'statement of claim|claim|answer to|brief|filing|counterclaim|affidavit)\b', re.I)
 DEEP_RE = re.compile(r'\b(?:go deep|deep[- ]dive|in[- ]depth|exhaustive(?:ly)?|leave no stone|full(?:est)? analysis)\b', re.I)
+# 0.58.2 (Dec 16, owner): "research this…" in the owner's request lifts the tasks' effort limit (agent_tune.TASK_EFFORT_CAP).
+RESEARCH_RE = re.compile(r'\bresearch\s+th(?:is|ese)\b(?!\s+(?:week|month|year|morning|afternoon|evening|weekend|time)\b)', re.I)
 STEP_TYPES = ('research', 'browse', 'mail', 'calendar', 'call', 'write', 'build', 'ask', 'wait', 'work', 'appointment', 'refill',
               'portal_read', 'health_log')
 FAMILIES = ('anthropic', 'openai', 'google')
@@ -673,7 +675,7 @@ class Agents:
         if inherited and pick.get('agent') == inherited and pick.get('by') == 'owner':
             pick = {**pick, 'by': 'continues', 'reason': 'continues %s, which ran under this agent' % str(continues)[:20]}
         # 0.57.3: what the tuner needs from the request itself (drafting a filing; the owner asked for depth).
-        pick = {**pick, 'drafting': bool(DRAFT_RE.search(request)), 'deep': bool(DEEP_RE.search(request))}
+        pick = {**pick, 'drafting': bool(DRAFT_RE.search(request)), 'deep': bool(DEEP_RE.search(request)), 'research': bool(RESEARCH_RE.search(request))}
         a = self.effective(pick['agent'])
         cc = self.connector_classes()
         is_health = health or health_agent(a, cc) or pick['agent'] == 'health-records'
@@ -712,7 +714,7 @@ class Agents:
                       'instructions': (a['instructions'] + ('\n\n' + a['extra_instructions'] if a.get('extra_instructions') else ''))[:8000],
                       'rules': (a['rules'] + a.get('extra_rules', []))[:30], 'read_first': a['read_first'], 'health': is_health,
                       'privacy': a['privacy'] if not is_health else {**a['privacy'], 'health': True, 'memory': 'off', 'machines': 'home', 'branch_chats': False},
-                      'model_notes': a.get('model_notes', {}), 'pick': {k: pick.get(k) for k in ('by', 'confidence', 'complexity', 'stakes', 'sources', 'leaves_box', 'actions', 'reason', 'drafting', 'deep')},
+                      'model_notes': a.get('model_notes', {}), 'pick': {k: pick.get(k) for k in ('by', 'confidence', 'complexity', 'stakes', 'sources', 'leaves_box', 'actions', 'reason', 'drafting', 'deep', 'research')},
                       'planned_at': self.now(), 'connectors_trimmed': removed})
         problems = self.setup_problems(setup)
         if problems:
@@ -739,7 +741,8 @@ class Agents:
         return out
 
     # ------------------------------------------------------------------ overrides and learning
-    OVERRIDE_FIELDS = ('agent', 'model', 'effort', 'helpers', 'verifier', 'budget', 'tools', 'auto', 'handoff')   # 0.57.3: handoff (dashboard)
+    OVERRIDE_FIELDS = ('agent', 'model', 'effort', 'helpers', 'verifier', 'budget', 'tools', 'auto', 'handoff', 'close')   # 0.57.3: handoff; 0.57.6: close (dashboard)
+    CLOSE_SHOWN_S = 300   # 0.57.6: the dashboard hides a task the owner closed this long, until the plugin has closed it (about 20 s)
 
     def override(self, task, field, value, by='owner'):
         """An owner change to one task, taken by the plugin at the task's next leg. Checked here so a bad value is refused at once."""
@@ -768,6 +771,8 @@ class Agents:
             value = '%.2f' % b
         if field == 'handoff' and value != 'pause':
             raise AgentError('Handoff is "pause": the task stops at its next work session for a Handover handoff.')
+        if field == 'close' and value != 'owner':
+            raise AgentError('Close is "owner": a task waiting for the owner is closed (its notes and result are kept).')
         if field == 'tools' and value not in ('full', 'auto'):
             raise AgentError('Tools is full (every tool of the agent) or auto (the tuner\'s choice).')
         with self.db() as db:
@@ -776,9 +781,28 @@ class Agents:
                 db.execute('UPDATE picks SET changed_to=? WHERE task=?', (value, task))
         return {'task': task, 'field': field, 'value': value, 'note': 'Applies at the task\'s next work session.'}
 
+    def close_requests(self, peek=False):
+        """0.57.6: tasks the owner closed on the dashboard. Taken once by the plugin (deepwork.checkCloseRequests, every 20 s), which
+        closes them if they still wait for the owner. peek: the tasks closed in the last CLOSE_SHOWN_S seconds, taken or not, so the
+        dashboard does not list them again before the plugin has saved them."""
+        with self.db() as db:
+            if peek:
+                rows = db.execute("SELECT DISTINCT task FROM task_overrides WHERE field='close' AND at>=?", (self.now() - self.CLOSE_SHOWN_S,)).fetchall()
+                return [r['task'] for r in rows]
+            rows = db.execute("SELECT id,task,at,by FROM task_overrides WHERE field='close' AND taken IS NULL ORDER BY id").fetchall()
+            if rows:
+                db.execute('UPDATE task_overrides SET taken=? WHERE id IN (%s)' % ','.join('?' * len(rows)), (self.now(), *[r['id'] for r in rows]))
+        seen, out = set(), []
+        for r in rows:
+            if r['task'] not in seen:
+                seen.add(r['task'])
+                out.append({'task': r['task'], 'at': r['at'], 'by': r['by']})
+        return out
+
     def pending_overrides(self, task):
         with self.db() as db:
-            rows = db.execute('SELECT id,field,value,at,by FROM task_overrides WHERE task=? AND taken IS NULL ORDER BY id', (task,)).fetchall()
+            # 0.57.6: a close is taken by close_requests, never at a work session boundary
+            rows = db.execute("SELECT id,field,value,at,by FROM task_overrides WHERE task=? AND taken IS NULL AND field!='close' ORDER BY id", (task,)).fetchall()
             if rows:
                 db.execute('UPDATE task_overrides SET taken=? WHERE id IN (%s)' % ','.join('?' * len(rows)), (self.now(), *[r['id'] for r in rows]))
         return [{'field': r['field'], 'value': r['value'], 'at': r['at'], 'by': r['by']} for r in rows]
@@ -1074,6 +1098,8 @@ class Agents:
             return {'problems': self.setup_problems(a.get('setup') or {})}
         if action == 'agent_task_overrides':
             return {'overrides': self.pending_overrides(str(a.get('task') or ''))}
+        if action == 'agent_close_requests':
+            return {'tasks': self.close_requests(peek=a.get('peek') is True)}
         if action == 'agent_override':
             return self.override(a.get('task'), a.get('field'), a.get('value'), a.get('by') or 'owner')
         if action == 'agent_settings_set':
@@ -1144,7 +1170,7 @@ class Agents:
 
 
 BUILDER_ACTIONS = ('agent_builder_start', 'agent_builder_turn', 'agent_builder_get', 'agent_builder_save', 'agent_selection_check')
-ACTIONS = ('agents_list', 'agent_get', 'agent_plan', 'agent_check', 'agent_task_overrides', 'agent_override', 'agent_settings_set', 'agent_reset',
+ACTIONS = ('agents_list', 'agent_get', 'agent_plan', 'agent_check', 'agent_task_overrides', 'agent_close_requests', 'agent_override', 'agent_settings_set', 'agent_reset',
            'agent_restore', 'agent_versions', 'agent_once_set', 'agent_default_set', 'agents_auto_set', 'agent_outcome', 'agents_stats', 'agent_spend',
            # 0.49.2: the owner's own agents (owner socket only; the dashboard is the only place that calls these).
            'agent_custom_save', 'agent_custom_copy', 'agent_custom_enable', 'agent_custom_archive', 'agent_custom_versions', 'agent_custom_restore',

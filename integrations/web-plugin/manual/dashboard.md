@@ -27,7 +27,7 @@ Open **Overview** and read top to bottom:
 | You want to | Page |
 |---|---|
 | See what it is doing now | **Live** (tools and sites by name, never message or page text); **Machines** (server load, Mac and PC state) |
-| Answer a waiting task | Telegram: `/job ID`, or stop it with `/jobcancel ID`. **Agents › Tasks now** lists them with age and spend |
+| Answer a waiting task | Telegram: `/job ID`; once handled, **Close** it or `/jobcancel ID`. **Agents › Tasks now** lists them |
 | Approve a vault sign-in | **Vault › Waiting for you › Review and approve** (passkey) |
 | Watch and limit spending | **Usage** (by day, source, packet, model; CSV export); **Settings › Daily budget** ($1–$500) and **Quiet mode** |
 | Change the chat model | Telegram: `/ai`. Settings sets the Composer and packet-work models |
@@ -47,7 +47,7 @@ On **Activity**, pick **From** and **To** (Eastern days, both included) and the 
 - Day rows are totals: do not add them to the task rows.
 
 ## Habits that help
-- Start at **Needs your attention**, and answer a waiting task within 7 days. After that it is archived: `/job ID` still shows what it left, but it can no longer be answered. Asking again starts it afresh. Overview and Agents name such tasks in one line.
+- Start at **Needs your attention**: answer (or **Close**) a waiting task within 7 days. After that it is archived: `/job ID` still shows what it left, but it can no longer be answered. Ask again to start afresh. Overview and Agents name such tasks in one line.
 - When something looks stuck, look at **Live** and **Machines** first: a machine that is offline or needs its installer explains most stuck browser tasks.
 - Set a **daily budget**; without one, packet work has no daily stop.
 - After an update, **Machines** says "update needed" until that machine's installer is run.

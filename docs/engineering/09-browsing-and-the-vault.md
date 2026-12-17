@@ -1,7 +1,7 @@
 ---
 title: Browsing and the vault
 product: core
-release: 0.57.5
+release: 0.58.3
 status: partly proven
 audience: engineer
 ---
@@ -49,7 +49,7 @@ The driver reads the page as text plus its fields, buttons and links, each with 
 
 Every control is classed before it is pressed (neutral, navigate, commit, final, protected; see [Approvals](08-approvals-and-risk-classes.md#buttons-and-their-classes)). Typing uses real key presses and leaves the box so the page records the value; an entry that cannot be read back never counts as typed, and a send then waits. Type-then-send can be one card: the entries and the button are approved together, and the button is pressed only if every entry took.
 
-**What it never does:** solve CAPTCHAs or press-and-hold checks, imitate human input to avoid bot detection, route through proxies, use social sign-in, or open `file:`, `javascript:` or `chrome:` addresses. When a site asks for a human, you clear it (`/webtakeover`, or at the computer) and say done.
+**What it never does:** solve CAPTCHAs or press-and-hold checks, imitate human input to avoid bot detection, route through proxies, use social sign-in (the one exception is the vault's own Google login, below), or open `file:`, `javascript:` or `chrome:` addresses. When a site asks for a human, you clear it (`/webtakeover`, or at the computer) and say done.
 
 ## Machines
 
@@ -58,6 +58,10 @@ A computer joins by running its installer (see [After install](../setup/add-a-ma
 A new computer joins with a one-time code from the dashboard and one passkey approval, which registers its browser key and pairs its vault together ([Computers](03-machines.md#registration)).
 
 A household where several people share computers and one server is **Not in this release**.
+
+**One browser, several tasks (0.58.2).** A task that waits for a computer's browser borrows it, in a new tab, when nothing has used it for 5 minutes: no lock, no open browser task, no reviewed plan. It gives the browser back when it ends, and never closes a browser it borrowed. A computer that refuses the borrow is not asked again for an hour. Approving a new errand pauses another errand's task on the same browser, by name, instead of cancelling it; `/webcontinue` resumes it.
+
+**Long errands (0.57.8 to 0.58.1).** After `/webtask`, a cheaper step worker takes the routine steps in rounds until the list is done, a card is due or the card's step count is used. A task that starts without `/webtask` (standing permission, a read-only approval) goes to the worker too, and the chat's third browser step in a row on an errand is handed to it.
 
 ## Sign-ins and the vault
 
@@ -69,6 +73,15 @@ The vault is the default way in to a site that asks you to sign in. **Password s
 4. Whatever the site asks after the password (where to send a code, the code, "trust this device") the assistant finishes with you in chat, only on a screen that is still part of that sign-in, for up to two hours. It never types into a password box there, never touches a human check, and never presses anything that orders, pays, enrolls or changes the account.
 
 **Bringing logins in (0.57.4).** A password export from Chrome, Apple Passwords, Firefox, 1Password, Bitwarden, LastPass, Dashlane, Proton Pass, NordPass, Keeper or KeePassXC is read **on a paired computer only**. A page there lists the logins (never the passwords) to tick; the owner approves the whole import once with a passkey after comparing a code; the computer seals every login for every paired computer, and the server receives sealed copies only. Banks and payment sites, entries without an https address and entries without a password are skipped; authenticator keys are counted and not imported. The dashboard's Vault page starts it (**Import on …**, worker 1.8.1). Tested.
+
+**Every paired computer (0.57.7, worker 1.8.2).** A saved login works on every paired computer. One saved before a computer was paired is sealed for it by a computer that has it, when both are on. A site passkey stays on the computer that made it.
+
+**Sign in with Google (worker 1.9.0; not run live).** For a site the owner enters with his Google account, `browser_worker.py vault-google add NAME SIGN-IN-ADDRESS --account EMAIL --also OTHER-ADDRESS`, typed at the computer, saves a login with no secret in it. It is approved on the phone with the same code-compare card as a site passkey.
+- On a sign-in, after Face ID, the driver presses the site's own Google button. Then, on `accounts.google.com` only, it presses the saved account's tile, once, and waits for the site to show the account.
+- Every other Google screen stops with a named result and nothing pressed: verify it's you, a passkey, a password box, consent, a missing account, or a button that led elsewhere. With `--wait` (up to 20 seconds) the owner at the computer can answer Google himself.
+- These results never count toward the three-try lock.
+
+**The owner's Chrome mode (worker 1.9.0; off by default).** `owner-chrome on PROFILE`, typed at the computer with the word `yes`, lets that one worker profile keep Chrome's sign-in and password manager, so Chrome can fill its own saved passwords there. No server job can set it, and `owner-chrome off PROFILE` returns the profile to the locked rule.
 
 **Limits:** 3 minutes to approve; 3 failed sign-ins lock a login until it is saved again; 6 requests per login per hour; one open request per computer. Resets, new passwords and new accounts are yours. Site passkeys, emailed codes and links, authenticator keys and portal hops between sites are **Not proven**. The vault does not yet check whose account it landed in (known issue F3).
 

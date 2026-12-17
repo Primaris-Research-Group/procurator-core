@@ -17,7 +17,8 @@ Work that needs several sources, long documents or careful checking runs as a **
 - **The check:** a task with a verifier is read by a model from another family. When the task runs on a GPT model, Claude Opus checks high-stakes work and Claude Sonnet the rest; if the server refuses one, the other checks it. Correspondence drafts are checked at medium and high stakes.
 - **Browsers:** a task closes the browsers it opened when it ends, and when it stops to ask you something. It keeps them open only when you have something to do there (a sign-in or an approval). It never closes your own browser.
 - **Google Docs:** a doc the assistant makes is named with its title, without the title repeated above your text (ask for a heading if you want one). It can change a doc it made: the new version gets a new link and the earlier one is kept in the "Earlier versions" folder.
-- `/jobs` lists tasks (and who holds each browser); `/job T-12` shows progress and the result; `/job T-12 full` the whole result; `/jobcancel T-12` stops it (notes are kept).
+- `/jobs` lists what runs, then **Waiting for you** (since when and why), then the recent tasks, and who holds each browser; a task parked on a browser task says where that task stands (approved and being carried out, approved but not running, a step waiting for your card), since 0.57.8; `/job T-12` shows progress and the result; `/job T-12 full` the whole result; `/jobcancel T-12` stops it (notes are kept).
+- **A task waiting for you (0.57.6)** closes by itself when a follow-up that continued it has delivered ("continued in T-13"), or when the browser task it prepared, approved after it stopped, finishes or is stopped by you. Once you have handled one yourself, close it: `/jobcancel T-12` (or `/job T-12 close`), all of them: `/jobcancel waiting`, or **Close** on the dashboard. A closed task keeps its notes and result and shows as "closed" with the reason.
 - Change a task: `/job T-12 agent|model|effort|helpers|verifier|budget|tools VALUE`; `/job T-12 auto` resets.
 - Agents: `/agents`, `/agent legal`, `/agentonce NAME` (next request only), `/agentdefault MATTER NAME`.
 - Missing facts do not stop a task: it delivers with marked `[blanks]`. A task that must stop says why.
@@ -41,6 +42,7 @@ Work that needs several sources, long documents or careful checking runs as a **
 | `UNVERIFIED (… model not allowed …)` | The server's model list lacks the verifier models | The administrator runs `sudo python3 bin/agent-models-config-update.py` and restarts the gateway (`/manual admin`) |
 | A task waits for a browser | Another task holds that machine | `/jobs`; wait or `/jobcancel` the other |
 | "work_finish blocked" | The task needs you for something | Read the reason in `/job T-12` and answer |
+| A task stays under **Waiting for you** after you dealt with it | Nothing told it (you did it yourself, or in another task) | `/jobcancel T-12`, or **Close** on the dashboard |
 | Too slow or too costly | Effort or model is high | `/job T-12 effort medium` or `/effort jobs medium` |
 
 ## Limits

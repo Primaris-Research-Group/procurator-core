@@ -196,6 +196,7 @@ class Joins:
             db.execute("UPDATE offers SET state='approved', approval=? WHERE id=?", (json.dumps(approval), oid))
         self.v.log('joined', '%s (%s)' % (r['label'], (out or {}).get('how') or 'added'), machine=r['machine'], cred_id=proof['cred_id'])
         self.v.imports.publish_targets()
+        self.v.paired_now(r['machine'], r['vault_key'], approval, old['public_key'] if old else None)      # 0.57.7
         return {'message': 'Added %s and paired its vault. It finishes by itself in a few seconds.' % r['label'], 'machine': r['machine']}
 
     def decline(self, oid):

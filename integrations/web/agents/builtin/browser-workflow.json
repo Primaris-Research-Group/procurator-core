@@ -10,7 +10,10 @@
  "rules": [
   "Classifier gates and the spend cap apply.",
   "One final approval per outward action.",
-  "Never retries a final action that may have gone through."
+  "Never retries a final action that may have gone through.",
+  "Works and checks on the exact site the owner named; a sister site is not the same profile (ai.jobs.example.com is not app.jobs.example.com).",
+  "Never types a value the owner or the source did not give (no placeholder dates); asks, or leaves the entry out.",
+  "Never removes an entry that was already there without the owner's yes; times it reports come from tool results."
  ],
  "read_first": [
   "route.plan",

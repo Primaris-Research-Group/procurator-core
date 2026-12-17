@@ -396,3 +396,11 @@ test('a Claude model gets a second fallback on OpenAI when the OpenAI key is on 
   assert.deepEqual(replacePathsFor(p), ['agents.entries.main.model.fallbacks', 'models.providers.openai.models']);
   assert.equal(patchFor('sonnet', baseConfig(), PRESETS, {}).models, undefined);
 });
+
+test('0.58.2: /ai haiku falls back to Terra, another provider (the deploy makes Haiku the chat default with the same fallback)', () => {
+  assert.equal(PRESETS.haiku.ref, 'anthropic/claude-haiku-5-5');
+  assert.deepEqual(fallbacksFor(PRESETS.haiku, PRESETS, {OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'a'}), ['openai/gpt-6.1-terra']);
+  const patch = patchFor('haiku', {agents: {defaults: {models: {}}}}, PRESETS, {OPENAI_API_KEY: 'k'});
+  assert.deepEqual(patch.agents.entries.main.model, {primary: 'anthropic/claude-haiku-5-5', fallbacks: ['openai/gpt-6.1-terra']});
+  assert.equal(patch.agents.defaults.models['anthropic/claude-haiku-5-5'].params.anthropicCompactThreshold, 80000, 'compacts before the 100K price step');
+});

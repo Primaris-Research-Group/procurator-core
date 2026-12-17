@@ -35,6 +35,12 @@ MODELS = {
     'anthropic/claude-sonnet-5-5': {'alias': 'sonnet', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000}},
     'anthropic/claude-opus-5-5': {'alias': 'opus', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 60000}},
 }
+# 0.57.8 (the server's record of browser task 4b2df8d2, Dec 13: "worker on claude-haiku-5-5 failed: model not allowed"): the
+# routine-step worker of a browser task (/webspeed, on by default) is a session of the main agent too, on Haiku unless the owner
+# chose another model. The Dec 8 correction added only the verifier models to the allow list, so on a box whose main agent has
+# its own list the worker was refused in its first second and every approved errand ran on the chat's model. These refs are added
+# to a non-empty allow list like MODELS; they are not added to the catalog (a fresh install's list stays MODELS).
+ALLOW_ALSO = ('anthropic/claude-haiku-5-5',)
 DEFAULT_PATH = '/opt/procurator/state/openclaw.json'
 
 
@@ -88,7 +94,7 @@ def model_policy(c):
         allow = policy.get('allow') if isinstance(policy, dict) else None
         if not isinstance(allow, list) or not allow:
             continue                  # no policy, or an empty one: every model is allowed
-        for ref in MODELS:
+        for ref in list(MODELS) + list(ALLOW_ALSO):
             if not allowed_by(allow, ref):
                 allow.append(ref)
                 out.append('%s.modelPolicy.allow: added %s' % (name, ref))
@@ -160,7 +166,8 @@ def self_test():
     pol = {'agents': {'defaults': {'models': {'anthropic/claude-sonnet-5-5': {}}},
                       'entries': {'main': {'modelPolicy': {'allow': ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol']}}, 'phone': {'model': 'anthropic/claude-sonnet-5-5'}}}}
     c5, ch5 = apply(pol)
-    assert c5['agents']['entries']['main']['modelPolicy']['allow'] == ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol', 'anthropic/claude-sonnet-5-5', 'anthropic/claude-opus-5-5'], ch5
+    assert c5['agents']['entries']['main']['modelPolicy']['allow'] == ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol', 'anthropic/claude-sonnet-5-5', 'anthropic/claude-opus-5-5', 'anthropic/claude-haiku-5-5'], ch5
+    assert 'anthropic/claude-haiku-5-5' not in c5['agents']['defaults']['models'], 'the worker model is allowed, not added to the catalog'
     assert 'modelPolicy' not in c5['agents']['entries']['phone'] and 'modelPolicy' not in c5['agents']['defaults'], 'a policy is never created'
     assert effective_allow(c5) == c5['agents']['entries']['main']['modelPolicy']['allow'] and not [x for x in apply(c5)[1] if 'modelPolicy' in x], 'idempotent'
     wild = {'agents': {'defaults': {'modelPolicy': {'allow': ['anthropic/*', 'openai/gpt-6.1-terra']}}, 'entries': {'main': {'modelPolicy': {'allow': []}}}}}

@@ -13,6 +13,17 @@ and for all agents:
   - agents.defaults.compaction.recentTurnsPreserve = 3    (was 6; 3 is the gateway default)
   - agents.defaults.contextPruning.ttl = "30m"            (was 5m; the OpenAI prompt cache lives 30 minutes)
 
+0.58.1 (Dec 16, 2026), the Claude prompt cache's life (cache_life). Read on the Claude Console that day: 92% of this box's cache
+writes were billed at the 1-hour price, 2x input ($32.90 of $61.45 in Dec 10-15), against 1.25x for the 5-minute cache. The main
+agent carried cacheRetention "long" (cost-config, Nov 5, when the chat ran on Sonnet); an agent's own value wins over a model's;
+and background tasks, helpers, verifiers and the browser step worker are all sessions of the main agent. Their model calls are
+seconds apart and every read renews the 5-minute life, so the 1-hour price bought nothing there. A second box installed fresh
+(no agent value) showed no 1-hour writes at all. What this sets, on a box that has agents.entries.main:
+  - every anthropic/* model in agents.defaults.models and agents.entries.main.models: params.cacheRetention = "short"
+    (the chat's own model, when the chat runs on a Claude model, keeps "long" if it or the main agent had it)
+  - agents.entries.main.params.cacheRetention is removed, so the models' own values apply. Its value is first copied to every
+    model of another provider that has none, so nothing changes for those models (what the setting does there is not relied on)
+
 Usage:  cache-config-update.py PATH            apply, in place (keeps the file's owner and mode)
         cache-config-update.py PATH --dry-run  print what would change, write nothing
         cache-config-update.py --self-test
@@ -29,6 +40,53 @@ def _openai_id(ref):
     if isinstance(ref, str) and ref.startswith('openai/') and not ref.endswith('/*'):
         return ref.split('/', 1)[1]
     return None
+
+
+def _primary(holder):
+    m = holder.get('model') if isinstance(holder, dict) else None
+    if isinstance(m, dict):
+        return m.get('primary') if isinstance(m.get('primary'), str) else None
+    return m if isinstance(m, str) else None
+
+
+def cache_life(c):
+    """0.58.1: Claude models on the 5-minute prompt cache; the main agent's own value no longer overrides them (module text).
+    Changes c in place and returns the list of changes. A box without agents.entries.main is left alone."""
+    changes = []
+    agents = c.get('agents') if isinstance(c.get('agents'), dict) else {}
+    defaults = agents.get('defaults') if isinstance(agents.get('defaults'), dict) else {}
+    entries = agents.get('entries') if isinstance(agents.get('entries'), dict) else {}
+    main = entries.get('main') if isinstance(entries.get('main'), dict) else None
+    if main is None:
+        return changes
+    chat = _primary(main) or _primary(defaults)
+    mp = main.get('params') if isinstance(main.get('params'), dict) else None
+    held = mp.get('cacheRetention') if mp else None
+    for where, models in (('agents.defaults.models', defaults.get('models')), ('agents.entries.main.models', main.get('models'))):
+        if not isinstance(models, dict):
+            continue
+        for ref, entry in models.items():
+            if not isinstance(ref, str) or '/' not in ref or ref.endswith('/*') or not isinstance(entry, dict):
+                continue
+            p = entry.get('params') if isinstance(entry.get('params'), dict) else None
+            now = p.get('cacheRetention') if p else None
+            if ref.startswith('anthropic/'):
+                # the chat's own Claude model keeps the 1-hour cache it had (replies 10 to 50 minutes apart read it); every other
+                # Claude model serves task sessions, whose calls are seconds apart
+                want = 'long' if ref == chat and 'long' in (held, now) else 'short'
+            elif held is not None and now is None:
+                want = held
+            else:
+                continue
+            if now != want:
+                entry.setdefault('params', {})['cacheRetention'] = want
+                changes.append('%s.%s.params.cacheRetention: %s -> %s' % (where, ref, json.dumps(now) if now is not None else '(unset)', json.dumps(want)))
+    if held is not None:
+        del mp['cacheRetention']
+        if not mp:
+            del main['params']
+        changes.append('agents.entries.main.params.cacheRetention: %s -> removed (each model\'s own value applies)' % json.dumps(held))
+    return changes
 
 
 def apply(c):
@@ -107,6 +165,7 @@ def apply(c):
     if isinstance(prune, dict) and prune.get('mode') == 'cache-ttl' and prune.get('ttl') == '5m':
         changes.append('agents.defaults.contextPruning.ttl: 5m -> %s' % PRUNE_TTL)
         prune['ttl'] = PRUNE_TTL
+    changes += cache_life(c)
     return c, changes
 
 
@@ -127,16 +186,19 @@ def self_test():
     before = json.loads(json.dumps(base))
     c, ch = apply(json.loads(json.dumps(base)))
     d = c['agents']['defaults']
-    assert d['models']['openai/gpt-6.1-terra']['params'] == {'responsesServerCompaction': False, 'responsesCompactEndpoint': False}
-    assert d['models']['openai/gpt-6.1-sol']['params'] == {'responsesServerCompaction': False, 'responsesCompactEndpoint': False}
-    assert d['models']['openai/gpt-6.2-sol']['params'] == {'responsesServerCompaction': False, 'responsesCompactEndpoint': False}
+    off = {'responsesServerCompaction': False, 'responsesCompactEndpoint': False, 'cacheRetention': 'long'}   # 0.58.1: carried from the main agent
+    assert d['models']['openai/gpt-6.1-terra']['params'] == off
+    assert d['models']['openai/gpt-6.1-sol']['params'] == off
+    assert d['models']['openai/gpt-6.2-sol']['params'] == off
     assert d['models']['openai/*'] == {}
     assert d['models']['anthropic/claude-sonnet-5-5'] == before['agents']['defaults']['models']['anthropic/claude-sonnet-5-5']
     assert c['models']['providers']['openai']['models'] == [{'id': m, 'name': m, 'contextTokens': CAP} for m in ('gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6.2-sol')]
     assert d['compaction'] == {'mode': 'safeguard', 'recentTurnsPreserve': 3, 'midTurnPrecheck': {'enabled': True}}
     assert d['contextPruning'] == {'mode': 'cache-ttl', 'ttl': '30m', 'tools': {'allow': ['web_read']}}
-    assert c['agents']['entries'] == before['agents']['entries'] and c['session'] == before['session']
-    assert len(ch) == 14, ch
+    # 0.58.1: the main agent's own cache life is gone (the chat is on Terra here, so Sonnet stays on the 5-minute cache)
+    want_entries = json.loads(json.dumps(before['agents']['entries'])); del want_entries['main']['params']
+    assert c['agents']['entries'] == want_entries and c['session'] == before['session']
+    assert len(ch) == 18, ch
     assert apply(c)[1] == [], 'second run must change nothing'
     # an existing provider block and lower values are kept
     kept = {'agents': {'defaults': {'models': {'openai/gpt-6.1-terra': {'alias': 'terra', 'params': {'responsesServerCompaction': False, 'transport': 'sse'}}},
@@ -150,6 +212,33 @@ def self_test():
     bare = {'agents': {'defaults': {'models': {'openai/gpt-6.1-terra': {}}}}, 'models': {'providers': {'openai': {'models': [{'id': 'gpt-6.1-terra', 'contextTokens': CAP}]}}}}
     assert apply(bare)[0]['models']['providers']['openai']['models'] == [{'id': 'gpt-6.1-terra', 'contextTokens': CAP, 'name': 'gpt-6.1-terra'}]
     assert apply({})[1] == [] and apply({'agents': {'defaults': {'model': {'primary': 'anthropic/claude-sonnet-5-5'}}}})[1] == []
+    # 0.58.1 cache_life. The owner's box: chat on Terra with a Sonnet fallback, the main agent on "long", Opus listed "long" by hand.
+    box = {'agents': {'defaults': {'model': {'primary': 'anthropic/claude-sonnet-5-5'},
+                                   'models': {'anthropic/claude-sonnet-5-5': {'alias': 'sonnet', 'params': {'cacheRetention': 'short', 'anthropicCompactThreshold': 80000}},
+                                              'anthropic/claude-opus-5-5': {'alias': 'opus', 'params': {'cacheRetention': 'long'}},
+                                              'anthropic/claude-haiku-5-5': {},
+                                              'openai/gpt-6.1-terra': {'params': {'responsesServerCompaction': False, 'responsesCompactEndpoint': False}},
+                                              'openai/gpt-6.2-sol': {'params': {'cacheRetention': 'short'}},
+                                              'google/gemini-4-argon': {}, 'openai/*': {}}},
+                       'entries': {'main': {'params': {'cacheRetention': 'long', 'thinking': 'low'}, 'model': {'primary': 'openai/gpt-6.1-terra', 'fallbacks': ['anthropic/claude-sonnet-5-5']}},
+                                   'phone': {'params': {'cacheRetention': 'short'}}}}}
+    b0 = json.loads(json.dumps(box)); ch = cache_life(b0); m = b0['agents']['defaults']['models']
+    assert m['anthropic/claude-sonnet-5-5']['params'] == {'cacheRetention': 'short', 'anthropicCompactThreshold': 80000}
+    assert m['anthropic/claude-opus-5-5']['params'] == {'cacheRetention': 'short'} and m['anthropic/claude-haiku-5-5'] == {'params': {'cacheRetention': 'short'}}
+    assert m['openai/gpt-6.1-terra']['params']['cacheRetention'] == 'long' and m['google/gemini-4-argon'] == {'params': {'cacheRetention': 'long'}}
+    assert m['openai/gpt-6.2-sol']['params'] == {'cacheRetention': 'short'} and m['openai/*'] == {}          # a model's own value and a wildcard are kept
+    assert b0['agents']['entries']['main']['params'] == {'thinking': 'low'} and b0['agents']['entries']['phone'] == box['agents']['entries']['phone']
+    assert len(ch) == 5 and ch[-1].startswith('agents.entries.main.params.cacheRetention: "long" -> removed'), ch
+    assert cache_life(b0) == [], 'second run must change nothing'
+    # The chat on a Claude model keeps the 1-hour cache it had; the other Claude models still move to 5 minutes.
+    b1 = json.loads(json.dumps(box)); b1['agents']['entries']['main']['model'] = {'primary': 'anthropic/claude-sonnet-5-5'}
+    cache_life(b1); m1 = b1['agents']['defaults']['models']
+    assert m1['anthropic/claude-sonnet-5-5']['params']['cacheRetention'] == 'long' and m1['anthropic/claude-opus-5-5']['params']['cacheRetention'] == 'short'
+    assert cache_life(b1) == []
+    # A fresh box (no agent value, models on "short"): nothing but the explicit value on a model that had none.
+    b2 = json.loads(json.dumps(box)); del b2['agents']['entries']['main']['params']; b2['agents']['defaults']['models']['anthropic/claude-opus-5-5']['params'] = {'cacheRetention': 'short'}
+    assert cache_life(b2) == ['agents.defaults.models.anthropic/claude-haiku-5-5.params.cacheRetention: (unset) -> "short"']
+    assert cache_life({'agents': {'defaults': {'models': {'anthropic/claude-opus-5-5': {'params': {'cacheRetention': 'long'}}}}}}) == []   # no main agent: left alone
     print('cache-config self-test OK')
 
 

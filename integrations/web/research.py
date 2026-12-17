@@ -437,6 +437,25 @@ class Research:
                 refused += 1
         return {'saved': saved, 'refused': refused, 'matter': m}
 
+    def link_task(self, task, matter, record=None):
+        """0.58.0: a task that ran without its matter is linked to it afterwards (/job T-N matter NAME): its searches count for the matter and
+        its findings join the matter's ledger."""
+        if not re.match(r'^T-\d{1,6}$', str(task or '')) or not MATTER.match(str(matter or '')):
+            raise ValueError('Give the task and the matter.')
+        with self.db() as db:
+            n = db.execute("UPDATE trail SET matter=? WHERE task=? AND (matter IS NULL OR matter='')", (matter, task)).rowcount
+        fs = []
+        if isinstance(record, dict) and not (record.get('setup') or {}).get('health'):
+            fs = list(record.get('result_findings') or []) + [f for x in (record.get('notes') or []) for f in (x.get('findings') or [])]
+        saved = 0
+        for f in fs[:40]:
+            try:
+                if self.save_finding(matter, f, task=task):
+                    saved += 1
+            except Exception:
+                pass
+        return {'task': task, 'matter': matter, 'searches': n, 'findings': saved}
+
     def owner_set(self, a):
         """Owner edits: reopen, forget, resolve (with the owner's answer), recheck (due now)."""
         verb = str(a.get('verb') or '')

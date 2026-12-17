@@ -806,7 +806,9 @@ class Tools:
         if d.get('status') == 'needs_owner':
             return {'missing_input': 'a fact or document from the owner', 'needs_decision': 'a decision by the owner', 'needs_signin': 'a sign-in by the owner',
                     'needs_approval': 'an approval by the owner', 'source_unreachable': 'a source that would not open',
-                    'out_of_scope': 'something outside what the task may do'}.get(d.get('blocked'), 'the owner' if not d.get('budget_stop') else 'a higher budget')
+                    'out_of_scope': 'something outside what the task may do',
+                    'cost_choice': 'the owner\'s choice: prepared for his own AI app, or run on the API',   # 0.58.0
+                    'outside_work': 'the work coming back from the owner\'s own AI app'}.get(d.get('blocked'), 'the owner' if not d.get('budget_stop') else 'a higher budget')
         return None
 
     def task_row(self, d):

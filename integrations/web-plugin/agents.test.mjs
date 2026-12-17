@@ -537,3 +537,20 @@ test('a shortened task session is counted and told once to work from its notes',
   assert.equal(h.dw.get('T-1').compactions, 3);
   assert.match(resultHead(h.dw.get('T-1')), /window shortened 3×/);
 });
+
+test('0.58.2: /effort jobs does not lift a task above its effort cap; "research this" and an effort the owner set are not capped', async () => {
+  const run = async (setup) => {
+    const h = harness({plan: () => setup, script: async (key, msg, dw) => {
+      await dw.finish(key, {status: 'done', result: 'A complete result long enough to send to the owner, with every point covered.'});
+    }});
+    h.dw.setEffort('xhigh');
+    assert.match(h.dw.effortNote(), /medium at most; a request that says "research this…"/);
+    h.dw.start({title: 'Cap', request: 'Look at the venue question'}); await settle(h.dw);
+    return h.calls.find(c => c[0] === 'agent' && c[1].sessionKey === 'agent:main:deepwork-1-l1')[1].message;
+  };
+  assert.match(await run(SETUP({lead: {model: 'sonnet', effort: 'medium'}, effort_cap: 'medium', verifier: {on: false}})), /^\/think:medium\n/);
+  assert.match(await run(SETUP({lead: {model: 'sonnet', effort: 'low'}, effort_cap: 'medium', verifier: {on: false}, helpers: {max: 0, model: 'sonnet', effort: 'low'}})), /^\/think:medium\n/, 'the cap is a ceiling: /effort jobs xhigh still lands on medium');
+  assert.match(await run(SETUP({lead: {model: 'sonnet', effort: 'high'}, effort_cap: null, verifier: {on: false}})), /^\/think:xhigh\n/, 'research this: no cap');
+  assert.match(await run(SETUP({lead: {model: 'sonnet', effort: 'high'}, effort_cap: 'medium', owner: {effort: 'high'}, verifier: {on: false}})), /^\/think:xhigh\n/, 'the owner chose an effort for the task');
+  assert.match(await run(SETUP({lead: {model: 'sonnet', effort: 'high'}, verifier: {on: false}})), /^\/think:xhigh\n/, 'a setup from before 0.58.2 has no cap');
+});

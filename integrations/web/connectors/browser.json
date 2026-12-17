@@ -181,6 +181,7 @@
    "task_delegate",
    "task_escalate",
    "task_get",
+   "task_handoff",
    "task_lane",
    "task_list",
    "task_pause",

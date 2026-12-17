@@ -27,6 +27,31 @@ class TaskTests(unittest.TestCase):
         identifier,_=self.task(activate=False)
         self.assertEqual(self.b.call('task_stop',{'id':identifier,'context':{**CONTEXT,'sessionId':'another-session'}},True)['status'],'cancelled')
         with self.assertRaises(ValueError):self.b.call('task_stop',{'id':identifier},False)
+    def test_a_task_the_owner_stops_says_so_in_its_record_and_to_the_next_step(self):
+        # 0.57.7 (Dec 12, ALDI): after the owner's /webstop the assistant reported "cancelled by the system, and the log doesn't say why".
+        identifier,_=self.task()
+        out=self.b.call('task_stop',{'id':identifier},True)
+        self.assertEqual((out['status'],out['result']['stopped_by'],out['result']['how']),('cancelled','owner','/webstop'))
+        self.assertIn('The OWNER stopped this task himself',out['result']['note'])
+        with self.assertRaisesRegex(ValueError,'Task is cancelled. The OWNER stopped it himself with /webstop: it did not fail and the system did not cancel it'):
+            self.step(identifier)
+        self.assertEqual(self.b.call('task_stop',{'id':identifier},True)['result']['stopped_by'],'owner')      # asked twice: unchanged
+    def test_a_list_errand_may_have_the_steps_its_list_needs(self):
+        # 0.57.7 (Dec 12, ALDI): 31 lines of groceries under a ceiling of 60 steps.
+        base={'session_id':self.s['id'],'title':'Practice list','goal':'Add every listed item, then stop before the order.','mode':'autonomous'}
+        facts=['Item %d: two packs'%n for n in range(20)]
+        spec=self.b.call('task_prepare',{**base,'request_id':'list-errand-1','facts':facts,'max_steps':300})
+        self.assertEqual(self.b.tasks.row(spec['id'])['spec'] and json.loads(self.b.tasks.row(spec['id'])['spec'])['max_steps'],300)
+        spec=self.b.call('task_prepare',{**base,'request_id':'list-errand-2','facts':facts})
+        self.assertEqual(json.loads(self.b.tasks.row(spec['id'])['spec'])['max_steps'],240)                    # no budget named: 40 + 10 per fact
+        spec=self.b.call('task_prepare',{**base,'request_id':'list-errand-3','facts':facts[:2]})
+        self.assertEqual(json.loads(self.b.tasks.row(spec['id'])['spec'])['max_steps'],40)                     # a short errand: as before
+        with self.assertRaisesRegex(ValueError,'from 1 to 84'):
+            self.b.call('task_prepare',{**base,'request_id':'list-errand-4','facts':facts[:2],'max_steps':120})
+        with self.assertRaisesRegex(ValueError,'from 1 to 60'):
+            self.b.call('task_prepare',{**base,'request_id':'list-errand-5','max_steps':61})
+        with self.assertRaisesRegex(ValueError,'from 1 to 20'):
+            self.b.call('task_prepare',{'session_id':self.s['id'],'title':'Practice','goal':'Exact.','request_id':'list-errand-6','max_steps':21,'facts':[]})
     def step(self,identifier,rid='routine-step-1',steps=None):
         return self.b.call('task_step',{'id':identifier,'runtime_context':CONTEXT,'request_id':rid,'steps':steps or [{'kind':'fill','ref':'e0','value':'Practice Visitor'}]})
     def final(self,identifier):

@@ -88,6 +88,11 @@
    "description": "Morning brief: /brief (status), /brief 6:30, /brief off, /brief on, /brief now"
   },
   {
+   "name": "budget",
+   "plugin": "web",
+   "description": "Limits on one reply of your chat: /budget \u00b7 /budget turn SOFT HARD \u00b7 /budget usd AMOUNT \u00b7 /budget on|off"
+  },
+  {
    "name": "buildapprove",
    "plugin": "web",
    "description": "Approve an exact build packet: /buildapprove ID CODE"
@@ -173,6 +178,11 @@
    "description": "Show what was said on one ended, owner-approved call. Never redials."
   },
   {
+   "name": "cards",
+   "plugin": "web",
+   "description": "Approval cards for routine errands: /cards \u00b7 /cards fewer \u00b7 /cards all"
+  },
+  {
    "name": "coach",
    "plugin": "web",
    "description": "Wellness coach (optional): /coach on \u00b7 /coach off \u00b7 /coach pause DAYS \u00b7 /coach resume \u00b7 /coach meals 19:00 (or exercise, weigh_in, stress, breathing, sleep, blood_pressure; \"off\" to stop one) \u00b7 /coach forget (deletes coach data) \u00b7 /coach status"
@@ -203,6 +213,11 @@
    "description": "What PROCURATOR is connected to, and what each connector may do"
   },
   {
+   "name": "handover",
+   "plugin": "web",
+   "description": "Handover: continue PROCURATOR research in Claude, ChatGPT or Codex. /handover T-12 \u00b7 matter NAME \u00b7 chat today \u00b7 prep T-12 \u00b7 send ID [zip] \u00b7 brief ID \u00b7 back ID \u00b7 return ID TEXT \u00b7 export ID \u00b7 end ID \u00b7 on|off"
+  },
+  {
    "name": "dashboard",
    "plugin": "web",
    "description": "Your private dashboard: /panel sends a sign-in link \u00b7 /panel logout signs out every device"
@@ -231,11 +246,6 @@
    "name": "gsearch",
    "plugin": "web",
    "description": "Google Search (Gemini grounding): /gsearch \u00b7 on|off \u00b7 cap N \u00b7 budget AMOUNT \u00b7 finder on|off \u00b7 forget g#N"
-  },
-  {
-   "name": "handover",
-   "plugin": "web",
-   "description": "Handover: continue PROCURATOR research in Claude, ChatGPT or Codex. /handover T-12 \u00b7 matter NAME \u00b7 chat today \u00b7 back ID \u00b7 return ID TEXT \u00b7 export ID \u00b7 end ID \u00b7 on|off"
   },
   {
    "name": "healthadult",
@@ -313,6 +323,11 @@
    "description": "Health module status: connections, grants, open operations."
   },
   {
+   "name": "heavy",
+   "plugin": "web",
+   "description": "Heavy research: what starts by itself and what is prepared for your ChatGPT or Claude plan. /heavy \u00b7 on|off \u00b7 limit 2 \u00b7 mode ask|prep|run \u00b7 app chatgpt|claude|codex \u00b7 prep 0.40 \u00b7 finish 0.75 \u00b7 mail full|quote \u00b7 auto on|off"
+  },
+  {
    "name": "homeapprove",
    "plugin": "web",
    "description": "Approve the exact home action from its review: /homeapprove ID HASH"
@@ -360,12 +375,12 @@
   {
    "name": "job",
    "plugin": "web",
-   "description": "One background task: progress, notes, result. /job T-7 \u00b7 /job T-7 full \u00b7 /job T-7 pin|unpin \u00b7 /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE \u00b7 /job T-7 auto"
+   "description": "One background task: progress, notes, result. /job T-7 \u00b7 /job T-7 full \u00b7 /job T-7 pin|unpin \u00b7 /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE \u00b7 /job T-7 auto \u00b7 /job T-7 close (a task waiting for you) \u00b7 /job T-7 run (heavy research: run it here) \u00b7 /job T-7 matter NAME"
   },
   {
    "name": "jobcancel",
    "plugin": "web",
-   "description": "Stop a background task: /jobcancel T-7. Its saved notes are kept."
+   "description": "Stop a background task, or close one waiting for you: /jobcancel T-7 \u00b7 /jobcancel waiting closes every task waiting for you. Saved notes are kept."
   },
   {
    "name": "jobs",
@@ -445,7 +460,7 @@
   {
    "name": "meter",
    "plugin": "web",
-   "description": "How much the assistant has used (tokens, by chat / missions / calls): /meter, /meter 30, or /meter turns (each recent reply: model calls, tokens, tools)"
+   "description": "How much the assistant has used (tokens, by chat / missions / calls): /meter, /meter 30, /meter turns (each recent reply: model calls, tokens, tools), or /meter cache (by model: read from cache, written, not cached)"
   },
   {
    "name": "mission",

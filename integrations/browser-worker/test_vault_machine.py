@@ -60,12 +60,16 @@ class Driver:
     def __call__(self, op, payload, secret=None):
         self.calls.append(op)
         if op == 'prepare':
-            return {'ok': True, 'origin': self.origin, 'step': 'passkey' if payload.get('rp') else 'password'}
+            self.prepare_input = payload
+            return {'ok': True, 'origin': self.origin, 'step': 'passkey' if payload.get('rp') else 'google' if payload.get('google') else 'password'}
         if op == 'fill':
             self.typed = hashlib.sha256((secret['username'] + '\n' + secret['password']).encode()).hexdigest()
             return {'status': self.status, 'typed': True, 'cleared': self.status != 'failed' or True}
         if op == 'code':
             return {'status': 'signed_in', 'typed': True, 'cleared': True}
+        if op == 'google':                               # 1.9.0: no secret is handed over
+            self.google_input, self.google_secret = payload, secret
+            return {'status': self.status, 'typed': False, 'reason': '' if self.status == 'signed_in' else 'google_wants_verification'}
         if op == 'passkey':
             self.typed = hashlib.sha256(secret['privateKey'].encode()).hexdigest()
             self.passkey_input = payload
@@ -410,6 +414,78 @@ class Machine(unittest.TestCase):
         self.assertEqual(list(self.m.site_passkeys()), [e2])
         self.assertIsNone(self.m._secret_get('site-passkey-' + entry))
         self.assertEqual(self.m.forget({'entry': e2}), {'ok': True, 'forgotten': True})
+        self.assertEqual(self.m.site_passkeys(), {})
+
+    # ------------------------------------------------------------------ 1.9.0: "Sign in with Google" logins
+    def test_a_google_login_is_checked_before_it_is_kept(self):
+        for args, why in ((('Job site', 'H', 'https://app.jobs.example.com/access', 'owner@example.com'), 'short name'),
+                          (('jobsite', 'H', 'http://app.jobs.example.com/access', 'owner@example.com'), 'https'),
+                          (('jobsite', 'H', 'https://accounts.google.com/', 'owner@example.com'), "not Google's"),
+                          (('jobsite', 'H', 'https://app.jobs.example.com/access', 'owner'), 'e-mail address'),
+                          (('jobsite', 'H', 'https://app.jobs.example.com/access', ''), 'e-mail address')):
+            with self.assertRaisesRegex(VM.VaultError, why):
+                self.m.google_store(*args)
+        self.assertEqual(self.m.site_passkeys(), {})
+        entry, record = self.m.google_store('jobsite', 'a jobs site', 'https://app.jobs.example.com/access', ' Owner@Example.com ', wait_s=999)
+        rec, kept = json.loads(record), self.m.site_passkeys()[entry]
+        self.assertEqual((rec['kind'], rec['via'], rec['rp_id'], rec['site']), ('passkey', 'google', 'app.jobs.example.com', 'jobsite'))
+        self.assertNotIn('owner@example.com', record.lower(), 'the account stays on this machine; the record carries its hash')
+        self.assertEqual((kept['account'], kept['wait_s'], kept['confirmed'], kept['via']), ('owner@example.com', 20, False, 'google'))
+        self.assertIsNone(self.m._secret_get('site-passkey-' + entry), 'there is no key to keep')
+        # other addresses of the same website: part of the approved record, never Google's, never plain http
+        for bad in ('http://ai.jobs.example.com', 'https://accounts.google.com', 'not an address'):
+            with self.assertRaisesRegex(VM.VaultError, 'another address'):
+                self.m.google_store('jobsite', 'H', 'https://app.jobs.example.com/access', 'owner@example.com', also=[bad])
+        e2, r2 = self.m.google_store('jobsite', 'H', 'https://app.jobs.example.com/access', 'owner@example.com',
+                                     also=['https://ai.jobs.example.com/fellow', 'https://app.jobs.example.com', 'https://ai.jobs.example.com'])
+        self.assertEqual(json.loads(r2)['also'], ['https://ai.jobs.example.com'])
+        self.m.passkey_confirm(e2, {'record': VM.sha(r2), 'assertion': approve(self.key, VM.challenge_of(VM.passkey_add_request('mac', VM.sha(r2))))})
+        d = Driver(origin='https://ai.jobs.example.com')
+        out = self.m.prepare({'request': R1, 'entry': e2, 'session_id': S1, 'sealed': r2}, d)
+        self.assertEqual(d.prepare_input['origins'], ['https://app.jobs.example.com', 'https://ai.jobs.example.com'])
+        self.m.release(S1)
+
+    def test_the_droplet_accepts_a_google_login_record_as_it_stands(self):
+        import signin_vault as SV
+        entry, record = self.m.google_store('jobsite', 'a jobs site', 'https://app.jobs.example.com/access', 'owner@example.com')
+        d = SV.passkey_record_of(record)
+        self.assertIsNotNone(d, 'the server of 0.57.5 keeps and relays this record without a change')
+        self.assertEqual((d['site'], d['rp_id'], d.get('via')), ('jobsite', 'app.jobs.example.com', 'google'))
+        self.assertIsNone(SV.passkey_record_of(record.replace('jobs.example', 'jobs.example2')[:len(record) - 1]))
+
+    def test_a_google_login_needs_the_owners_approval_each_time_and_hands_the_driver_no_secret(self):
+        entry, record = self.m.google_store('jobsite', 'a jobs site', 'https://app.jobs.example.com/access', 'owner@example.com', wait_s=15)
+        job = {'request': R1, 'entry': entry, 'session_id': S1, 'sealed': record}
+        d = Driver(origin='https://app.jobs.example.com')
+        with self.assertRaisesRegex(VM.VaultError, 'not on this machine'):
+            self.m.prepare(job, d)                                   # not confirmed yet
+        self.m.passkey_confirm(entry, {'record': VM.sha(record), 'assertion': approve(self.key, VM.challenge_of(VM.passkey_add_request('mac', VM.sha(record))))})
+        with self.assertRaisesRegex(VM.VaultError, 'did not make'):
+            self.m.prepare(dict(job, sealed=record.replace('app.jobs.example.com', 'app.jobs.example.com.evil.example')), d)
+        with self.assertRaisesRegex(VM.VaultError, 'wrong_address'):   # exactly the saved address: a Google login has no wider site id
+            self.m.prepare(job, Driver(origin='https://auth.jobs.example.com'))
+        with self.assertRaisesRegex(VM.VaultError, 'never-browsed'):
+            self.m.prepare(job, d, never=lambda url: True)
+        out = self.m.prepare(job, d)
+        self.assertEqual((out['step'], out['mode'], out['origin']), ('passkey', 'passkey', 'https://app.jobs.example.com'))
+        self.assertEqual((d.prepare_input.get('google'), d.prepare_input.get('rp')), (True, None))
+        with self.assertRaisesRegex(VM.VaultError, 'no passkey approval'):
+            self.m.fill({'request': R1, 'sealed': record}, d)
+        self.assertNotIn('google', d.calls, 'nothing is pressed without the approval')
+        out = self.m.prepare(job, d)
+        r = self.m.fill({'request': R1, 'sealed': record, 'assertion': self.assertion(out, record, entry=entry)}, d)
+        self.assertEqual(r['status'], 'signed_in')
+        self.assertEqual(d.google_input, {'origins': ['https://app.jobs.example.com'], 'account': 'owner@example.com', 'verify_wait_s': 15})
+        self.assertIsNone(d.google_secret); self.assertNotIn('passkey', d.calls)
+        self.assertIsNone(self.m.locked(S1))
+        with self.assertRaisesRegex(VM.VaultError, 'no open sign-in'):   # one approval, one use
+            self.m.fill({'request': R1, 'sealed': record, 'assertion': self.assertion(out, record, entry=entry)}, d)
+        # Google asks the owner to verify: the stop is passed on as it is, and the browser is released
+        d2 = Driver(origin='https://app.jobs.example.com', status='failed')
+        out = self.m.prepare(job, d2)
+        r = self.m.fill({'request': R1, 'sealed': record, 'assertion': self.assertion(out, record, entry=entry)}, d2)
+        self.assertEqual((r['status'], r['reason']), ('failed', 'google_wants_verification')); self.assertIsNone(self.m.locked(S1))
+        self.assertEqual(self.m.forget({'entry': entry}), {'ok': True, 'forgotten': True})
         self.assertEqual(self.m.site_passkeys(), {})
 
     def test_the_droplet_copy_of_the_request_format_matches(self):

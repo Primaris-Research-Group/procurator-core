@@ -3,8 +3,8 @@ id: approvals
 title: Approvals and safety: what needs you, and how to approve
 audience: both
 status: proven
-keywords: [approve, approval, card, copy button, review, confirm, hash, code, expired, cancel, safety, security, takeover, webapprove, webresolve, press again, unconfirmed, submitting, twice, note, not seen]
-commands: [/webapprove, /webtask, /mailsend, /mailtrash, /callapprove, /calapprove, /smssend, /buildapprove, /homeapprove, /healthgrant, /postsend, /webcancel, /mailcancel, /callcancel, /webresolve, /webtakeover, /mailreview, /callreview, /buildreview]
+keywords: [approve, approval, card, fewer cards, cards all, too many cards, routine errand, receipt, copy button, review, confirm, hash, code, expired, cancel, safety, security, takeover, webapprove, webresolve, press again, unconfirmed, submitting, twice, note, not seen]
+commands: [/webapprove, /webtask, /cards, /mailsend, /mailtrash, /callapprove, /calapprove, /smssend, /buildapprove, /homeapprove, /healthgrant, /postsend, /webcancel, /mailcancel, /callcancel, /webresolve, /webtakeover, /mailreview, /callreview, /buildreview]
 tools: [web_browser_review, web_task_review, mail_request_review, phone_review_call]
 since: 0.1.0
 ---
@@ -33,6 +33,19 @@ Re-show a pending review: `/mailreview`, `/callreview`, `/buildreview`. Cancel: 
 ## What runs without a card
 Reading pages, scrolling, searching, closing pop-ups and cookie banners, ordinary links, typing facts you gave into a task you approved, and a free booking when the task you approved allows it and nothing costs money. In the open browser, ordinary sign-in steps such as "Next" or "Send notification" also run without a card.
 
+## Fewer cards on routine errands (since 0.58.3)
+On an errand with no price, booking or sign-up (a practice quiz, your profile on a job site), the **one task card** also covers, and says so:
+- saving your own edits (Save, Save and close, Update, Create), when the form has no price, password, payment or contact field;
+- ordinary tick boxes in the form being edited, and closing an editor without saving;
+- one repeated step the card names with its count ("Submit Your Answer" up to 18 times);
+- uploading the files the card names, and typing an address found word for word in a file you gave.
+
+A read-only task in your own browser starts by itself with a notice, and the same errand continued within a day needs no new card. You get **one line** that follows these steps and a **list** when the task ends.
+
+**Always a card:** money, agreements and terms, sign-in, e-mail/phone/address/bank details, anything sent to a person or an organization (applications, claims, messages), deleting (its own "are you sure?" is part of that card), who can see something, other files, and every health, bank or official site.
+
+`/cards` shows the setting; `/cards all` brings every card back; "show me each answer" in a request does it for that errand.
+
 ## Unconfirmed actions
 If a press may or may not have happened (the page did not answer), the assistant never presses it again by itself.
 - **What you get.** "BROWSER ACTION UNCONFIRMED", then within 45 seconds "UNCONFIRMED PRESS, WHAT THE PAGE SHOWS": the page is read again (never reloaded) 5, 15 and 45 seconds after the press, and you are told whether the button is still busy, whether the form is back as it was, and any result or error.
@@ -53,4 +66,4 @@ Above the literal steps a card may show one line from the assistant ("Assistant'
 | "not from the owner" | The line did not come through your own Telegram chat | Send it yourself in the chat with the assistant |
 
 ## Status
-Proven: review cards, copy buttons and `/webapprove`, `/webtask`, `/mailsend`, `/callapprove` are in daily use. Tested (0.55.1): full-fingerprint checks and the owner-socket check; the live check is that `/webstats` answers after the deploy.
+Proven: review cards, copy buttons and `/webapprove`, `/webtask`, `/mailsend`, `/callapprove` are in daily use. Tested (0.55.1): full-fingerprint checks and the owner-socket check; the live check is that `/webstats` answers after the deploy. Tested, not live (0.58.3): fewer cards on routine errands.

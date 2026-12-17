@@ -291,7 +291,8 @@ class Tuning(unittest.TestCase):
         return tune.Tuner().tune(a.effective(aid), base, models=ap.models())
 
     def test_effort_steps_within_range(self):
-        self.assertEqual(self.tuned('legal', complexity=5, stakes='high')['lead']['effort'], 'high')     # 0.57.3: never xhigh by itself
+        self.assertEqual(self.tuned('legal', complexity=5, stakes='high', research=True)['lead']['effort'], 'high')     # 0.57.3: never xhigh by itself
+        self.assertEqual(self.tuned('legal', complexity=5, stakes='high')['lead']['effort'], 'medium')     # 0.58.2: medium at most for tasks
         self.assertEqual(self.tuned('legal', complexity=1, stakes='low')['lead']['effort'], 'medium')   # range floor
         self.assertEqual(self.tuned('general', complexity=1, stakes='low')['lead']['effort'], 'low')
         self.assertEqual(self.tuned('correspondence', complexity=5, stakes='high')['lead']['effort'], 'medium')   # range top

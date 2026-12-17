@@ -12,6 +12,15 @@ What is planned, in the open. Nothing here is a promise or a date; each item mov
 | The Setup guide (`/setup`, `procurator doctor`); a computer joins with a code; passwords imported into the vault; the Phone page | 0.57.4 |
 | Setup without a terminal: Settings › API keys, Your details for forms; `PROCURATOR-for-Mac.pkg` and `PROCURATOR-for-Windows.cmd`; Haiku in the chat | 0.57.5 |
 
+## Shipped in 0.58 (December 2026)
+
+| Item | Release |
+|---|---|
+| Tasks waiting for you close; long errands keep going on one approval; saved logins on every computer | 0.57.6 to 0.57.9 |
+| Handover packs sent to your phone; heavy research prepared for your own ChatGPT or Claude plan | 0.57.10, 0.58.0 |
+| Token guardrails: limits on one reply, the cheaper step worker, medium effort, the 5-minute prompt cache | 0.58.1, 0.58.2 |
+| Fewer approval cards on routine errands (`/cards`); Sign in with Google in the vault (browser worker 1.9.0) | 0.58.3 |
+
 ## Next
 
 | Area | Item |

@@ -70,7 +70,10 @@ class AnAccountErrandIsNotShopping(unittest.TestCase):
     def test_shopping_a_spending_limit_or_the_owners_own_choice_keeps_the_errand_card(self):
         self.assertNotIn('never', task('Order my usual groceries for pickup'))
         self.assertNotIn('never', task('Pay the open balance', spend_limit_usd=50))
-        self.assertNotIn('never', task('Open and read my letters', signed_in=False))
+        # 0.58.2 (M1, Dec 16 the job site): signed in through the owner's own Chrome, not a saved login, is an errand too
+        self.assertEqual(task('Open and read my letters', signed_in=False)['never'], ['cart', 'checkout'])
+        self.assertNotIn('never', task('Pay my water bill', signed_in=False))
+        self.assertNotIn('never', task('Refill my prescription at CVS', signed_in=False))
         spec = task('Open and read my letters', never=['cart'])
         self.assertEqual(spec['never'], ['cart']); self.assertNotIn('never_auto', spec)
         self.assertIn('It will NOT (you ruled these out', preview(spec))

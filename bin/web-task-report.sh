@@ -48,7 +48,7 @@ for tid in ids:
     print('status %s · steps used %s of %s · misses now %s · no-change streak %s · approved %s · worker %s' % (
         t['status'], t['steps_used'], spec.get('max_steps'), t['failures'], t['no_progress'], at(t['activated']), 'yes' if t['worker_key'] else 'no'))
     plans = {r['id']: r for r in db.execute('SELECT p.* FROM plans p JOIN web_task_actions a ON a.plan_id=p.id WHERE a.task_id=?', (tid,))}
-    last = None; counts = {}; first = None; model_s = browser_s = 0.0
+    last = None; counts = {}; first = None; model_s = browser_s = 0.0; op_s = {}
     for e in db.execute('SELECT ts,kind,detail FROM task_events WHERE task_id=? ORDER BY ts', (tid,)):
         try: d = json.loads(e['detail']) if e['detail'] else {}
         except ValueError: d = {}
@@ -69,13 +69,24 @@ for tid in ids:
             if isinstance(d.get('browser_s'), (int, float)):
                 rest = max(0.0, (e['ts'] - prev) - d['browser_s']) if prev else None
                 browser_s += d['browser_s']; model_s += rest or 0
-                line += ' · browser %ds%s' % (d['browser_s'], '' if rest is None else ', model and gateway %ds' % rest)
+                # 0.57.9: what the browser seconds were made of (each driver operation of this step, relay included); the remainder
+                # is the server's own work (policy, journal, records).
+                ops = d.get('ops') if isinstance(d.get('ops'), dict) else None
+                made = ''
+                if ops:
+                    parts = ['%s %.1fs' % ({'snapshot': 'page read', 'act': 'the step'}.get(k, k), v) for k, v in ops.items() if k != 'calls' and isinstance(v, (int, float))]
+                    used = sum(v for k, v in ops.items() if k != 'calls' and isinstance(v, (int, float)))
+                    made = ' (%s; server %.1fs)' % (', '.join(parts), max(0.0, d['browser_s'] - used))
+                    for k, v in ops.items():
+                        if k != 'calls' and isinstance(v, (int, float)): op_s[k] = op_s.get(k, 0.0) + v
+                line += ' · browser %ds%s%s' % (d['browser_s'], made, '' if rest is None else ', model and gateway %ds' % rest)
             if d.get('reads') == 1: line += ' · one page read'
         else:
             line = '%s %s' % (e['kind'], short(json.dumps(d), 150) if d else '')
         print('  %s%s  %s' % (at(e['ts']), gap, line))
     print('  steps by result: ' + (', '.join('%s %d' % kv for kv in sorted(counts.items())) or 'none'))
     if browser_s: print('  time in steps: browser %d s, model and gateway %d s' % (browser_s, model_s))
+    if op_s: print('  browser time by operation: ' + ', '.join('%s %d s' % ({'snapshot': 'page reads', 'act': 'the steps themselves'}.get(k, k), v) for k, v in sorted(op_s.items(), key=lambda kv: -kv[1])))
     if first: spans.append((min(first, t['activated'] or first), last))
     rs = db.execute('SELECT event_id,status,updated FROM web_task_resumes WHERE task_id=? ORDER BY updated', (tid,)).fetchall()
     if rs: print('  runs: ' + ' | '.join('%s %s %s' % (at(r['updated']), short(r['event_id'], 28), r['status']) for r in rs))

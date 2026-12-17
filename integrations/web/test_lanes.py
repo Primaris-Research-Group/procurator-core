@@ -229,8 +229,12 @@ class TwoMachineTests(Base):
         self.assertEqual(L.set_rule('leaveco.example', 'mac')['lane'], 'home:mac')
         self.assertEqual(L.set_rule('leaveco.example', 'home:mac')['lane'], 'home:mac')
         self.assertEqual(L.choose('https://www.leaveco.example')[:2], ('home', 'mac'))
-        with self.assertRaisesRegex(ValueError, 'their Mac only'):
-            L.choose('https://www.leaveco.example', prefer='pc')
+        # 0.57.7: the machine the owner names for this browser wins over his standing choice of the other one; the rule stays
+        lane, machine, why = L.choose('https://www.leaveco.example', prefer='pc')
+        self.assertEqual((lane, machine), ('home', 'home'))
+        self.assertIn('the owner asked for their PC for this browser', why); self.assertIn('usually runs on their Mac', why)
+        self.assertEqual(L.choose('https://www.leaveco.example')[:2], ('home', 'mac'))
+        self.assertEqual(L.choose('https://www.leaveco.example', prefer='mac')[2].count('usually runs'), 0)
         with self.assertRaisesRegex(ValueError, 'their Mac only'):
             L.choose('https://www.leaveco.example', prefer='cloud')
         self.offline(self.mac)

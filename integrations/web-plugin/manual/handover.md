@@ -3,7 +3,7 @@ id: handover
 title: Handover: continue PROCURATOR research in Claude, ChatGPT or Codex
 audience: both
 status: tested
-keywords: [handover, hand off, handoff, continue in claude, continue in chatgpt, codex, claude code, share research, pack, dossier, export, zip, bring back, outside work, connector, apps, tasks list]
+keywords: [handover, hand off, handoff, continue in claude, continue in chatgpt, codex, claude code, share research, pack, dossier, export, zip, bring back, outside work, connector, apps, tasks list, send, file, brief, phone, iphone, share sheet, markdown]
 commands: [/handover, /connector]
 tools: [work_get]
 since: 0.57.2
@@ -21,6 +21,15 @@ You get a prompt to paste and links that open Claude or ChatGPT with it filled i
 
 ## What a pack holds
 Request, handoff note (what is settled, open and tried), findings, the research trail, sources with the page text PROCURATOR kept, notes, report and the documents it wrote, the verifier's report, outside work, and a re-run list of the queries. **Never**: health work, Google's answers and source lists (they stay on their cards; the pack has the query and card link), approval and one-time codes.
+
+## As a file in Telegram (0.57.10)
+- `/handover send T-12`: the bot posts the whole pack into this chat as one Markdown file (handoff note, findings, report, verifier, outside work, notes, sources, trail, re-run list). On your phone: tap it, **Share**, ChatGPT or Claude, and ask with it. No connector needed.
+- `/handover send T-12 zip`: the zip instead (adds the page text PROCURATOR kept). A chat app may not open a zip.
+- `/handover brief T-12`: the handoff note, open questions and outside work summaries as one message.
+- Like **Download**, these need no handoff and work with Handover off; health work is refused. Google result links are replaced by their card. The file stays in your Telegram chat (Telegram is not end-to-end encrypted for bots); the dashboard keeps the pack behind your passkey.
+
+## Heavy research (0.58.0)
+A research task likely to cost $2 or more stops before it starts. `/handover prep T-12` gathers your records into a pack with a work order for your own ChatGPT or Claude plan; send its return file back and PROCURATOR checks and summarizes it. See `/manual heavy`.
 
 ## In the apps
 Connect the remote connector first (`/manual memory`). The apps then get tools to list, open and read packs, search the research trail and send work back, plus a task list, one task in full and a memory overview. Codex: add the same address as a Streamable HTTP server and run `codex mcp login NAME`. For a repo, the dashboard's **Download** gives a zip (`HANDOFF.md`, `findings.json`, `trail.csv`, `rerun.txt`, `sources/`, …).
@@ -40,4 +49,4 @@ An app sends its work back through the connector (or you paste it: `/handover re
 - The open-in-app links depend on Claude and ChatGPT accepting a prefilled prompt; the prompt is always there to copy.
 
 ## Status
-Tested with unit tests and the connector over real HTTP with invented data. Not run live with Claude, ChatGPT or Codex yet.
+Codex: live Dec 12 (a matter dossier) and Dec 14 (T-122): handoff, reading through the connector, work brought back. Claude and ChatGPT: tested with the connector over real HTTP, not run live. `send` and `brief`: unit tests only (0.57.10).

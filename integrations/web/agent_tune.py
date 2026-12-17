@@ -7,6 +7,10 @@ non-Anthropic model on a health task, and gives a one-line reason for every valu
 import math
 
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
+# 0.58.2 (Dec 16, owner): background tasks think at medium at most. A request that says "research this" (pick['research'],
+# set from the owner's words in agent_profiles.plan) keeps the agent's own effort and its step-ups. An effort the owner names for the
+# task ("at high effort", /job T-7 effort high, the dashboard) still wins: apply_hints runs after the cap.
+TASK_EFFORT_CAP = 'medium'
 # Connectors whose action tools a request has to call for; otherwise they are trimmed to draft for this task.
 ACTION_CONNECTORS = {'gmail': 'mail', 'icloud-mail': 'mail', 'sms': 'sms', 'google-calendar': 'calendar', 'phone': 'phone', 'browser': 'browser',
                      'social': 'social', 'builds': 'build'}
@@ -15,6 +19,10 @@ ACTION_CONNECTORS = {'gmail': 'mail', 'icloud-mail': 'mail', 'sms': 'sms', 'goog
 def _step(effort, d, lo, hi):
     i = max(EFFORTS.index(lo), min(EFFORTS.index(hi), EFFORTS.index(effort) + d))
     return EFFORTS[i]
+
+
+def _cap(effort, cap):
+    return cap if cap and effort in EFFORTS and EFFORTS.index(effort) > EFFORTS.index(cap) else effort
 
 
 def _clamp_effort(effort, accepted):
@@ -52,6 +60,11 @@ class Tuner:
             eff = new
         else:
             why['effort'] = 'the agent\'s default'
+        cap = None if pick.get('research') else TASK_EFFORT_CAP
+        if _cap(eff, cap) != eff:
+            eff, why['effort'] = cap, '%s at most for tasks (a request that says "research this" gets the agent\'s full effort)' % cap
+        elif not cap:
+            why['effort'] += ' (you said "research this": no effort limit)'
         # Lead model.
         lead = a['lead']['model']
         autos = [m for m in tu['auto_models'] if not health or m == 'chat' or (models.get(m) or {}).get('provider') == 'anthropic']
@@ -102,7 +115,7 @@ class Tuner:
         trimmed = [c for c, lvl in a['tools']['connectors'].items() if lvl == 'act' and ACTION_CONNECTORS.get(c) and ACTION_CONNECTORS[c] not in acts]
         why['tools'] = ('action tools of %s left out (the request does not ask for them; /job ID tools full restores them)' % ', '.join(trimmed)) if trimmed else 'every tool of the agent'
         setup = {'lead': {'model': lead, 'effort': eff}, 'economy_model': a.get('economy_model'), 'routine_model': a.get('routine_model'),
-                 'helpers': {'max': helpers, 'model': a['helpers']['model'], 'effort': a['helpers']['effort']},
+                 'helpers': {'max': helpers, 'model': a['helpers']['model'], 'effort': _cap(a['helpers']['effort'], cap)}, 'effort_cap': cap,
                  'verifier': {'on': ver, 'model': a['verifier']['model'], 'checks': a['verifier']['checks'], 'mode': mode, 'stakes': stakes},
                  'budget_usd': budget, 'base_budget': base, 'max_legs': a['limits']['max_legs'], 'reasons': why, 'drafting': bool(pick.get('drafting')), '_removed_connectors': trimmed, 'owner': {}}
         apply_hints(setup, a, hints, models, health)

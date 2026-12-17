@@ -185,6 +185,15 @@ def passkey_record(entry, machine, site, label, rp_id, login_url, cred_id):
                   'login_url': login_url, 'cred': sha(cred_id)}).decode()
 
 
+def google_record(entry, machine, site, label, login_url, account, also=()):
+    """1.9.0: the public description of a "Sign in with Google" login made at this machine. It travels as a machine-held record of
+    the passkey kind (the droplet stores and relays those byte for byte and holds no secret for them), marked via=google. The
+    Google account's address stays on this machine; the record carries only its hash."""
+    host = (urllib.parse.urlsplit(login_url).hostname or '').lower()
+    return canon({'v': 1, 'kind': 'passkey', 'via': 'google', 'entry': entry, 'machine': machine, 'site': site, 'label': label, 'rp_id': host,
+                  'login_url': login_url, 'cred': sha('google:' + account), **({'also': list(also)} if also else {})}).decode()
+
+
 def is_passkey_record(blob):
     try:
         d = json.loads(blob) if isinstance(blob, str) and len(blob) <= 3000 else None
@@ -261,6 +270,19 @@ class Machine:
     def paired(self):
         s = self.state()
         return bool(s.get('paired_at') and s.get('passkeys') and s.get('origin'))
+
+    def revoke(self, key_hashes):
+        """1.8.2: keys of computers the owner removed from the vault (SHA-256 of the public key). Never sealed for again
+        (vault_import.copy_job). Returns the state."""
+        s = self.state()
+        if not s:
+            return s
+        have = [x for x in (s.get('revoked') or []) if isinstance(x, str)]
+        new = [x for x in key_hashes if isinstance(x, str) and re.fullmatch(r'[a-f0-9]{64}', x) and x not in have]
+        if new:
+            s['revoked'] = (have + new)[-2000:]
+            self._save_state(s)
+        return s
 
     def name(self):
         return self._name or self.state().get('machine') or ''
@@ -425,6 +447,44 @@ class Machine:
         self._save_site_passkeys(sp)
         return entry, record
 
+    def google_store(self, site, label, login_url, account, wait_s=0, also=()):
+        """1.9.0: a login the owner enters with "Sign in with Google". Made at this machine and kept here; no secret. Returns
+        (entry, record). Not yet confirmed: the owner approves the record on the phone, as for a site passkey."""
+        if not self.paired():
+            raise VaultError('pair this machine first (browser_worker.py vault-pair)')
+        site, label = str(site or '').strip().lower(), re.sub(r'[\x00-\x1f\x7f<>]', '', str(label or site)).strip()[:60] or site
+        if not SITE.match(site):
+            raise VaultError('the short name must be letters, digits and hyphens (for example: jobsite)')
+        login = origin_of(login_url)
+        if not login or not (login.startswith('https://') or login in test_origins()) or len(login_url) > 500:
+            raise VaultError('the sign-in page must be an https:// address')
+        host = (urllib.parse.urlsplit(login_url).hostname or '').lower()
+        if not RP.match(host) or host == 'google.com' or host.endswith('.google.com'):
+            raise VaultError('the sign-in page must be the website\'s own page, not Google\'s')
+        account = str(account or '').strip().lower()
+        if not re.fullmatch(r'[^@\s\x00-\x1f\x7f<>]{1,64}@[a-z0-9.-]{3,190}', account):
+            raise VaultError('give the Google account as its e-mail address (--account you@example.com)')
+        wait_s = min(max(int(wait_s or 0), 0), 20)
+        # other addresses of the same website the sign-in may come back to (the job site: the page is on app., the account on ai.).
+        # They are part of the record the owner approves; the site's Google button is still pressed only on these addresses.
+        extra = []
+        for a in list(also or [])[:5]:
+            o = origin_of(str(a))
+            h = (urllib.parse.urlsplit(o).hostname or '').lower() if o else ''
+            if not o or not (o.startswith('https://') or o in test_origins()) or not RP.match(h) or h == 'google.com' or h.endswith('.google.com'):
+                raise VaultError('another address must be an https:// address of the website itself: %s' % str(a)[:80])
+            if o != login and o not in extra:
+                extra.append(o)
+        if len(extra) > 4:
+            raise VaultError('at most four other addresses')
+        entry = secrets.token_hex(8)
+        record = google_record(entry, self.name(), site, label, login_url, account, extra)
+        sp = self.site_passkeys()
+        sp[entry] = {'site': site, 'label': label, 'rp_id': host, 'login_url': login_url, 'via': 'google', 'account': account, 'wait_s': wait_s, 'also': extra,
+                     'record': record, 'confirmed': False, 'created': int(self.now()), 'store': 'none'}
+        self._save_site_passkeys(sp)
+        return entry, record
+
     def passkey_confirm(self, entry, approval):
         """The owner's passkey approval of the record, as the droplet relays it. Checked here against the pinned passkeys."""
         rec = self.site_passkeys().get(entry)
@@ -483,8 +543,9 @@ class Machine:
         if not isinstance(approval, dict) or approval.get('fingerprint') != o['fingerprint']:
             raise VaultError('the dashboard approved a different code; nothing was saved')
         self._verify(approval.get('assertion'), challenge_of(pair_request(o['machine'], o['fingerprint'])), o['passkeys'], o['origin'])
+        kept = [x for x in (self.state().get('revoked') or []) if isinstance(x, str)]     # 1.8.2: removed computers stay removed
         self._save_state({'v': VERSION, 'machine': o['machine'], 'origin': o['origin'], 'passkeys': o['passkeys'], 'fingerprint': o['fingerprint'],
-                          'key_store': o['key_store'], 'paired_at': int(self.now())})
+                          'key_store': o['key_store'], 'paired_at': int(self.now()), **({'revoked': kept} if kept else {})})
         self._name = o['machine']
         return o['fingerprint']
 
@@ -608,12 +669,13 @@ class Machine:
             raise VaultError('the droplet sent a passkey record this machine did not make; nothing was done')
         if never(rec['login_url']):
             raise VaultError('never-browsed site (refused on this machine)')
-        if not self._secret_get('site-passkey-' + entry):
+        google = rec.get('via') == 'google'                 # 1.9.0: no key; the site's own Google button, after the approval
+        if not google and not self._secret_get('site-passkey-' + entry):
             raise VaultError('the passkey for this login is missing from this machine; add it again (vault-passkey add)')
-        origins = [origin_of(rec['login_url'])]
+        origins = [origin_of(rec['login_url'])] + ([o for o in (rec.get('also') or []) if isinstance(o, str)] if google else [])
         self.locks[sid] = (rid, self.now() + REQUEST_S)
         try:
-            out = driver('prepare', {'login_url': rec['login_url'], 'origins': origins, 'rp': rec['rp_id']})
+            out = driver('prepare', {'login_url': rec['login_url'], 'origins': origins, **({'google': True} if google else {'rp': rec['rp_id']})})
         except Exception:
             self.release(sid)
             raise
@@ -621,7 +683,7 @@ class Machine:
         if not out.get('ok'):
             self.release(sid)
             raise VaultError('sign-in page refused: %s' % str(out.get('reason') or 'no reason')[:80])
-        if out.get('origin') not in origins and not host_within(host, rec['rp_id']):
+        if out.get('origin') not in origins and (google or not host_within(host, rec['rp_id'])):
             self.release(sid)
             raise VaultError('sign-in page refused: wrong_address')
         nonce, expires = b64u(secrets.token_bytes(32)), int(self.now()) + REQUEST_S
@@ -629,8 +691,24 @@ class Machine:
                              'expires': expires, 'kind': 'passkey', 'sealed_sha': sha(job['sealed']), 'code_tries': 0, 'filled': False}
         return {'ok': True, 'origin': out['origin'], 'nonce': nonce, 'expires': expires, 'step': 'passkey', 'mode': 'passkey', 'machine': s['machine']}
 
+    def _fill_google(self, rec, p, sid, driver, cred):
+        """1.9.0: the approval was checked by fill(). The driver presses the site's Google button and the saved account's tile on
+        Google's own address; it types nothing and is given no secret. Every outcome releases the browser."""
+        if not rec.get('confirmed') or not rec.get('account'):
+            self.release(sid)
+            raise VaultError('this Google login is no longer on this machine')
+        try:
+            out = driver('google', {'origins': p['origins'], 'account': rec['account'], 'verify_wait_s': int(rec.get('wait_s') or 0)})
+        except Exception:
+            out = {'status': 'failed', 'reason': 'driver_error'}
+        status = out.get('status') if out.get('status') in ('signed_in', 'failed', 'refused') else 'failed'
+        self.release(sid)
+        return {'ok': True, 'status': status, 'reason': str(out.get('reason') or '')[:60], 'passkey': cred, 'close_browser': out.get('reason') == 'driver_error'}
+
     def _fill_passkey(self, p, sid, driver, cred):
         rec = self.site_passkeys().get(p['entry'])
+        if rec and rec.get('via') == 'google':
+            return self._fill_google(rec, p, sid, driver, cred)
         key = self._secret_get('site-passkey-' + p['entry']) if rec else None
         if not rec or not key or not rec.get('confirmed'):
             self.release(sid)

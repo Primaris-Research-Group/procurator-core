@@ -4,6 +4,7 @@ Pages:   /agents (list, running tasks with their setup and controls), /agents/ID
 API:     GET  /api/agents, /api/agents/ID
          POST /api/agents/ID/settings  (passkey)   POST /api/agents/ID/reset (passkey)   POST /api/agents/ID/restore (passkey)
          POST /api/tasks/T-N/agent     {field, value}   a change to one task, applied at its next work session
+         POST /api/tasks/T-N/close     0.57.6: close a task waiting for the owner (the plugin closes it within about 20 s)
 Shipped agents have no delete, rename or off control here or anywhere else. 0.49.2: the owner's own agents (the builder).
 """
 import json
@@ -27,11 +28,31 @@ FIELDS = ('agent', 'model', 'effort', 'helpers', 'verifier', 'budget', 'tools', 
 TASK_ROWS = 60            # 0.56.1 (D3): newest tasks read for both task lists (Overview read 60, Agents 30)
 ARCHIVED_NOTE_DAYS = 30   # tasks archived unanswered are named for this long
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
+# 0.57.6: why a task waits for the owner, in the words /jobs uses (deepwork.mjs BLOCKED_WORDS)
+WAITING_WHY = {'missing_input': 'needs information from you', 'needs_decision': 'needs your decision', 'needs_signin': 'needs you to sign in',
+               'needs_approval': 'needs your approval', 'source_unreachable': 'a source could not be reached', 'out_of_scope': 'needs to be done in the chat',
+               'handed_off': 'handed off to your apps',
+               # 0.58.0: the heavy-research gate (heavy.mjs)
+               'cost_choice': 'heavy research: prepare it for your app (/handover prep ID), or run it here (/job ID run)',
+               'outside_work': 'prepared for your app: waiting for its return file'}
+
+
+def waiting_why(doc):
+    doc = doc if isinstance(doc, dict) else {}
+    return 'reached its budget' if doc.get('budget_stop') else WAITING_WHY.get(doc.get('blocked'), 'needs you')
 
 
 class AgentViews:
     # ---------------------------------------------------------------- API
     def agents_api(self, method, parts, body, sid):
+        if parts[:1] == ['tasks'] and len(parts) == 3 and parts[2] == 'close' and method == 'POST':
+            # 0.57.6: a task waiting for the owner is closed from the dashboard (it was "answer it or /jobcancel", which refused it).
+            # The request waits in the agents' override queue; the plugin, which owns the task record, closes it within about 20 s.
+            tid = parts[1]
+            if not re.fullmatch(r'T-\d{1,6}', tid):
+                raise ValueError('Unknown task.')
+            self.broker.call('agent_override', {'task': tid, 'field': 'close', 'value': 'owner', 'by': 'dashboard'}, True)
+            return {'ok': True, 'message': '%s closed. Its notes and result are kept (/job %s in Telegram).' % (tid, tid), 'task': tid}
         if parts[:1] == ['tasks'] and len(parts) == 3 and parts[2] == 'agent' and method == 'POST':
             tid = parts[1]
             if not re.fullmatch(r'T-\d{1,6}', tid):
@@ -146,7 +167,13 @@ class AgentViews:
         except Exception:
             return [], []
         live, archived, now = [], [], (getattr(self, 'now', None) or time.time)()
+        try:   # 0.57.6: closed here a moment ago; the plugin saves it as closed within about 20 s
+            closing = set(self.broker.call('agent_close_requests', {'peek': True}, True).get('tasks') or [])
+        except Exception:
+            closing = set()
         for r in rows:
+            if r.get('status') == 'needs_owner' and r.get('id') in closing:
+                continue
             if r.get('kind') != 'job':
                 continue
             if r.get('archived'):
@@ -180,6 +207,12 @@ class AgentViews:
             out.append({**r, 'setup': doc.get('setup'), 'spent': doc.get('spent_usd'), 'verify': doc.get('verify')})
         return out[:12]
 
+    @staticmethod
+    def close_button(tid):
+        """0.57.6: Close for a task waiting for the owner (Overview's "Needs your attention" and Agents › Tasks now)."""
+        return ('<button class="small" data-post="/tasks/%s/close" data-body="{}" data-confirm="Close %s? Do this once it is handled. '
+                'It leaves this list; its notes and result are kept.">Close</button>') % (esc(tid), esc(tid))
+
     def models_missing_keys(self, models):
         """{model name: key name} for catalog models whose 'needs' key is not set in the server's .env (read for presence only)."""
         need = {k: m['needs'] for k, m in models.items() if m.get('needs')}
@@ -202,7 +235,7 @@ class AgentViews:
         if days < 1:
             return ''
         return ' · %s %d day%s ago%s' % ('waiting since' if t.get('status') == 'needs_owner' else 'last change', days, '' if int(days) == 1 else 's',
-                                         ': answer it or /jobcancel ' + str(t.get('id')) if t.get('status') == 'needs_owner' and days >= 7 else '')
+                                         ': answer it, or close it once it is handled' if t.get('status') == 'needs_owner' and days >= 7 else '')   # 0.57.6
 
     def page_agent_list(self):
         r = self.broker.call('agents_list', {}, True)
@@ -219,10 +252,11 @@ class AgentViews:
             '<li><b>%s</b> %s %s<div class="sub">%s%s</div>'
             '<form class="inline" data-post="/tasks/%s/agent" data-msg="#msg"><select name="field" aria-label="What to change">%s</select>'
             '<input type="text" name="value" aria-label="New value" placeholder="legal · opus · high · 2 · off · 12 · full" style="width:16em"><button class="small">Change</button></form>'
-            '<button class="small" data-post="/tasks/%s/agent" data-body=\'{"field":"auto"}\'>Reset to automatic</button></li>' % (
+            '<button class="small" data-post="/tasks/%s/agent" data-body=\'{"field":"auto"}\'>Reset to automatic</button>%s</li>' % (
                 esc(t['id']), esc(t['title'] or ''), A.chip(t['status']),
                 esc(self.setup_line(t['setup'])) if t.get('setup') else 'agent setup not prepared yet',
-                ((' · spent about $%.2f' % t['spent']) if t.get('spent') else '') + esc(self.task_age(t)), esc(t['id']), opts, esc(t['id'])) for t in tasks) or '<li class="empty">No background task is queued or running.</li>'
+                ((' · spent about $%.2f' % t['spent']) if t.get('spent') else '') + esc(self.task_age(t)), esc(t['id']), opts, esc(t['id']),
+                (' ' + self.close_button(t['id'])) if t.get('status') == 'needs_owner' else '') for t in tasks) or '<li class="empty">No background task is queued or running.</li>'
         return ('<div class="grid"><section class="card wide"><h2>Agents</h2><p class="sub">Every background task runs under one of these. PROCURATOR picks the agent and tunes it for the task; '
                 'you can name one in a request ("use the legal agent"), or in Telegram: <span class="tg">/agentonce NAME</span> · <span class="tg">/job ID agent NAME</span>. '
                 'The twelve shipped agents cannot be deleted; tune them here and reset them at any time. Selection: %s.</p>'

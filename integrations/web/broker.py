@@ -280,6 +280,12 @@ def staleness_mode(plan,approved=False):
 
 IDENTITY=('tag','type','role','name','id','label','href','form_action')
 REVIEW_IDENTITY=('tag','type','role','label','href','form_action')
+CODE_VALUE=re.compile(r'^(?:\d{1,12}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{24,40})$',re.I)   # 0.58.2 (H4)
+TOKEN_FIELD=re.compile(r'csrf|token|nonce|authenticity|_method|utf8|state|session|viewstate|eventvalidation|captcha',re.I)
+CARD_SENT_REPLY=('The card is in the owner\'s chat now and says what he needs. In his chat, end this turn with exactly NO_REPLY; write one '
+                 'short line only for something the card does not say (never that it waits for him: he may already have approved it). In a '
+                 'background task, follow your task\'s rule for cards.')   # 0.58.2 (M3, Dec 16: late "the card is in your chat" lines)
+
 def form_values(snap):
     # 0.56.6: a box that holds a long text is the same only when ALL of it is the same (its fingerprint, from driver 0.46.2), not
     # just the first 500 characters a page read carries: a card for a Submit button is not reused after the text behind it changed.
@@ -671,9 +677,13 @@ class Provider:
         out=api('sendMessage',{'chat_id':OWNER,'text':message,'link_preview_options':{'is_disabled':True},'disable_notification':True})
         if not out.get('ok'):raise RuntimeError('Status line not delivered.')
         return str((out.get('result') or {}).get('message_id') or '')
-    def telegram_file(self,data,filename,caption):
-        """0.56.6: a text file to the owner's chat (the full text of a long entry, sent with its review card)."""
+    FILE_TYPES=('text/plain; charset=utf-8','text/markdown; charset=utf-8','application/zip')
+    def telegram_file(self,data,filename,caption,mime='text/plain; charset=utf-8',_retry=True):
+        """0.56.6: a text file to the owner's chat (the full text of a long entry, sent with its review card).
+        0.57.10: mime is one of FILE_TYPES (a Handover pack goes as Markdown or a zip), and a flood refusal (HTTP 429) is waited out once
+        when Telegram asks for 20 seconds or less (the Dec 14 B7 note: the brokers' own sends sit outside the gateway's flood limiter)."""
         if keys_off():raise RuntimeError('Telegram is off in test runs.')
+        if mime not in self.FILE_TYPES:mime='text/plain; charset=utf-8'
         env={}
         for line in (BASE/'.env').read_text().splitlines():
             if '=' in line and not line.startswith('#'):
@@ -685,7 +695,7 @@ class Provider:
         parts=[]
         for name,value in (('chat_id',OWNER),('caption',str(caption)[:1000])):
             parts.append(('--'+boundary+'\r\nContent-Disposition: form-data; name="'+name+'"\r\n\r\n'+value+'\r\n').encode())
-        parts.append(('--'+boundary+'\r\nContent-Disposition: form-data; name="document"; filename="'+filename+'"\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n').encode()+bytes(data)+b'\r\n')
+        parts.append(('--'+boundary+'\r\nContent-Disposition: form-data; name="document"; filename="'+filename+'"\r\nContent-Type: '+mime+'\r\n\r\n').encode()+bytes(data)+b'\r\n')
         parts.append(('--'+boundary+'--\r\n').encode())
         request=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendDocument',data=b''.join(parts),
             headers={'Content-Type':'multipart/form-data; boundary='+boundary})
@@ -693,8 +703,13 @@ class Provider:
             with urllib.request.urlopen(request,timeout=60) as response:
                 if not json.load(response).get('ok'):raise RuntimeError('Telegram did not confirm the file.')
         except urllib.error.HTTPError as e:
-            try:why=json.loads(e.read().decode('utf8','replace')).get('description') or ''
-            except Exception:why=''
+            try:body=json.loads(e.read().decode('utf8','replace'))
+            except Exception:body={}
+            why=body.get('description') or ''
+            wait=(body.get('parameters') or {}).get('retry_after')
+            if e.code==429 and _retry and isinstance(wait,int) and 0<wait<=20:
+                time.sleep(wait+1)
+                return self.telegram_file(data,filename,caption,mime=mime,_retry=False)
             raise RuntimeError('Telegram refused the file ('+str(e.code)+(': '+str(why)[:160] if why else '')+')')
     def telegram_photo(self,image,caption,as_document=False):
         """0.53.2: Telegram's own reason when it refuses (its HTTP 400 body), and as_document=True sends the same JPEG as a file
@@ -722,6 +737,20 @@ class Provider:
             try:why=json.loads(e.read().decode('utf8','replace')).get('description') or ''
             except Exception:why=''
             raise RuntimeError('Telegram refused the picture ('+str(e.code)+(': '+str(why)[:160] if why else '')+')')
+
+class TouchingProvider:
+    """0.58.2 (H1): remembers when PROCURATOR last drove each browser, so a background task may borrow the owner's IDLE home browser
+    (Broker.browser_idle). Everything else goes to the provider it wraps."""
+    def __init__(self,inner,touched):
+        object.__setattr__(self,'inner',inner);object.__setattr__(self,'touched',touched)
+    def __getattr__(self,name):return getattr(self.inner,name)
+    def __setattr__(self,name,value):setattr(self.inner,name,value)
+    def run(self,session,operation,**kwargs):
+        try:
+            if isinstance(session,dict) and session.get('id'):self.touched[session['id']]=time.time()
+        except Exception:pass
+        return self.inner.run(session,operation,**kwargs)
+
 
 class Broker:
     def __init__(self,path,provider=None):
@@ -812,9 +841,12 @@ class Broker:
         # 0.19.0 (Phase 5): home browser lane on their PC; provider calls for home:… browsers go to the PC over the relay.
         from lanes import Lanes,LaneProvider
         self.lanes=Lanes(self,Path(path).parent);self.lanes.users=self.machine_users;self.provider=LaneProvider(self.provider,self.lanes)
+        self.touched_at={};self.borrow_refused={};self.started_at=time.time();self.provider=TouchingProvider(self.provider,self.touched_at)   # 0.58.2 (H1)
         self._restarts={};self.lanes.on_incident=self.page_restarted   # 0.56.1 (F25): pages a machine's watch stopped and loaded again
         # 0.54.2: the owner's relaxed mode reaches the driver with every call (sign-in services count as the site), see LaneProvider.run
         self.lanes.relaxed=self.relaxed
+        self.lanes.layout=self.site_layout   # 0.57.8: the site's layout goes with every driver operation, see LaneProvider.run
+        self._ops={};self.lanes.op_done=self.op_done   # 0.57.9: how long each driver operation took, per browser (see ops_since)
         # 0.48.0: the route planner (routes.py): what has worked per website and machine, the owner's one-task route.
         from routes import Routes
         self.routes=Routes(self);self.lanes.routes=self.routes
@@ -924,7 +956,19 @@ class Broker:
         import handover
         self.handover=handover.Handover(str(Path(path).with_name('handover.sqlite3')),work=self.work,research=self.research,memindex=self.memindex,
             matters=self.matters,recall=self.recall,health=self.agent_health_text,scrub=__import__('recall').scrub,
-            public=lambda:__import__('owner_config').public_base(),open_matters=lambda:(self.connector.store.matters() if getattr(self,'connector',None) else []))
+            public=lambda:__import__('owner_config').public_base(),open_matters=lambda:(self.connector.store.matters() if getattr(self,'connector',None) else []),
+            send_file=self.handover_send_file)   # 0.57.10: /handover send posts the pack to the owner's chat
+        # 0.58.0: the heavy-research gate (heavy.py): the estimate, the stop decision and the collector and finisher setups
+        import heavy
+        self.heavy=heavy.Heavy(self.agents,self.handover)
+    def handover_send_file(self,data,filename,caption,mime):
+        """0.57.10: the pack as a file in the owner's Telegram chat (provider.telegram_file, the same sender as a long review's text)."""
+        send=getattr(self.provider,'telegram_file',None)
+        if not send:raise ValueError('The owner\'s chat cannot take files here.')
+        import inspect
+        try:takes_mime='mime' in inspect.signature(send).parameters
+        except (TypeError,ValueError):takes_mime=False
+        return send(data,filename,caption,mime=mime) if takes_mime else send(data,filename,caption)   # a provider without the content type: tests, older fakes
     def research_task_info(self,task):
         """0.57.2: what the research guard needs of a task: its matter, request and notes (with findings), from the work store."""
         d=self.work.get(task)
@@ -950,6 +994,10 @@ class Broker:
             if not privileged:raise ValueError('Owner only.')
             m=str(a.get('matter') or '')
             return {'task':self.research.last_task(m,self.research_tasks()) if m else None}
+        if action=='research_link_task':   # 0.58.0: /job T-N matter NAME
+            if not privileged:raise ValueError('Owner only.')
+            t=str(a.get('task') or '')
+            return self.research.link_task(t,str(a.get('matter') or ''),self.work.get(t) if re.fullmatch(r'T-\d{1,6}',t) else None)
         if action=='research_seed':
             if not privileged:raise ValueError('Owner only.')
             m=str(a.get('matter') or '')
@@ -1172,7 +1220,7 @@ class Broker:
         else:self._shown.pop(session_id,None)
     def reusable_read(self,s,task_id,steps,mode=None):
         seen=getattr(self,'_shown',{}).get(s['id'])
-        if not task_id or mode!='research' or not seen or time.time()-seen['at']>self.SHOWN_FOR:return None
+        if not task_id or mode!='research' or not seen or seen.get('no_reuse') or time.time()-seen['at']>self.SHOWN_FOR:return None
         if not all(isinstance(x,dict) and x.get('kind') in ('fill','select','click','navigate') for x in steps):return None
         snap=seen['snapshot']
         if (snap.get('readiness') or {}).get('state') in ('verification_in_progress','verification_required','loading'):return None
@@ -1230,7 +1278,27 @@ class Broker:
             if r and r['ts']:return r['ts']
         except Exception:pass
         return p.get('reviewed') or None
-    def perform(self,p,approved=False):
+    def cards_mode(self):
+        """0.58.3: 'fewer' (a routine errand's task card covers its saves, ticks and repeated step) or 'all' (the owner's /cards all)."""
+        return 'all' if self.owner_json('cards_mode','fewer')=='all' else 'fewer'
+    def owner_text(self,spec):
+        """0.58.3 (B4): lower-case text of the files the owner gave for this errand (spec source_files), for plan_deviation. PDF text
+        layer, or a text file; '' when it cannot be read (then the ordinary card comes). Kept per file checksum."""
+        cache=self.__dict__.setdefault('_owner_text',{});out=[]
+        for name in spec.get('source_files') or []:
+            try:
+                r=self.uploads.get(spec['session_id'],name)
+                if r['sha256'] not in cache:
+                    data=Path(r['path']).read_bytes();text=''
+                    if data.startswith(b'%PDF-'):
+                        import docread;text=docread.pdf_text(data)
+                    elif name.lower().endswith(('.txt','.md','.csv')):text=data[:400000].decode('utf-8','replace')
+                    if len(cache)>20:cache.clear()
+                    cache[r['sha256']]=' '.join(text.split()).lower()[:400000]
+                out.append(cache[r['sha256']])
+            except Exception:continue
+        return ' '.join(x for x in out if x)
+    def perform(self,p,approved=False,grant=None):
         """Private effect runner: callers must establish native or task authority first.
         approved=True only from the owner's /webapprove of this exact review (execute)."""
         plan=json.loads(p['plan']);rep=(plan.get('repeat_of') or {}) if approved else {}
@@ -1240,7 +1308,7 @@ class Broker:
         if s['status']!='open':raise ValueError('Browser session is not open.')
         # Verify-before-retry (Phase 1): a final/commit button already pressed for this task on this page is never
         # pressed again unless the live page shows it did not go through AND the owner approved it again since.
-        refusal=self.journal.check(p,approved)
+        refusal=self.journal.check(p,approved,grant) if grant else self.journal.check(p,approved)
         if refusal:
             with self.db() as db:db.execute("UPDATE plans SET status='refused_duplicate',result=? WHERE id=?",(json.dumps(refusal),p['id']))
             self.event(p.get('task_id'),'duplicate_refused',refusal)
@@ -1327,7 +1395,14 @@ class Broker:
             status='verification_pending';result={**(result or {}),'ok':False,'kind':'verification_pending','routine_unconfirmed':True}
         self.journal.settle(rows,status,held=bool(isinstance(result,dict) and result.get('send_held')))
         # 0.41.0: the page as this step left it is what the model is shown next, and what its next step's refs mean.
-        self.shown(s['id'],result.get('snapshot') if status=='completed' and p.get('task_id') and isinstance(result,dict) else None)
+        # 0.57.9 (Dec 13, ALDI: runs of "Use an enabled control from the latest snapshot" after a press that was not dispatched): a
+        # step that did NOT happen and brought no new read shows the model nothing new, so the read its refs came from still stands
+        # (for its five minutes) and the next step's refs are still found by identity instead of being taken as positions.
+        # It is kept for TRANSLATING refs only: the page did change, so the next step reads it afresh (reusable_read, no_reuse).
+        if status=='not_dispatched' and p.get('task_id') and not (isinstance(result,dict) and isinstance(result.get('snapshot'),dict)):
+            kept=getattr(self,'_shown',{}).get(s['id'])
+            if kept:kept['no_reuse']=True
+        else:self.shown(s['id'],result.get('snapshot') if status=='completed' and p.get('task_id') and isinstance(result,dict) else None)
         if isinstance(result,dict) and isinstance(result.get('snapshot'),dict):
             try:
                 if not self.health_session(s):self.bench.saw(s,result['snapshot'],'action')   # 0.20.7: the page after each step is evidence for /webbench
@@ -1619,12 +1694,20 @@ class Broker:
     def domain_of(self,s):
         host=urllib.parse.urlsplit(s.get('origin') or '').hostname or ''
         return s.get('site_domain') or (host[4:] if host.startswith('www.') else host)
-    def task_spec_for(self,s):
-        with self.db() as db:rows=db.execute("SELECT spec FROM web_tasks WHERE status IN ('active','awaiting_approval','needs_attention','paused','reviewed','draft')").fetchall()
+    def session_task(self,s,statuses=('active','awaiting_approval','needs_attention','paused','reviewed','draft')):
+        """0.58.2 (H2): the task on this browser as (id, spec), the RUNNING one first. Since 0.58.2 another errand's task that waits
+        for the owner stays open on the same browser beside the one that runs."""
+        rank={'active':0,'awaiting_approval':1,'needs_attention':2,'paused':3,'reviewed':4,'draft':5};best=None
+        with self.db() as db:rows=db.execute('SELECT id,spec,status,activated FROM web_tasks WHERE status IN (%s)'%','.join('?'*len(statuses)),tuple(statuses)).fetchall()
         for r in rows:
-            spec=json.loads(r['spec'])
-            if spec.get('session_id')==s['id']:return spec
-        return {}
+            try:spec=json.loads(r['spec'] or '{}')
+            except ValueError:continue
+            if spec.get('session_id')!=s['id']:continue
+            key=(rank.get(r['status'],9),-(r['activated'] or 0))
+            if best is None or key<best[0]:best=(key,r['id'],spec)
+        return (best[1],best[2]) if best else (None,{})
+    def task_spec_for(self,s):
+        return self.session_task(s)[1]
     # ---------- 0.55.1 (R8-A): the never-list holds wherever the page goes ----------
     def model_error(self,e):
         """0.55.1 (R5-A): a refusal the model reads may quote the page (a label, a host, a title): no fence marker from it survives,
@@ -1655,12 +1738,7 @@ class Broker:
         if not blocked and not landed:return None
         first=(landed or blocked)[0];host=(urllib.parse.urlsplit(first).hostname or 'a never-list website')[:120]
         reason=self.site_rule(first)['reason'] if self.never_url(first) else ''
-        task=None
-        with self.db() as db:rows=db.execute("SELECT id,spec FROM web_tasks WHERE status IN ('active','awaiting_approval','needs_attention','paused','reviewed','draft')").fetchall()
-        for r in rows:
-            try:
-                if json.loads(r['spec']).get('session_id')==s['id']:task=r['id']
-            except ValueError:pass
+        task=self.session_task(s)[0]
         try:self.event(task or s['id'],'never_site',{'host':host,'reached':bool(landed)})
         except Exception:pass
         if landed:
@@ -1682,8 +1760,43 @@ class Broker:
         partners=self.task_spec_for(s).get('partner_origins') or []
         if partners:out['frame_origins']=partners[:4]
         out['adopt_tabs']=True   # 0.51.19 (driver 0.43.0; an older driver ignores it and closes the tab as before)
-        if self.viewports().get(self.domain_of(s),{}).get('mode')=='mobile':out['viewport']='mobile'
+        if self.site_layout(s):out['viewport']='mobile'
         return out
+    def op_done(self,session,operation,seconds):
+        """0.57.9: the server's record of browser task 4b2df8d2 gave ONE number a step ("browser 14s") for a page read, the action and
+        the check after it. Every driver operation is timed where it leaves the server (LaneProvider.run), relay and driver included,
+        and kept per browser for a few minutes; a task step then records what it was made of (ops_since). Times only."""
+        try:
+            sid=session.get('id') if isinstance(session,dict) else None
+            if not sid:return
+            rows=self._ops.setdefault(sid,[]);rows.append((time.time(),str(operation)[:20],round(float(seconds),2)))
+            if len(rows)>60:del rows[:len(rows)-60]
+            if len(self._ops)>40:
+                for k in sorted(self._ops,key=lambda k:self._ops[k][-1][0] if self._ops[k] else 0)[:len(self._ops)-40]:self._ops.pop(k,None)
+        except Exception:pass
+    def ops_since(self,session_id,since):
+        """Seconds by driver operation for one browser since a moment: {'snapshot':2.1,'act':9.8,'calls':2}, or {}."""
+        out={}
+        try:
+            for ts,op,sec in list(self._ops.get(session_id) or []):
+                if ts>=since:out[op]=round(out.get(op,0)+sec,1);out['calls']=out.get('calls',0)+1
+        except Exception:return {}
+        return out
+    def site_layout(self,s):
+        """The layout named with EVERY driver operation of a site (LaneProvider.run asks here), so a read, a picture and a step all
+        see the page the same way. 0.57.8 added this believing it would stop the page being resized; it does not (see NARROW_TRIALS
+        below): naming the layout keeps operations consistent, nothing more. Practice pages and project sources never use it."""
+        if s.get('practice') or s.get('project_source'):return None
+        e=self.viewports().get(self.domain_of(s),{})
+        return 'mobile' if e.get('mode')=='mobile' and (self.NARROW_TRIALS or e.get('source')=='owner') else None
+    # 0.57.9 (Dec 13, the second ALDI recording, on 0.57.8: the page still snapped to the 412 px strip 116 times in 31 minutes, 32% of
+    # the time). The 0.57.8 account above was WRONG about the cause. The narrow layout is an emulation that lasts only while one driver
+    # process is connected to the browser, and every operation is its own process: so on a site on the narrow layout EVERY operation
+    # resizes the page twice (full width -> 412 -> full width), whatever the server names (reproduced in a real Chrome:
+    # web-plugin/runner.layout0578.test.cjs). A step is two operations: four resizes, each redrawing the whole responsive page. Until
+    # the driver can hold a layout across operations, no site is put on the narrow layout automatically, and one a trial put there is
+    # read at full width again; only the owner's own /webview SITE mobile uses it.
+    NARROW_TRIALS=False
     def viewports(self):
         with self.db() as db:r=db.execute("SELECT value FROM owner_settings WHERE key='site_viewport'").fetchone()
         return json.loads(r['value']) if r else {}
@@ -1692,6 +1805,7 @@ class Broker:
     def note_viewport(self,s,snap,viewport):
         """Mobile-layout trial: a site that trips the 120-control cap twice is tried in a narrow viewport; the trial is
         kept only if the next 3 reads fit (no cap trip, form gaps not worse), else it goes back to desktop for good."""
+        if not self.NARROW_TRIALS:return      # 0.57.9: see site_layout
         d=self.domain_of(s)
         if not d:return
         v=self.viewports();e=v.get(d,{'mode':'desktop','source':'default','trips':0})
@@ -1896,10 +2010,7 @@ class Broker:
             'It is on the same address in the same browser. Anything typed or opened in it before that is gone, and a step that was running at that moment did NOT complete unless this read shows that it did: '
             'go by what this read shows, and never repeat a press that may have gone through without checking the page first.')}
         task=None
-        try:
-            with self.db() as db:rows=db.execute("SELECT id,spec FROM web_tasks WHERE status IN ('active','awaiting_approval','needs_attention','paused','reviewed')").fetchall()
-            for r in rows:
-                if json.loads(r['spec'] or '{}').get('session_id')==s['id']:task=r['id']
+        try:task=self.session_task(s,('active','awaiting_approval','needs_attention','paused','reviewed'))[0]
         except Exception:pass
         try:self.event(task or s['id'],'page_restarted',{'why':str(incident.get('why'))[:10],'cpu_pct':int(incident.get('cpu_pct') or 0),'mem_mb':int(incident.get('mem_mb') or 0),'reloaded':int(incident.get('reloaded') or 0)})
         except Exception:pass
@@ -2225,13 +2336,24 @@ class Broker:
             return 'this is a sign-in or account-security page'
         if TP.DESTRUCTIVE.search(label):return 'this button cancels, deletes or removes something'
         return None
-    def second_press(self,scope,task_id,e,snap,s,completion,repeat_of,rule,repeat):
+    def save_again(self,task_id,e,snap,prior,steps=None):
+        import task_policy as TP
+        try:spec=json.loads(self.tasks.row(task_id)['spec'])
+        except Exception:return False
+        label=space((e.get('control') or {}).get('label') or '')
+        if 'save' not in (spec.get('grants') or []) or not TP.GRANT_SAVE.match(label) or TP.GRANT_SAVE_NOT.search(label):return False
+        values=[{'label':c.get('label') or c.get('name') or '','value':c.get('value'),'checked':c.get('checked')} for c in snap.get('controls') or [] if c.get('tag') in ('input','textarea','select')]
+        return self.journal.new_save(values,steps or [],prior)
+    def second_press(self,scope,task_id,e,snap,s,completion,repeat_of,rule,repeat,steps=None):
         """At prepare, for a final/commit step: a button already pressed on this page is not offered again unless the page
         proves the earlier press failed, or (0.56.1) the earlier press is unconfirmed and this step is prepared as its repeat
         (repeat_of = that action's id), where a repeat is allowed. Raises the refusal, or fills repeat['of'] for the card."""
         found=self.journal.offer(scope,e,snap['url'],s,completion)
         if not found:return
         prior,verdict,detail=found['prior'],found['verdict'],found['detail']
+        # 0.58.3 (B1, B7; Dec 16, the job site: "the system blocked the repeat-save review even with your permission"): in a task that
+        # carries the save grant, a plain Save whose form now holds different entries is a different save, and is prepared.
+        if task_id and e.get('kind')=='click' and self.save_again(task_id,e,snap,prior,steps):return
         control=(e.get('submits') if e.get('kind')=='key' else None) or e.get('control') or {}
         label=space(prior.get('label') or '')[:80];when=owner_clock(prior['submitted_at'])
         self.event(task_id,'duplicate_refused',{'at':'prepare','label':label})
@@ -2467,7 +2589,8 @@ class Broker:
             p=dict(row)
             if p.get('task_id'):
                 task=self.tasks.row(p['task_id']);spec=json.loads(task['spec'])
-                if not routine_allowed(spec,json.loads(p['plan'])):continue
+                # 0.58.3: a step that ran under a task grant (a save, the repeated step) is a commitment all the same: it does not settle on a read
+                if not routine_allowed({k:v for k,v in spec.items() if k not in ('grants','repeat_step')},json.loads(p['plan'])):continue
             elif staleness_mode(json.loads(p['plan']))=='full':continue   # 0.20.7: a routine step outside a task settles on a read too
             # Only an already-authorized routine interaction can recover on a read.
             # Final/unknown reviewed effects still need explicit owner inspection.
@@ -3090,12 +3213,62 @@ class Broker:
                     if json.loads(r['spec']).get('session_id')==sid:return True
                 except Exception:continue
         return False
+    # ---------- 0.58.2 (H1, Dec 16: T-128 waited 2 hours for a PC browser nobody used; T-132 parked on it twice) ----------
+    IDLE_BORROW_S=300
+    def browser_idle(self,sid):
+        """The owner's home browser that a background task may borrow in a new tab: open on a home machine, held by no task, no browser
+        task open on it (running, waiting for the owner, paused, or a card not yet approved), no step card waiting or running, and
+        nothing driven there by PROCURATOR for 5 minutes (since this broker started, at least). Never a health portal, a practice,
+        project or mirror browser."""
+        try:s=self.session(sid)
+        except Exception:return False
+        if s.get('status')!='open' or not str(s.get('provider_id') or '').startswith('home:'):return False
+        if s.get('health') or s.get('practice') or s.get('project_source') or s.get('project_read_only'):return False
+        if self.work.holder_of(sid) or self.work.adopted(sid):return False
+        if self.session_task(s)[0]:return False
+        with self.db() as db:
+            if db.execute("SELECT 1 FROM plans WHERE session_id=? AND status IN ('reviewed','executing','uncertain','verification_pending') LIMIT 1",(sid,)).fetchone():return False
+        if time.time()-self.borrow_refused.get(sid,0)<3600:return False
+        return time.time()-max(self.touched_at.get(sid,0),self.started_at)>=self.IDLE_BORROW_S
+    def borrowable(self,work,open_lane):
+        """The idle owner's browser a background task (T-N) may borrow on that machine, or None."""
+        if not (isinstance(work,dict) and str(work.get('holder') or '').startswith('T-')) or not open_lane or open_lane=='cloud':return None
+        with self.db() as db:sids=self.lane_sessions(db,open_lane)
+        if len(sids)<self.browser_cap(open_lane):return None
+        return next((x for x in sids if self.browser_idle(x)),None)
+    def borrow_browser(self,sid,work,target,machine):
+        s=self.session(sid);owner_tab=s.get('tab') or ''
+        tabs=self.browser_tab({'id':sid,'op':'open','url':target})   # refused when the worker has no tabs or 4 are open: the task waits as before
+        task_tab=self.session(sid).get('tab') or ''
+        self.work.adopt(work,sid,owner_tab,task_tab)
+        who=str(work['holder']).split('/')[0];noun=self.lanes.noun(machine);host=urllib.parse.urlsplit(target).hostname or 'its website'
+        try:self.event(sid,'browser_borrowed',{'task':who,'owner_tab':owner_tab,'task_tab':task_tab})
+        except Exception:pass
+        try:self.telegram('%s is using your %s browser in a NEW TAB for %s: nothing had used it for 5 minutes. Your page stays in its own tab; the task closes its tab when it is done. /jobcancel %s stops it.'%(who,noun,host,who))
+        except Exception:pass
+        return {**tabs,'borrowed_owner_browser':True,
+                'note':'This is the owner\'s own %s browser (id %s), idle for 5 minutes or more, lent to this task: you work in a NEW TAB of it. Leave the owner\'s other tab alone and never close this browser; your tab is closed for you when the task ends.'%(noun,sid)}
+    def give_back(self,sid):
+        """A borrowed owner's browser when the task ends: its tab closed, the owner's tab working again, the browser left open."""
+        a=self.work.adopted(sid)
+        if not a:return False
+        try:
+            if a.get('task_tab'):self.browser_tab({'id':sid,'op':'close','tab':a['task_tab']})
+        except Exception:pass
+        try:
+            if a.get('owner_tab'):self.browser_tab({'id':sid,'op':'switch','tab':a['owner_tab']})
+        except Exception:pass
+        self.work.unadopt(sid);self.work.drop(sid)
+        try:self.event(sid,'browser_given_back',{'task':a.get('holder')})
+        except Exception:pass
+        return True
     def work_reap(self):
         # 0.47.1: a browser kept for a task that has ended (a browser task it prepared was still pending) is given back once that
         # browser task is final too: closed, and the lock dropped. Without this a home browser (no time limit) stayed held forever.
         for r in self.work.locks():
             st=self.work.task_status(r['holder'])
             if not st or st[0] not in ('done','needs_owner','failed','cancelled') or self.browser_task_running(r['session_id']):continue
+            if self.give_back(r['session_id']):continue   # 0.58.2 (H1): a borrowed browser stays open
             self.work.drop(r['session_id'])
             try:self._call('close',{'id':r['session_id']},False)
             except Exception:pass
@@ -3119,9 +3292,36 @@ class Broker:
                 try:v=json.loads(r['result']);res=(v.get('answer') or v.get('summary') or json.dumps(v)) if isinstance(v,dict) else str(v)
                 except Exception:res=str(r['result'])
                 res=str(res)[:3000]
-        return {'status':st,'final':final,'result':res}
+        out={'status':st,'final':final,'result':res}
+        if a.get('detail') is True and not final:
+            # 0.57.8 (Dec 13, T-116): /jobs said "waiting for your approval of browser task" for 50 minutes after the approval, because the
+            # waiting task only ever learned "not ended yet". With detail it also learns where the browser task stands (counts and times).
+            try:out['progress']=self.tasks.progress(self.tasks.row(tid))
+            except Exception:pass
+        return out
+    def work_job_browser_tasks(self,a,privileged):
+        # 0.57.6 (Dec 12, T-111/T-109/T-100 "stuck"): the browser tasks a background task prepared, read through the browsers its
+        # sessions opened (session_jobs), newest first, with when each was approved and how it ended. A task that ended "needs
+        # owner" closes when one approved after it finished completes, or when the owner stops it (deepwork.checkWaiting).
+        if not privileged:raise ValueError('The work store is written by the plugin only.')
+        job=a.get('job') if isinstance(a,dict) else None
+        if not (isinstance(job,str) and re.fullmatch(r'T-\d{1,6}',job)):raise ValueError('bad task id')
+        with self.db() as db:
+            sids={r['session_id'] for r in db.execute('SELECT session_id FROM session_jobs WHERE job=?',(job,)).fetchall()}
+            if not sids:return {'tasks':[]}
+            rows=db.execute('SELECT id,spec,activated FROM web_tasks ORDER BY rowid DESC LIMIT 500').fetchall()
+        out=[]
+        for r in rows:
+            try:sid=json.loads(r['spec'] or '{}').get('session_id')
+            except (ValueError,AttributeError):continue
+            if sid not in sids:continue
+            st=self.work_browser_task({'id':r['id']},True)
+            out.append({'id':r['id'],'status':st['status'],'final':st['final'],'activated':r['activated']})
+            if len(out)>=10:break
+        return {'tasks':out}
     def work_action(self,action,args,privileged):
         if action=='work_browser_task':return self.work_browser_task(args,privileged)
+        if action=='work_job_browser_tasks':return self.work_job_browser_tasks(args,privileged)
         if action in ('work_locks','work_resource_free'):
             try:self.work_reap()
             except Exception:pass
@@ -3136,6 +3336,26 @@ class Broker:
                 if self.memindex.tombstoned('task',str(a.get('id'))):
                     self.work.remove(a.get('id'));return {'archived':a.get('id'),'deleted':'forgotten'}
             except Exception:pass
+        if action=='work_resource_free':
+            out=self.work.call(action,args,privileged)
+            a=args if isinstance(args,dict) else {}
+            # 0.58.2 (H1): the owner's idle home browser counts as free for a background task (it borrows it in a new tab)
+            if isinstance(out,dict) and not out.get('free') and out.get('by') is None and str(a.get('task') or '').startswith('T-') and out.get('session_id') and self.browser_idle(out['session_id']):
+                return {'free':True,'borrow':out['session_id']}
+            return out
+        if action=='work_locks':
+            out=self.work.call(action,args,privileged)
+            # 0.58.2 (H1): an owner's browser that a browser task keeps (waiting for the owner, paused, a card) is named in the wait notice
+            for x in (out.get('browsers') or []) if isinstance(out,dict) else []:
+                if x.get('holder'):continue
+                try:
+                    tid,spec=self.session_task(self.session(x['session_id']),('active','awaiting_approval','needs_attention','paused','reviewed'))
+                    if tid:
+                        r=self.tasks.row(tid)
+                        x['web_task']={'id':tid,'title':str(spec.get('title') or '')[:60],'status':r['status'],'since':self.work.when(r['activated'] or r['reviewed'] or time.time())}
+                    elif self.browser_idle(x['session_id']):x['idle']=True
+                except Exception:pass
+            return out
         if action!='work_release':return self.work.call(action,args,privileged)
         # A task (or one helper) has ended. Its browser is closed when it asked for that and nothing it started still runs there,
         # so the next task does not wait for the browser to expire; a browser with a running browser task keeps its lock.
@@ -3143,11 +3363,13 @@ class Broker:
         a=args if isinstance(args,dict) else {}
         held=self.work.held(a.get('holder'))
         kept=[s for s in held if self.browser_task_running(s)]
+        borrowed=[s for s in held if s not in kept and self.work.adopted(s)]
         self.work.release(a['holder'],keep=set(kept))
+        for sid in borrowed:self.give_back(sid)   # 0.58.2 (H1): never closed
         closed=[]
         if a.get('close'):
             for sid in held:
-                if sid in kept:continue
+                if sid in kept or sid in borrowed:continue
                 try:self._call('close',{'id':sid},False);closed.append(sid)
                 except Exception:pass
         return {'sessions':held,'kept':kept,'closed':closed}
@@ -3215,9 +3437,11 @@ class Broker:
         if action=='cite_fetch':return self.cites.call(action,args,privileged)   # 0.57.2: an authority by its citation
         if isinstance(action,str) and action in __import__('google_search').ACTIONS:
             return self.gsearch.call(action,args,privileged)   # 0.50.2: google_search (model); gsearch_* (owner socket only)
+        if isinstance(action,str) and action in __import__('heavy').Heavy.ACTIONS:
+            return self.heavy.call(action,args,privileged)   # 0.58.0: the heavy-research gate (owner socket only)
         if isinstance(action,str) and action in __import__('handover').Handover.ACTIONS:
             return self.handover.call(action,args,privileged)   # 0.57.2: Handover (owner socket only)
-        if isinstance(action,str) and (action in __import__('research').Research.ACTIONS or action in ('research_last_task','research_seed')):
+        if isinstance(action,str) and (action in __import__('research').Research.ACTIONS or action in ('research_last_task','research_seed','research_link_task')):
             return self.research_action(action,args,privileged)   # 0.57.2: the research trail and ledger
         if isinstance(action,str) and action.startswith('work_'):return self.work_action(action,args,privileged)
         # Mission memory has its own store and lock: never wait behind a long browser action.
@@ -3719,6 +3943,13 @@ class Broker:
                 if not privileged:raise ValueError('Only the owner can change relaxed mode (/webrelaxed).')
                 if type(args.get('on')) is not bool:raise ValueError('Say on or off.')
                 self.set_owner_json('browser_relaxed',args['on']);return {'relaxed':self.relaxed(),'note':RELAXED_NOTE}
+            if action=='cards_mode':
+                # 0.58.3: the owner's /cards. 'fewer' (default): a routine errand's one task card covers its saves, ticks and
+                # repeated step. 'all': every such step is a card again, and read-only tasks get their start card back.
+                if args.get('mode') is None:return {'mode':self.cards_mode()}
+                if not privileged:raise ValueError('Only the owner can change how many approval cards are sent (/cards).')
+                if args.get('mode') not in ('fewer','all'):raise ValueError('Say /cards fewer or /cards all.')
+                self.set_owner_json('cards_mode',args['mode']);return {'mode':self.cards_mode(),'changed':True}
             if action=='autostart_logins':
                 current=self.task_autostart()
                 if args.get('site') is None:return {'task_autostart':current,'saved_logins':[x['site'] for x in self.sites.call('site_list',{},False)['sites']]}
@@ -3840,7 +4071,16 @@ class Broker:
                 if health and lane!='home':raise ValueError(HEALTH_HOME_ONLY+' Right now: '+str(lane_reason or 'no home browser is online')+'.')
                 # 0.47.2: who has the browser, checked only now that the site itself is allowed (work.py; _work set by call()).
                 open_lane=machine if lane=='home' else 'cloud'
-                if not privileged:self.work.before_open(args.get('_work') if isinstance(args.get('_work'),dict) else None,lane=open_lane)
+                if not privileged:
+                    try:self.work.before_open(args.get('_work') if isinstance(args.get('_work'),dict) else None,lane=open_lane)
+                    except ValueError as busy:
+                        # 0.58.2 (H1): the owner's idle home browser is borrowed in a new tab instead of a 2-hour wait
+                        sid=None if (practice or service or site_row or health) else self.borrowable(args.get('_work'),open_lane)
+                        if not sid:raise
+                        try:return self.borrow_browser(sid,args['_work'],target,machine)
+                        except ValueError:
+                            self.borrow_refused[sid]=time.time()   # no tabs on this worker, or 4 open: not offered again for an hour
+                            raise busy
                 if not practice and not service:
                     # 0.35.0: where this browser runs and why, for /weblane SITE and the task report (Nov 15: Leaveco ran in the cloud unexplained).
                     try:self.lanes.record(origin,lane,machine,lane_reason,site_row['name'] if site_row else None)
@@ -3996,10 +4236,7 @@ class Broker:
                 whole=args.get('scroll',True)
                 if type(whole) is not bool:raise ValueError('scroll is true (go through the whole page first; the default) or false (read what is loaded now).')
                 if args.get('fresh') is True:self.page_extract.forget(s['id'])
-                scope=None
-                with self.db() as db:
-                    for r in db.execute("SELECT id,spec FROM web_tasks WHERE status IN ('active','awaiting_approval','needs_attention')").fetchall():
-                        if json.loads(r['spec']).get('session_id')==s['id']:scope=r['id']
+                scope=self.session_task(s,('active','awaiting_approval','needs_attention'))[0]
                 out=self.page_extract.extract(s,text(args.get('question') or '',500),scope or s['id'],offset=offset or 0,whole=whole,panel=panel)
                 if out.get('kind')=='page_extract':out['browser_time']=self.browser_time(s)
                 if out.get('kind')=='page_extract' and scope:self.event(scope,'extract',{'cost_usd':out.get('cost_usd'),'chars':out['read']['to']-out['read']['from'],'flagged':bool(out.get('injection_warning'))})
@@ -4013,10 +4250,7 @@ class Broker:
                 # Phase 3: page-vision check for the model (text only; image never leaves the broker).
                 s=self.reconcile(self.session(args.get('id')))
                 if s['status']!='open':raise ValueError('That browser is not open.')
-                spec=self.task_spec_for(s);scope=None
-                with self.db() as db:
-                    for r in db.execute("SELECT id,spec FROM web_tasks WHERE status IN ('active','awaiting_approval','needs_attention')").fetchall():
-                        if json.loads(r['spec']).get('session_id')==s['id']:scope=r['id']
+                spec=self.task_spec_for(s);scope=self.session_task(s,('active','awaiting_approval','needs_attention'))[0]
                 mode=args.get('mode')
                 if mode not in (None,'','page','figure'):raise ValueError('mode is "page" (find controls; the default) or "figure" (read a picture on the page).')
                 out=self.look.look(s,text(args.get('question') or ('What does the figure on this page show?' if mode=='figure' else 'What does this page show, and what is it waiting for?'),500),
@@ -4310,7 +4544,7 @@ class Broker:
                 for e in prepared:
                     if e['kind']=='key' and (e.get('target_class') or {}).get('class') in ('final','commit'):
                         # 0.53.1: Enter that sends a form is checked like the button it stands for
-                        self.second_press(task_id or s['id'],task_id,e,snap,s,task_spec.get('completion_text') or '',self.repeat_arg(args),rule,repeat)
+                        self.second_press(task_id or s['id'],task_id,e,snap,s,task_spec.get('completion_text') or '',self.repeat_arg(args),rule,repeat,prepared)
                         if not s['practice']:screen=self.guard.screen(snap.get('text',''),task_id or s['id'],fallback=not self.health_session(s))
                         continue
                     if e['kind']!='click':continue
@@ -4326,7 +4560,7 @@ class Broker:
                         if {e['target_class']['class'],worst['class']}&{'final','commit','protected'}:return self._call('prepare',{**args,'fresh_read':True},privileged)
                     if e['target_class']['class'] in ('final','commit'):
                         # 0.19.1 (QA T3-04): an already-pressed final button is not offered for approval again unless the page proves it failed.
-                        self.second_press(task_id or s['id'],task_id,e,snap,s,task_spec.get('completion_text') or '',self.repeat_arg(args),rule,repeat)
+                        self.second_press(task_id or s['id'],task_id,e,snap,s,task_spec.get('completion_text') or '',self.repeat_arg(args),rule,repeat,prepared)
                     if e['target_class']['class'] in ('final','commit') and not s['practice']:
                         screen=self.guard.screen(snap.get('text',''),task_id or s['id'],fallback=not self.health_session(s))
                 if self.health_session(s):
@@ -4349,6 +4583,7 @@ class Broker:
                     **({'page_warnings':page_warnings(snap.get('text',''))} if any(e['kind']=='click' for e in prepared) else {}),
                     'visible_form_values':[{'label':c['label'] or c['name'] or c['ref'],'value':c['value'],'checked':c['checked'],'type':c.get('type') or '',
                         **self.long_field(s,c,prepared)} for c in snap['controls'] if c['tag'] in ('input','textarea','select')],
+                    **({'task_changed':self.task_changed_labels(task_id)} if task else {}),   # 0.58.2 (H4)
                     # 0.52.0: an hour grid on the page: what would be saved (its unsaved entries, read from the page's own data) and the totals
                     **({'grids':[{'unsaved':[str(x)[:160] for x in (g.get('entries') or []) if str(x).endswith('(new)')][:60],'unsaved_hours':g.get('new_hours'),'saved_hours':g.get('saved_hours'),'page_total':g.get('page_total'),
                         **grid_against_task(task_spec,g)} for g in snap['grids'][:2] if isinstance(g,dict)]} if snap.get('grids') else {})}
@@ -4378,6 +4613,7 @@ class Broker:
                         amounts=[float(a.replace(',','')) for a in MONEY.findall(snap.get('text',''))]
                         plan.update({'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),
                             'detected_total':total,'price_lines':lines,'spend_limit_usd':task_spec.get('spend_limit_usd'),
+                            'no_money':task_spec.get('spend_limit_usd') is None and {'cart','checkout'}<=set(task_spec.get('never') or []),   # 0.58.2 (M1)
                             'max_amount_on_page':max(amounts) if amounts else None,
                             'payment_controls':[c['label'][:80] for c in snap['controls'] if c['tag'] in ('input','select') and PAYMENT.search(c['label'] or '') and c['type'] not in ('radio','checkbox','hidden')][:5],
                             'limits_check':limits_check(task_spec.get('limits'),snap.get('text',''))})
@@ -4506,7 +4742,7 @@ class Broker:
                     try:self.followup('settled',ref=p['id'],browser=p['session_id'])
                     except Exception:pass
                 shot=self.screenshot_to_owner(self.session(p['session_id']),'Live page for review '+p['id']+' (what you are approving).')
-                return {'id':p['id'],'status':'reviewed','review_delivered_to_owner':True,'screenshot_sent':shot,'executed':False,**({'full_text_files_sent':sent_files} if sent_files else {}),
+                return {'id':p['id'],'status':'reviewed','review_delivered_to_owner':True,'screenshot_sent':shot,'executed':False,'your_reply':CARD_SENT_REPLY,**({'full_text_files_sent':sent_files} if sent_files else {}),
                         # 0.56.1 (practice quiz): the card reached the owner before the assistant's "please approve" did, so he approved twice.
                         # 0.57.0 (Dec 9): three or four messages a step. The card is the message: what happened on the step before
                         # and what was chosen now belong in its note (why), and a turn that PROCURATOR started ends without a second one.
@@ -4564,6 +4800,21 @@ class Broker:
             text=Broker.preview_text(plan,short)
             if review_units(text)<=REVIEW_LIMIT:return text
         return full
+    def task_changed_labels(self,task_id):
+        """0.58.2 (H4): the labels of the fields this browser task typed in or chose so far (its steps' plans), for the card's marks."""
+        out=[]
+        try:
+            with self.db() as db:
+                ids=[json.loads(r['detail'] or '{}').get('plan') for r in db.execute("SELECT detail FROM task_events WHERE task_id=? AND kind='step' ORDER BY rowid",(task_id,)).fetchall()]
+                for pid in [x for x in ids if isinstance(x,str)][-60:]:
+                    r=db.execute('SELECT plan FROM plans WHERE id=?',(pid,)).fetchone()
+                    for st in (json.loads(r['plan']).get('steps') or []) if r else []:
+                        c=st.get('control') or {}
+                        if st.get('kind') in ('fill','select') or (st.get('kind')=='click' and c.get('type') in ('checkbox','radio')):
+                            lab=c.get('label') or c.get('name') or c.get('ref')
+                            if lab and lab not in out:out.append(lab)
+        except Exception:return out
+        return out[:40]
     @staticmethod
     def preview_text(plan,short=0):
         """Plain-language review of the exact steps (Nov 5: the JSON blocks were hard to read on a phone).
@@ -4584,7 +4835,10 @@ class Broker:
                 steps.append(line);continue
             if e['kind']=='upload':
                 f=e['file'];c=e['control']
-                steps.append('Upload the file %s (%s KB, sha256 %s…) into %s'%(q(f['name']),max(1,f['bytes']//1024),f['sha256'][:12],q(c['label'] or c['name'] or c['ref'])));continue
+                # 0.58.2 (M2, Dec 16: "into e147"): a file field without a label is named by the text next to it, not by its ref.
+                nm=c.get('label') or c.get('name')
+                where=q(nm)+(' (in '+q(c['near'])+')' if c.get('near') else '') if nm else ('the file field next to '+q(c['near']) if c.get('near') else 'the file field on this page ('+visible(c['ref'])+')')
+                steps.append('Upload the file %s (%s KB, sha256 %s…) into %s'%(q(f['name']),max(1,f['bytes']//1024),f['sha256'][:12],where));continue
             c=e['control'];name=q(c['label'] or c['name'] or c['ref'])
             near=' (in '+q(c['near'])+')' if c.get('near') else ''
             if e['kind']=='click':
@@ -4627,7 +4881,9 @@ class Broker:
                       ['Paid at the property: none listed on this page (a hotel can still ask for a deposit or charge for parking; check the screenshot).'])
         out+=['','Page: '+visible(plan['title']),visible(plan['url'])]
         if 'detected_total' in plan:
-            if not plan.get('purchase'):
+            if plan.get('purchase'):pass
+            elif plan['detected_total'] is None and plan.get('no_money'):pass   # 0.58.2 (M1): a task that can spend nothing has no total to look for
+            else:
                 out.append('Total on page: '+('$%.2f'%plan['detected_total'] if plan['detected_total'] is not None else 'not found, check the screenshot'))
                 if plan.get('price_lines'):out+=['Prices shown:']+['• '+visible(x) for x in plan['price_lines']]
             if plan.get('spend_limit_usd') is not None:out.append('Spending limit for this task: $%.2f'%plan['spend_limit_usd'])
@@ -4654,8 +4910,18 @@ class Broker:
             out.append('The page has %d form field%s, not listed here: this step types and sends nothing (it only opens a link, a menu or a page).'%(len(vals),'' if len(vals)==1 else 's'))
         elif vals:
             out.append('The form right now:');left_out=0
+            # 0.58.2 (H4, Dec 16 the job site: 'Roles: "1903"', 'Majors: "87"'): choices a page keeps as codes in hidden fields are not
+            # listed as numbers; the card says how many each list holds and that the page shows their names. Fields this task changed
+            # are marked.
+            coded={}
+            changed=set(plan.get('task_changed') or [])
             for v in vals:
-                label=visible(v.get('label') or '(unlabeled)')
+                if v.get('type')=='hidden':
+                    if CODE_VALUE.match(str(v.get('value') or '')) and not TOKEN_FIELD.search(str(v.get('label') or '')):coded[str(v.get('label') or 'a list')]=coded.get(str(v.get('label') or 'a list'),0)+1
+                    continue
+            vals=[v for v in vals if v.get('type')!='hidden']
+            for v in vals:
+                label=visible(v.get('label') or '(unlabeled)')+(' — changed by this task' if (v.get('label') or '') in changed else '')
                 if v.get('type') in ('checkbox','radio') or (not v.get('type') and v.get('checked') is not None and v.get('value') in ('Yes','1','on','true')):
                     if short and not v.get('checked'):left_out+=1;continue
                     out.append(('☑ ' if v.get('checked') else '☐ ')+label)
@@ -4666,6 +4932,7 @@ class Broker:
                         'the text you approved in review '+visible(v['typed_in'])+', unchanged' if v.get('typed_in') else 'not typed by the assistant (it was in the box, or you typed it); only its start is shown here'))
                 else:out.append('• '+label+': '+(q(v.get('value')) if v.get('value') not in (None,'') else '(empty)'))
             if left_out:out.append('Not listed, to fit one message: %d empty field%s or unticked box%s. Every field that holds something is above.'%(left_out,'' if left_out==1 else 's','' if left_out==1 else 'es'))
+            if coded:out.append('Chosen in lists the page stores as codes (names on the page; see the screenshot): '+', '.join('%s (%d)'%(visible(k)[:40],n) for k,n in list(coded.items())[:8])+'.')
         # Same-label radio buttons (e.g. two "2:30 PM" slots) would repeat; show each line once.
         seen=set();lines=[]
         for x in out:
@@ -4887,6 +5154,13 @@ def serve():
             try:broker.routines.tick()
             except Exception:pass
     threading.Thread(target=routines_loop,daemon=True).start()
+    def task_watch_loop():
+        # 0.57.8: an approved browser task that stopped without ending is told to the owner once (Tasks.watch)
+        while True:
+            time.sleep(60)
+            try:broker.tasks.watch()
+            except Exception:pass
+    threading.Thread(target=task_watch_loop,daemon=True).start()
     def library_drive_loop():
         while True:
             time.sleep(30)

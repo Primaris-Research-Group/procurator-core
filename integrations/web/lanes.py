@@ -324,8 +324,9 @@ class Lanes:
     def choose(self, origin, practice=False, service=None, site=None, prefer=None, owner_once=False):
         """('home', machine, reason) or ('cloud', None, reason). Raises when the owner set home-only and no home machine can open it.
         prefer ('home' | 'cloud', Nov 6; 0.35.0 also 'mac' | 'pc'): the owner asked in chat for a home machine (or the cloud) for
-        this browser. It wins over the built-in defaults but never over a rule the owner set with /weblane; then the reason says
-        how the owner can change it."""
+        this browser. It wins over the built-in defaults. Over a rule the owner set with /weblane it wins only between home
+        machines (0.57.7: he names the PC for a site he set to the Mac, or the other way round); a rule that keeps a site at home
+        still keeps it out of the cloud, and one that keeps it in the cloud keeps it there."""
         home_words = ('home', 'mac', 'pc')
         if practice or service:
             if prefer in home_words or (prefer and prefer != 'cloud'):
@@ -354,8 +355,10 @@ class Lanes:
             want = None if prefer == 'home' else machine_name(prefer)
             if lane == 'cloud' and rule['source'] == 'owner':
                 raise ValueError('The owner set %s to the cloud browser (/weblane). It opens at home only if the owner changes that: /weblane %s home (or either).' % (named, named))
-            if pinned and want and want != pinned:
-                raise ValueError('The owner set %s to their %s only (/weblane %s %s). Ask them before using another machine.' % (named, self.noun(pinned), named, lane_text(lane)))
+            # 0.57.7 (Dec 12, ALDI: "open the PC browser and try there" was refused twice because aldi.us was set to the Mac, and the
+            # owner's yes in chat had nowhere to go). A home machine the owner names for this browser wins over his standing choice
+            # of the other home machine, for this one browser; the rule itself stays. A rule still keeps a site out of the cloud.
+            other = pinned if pinned and want and want != pinned else None
             want = want or pinned
             m = self.pick_machine(site, want)
             if not m:
@@ -370,7 +373,8 @@ class Lanes:
                 raise ValueError('%s is not signed in on their %s yet and the owner keeps no vault login for it. Suggest he saves one on the dashboard (Vault > Add login) so the vault can sign in for him; '
                                  'only if he says he will sign in himself, call web_home_signin site=%s%s (a Chrome window opens there; after he sends /homeready %s, open it again).' % (
                     site, self.noun(m), site, ' machine=' + machine_word(m['name']) if len(self.machines()) > 1 else '', site))
-            return 'home', m['name'], 'home browser on %s (%s)' % (self.label(m), 'your route for this task: /routeonce' if owner_once else 'the owner asked for their %s' % self.noun(m))
+            return 'home', m['name'], 'home browser on %s (%s)' % (self.label(m), 'your route for this task: /routeonce' if owner_once else
+                'the owner asked for their %s%s' % (self.noun(m), ' for this browser; %s usually runs on their %s (/weblane)' % (named, self.noun(other)) if other else ''))
         if lane == 'cloud':
             return 'cloud', None, 'cloud browser for ' + domain
         if not pinned:
@@ -827,6 +831,17 @@ class LaneProvider:
                     kwargs['relaxed'] = True
             except Exception:
                 pass
+        # 0.57.8: a site the owner keeps on the narrow layout gets it with EVERY operation, from this one place, so a read, a picture
+        # and a step see the page alike. (It was added to stop the page being resized and does not: the narrow layout ends with each
+        # operation's own connection; see Broker.NARROW_TRIALS, 0.57.9.) A caller that names a layout itself is left alone.
+        layout = getattr(self.lanes, 'layout', None)
+        if callable(layout) and 'viewport' not in kwargs:
+            try:
+                named = layout(session)
+                if named:
+                    kwargs['viewport'] = named
+            except Exception:
+                pass
         if operation not in READ_OPERATIONS:
             # Anything that can change a page (a step, a navigation, the owner's taps) drops page text kept for extraction.
             hook = getattr(self, 'page_changed', None)
@@ -835,9 +850,18 @@ class LaneProvider:
                     hook(session)
                 except Exception:
                     pass
-        if str(session.get('provider_id') or '').startswith('home:'):
-            return self.lanes.run(session, operation, **kwargs)
-        return self.inner.run(session, operation, **kwargs)
+        began = time.monotonic()      # 0.57.9: every operation is timed here, relay and driver included (Broker.op_done)
+        try:
+            if str(session.get('provider_id') or '').startswith('home:'):
+                return self.lanes.run(session, operation, **kwargs)
+            return self.inner.run(session, operation, **kwargs)
+        finally:
+            done = getattr(self.lanes, 'op_done', None)
+            if callable(done):
+                try:
+                    done(session, operation, time.monotonic() - began)
+                except Exception:
+                    pass
 
     def inspect(self, identifier):
         if str(identifier or '').startswith('home:'):

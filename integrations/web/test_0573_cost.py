@@ -25,10 +25,14 @@ class LegalDefaults(unittest.TestCase):
         base.update(pick)
         base['drafting'] = bool(ap.DRAFT_RE.search(request))
         base['deep'] = bool(ap.DEEP_RE.search(request))
+        base['research'] = bool(ap.RESEARCH_RE.search(request))   # 0.58.2
         return tune.Tuner().tune(a.effective('legal'), base, models=ap.models())
 
     def test_research_runs_on_sonnet_at_high_at_most(self):
+        # 0.58.2 (Dec 16, owner): tasks think at medium at most; "research this" in the request lifts the limit, never above high.
         s = self.tuned('Can Fulton County hear the Harlow refund claim?', complexity=5, stakes='high', sources=3)
+        self.assertEqual(s['lead'], {'model': 'sonnet', 'effort': 'medium'})
+        s = self.tuned('Research this: can Fulton County hear the Harlow refund claim?', complexity=5, stakes='high', sources=3)
         self.assertEqual(s['lead'], {'model': 'sonnet', 'effort': 'high'})
         self.assertLessEqual(s['budget_usd'], 12)
         self.assertEqual(s['base_budget'], 6.0)

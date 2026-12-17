@@ -52,7 +52,11 @@ export function parseActivityArgs(raw){
  return {error:true};
 }
 
-export const REPORT_GUIDE='After you finish any task for the owner (a call, browser task, booking, email, calendar change, research or mission step) — or stop one unfinished — save one activity_report: what the owner asked, what you did, the result with exact names, dates, amounts and reference numbers, and anything still open. Keep it factual; it is their record.';
+// 0.58.2 (Dec 16, OpenAI log): 62 of 660 calls of the chat from noon to 6:14 PM were the model writing this report, each a call of about
+// 57,000 tokens; a background task wrote two in a row. The record of a chat turn that acted is now written in code when the turn ends
+// (economy.mjs turnRecord), and the services log calls, browser tasks, mail and calendar themselves. The tool stays for what code
+// cannot know: a correction, or something the owner asks to have recorded.
+export const REPORT_GUIDE='The activity log is written for you: every chat turn that acts (a browser task, a card, mail, a call, calendar, a background task) is recorded in code when it ends, with the owner\'s words, the tools used and your final reply, and the services log calls, browser tasks, mail and calendar changes themselves. Do NOT spend a call on activity_report after a task. Use it only when the owner asks you to record or correct something, or when a task packet\'s step says to.';
 
 export function registerActivity(api,call,ownerContext,{collect=collectUpcoming,setTimer=(f,ms)=>setInterval(f,ms)}={}){
  const pushUpcoming=async()=>{try{await call('activity_upcoming_push',{items:await collect()});}catch{}};

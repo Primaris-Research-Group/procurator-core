@@ -142,7 +142,36 @@ class Journal:
             return 'unknown', 'a new message appeared on the page but it is not attached to the submitted form, so the press may still have gone through'
         return 'unknown', 'no confirmation and no error on the page since the earlier press, so it may have gone through'
 
-    def check(self, p, approved):
+    @staticmethod
+    def entries_sig(values, steps=()):
+        """0.58.3: what a form will hold when its button is pressed, as a comparable value: each named field's value and tick,
+        with what the step itself types or chooses put in place."""
+        held = {}
+        for v in values or []:
+            name = space(v.get('label') or '')
+            if name and not re.fullmatch(r'e\d+', name):
+                held[name] = (space(str(v.get('value') or '')), bool(v.get('checked')))
+        for st in steps or []:
+            name = space((st.get('control') or {}).get('label') or '')
+            if st.get('kind') in ('fill', 'select') and name:
+                held[name] = (space(str(st.get('value') or '')), held.get(name, ('', False))[1])
+        return sorted(held.items())
+
+    def new_save(self, values, steps, prior):
+        """0.58.3 (B1, B7): under a task's save grant, Save pressed again on the same page with DIFFERENT entries is a different
+        save (the owner's own profile edited twice, or a field corrected after the site rejected it), not a second press of the
+        same one. The same entries again are still a second press. At most three presses of one button in a task."""
+        try:
+            before = json.loads(self.b.plan(prior['plan_id'])['plan'])
+        except Exception:
+            return False
+        if self.entries_sig(values, steps) == self.entries_sig(before.get('visible_form_values'), before.get('steps')):
+            return False
+        with self.b.db() as db:
+            n = db.execute("SELECT COUNT(*) FROM task_journal WHERE idempotency_key=? AND kind='submit' AND submitted_at IS NOT NULL", (prior['idempotency_key'],)).fetchone()[0]
+        return n < 3
+
+    def check(self, p, approved, grant=None):
         """Before an act runs. Returns None to proceed, or a refusal {reason, verify, detail}."""
         plan = json.loads(p['plan'])
         scope = p.get('task_id') or p['session_id']
@@ -152,6 +181,8 @@ class Journal:
             key = idempotency_key(scope, key_no(i, plan), step, plan)
             prior = self.prior_submit(key, idempotency_key('', key_no(i, plan), step, plan), p['session_id'])
             if not prior:
+                continue
+            if grant == 'save' and self.new_save(plan.get('visible_form_values'), plan.get('steps'), prior):
                 continue
             completion = ''
             if p.get('task_id'):

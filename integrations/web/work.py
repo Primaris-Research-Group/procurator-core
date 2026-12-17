@@ -69,12 +69,14 @@ class WorkStore:
         self.cap = cap or (lambda lane: 1)
         self.lanes_live = lanes_live     # () -> the machines that can take a browser now (online home machines, 'cloud')
         self.lock = threading.RLock()
+        self.last_busy = {}              # 0.58.2 (C1): task -> the machine whose browser answered RESOURCE BUSY last (memory only)
         with self.db() as db:
             db.executescript('''
             CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY,n INTEGER UNIQUE,kind TEXT,status TEXT,title TEXT,created REAL,updated REAL,
               finished REAL,doc TEXT);
             CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT);
             CREATE TABLE IF NOT EXISTS locks(session_id TEXT PRIMARY KEY,resource TEXT,holder TEXT,title TEXT,since REAL);
+            CREATE TABLE IF NOT EXISTS adopted(session_id TEXT PRIMARY KEY,holder TEXT,owner_tab TEXT,task_tab TEXT,since REAL);
             ''')
             # 0.49.3: finished tasks are archived after 7 days instead of deleted, and kept 400 days (pinned ones until unpinned).
             cols = {r['name'] for r in db.execute('PRAGMA table_info(tasks)')}
@@ -265,6 +267,8 @@ class WorkStore:
             return None              # its own browser: the broker's usual answer (reuse the request id, or close it first)
         what = 'RESOURCE BUSY: the %s browser (browser %s) is in use by %s since %s. Each machine runs one browser at a time%s.' % (
             b['machine'], b['session_id'], self.who(b), self.when(b['since']), '' if lane is None else '; another machine may be free (browser=mac, pc or cloud)')
+        if work and work['holder'].startswith('T-') and lane:
+            self.last_busy[task_of(work['holder']) or work['holder']] = lane
         if work and work['holder'].startswith('T-') and not b['holder']:
             # 0.52.6 (Nov 30, T-44): the owner's own browser is never given back by itself, so a task that parked on it waited for
             # ever. Reading needs no browser of the task's own: the reading tools take another browser's id. Nothing is closed.
@@ -280,6 +284,8 @@ class WorkStore:
                                  ' with web_browser_snapshot or web_browser_extract id ' + sid, where, b['machine'], self.when(b['since']), where))
         if work and work['holder'].startswith('T-'):
             mword = {'Mac': 'mac', 'PC': 'pc', 'cloud': 'cloud'}.get(b['machine'], '')
+            if lane:
+                self.last_busy[task_of(work['holder']) or work['holder']] = lane
             raise ValueError(what + ' Save what you have with work_note, then call work_wait with resource "browser"%s and a one-line reason, ' % (
                 (', machine "' + mword + '"') if (lane and mword) else '') +
                              'and reply DONE: this task continues by itself when the browser is free. Never close a browser another task holds.')
@@ -293,6 +299,9 @@ class WorkStore:
         return None                  # the owner's own browser: the broker's usual answer
 
     def before_close(self, work, session_id):
+        if work and isinstance(session_id, str) and self.adopted(session_id):   # 0.58.2 (H1)
+            raise ValueError('Browser %s is the owner\'s own browser, lent to this task in a new tab: never close it. Your tab is closed for you '
+                             'when the task ends.' % session_id)
         r = self.holder_of(session_id) if isinstance(session_id, str) else None
         if work and r and r['holder'] != work['holder']:
             raise ValueError('Browser %s belongs to %s; you cannot close it. If you need the browser, call work_wait (resource "browser") and reply DONE.'
@@ -329,6 +338,27 @@ class WorkStore:
         with self.db() as db:
             r = db.execute('SELECT status,finished FROM tasks WHERE id=?', (tid,)).fetchone()
         return (r['status'], r['finished']) if r else None
+
+    # 0.58.2 (H1, Dec 16: T-128 waited 2 hours for a PC browser nobody used): a background task may borrow the owner's IDLE home
+    # browser (the broker decides idle: no browser task, no card, nothing for 5 minutes). It works in a new tab; when it ends, its tab
+    # is closed and the owner's tab is the working tab again, and the browser stays open.
+    def adopt(self, work, session_id, owner_tab, task_tab):
+        if not (work and holder_ok(work.get('holder')) and isinstance(session_id, str)):
+            raise ValueError('bad holder')
+        with self.db() as db:
+            db.execute('INSERT INTO locks(session_id,resource,holder,title,since) VALUES(?,?,?,?,?) ON CONFLICT(session_id) DO NOTHING',
+                       (session_id, 'browser', work['holder'], str(work.get('title') or '')[:80], self.now()))
+            db.execute('INSERT OR REPLACE INTO adopted(session_id,holder,owner_tab,task_tab,since) VALUES(?,?,?,?,?)',
+                       (session_id, work['holder'], str(owner_tab or ''), str(task_tab or ''), self.now()))
+
+    def adopted(self, session_id):
+        with self.db() as db:
+            r = db.execute('SELECT * FROM adopted WHERE session_id=?', (session_id,)).fetchone()
+        return dict(r) if r else None
+
+    def unadopt(self, session_id):
+        with self.db() as db:
+            db.execute('DELETE FROM adopted WHERE session_id=?', (session_id,))
 
     def drop(self, session_id):
         with self.db() as db:
@@ -370,8 +400,13 @@ class WorkStore:
             return {'sessions': self.release(a.get('holder'))}
         if action == 'work_resource_free':
             m = str(a.get('machine') or '').lower()
-            b = self.busy(a.get('resource', 'browser'), lane={'mac': 'mac', 'pc': 'home', 'cloud': 'cloud'}.get(m))
-            return {'free': b is None, **({'by': b['holder'], 'machine': b['machine']} if b else {})}
+            lane = {'mac': 'mac', 'pc': 'home', 'cloud': 'cloud'}.get(m)
+            # 0.58.2 (C1, Dec 16 T-132: two work sessions started only to find the PC browser busy): a wait that named no machine is
+            # checked against the machine that answered RESOURCE BUSY to this task, not "any machine has room" (the cloud always had).
+            if not lane and isinstance(a.get('task'), str) and a['task'] in self.last_busy:
+                lane = self.last_busy[a['task']]
+            b = self.busy(a.get('resource', 'browser'), lane=lane)
+            return {'free': b is None, **({'by': b['holder'], 'machine': b['machine'], 'session_id': b['session_id'], 'lane': lane} if b else {})}
         if action == 'work_locks':
             b = self.busy()
             held = {r['session_id']: r for r in self.locks()}

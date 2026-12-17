@@ -1056,6 +1056,127 @@ async function passkeySignin(page,origins,input,secret,st){
 
 // 1.5.0: the owner's choices for a sign-in (from the sealed login): which way codes come, keep me signed in, remember device.
 const PREF_KINDS=new Set(['text','call','email','okta_verify_code','authenticator_app','token_code','okta_verify_push']);
+// ---------------------------------------------------------------- 1.9.0: "Sign in with Google" on a Google session already open here
+// For a site the owner enters with his Google account (a jobs site, Dec 15). Nothing is typed anywhere and no secret is used:
+// after the owner's approval was checked on this machine, the site's own Google button is pressed, and on Google's own address
+// (accounts.google.com, nowhere else) the tile of the ONE account saved with the login is pressed, once. Every other Google
+// screen (a password, a passkey or "verify it's you", an empty sign-in, "wants to access") is the owner's: nothing is pressed
+// there. With the owner at the computer (verify_wait_s) the run waits while he answers Chrome's passkey or Touch ID prompt himself.
+const GOOGLE='https://accounts.google.com';
+const googleOrigin=()=>{const t=process.env.PROCURATOR_VAULT_TEST_GOOGLE||'';return t&&TEST.has(t)?t:GOOGLE;};
+// The site's page: its Google button (Google's own button frame, or the site's own control named for Google and for nothing
+// else), a sign-out control, and whether a sign-in box is still shown.
+const GBTN=(G)=>{
+  for(const e of document.querySelectorAll('[data-procurator-g]'))e.removeAttribute('data-procurator-g');
+  const vis=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&Number(s.opacity)>0.05&&r[0].width>8&&r[0].height>8&&!e.disabled;};
+  const label=e=>String(e.innerText||e.getAttribute('aria-label')||e.title||e.value||(e.querySelector&&e.querySelector('img[alt]')||{alt:''}).alt||'').replace(/\s+/g,' ').trim();
+  let frame=false;
+  for(const f of document.querySelectorAll('iframe')){let u;try{u=new URL(f.src);}catch{continue;}
+    if(u.origin===G&&u.pathname.startsWith('/gsi/button')&&vis(f)){f.setAttribute('data-procurator-g','frame');frame=true;break;}}
+  const ctl=[...document.querySelectorAll('button,a,[role=button],[role=link],input[type=button],input[type=submit]')].filter(vis);
+  const IS=/^((sign ?(in|up)|log ?in|continue|connect|sign ?up or (sign|log) ?in) (with|using|via) )?google( account)?$/i;
+  const btn=frame?null:ctl.find(e=>IS.test(label(e)));
+  if(btn)btn.setAttribute('data-procurator-g','btn');
+  const signout=ctl.some(e=>/^(sign|log) ?out\b/i.test(label(e)));
+  const form=[...document.querySelectorAll('input')].some(e=>vis(e)&&(e.type==='password'||e.type==='email'||/username|email/.test(e.getAttribute('autocomplete')||'')));
+  return {frame,btn:!!btn,signout,form};
+};
+// Google's page: which screen it is. Only the saved account's tile is ever marked.
+const GSCREEN=(account)=>{
+  for(const e of document.querySelectorAll('[data-procurator-g]'))e.removeAttribute('data-procurator-g');
+  const vis=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>8&&r[0].height>8;};
+  const text=String(document.body&&document.body.innerText||'').replace(/\s+/g,' ').slice(0,4000);
+  const tiles=[...document.querySelectorAll('[data-identifier]')].filter(vis);
+  if(tiles.length){const mine=tiles.filter(e=>String(e.getAttribute('data-identifier')||'').trim().toLowerCase()===account);
+    if(mine.length===1)mine[0].setAttribute('data-procurator-g','tile');
+    return {kind:'chooser',mine:mine.length===1,tiles:tiles.length};}
+  const inputs=[...document.querySelectorAll('input')].filter(vis);
+  if(inputs.some(e=>e.type==='password')||/\/challenge\/|\/pwd\b|\/signin\/v\d\/sl\//.test(location.pathname)||/verify it.s you|confirm it.s you|use your passkey|2-step verification|too many failed attempts|try another way/i.test(text))return {kind:'verify'};
+  if(inputs.some(e=>e.type==='email'||e.id==='identifierId'||e.type==='tel'))return {kind:'identifier'};
+  if(/wants (to )?access|wants additional access|google will share|by continuing, google|to continue, google will share/i.test(text))return {kind:'consent'};
+  return {kind:'other'};
+};
+async function googleSignin(page,origins,input){
+  const G=googleOrigin(),account=String(input.account||'').trim().toLowerCase(),here=originOf(page.url());
+  if(account)MASK.push(account,String(input.account));
+  if(!/^[^@\s]{1,64}@[^@\s]{3,190}$/.test(account))return {status:'refused',reason:'no_google_account_saved',typed:false};
+  if(!origins.includes(here))return {status:'refused',reason:'wrong_address',typed:false};
+  if(!(page.url().startsWith('https://')||TEST.has(here)))return {status:'refused',reason:'not_https',typed:false};
+  if(!(await secure(page)))return {status:'refused',reason:'certificate_problem',typed:false};
+  const ctx=page.context(),wait=Math.min(Math.max(Number(input.verify_wait_s)||0,0),20)*1000;   // the worker gives one driver run 75 s in all
+  let auth=null,pressed=false;const onPage=p=>{if(pressed&&!auth)auth=p;};
+  const stop=async(status,reason)=>{                 // nothing of Google's is left on screen for the next job
+    if(auth&&!auth.isClosed())await auth.close().catch(()=>{});
+    if(!origins.includes(originOf(page.url())))await page.goto('about:blank',{timeout:8000}).catch(()=>{});   // Google's address, or any other
+    return {status,reason,typed:false,pressed};};
+  try{
+    if(await wallState(page,3000)==='stays')return {status:'refused',reason:WALL_REASON,typed:false};
+    await dismissConsent(page).catch(()=>false);
+    let f=null;const find=Date.now()+6000;
+    do{f=await page.evaluate(GBTN,G).catch(()=>null);if(f&&(f.frame||f.btn))break;await sleep(400);}while(Date.now()<find);
+    if(!f||!(f.frame||f.btn))return f&&f.signout&&!f.form?{status:'signed_in',reason:'already_signed_in',typed:false,pressed}:{status:'refused',reason:'no_google_button',typed:false};
+    ctx.on('page',onPage);
+    at('google:press');pressed=true;const t0=Date.now();
+    if(f.frame){
+      // Google draws its button in a frame of its own address. A frame of another website that was there before this run
+      // connected is not always handed to the driver, so the press is a real click on the frame's place in the page: it lands
+      // on Google's button, which fills the frame. What opens is checked below: only Google's own address is ever acted on.
+      const box=page.locator('[data-procurator-g="frame"]').first();
+      await box.scrollIntoViewIfNeeded({timeout:3000}).catch(()=>{});
+      await box.click({timeout:5000});}
+    else await page.locator('[data-procurator-g="btn"]').first().click({timeout:5000});
+    let end=t0+30000,picked=0,saw=false,verifyUntil=0;
+    while(Date.now()<end){
+      await sleep(400);
+      if(auth&&auth.isClosed())break;                // Google's window finished (or was closed): the site's page says how it went
+      const target=auth||page,o=originOf(target.url());
+      if(!o)continue;                                // a window that is still opening
+      if(o!==G){
+        if(origins.includes(o)){                     // still (or again) on the site's own address
+          if(target===page&&saw)break;
+          if(!saw&&Date.now()-t0>12000)return await stop('refused','google_did_not_open');
+          continue;}
+        // neither the site nor Google: nothing is pressed there. After Google, it is the site bringing the visitor back on an
+        // address that was not saved with the login (the owner adds it: vault-google add ... --also ADDRESS).
+        return saw?await stop('failed','wrong_address'):await stop('refused','google_button_led_elsewhere');
+      }
+      saw=true;
+      const s=await target.evaluate(GSCREEN,account).catch(()=>null);
+      if(!s||s.kind==='other')continue;
+      if(s.kind==='chooser'){
+        if(!s.mine)return await stop('failed','google_account_not_signed_in');
+        if(!picked){picked=Date.now();at('google:choose');await target.locator('[data-procurator-g="tile"]').first().click({timeout:5000}).catch(e=>note(e));}
+        else if(Date.now()-picked>12000)return await stop('failed','google_did_not_finish');
+        continue;}
+      if(s.kind==='consent')return await stop('failed','google_asks_consent');
+      // a password, a passkey, "verify it's you", or no session at all: the owner's own hands, at the computer, or not at all
+      if(!verifyUntil){verifyUntil=Date.now()+wait;end=Math.max(end,verifyUntil+8000);at('google:owner_verifies');}
+      if(Date.now()>=verifyUntil)return await stop('failed',s.kind==='identifier'?'google_not_signed_in':'google_wants_verification');
+    }
+    at('google:back');
+    const done=Date.now()+15000;let good=0;
+    while(Date.now()<done){
+      await sleep(500);
+      const o=originOf(page.url());
+      if(o===G||!o)continue;
+      if(!origins.includes(o))return await stop('failed','wrong_address');
+      if(await humanCheck(page))return await stop('failed',SAID.human_check);
+      const g=await page.evaluate(GBTN,G).catch(()=>null);
+      if(!g)continue;
+      if(!g.frame&&!g.btn&&!g.form){if(++good>=2){
+        if(await wallState(page,3000)==='stays')return await stop('failed',WALL_REASON);
+        return {status:'signed_in',typed:false,pressed};}}
+      else good=0;
+    }
+    return await stop('failed',saw?'site_did_not_sign_in':'google_did_not_open');   // never the three-try lock's word: no password was used
+  }catch(e){
+    note(e);return await stop('failed','driver_error');
+  }finally{
+    ctx.off('page',onPage);
+    if(auth&&!auth.isClosed())await auth.close().catch(()=>{});
+  }
+}
+
 function okPrefs(p){
   p=p&&typeof p==='object'?p:{};
   return {code_by:Array.isArray(p.code_by)?p.code_by.filter(k=>PREF_KINDS.has(k)).slice(0,7):[],keep_signed_in:p.keep_signed_in===true,remember_device:p.remember_device===true};
@@ -1172,6 +1293,14 @@ async function main(input){
       at('prepare:open');
       try{await page.goto(input.login_url,{waitUntil:'domcontentloaded',timeout:25000});}
       catch(e){note(e);return {ok:false,reason:'page_did_not_load',origin:originOf(page.url())};}
+      if(input.google){                              // 1.9.0: a "Sign in with Google" login needs the right website, not a form
+        await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await sleep(800);
+        const origin=originOf(page.url());
+        if(!origins.includes(origin))return {ok:false,reason:'wrong_address',origin};
+        if(!(page.url().startsWith('https://')||TEST.has(origin)))return {ok:false,reason:'not_https',origin};
+        if(!(await secure(page)))return {ok:false,reason:'certificate_problem',origin};
+        return {ok:true,origin,step:'google'};
+      }
       if(input.rp){                                  // 1.4.0: a passkey login needs the right website, not a form
         await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await sleep(800);
         const origin=originOf(page.url());
@@ -1250,6 +1379,7 @@ async function main(input){
     if(pages.length!==1)return {status:'refused',reason:'tabs_changed',typed:false};
     const page=pages[0];
     await focusTab(page);
+    if(input.op==='google'){at('google:sign_in');return await googleSignin(page,origins,input);}   // 1.9.0
     if(input.op==='passkey'){at('passkey:sign_in');const st={};const r=await passkeySignin(page,origins,input,input.secret||{},st);input.secret=null;return {...r,sign_count:st.count};}
     const prefs=okPrefs(input.prefs);
     if(input.op==='code'&&await OKTA.detect(page)){

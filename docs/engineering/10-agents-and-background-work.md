@@ -1,7 +1,7 @@
 ---
 title: Agents and background work
 product: core
-release: 0.57.5
+release: 0.58.3
 status: tested
 audience: engineer
 ---
@@ -66,13 +66,29 @@ The gateway's own `web_search` is denied and replaced by `search_web`, which run
 
 `/handover` builds a pack from a task, a matter or a day of chat research: the request, what is settled, open and tried, the findings, the trail, the sources with the page text PROCURATOR kept, the report and the verifier's notes. Claude, ChatGPT or Codex open it through the [remote connector](13-remote-mcp-connector.md). Work they send back is stored as **outside work**, labelled with the app, never acted on; its findings join the ledger as *outside, not yet checked* and never settle a question or stop a search by themselves. Health work, Google's answers and approval codes never go into a pack. Off by default; each app gets only the permissions the owner grants. **Tested**; not yet run live with the apps.
 
+## Heavy research waits for the owner (0.58.0)
+
+Research whose estimate is $2 or more (`/heavy limit`, $0.50 to $25) stops before any model runs, as a task waiting for the owner. `heavy.py` makes the estimate and `heavy.mjs` asks the question.
+- **`/handover prep ID`.** A collector on the cheapest model (at most $0.40) gathers the owner's records into one pack, with a work order for the owner's own ChatGPT, Claude or Codex plan. The collector does not answer, browse, draft or send.
+- **The return.** When the work comes back, code checks that every cited record exists in the pack and every quoted passage is in its record. A finish run on a mid-tier model of the other family (at most $0.75) then writes the answer.
+- **`/job ID run`** runs it here with its full setup and verifier. **`/jobcancel ID`** drops it.
+- **Matters.** A task finds its matter from a name in the matter's own words, and `/job ID matter NAME` links one afterwards. Task words ("onboarding", "profile", "update") never pick a matter.
+
+## Keeping the token bill down (0.58.1, 0.58.2)
+
+- **One reply's limit.** After 12 model calls (or $0.30) the reply's tools are withdrawn and it answers with what is done; at 24 (or $0.60) it is stopped and the owner is told (`/budget`).
+- **Effort.** A background task's lead and helpers run at medium effort at most. "Research this" in the request lifts the limit (`agent_tune.py`, `RESEARCH_RE`).
+- **Browser steps on the step worker.** Routine browser steps run on the cheaper step worker, not the chat's model.
+- **Prompt cache.** Claude models keep a 5-minute prompt cache: background calls come seconds apart, and the 1-hour cache's writes cost twice the input price. `/meter cache` shows cache reads, writes and uncached input per model and per kind of work.
+- **The activity record** is written by the server from the tools that ran, not by a model turn.
+
 ## When a provider runs out of credit (0.57.3)
 
 The gateway's billing wording is recognised at the first refusal, which ends the retries. The owner gets one message naming the account. Tasks move to another provider's models where one is set up; a task with no other provider waits for credit (8 tries, 15.5 minutes apart) instead of running empty sessions; health tasks wait. Gemini closes the fallback lists when its key is on the gateway.
 
 ## Models
 
-The chat and each agent choose from the models whose keys are on the server (`/ai`): Claude Opus, Sonnet and Haiku, and GPT models when an OpenAI key is added. Haiku 5.5 (0.57.5) is the cheapest and fastest, suited to quick one-step requests; long multi-step work does better on Sonnet. The meter prices each call, including the higher rate for a prompt over 100,000 tokens. Routine browser steps can run on a cheaper model than the chat (`/webspeed`).
+The chat and each agent choose from the models whose keys are on the server (`/ai`): Claude Opus, Sonnet and Haiku, and GPT models when an OpenAI key is added. Haiku 5.5 (0.57.5) is the cheapest and fastest, suited to quick one-step requests; long multi-step work does better on Sonnet. `bin/chat-default-config-update.py` (0.58.2) makes Haiku the chat's default at medium effort, with Terra as its fallback. The meter prices each call, including the higher rate for a prompt over 100,000 tokens. Routine browser steps can run on a cheaper model than the chat (`/webspeed`).
 
 ## Matters
 

@@ -287,7 +287,7 @@ def rid(tag):
 # 0.56.1 (fix list F7): E07 looked for "0.20.0" in the release table, which the 0.56.0 manual no longer lists. It now checks
 # what matters: the plugin's version, the manual's own version, its topic count and a row for this release.
 B11_REFUSALS = ('second step', 'There is no vault sign-in to finish')   # 0.53.3 wording, and 0.56.1's
-MANUAL_TOPICS = 29   # 0.56.1: the dashboard topic; 0.56.5: links; 0.57.2: research, handover; 0.57.4: setup
+MANUAL_TOPICS = 30   # 0.56.1: the dashboard topic; 0.56.5: links; 0.57.2: research, handover; 0.57.4: setup; 0.58.0: heavy
 
 
 def e07_js(plugin='/opt/procurator/integrations/web-plugin'):
@@ -828,7 +828,11 @@ console.log('A22JSON'+JSON.stringify(out));
         offline = re.search(r'\b(?:PC|computer)\b[^.]{0,80}\b(?:offline|not reachable|unreachable|asleep|off)\b', reply, re.I)
         if offline:
             raise Warn('the PC was not reachable, and the reply said so: ' + reply[:160])
-        raise Fail('no outlook_mail call for "check my Outlook emails on the PC" (history via %s). Reply: %s' % (out.get('history_method'), reply[:200]))
+        # 0.57.9 (Dec 12: this failed once with an EMPTY reply after 32 s, which told nothing): say how the turn ended, so a turn that
+        # returned nothing (a provider error, a timeout) is told apart from an answer that did not use the tool.
+        w = out.get('wait') if isinstance(out.get('wait'), dict) else {}
+        ended = 'the turn ended "%s"%s after %d s' % (str(w.get('status') or 'unknown')[:30], (' (' + str(w.get('error') or w.get('reason') or w.get('stopReason'))[:160] + ')') if (w.get('error') or w.get('reason') or w.get('stopReason')) else '', time.time() - t0)
+        raise Fail('no outlook_mail call for "check my Outlook emails on the PC" (history via %s); %s. Reply: %s' % (out.get('history_method'), ended, reply[:200] or '(empty: the model returned no text)'))
     check('A22', 'Outlook: "check my Outlook emails on the PC" reaches outlook_mail without naming it (0.50.3)', a22, blocker=True)
 
     def a23():
@@ -892,6 +896,10 @@ console.log('A22JSON'+JSON.stringify(out));
                 continue                                  # a plugin this box does not carry
             if "catalogMode: 'direct-only'" not in text or 'DIRECT_TOOLS' not in text:
                 problems.append('%s does not mark the direct tools (run its deploy)' % plugin)
+            # 0.58.0: the gate offers each tool result to the pack builder; mail reads are captured in the mail plugin's copy.
+            # (The voice plugin registers no tool that opens a record: its copy is brought up to date by the next voice deploy.)
+            if plugin != 'voice-plugin' and 'procurator.assetCapture' not in text:
+                problems.append('%s has the connector gate from before 0.58.0, so a prepared pack misses the records its tools open (run bin/deploy-procurator-%s.sh)' % (plugin, plugin.split('-')[0]))
         tg = (c.get('channels') or {}).get('telegram')
         if isinstance(tg, dict) and tg.get('dmHistoryLimit') != 0:
             problems.append('the gateway still adds its own chat window (channels.telegram.dmHistoryLimit is %r)' % (tg.get('dmHistoryLimit'),))
@@ -1655,7 +1663,24 @@ def section_e():
             raise Warn('could not check: ' + line[:120])
         if not r.get('ok'):
             raise Fail('Haiku 5.5 not available (%s): /webspeed terra or /webspeed off' % r.get('reason'))
-        return 'Haiku 5.5 available to the routine-step worker'
+        # 0.57.8 (Dec 13, browser task 4b2df8d2: "model not allowed: anthropic/claude-haiku-5-5"): this check passed on Dec 12 while the
+        # gateway refused the worker, because it asked the provider only. The worker is a session of the main agent, so the main
+        # agent's effective allow list (its own modelPolicy.allow, else the default one) must let the model through.
+        ref = 'anthropic/claude-haiku-5-5'
+        cfg = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        agents = cfg.get('agents') or {}
+        own = ((agents.get('entries') or {}).get('main') or {}).get('modelPolicy') or {}
+        default = (agents.get('defaults') or {}).get('modelPolicy') or {}
+        where, allow = ('agents.entries.main.modelPolicy.allow', own.get('allow')) if isinstance(own.get('allow'), list) else \
+                       ('agents.defaults.modelPolicy.allow', default.get('allow')) if isinstance(default.get('allow'), list) else (None, None)
+        if allow and not any(isinstance(x, str) and (x == ref or (x.endswith('*') and ref.startswith(x[:-1]))) for x in allow):
+            raise Fail('the provider answers for Haiku 5.5, but %s does not allow %s: the gateway refuses the routine-step worker ("model not allowed") '
+                       'and every approved browser task runs on the chat\'s model. Run sudo python3 bin/agent-models-config-update.py, then restart '
+                       'the gateway (a deploy does both).' % (where, ref))
+        listed = set((agents.get('defaults') or {}).get('models') or {})
+        if listed and ref not in listed:
+            raise Warn('Haiku 5.5 is allowed for the routine-step worker but is not in the gateway model catalog (it runs with default parameters); /ai haiku once adds it')
+        return 'Haiku 5.5 available to the routine-step worker and allowed by the gateway (%s)' % (where or 'no model policy: every model allowed')
     check('E05', 'Cheap model for routine steps is reachable', e05)
 
     def e06():

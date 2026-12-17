@@ -25,13 +25,13 @@ social_post_send oauth_begin oauth_complete oauth_disconnect oauth_rename events
 home_approve home_grant home_off home_on home_revoke library_bulk library_caption_run library_capture library_download library_drive library_encrypt library_inbox library_setting library_delete library_ingest library_status library_add library_note library_update library_refresh
 live_reveal_confirm live_reveal_request
 email_pairs portal_sites health_labs_records machine_pause
-owner_followups owner_stop work_put work_load work_get work_list work_remove work_archive work_pin work_release work_resource_free work_locks work_browser_task route_once
+owner_followups owner_stop work_put work_load work_get work_list work_remove work_archive work_pin work_release work_resource_free work_locks work_browser_task work_job_browser_tasks route_once
 memory_status memory_items memory_pin memory_forget memory_forget_preview memory_folder_add memory_folder_remove memory_folders memory_folders_due memory_folder_plan memory_folder_done memory_snapshot_versions context_pack memory_matter_lines memory_brief_get memory_brief_run memory_matters memory_backfill memory_upkeep memory_bench_get memory_bench_set memory_bench_draft memory_bench_run
-agent_plan agent_check agent_task_overrides agent_override agent_settings_set agent_reset agent_restore agent_versions agent_once_set agent_default_set agents_auto_set agent_outcome agents_stats agent_spend
+agent_plan agent_check agent_task_overrides agent_close_requests agent_override agent_settings_set agent_reset agent_restore agent_versions agent_once_set agent_default_set agents_auto_set agent_outcome agents_stats agent_spend
 answer_route routing_get routing_set matter_resolve matter_sheet matter_create matter_forget matter_alias matter_remove
 answer_cases answer_case_get answer_case_add answer_case_remove answer_grade
 web_confirmations research_record research_findings research_pack research_status research_ledger research_set research_seed research_last_task research_trail
-handover_status handover_set handover_handoff handover_end handover_summary handover_return_owner handover_outside handover_perms connector_perms'''.split()),   # 0.38.0 owner commands: /emailsite /healthsite /healthrecords; 0.47.0 the work store (plugin plumbing on the owner socket)
+handover_status handover_set handover_handoff handover_end handover_summary handover_return_owner handover_outside handover_perms handover_send handover_brief handover_asset_add handover_prep_open handover_prep_state handover_return_file heavy_check heavy_set heavy_setup heavy_status research_link_task connector_perms'''.split()),   # 0.38.0 owner commands: /emailsite /healthsite /healthrecords; 0.47.0 the work store (plugin plumbing on the owner socket)
     'mail': {'assistant_address_set', 'cal_approve', 'send', 'trash', 'sms_send', 'auto_cc_set', 'mail_name', 'mail_name_set'},   # mail 0.9.7: /mailname
 }
 
