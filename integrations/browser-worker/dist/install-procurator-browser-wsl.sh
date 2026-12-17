@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PROCURATOR home browser for a Windows PC (your own Windows account on it) — run INSIDE Ubuntu on WSL2, as your normal Ubuntu user.
-# Generated 2026-12-12 with browser worker 1.9.0 (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
+# Generated 2026-12-16 with browser worker 1.9.0 (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
 #   bash install-procurator-browser-wsl.sh            install or update (keeps your site profiles and sign-ins)
 #   bash install-procurator-browser-wsl.sh --remove   stop it and remove this Windows account's scheduled task (profiles are kept)
 # What it does:
