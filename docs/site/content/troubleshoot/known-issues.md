@@ -50,7 +50,7 @@ Two behaviours are left as they are until the owner decides: background jobs clo
 - **Sites built on Salesforce** are read and operated in a lab of Salesforce's own page runtime (19 checks); not yet on a live site. Other business platforms are only *named* when a page is read.
 - **The iCloud relay** (sender name and attachments on iCloud mail) is the reference box's own setup; on a new install, iCloud mail is sent without it.
 - **Outlook**: read only; attachments and forwarded originals are not read.
-- **Routines, Handover, research reuse and the Install Manager** (0.57.0 to 0.57.5) pass their automated and lab tests and are deployed on the maintainer's server; none is proven live yet. [What's proven](../start/proven.md) has the row for each.
+- **Routines, Handover, research reuse, the Install Manager, heavy research, fewer approval cards and Sign in with Google** (0.57.0 to 0.58.3) pass their automated and lab tests and are deployed on the maintainer's server; none is proven live yet. [What's proven](../start/proven.md) has the row for each.
 - **The dashboard**: the Dec 3 battery's findings are fixed in this release, but its security rows have not been run yet.
 
 ## Being fixed next

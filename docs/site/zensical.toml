@@ -50,6 +50,7 @@ nav = [
     { "Phone calls" = "use/calls.md" },
     { "Background tasks" = "use/work.md" },
     { "Research and its ledger" = "use/research.md" },
+    { "Heavy research on your own plan" = "use/heavy.md" },
     { "Handover to Claude, ChatGPT, Codex" = "use/handover.md" },
     { "Task packets" = "use/packets.md" },
     { "Memory and library" = "use/memory.md" },
