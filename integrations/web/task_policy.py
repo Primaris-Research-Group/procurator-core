@@ -257,13 +257,13 @@ def classify_key(step,controls,page=None):
     if key!='Enter':return {'class':'neutral','reasons':['key '+str(key)]}
     if not c:return {'class':'protected','reasons':['Enter with no field named']}
     if protected_field(c) or sends_protected(c,controls):return {'class':'protected','reasons':['the form holds a protected field']}
-    if search_field(c):return {'class':'navigate','reasons':['Enter in a search box (shows results)']}
+    if search_field(c) and search_form(c,controls)[0] is not False:return {'class':'navigate','reasons':['Enter in a search box (shows results)']}
     action=c.get('form_action') or ''
     if action:
         sub=[x for x in controls or [] if x is not c and (x.get('form_action') or '')==action and ((x.get('type') or '')=='submit' or ((x.get('tag') or '')=='button' and (x.get('type') or '') in ('','submit')))]
         if len(sub)==1:
             # Enter sends what is typed, so it is never less than a commit, unless the form's own button only searches or filters.
-            got=classify_target(sub[0],page);label=space(sub[0].get('label') or '')
+            got=classify_target(sub[0],{**(page or {}),'controls':controls or []});label=space(sub[0].get('label') or '')   # 0.58.5 (A8): with the form's fields
             if got['class']=='navigate' and search_submit(label):return {'class':'navigate','reasons':['Enter sends a search form like "'+label[:40]+'"']}
             if got['class'] in ('final','commit','protected'):return {'class':got['class'],'reasons':['Enter sends this form like "'+label[:40]+'"']+list(got.get('reasons') or [])}
             return {'class':'commit','reasons':['Enter sends what is typed in this form, like "'+label[:40]+'"']}
@@ -1501,6 +1501,62 @@ def form_typed(control,controls):
     typed=[c for c in controls or [] if c is not control and in_same_form(c,control) and typed_entry(c)]
     return len(typed),bool(typed) and all(search_field(c) for c in typed)
 
+# 0.58.5 (A8): a button's words alone never make it a search. A lone click on the "Search" button of an order form with a quantity
+# filled in was classed navigate by its label (search_submit, NAV_LABEL), so it ran in a read-only task and would have run in an
+# autonomous one with no review. A button that sends its form is navigation only when the form is a search or filter form.
+SEARCH_FORM_SENDS = re.compile(r'quantit|\bqty\b|password|passcode|passwd|secret|token|\bssn\b|social.?security|card|cvv|cvc|csc|credit|debit|'
+                               r'routing|iban|account.?(?:number|no)|\bcode\b|\bpin\b|one.?time|\botp\b|verification|\bid\b|identification|'
+                               r'member.?(?:ship)?.?(?:number|no)|policy.?(?:number|no)|licen[cs]e|passport|\btax|payment|\bpay\b', re.I)
+SEARCH_FORM_NAMES = re.compile(r'(?<![a-z])(?:cart|basket|order)s?(?![a-z])', re.I)
+# The words of an action path that commit, matched as whole words or path segments ("/books/search" and a host such as
+# www.bookingsite.example are not "book"); "sign-in" is the two words sign, in.
+SEARCH_FORM_ACTION_WORDS = frozenset(('book','booking','reserve','cart','basket','checkout','order','orders','buy','purchase','pay','payment',
+                                      'register','signup','subscribe','login','signin'))
+SORT_CHOICE = re.compile(r'^\W*(?:asc|desc|ascending|descending|newest|oldest|latest|price|relevance|relevant|date|popular\w*|rating|'
+                         r'name|title|a\s*-\s*z|z\s*-\s*a|low\s+to\s+high|high\s+to\s+low|best\s+match\w*|featured|distance)\b', re.I)
+def action_commits(action):
+    """0.58.5 (A8): the commit word in a form's action path, or None. The path only (never the host), split into words."""
+    path=urllib.parse.unquote(urllib.parse.urlsplit(str(action or '')).path).lower()
+    words=[w for w in re.split(r'[^a-z0-9]+',path) if w]
+    for i,w in enumerate(words):
+        if w in SEARCH_FORM_ACTION_WORDS:return w
+        if w=='sign' and i+1<len(words) and words[i+1]=='in':return 'sign-in'
+    return None
+def sort_control(c):
+    """0.58.5 (A8): a sort control, not an order field: named sort, sortby or orderby, or a select or radio whose choices sort."""
+    name=' '.join(str(c.get(k) or '') for k in ('name','id')).lower()
+    if re.search(r'(?<![a-z])(?:sort|sort_?by|order_?by)(?![a-z])',name):return True
+    tag=(c.get('tag') or '').lower();typ=(c.get('type') or '').lower()
+    if tag=='select' or typ=='radio':
+        choices=[space(str(o.get('label') or o.get('value') or '')) for o in c.get('options') or []]
+        if typ=='radio':choices=[space(str(c.get('label') or '')),space(str(c.get('value') or ''))]
+        if re.search(r'\bsort',space(str(c.get('label') or '')),re.I):return True
+        return bool(choices) and all(SORT_CHOICE.match(x) for x in choices if x)
+    return False
+def field_words(c):
+    return ' '.join([space(str(c.get(k) or '')) for k in ('label','placeholder')]+[name_words(c.get('name')),name_words(c.get('id'))])
+
+def search_form(control,controls):
+    """0.58.5 (A8): (True, '') when the form the control sends is a search or filter form, (False, why) when it is not, (None, '')
+    when the control sends no form. A search or filter form sends no filled quantity, password, payment, card, code or ID-like field
+    (a sign-in box left empty in a page-wide form is not sent as a sign-in); no field of it, hidden ones included, names a cart or an
+    order (a sort control, sort_control, is not one); and its action path names no commit word (action_commits: book, booking,
+    reserve, cart, basket, checkout, order(s), buy, purchase, pay(ment), register, signup, subscribe, login, signin, sign-in, as
+    whole words or path segments, never in the host). GET is not required: many government sites put the whole page in one POST form."""
+    c=control or {}
+    if not (c.get('form_action') or isinstance(c.get('form'),int)):return None,''
+    word=action_commits(c.get('form_action'))
+    if word:return False,'the form sends to an address that says "%s"'%word
+    for x in controls or []:
+        if not isinstance(x,dict) or x is c or not in_same_form(x,c):continue
+        if (x.get('tag') or '').lower() in ('button','a') or (x.get('type') or '').lower() in ('submit','button','image','reset'):continue   # what it sends: its fields
+        words=field_words(x)
+        if SEARCH_FORM_NAMES.search(words) and not sort_control(x):return False,'the form carries a cart or order field ("'+words.strip()[:40]+'")'
+        filled=typed_entry(x) or (protected_field(x) and str(x.get('value') or '') not in ('',)) or \
+               ((x.get('type') or '')=='hidden' and str(x.get('value') or '').strip()) or ((x.get('type') or '') in ('checkbox','radio') and x.get('checked'))
+        if filled and SEARCH_FORM_SENDS.search(words):return False,'the form sends "'+words.strip()[:40]+'"'
+    return True,''
+
 # 0.37.2 (Nov 15, preparing the Hospitalco benefits enrollment): "Complete Enrollment", "Elect", "Waive Coverage" and "Save &
 # Continue" were classed neutral or navigate (the strong word list has "enroll" but not "enrollment"; plan cards are buttons,
 # not typed fields), so an autonomous task could have submitted benefit elections without the owner's review. Benefit
@@ -1565,6 +1621,14 @@ def classify_target(control,page=None):
     # warning) has already run.
     if typ!='submit' and (c.get('haspopup') or c.get('combobox') or isinstance(c.get('expanded'),bool) or tag=='summary' or OPENER_LABEL.match(label)):
         return out('navigate','opens a menu or a section')
+    # 0.58.5 (A8): a button that sends a form that is not a search or filter form (search_form: from the page's controls, when the
+    # caller has them) is classed by what the form sends, never by its words: "Search" on an order form is a commit
+    sends=tag in ('button','input') and (typ in ('submit','image') or ((in_form or isinstance(c.get('form'),int)) and typ in ('button','')))
+    if sends and isinstance(page.get('controls'),list):
+        sf,why=search_form(c,page['controls'])
+        if sf is False:
+            r=out('commit','"%s" sends a form that is not a search: %s'%(label[:40] or 'the button',why))
+            return {**r,'basis':'entries'} if typed_n or filled else r
     if typed_n and (typ=='submit' or (in_form and typ=='button')) and not page.get('search_only') and not search_submit(label):
         return {**out('commit','"%s" sends %d typed entr%s'%(label[:40] or 'the form',typed_n,'y' if typed_n==1 else 'ies')),'basis':'entries'}
     if NAV_LABEL.search(label):return out('navigate','navigation button')

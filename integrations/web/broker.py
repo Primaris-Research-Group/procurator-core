@@ -4625,11 +4625,11 @@ class Broker:
                     planned={x['control'].get('ref'):x.get('value') for x in prepared if x['kind']=='fill' and x.get('control')}
                     controls_now=[{**c,'value':planned[c.get('ref')]} if c.get('ref') in planned else c for c in snap['controls']] if planned else snap['controls']
                     typed_n,search_only=form_typed(e['control'],controls_now)   # 0.55.1 (R2-A)
-                    e['target_class']=classify_target(e['control'],{'url':snap['url'],'total':page_total,'filled':form_filled(e['control'],controls_now),'typed':typed_n,'search_only':search_only,
+                    e['target_class']=classify_target(e['control'],{'url':snap['url'],'total':page_total,'filled':form_filled(e['control'],controls_now),'typed':typed_n,'search_only':search_only,'controls':controls_now,
                         'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),'signed_in':bool(s.get('site_login')),'enrollment':enrollment_page(snap),'relaxed':relax})
                     # A control that submits, commits or is protected is planned against the live page, exactly: read it now.
                     if reused is not None:
-                        worst=classify_target(e['control'],{'url':snap['url'],'total':0.0,'filled':max(1,form_filled(e['control'],snap['controls'])),'typed':max(1,form_typed(e['control'],snap['controls'])[0]),'search_only':form_typed(e['control'],snap['controls'])[1],'cookie_notice':False,'signed_in':bool(s.get('site_login')),'enrollment':True,'relaxed':relax})
+                        worst=classify_target(e['control'],{'url':snap['url'],'controls':snap['controls'],'total':0.0,'filled':max(1,form_filled(e['control'],snap['controls'])),'typed':max(1,form_typed(e['control'],snap['controls'])[0]),'search_only':form_typed(e['control'],snap['controls'])[1],'cookie_notice':False,'signed_in':bool(s.get('site_login')),'enrollment':True,'relaxed':relax})
                         if {e['target_class']['class'],worst['class']}&{'final','commit','protected'}:return self._call('prepare',{**args,'fresh_read':True},privileged)
                     if e['target_class']['class'] in ('final','commit'):
                         # 0.19.1 (QA T3-04): an already-pressed final button is not offered for approval again unless the page proves it failed.
