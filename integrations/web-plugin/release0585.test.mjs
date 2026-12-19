@@ -134,3 +134,23 @@ test('a task that ended out of sight (stopped, expired) is dropped when the serv
   await g.run('web_task_get', {id: S2});
   assert.deepEqual(g.sent('task_get'), [S2, T1, S2, T2], 'the new resolution is kept');
 });
+
+// 0.58.5 A5: web_task_complete states the limits the server enforces (task_controller.COMPLETE_LIMITS), in its schema and its
+// description, so the assistant never meets "Unsupported text or length" for a limit it was not told.
+test('web_task_complete states the server\'s own limits for each field', async () => {
+  const fs = await import('node:fs');
+  const py = fs.readFileSync(new URL('../web/task_controller.py', import.meta.url), 'utf8');
+  const m = /^COMPLETE_LIMITS=\{([^}]*)\}/m.exec(py);
+  assert.ok(m, 'task_controller.py keeps COMPLETE_LIMITS');
+  const server = Object.fromEntries([...m[1].matchAll(/'(\w+)':(\d+)/g)].map(x => [x[1], Number(x[2])]));
+  assert.deepEqual(Object.keys(server).sort(), ['answer', 'note', 'page']);
+  const tools = new Map();
+  registerTasks({registerTool: (factory, opts) => tools.set(opts.name, factory), registerCommand() { }}, async () => ({}), () => { });
+  const tool = tools.get('web_task_complete')(CHAT), p = tool.parameters.properties, item = p.requirements_check.items.properties;
+  assert.equal(p.answer.maxLength, server.answer); assert.equal(item.page.maxLength, server.page); assert.equal(item.note.maxLength, server.note);
+  const n = x => x.toLocaleString('en-US');
+  assert.match(tool.description, new RegExp(`answer: up to ${n(server.answer)} characters, line breaks allowed`));
+  assert.match(tool.description, new RegExp(`note: up to ${n(server.note)} characters, line breaks allowed`));
+  assert.match(tool.description, new RegExp(`page: up to ${n(server.page)} characters`));
+  assert.match(tool.description, /no other control or direction characters/);
+});

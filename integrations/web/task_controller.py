@@ -12,6 +12,9 @@ def site_of_spec(spec):
     host=_u.urlsplit(spec.get('origin') or '').hostname or 'unknown'
     return host[4:] if host.startswith('www.') else host
 
+# 0.58.5 (A5): what web_task_complete takes, in characters; the plugin's schema and description state the same (release0585.test.mjs)
+COMPLETE_LIMITS={'answer':1500,'page':2048,'note':200}
+
 # 0.58.2 (H2, Dec 16: approving the profile-picture task cancelled Project Atlas's browser task, which was waiting for the owner's
 # identity check, and nobody was told). An approved task replaces only an earlier version of the SAME errand on its browser: the same
 # conversation, the same website and a title sharing at least half its words. Another errand's RUNNING task is paused (/webcontinue
@@ -818,7 +821,7 @@ class Tasks:
         tried goes back to the assistant with the ladder (twice at most; the third time it is kept and marked)."""
         from broker import page_key
         from bench import BLOCKED_ANSWER
-        b=self.b;answer=str(args.get('answer') or '')
+        b=self.b;answer=self.text(str(args.get('answer') or ''),COMPLETE_LIMITS['answer'],'answer',lines=True)   # 0.58.5 (A5): checked first
         outcome=args.get('outcome')
         if outcome is not None and outcome not in self.OUTCOMES:raise ValueError('outcome is found, partial, not_found or blocked_by_site.')
         if outcome is None:outcome='not_found' if self.GAVE_UP.search(answer) else 'found'
@@ -845,7 +848,9 @@ class Tasks:
             if missing:raise ValueError('requirements_check has no entry for requirement(s) %s: %s.'%(', '.join(map(str,missing)),'; '.join(reqs[i-1] for i in missing)))
             rows=[];log=None;confirmed=[]
             for i,q in enumerate(reqs,1):
-                x=by.get(i) or {};met=x.get('met') is True;page=str(x.get('page') or '')[:500];why=' '.join(self.text(str(x.get('note') or ''),200).split())
+                x=by.get(i) or {};met=x.get('met') is True
+                page=self.text(str(x.get('page') or ''),COMPLETE_LIMITS['page'],'requirements_check page (requirement %d)'%i)
+                why=' '.join(self.text(str(x.get('note') or ''),COMPLETE_LIMITS['note'],'requirements_check note (requirement %d)'%i,lines=True).split())
                 c=conduct[i]
                 if c:
                     if log is None:log=self.conduct_log(r,spec,snap)
@@ -1267,7 +1272,7 @@ class Tasks:
             self.model_context(r,args.get('runtime_context'))
             items=args.get('requirements')
             if not isinstance(items,list) or not 1<=len(items)<=10:raise ValueError('requirements: 1 to 10 short lines, each one thing the task asks for, in its own words.')
-            items=[' '.join(self.text(str(x),150).split()) for x in items]
+            items=[' '.join(self.text(str(x),150,'requirement %d'%n).split()) for n,x in enumerate(items,1)]
             if not all(items):raise ValueError('Each requirement is a short line of text.')
             b.event(r['id'],'requirements',{'items':items})
             return {'id':r['id'],'requirements':[{'n':i+1,'requirement':x} for i,x in enumerate(items)],
@@ -1392,7 +1397,7 @@ class Tasks:
                 snap=self.recorded_snap(spec) if late else b.snapshot(b.session(spec['session_id']))
                 checked=self.check_answer(r,spec,args,snap)
                 if late:checked['kept_after_close']=True
-                outcome={'research':True,'answer':self.text(str(args.get('answer') or ''),1500),'url':snap.get('url','')[:500],'title':snap.get('title','')[:200],
+                outcome={'research':True,'answer':self.text(str(args.get('answer') or ''),COMPLETE_LIMITS['answer'],'answer',lines=True),'url':snap.get('url','')[:500],'title':snap.get('title','')[:200],
                          'lane':self.lane_of(spec),'browser_session':spec['session_id'],**checked}
                 b.event(r['id'],'complete',{'confirmation':'research answer','url':outcome['url'][:200]})
                 try:

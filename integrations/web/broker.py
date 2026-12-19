@@ -391,9 +391,21 @@ def public_value(value):
     if isinstance(value,list):return [public_value(v) for v in value]
     return value
 
-def text(value,maximum=500):
-    if not isinstance(value,str) or len(value)>maximum or any(ord(c)<32 for c in value) or any(c in value for c in '\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069'):
-        raise ValueError('Unsupported text or length.')
+def text(value,maximum=500,field=None,lines=False):
+    """0.58.5 (A5; Dec 18: 22 refusals in 8 cases, one four times in a row): a short text, refused with what is wrong, where and by
+    how much (the field, its limit and the length sent). lines=True lets line breaks through (\\r\\n is \\n): only the answer of a
+    read-only task and its requirement notes. Every other field takes one line, a typed value above all (field_text: a line break
+    there could act as Enter). Other control characters and the direction controls are refused everywhere."""
+    name=field or 'the text'
+    if not isinstance(value,str):raise ValueError('Unsupported text or length: %s must be text.'%name)
+    if lines:value=value.replace('\r\n','\n')
+    if len(value)>maximum:
+        raise ValueError('Unsupported text or length: %s is %s characters; its limit is %s. Shorten it and send it again.'%(name,format(len(value),','),format(maximum,',')))
+    bad=next((c for c in value if c in BIDI),None)
+    if bad:raise ValueError('Unsupported text or length: %s holds a direction control (U+%04X), which is refused. Remove it and send it again.'%(name,ord(bad)))
+    bad=next((c for c in value if ord(c)<32 and not (lines and c=='\n')),None)
+    if bad=='\n':raise ValueError('Unsupported text or length: %s holds a line break (U+000A); it takes one line. Send it on one line.'%name)
+    if bad:raise ValueError('Unsupported text or length: %s holds a control character (U+%04X). Remove it and send it again.'%(name,ord(bad)))
     return value
 
 # 0.56.6 (Dec 9, T-95: a text of 11,327 characters for a web form's 15,000-character box could not be typed. A fill value was
