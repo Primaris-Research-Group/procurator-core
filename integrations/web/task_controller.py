@@ -127,6 +127,8 @@ class Tasks:
         expires=r['expires'] or self.default_end(session,r)
         if r['status'] in ('draft','reviewed','active','awaiting_approval','paused','needs_attention') and (time.time()>expires or session['status'] in ('closed','failed')):
             with self.b.db() as db:db.execute("UPDATE web_tasks SET status='expired' WHERE id=?",(r['id'],))
+            # 0.58.4 (F2): why it ended and what it was doing, so a read-only answer sent just after its browser closed can still be kept
+            self.b.event(r['id'],'expired',{'was':r['status'],'why':'browser_closed' if session['status'] in ('closed','failed') else 'time','end':expires})
             r['status']='expired'
         return r
     def public(self,r):
@@ -179,6 +181,41 @@ class Tasks:
             try:b.telegram('Paused browser task %s ("%s") while %s ("%s") runs on the same browser. Nothing was undone; /webcontinue %s resumes it.'%(
                 oid,str(title)[:60],r['id'],str(spec.get('title') or '')[:60],oid))
             except Exception:pass
+
+    READ_NEXT=('Started read-only; no /webtask is needed and no card was sent. Write the requirements (web_task_requirements), continue with '
+               'web_task_step, and finish with web_task_complete: call it alone and wait for its answer (fix what it asks and call it again) '
+               'before you close the browser.')
+    def read_autostart(self,r,spec,rc,where='review'):
+        """0.58.4 (F1; pilot de54c7ca, Dec 17: 33 of 40 cases met "Task has not been activated by its owner" because the assistant did
+        not send web_task_review after web_task_prepare). A READ-ONLY task now starts by itself on EVERY browser: the owner's own, a
+        cloud browser, a /webbench test profile; at web_task_prepare, at web_task_review, or on its first use. Its authority is that it
+        cannot change anything: research_decision refuses every cart, booking, sign-in, upload, agreement and submit on the server,
+        whatever the assistant sends. A health portal browser starts under the owner's /healthread permission (its own notice);
+        /cards all brings the start card back everywhere else (a /webbench case is the owner's own approval and is not affected).
+        Returns the answer for the assistant, or None when this task does not start this way."""
+        b=self.b
+        if spec.get('mode')!='research' or not isinstance(rc,dict) or not rc or r['status'] not in ('draft','reviewed'):return None
+        try:hs=b.session(spec['session_id'])
+        except ValueError:return None
+        if hs.get('status')!='open':return None
+        bench=bool(getattr(b,'bench',None) and b.bench.is_bench_session_key(rc.get('sessionKey')))
+        health=bool(hs.get('health'))
+        if not bench and not health and b.cards_mode()=='all':return None
+        context=self.context(rc)
+        self.start(r,spec,context,'bench_autostarted' if bench else 'health_autostarted' if health else 'autostarted')
+        b.event(r['id'],'read_autostart',{'at':where})
+        if bench:
+            return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started under the owner\'s /webbench approval (read-only). '+self.READ_NEXT.split('. ',1)[1]}
+        if health:
+            try:b.telegram('Reading your '+b.health_label(hs['health'])+' health portal, read-only, in your own browser. Stop: /webstop '+r['id'])
+            except Exception:pass
+            return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started read-only under the owner\'s health reading permission; no /webtask is needed. '
+                    'Continue with web_task_step (open pages, follow links, navigation buttons only), save results with health_labs_capture, and finish with web_task_complete.'}
+        try:
+            b.send_with_buttons('READ-ONLY TASK STARTED — '+r['id']+'\nNothing to approve: a read-only task starts by itself (/cards all brings the start card back). The server refuses every change in it.\n\n'+preview(spec)+
+                '\n\nPause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec))
+        except Exception:pass
+        return {**self.public(self.row(r['id'])),'autostarted':True,'next':self.READ_NEXT}
 
     def neighbours(self,r,spec,context):
         """0.58.2 (H2): the other open tasks on this task's browser, as (replace, pause, keep) lists of (id, title, status)."""
@@ -368,7 +405,12 @@ class Tasks:
             raise ValueError('The task belongs to an earlier conversation. Create a fresh task review after a conversation reset.')
         return current
     def model_context(self,r,value):
-        if not r['context']:raise ValueError('Task has not been activated by its owner.')
+        if not r['context']:
+            # 0.58.4 (F1): a read-only task the assistant uses before (or without) web_task_review starts here, on its first use.
+            if r['status'] in ('draft','reviewed') and value and self.read_autostart(r,json.loads(r['spec']),value,'first_use'):
+                r.update(self.row(r['id']))   # the caller's copy now shows the started task
+                return
+            raise ValueError('Task has not been activated by its owner.')
         current=self.context(value);saved=json.loads(r['context'])
         # Two-speed loop (0.18.0): the task's own worker session (started by the gateway plugin, not choosable by a model) may step it.
         if r.get('worker_key') and current.get('agentId')=='main' and current.get('sessionKey')==r['worker_key']:return
@@ -758,6 +800,40 @@ class Tasks:
             'autostarted':any(e['kind']=='autostarted' for e in ev),'duplicates_refused':sum(1 for e in ev if e['kind']=='duplicate_refused'),
             'injection_flags':sum(1 for e in ev if e['kind']=='injection_flag'),'look_calls':sum(1 for e in ev if e['kind']=='look'),
             'worker_runs':sum(1 for e in ev if e['kind']=='worker'),'escalated':any(e['kind'] in ('escalated','paused_by_budget') for e in ev),'lane':self.lane_of(json.loads(r['spec']))}
+    ANSWER_GRACE=600
+    def answer_grace(self,r,spec):
+        """0.58.4 (F2; pilot de54c7ca, Dec 17: 9 of 40 answers were lost). The assistant sent web_task_complete and web_browser_close in
+        one batch; the first answer came back "Not yet: ..." or "Unsupported text or length", the close went through, and the fixed
+        answer met "Task is expired". A READ-ONLY task that was working when its browser closed (or its time ran out) still takes its
+        answer for ANSWER_GRACE seconds, checked against the pages it read (kept in memory; a restart forgets them, and then the
+        answer is refused as before). Not a health portal: nothing it showed is kept once its browser closes."""
+        if r['status']!='expired' or spec.get('mode')!='research':return False
+        b=self.b;sid=spec['session_id']
+        try:s=b.session(sid)
+        except ValueError:return False
+        if s.get('health'):return False
+        with b.db() as db:ev=db.execute("SELECT detail FROM task_events WHERE task_id=? AND kind='expired' ORDER BY ts DESC LIMIT 1",(r['id'],)).fetchone()
+        try:d=json.loads(ev['detail'] or '{}') if ev else {}
+        except ValueError:d={}
+        if d.get('was') not in ('active','needs_attention'):return False
+        end=(b.closed_at(sid) if hasattr(b,'closed_at') else None) if d.get('why')=='browser_closed' else d.get('end')
+        if not isinstance(end,(int,float)) or not 0<=time.time()-end<=self.ANSWER_GRACE:return False
+        return bool(b.page_texts(sid) or b.pages_read(sid))
+    def recorded_snap(self,spec):
+        """The last page this task's browser read, as the answer check sees a live page (no controls: nothing is pressed)."""
+        pages=self.b.page_texts(spec['session_id']) or []
+        last=pages[-1] if pages else {'url':(self.b.pages_read(spec['session_id']) or [''])[-1],'title':'','text':''}
+        return {'url':last.get('url') or '','title':last.get('title') or '','text':str(last.get('text') or '')[-60000:],'controls':[],'readiness':{}}
+    def unfinished_reads(self,sid):
+        """Read-only tasks still open on a browser that is being closed (web_browser_close says so)."""
+        out=[]
+        with self.b.db() as db:rows=db.execute("SELECT id,spec FROM web_tasks WHERE status IN ('active','needs_attention')").fetchall()
+        for x in rows:
+            try:sp=json.loads(x['spec'])
+            except ValueError:continue
+            if sp.get('session_id')==sid and sp.get('mode')=='research':out.append(x['id'])
+        return out
+
     def end_browser(self,r,spec,outcome):
         """What happens to a task's browser when the task completes (0.56.0-h1, Dec 2 ALDI battery AL-04).
 
@@ -870,6 +946,7 @@ class Tasks:
             if s['status']!='open':raise ValueError('Open the task browser first.')
             rid=self.text(args.get('request_id'),100)
             if len(rid)<8:raise ValueError('Use a stable task request_id.')
+            rc=args.get('runtime_context');args={k:v for k,v in args.items() if k!='runtime_context'}   # 0.58.4 (F1): the plugin sends it
             if args.get('mode')=='autonomous' and 'cards' not in args and b.cards_mode()=='all':args={**args,'cards':'all'}   # 0.58.3: the owner's /cards all
             spec=normalize_task(args,s,self.url,self.text)
             if spec.get('grants') and self.no_grants(spec,s):   # 0.58.3: health, bank, payment and official sites keep every card
@@ -885,7 +962,11 @@ class Tasks:
                 old=db.execute('SELECT id,spec FROM web_tasks WHERE request_id=?',(rid,)).fetchone()
                 if old:
                     if old['spec']!=encoded:raise ValueError('Task request ID already belongs to another revision.')
-                    return self.public(self.row(old['id']))
+                    again=None
+                    if rc and spec.get('mode')=='research':
+                        try:again=self.read_autostart(self.row(old['id']),spec,rc,'prepare')
+                        except ValueError:again=None
+                    return again or self.public(self.row(old['id']))
                 identifier=uuid.uuid4().hex[:16]
                 for name in spec.get('upload_files',[]):b.uploads.get(s['id'],name)   # each named file must already be staged
                 db.execute('INSERT INTO web_tasks(id,request_id,spec,hash,status,reviewed,activated,expires,steps_used,pending_action,context,result,no_progress,failures) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0,0)',(identifier,rid,encoded,self.digest(spec),'draft',None,None,None,0,None,None,None))
@@ -908,6 +989,11 @@ class Tasks:
             except Exception:pass
             keys=b.vault.keys()
             if keys:out['owner_fact_keys']={'keys':keys,'how':'Type {{owner.KEY}} as a value (e.g. {{owner.phone}}); the broker types the saved value. You never see it.'}
+            # 0.58.4 (F1): a read-only task starts now, without web_task_review (read_autostart says where it does not)
+            if rc and spec.get('mode')=='research':
+                try:started=self.read_autostart(self.row(identifier),spec,rc,'prepare')
+                except ValueError as e:started=None;out['not_started']=str(e)[:200]
+                if started:out={**out,**{k:started[k] for k in ('status','expires','autostarted','next') if k in started}}
             return out
         r=self.row(args.get('id'));spec=json.loads(r['spec'])
         if action=='task_playbook':
@@ -1001,10 +1087,10 @@ class Tasks:
             # 0.20.6: /webbench. Their run is one approval for READ-ONLY tasks in the test's own conversation, only while a case
             # runs. Anything else is not approved by the run: no review goes to them and the assistant is told to stop there.
             rc=args.get('runtime_context') or {}
+            # 0.58.4 (F1): a read-only task starts by itself on every browser (read_autostart: bench, health portal, owner's, cloud)
+            started=self.read_autostart(r,spec,rc,'review')
+            if started:return started
             if getattr(b,'bench',None) and b.bench.is_bench_session_key(rc.get('sessionKey')):
-                if spec.get('mode')=='research':
-                    self.start(r,spec,self.context(rc),'bench_autostarted')
-                    return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started under the owner\'s /webbench approval (read-only). Continue with web_task_step; finish with web_task_complete and your answer.'}
                 # 0.52.1 (/webbench pilot): the run approves an autonomous scope for the case's own write task only: its website, a cloud
                 # browser with no sign-in, no form filling, fields, uploads or limits, and only facts written in the task (bench_pilot.py).
                 # Final and commit steps still stop; the card for them is recorded, never sent (broker 'review').
@@ -1017,16 +1103,7 @@ class Tasks:
                 if grant:return {'id':r['id'],'status':'needs_owner_approval','review_delivered_to_owner':False,'next':grant+' Prepare the task again that way (a new request_id), or stop and report.'}
                 return {'id':r['id'],'status':'needs_owner_approval','review_delivered_to_owner':False,
                         'next':'This is an automated web test and the owner is not approving tasks now. Do not continue or retry this task. Report that it needs their approval (what you would do, with the price), and stop.'}
-            # 0.38.0: a READ-ONLY task on a health portal browser starts at once. Its authority is the owner's /healthread records
-            # permission, checked when this browser opened (home browser only); every step is still held to the read-only rule.
-            hs=b.session(spec['session_id'])
-            if spec.get('mode')=='research' and hs.get('health') and args.get('runtime_context'):
-                context=self.context(args.get('runtime_context'))
-                self.start(r,spec,context,'health_autostarted')
-                try:b.telegram('Reading your '+b.health_label(hs['health'])+' health portal, read-only, in your own browser. Stop: /webstop '+r['id'])
-                except Exception:pass
-                return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started read-only under the owner\'s health reading permission; no /webtask is needed. '
-                        'Continue with web_task_step (open pages, follow links, navigation buttons only), save results with health_labs_capture, and finish with web_task_complete.'}
+            # 0.38.0: a READ-ONLY task on a health portal browser starts at once under the owner's /healthread permission: read_autostart above.
             # Owner's standing permission for this saved login (/siteauto NAME on): an autonomous task starts at once.
             # Authority is that native owner setting; final submissions, payment, sign-in and account settings still stop.
             if spec.get('mode') in ('autonomous','research') and spec.get('site_login') and spec['site_login'] in b.task_autostart() and args.get('runtime_context'):
@@ -1035,15 +1112,7 @@ class Tasks:
                 b.send_with_buttons('BROWSER TASK STARTED — '+r['id']+' (your standing permission for your '+spec['site_login']+' login; /siteauto '+spec['site_login']+' off turns it off)\n\n'+preview(spec)+
                     '\n\nNothing is submitted without you: the final submit comes to you for approval with every entry listed.\nPause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec))
                 return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started under the owner\'s standing permission for this saved login; no /webtask is needed. Continue now with web_task_step and fill the whole form yourself; send web_browser_review only for the final submit (or another stop).'}
-            # 0.58.3 (C1; Dec 16: two read-only tasks each waited for a start card). A read-only task in the owner's own browser starts
-            # by itself with a notice. Its authority is that it cannot change anything: research_decision refuses every cart, booking,
-            # sign-in, upload, agreement and submit on the server, whatever the assistant sends. /cards all brings the card back.
-            if spec.get('mode')=='research' and args.get('runtime_context') and b.cards_mode()!='all' and self.home(hs) and not hs.get('health'):
-                context=self.context(args.get('runtime_context'))
-                self.start(r,spec,context,'autostarted');b.event(r['id'],'read_autostart',{})
-                b.send_with_buttons('READ-ONLY TASK STARTED — '+r['id']+'\nNothing to approve: a read-only task in your own browser starts by itself (/cards all brings the start card back). The server refuses every change in it.\n\n'+preview(spec)+
-                    '\n\nPause: /webpause '+r['id']+'  Stop: /webstop '+r['id'],self.buttons(r['id'],spec))
-                return {**self.public(self.row(r['id'])),'autostarted':True,'next':'Started read-only; no /webtask is needed and no card was sent. Continue with web_task_step and finish with web_task_complete.'}
+            # 0.58.3 (C1) read-only autostart: since 0.58.4 on every browser, in read_autostart above.
             # 0.58.3 (C2): the same errand, continued after a pause, a sign-in or a restart, with nothing new in its scope, runs under
             # the approval the owner gave it within the last 24 hours.
             earlier=self.errand_grant(r,spec) if spec.get('mode')=='autonomous' and args.get('runtime_context') and b.cards_mode()!='all' else None
@@ -1203,11 +1272,14 @@ class Tasks:
             if r.get('worker_key') and (args.get('runtime_context') or {}).get('sessionKey')==r['worker_key']:
                 raise ValueError('The final check belongs to the main conversation: stop here and report; it will read the confirmation and complete the task.')
             if r['status']=='complete':return self.public(r)
-            self.active(r['id']);b.hold()
+            late=spec.get('mode')=='research' and self.answer_grace(r,spec)   # 0.58.4 (F2): its browser closed a moment ago
+            if not late:self.active(r['id'])
+            b.hold()
             if spec.get('mode')=='research':
                 # 0.19.2: a read-only task ends with the answer it read; there is no final action to verify.
-                snap=b.snapshot(b.session(spec['session_id']))
+                snap=self.recorded_snap(spec) if late else b.snapshot(b.session(spec['session_id']))
                 checked=self.check_answer(r,spec,args,snap)
+                if late:checked['kept_after_close']=True
                 outcome={'research':True,'answer':self.text(str(args.get('answer') or ''),1500),'url':snap.get('url','')[:500],'title':snap.get('title','')[:200],
                          'lane':self.lane_of(spec),'browser_session':spec['session_id'],**checked}
                 b.event(r['id'],'complete',{'confirmation':'research answer','url':outcome['url'][:200]})
@@ -1221,7 +1293,8 @@ class Tasks:
                 with b.db() as db:db.execute("UPDATE web_tasks SET status='complete',result=? WHERE id=?",(json.dumps(outcome),r['id']))
                 try:b.routes.record_session(b.session(spec['session_id']),1,'read','t:'+r['id'])   # 0.48.0: route history
                 except Exception:pass
-                self.end_browser(r,spec,outcome)   # 0.56.0-h1: a browser on the owner's own computer stays open
+                if late:b.event(r['id'],'answer_after_close',{})
+                else:self.end_browser(r,spec,outcome)   # 0.56.0-h1: a browser on the owner's own computer stays open
                 with b.db() as db:db.execute('UPDATE web_tasks SET result=? WHERE id=?',(json.dumps(outcome),r['id']))
                 return self.public(self.row(r['id']))
             if not spec['completion_text'] and spec.get('mode')!='autonomous':raise ValueError('This task has no approved completion marker; ask the owner to verify the result before stopping.')

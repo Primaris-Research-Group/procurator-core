@@ -14,7 +14,7 @@ class StartedWithoutWebtask(unittest.TestCase):
     setUp, tearDown = R.ResearchTests.setUp, R.ResearchTests.tearDown
 
     def second(self, rid='research-0581-2', **kw):
-        """A second read-only task on the same site and browser: it starts under the first one's approval (0.57.3)."""
+        """A second read-only task on the same site and browser: it starts by itself (0.58.4; under the first one's approval, 0.57.3)."""
         args = {'request_id': rid, 'session_id': self.s['id'], 'title': 'Cable length', 'goal': 'Read the length of the USB-C cable.', 'mode': 'research', **kw}
         tid = self.b.call('task_prepare', args)['id']
         out = self.b.call('task_review', {'id': tid, 'runtime_context': CONTEXT})
@@ -63,7 +63,7 @@ class StartedWithoutWebtask(unittest.TestCase):
     def test_a_health_read_and_a_step_waiting_for_the_owner_are_not_handed_over(self):
         tid = self.second(); R.REQ(self.b, tid, CONTEXT)
         with self.b.db() as db:
-            db.execute("UPDATE task_events SET kind='health_autostarted' WHERE task_id=? AND kind='read_grant_reused'", (tid,))
+            db.execute("UPDATE task_events SET kind='health_autostarted' WHERE task_id=? AND kind IN ('read_grant_reused','autostarted')", (tid,))   # 0.58.4: read-only starts by itself
         self.assertFalse(self.lane(tid)['handoff'], 'a health read keeps its own rules')
         with self.b.db() as db:
             db.execute("UPDATE task_events SET kind='autostarted' WHERE task_id=? AND kind='health_autostarted'", (tid,))

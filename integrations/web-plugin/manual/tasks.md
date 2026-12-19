@@ -18,7 +18,7 @@ A browser task is a job on one website with a scope you approve once. Three kind
 1. Ask: "Book the 9:30 AM slot at the clinic next Tuesday" or "Fill the absence form with my dates".
 2. You get the task scope as a card. Approve with `/webtask` (the reply says started, finished or could not start).
 3. Routine steps run by themselves. A final or commit step (order, pay, send, submit) comes as its own card: `/webapprove`. A form's entries and the button that sends them can come as **one** card (0.55.0).
-   - **Fewer cards (since 0.58.3):** on an errand with no price, booking or sign-up the task card also covers your own saves, ordinary ticks and one repeated step it names (quiz answers); read-only tasks in your own browser start by themselves. `/cards all` undoes it: `/manual approvals`.
+   - **Fewer cards (since 0.58.3):** on an errand with no price, booking or sign-up the task card also covers your own saves, ordinary ticks and one repeated step it names (quiz answers); read-only tasks start by themselves on any browser (0.58.4). `/cards all` undoes it: `/manual approvals`.
 4. Control a task: `/webpause`, `/webcontinue ID`, `/webstop`, `/webcancel`. If `/webcontinue` says the task is already being worked on, wait: after 15 minutes it can be started again.
 - Money: `/spendcap AMOUNT` is the most one purchase may cost; `/spendcard 1234 5678` limits which cards (last 4 digits) may be used. An order above the cap cannot be approved for the assistant to press; you press it yourself (`/webtakeover`) or raise the cap.
 - `/siteauto SITE on` lets tasks on a saved login start without `/webtask` (the final submit still gets a card).

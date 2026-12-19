@@ -2,6 +2,16 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.4 — 2026-12-19 — fixes from a 40-task live browsing run (web 0.58.4; browser worker unchanged at 1.9.0)
+
+From a run of 40 live tasks on 0.58.3 (15 passed by hand). Automated tests pass; a rerun on 0.58.4 confirmed the first three items live.
+
+- **Read-only tasks start by themselves on every browser.** A read-only (research) task no longer waits for a start card on a home computer, a cloud browser or a test profile. Every change is still refused on the server. `/cards all` keeps the start card.
+- **A late answer is still taken.** A read-only task whose browser closed, or whose time ran out, accepts its answer for 10 minutes, checked against the pages it read. Not on health portals; not across a restart.
+- **A button is never a protected field.** A button or link whose words name a card or a password (a store-card promotion beside "Add to bag") no longer holds every other button on the page. Real card, password and code boxes are protected as before.
+- **Your own email on forms.** On a sign-up, newsletter or contact form you asked for, the assistant types your saved form email (never a made-up address) with the send button in the same review. The card shows it masked, such as `o…r@example.com`.
+- **Web test reports.** A "blocked by the site" label ignores sentences that say no block appeared, and the assistant's own refusals. The judge grades the result on the site, not the assistant's bookkeeping.
+
 ## 0.58.3 — 2026-12-16 — fewer approval cards, a cheaper chat, heavy research on your own plan (web 0.58.3, browser worker 1.9.0)
 
 This entry covers 0.57.6 to 0.58.3 as released on the maintainer's box. Items marked "not run live" have passed their automated tests only.

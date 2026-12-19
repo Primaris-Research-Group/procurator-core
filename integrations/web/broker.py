@@ -1189,6 +1189,7 @@ class Broker:
             state='open'
         if state!=s['status'] or provider_id!=s['provider_id']:
             with self.db() as db:db.execute('UPDATE sessions SET provider_id=?,status=? WHERE id=?',(provider_id,state,s['id']))
+            if state in ('closed','failed') and s['status'] not in ('closed','failed'):self.note_closed(s['id'])
             return self.session(s['id'])
         return s
     def reconcile_sessions(self):
@@ -2459,6 +2460,11 @@ class Broker:
                              if isinstance(c,dict) and c.get('expanded') is False and not c.get('combobox')][:20]
             pages[k]=pg
             while len(pages)>60 or sum(len(x['text']) for x in pages.values())>1500000:pages.pop(next(iter(pages)))
+    # 0.58.4 (F2): when each browser closed (in memory, like the pages read): a read-only answer sent just after still counts
+    def note_closed(self,sid):
+        if sid:self.__dict__.setdefault('_closed_at',{})[sid]=time.time()
+    def closed_at(self,sid):
+        return self.__dict__.get('_closed_at',{}).get(sid)
     def pages_read(self,sid):
         return list(self.__dict__.get('_reads',{}).get(sid,[]))
     def page_texts(self,sid):
@@ -4352,6 +4358,9 @@ class Broker:
                 if not s['provider_id']:raise ValueError('Browser creation is still unconfirmed. Check status after its session lifetime and reconciliation grace period; no new browser or website action was attempted.')
                 self.provider.close(s['provider_id'])
                 with self.db() as db:db.execute("UPDATE sessions SET status='closed' WHERE id=?",(s['id'],))
+                self.note_closed(s['id'])
+                try:unfinished=self.tasks.unfinished_reads(s['id'])   # 0.58.4 (F2)
+                except Exception:unfinished=[]
                 try:self.routines.session_closed(s['id'])   # 0.57.0: a routine's run ends with its browser, and its receipt goes out
                 except Exception:pass
                 if self.health_session(s):   # 0.55.1 (R9-A): nothing a health portal showed is kept once its browser closes
@@ -4362,7 +4371,11 @@ class Broker:
                 try:
                     if getattr(self,'signin_vault',None):self.signin_vault.session_closed(s['id'])
                 except Exception:pass
-                return self.public_session(self.session(s['id']))
+                out=self.public_session(self.session(s['id']))
+                if unfinished and not self.health_session(s):
+                    out['unfinished_task']=('Read-only task '+', '.join(unfinished)+' on this browser was not finished. Its answer is still taken for 10 minutes: '
+                        'call web_task_complete now, alone, with the answer from the pages already read. Next time, close the browser only after web_task_complete says complete.')
+                return out
             if action=='prepare':
                 relax=self.relaxed()   # 0.54.2: the owner's /webrelaxed switch
                 if args.get('repeat_of') is not None and not self.repeat_arg(args):raise ValueError('repeat_of must be the 16-character action id of the earlier, unconfirmed press.')

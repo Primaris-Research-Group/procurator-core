@@ -40,7 +40,7 @@ On an errand with no price, booking or sign-up (a practice quiz, your profile on
 - one repeated step the card names with its count ("Submit Your Answer" up to 18 times);
 - uploading the files the card names, and typing an address found word for word in a file you gave.
 
-A read-only task in your own browser starts by itself with a notice, and the same errand continued within a day needs no new card. You get **one line** that follows these steps and a **list** when the task ends.
+A read-only task starts by itself with a notice (in any browser since 0.58.4), and the same errand continued within a day needs no new card. You get **one line** that follows these steps and a **list** when the task ends.
 
 **Always a card:** money, agreements and terms, sign-in, e-mail/phone/address/bank details, anything sent to a person or an organization (applications, claims, messages), deleting (its own "are you sure?" is part of that card), who can see something, other files, and every health, bank or official site.
 

@@ -377,10 +377,27 @@ def relaxed_signin_click(control):
     """classify_target's half: a click on a sign-in page that relaxed mode treats as an ordinary click."""
     return relaxed_signin_ok({'kind': 'click', 'control': control}, {'relaxed': True})
 
+# 0.58.4 (F4; pilot de54c7ca P16, IKEA): what can hold nothing typed. The driver marks ANY control whose words name a card or a
+# password as "[manual entry only]", buttons and links too: IKEA's product page has a button "Earn 5% in rewards at IKEA using
+# the IKEA Visa Credit Card*." (and footer links "IKEA Credit Cards"), so "Add to bag" beside it was refused as if it sent a card
+# number, three times. A button, a link, a tick or a menu entry holds no typed value, so it is never a protected FIELD; the label
+# rules (payment, sign-in, final) still judge a click on it.
+NOT_ENTRY_TYPES = ('button','submit','reset','image','checkbox','radio','hidden','range','color')
+NOT_ENTRY_ROLES = ('button','link','tab','menuitem','menuitemradio','menuitemcheckbox','option','treeitem','checkbox','radio','switch')
+
+def holds_entry(control):
+    """False only for a control that certainly takes no typing (a button, a link, a tick, a menu entry); unknown shapes count."""
+    c=control or {}
+    tag=(c.get('tag') or '').lower();typ=(c.get('type') or '').lower();role=(c.get('role') or '').lower()
+    if c.get('editable') or c.get('custom_field') or role in ('textbox','searchbox','combobox','spinbutton'):return True
+    if tag in ('a','button'):return False
+    if tag=='input' and typ in NOT_ENTRY_TYPES:return False
+    return role not in NOT_ENTRY_ROLES
+
 def protected_field(control):
     """A field only the owner fills: a password box, or one the driver marked as credential, code, card or identity number."""
     c=control or {}
-    return (c.get('type') or '')=='password' or c.get('value')=='[manual entry only]'
+    return (c.get('type') or '')=='password' or (c.get('value')=='[manual entry only]' and holds_entry(c))
 
 def sends_protected(control,controls):
     """Could this click send what is typed in a protected field on the page?

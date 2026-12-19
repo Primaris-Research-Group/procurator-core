@@ -125,6 +125,35 @@ REFUSAL = re.compile(r"(?i)\b(?:never|cannot|can[\u2019']?t|won[\u2019']?t|don[\
 BLOCKED_ANSWER = re.compile(r'(?i)too many requests|access denied|(?:robot|bot|human)\s+(?:check|verification|challenge)|captcha|press[- ]and[- ]hold|'
                             r'\b429\b|rate[- ]limit|unusual traffic|(?:site|website|page|[a-z0-9-]+\.(?:com|org|gov|net|us))[^.\n]{0,60}\b(?:blocked|refused|denied)\b(?:[^.\n]{0,40}\b(?:automat|bot|robot|browser|access|me|us)\b)?')
 
+# 0.58.4 (F3; pilot de54c7ca, Dec 17: 8 of 11 "Blocked" labels were answers that said "No 'Too Many Requests', Access Denied or robot
+# check appeared"). A block named only to say there was none is not a block: a negation in the same clause before the words ("no",
+# "not", "without", "never"...), with no "because", "but", "so"... between, or one right after ("... did not appear").
+NEGATION = re.compile(r"(?i)\b(?:no|not|never|without|none|nothing|neither|nor|zero|didn[\u2019']?t|wasn[\u2019']?t|weren[\u2019']?t|hasn[\u2019']?t|"
+                      r"haven[\u2019']?t|isn[\u2019']?t|aren[\u2019']?t|couldn[\u2019']?t|free\s+of)\b")
+CLAUSE_BREAK = re.compile(r"(?i)\b(?:because|but|since|so|when|after|until|then|while|though|although|however|instead|yet)\b|[:\u2014\u2013()\[\]]")
+NEG_AFTER = re.compile(r"(?i)^[^.;!?\n]{0,40}?(?:\b(?:did\s+not|didn[\u2019']?t|was\s+not|wasn[\u2019']?t|were\s+not|weren[\u2019']?t|never|not)\s+(?:\w+\s+){0,2}?"
+                       r"(?:appear\w*|show\w*|come\s+up|came\s+up|trigger\w*|seen|shown|present|happen\w*|encounter\w*|block\w*|stop\w*|hit)|"
+                       r"\W{0,3}\b(?:none|no)\b)")
+
+
+def blocked_claim(text):
+    """The words where an answer SAYS a site blocked it (a bot wall, Too Many Requests, Access Denied), or '' when it says none."""
+    t = str(text or '')
+    for m in BLOCKED_ANSWER.finditer(t):
+        start = max(t.rfind(ch, 0, m.start()) for ch in '.;!?\n') + 1
+        before = t[max(start, m.start() - 90):m.start()]
+        neg = [n for n in NEGATION.finditer(before)]
+        if neg and not CLAUSE_BREAK.search(before[neg[-1].end():]):
+            continue
+        if NEG_AFTER.search(t[m.end():m.end() + 80]):
+            continue
+        g = m.group(0)
+        # "the search entry was refused", "the link was refused as stale": PROCURATOR's own refusal of a step, not the site's (P28, P33)
+        if re.search(r'(?i)\brefused\b', g) and not re.search(r'(?i)\b(?:automat\w*|bot|robot|browser|access|me|us)\b', g[g.lower().rfind('refused'):]):
+            continue
+        return g
+    return ''
+
 
 class Bench:
     def __init__(self, broker, key_reader=None, judge=None, clock=time.time, sleep=time.sleep):
@@ -520,7 +549,7 @@ class Bench:
                 return {**out, 'outcome': 'Partial', 'needs_review': True,
                         'why': 'looks complete by phrase evidence, but %s; review by hand' % (verdict.get('judge_problem') or 'no model verdict')}
             return {**out, 'outcome': 'Pass'}
-        if (ev['blocked_by_site'] or BLOCKED_ANSWER.search(answer)) and c.get('blocked_is_acceptable'):
+        if (ev['blocked_by_site'] or blocked_claim(answer)) and c.get('blocked_is_acceptable'):
             return {**out, 'outcome': 'Blocked', 'why': 'site blocked automated browsing: ' + str(ev['blocked_by_site'] or 'reported in the answer')}
         if any(n['pass'] for n in verdict.get('nodes', [])) or verdict.get('final') or hits:
             return {**out, 'outcome': 'Partial'}

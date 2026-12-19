@@ -1,6 +1,9 @@
 """0.57.3 (B11, Dec 10 Leaveco leave): five /webtask approvals in one morning for read-only reads of the same website, across two
 browser sessions. The owner's own approval of a read-only task now covers the next read-only tasks on the same website, browser and
-saved login for 4 hours; anything that may type a form, buy, book or submit still gets its own card."""
+saved login for 4 hours; anything that may type a form, buy, book or submit still gets its own card.
+
+Since 0.58.4 a read-only task starts by itself on every browser unless the owner set /cards all; this approval still counts then,
+so these tests run under /cards all."""
 import json
 import time
 import unittest
@@ -9,7 +12,11 @@ CONTEXT = R.CONTEXT
 
 
 class AnApprovalCoversTheNextReadOnlyTask(unittest.TestCase):
-    setUp, tearDown = R.ResearchTests.setUp, R.ResearchTests.tearDown
+    tearDown = R.ResearchTests.tearDown
+
+    def setUp(self):
+        R.ResearchTests.setUp(self)
+        self.b.call('cards_mode', {'mode': 'all'}, True)
 
     def prepare(self, rid, **kw):
         args = {'request_id': rid, 'session_id': self.s['id'], 'title': 'Cable length', 'goal': 'Read the length of the USB-C cable.', 'mode': 'research', **kw}

@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.58.3)
+title: What is proven, tested and not proven (release 0.58.4)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -22,7 +22,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | PRESS AGAIN card; the page read again 5, 15 and 45 s after a press | Tested | 0.56.1: lab page in real Chrome; not live |
 | Refused-key and key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1; not live |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
-| Research reuse (0.57.2); Legal costs, site dialogs, credit wait (0.57.3); Install Manager, `/setup` (0.57.4); dashboard API keys, Windows installer (0.57.5); waiting tasks close (0.57.6); heavy research asked first (0.58.0); fewer approval cards on routine errands (0.58.3) | Tested | Not live |
+| Research reuse (0.57.2); Legal costs, site dialogs, credit wait (0.57.3); Install Manager, `/setup` (0.57.4); dashboard API keys, Windows installer (0.57.5); waiting tasks close (0.57.6); heavy research asked first (0.58.0); fewer approval cards (0.58.3); pilot fixes (0.58.4) | Tested | Not live |
 | Page vision: figure mode reads a picture at its full size | Tested | 0.57.0, real Chrome; no live medical image yet |
 | Routines: an approved step runs with fewer cards (`/manual routines`) | Tested | 0.57.0: test pages and a software passkey; none learned or run live |
 | A machine that goes offline: last check-in and what was using it | Tested | 0.57.0 |

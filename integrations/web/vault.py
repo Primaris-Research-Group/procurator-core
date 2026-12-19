@@ -115,6 +115,11 @@ class Vault:
         known = self._read()
         def tail(v):
             v = re.sub(r'\s', '', v)
+            # 0.58.4 (F5): an email shows the way he would recognise it ("o…r@example.com"): '…com' said nothing on a sign-up card
+            m = re.fullmatch(r'([^@\s]+)@([^@\s]+\.[^@\s]+)', v)
+            if m:
+                local = m.group(1)
+                return (local[0] + '…' + local[-1] if len(local) > 2 else local[0] + '…') + '@' + m.group(2)
             return '…' + v[-4:] if len(v) > 6 else '••'
         out = PLACEHOLDER.sub(lambda m: 'saved ' + m.group(1) + (' (' + tail(known[m.group(1)]) + ')' if m.group(1) in known else ''), text or '')
         for raw, ph in self.pairs():

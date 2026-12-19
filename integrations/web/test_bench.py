@@ -86,8 +86,19 @@ class RunTests(Bench):
         self.assertEqual(out['status'], 'needs_owner_approval'); self.assertEqual(self.b.tasks.row(t2['id'])['status'], 'draft')
         t3 = self.b.call('task_prepare', {'request_id': 'bench-tp-03', 'session_id': sid, 'title': 'Read', 'goal': 'Read it.', 'mode': 'research'})
         out = self.b.call('task_review', {'id': t3['id'], 'runtime_context': ctx('agent:main:telegram:direct:100000001')})
-        self.assertEqual(out['status'], 'reviewed')                           # their own chat during a run: the normal review
-        self.assertTrue(any('BROWSER TASK REVIEW' in m for m in self.provider.messages))
+        # their own chat during a run: not under the run's approval. Since 0.58.4 a read-only task starts by itself everywhere, so it
+        # starts as one of theirs, with the notice in their chat (not silently, as the run's own tasks do)
+        self.assertTrue(out['autostarted']); self.assertTrue(any('READ-ONLY TASK STARTED — ' + t3['id'] in m for m in self.provider.messages))
+        with self.b.db() as db:
+            kinds = [r['kind'] for r in db.execute('SELECT kind FROM task_events WHERE task_id=?', (t3['id'],))]
+        self.assertIn('autostarted', kinds); self.assertNotIn('bench_autostarted', kinds)
+        self.b.call('cards_mode', {'mode': 'all'}, True)                       # /cards all: their own read-only task gets its card again
+        t4 = self.b.call('task_prepare', {'request_id': 'bench-tp-04', 'session_id': sid, 'title': 'Read more', 'goal': 'Read it again.', 'mode': 'research'})
+        out = self.b.call('task_review', {'id': t4['id'], 'runtime_context': ctx('agent:main:telegram:direct:100000001')})
+        self.assertEqual(out['status'], 'reviewed'); self.assertTrue(any('BROWSER TASK REVIEW' in m for m in self.provider.messages))
+        t5 = self.b.call('task_prepare', {'request_id': 'bench-tp-05', 'session_id': sid, 'title': 'Read again', 'goal': 'Read it once more.', 'mode': 'research'})
+        out = self.b.call('task_review', {'id': t5['id'], 'runtime_context': ctx(case['session_key'])})
+        self.assertTrue(out['autostarted'], 'the run is the owner\'s own approval for its read-only tasks, /cards all or not')
 
 
 class GradingTests(Bench):

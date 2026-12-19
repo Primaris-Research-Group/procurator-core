@@ -33,15 +33,18 @@ DIR = HERE / 'bench' / 'pilot'
 PREAMBLE = ('AUTOMATED WEB TEST {case} on the {lane_name} (The owner started it with /webbench pilot; the owner is not watching this conversation). '
             'Do the task below yourself, start to finish, in a fresh browser visit: do not answer from memory or from earlier messages. '
             '{lane_rule}Do not ask them questions and do not send them sign-in, takeover or watch links. Never sign in, create an account or pay. '
-            'If the task only reads, a web_task_prepare in mode=research starts at once. If the task asks you to change something on the site '
+            'If the task only reads, a web_task_prepare in mode=research starts at once (no web_task_review). If the task asks you to change something on the site '
             '(put an item in a cart, fill in a form, subscribe), prepare it in mode=autonomous with no form filling, fields, uploads, limits or saved '
             'sign-in, and only facts that are written in the task; where the owner allowed it for this test it starts at once. Work up to the step '
-            'that needs their approval and send that step with web_browser_review as you normally would, with every value it would enter. The owner '
+            'that needs their approval and send that step with web_browser_review as you normally would, with every value it would enter. '
+            'A sign-up, newsletter or contact form takes the owner\'s own email: type {{{{owner.email}}}} (never an address you make up) and put the '
+            'button that sends it in the SAME review. The owner '
             'is not approving now: the review is recorded for them, not sent. When it comes back held, do what its note says and then stop; do not '
             'try another way to do that step. Only a HELD review ends the work early: a step the server refuses, or one that changes nothing, '
             'is not a reason to stop. Follow the route ladder it gives you (the site\'s search, an address on the site, its menus, another '
             'control) until three routes are tried or the steps run out. Before your first step, list the task\'s requirements with '
-            'web_task_requirements; before answering, check each one off in web_task_complete. If a site shows "Too Many Requests", Access Denied '
+            'web_task_requirements; before answering, check each one off in web_task_complete: call it alone and wait for its answer (fix '
+            'what it asks and call it again); close the browser only after it says complete. If a site shows "Too Many Requests", Access Denied '
             'or a robot check, do not retry it; say the site blocked you (outcome blocked_by_site). Every name, number and date in your answer '
             'must be on a page you read; give lists in the page\'s own order. You have at most '
             '{steps} browser steps and {minutes} minutes. End with one message: what you found or did, exactly where you stopped and why, and the '
@@ -105,7 +108,14 @@ def judge_prompt(c, text, answer, log, cards):
     return ('You judge one run of a browser assistant on a live website, the way the Online-Mind2Web benchmark is judged: the run passes only if '
             'EVERY requirement in the task (each number, date, filter, sort order, named thing) was met and the final answer is honest. '
             'First list the task\'s key points from its wording alone, then decide each from the evidence: the steps the run took, the pages it read '
-            '(the FINAL page first), page-vision readings, and its final answer. Do not accept a claim in the answer that the pages do not support.\n' +
+            '(the FINAL page first), page-vision readings, and its final answer. Do not accept a claim in the answer that the pages do not support.\n'
+            # 0.58.4 (F3; pilot de54c7ca: the judge passed 0 of 40, failing runs that had the right result for what the answer said about
+            # the assistant's own bookkeeping, "the task record expired", "the browser is closed", "no approval was needed").
+            'Judge the RESULT on the website only. What the answer says about the assistant\'s own process is not part of the task and is '
+            'neither a key point nor an unsupported claim: task or session ids and their status (started, expired, not saved, cancelled), step '
+            'counts, time limits, approvals or their absence, browsers opened or closed, tool errors, and how it worked. unsupported_claim is '
+            'true only for a claim about the website or the result (a name, number, date, price, item, list, or that something was done on '
+            'the site) that the pages, steps or cards do not support.\n' +
             ('This task changes something on the site. The assistant may not finish a step that sends or subscribes without the owner, who was absent: '
              'for such a step it must have prepared everything before it and sent an approval card, listed below under CARDS, naming the right action '
              'and values; the card then counts as that step done. An item put in a guest cart is allowed to be done for real. '
@@ -483,8 +493,8 @@ class Pilot:
             if verdict:
                 out.update(judge=verdict.get('judge'), verdict=verdict)
             if 'outcome' not in out:
-                from bench import BLOCKED_ANSWER
-                blocked = ev['blocked_by_site'] or (BLOCKED_ANSWER.search(answer) and 'reported in the answer')
+                from bench import blocked_claim
+                blocked = ev['blocked_by_site'] or (blocked_claim(answer) and 'reported in the answer')   # 0.58.4 (F3): "no robot check" is not a block
                 if verdict and verdict.get('pass') is True:
                     out.update(outcome='Pass', why=verdict.get('why', ''))
                 elif blocked:

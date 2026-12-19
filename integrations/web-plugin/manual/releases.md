@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.58.4 | Dec 17 | Pilot fixes: read-only tasks start by themselves on any browser; an answer counts 10 min after its browser closed; your saved email on sign-up forms |
 | 0.58.3 | Dec 16 | Fewer approval cards on routine errands: the task card also covers saving your own edits, ordinary ticks and a repeated step it names (quiz answers); read-only tasks start by themselves; `/cards all` brings every card back |
 | 0.58.2 (with 0.58.1) | Dec 16 | Chat on Haiku 5.5, medium (`/ai terra` back); `/budget` per reply; browser steps on the cheaper worker; tasks at medium effort unless "research this"; `/meter cache`. A waiting task borrows your idle browser in a new tab; one errand no longer cancels another; cards show names, not codes |
 | 0.58.0 | Dec 15 | Heavy research (likely $2+ on the API) waits for you: prepare it for your ChatGPT or Claude plan (`/handover prep ID`), run it here (`/job ID run`) or drop it; `/heavy` sets the limit (`/manual heavy`). `/job ID matter NAME` |

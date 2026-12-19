@@ -321,7 +321,7 @@ class Live(P6):
 
     def test_a_read_only_task_in_his_own_browser_starts_without_a_card(self):
         cloud = self.task('c583-read-0001', mode='research', title='Read my offers', goal='Read the offers page.', activate=False)
-        self.assertEqual(cloud['review']['status'], 'reviewed'); self.assertIn('BROWSER TASK REVIEW', self.card)       # a cloud browser: the card, as before
+        self.assertEqual(cloud['review']['status'], 'reviewed'); self.assertIn('BROWSER TASK REVIEW', self.card)       # no conversation to bind it to: the card (0.58.4: a cloud browser with one starts, test_0584)
         self.home()
         t = self.task('c583-read-0002', mode='research', title='Read my invites', goal='Read the invites page.', review={'runtime_context': CONTEXT})
         self.assertTrue(t['review']['autostarted']); self.assertIn('READ-ONLY TASK STARTED', self.card); self.assertIn('Nothing to approve', self.card)
