@@ -1138,6 +1138,24 @@ READ_DOC_NOT = re.compile(r'\b(cart|bag|basket|buy|purchase|check\s*out|order|bo
 def reads_document(label):
     return bool(READ_DOC.match(label or '')) and not READ_DOC_NOT.search(label or '')
 
+# 0.58.5 (A6): dates and numbers in read-only tasks
+MONTH_WORD=r'(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?'
+DATE_LIKE=re.compile(r'^\s*(?:\d{1,4}[-/.]\d{1,2}(?:[-/.]\d{1,4})?(?:[ T]\d{1,2}:\d{2})?|'+MONTH_WORD+r'(?:\s+\d{1,2}(?:st|nd|rd|th)?)?(?:,?\s+\d{4})?|'
+                     r'\d{1,2}(?:st|nd|rd|th)?\s+'+MONTH_WORD+r'(?:,?\s+\d{4})?|\d{1,2}:\d{2}(?:\s*[ap]\.?m\.?)?)\s*$',re.I)
+NUMBER_LIKE=re.compile(r'^\s*[$€£]?\s*\d[\d,\s]*(?:\.\d+)?\s*$')
+NUMBER_NEVER=re.compile(r'card|code|\bssn\b|social.?security|phone|mobile|\bcell\b|\btel\b|account|\bacct\b|member|\bid\b|identification|'
+                        r'\bpin\b|cvv|cvc|routing|licen[cs]e|passport',re.I)
+BIRTH_FIELD=re.compile(r'birth|\bborn\b|\bdob\b',re.I)
+ZIP_FIELD=re.compile(r'\bzip\b|zip.?code|postal|post.?code',re.I)
+PICKER_TYPES=('date','datetime-local','month','week','time','number','range')
+COUNT_RANGE=re.compile(r'\b(?:guests?|adults?|children|kids|infants|travell?ers?|people|persons|party(?:\s+size)?|rooms?|nights?|beds?|bedrooms?|'
+                       r'bathrooms?|baths?|per\s+page|results|page\s+size|price|min(?:imum)?|max(?:imum)?|budget|range|radius|distance|miles|'
+                       r'month|day|year|date|dates|check.?in|check.?out|arrival|arrive|departure|depart|return|mm|dd|yy|yyyy)\b',re.I)
+def picker(c):
+    """0.58.5 (A6): a date or number picker, or a count or range field, by its type, role or label."""
+    c=c or {}
+    return (c.get('type') or '').lower() in PICKER_TYPES or (c.get('role') or '').lower() in ('spinbutton','slider') or bool(COUNT_RANGE.search(field_words(c)))
+
 def research_decision(spec,plan):
     """(allowed, reason) for one step of a read-only task. Reason 'read_only' means refused outright (no review).
 
@@ -1177,6 +1195,16 @@ def research_decision(spec,plan):
             box=search_box(c)
             personal=not box and (NOT_SEARCH_FIELD.search(label) if label else NOT_SEARCH_FIELD.search(c.get('name') or ''))
             searchy=box or (not personal and ((c.get('type') or '')=='search' or c.get('role')=='combobox' or SEARCH_FIELD.search(label) or SEARCH_FIELD.search(c.get('name') or '')))
+            # 0.58.5 (A6): a date or a number. A number never goes into a field for a card, code, SSN, phone, account, member, ID or PIN
+            # (the owner's own ZIP or postal code still does); one the owner did not give goes only into a date picker or a count or
+            # range field (by type, role or label) of a search or filter form (search_form, decided when the step was prepared).
+            if NUMBER_LIKE.match(v) or DATE_LIKE.match(v):
+                words=field_words(c)
+                given=fact_matches(v,facts)
+                if (NUMBER_NEVER.search(words) or (c.get('type') or '')=='tel') and not (given and ZIP_FIELD.search(words)):return False,'value_not_approved'
+                if BIRTH_FIELD.search(words) and not given:return False,'value_not_approved'   # like an ID number, it identifies a person
+                if given or (picker(c) and step.get('search_form') is True):continue
+                return False,'value_not_approved'
             if not fact_matches(v,facts) and not (searchy and about_the_task(v,spec)):return False,'value_not_approved'
             continue
         if kind=='select':

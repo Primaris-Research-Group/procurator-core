@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from task_controller import Tasks
-from task_policy import in_same_form,search_submit,typed_entry,form_typed,social_signin,SOCIAL_REFUSAL,relaxed_signin_ok,relaxed_signin_click,HARD_FIELD,search_field,AUTH_PAGE,AUTH,sends_protected,protected_field,typed_with_tick,classify_key,text_entry,sensitive_name,KEYS,grid_entry_for,grid_entry_words,grid_against_task,research_decision,inert_link,not_a_link,script_href,empty_error_banner,routine_allowed,order_totals,limits_check,MONEY,PAYMENT,purchase_details,property_fees,LODGING,enrollment_page,is_purchase_click,classify_target,form_filled,origin_allowed,STOP_GUIDANCE,web_address,credit_application,credit_page,CREDIT_REFUSAL
+from task_policy import in_same_form,search_submit,typed_entry,search_form,form_typed,social_signin,SOCIAL_REFUSAL,relaxed_signin_ok,relaxed_signin_click,HARD_FIELD,search_field,AUTH_PAGE,AUTH,sends_protected,protected_field,typed_with_tick,classify_key,text_entry,sensitive_name,KEYS,grid_entry_for,grid_entry_words,grid_against_task,research_decision,inert_link,not_a_link,script_href,empty_error_banner,routine_allowed,order_totals,limits_check,MONEY,PAYMENT,purchase_details,property_fees,LODGING,enrollment_page,is_purchase_click,classify_target,form_filled,origin_allowed,STOP_GUIDANCE,web_address,credit_application,credit_page,CREDIT_REFUSAL
 from project_sources import ProjectSources
 from site_logins import SiteLogins,looks_signed_out,in_scope,site_domain,browse_domain
 import site_policy
@@ -4614,6 +4614,7 @@ class Broker:
                             # 0.53.0: what a tick would travel with, read from the live page (task_policy.filter_tick)
                             entry['tick_context']={'filled':typed_with_tick(control,snap['controls']),'protected':any(c is not control and (c['type']=='password' or c['value']=='[manual entry only]') and (c.get('form_action') or '')==(control.get('form_action') or '') for c in snap['controls'])}
                         if kind in ('fill','select'):
+                            entry['search_form']=search_form(control,snap['controls'])[0]   # 0.58.5 (A6): for research_decision
                             entry['value']=field_text(step.get('value'),control) if kind=='fill' else text(step.get('value'))
                             if kind=='fill' and self.vault.placeholders(entry['value']):
                                 # Phase 4: {{owner.*}} is typed from the server vault at the last moment; the model never sees the value.
