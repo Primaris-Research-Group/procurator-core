@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from task_controller import Tasks
-from task_policy import in_same_form,form_typed,social_signin,SOCIAL_REFUSAL,relaxed_signin_ok,relaxed_signin_click,HARD_FIELD,search_field,AUTH_PAGE,AUTH,sends_protected,protected_field,typed_with_tick,classify_key,text_entry,sensitive_name,KEYS,grid_entry_for,grid_entry_words,grid_against_task,research_decision,inert_link,not_a_link,script_href,empty_error_banner,routine_allowed,order_totals,limits_check,MONEY,PAYMENT,purchase_details,property_fees,LODGING,enrollment_page,is_purchase_click,classify_target,form_filled,origin_allowed,STOP_GUIDANCE,web_address,credit_application,credit_page,CREDIT_REFUSAL
+from task_policy import in_same_form,search_submit,typed_entry,form_typed,social_signin,SOCIAL_REFUSAL,relaxed_signin_ok,relaxed_signin_click,HARD_FIELD,search_field,AUTH_PAGE,AUTH,sends_protected,protected_field,typed_with_tick,classify_key,text_entry,sensitive_name,KEYS,grid_entry_for,grid_entry_words,grid_against_task,research_decision,inert_link,not_a_link,script_href,empty_error_banner,routine_allowed,order_totals,limits_check,MONEY,PAYMENT,purchase_details,property_fees,LODGING,enrollment_page,is_purchase_click,classify_target,form_filled,origin_allowed,STOP_GUIDANCE,web_address,credit_application,credit_page,CREDIT_REFUSAL
 from project_sources import ProjectSources
 from site_logins import SiteLogins,looks_signed_out,in_scope,site_domain,browse_domain
 import site_policy
@@ -462,7 +462,7 @@ REFUSAL_RULES=(
     ('never_site',r'never browses'),
     ('read_only_site',r'is read-only for the assistant'),
     ('off_site',r'outside the task website|Open another public session|leaves the approved task website|outside this task\'s website|posts outside'),
-    ('one_action_per_review',r'separately from entering fields'),
+    ('one_action_per_review',r'separately from entering fields|as its own step; a search box and its Enter'),
     ('control_not_usable',r'Use an enabled control|no longer on the page|now matches more than one control|is disabled on the page|not a supported text field|not a selection field'),
     ('page_loading',r'still loading or verifying'),
     ('form_too_large',r'too large for a complete (?:browser|Telegram) review'),
@@ -495,6 +495,41 @@ def type_then_send(steps):
     if type(form) is not int or form<0:return False
     frame=lambda x:json.dumps((x.get('control') or x).get('frame') or None,sort_keys=True)
     return all(type((e.get('control') or {}).get('form')) is int and e['control']['form']==form and frame(e)==frame(send) for e in entries)
+
+# 0.58.5 (A3): a field in the search box's form that keeps the step from being one search: anything only the owner types (a
+# password box, a credential, code, card or identity number) or a field asking for one by its label or name
+SEARCH_FORM_NEVER=re.compile(r'password|passcode|secret|token|\bssn\b|social.security|card|cvv|cvc|credit|debit|routing|iban|account.?number|'
+                             r'\bcode\b|\bpin\b|one.time|\botp\b|verification|\bid\b|identification|member.?(?:ship)?.?(?:number|no)|policy.?(?:number|no)|'
+                             r'licen[cs]e|passport|tax|payment|\bpay\b',re.I)
+SEARCH_STEP=('Send each click, key press or navigation as its own step; a search box and its Enter or Search button go together (one '
+             'step: the phrase typed in the search box, then Enter in that box or that form\'s own Search button, and nothing else).')
+
+def search_then_send(steps,controls):
+    """0.58.5 (A3): in a read-only task, a search-box entry and its Enter, or that same form's search button, are one step (Dec 18:
+    16 refusals in 13 cases, from a rule written for reviews, which a read-only task has none of). Only two steps, in that order:
+    one fill of a search box (task_policy.search_field), then Enter in that very box or a submit button of the same form whose
+    label only searches (search_submit). The step types nothing else, and the form sends nothing else typed, so an order form
+    with a quantity in it is not a search. A form holding a password, payment, card, code or ID-like field is never one: those
+    are protected fields or labelled as such (SEARCH_FORM_NEVER). research_decision still judges each part (the typed phrase must
+    be about the task; Enter and the button are classed as the page will be)."""
+    if not isinstance(steps,list) or len(steps)!=2 or steps[0].get('kind')!='fill':return False
+    box,send=steps[0].get('control') or {},steps[1]
+    if not search_field(box):return False
+    if send.get('kind')=='key':
+        if send.get('key')!='Enter' or (send.get('control') or {}).get('ref')!=box.get('ref'):return False
+    elif send.get('kind')=='click':
+        c=send.get('control') or {}
+        if c.get('tag') not in ('button','input') or (c.get('tag')=='input' and c.get('type') not in ('submit','button','image')):return False
+        if c.get('tag')=='button' and (c.get('type') or 'submit') not in ('submit',''):return False
+        if not search_submit(c.get('label')):return False
+        if not (box.get('form_action') or isinstance(box.get('form'),int)) or not in_same_form(c,box):return False
+    else:return False
+    form=[x for x in controls or [] if isinstance(x,dict) and (x.get('ref')==box.get('ref') or in_same_form(x,box))]
+    for x in form:
+        words=' '.join(str(x.get(k) or '') for k in ('label','name','id','placeholder'))
+        if protected_field(x) or SEARCH_FORM_NEVER.search(words):return False
+        if x.get('ref')!=box.get('ref') and typed_entry(x):return False   # the form would send something else typed
+    return True
 
 def fields_only(plan):
     """True for a reviewed batch of only fill/select steps (no clicks, no navigation)."""
@@ -4569,7 +4604,11 @@ class Broker:
                         (e['kind']=='click' and ((e['control'].get('type') or '') in ('submit','checkbox','radio') or (e['control'].get('tag')=='button' and e['control'].get('form_action')))) or
                         (e['kind']=='key' and e.get('key')=='Enter') for e in prepared):
                     raise ValueError('credit_application: '+CREDIT_REFUSAL%on_credit)
-                if any(e['kind'] in ('click','navigate','click_xy','upload','key') for e in prepared) and len(prepared)!=1 and not type_then_send(prepared):
+                batch=any(e['kind'] in ('click','navigate','click_xy','upload','key') for e in prepared) and len(prepared)!=1
+                if batch and task_spec.get('mode')=='research':
+                    # 0.58.5 (A3): a read-only task has no review: its one batch is a search (search_then_send), its refusal says so
+                    if not search_then_send(prepared,snap['controls']):raise ValueError(SEARCH_STEP)
+                elif batch and not type_then_send(prepared):
                     raise ValueError('Review each click/navigation/upload/key press separately from entering fields'+
                         (', unless the entries and the button that sends them are in the same form of the page (then send them as ONE review: the entries first, the button last).' if prepared[-1]['kind']=='click' else '.'))
                 # Submit-target classifier (Phase 1): the class is computed here, frozen into the plan and its hash.
@@ -4710,6 +4749,9 @@ class Broker:
             if action=='review':
                 if p['status'] not in ('prepared','reviewed'):raise ValueError('This browser action cannot be reviewed again.')
                 if p.get('task_id'):self.tasks.active(p['task_id'])
+                # 0.58.5 (A3): a step on a browser whose running task is read-only is never a card: sent as a step, or refused as one
+                ro=self.tasks.read_only_review(p,json.loads(p['plan']))
+                if ro:return ro
                 # 0.52.1 (/webbench pilot): a step sent for review while a pilot case runs is recorded for the owner's grading (steps,
                 # values, target) and declined. Nothing goes to Telegram, so nothing can be approved during the test.
                 held=self.bench.pilot.card(p) if getattr(self,'bench',None) else None

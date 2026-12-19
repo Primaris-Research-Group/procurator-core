@@ -115,6 +115,9 @@ class LivePageTests(unittest.TestCase):
         self.assertEqual(staleness_mode({'steps':[{'kind':'click','target_class':{'class':'neutral'}}]},approved=True),'page')   # 0.54.0
         self.assertEqual(staleness_mode({'steps':[{'kind':'navigate','url':'x'}]}),'none')
         self.assertEqual(staleness_mode({'steps':[{'kind':'fill','control':{}}]}),'page')
+        # 0.58.5 (A3): a review on a browser whose read-only task runs is never a card (test_0585_a3), so the task ends first: this
+        # is an ordinary review of a final step
+        with self.b.db() as db:db.execute("UPDATE web_tasks SET status='complete' WHERE id=?",(self.id,))
         p=self.b.call('prepare',{'id':self.s['id'],'request_id':'final-live','steps':[{'kind':'click','ref':'e2'}]})
         self.b.call('review',{'id':p['id']});r=self.b.plan(p['id'])
         self.assertEqual(self.b.call('execute',{'id':p['id'],'hash':r['hash'][:16]},True)['status'],'stale')

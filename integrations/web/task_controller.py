@@ -452,6 +452,36 @@ class Tasks:
         if not open_:
             raise ValueError('No task yet for browser %s: call web_task_prepare first (mode research for read-only work), then use the task ID it returns.'%ident)
         raise ValueError(self.UNKNOWN)
+    def read_only_refusal(self,r,spec,plan_id,reason):
+        """A step research_decision refuses in a read-only task: cancelled, kept with the task, and answered with its guidance (no
+        review is offered and nothing runs). Also the answer to a review request for such a step (read_only_review)."""
+        b=self.b
+        with b.db() as db:db.execute("UPDATE plans SET status='cancelled' WHERE id=? AND status IN ('prepared','reviewed')",(plan_id,))
+        b.event(r['id'],'read_only_refused',{'reason':reason})
+        guide=STOP_GUIDANCE['read_only'] if reason=='read_only' else STOP_GUIDANCE.get(reason,STOP_GUIDANCE['read_only']).replace('SESSION_ID',spec['session_id'])+' (This is a read-only task: do not send web_browser_review.)'
+        return {'id':r['id'],'status':'refused_read_only','stop_reason':reason,'reason':guide,'route_ladder':self.ladder(r,spec)}
+    def read_only_review(self,p,plan):
+        """0.58.5 (A3): a review request (web_browser_review) in a read-only task: the plan's own task when it has one (a plan of an
+        autonomous task keeps its card whatever else runs on the browser), else the browser's running task. A read-only task has
+        no review: a step research_decision allows is sent as a step; one it refuses gets the refusal a step would. Either
+        way no card is sent and nothing runs (the plan is cancelled). None when the browser's task is not read-only (an autonomous
+        task keeps its review), or it has none."""
+        from task_policy import research_decision
+        b=self.b
+        if p.get('task_id'):
+            r=self.row(p['task_id'])
+        else:
+            tid,_=b.session_task(b.session(p['session_id']),('active','awaiting_approval','needs_attention'))
+            r=self.row(tid) if tid else None
+        if not r or r['status'] not in ('active','awaiting_approval','needs_attention'):return None
+        spec=json.loads(r['spec'])
+        if spec.get('mode')!='research' or spec.get('session_id')!=p['session_id']:return None
+        allowed,reason=research_decision(spec,plan)
+        if not allowed:return {**self.read_only_refusal(r,spec,p['id'],reason),'action_id':p['id'],'review_delivered_to_owner':False,'executed':False}
+        with b.db() as db:db.execute("UPDATE plans SET status='cancelled' WHERE id=? AND status IN ('prepared','reviewed')",(p['id'],))
+        b.event(r['id'],'review_not_needed',{'plan':p['id']})
+        return {'id':p['id'],'status':'no_review_needed','task_id':r['id'],'review_delivered_to_owner':False,'executed':False,
+                'next':'No review needed in a read-only task: send it as a step (web_task_step id=%s, the same steps). No card was sent and nothing ran.'%r['id']}
     def model_context(self,r,value):
         if not r['context']:
             # 0.58.4 (F1): a read-only task the assistant uses before (or without) web_task_review starts here, on its first use.
@@ -1322,11 +1352,7 @@ class Tasks:
                 # 0.19.2: read-only task. Anything outside it is refused here; no review is offered and nothing runs.
                 from task_policy import research_decision
                 allowed,reason=research_decision(spec,plan)
-                if not allowed:
-                    with b.db() as db:db.execute("UPDATE plans SET status='cancelled' WHERE id=? AND status='prepared'",(p['id'],))
-                    b.event(r['id'],'read_only_refused',{'reason':reason})
-                    guide=STOP_GUIDANCE['read_only'] if reason=='read_only' else STOP_GUIDANCE.get(reason,STOP_GUIDANCE['read_only']).replace('SESSION_ID',spec['session_id'])+' (This is a read-only task: do not send web_browser_review.)'
-                    return {'id':r['id'],'status':'refused_read_only','stop_reason':reason,'reason':guide,'route_ladder':self.ladder(r,spec)}
+                if not allowed:return self.read_only_refusal(r,spec,p['id'],reason)
             elif spec.get('mode')=='autonomous':
                 if spec.get('grants') or spec.get('source_files'):   # 0.58.3: what the task's grants have covered so far, and the owner's own files
                     plan['grant_use']=self.grant_use(r['id'])
