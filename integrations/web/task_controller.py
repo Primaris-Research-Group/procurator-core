@@ -150,6 +150,8 @@ class Tasks:
                     why=' The OWNER stopped it himself with /webstop: it did not fail and the system did not cancel it. Tell him exactly that and ask what he wants next; going on needs a new task he approves.'
                 elif r['status']=='cancelled' and isinstance(res,dict) and res.get('superseded_by'):
                     why=' It was replaced by task '+str(res['superseded_by'])[:16]+', which the owner approved for the same browser.'
+                elif r['status']=='paused' and isinstance(res,dict) and res.get('locked_screen'):   # 0.58.5 (A2)
+                    why=' It was PAUSED because the Mac\'s screen looks locked (pages read, but clicks and pictures fail). The owner has been told; send the step again once they unlock it.'
                 elif r['status']=='paused' and isinstance(res,dict) and res.get('paused_for'):   # 0.58.2 (H2)
                     why=(' It was PAUSED, not cancelled: the owner approved another errand on this browser (task '+str(res['paused_for'])[:16]+'). '
                          'Nothing was undone. Tell the owner in one line; /webcontinue '+r['id']+' resumes it once that task is done. Do not start a new task for it.')
@@ -452,6 +454,114 @@ class Tasks:
         if not open_:
             raise ValueError('No task yet for browser %s: call web_task_prepare first (mode research for read-only work), then use the task ID it returns.'%ident)
         raise ValueError(self.UNKNOWN)
+    # ---------------------------------------------------------------------------------------- 0.58.5 (A2): a locked Mac
+    LOCKED_NEXT=('The Mac\'s screen looks locked: pages read there, but clicks and pictures fail, so the task is paused and the owner has '
+                 'been told (once). End your turn or run now and send no other step. When the owner says it is unlocked (or continue), send '
+                 'the step again (it is tried first); /webcontinue also resumes it. If he says to do it on the PC or in the cloud browser, '
+                 'after his /webstop open a browser there (web_browser_open, browser pc or cloud) and prepare the task again (web_task_prepare).')
+    def locked_result(self,r):
+        try:res=json.loads(r['result']) if r.get('result') else {}
+        except ValueError:return None
+        return res if isinstance(res,dict) and res.get('locked_screen') else None
+    def browser_name(self,session_id):
+        try:pid=str(self.b.session(session_id).get('provider_id') or '')
+        except Exception:return 'browser'
+        if pid.startswith('home:'):
+            m=pid.split(':')[1]
+            return 'Mac' if self.b.lanes.is_mac(m) else self.b.lanes.noun(m)
+        return 'cloud browser'
+    def locked_mac(self,s):
+        """Broker.lock_watch: the browser's running task pauses at once, with one message to the owner. A read-only task that may move
+        to the cloud browser (may_move) is told so in that message, and moves at its next step (after_lock). How it goes back to
+        active: the owner's /webcontinue (task_resume), or a probe that succeeds at its next step, which is also how the owner's word
+        reaches it (they say it is unlocked; the assistant sends the step again). Each way writes "resumed" (conduct_log)."""
+        b=self.b
+        tid,spec=b.session_task(s,('active',))
+        if not tid:return
+        r=self.row(tid)
+        if r['status']!='active':return
+        move=self.may_move(r,spec,s)
+        res={'locked_screen':True,'machine':'mac','at':time.time(),'move':move,
+             'note':'Paused, not failed: the Mac\'s screen looks locked. Nothing was undone.'}
+        with b.db() as db:
+            n=db.execute("UPDATE web_tasks SET status='paused',result=? WHERE id=? AND status='active'",(json.dumps(res),tid)).rowcount
+        if not n:return
+        b.event(tid,'paused_locked',{'move':move})
+        pc,cloud=self.elsewhere(spec,s)
+        where=' or '.join(x for x in ('on the PC' if pc else '','in the cloud browser' if cloud else '') if x)
+        notice=('BROWSER TASK PAUSED — '+tid+'\n'+str(spec.get('title') or '')[:80]+': the Mac\'s screen looks locked. Pages still read there, but '
+                'clicks and pictures fail. Unlock it and say continue (or send /webcontinue '+tid+').'+
+                ((' Or send /webstop '+tid+' and say to do it '+where+': I start it again there.') if where else '')+
+                (' This task only reads a public page, so it moves to the cloud browser by itself at its next step (only its current address goes along).' if move else ''))
+        if not self.pilot_held(tid,notice,spec):
+            try:b.send_with_buttons(notice,self.buttons(tid,spec,paused=True))
+            except Exception:pass
+    def elsewhere(self,spec,s):
+        """(PC, cloud): where the assistant could start this task again if the owner stops it (it opens a browser there and prepares
+        the task): the PC when a home machine that is not a Mac is online; the cloud browser when the site may go there (not a health
+        site, no saved or vault login, not kept at home by the owner). Anything unknown: not offered."""
+        import urllib.parse
+        b=self.b
+        try:pc=any(m.get('online') and not b.lanes.is_mac(m.get('name')) for m in b.lanes.machines())
+        except Exception:pc=False
+        try:
+            url=str(s.get('url') or '');host=(urllib.parse.urlsplit(url).hostname or '')
+            host=host[4:] if host.startswith('www.') else host
+            lane=str(b.lanes.rule_for(host).get('lane') or '')
+            cloud=not (b.health_session(s) or b.health_site(url) or spec.get('site_login') or s.get('site_login') or b.vault_login_for(url)
+                       or lane=='home' or lane.startswith('home:'))
+        except Exception:cloud=False
+        return bool(pc),bool(cloud)
+    def may_move(self,r,spec,s):
+        """A read-only task may move from a locked Mac to the cloud browser by itself only on a public page that nothing ties to a
+        sign-in or to the owner's computer: not when the site has a vault login or a saved login, the task's log has a sign-in (or
+        the vault cannot say), it is a health site, the owner keeps it on a home machine (/weblane), or the address is a sign-in
+        or account page or carries a token. Anything that cannot be checked keeps it where it is."""
+        import urllib.parse
+        from task_policy import AUTH_PAGE
+        b=self.b
+        try:
+            if spec.get('mode')!='research' or spec.get('site_login') or s.get('site_login') or s.get('practice'):return False
+            url=str(s.get('url') or '');x=urllib.parse.urlsplit(url)
+            if x.scheme not in ('http','https') or not x.hostname:return False
+            if AUTH_PAGE.search(urllib.parse.unquote(x.path)) or re.search(r'(?:^|&)[^=&]*(?:token|session|sid|code|auth|key|sig|otp|ticket)[^=&]*=',x.query,re.I):return False
+            if b.health_session(s) or b.health_site(url):return False
+            if b.vault_login_for(url):return False
+            origin=x.scheme+'://'+x.netloc
+            if b.sites.home_login_for(origin):return False
+            host=x.hostname[4:] if x.hostname.startswith('www.') else x.hostname
+            lane=str(b.lanes.rule_for(host).get('lane') or '')
+            if lane=='home' or lane.startswith('home:'):return False
+            if self.conduct_log(r,spec,{'url':url})['signins'] is not False:return False
+            return True
+        except Exception:
+            return False
+    def after_lock(self,r,spec):
+        """At the next step of a task paused for a locked Mac: a picture is taken as a probe. It works: the task is active again
+        ("resumed", by probe) and the step goes on. It fails: a task that may move goes to the cloud browser (its current address
+        only); any other stays paused, and nobody is told again."""
+        b=self.b;s=b.session(spec['session_id'])
+        try:probe=b.provider.run(s,'screenshot')
+        except Exception:probe={}
+        if isinstance(probe,dict) and probe.get('ok'):
+            with b.db() as db:db.execute("UPDATE web_tasks SET status='active',result=NULL WHERE id=? AND status='paused'",(r['id'],))
+            b.event(r['id'],'resumed',{'was':'paused','by':'probe'})
+            b._lock.pop(s['id'],None)
+            return None
+        if (self.locked_result(r) or {}).get('move') and self.may_move(r,spec,s):return self.move_to_cloud(r,spec,s)
+        return {'id':r['id'],'status':'mac_locked','stop_reason':'mac_locked','step_not_taken':True,'next':self.LOCKED_NEXT}
+    def move_to_cloud(self,r,spec,s):
+        b=self.b;url=s['url']
+        out=b.call('open',{'request_id':'a2-move-%s-%d'%(r['id'],int(time.time()*1000)),'url':url,'browser':'cloud'})
+        new=out['id']
+        moved={**spec,'session_id':new,'browsers':[x for x in (spec.get('browsers') or [])]+[spec['session_id']]}
+        with b.db() as db:db.execute("UPDATE web_tasks SET spec=?,status='active',result=NULL WHERE id=? AND status='paused'",(json.dumps(moved),r['id']))
+        b.event(r['id'],'moved_to_cloud',{'from':spec['session_id'],'to':new,'url':url[:300]})
+        b.event(r['id'],'resumed',{'was':'paused','by':'moved_to_cloud'})
+        return {'id':r['id'],'status':'moved_to_cloud','session_id':new,'browser':'cloud browser','url':url,'step_not_taken':True,
+                'next':('The Mac\'s screen looked locked, so this read-only task moved to the cloud browser (session %s) at %s; only that address '
+                        'moved. Read the page there, then send the step again with refs from that read. When you answer, say the answer was '
+                        'read in the cloud browser.')%(new,url)}
     def read_only_refusal(self,r,spec,plan_id,reason):
         """A step research_decision refuses in a read-only task: cancelled, kept with the task, and answered with its guidance (no
         review is offered and nothing runs). Also the answer to a review request for such a step (read_only_review)."""
@@ -568,6 +678,8 @@ class Tasks:
                     extra['look']={k:lk.get(k) for k in ('look_id','answer','page_state','refs_seen','unlisted_targets','model','looks_left')}
                     b.event(task_id,'look',{'auto':True,'why':why})
             except Exception:pass
+        if t['status']=='active' and self.locked_result(self.row(task_id)):   # 0.58.5 (A2): this step's result paused it
+            extra.update(stop_reason='mac_locked',reason=self.LOCKED_NEXT)
         reason=None
         if streak>=self.NO_PROGRESS_LIMIT:reason='%d steps in a row changed nothing on the page'%streak
         elif failures>=self.FAILURE_LIMIT:reason='%d actions in a row could not be performed'%failures
@@ -831,9 +943,11 @@ class Tasks:
                 # none on record, so the open span is dropped, not stretched over this task's own reads to the later "resumed"
                 if e['kind']=='paused_for':paused=e['ts']
                 elif e['kind']=='resumed' and paused is not None:skip.append((paused,e['ts']));paused=None
-        reads=b.pages_read_since(sid,began,skip) if hasattr(b,'pages_read_since') else []
+        # 0.58.5 (A2): a task moved to the cloud browser (a locked Mac) counts every browser it used, in the order it used them
+        used=[x for x in (spec.get('browsers') or []) if isinstance(x,str)]+[sid]
+        reads=[u for x in used for u in (b.pages_read_since(x,began,skip) if hasattr(b,'pages_read_since') else [])]
         vault=getattr(b,'signin_vault',None)
-        try:vaulted=any(not any(s<=float(x.get('approved') or 0)<=e for s,e in skip) for x in vault.signins_since(sid,began)) if vault is not None else False
+        try:vaulted=any(not any(s<=float(x.get('approved') or 0)<=e for s,e in skip) for u in used for x in vault.signins_since(u,began)) if vault is not None else False
         except Exception:vaulted=None                    # unreadable: not "no sign-in"
         def host(u):
             x=urllib.parse.urlsplit(str(u or ''))
@@ -1188,6 +1302,7 @@ class Tasks:
                     'steps_used':int(r.get('steps_used') or 0),'max_steps':int(spec.get('max_steps') or 0),'steps_left':self.steps_left(r,spec),
                     'pending':bool(r['pending_action']),'rounds':ev.count('worker'),
                     'browser_session':spec.get('session_id')}      # 0.57.9: the worker is told which browser is the task's
+            lane['locked']=bool(self.locked_result(r))   # 0.58.5 (A2): paused for a locked Mac: the worker's run ends and waits for the owner
             lane['mode']=spec.get('mode');lane['handoff']=self.handoff(r,spec,ev,lane['worker'])   # 0.58.1: a task that started without /webtask
             if isinstance(args.get('after'),dict):lane.update(self.next_round(r,spec,lane,args['after']))
             return lane
@@ -1312,6 +1427,10 @@ class Tasks:
             # 0.58.1: a task handed to the worker in the turn that prepared it is stepped by the worker alone until that run is off the record
             if self.worker_holds(r,args.get('runtime_context')):
                 return {'id':r['id'],'status':'worker_has_task','stop_reason':'worker_running','steps_used':int(r.get('steps_used') or 0),'next':WORKER_HOLDS}
+            if r['status']=='paused' and self.locked_result(r):
+                held=self.after_lock(r,spec)   # 0.58.5 (A2): a probe; back to active, moved to the cloud, or still locked
+                if held:return held
+                r=self.row(r['id']);spec=json.loads(r['spec'])
             self.active(r['id']);b.hold(except_plan=b.repeat_arg(args));step_began=time.time()   # 0.56.1: a PRESS AGAIN review is not held up by the press it repeats
             # 0.52.1 (/webbench pilot): a case has a step limit (50, as WebBench counts); past it no further step is taken.
             limit=b.bench.pilot.step_gate() if getattr(b,'bench',None) else None
@@ -1440,6 +1559,12 @@ class Tasks:
                 else:self.end_browser(r,spec,outcome)   # 0.56.0-h1: a browser on the owner's own computer stays open
                 with b.db() as db:db.execute('UPDATE web_tasks SET result=? WHERE id=?',(json.dumps(outcome),r['id']))
                 done=self.public(self.row(r['id']))
+                if spec.get('browsers'):   # 0.58.5 (A2): the task moved from a locked Mac to the cloud browser: the answer names both
+                    names=[self.browser_name(x) for x in spec['browsers']+[spec['session_id']]]
+                    done['browsers_used']=names
+                    done['next']=(str(done['next'])+' ' if done.get('next') else '')+(
+                        'This task began on the %s and moved to the %s when the Mac\'s screen looked locked: tell the owner the answer was read in the %s.'%(
+                        names[0],names[-1],names[-1]))
                 sent,kept=args.get('outcome'),checked.get('outcome')
                 if sent in self.OUTCOMES and kept!=sent:
                     # 0.58.5 (A1): the outcome kept is not the one the assistant sent: the reply says so, or the owner hears the old one

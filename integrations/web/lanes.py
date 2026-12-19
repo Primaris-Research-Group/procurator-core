@@ -164,6 +164,15 @@ class Lanes:
     def machine(self, name):
         return next((m for m in self.machines() if m['name'] == name), None)
 
+    def is_mac(self, name):
+        """0.58.5 (A2): a Mac by the system its worker reports (vitals.os, "macOS ..."), not by its name: the Mac installer takes any
+        BROWSER_NAME (it defaults to mac). A worker that reports no system (an older one) counts as a Mac only when named mac."""
+        m = self.machine(name) or {}
+        system = str((m.get('vitals') or {}).get('os') or '')
+        if system:
+            return system.lower().startswith('macos')
+        return name == 'mac'
+
     @staticmethod
     def noun(m):
         """What the owner calls a machine in messages: PC, Mac, or its name."""
@@ -853,8 +862,16 @@ class LaneProvider:
         began = time.monotonic()      # 0.57.9: every operation is timed here, relay and driver included (Broker.op_done)
         try:
             if str(session.get('provider_id') or '').startswith('home:'):
-                return self.lanes.run(session, operation, **kwargs)
-            return self.inner.run(session, operation, **kwargs)
+                out = self.lanes.run(session, operation, **kwargs)
+            else:
+                out = self.inner.run(session, operation, **kwargs)
+            watch = getattr(self.lanes, 'op_result', None)       # 0.58.5 (A2): a locked Mac (Broker.lock_watch)
+            if callable(watch):
+                try:
+                    watch(session, operation, out)
+                except Exception:
+                    pass
+            return out
         finally:
             done = getattr(self.lanes, 'op_done', None)
             if callable(done):

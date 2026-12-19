@@ -75,9 +75,10 @@ export function speedRunner(gateway,call,{timeoutMs=WORKER_WAIT_MS,notify=(m,k)=
   await call('task_delegate',{id,worker_key:key,model:ref},true);
   await save('accepted');
   // 0.57.8: does the worker take another round? The server answers from the task's own record; any doubt or error means no.
+  let locked=false;   // 0.58.5 (A2): the server's last word on the task: paused for a locked Mac
   const again=async(kind,before)=>{
    if(!Number.isInteger(before))return null;
-   try{const l=await call('task_lane',{id,after:{kind,steps_before:before}},true);return l?.again===true?l:null;}catch{return null;}
+   try{const l=await call('task_lane',{id,after:{kind,steps_before:before}},true);locked=l?.locked===true;return l?.again===true?l:null;}catch{return null;}
   };
   const next=async(n,l,report)=>{
    await call('task_delegate',{id,worker_key:key,model:ref},true);   // the round is on the task's record
@@ -94,6 +95,9 @@ export function speedRunner(gateway,call,{timeoutMs=WORKER_WAIT_MS,notify=(m,k)=
     // 0.57.9: the worker's own word that the main model is needed ends the rounds (it decides who goes next, never what is allowed)
     const l=/^\s*NEEDS MAIN\b/i.test(String(report||''))?null:await again('worker',before);
     if(l){await retireSession(gateway,key);return next(n,l,report);}
+    // 0.58.5 (A2): the task paused for a locked Mac (the owner was told once): the run ends here and the chat is not woken to step
+    // again; the owner's word (the chat's next run) or /webcontinue takes it up
+    if(locked){await save('completed').catch(()=>{});await retireSession(gateway,key).catch(()=>{});return;}
     await save('completed').catch(()=>{});
     await retireSession(gateway,key);   // 0.20.7: the worker's session is done; its MCP helpers go with it
     await wake(MAIN_AFTER_WORKER(id,model,report,lane?.mode));

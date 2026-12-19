@@ -97,6 +97,14 @@ export async function autostartToWorker(api,call,ctx,id){
 // waiting for the owner, the worker not on it, at most twice a task), and refuses the chat's steps while the worker runs.
 export const CHAT_STEP_ALLOWANCE=2;
 const RESOLVED=new Map();   // 0.58.5 (A4): conversation + browser ID the server resolved -> that browser's task id (at most 100)
+// 0.58.5 (A2): task + session that got mac_locked (the Mac's screen looks locked; the owner was told once). A later step from the same
+// run is answered here, with no call to the server: each would cost a probe on the Mac and model tokens. The chat's next run (the
+// owner's word) and /webcontinue lift it; the worker's run ends (webextras.speedRunner).
+const MAC_LOCKED=new Map();
+const LOCKED_END=kind=>kind==='webtask'
+ ?'End your run now with one line: the Mac\'s screen looks locked. The owner has been told and the task waits for him; send no other step.'
+ :'End your turn now: the owner has been told (once) and the task waits for him; send no other step in this turn. When he says it is unlocked (or continue), send the step again.';
+const forgetLocked=test=>{for(const k of [...MAC_LOCKED.keys()])if(test(k))MAC_LOCKED.delete(k);};
 const ENDED=new Set(['complete','cancelled','expired']);
 const NOT_OPEN=/^Task is (complete|cancelled|expired)\b/;
 // a resolution ends with its task (completed, stopped, cancelled, expired): a later task on that browser is reached with the browser ID
@@ -227,6 +235,8 @@ export async function pageNow(call,args,ctx){
  return read&&typeof read==='object'&&read.snapshot?{session,read}:null;
 }
 export function registerTasks(api,call,ownerContext){
+ // 0.58.5 (A2): a run that got mac_locked has ended: the next run of that conversation (the owner's word) may try once more
+ try{api.on?.('agent_end',(_event,ctx)=>{const k='\u0000'+String(ctx?.sessionKey);forgetLocked(x=>x.endsWith(k));},{registrationId:'procurator-task-locked-turn'});}catch{}
  const str=(description,maxLength=100)=>({type:'string',description,maxLength});
  const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
  const id=str('Browser task ID.',16);
@@ -280,6 +290,9 @@ export function registerTasks(api,call,ownerContext){
   // (the chat's step count and hand-off below, the page read on a refusal, the call itself)
   const asked=args?.id,known=typeof asked==='string'?RESOLVED.get(String(ctx?.sessionKey)+'\u0000'+asked):null;
   if(known)args={...args,id:known};
+  const lockKey=typeof args?.id==='string'?args.id+'\u0000'+String(ctx?.sessionKey):null;
+  if(action==='task_step'&&lockKey&&MAC_LOCKED.has(lockKey))
+   return {content:[{type:'text',text:JSON.stringify({id:args.id,status:'mac_locked',stop_reason:'mac_locked',step_not_taken:true,next:LOCKED_END(sessionKind(ctx?.sessionKey))})}]};
   // 0.58.2: the chat's third step in a row on an errand hands it to the routine-step worker instead (see handToWorker)
   const chatStep=action==='task_step'&&typeof args?.id==='string'&&sessionKind(ctx?.sessionKey)==='chat';
   if(chatStep&&(CHAT_STEPS.get(args.id)||0)>=CHAT_STEP_ALLOWANCE){
@@ -305,6 +318,10 @@ export function registerTasks(api,call,ownerContext){
    args={...args,id:out.resolved.id};if(guarded&&runtime_context?.sessionKey)noteTask(runtime_context.sessionKey,args.id);
   }
   if(ENDED.has(out?.status))forgetResolved(out?.id||args?.id);
+  if(out?.status==='mac_locked'||out?.stop_reason==='mac_locked'){   // 0.58.5 (A2)
+   MAC_LOCKED.set(String(args?.id)+'\u0000'+String(ctx?.sessionKey),Date.now());if(MAC_LOCKED.size>100)MAC_LOCKED.delete(MAC_LOCKED.keys().next().value);
+   out={...out,next:(out.next?out.next+' ':'')+LOCKED_END(sessionKind(ctx?.sessionKey))};
+  }
   if(chatStep&&out?.status!=='worker_has_task'){CHAT_STEPS.set(args.id,(CHAT_STEPS.get(args.id)||0)+1);if(CHAT_STEPS.size>100)CHAT_STEPS.delete(CHAT_STEPS.keys().next().value);}
   if(action==='task_complete'&&out?.status==='complete'&&runtime_context?.sessionKey)forgetTask(runtime_context.sessionKey);
   // 0.58.1: a task that just started without /webtask (or a read-only one whose requirements were just written) goes to the routine-step
@@ -343,6 +360,7 @@ export function registerTasks(api,call,ownerContext){
   const id=match[1],captured=(name==='webtask'||name==='webcontinue')?await captureTask(api,ctx):{context:nativeTaskContext(ctx)};
   const task=await call(action,{id,...name==='webtask'?{hash:match[2]}:{},context:captured.context},true);
   if(name==='webstop')forgetResolved(id);   // 0.58.5 (A4)
+  if(name==='webcontinue')forgetLocked(k=>k.startsWith(id+'\u0000'));   // 0.58.5 (A2)
   if(name==='webpause'||name==='webstop')return {text:`Browser task ${id}: ${task.status}.`};
   // 0.58.2 (H2): a task another errand paused, owned by a background task's session: active again; that session continues it.
   if(name==='webcontinue'&&task?.resumed_elsewhere)return {text:`Browser task ${id} is active again. The background task that started it continues it at its next step.`};

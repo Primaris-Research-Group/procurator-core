@@ -893,6 +893,7 @@ class Broker:
         # 0.54.2: the owner's relaxed mode reaches the driver with every call (sign-in services count as the site), see LaneProvider.run
         self.lanes.relaxed=self.relaxed
         self.lanes.layout=self.site_layout   # 0.57.8: the site's layout goes with every driver operation, see LaneProvider.run
+        self._lock={};self.lanes.op_result=self.lock_watch   # 0.58.5 (A2)
         self._ops={};self.lanes.op_done=self.op_done   # 0.57.9: how long each driver operation took, per browser (see ops_since)
         # 0.48.0: the route planner (routes.py): what has worked per website and machine, the owner's one-task route.
         from routes import Routes
@@ -1810,6 +1811,33 @@ class Broker:
         out['adopt_tabs']=True   # 0.51.19 (driver 0.43.0; an older driver ignores it and closes the tab as before)
         if self.site_layout(s):out['viewport']='mobile'
         return out
+    LOCK_PAUSE=2
+    def lock_watch(self,session,operation,result):
+        """0.58.5 (A2; 46 clicks timed out and 57 pictures failed in 29 cases, with no warning): behind the macOS lock screen the
+        home browser reads pages but cannot click or take pictures. Every result of a home Mac browser comes here (LaneProvider.run).
+        Two in a row of a click not dispatched by timeout, or of a picture that failed, while page reads still answer, pause the
+        browser's running task at once (Tasks.locked_mac). A click or a picture that works, or a busy page, starts the count again;
+        a read that fails (the Mac offline) is not this, and holds the pause back until reads answer again."""
+        try:
+            sid=session.get('id') if isinstance(session,dict) else None
+            pid=str(session.get('provider_id') or '')
+            if not sid or not pid.startswith('home:') or not self.lanes.is_mac(pid.split(':')[1]):return   # by the platform its worker reports
+            r=result if isinstance(result,dict) else {}
+            w=self._lock.setdefault(sid,{'n':0,'read_ok':None})
+            if operation in ('snapshot','look','point','frame'):
+                w['read_ok']=bool(r.get('ok'))
+                if not r.get('ok'):w['n']=0
+                return
+            if operation not in ('act','screenshot'):return
+            if r.get('reason')=='page_busy' or r.get('kind')=='page_busy':w['n']=0;return
+            locked=((operation=='act' and r.get('kind')=='not_dispatched' and r.get('error_type')=='timeout' and r.get('error_stage') in ('action',None)) or
+                    (operation=='screenshot' and r.get('kind')=='screenshot_failed'))
+            w['n']=w['n']+1 if locked else 0
+            if w['n']>=self.LOCK_PAUSE and w['read_ok']:
+                w['n']=0
+                self.tasks.locked_mac(session)
+        except Exception as e:
+            print('lock_watch: %s'%e,file=sys.stderr,flush=True)
     def op_done(self,session,operation,seconds):
         """0.57.9: the server's record of browser task 4b2df8d2 gave ONE number a step ("browser 14s") for a page read, the action and
         the check after it. Every driver operation is timed where it leaves the server (LaneProvider.run), relay and driver included,
