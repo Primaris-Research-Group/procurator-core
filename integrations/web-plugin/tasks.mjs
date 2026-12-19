@@ -96,6 +96,11 @@ export async function autostartToWorker(api,call,ctx,id){
 // of running. The server decides whether the worker may have it (task_handoff: two-speed on, an errand or read-only task, nothing
 // waiting for the owner, the worker not on it, at most twice a task), and refuses the chat's steps while the worker runs.
 export const CHAT_STEP_ALLOWANCE=2;
+const RESOLVED=new Map();   // 0.58.5 (A4): conversation + browser ID the server resolved -> that browser's task id (at most 100)
+const ENDED=new Set(['complete','cancelled','expired']);
+const NOT_OPEN=/^Task is (complete|cancelled|expired)\b/;
+// a resolution ends with its task (completed, stopped, cancelled, expired): a later task on that browser is reached with the browser ID
+const forgetResolved=id=>{for(const [k,v]of RESOLVED)if(v===id)RESOLVED.delete(k);};
 export const CHAT_STEPS=new Map();   // task id -> steps the owner's chat took since the worker last had the task
 export async function handToWorker(api,call,ctx,id,why=''){
  if(!SPEED.runner||typeof id!=='string'||!/^[a-f0-9]{16}$/.test(id))return null;
@@ -271,6 +276,10 @@ export function registerTasks(api,call,ownerContext){
  prepare[1]+=' For appointments/reservations that cost nothing, set mode=autonomous, limits (allowed dates, time window, store) and free_booking_auto_confirm=true: the owner approves once and the bot books within the limits. If the owner changes their mind mid-task and the new choice is inside the limits, just do it; if it is outside, prepare a revised task (new request_id) for one quick /webtask approval, which replaces the old one. Open the browser with session_minutes=120 for these errands.'+' Optional clicks grants only exact routine controls on exact page URLs, such as a known Next button or an owner-chosen radio. Consent, authentication and final submissions always need separate review. For everyday errands prefer mode=autonomous with the owner-supplied facts, choices (options) and spend_limit_usd, so the owner approves once at the start and once at the final order. When the owner only wants information (a price, hours, a forecast, availability, whether something is in stock, what a document says), use mode=research: put the search words, ZIP codes and dates you will type in facts; nothing can be bought, booked, submitted or signed into, and the review says so.';
  for(const [name,description,action,parameters]of tools)api.registerTool(ctx=>({name,label:name,description,parameters,async execute(_id,args){try{
   ctx.assertInvocationCurrent?.();
+  // 0.58.5 (A4): a browser ID the server already resolved for this conversation is its task from the start of every later call
+  // (the chat's step count and hand-off below, the page read on a refusal, the call itself)
+  const asked=args?.id,known=typeof asked==='string'?RESOLVED.get(String(ctx?.sessionKey)+'\u0000'+asked):null;
+  if(known)args={...args,id:known};
   // 0.58.2: the chat's third step in a row on an errand hands it to the routine-step worker instead (see handToWorker)
   const chatStep=action==='task_step'&&typeof args?.id==='string'&&sessionKind(ctx?.sessionKey)==='chat';
   if(chatStep&&(CHAT_STEPS.get(args.id)||0)>=CHAT_STEP_ALLOWANCE){
@@ -281,7 +290,21 @@ export function registerTasks(api,call,ownerContext){
   // 0.58.4: preparing a task never needed the conversation; without one a read-only task simply waits for its review, as before
   const runtime_context=!guarded?undefined:action==='task_prepare'?(()=>{try{return nativeTaskContext(ctx);}catch{return undefined;}})():nativeTaskContext(ctx);
   if(guarded&&runtime_context?.sessionKey&&args?.id)noteTask(runtime_context.sessionKey,args.id);
-  let out=await call(action,{...args,...guarded&&runtime_context?{runtime_context}:{} });
+  let out;
+  try{out=await call(action,{...args,...guarded&&runtime_context?{runtime_context}:{} });}
+  catch(e){if(!known||!NOT_OPEN.test(String(e?.message||e)))throw e;out=null;}
+  // 0.58.5 (A4): the remembered task is not open any more (it ended out of sight): drop it and send the call once more with the
+  // browser ID, so the server resolves it to the browser's task now
+  if(known&&(out===null||(action!=='task_complete'&&ENDED.has(out?.status)))){
+   forgetResolved(known);args={...args,id:asked};
+   out=await call(action,{...args,...guarded&&runtime_context?{runtime_context}:{} });
+  }
+  // 0.58.5 (A4): a browser ID sent as the task ID was resolved by the server to its task: from here on, that task's own id
+  if(out?.resolved?.id&&args?.id&&out.resolved.id!==args.id){
+   RESOLVED.set(String(ctx?.sessionKey)+'\u0000'+args.id,out.resolved.id);if(RESOLVED.size>100)RESOLVED.delete(RESOLVED.keys().next().value);
+   args={...args,id:out.resolved.id};if(guarded&&runtime_context?.sessionKey)noteTask(runtime_context.sessionKey,args.id);
+  }
+  if(ENDED.has(out?.status))forgetResolved(out?.id||args?.id);
   if(chatStep&&out?.status!=='worker_has_task'){CHAT_STEPS.set(args.id,(CHAT_STEPS.get(args.id)||0)+1);if(CHAT_STEPS.size>100)CHAT_STEPS.delete(CHAT_STEPS.keys().next().value);}
   if(action==='task_complete'&&out?.status==='complete'&&runtime_context?.sessionKey)forgetTask(runtime_context.sessionKey);
   // 0.58.1: a task that just started without /webtask (or a read-only one whose requirements were just written) goes to the routine-step
@@ -319,6 +342,7 @@ export function registerTasks(api,call,ownerContext){
   if(!match)return {text:name==='webtask'?'Copy the entire /webtask line including both codes.':`Use /${name} followed by the task ID.`};
   const id=match[1],captured=(name==='webtask'||name==='webcontinue')?await captureTask(api,ctx):{context:nativeTaskContext(ctx)};
   const task=await call(action,{id,...name==='webtask'?{hash:match[2]}:{},context:captured.context},true);
+  if(name==='webstop')forgetResolved(id);   // 0.58.5 (A4)
   if(name==='webpause'||name==='webstop')return {text:`Browser task ${id}: ${task.status}.`};
   // 0.58.2 (H2): a task another errand paused, owned by a background task's session: active again; that session continues it.
   if(name==='webcontinue'&&task?.resumed_elsewhere)return {text:`Browser task ${id} is active again. The background task that started it continues it at its next step.`};

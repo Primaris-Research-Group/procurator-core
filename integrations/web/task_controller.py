@@ -121,7 +121,7 @@ class Tasks:
         return end
     def row(self,identifier):
         with self.b.db() as db:r=db.execute('SELECT * FROM web_tasks WHERE id=?',(identifier,)).fetchone()
-        if not r:raise ValueError('Unknown browser task.')
+        if not r:raise ValueError(self.UNKNOWN)
         r=dict(r)
         session=self.b.session(json.loads(r['spec'])['session_id'])
         expires=r['expires'] or self.default_end(session,r)
@@ -399,13 +399,56 @@ class Tasks:
                 return {'id':row['id'],'at':row['ts'],'until':row['ts']+READ_GRANT_S}
         return None
 
-    def same_context(self,r,value):
-        current=self.context(value);saved=json.loads(r['context']) if r['context'] else None
+    @staticmethod
+    def one_conversation(saved,current):
         # Same conversation: agent, session key and session id. accountId is compared only when both sides carry it
         # (a /siteauto task is bound from the assistant's own tool call, which may not name the Telegram account).
-        if saved is None or any(current.get(k)!=saved.get(k) for k in ('agentId','sessionKey','sessionId')) or ('accountId' in current and 'accountId' in saved and current['accountId']!=saved['accountId']):
+        return saved is not None and all(current.get(k)==saved.get(k) for k in ('agentId','sessionKey','sessionId')) and not (
+            'accountId' in current and 'accountId' in saved and current['accountId']!=saved['accountId'])
+    def same_context(self,r,value):
+        current=self.context(value);saved=json.loads(r['context']) if r['context'] else None
+        if not self.one_conversation(saved,current):
             raise ValueError('The task belongs to an earlier conversation. Create a fresh task review after a conversation reset.')
         return current
+    # 0.58.5 (A4; Dec 18: 18 refusals in 16 cases): the assistant sent a browser ID or a made-up name as the task ID
+    UNKNOWN='Unknown browser task. Task IDs come from web_task_prepare (the id it returns), never a browser ID or a name.'
+    OPEN=('active','awaiting_approval','paused','needs_attention')   # started tasks: each carries its conversation
+    WAITING=('draft','reviewed')                                     # prepared, not started: no conversation yet
+    def resolve_id(self,ident,rc):
+        """0.58.5 (A4): the task a model call means. A task ID is itself. A browser ID with exactly one open task (OPEN) of this
+        conversation is that task. A browser with none says to prepare one, or, when a prepared task there waits to start, to use
+        the ID web_task_prepare returned (not named: it has no conversation yet); with two or more (one paused for the other) it is not
+        guessed, and only this conversation's open tasks are named. A task or browser of another conversation is never resolved and
+        never named: its browser gets the plain error."""
+        ident=str(ident or '')
+        with self.b.db() as db:
+            if db.execute('SELECT 1 FROM web_tasks WHERE id=?',(ident,)).fetchone():return ident
+            browser=db.execute('SELECT 1 FROM sessions WHERE id=?',(ident,)).fetchone() if ident else None
+            rows=[dict(x) for x in db.execute('SELECT id,spec FROM web_tasks WHERE status IN (%s) AND spec LIKE ?'%','.join('?'*len(self.OPEN+self.WAITING)),
+                                              self.OPEN+self.WAITING+('%'+ident+'%',))] if browser else []
+        try:conv=self.context(rc)
+        except ValueError:conv=None
+        if not browser or conv is None:raise ValueError(self.UNKNOWN)
+        open_=[];waiting=False
+        for x in rows:
+            if json.loads(x['spec']).get('session_id')!=ident:continue
+            t=self.row(x['id'])                                  # brings its status up to date (an ended browser expires it)
+            if t['status'] in self.OPEN:open_.append(t)
+            waiting=waiting or t['status'] in self.WAITING
+        mine=[t['id'] for t in open_ if self.one_conversation(json.loads(t['context']) if t['context'] else None,conv)]
+        if len(mine)==1:return mine[0]
+        if len(mine)>1:
+            raise ValueError('Unknown browser task: %s is a browser, and it has %d open tasks of this conversation (%s); which one is not guessed. '
+                             'Use the task ID (id) of the one you mean.'%(ident,len(mine),', '.join(mine)))
+        if not open_ and waiting:
+            # a new request ID would make a second draft, a second card for the owner. A draft records no conversation, so it may be
+            # another conversation's: not named, and the answer is right either way.
+            raise ValueError('A task on browser %s is waiting to start. If you prepared a task for this browser, use the task ID web_task_prepare '
+                             'returned (the same request_id and scope return it again); if you did not, call web_task_prepare (mode research '
+                             'for read-only work).'%ident)
+        if not open_:
+            raise ValueError('No task yet for browser %s: call web_task_prepare first (mode research for read-only work), then use the task ID it returns.'%ident)
+        raise ValueError(self.UNKNOWN)
     def model_context(self,r,value):
         if not r['context']:
             # 0.58.4 (F1): a read-only task the assistant uses before (or without) web_task_review starts here, on its first use.
@@ -1054,6 +1097,16 @@ class Tasks:
                 except ValueError as e:started=None;out['not_started']=str(e)[:200]
                 if started:out={**out,**{k:started[k] for k in ('status','expires','autostarted','next') if k in started}}
             return out
+        if not privileged and isinstance(args.get('runtime_context'),dict):
+            # 0.58.5 (A4): a model call names its task; a browser ID with one open task of this conversation is that task
+            asked=args.get('id');got=self.resolve_id(asked,args['runtime_context'])
+            if got!=asked:
+                try:res=self.call(action,{**args,'id':got},privileged)
+                except ValueError as e:raise ValueError('%s (Browser %s is task %s: use id=%s.)'%(e,asked,got,got)) from None
+                if isinstance(res,dict):
+                    res={**res,'resolved':{'browser':asked,'id':got}}
+                    res['next']=(str(res['next'])+' ' if res.get('next') else '')+'Browser %s is task %s: use id=%s from now on.'%(asked,got,got)
+                return res
         r=self.row(args.get('id'));spec=json.loads(r['spec'])
         if action=='task_playbook':
             # Phase 7: replay the site's playbook from where this task is, through the normal task step (every gate applies).
