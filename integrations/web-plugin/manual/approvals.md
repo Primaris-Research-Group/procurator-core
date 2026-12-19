@@ -40,11 +40,13 @@ On an errand with no price, booking or sign-up (a practice quiz, your profile on
 - one repeated step the card names with its count ("Submit Your Answer" up to 18 times);
 - uploading the files the card names, and typing an address found word for word in a file you gave.
 
-A read-only task starts by itself with a notice (in any browser since 0.58.4), and the same errand continued within a day needs no new card. You get **one line** that follows these steps and a **list** when the task ends.
+A read-only task starts by itself with a notice (in any browser since 0.58.4), and the same errand continued within a day needs no new card. **Since 0.58.5 a read-only task needs no review cards at all:** a step the server allows simply runs (a search box with its Enter or Search button is one step), and a step it refuses stays refused; asking for a review of an allowed step gets "no review needed", with no card. You get **one line** that follows these steps and a **list** when the task ends.
 
 **Always a card:** money, agreements and terms, sign-in, e-mail/phone/address/bank details, anything sent to a person or an organization (applications, claims, messages), deleting (its own "are you sure?" is part of that card), who can see something, other files, and every health, bank or official site.
 
 `/cards` shows the setting; `/cards all` brings every card back; "show me each answer" in a request does it for that errand.
+
+**A button's label never makes it a search (since 0.58.5).** A button counts as a search only when its form is a search or filter form: nothing filled in for a quantity, password, payment, card, code or ID, no cart or order field, and an address that does not send to a cart, checkout, order, booking, sign-up or sign-in. A "Search" button on an order form is a final step: refused in a read-only task, a card in an errand.
 
 ## Unconfirmed actions
 If a press may or may not have happened (the page did not answer), the assistant never presses it again by itself.

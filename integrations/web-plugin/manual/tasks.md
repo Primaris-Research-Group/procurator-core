@@ -10,7 +10,7 @@ since: 0.5.0
 ---
 ## What it does
 A browser task is a job on one website with a scope you approve once. Three kinds:
-- **research**: read-only lookups. Never adds to a cart, books, signs in, uploads or submits.
+- **research**: read-only lookups. Never adds to a cart, books, signs in, uploads or submits. No review cards (0.58.5): dates, guests and price ranges go into a search form; never into a birth-date, card, code, phone or ID box.
 - **autonomous**: errands that buy, book or submit, inside facts, options, limits and a spend limit you approve.
 - **exact**: only the fields and buttons listed.
 
@@ -23,21 +23,20 @@ A browser task is a job on one website with a scope you approve once. Three kind
 - Money: `/spendcap AMOUNT` is the most one purchase may cost; `/spendcard 1234 5678` limits which cards (last 4 digits) may be used. An order above the cap cannot be approved for the assistant to press; you press it yourself (`/webtakeover`) or raise the cap.
 - `/siteauto SITE on` lets tasks on a saved login start without `/webtask` (the final submit still gets a card).
 - **Ruling something out (since 0.56.1):** say it with the errand ("set pickup, don't add anything, don't order"). The task card then lists only what the task may do, adds "It will NOT: …", and the server refuses adding to the cart or going to checkout inside that task.
-- **A long text in a form (since 0.56.6):** a letter or statement of several paragraphs goes into the box in one entry, up to 50,000 characters. The card shows its length, start, end and a fingerprint; the full text arrives as a file first, and your approval covers exactly that text. If the box's own limit is shorter, nothing is typed and you are told both numbers.
+- **A long text in a form (since 0.56.6):** a letter goes into the box in one entry, up to 50,000 characters. The card shows its length, start, end and fingerprint, the full text arrives as a file first, and your approval covers exactly that text. If the box takes less, nothing is typed and you get both numbers.
 - `/webfacts` lists the names of your saved form facts (address, phone); values are filled on the server and never shown to the model.
 - `/webspeed`: routine steps on a cheaper model.
-- **Tasks that start without `/webtask` (since 0.58.1):** a task started by `/siteauto` or by a read-only approval that still covers it also goes to that worker, not your chat; your chat reports when it has stopped, and refuses steps meanwhile. Health reads stay in the chat. `/webspeed off` turns it off. Since 0.58.2 the chat's third step in a row on an errand also goes to the worker (twice a task at most).
-- **Long errands (since 0.57.8):** after `/webtask` that cheaper worker goes on in rounds (a new round after any round that made progress, since 0.57.9) until the list is done, a step needs you, or the steps on the card are used. Between rounds you get one line ("still working, 50 of 180 steps used"). A chat turn that fails mid-task (the 30-minute limit, a provider error) is taken up again where it was left, three times at most; a turn you stopped is not. If the gateway refuses the worker's model you are told once and the task runs on your chat's model. A run with no step for 15 minutes is told to you once, with the continue button. `/jobs` and `/job` say where an approved task stands (working, idle: `/webcontinue ID`, waiting for your card, or paused); your approval stands through all of it.
+- **Hand-off (since 0.58.1):** a task that starts without `/webtask` (`/siteauto`, a read-only approval), and an errand the chat has stepped three times in a row (0.58.2, twice a task at most), go to that worker; your chat reports when it stops and refuses steps meanwhile. Health reads stay in the chat; `/webspeed off` turns it off.
+- **Long errands (since 0.57.8):** the worker goes on in rounds until the list is done, a step needs you, or the steps run out, with one line between rounds ("still working, 50 of 180 steps used"). A chat turn that fails mid-task is taken up again, three times at most. A run with no step for 15 minutes is told to you once. `/jobs` and `/job` say where a task stands.
+- **A locked Mac (since 0.58.5):** behind the lock screen the Mac reads pages but cannot click. After two such failures in a row the task pauses and you get **one** message, "BROWSER TASK PAUSED … the Mac's screen looks locked". Unlock it and say continue (or `/webcontinue ID`). If the message offers it, send `/webstop ID` and say "do it on the PC" or "in the cloud browser": the assistant starts the task again there. A read-only task on a public page may move to the cloud browser by itself (never a signed-in, health or home-only site); the answer names both browsers.
 
 ## Status
-- Partly proven: in the live pilot 3 of 9 write tasks passed. The approval economy, overlays, "did it happen" checks and custom dropdowns were fixed in 0.53 to 0.55 and pass the lab; the live rerun is pending.
+- Partly proven: 3 of 9 write tasks passed in the live pilot; the fixes in 0.53 to 0.55 (cards, overlays, "did it happen" checks, dropdowns) pass the lab; live rerun pending.
 - Tested: a task's "never" limits on the card and enforced (0.56.1; not yet run on a live shop).
 - Tested: one card for entries plus their send button (0.55.0); a button that sends typed entries is always reviewed unless every entry is a fact you gave (0.55.1).
 - Tested: a long text in a form's box, whole and read back, with its file and card (0.56.6; not yet run on a live site).
-- **Shopping lists (since 0.57.9):** the assistant opens each product by its link, sets the quantity and presses Add on the product's own page, and opens the cart once at the end instead of after every product. `bash bin/web-task-report.sh ID` shows the seconds of each step and page read.
-- Tested: worker rounds, a failed turn taken up again, the quiet-run notice and the task words in `/jobs` (0.57.8; not yet run on a live shop).
-- Tested: hand-off of a task that starts without `/webtask` (0.58.1; not live).
-- Tested: fewer cards on routine errands (0.58.3; not live).
+- **Shopping lists (since 0.57.9):** each product is opened by its link and added on its own page; the cart is opened once, at the end. `bash bin/web-task-report.sh ID` shows each step's seconds.
+- Tested, not live: worker rounds (0.57.8), hand-off (0.58.1), fewer cards (0.58.3), the locked-Mac pause (0.58.5; simulated, never on a real locked Mac).
 - Not proven: hour grids (duty-hour forms) have never run live.
 
 ## Troubleshooting
@@ -45,14 +44,15 @@ A browser task is a job on one website with a scope you approve once. Three kind
 |---|---|---|
 | Task approved, nothing happens | The continuation stalled | `/webcontinue ID` (after 15 minutes if it is already being worked on) |
 | "BROWSER TASK STOPPED … no step for 15 minutes" | The run working on it went quiet (a restart, a hung session) | Answer if you were asked something; otherwise `/webcontinue ID`. Your approval still stands |
-| "SECOND PRESS NOT OFFERED" | That button was already pressed on this page with the same entries | Read the result. If it never went through, ask for it to be pressed again: you get a PRESS AGAIN card (`/manual approvals`) |
-| A save or quiz answer came as a card although the task covers them | The errand has a price, booking or sign-up; the count on the card is used up; the site rejected the save twice; or `/cards all` is on | Approve the card, or say what you want; `/cards` shows the setting |
+| "SECOND PRESS NOT OFFERED" | That button was already pressed here with the same entries | Read the result; if it never went through, ask for a PRESS AGAIN card (`/manual approvals`) |
+| A save or quiz answer came as a card | The errand has a price, booking or sign-up, its count is used up, the site rejected it twice, or `/cards all` is on | Approve it; `/cards` shows the setting |
 | "Approval does not match this exact …" | The step changed after the review, or the line was cut | Ask for a fresh review |
 | "A fresh Telegram review is required" | More than 10 minutes passed | Ask for the review again |
 | "fields incomplete" | An entry did not take or could not be read back | Nothing was sent; it re-reads and types again |
 | "text_too_long" | The text is longer than one entry takes (50,000 characters) or than the box itself takes | Nothing was typed. Shorten the text, or paste it yourself |
 | "could not be delivered to the owner for review" | The file with a long entry's full text did not reach your chat | No card was sent and nothing was typed; ask for the review again |
 | "too large for a complete browser review" on a form that holds a long text | That machine's browser driver is older than 0.46.2 | Press the button yourself, or update the worker on that machine (`/manual machines`) |
+| "Unsupported text or length: FIELD …" | One field the assistant sent is longer than the server takes; the message names it, its limit and the length sent | Nothing ran; it shortens that field and sends again |
 | "over your per-purchase cap" | The total is above `/spendcap` | Raise the cap or buy it yourself |
 
 ## Limits

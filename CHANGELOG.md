@@ -2,6 +2,20 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 — 2026-12-19 — read-only tasks that keep their own rules, a locked Mac that says so (web 0.58.5; browser worker unchanged at 1.9.0)
+
+Fixes from read-only and errand runs on 0.58.4. Unit tests pass; none of it has run live yet.
+
+- **A1: rules about how the work is done are checked against what the task did.** "Read only", "stay on example.gov", "start at this address" and "no sign-in" are no longer treated as things the answer's page must show. The task's own log decides: the pages it read since it started (not pages that browser read for an earlier task, or while another task held it), its final steps, and its sign-ins (a vault sign-in counts only against "no sign-in" or "no account"; "read only" allows signing in). When only such rules were left and the log confirms them, a "partial" answer is kept as found, and the assistant is told to say so.
+- **A4: "Unknown browser task" for a browser ID or a made-up name.** A browser ID with one open task of your conversation now reaches that task, and later calls use the task's own ID. A browser with no task says to prepare one; a browser with a task waiting to start says to use the ID that preparing returned. Another conversation's task or browser is never used or named.
+- **A5: "Unsupported text or length" names the field, its limit and the length sent.** Line breaks are allowed in a read-only answer and its requirement notes. Everywhere else they stay refused, above all in values typed into a page, where a line break could act as Enter. Control and text-direction characters stay refused everywhere.
+- **A3: no review cards in read-only tasks.** A search box with its Enter or Search button is one step; any other click, key or address goes on its own. A review request for a step the server allows is answered "no review needed", with no card. A step it refuses stays refused. Errands keep their cards and their rule.
+- **A8: a button's words alone never make it a search.** A "Search" button that sends an order form (a quantity filled in, a cart or order field, or an address such as /cart/add) was treated as a search. It is now a final step: refused in a read-only task, reviewed in an errand. Site searches, filter forms and whole-page forms with a search box still run.
+- **A2: a locked Mac no longer fails silently.** When the Mac reads pages but its clicks and pictures fail twice in a row, the task pauses and you get one message. Unlock it and say continue, or stop the task and have it started again on the PC or in the cloud browser when the message offers that. Neither the routine-step worker nor the chat keeps stepping meanwhile. A read-only task on a public page may move to the cloud browser by itself, never a signed-in, health or home-only site; its answer names both browsers. A Mac is recognised by the system its worker reports, whatever the machine is named.
+- **A6: dates and counts in read-only searches.** A search or filter form takes a date, a number of guests or rooms, a price range or a page size the assistant chose, as on a campground's search calendar. A booking form does not. A number never goes into a card, code, SSN, phone, account, member, ID or PIN box, and a date never goes into a birth-date box unless it is one you gave. Your own ZIP code still goes into a ZIP box.
+
+Tests: 109 new server tests and 8 new plugin tests. Server suite 2,372 tests (14 skipped on a machine without the add-on, the example packet or PDF tools); plugin suite 839 tests (825 pass, 10 skipped, 4 todo). Upgrading state from 0.58.3 and 0.58.4 needs no change: no new tables or columns.
+
 ## 0.58.4 — 2026-12-19 — fixes from a 40-task live browsing run (web 0.58.4; browser worker unchanged at 1.9.0)
 
 From a run of 40 live tasks on 0.58.3 (15 passed by hand). Automated tests pass; a rerun on 0.58.4 confirmed the first three items live.
