@@ -864,6 +864,13 @@ class SignInVault:
         self.run_async(self._cancel_quiet, r['machine'], rid)
         return True
 
+    def signins_since(self, session_id, since):
+        """0.58.5 (A1): the vault sign-ins in one browser since a time that the owner approved (so the login was typed there, whatever
+        came of it), for a task whose rule says "no sign-in"."""
+        with self.db() as db:
+            return [dict(r) for r in db.execute('SELECT id,site,state,approved FROM requests WHERE session_id=? AND approved IS NOT NULL AND approved>=? '
+                                                'ORDER BY approved', (str(session_id), since))]
+
     def session_closed(self, session_id):
         """0.51.20: the browser a sign-in was running in was closed (by the owner's word or the assistant): the sign-in ends with it."""
         with self.db() as db:

@@ -158,6 +158,8 @@ class Tasks:
         if value.get('agentId')!='main' or not isinstance(value.get('sessionKey'),str) or not value['sessionKey'].startswith('agent:main:') or not isinstance(value.get('sessionId'),str) or not value['sessionId']:
             raise ValueError('The native owner conversation could not be bound to this task.')
         return {k:self.text(v,500) for k,v in value.items() if isinstance(v,str)}
+    # 0.58.5 (A1): every event start() writes (its event argument), so a task's first one is when it first had its browser
+    START_EVENTS=('activated','autostarted','bench_autostarted','health_autostarted','bench_write_autostarted','read_grant_reused')
     def start(self,r,spec,context,event='activated'):
         """Activate an owner-approved task scope on its browser (from /webtask, or the owner's standing /siteauto grant)."""
         b=self.b
@@ -709,8 +711,9 @@ class Tasks:
             k=str(p.get('url') or '').split('#')[0]
             if k:applied[k]=applied.get(k,'')+' '+str(p.get('applied') or '')
         for x in rows:
-            if x['met'] and AC.is_filter(x['requirement']):
-                fp=AC.filter_problem(x['requirement'],applied.get(str(x['page']).split('#')[0],''))
+            if x['met'] and not x.get('conduct') and AC.is_filter(x['requirement']):
+                c=AC.conduct(x['requirement'])                   # 0.58.5 (A1): a site rule mixed with a filter keeps its filter part
+                fp=AC.filter_problem(c['rest'] if c and c['rest'] else x['requirement'],applied.get(str(x['page']).split('#')[0],''))
                 if fp:out.append('Requirement %d: %s.'%(x['n'],fp))
         miss=AC.missing(AC.claims(answer),pages)
         if miss:
@@ -726,6 +729,44 @@ class Tasks:
             if bad:out.append('Not on any page read in this task: %s. Correct each from a page you read, remove it, or mark it "(unverified)".'
                               %'; '.join('"%s"'%c['text'][:80] for c in bad[:12]))
         return out
+    def conduct_log(self,r,spec,snap):
+        """0.58.5 (A1): what the task's own log says about how the work was done, for a conduct requirement (answer_check.conduct):
+        final/commit presses that ran (a press the driver proved was not dispatched never gets submitted_at), sign-ins (its own sign-in
+        steps, and a vault sign-in the owner approved in its browser since it started), every site read or acted on since it started,
+        and its first page (the first page read since it started). It started when it first had its browser: its first start event
+        (START_EVENTS; a resume is not a start), not web_task_prepare, so the pages another task read there while this one waited do not
+        count. Nor does this task's own time paused for another task: from its "paused_for" event (start() pauses a running task for
+        the owner's newer errand on the same browser) to its next "resumed" event (task_resume). That is this task's own record, so
+        neither the other task's later events (its expiry, a late answer) nor its being still open when this one resumes can hide
+        what this one did; a pause with no resume on record is not left out (a second "paused_for" first drops it). task_resume is
+        the only path that sets a paused task back to active (start() takes only a draft or reviewed task; after_action leaves a
+        paused one as it is), and it writes "resumed". signins is None when the vault's records cannot be
+        read: a "no sign-in" rule is then not confirmed."""
+        import urllib.parse
+        b=self.b;sid=spec['session_id']
+        with b.db() as db:
+            j=[dict(x) for x in db.execute('SELECT kind,cls,label,url,ctype,submitted_at FROM task_journal WHERE task_id=? ORDER BY id',(r['id'],))]
+            signin=db.execute("SELECT 1 FROM task_events WHERE task_id=? AND kind='signin_step' LIMIT 1",(r['id'],)).fetchone()
+            began=db.execute('SELECT MIN(ts) ts FROM task_events WHERE task_id=? AND kind IN (%s)'%','.join('?'*len(self.START_EVENTS)),
+                             (r['id'],)+self.START_EVENTS).fetchone()['ts'] or r.get('activated') or 0
+            skip=[];paused=None
+            for e in db.execute("SELECT ts,kind FROM task_events WHERE task_id=? AND kind IN ('paused_for','resumed') ORDER BY ts,rowid",(r['id'],)):
+                # a task is paused for another only while it runs: a second "paused_for" before a "resumed" means it ran again with
+                # none on record, so the open span is dropped, not stretched over this task's own reads to the later "resumed"
+                if e['kind']=='paused_for':paused=e['ts']
+                elif e['kind']=='resumed' and paused is not None:skip.append((paused,e['ts']));paused=None
+        reads=b.pages_read_since(sid,began,skip) if hasattr(b,'pages_read_since') else []
+        vault=getattr(b,'signin_vault',None)
+        try:vaulted=any(not any(s<=float(x.get('approved') or 0)<=e for s,e in skip) for x in vault.signins_since(sid,began)) if vault is not None else False
+        except Exception:vaulted=None                    # unreadable: not "no sign-in"
+        def host(u):
+            x=urllib.parse.urlsplit(str(u or ''))
+            return (x.hostname or '') if x.scheme in ('http','https') else ''
+        hosts={host(u) for u in reads+[x['url'] for x in j]+[snap.get('url')]}-{''}
+        own=bool(signin) or any(x['cls']=='protected' or (x['ctype'] or '')=='password' for x in j)
+        return {'commits':[x['label'] or x['url'] or 'a final step' for x in j if x['kind']=='submit' and x['submitted_at']],
+                'signins':True if own or vaulted else (None if vaulted is None else False),
+                'hosts':hosts,'starts':[u for u in reads[:1] if host(u)],'site':site_of_spec(spec)}
     OUTCOMES=('found','partial','not_found','blocked_by_site')
     def check_answer(self,r,spec,args,snap):
         """0.54.0: before a read-only task's answer is kept. outcome: found / partial / not_found / blocked_by_site (said by the assistant,
@@ -753,16 +794,34 @@ class Tasks:
             by={}
             for x in got:
                 if isinstance(x,dict) and type(x.get('n')) is int and 1<=x['n']<=len(reqs):by[x['n']]=x
-            missing=[i+1 for i in range(len(reqs)) if i+1 not in by]
+            # 0.58.5 (A1): a conduct requirement ("Read only: no sign-in", "Stay on SITE only", "Start at URL") is decided from the
+            # task's own log, needs no page and may be left out of the check; a clause of it that is not about conduct is checked as before.
+            import answer_check as AC
+            conduct={i:AC.conduct(q) for i,q in enumerate(reqs,1)}
+            missing=[i+1 for i in range(len(reqs)) if i+1 not in by and not (conduct[i+1] and not conduct[i+1]['rest'])]
             if missing:raise ValueError('requirements_check has no entry for requirement(s) %s: %s.'%(', '.join(map(str,missing)),'; '.join(reqs[i-1] for i in missing)))
-            rows=[]
+            rows=[];log=None;confirmed=[]
             for i,q in enumerate(reqs,1):
-                x=by[i];met=x.get('met') is True;page=str(x.get('page') or '')[:500];why=' '.join(self.text(str(x.get('note') or ''),200).split())
+                x=by.get(i) or {};met=x.get('met') is True;page=str(x.get('page') or '')[:500];why=' '.join(self.text(str(x.get('note') or ''),200).split())
+                c=conduct[i]
+                if c:
+                    if log is None:log=self.conduct_log(r,spec,snap)
+                    ok,said=AC.conduct_verdict(c,log)
+                    if not ok:
+                        if met:raise ValueError('Requirement %d ("%s") is not met: %s. Mark it not met and say so in the answer (outcome partial).'%(i,q,said))
+                        rows.append({'n':i,'requirement':q,'met':False,'page':'','note':why or said,'conduct':True});continue
+                    if not c['rest']:
+                        if not met:confirmed.append(i)
+                        rows.append({'n':i,'requirement':q,'met':True,'page':'','note':said,'conduct':True});continue
                 if met and page_key(page) not in read:
                     raise ValueError('Requirement %d ("%s") is marked met on %s, which was not read in this task. Give the address of a page you read that shows it, or mark it not met.'%(i,q,page or 'no page'))
                 if not met and not why:raise ValueError('Requirement %d ("%s") is not met: say why in its note.'%(i,q))
                 rows.append({'n':i,'requirement':q,'met':met,'page':page if met else '','note':why})
             out['requirements']=rows
+            if outcome=='partial' and confirmed and all(x['met'] for x in rows):
+                # 0.58.5 (A1): the only requirements the assistant left unmet are conduct rules the log confirms: the answer is found
+                outcome=out['outcome']='found';out['conduct_confirmed']=confirmed
+                b.event(r['id'],'conduct_confirmed',{'requirements':confirmed})
             if outcome=='found' and not all(x['met'] for x in rows):
                 raise ValueError('Not every requirement is met, so the answer is not "found": give outcome=partial and say in the answer what is missing, or keep looking.')
         if outcome in ('found','partial'):
@@ -1296,7 +1355,19 @@ class Tasks:
                 if late:b.event(r['id'],'answer_after_close',{})
                 else:self.end_browser(r,spec,outcome)   # 0.56.0-h1: a browser on the owner's own computer stays open
                 with b.db() as db:db.execute('UPDATE web_tasks SET result=? WHERE id=?',(json.dumps(outcome),r['id']))
-                return self.public(self.row(r['id']))
+                done=self.public(self.row(r['id']))
+                sent,kept=args.get('outcome'),checked.get('outcome')
+                if sent in self.OUTCOMES and kept!=sent:
+                    # 0.58.5 (A1): the outcome kept is not the one the assistant sent: the reply says so, or the owner hears the old one
+                    done['outcome_changed']={'from':sent,'to':kept,**({'requirements':checked['conduct_confirmed']} if checked.get('conduct_confirmed') else {})}
+                    n=checked.get('conduct_confirmed') or []
+                    why=(('the only requirement%s you left unmet (%s) %s about how the work is done, and the task\'s own log confirms %s'%(
+                            '' if len(n)==1 else 's',', '.join(map(str,n)),'is a rule' if len(n)==1 else 'are rules','it' if len(n)==1 else 'them')) if n
+                         else 'nothing on record shows the site blocked this task' if sent=='blocked_by_site' else 'the server\'s check of the answer')
+                    say='Kept as %s, not %s: %s. Tell the owner the answer was %s; do not call it %s.'%(
+                        kept.replace('_',' ').upper(),sent.replace('_',' '),why,kept.replace('_',' '),sent.replace('_',' '))
+                    done['next']=(str(done['next'])+' ' if done.get('next') else '')+say
+                return done
             if not spec['completion_text'] and spec.get('mode')!='autonomous':raise ValueError('This task has no approved completion marker; ask the owner to verify the result before stopping.')
             with b.db() as db:
                 final=db.execute("SELECT id,plan FROM plans WHERE task_id=? AND status='completed' AND reviewed IS NOT NULL ORDER BY rowid DESC LIMIT 1",(r['id'],)).fetchone()
@@ -1367,6 +1438,7 @@ class Tasks:
                     b.hold()
                     with b.db() as db:db.execute("UPDATE web_tasks SET status='active',pending_action=NULL WHERE id=?",(r['id'],))
                 elif r['status']!='active':raise ValueError('Task cannot resume: '+r['status'])
+                if r['status']!='active':b.event(r['id'],'resumed',{'was':r['status']})   # 0.58.5 (A1): ends a "paused_for" span (conduct_log)
             elif action=='task_pause':
                 if r['status'] not in ('active','awaiting_approval'):raise ValueError('Task cannot pause: '+r['status'])
                 with b.db() as db:db.execute("UPDATE web_tasks SET status='paused' WHERE id=?",(r['id'],))

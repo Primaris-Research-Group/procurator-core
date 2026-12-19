@@ -332,3 +332,97 @@ def filter_problem(requirement, applied):
         return None
     return ('the filter "%s" is not shown on the page cited (its address or the chosen filters / chips). Apply it, then cite the page that '
             'shows it applied' % _space(requirement)[:100])
+
+
+# ---------- 0.58.5 (A1): conduct requirements
+# "Read only: no sign-in", "Stay on SITE only", "Start at URL" say how the work is done, not what a page shows. They went to the filter
+# check above and wanted a page that "shows the filter applied" (Dec 18: 23 refusals in 12 cases). Such a rule needs no page: the
+# server decides it from the task's own log (conduct_verdict). A requirement is conduct only when every clause of it is made of the
+# words below (and site names); any other clause stays in 'rest', which is checked like any requirement, filter part included.
+_SITE = re.compile(r'(?i)\b(?:https?://)?((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63})\b(/[^\s,;()\[\]<>"]*)?')
+_CONDUCT_WORDS = set('''read only no not do don't dont never without nothing anything else avoid must should any or and nor the a an its it's
+site's own of to from at on in via by with sign signing signed signin signup up login log logging logged account accounts create creating
+purchase purchases purchasing buy buying book booking bookings cart carts checkout application applications apply applying save saving saved
+submit submitting submission submissions form forms register registering registration pay paying payment payments stay staying remain use
+using visit visiting other another site sites website websites domain navigate navigating navigation menu menus link links start starting
+begin beginning homepage leave leaving go going elsewhere just strictly entirely here there'''.split())
+_NEG = re.compile(r"(?i)\b(?:no|not|never|without|nothing|avoid|don'?t)\b")
+_READ_ONLY = re.compile(r'(?i)\bread[\s-]*only\b')
+_COMMIT = re.compile(r'(?i)\b(?:purchas\w*|buy\w*|book(?:s|ed|ing|ings)?|carts?|checkout|appl(?:y|ying|ication|ications)|sav(?:e|es|ed|ing)|'
+                     r'submi\w*|forms?|regist\w*|pay(?:s|ing|ment|ments)?)\b')
+_SIGN_IN = re.compile(r'(?i)\b(?:sign(?:ing|ed)?[\s-]*(?:in|up)|signin|signup|log(?:ging|ged)?[\s-]*in|login|accounts?)\b')
+_STAY = re.compile(r"(?i)\b(?:stay(?:ing)?|remain)\s+on\b|\bno\s+other\s+(?:web)?sites?\b|\b(?:use|visit)\s+only\b|\bonly\s+(?:use|visit)\b|"
+                   r"\b(?:web)?site\s*:|\bnavigat\w*\s+(?:only\s+)?(?:via|through|using)\b|\b(?:don'?t|do\s+not|never)\s+leave\b")
+_START = re.compile(r'(?i)\b(?:start(?:ing)?|begin(?:ning)?)\s+(?:at|from|on)\b')
+
+
+def _bare(host):
+    host = str(host or '').lower().rstrip('.')
+    return host[4:] if host.startswith('www.') else host
+
+
+def conduct(requirement):
+    """None when the requirement says nothing about how the work is done. Else {commit: the rule forbids a final or commit step
+    ("read only", "no purchase"); signin: it forbids a sign-in, only when it names one ("no sign-in", "no account": a plain "read
+    only" allows a signed-in read such as lab results or bills); sites: the sites it allows ([] = the task's own site; None = no
+    site rule); start: the address it starts at; rest: the clauses that are not about conduct ('' = a pure conduct requirement)}."""
+    q = _space(requirement).replace('\u2019', "'")
+    mine, rest = [], []
+    for c in re.split(r'[;,()]|:(?!//)|\s[-\u2013\u2014]\s', q):
+        if not c.strip():
+            continue
+        words = re.findall(r"[a-z0-9']+", _SITE.sub(' ', c).lower())
+        (mine if all(w.strip("'") in _CONDUCT_WORDS or w in _CONDUCT_WORDS for w in words) else rest).append(c.strip())
+    text = ' '.join(mine)
+    sites = [_bare(m.group(1)) for m in _SITE.finditer(text)]
+    ro, neg = _READ_ONLY.search(text), _NEG.search(text)
+    commit = bool(ro or (neg and _COMMIT.search(text)))
+    signin = bool(neg and _SIGN_IN.search(text))          # read-only alone allows a signed-in read (lab results, bills)
+    stay = bool(_STAY.search(text) or (sites and re.search(r'(?i)\bonly\b', text)))
+    start = None
+    m = _START.search(text)
+    if m:
+        s = _SITE.search(text, m.end())
+        start = s.group(0) if s else None
+    if not (commit or signin or stay or start):
+        return None
+    return {'commit': commit, 'signin': signin, 'sites': list(dict.fromkeys(sites)) if stay else None, 'start': start, 'rest': ', '.join(rest)}
+
+
+def _on(host, site):
+    h, s = _bare(host), _bare(site)
+    return bool(h and s) and (h == s or h.endswith('.' + s))
+
+
+def conduct_verdict(rules, log):
+    """(met, why) for a conduct requirement, from the task's own log: {commits: labels of final/commit steps that ran, signins: a
+    sign-in step or a vault sign-in ran (None: the vault's records could not be read, so "no sign-in" is not confirmed), hosts:
+    every site the task's browser read or acted on since the task started, starts: its first page read since then (a redirect to
+    the start address is that page), site: the task's own site}."""
+    import urllib.parse
+    if rules.get('commit') and log.get('commits'):
+        return False, 'the task\'s log shows a final or commit step ("%s")' % _space(log['commits'][0])[:80]
+    if rules.get('signin') and log.get('signins'):
+        return False, 'the task\'s log shows a sign-in step'
+    if rules.get('signin') and log.get('signins') is None:
+        return False, 'the vault\'s sign-in records could not be read, so the task\'s log cannot confirm that no sign-in ran'
+    said = []
+    if rules.get('commit') or rules.get('signin'):
+        said.append('no %s step ran' % ' or '.join(x for x, on in (('final or commit', rules.get('commit')), ('sign-in', rules.get('signin'))) if on))
+    if rules.get('sites') is not None:
+        allowed = rules['sites'] or [log.get('site') or '']
+        hosts = sorted(_bare(h) for h in log.get('hosts') or () if h)
+        other = [h for h in hosts if not any(_on(h, s) for s in allowed)]
+        if other:
+            return False, 'the task\'s log shows another site: %s' % ', '.join(other[:3])
+        said.append('sites visited: %s' % (', '.join(dict.fromkeys(hosts)) or 'none'))
+    if rules.get('start'):
+        want = urllib.parse.urlsplit(rules['start'] if '//' in rules['start'] else 'https://' + rules['start'])
+        path = want.path.rstrip('/').lower()
+        def same(u):
+            x = urllib.parse.urlsplit(str(u or ''))
+            return x.scheme in ('http', 'https') and _bare(x.hostname) == _bare(want.hostname) and (not path or x.path.rstrip('/').lower() == path)
+        if not any(same(u) for u in log.get('starts') or ()):
+            return False, 'the task did not start at %s (first page: %s)' % (rules['start'][:120], (next(iter(log.get('starts') or ()), '') or 'none')[:120])
+        said.append('started at %s' % rules['start'][:120])
+    return True, 'confirmed from the task\'s log: ' + '; '.join(said)

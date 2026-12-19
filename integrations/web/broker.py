@@ -2441,6 +2441,10 @@ class Broker:
         if not sid or not isinstance(url,str) or not url.startswith('http'):return
         reads=self.__dict__.setdefault('_reads',{});lst=reads.setdefault(sid,[])
         if not lst or lst[-1]!=url:lst.append(url[:2000]);del lst[:-300]
+        # 0.58.5 (A1): when each page was first and last read in a row, so a task counts only the pages read since it started
+        at=self.__dict__.setdefault('_read_at',{}).setdefault(sid,[]);now=time.time()
+        if at and at[-1][2]==url[:2000]:at[-1][1]=now
+        else:at.append([now,now,url[:2000]]);del at[:-300]
         if isinstance(snap,dict):
             # 0.54.1 (release 3b): the text each browser has read, page by page (each window of a long page added once), what the page
             # showed as applied (address words, ticked boxes, chips), how far a long page was read, and its collapsed sections.
@@ -2467,6 +2471,11 @@ class Broker:
         return self.__dict__.get('_closed_at',{}).get(sid)
     def pages_read(self,sid):
         return list(self.__dict__.get('_reads',{}).get(sid,[]))
+    def pages_read_since(self,sid,since,skip=()):
+        """0.58.5 (A1): the pages this browser read since a time, in the order it read them (a page still open then counts), less
+        those read wholly inside one of the skip spans (start, end): the time another task held the browser."""
+        return [u for first,last,u in self.__dict__.get('_read_at',{}).get(sid,[])
+                if last>=since and not any(s<=first and last<=e for s,e in skip)]
     def page_texts(self,sid):
         return [dict(x) for x in self.__dict__.get('_texts',{}).get(sid,{}).values()]
     def snapshot(self,s,wait_seconds=None,_moved=False,find=None,scroll=None,text_offset=None,find_text=None,match=None,panel=None,ref=None,text_limit=None):
