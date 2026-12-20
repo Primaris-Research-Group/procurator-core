@@ -2762,6 +2762,9 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
   // Announced synchronously immediately before each page effect. If none was
   // announced, nothing was typed or clicked and the action can be re-planned.
   const effect=()=>{effects++;progress({event:'effect_started'});};
+  // 0.48.0 (S4): an announced effect that provably did not happen (see the click below) is taken back, on the same pipe, so the
+  // server and the watchdog count it out again. Only where the browser refused the input before any of it reached the page.
+  const withdraw=why=>{effects--;progress({event:'effect_withdrawn',why});};
   progress({event:'protocol',version:2});
   try {
     phase('connect');
@@ -3650,6 +3653,11 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
             effect();
             try{await target.click({timeout:15000});}
             catch(clickError){
+              // 0.48.0 (web 0.59.0, speed S4; batch S s2 on the Mac, 5 of 6 fast cases ended "unconfirmed"): the page drew the control
+              // again between the driver finding it and clicking it. Playwright refuses a click on an element that has left the page
+              // before any input reaches it ("not attached to the DOM"), so nothing was pressed: the effect is taken back and the step
+              // reads the page again and tries once more (retryRebuilt), or ends not dispatched. Any other failure stays as it was.
+              if(REBUILT.test(String(clickError?.message||''))){withdraw('detached_before_click');throw clickError;}
               if(!customChoice)throw clickError;
               await loc.dispatchEvent('click');            // last resort for a choice the page draws itself
             }
@@ -3823,7 +3831,7 @@ else if(require.main===module){
   // waits up to 90 s to call the action "unconfirmed" with no stage (an Outlook navigation, twice, Nov 19). At 60 s it now
   // stops and says what it knows: which stage it was in, and whether anything reached the page. Same rules as an error.
   const seen={stage:null,effects:0};
-  const emit=event=>{if(event.event==='phase')seen.stage=event.stage;else if(event.event==='effect_started')seen.effects++;process.stdout.write(JSON.stringify(event,WELL_FORMED)+'\n');};
+  const emit=event=>{if(event.event==='phase')seen.stage=event.stage;else if(event.event==='effect_started')seen.effects++;else if(event.event==='effect_withdrawn')seen.effects=Math.max(0,seen.effects-1);process.stdout.write(JSON.stringify(event,WELL_FORMED)+'\n');};
   // 0.45.10 (web 0.56.1, F25): the same early answer when the page itself stops answering in the middle of an operation (Dec 2,
   // ALDI: the page went busy seconds after a step began, and the step sat there until the 60 s limit while the Mac's worker,
   // which runs one job at a time, could do nothing else). While an operation runs the page is asked "1" every 5 s; four

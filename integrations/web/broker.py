@@ -549,7 +549,13 @@ def driver_result(raw,operation,step_count,timed_out=False):
     # Protocol 2 drivers announce each effect immediately before performing it
     # (synchronous pipe write). With no announcement, nothing was clicked/typed.
     protocol=max((x.get('version',0) for x in frames if x.get('event')=='protocol' and type(x.get('version')) is int),default=0)
-    effects=any(x.get('event')=='effect_started' for x in frames)
+    # 0.59.0 (S4): driver 0.48.0 takes back, right after announcing it, an effect the browser refused before any input reached
+    # the page (effect_withdrawn). Counted in order and never below zero, so a stray withdrawal cannot hide a later effect.
+    pending=0
+    for x in frames:
+        if x.get('event')=='effect_started':pending+=1
+        elif x.get('event')=='effect_withdrawn' and pending>0:pending-=1
+    effects=pending>0
     final=next((x for x in reversed(frames) if 'event' not in x and isinstance(x.get('ok'),bool)),None)
     stage=next((x.get('stage') for x in reversed(frames) if x.get('event')=='phase'),None)
     if stage not in ('connect','snapshot_before','action','snapshot_after'):stage=None
