@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PROCURATOR_PLAYWRIGHT_PATH || '/app/node_mo
 const crypto=require('node:crypto');
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 // Display-only fields (change markers, saved-login notices) never invalidate an approval.
-const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read'];   // 0.45.8: light_read
+const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending'];   // 0.45.8: light_read; 0.48.0: pending
 // 0.37.0: what covers a control changes as the page moves; it is shown to the model and never part of an approval.
 const CONTROL_VOLATILE=['covered_by','options_count'];   // options_count: how many choices an open list shows right now
 const DRIVER_VERSION='0.47.1';   // 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
@@ -14,6 +14,9 @@ const PROTO_EXTRAS=37;
 // length and fingerprint (value_len, value_sha256), so a long entry can be reviewed and checked without its full text travelling
 // in every page read. An older server (proto 37) gets the read exactly as before.
 const PROTO_LONG_VALUES=38;
+// 0.48.0 (web 0.59.0, speed S3): a server that asks with proto 39 also gets pending (requests of the page's own that were still
+// out when the page was read). It is never part of the exact-page check (VOLATILE), and an older server never sees it.
+const PROTO_PENDING=39;
 const LONG_FILL=1000;   // a longer entry is never typed key by key (see fillReviewedField)
 // 0.46.3 (web 0.57.0, Dec 9, practice quiz: the picture of a question was read from a screenshot of the whole page, where it was
 // a few hundred pixels wide, and the owner was asked to approve a click to enlarge it). A look in figure mode (figure:true) now
@@ -1520,8 +1523,15 @@ function trackPage(page){
   if(!page||TRACK.has(page))return;
   const t={navs:0,inflight:new Map()};TRACK.set(page,t);
   page.on('framenavigated',f=>{if(f===page.mainFrame())t.navs++;});
-  const counts=r=>{const k=r.resourceType();return k==='xhr'||k==='fetch'||(k==='document'&&r.frame()===page.mainFrame());};
-  page.on('request',r=>{if(counts(r))t.inflight.set(r,{at:Date.now(),doc:r.resourceType()==='document'});});
+  // 0.48.0 (S3): a script from the page's own site is tracked too (an app's next part, loaded after the page itself; network idle
+  // used to cover it, and the open no longer waits for network idle). Only the open and a plain read wait for scripts (pageWait);
+  // the waits after an action do not (batch S s6: waiting for the next page's scripts there cost 0.3-0.5 s, with nothing gained).
+  // Other websites' scripts (ads, chat, analytics) are never tracked.
+  const site=u=>{try{const h=new URL(u).hostname;return /^[\d.]+$|:/.test(h)?h:h.split('.').slice(-2).join('.');}catch{return '';}};
+  const counts=r=>{const k=r.resourceType();
+    if(k==='xhr'||k==='fetch'||(k==='document'&&r.frame()===page.mainFrame()))return true;
+    if(k!=='script')return false;const own=site(page.url());return !!own&&site(r.url())===own;};
+  page.on('request',r=>{if(counts(r))t.inflight.set(r,{at:Date.now(),doc:r.resourceType()==='document',script:r.resourceType()==='script'});});
   const done=r=>t.inflight.delete(r);page.on('requestfinished',done);page.on('requestfailed',done);
 }
 // A request that has been open longer than this is a long-poll or a stream, not something the page is waiting to draw.
@@ -1530,7 +1540,7 @@ const LONG_POLL_MS=5000;
 // more short look catches what it drew.
 async function calm(page,quietMs,maxMs){
   const t=TRACK.get(page),until=Date.now()+maxMs;
-  const waiting=()=>t?[...t.inflight.values()].some(x=>x.doc||Date.now()-x.at<LONG_POLL_MS):false;
+  const waiting=()=>t?[...t.inflight.values()].some(x=>!x.script&&(x.doc||Date.now()-x.at<LONG_POLL_MS)):false;
   for(;;){
     const left=until-Date.now();if(left<=0)return 'cap';
     const why=await page.evaluate(DOM_QUIET,{quietMs,maxMs:left}).catch(()=>'gone');
@@ -1542,24 +1552,59 @@ async function calm(page,quietMs,maxMs){
 }
 // Settled: the network went idle, or the page went calm, whichever comes first; then two animation frames (bounded: a
 // window the system has hidden may not paint).
+// 0.48.0: says how it ended ('idle': network idle; 'still': calm; 'cap' or 'gone').
 async function settle(page,ms=2500,quietMs=1000){
-  await Promise.race([page.waitForLoadState('networkidle',{timeout:ms}).catch(()=>{}),calm(page,quietMs,ms)]);
+  const how=await Promise.race([page.waitForLoadState('networkidle',{timeout:ms}).then(()=>'idle',()=>'cap'),calm(page,quietMs,ms)]);
   await Promise.race([page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))).catch(()=>{}),sleep(400)]);
+  return how;
 }
+// One animation frame, bounded (a hidden window may not paint).
+const nextFrame=(page,ms=100)=>Promise.race([page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>r()))).catch(()=>{}),sleep(ms)]);
+// 0.48.0 (web 0.59.0, speed S3; batch S s3, s4 and s5 on the cloud, the Mac and the PC): the open read the page before its own
+// data came. It settled on network idle or 1 s of calm, at most 2.5 s, so a page whose data takes 4 s was read without it (the
+// first step of s3 and s4 slow: 2 of 24 ready; s5's prices: 0 of 12), and a page with a beacon cost the full wait. It now waits
+// for the requests the page itself started since `since` (fetch, XHR, its own site's scripts, its document; never beacons, and
+// not one open longer than LONG_POLL_MS: a long-poll or a stream), up to `cap`, then for a short calm. A page still waiting at
+// the cap is read anyway, and the read says so (pending, for a server that asks).
+async function pageWait(page,since,cap,quietMs=300){
+  const t=TRACK.get(page),until=Date.now()+cap;
+  const out=()=>t?[...t.inflight.values()].filter(x=>x.at>=since-50&&(x.doc||Date.now()-x.at<LONG_POLL_MS)):[];
+  while(out().length&&Date.now()<until)await page.waitForTimeout(50).catch(()=>{});
+  const left=until-Date.now();
+  if(left>0)await calm(page,quietMs,Math.min(2000,left));
+  await Promise.race([page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))).catch(()=>{}),sleep(400)]);
+  const still=out();
+  return still.length?{requests:still.length,oldest_ms:Math.max(...still.map(x=>Date.now()-x.at))}:null;
+}
+const PENDING_NOTE='The page was still waiting for its own data when it was read: prices, results or messages may be missing. Read it again before relying on what is not there.';
 // Postbacks: classic server forms (ASP.NET WebForms, e.g. MyLeaveco's absence form) reload the whole
 // page, or swap parts of it via AJAX, when a dropdown or date changes. Wait for that to finish
 // before reading or touching the next field (Nov 4: the Leaveco batch went "uncertain" after the
 // reason dropdown reloaded the page, and the two Yes/No dropdowns were never set).
+// 0.48.0 (web 0.59.0, speed S2; batch S, every machine: 0.55 s of fixed sleeps in every action). wait:'frame' opens with one
+// animation frame and 50 ms instead of a fixed 350 ms: what a click starts (a request, a navigation, a redraw) has begun by then,
+// and the requests are tracked from the moment they start. Typing keeps the fixed wait (sites ask only after a pause in typing).
+// The action's own requests are polled every 50 ms, and 150 ms of calm (was 300) catches what was drawn; calm itself still waits
+// for any young request that starts meanwhile.
 async function quiet(page,since=Date.now(),{wait=350,limit=8000}={}){
   const t=TRACK.get(page);const navs=t?t.navs:0;
-  await page.waitForTimeout(wait).catch(()=>{});
+  if(wait==='frame'){await nextFrame(page);await page.waitForTimeout(50).catch(()=>{});}
+  else await page.waitForTimeout(wait).catch(()=>{});
   if(!t)return false;
   // What the action itself started: a page load always counts; a background request only while it is young.
-  const until=Date.now()+limit,mine=()=>[...t.inflight.values()].some(x=>x.at>=since-50&&(x.doc||Date.now()-x.at<LONG_POLL_MS));
-  while(mine()&&Date.now()<until)await page.waitForTimeout(100).catch(()=>{});
+  const until=Date.now()+limit,mine=()=>[...t.inflight.values()].some(x=>!x.script&&x.at>=since-50&&(x.doc||Date.now()-x.at<LONG_POLL_MS));
+  while(mine()&&Date.now()<until)await page.waitForTimeout(50).catch(()=>{});
   const reloaded=t.navs!==navs||t.navs>(t.seen??0);t.seen=t.navs;
-  if(reloaded)await page.waitForLoadState('domcontentloaded',{timeout:15000}).catch(()=>{});
-  await settle(page,1200,reloaded?1000:300);
+  if(reloaded){
+    // A new page: wait for ITS own requests, as the open does (S3), not for network idle (batch S s6: network idle cost about
+    // 0.5 s after every navigation, because the new page had only just finished its requests).
+    await page.waitForLoadState('domcontentloaded',{timeout:15000}).catch(()=>{});
+    const left=await pageWait(page,since,Math.max(500,Math.min(limit,until-Date.now())),150);
+    t.quietEnd={at:Date.now(),navs:t.navs,calm:!left};
+    return reloaded;
+  }
+  const how=await settle(page,1200,150);
+  t.quietEnd={at:Date.now(),navs:t.navs,calm:(how==='idle'||how==='still')&&!mine()};
   return reloaded;
 }
 // ---------- 0.36.0: read-only scrolling (Nov 15: hotels.com showed three results; a Leaveco PDF below the fold) ----------
@@ -2820,7 +2865,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
         return input.operation==='act'?{ok:false,kind:'not_dispatched',reason:'page_busy',error_stage:'connect',error_type:'page_busy',busy_ms:RUN.busy}:{ok:false,kind:'page_busy',busy_ms:RUN.busy};
     }
     if((input.operation==='act'||input.operation==='init')&&input.never)await guardNever(page,input.never);   // 0.45.9 (R8-A)
-    RUN.input=input;RUN.tabLimit=false;RUN.frameOrigins=Array.isArray(input.frame_origins)?input.frame_origins.filter(x=>typeof x==='string').slice(0,4):[];
+    RUN.input=input;RUN.tabLimit=false;RUN.pending=null;RUN.frameOrigins=Array.isArray(input.frame_origins)?input.frame_origins.filter(x=>typeof x==='string').slice(0,4):[];
     // 0.37.0: newer reading features only for a server that asks for them (so the exact-page check stays the same both ends).
     const extras=Number(input.proto)>=PROTO_EXTRAS,reading=extras&&input.operation==='snapshot';
     const findText=reading&&typeof input.find_text==='string'?input.find_text.replace(/\s+/g,' ').trim().slice(0,120):'';
@@ -2935,9 +2980,10 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       else {
         const target=input.operation==='init'?input.url:input.read_url;
         if(!inScope(input,target))throw new Error('Read navigation origin mismatch');
+        const navAt=Date.now();
         if(!['project_sources','project_file','claude_sources','claude_file'].includes(input.operation)||page.url().split('?')[0]!==target.split('?')[0])await page.goto(target,{waitUntil:'domcontentloaded',timeout:25000});
         if(input.project_scope)await page.waitForFunction(()=>Array.from(document.querySelectorAll('main,[role="main"],[role="alert"]')).some(e=>(e.innerText||'').trim().length>0),{},{timeout:Math.min(20000,Math.max(1000,deadline-Date.now()-5000))});
-        else await settle(page,2500);
+        else RUN.pending=await pageWait(page,navAt,Math.max(2500,Math.min(8000,deadline-Date.now()-15000)));   // 0.48.0 (S3); was settle(page,2500)
       }
     }
     // 0.45.5: a screenshot is the owner looking at his own browser: it is taken wherever the page has gone (password, code and card
@@ -3463,8 +3509,13 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       phase('scroll');shown=await page.evaluate(SHOW_MATCH,{src:findSource(findText),n:input.match}).catch(()=>({shown:false}));
       if(shown.shown)await quiet(page,Date.now()-100,{wait:250,limit:2000});
     }
+    // 0.48.0 (S3): a plain read waits for requests of the page's own that are still out (this driver sees those that started
+    // since it attached), up to 4 s; a read with nothing out costs nothing more.
+    if(input.operation==='snapshot'&&!scrolled&&!shown){const t=TRACK.get(page);
+      if(t&&[...t.inflight.values()].some(x=>x.doc||Date.now()-x.at<LONG_POLL_MS)){phase('wait_page');RUN.pending=await pageWait(page,Date.now()-2000,Math.max(500,Math.min(4000,deadline-Date.now()-15000)),150);}}
     phase('snapshot_before');let before=input.operation==='act'?await snapshot(page):await read();
     if(extras&&(input.operation==='snapshot'||input.operation==='init'))before.driver=DRIVER_VERSION;
+    if(RUN.pending&&Number(input.proto)>=PROTO_PENDING&&(input.operation==='snapshot'||input.operation==='init'))before.pending={...RUN.pending,note:PENDING_NOTE};
     let wholeText=null;
     if(scrolled){
       const {full_text,...rest}=scrolled;before.scrolled=rest;
@@ -3681,7 +3732,8 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
             await calm(page,250,2000);   // let the page finish swapping it in
           }
         }
-        lastEffect=Date.now();if(step.kind!=='navigate')await quiet(page,lastEffect-1000);
+        // 0.48.0 (S2): a press or a choice opens with one frame; typing keeps the fixed wait (see quiet)
+        lastEffect=Date.now();if(step.kind!=='navigate')await quiet(page,lastEffect-1000,{wait:step.kind==='fill'||(step.kind==='key'&&step.key!=='Enter')?350:'frame'});
         if(step.kind==='click'||step.kind==='click_xy')clicked=true;
         if(step.kind==='click'||(step.kind==='key'&&step.key==='Enter')||!originOK()){   // 0.45.0: Enter can open a page or a tab like a click
           const away=await leftSite(step);
@@ -3696,7 +3748,13 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       progress({event:'action_dispatched',steps:input.steps.length});
     }
     phase('snapshot_after');
-    if(input.operation==='act'){await quiet(page,lastEffect,{wait:200,limit:Math.max(1000,Math.min(8000,deadline-Date.now()-15000))});await settle(page,Math.min(3000,Math.max(500,deadline-Date.now()-15000)),300);}
+    if(input.operation==='act'){
+      // 0.48.0 (S2): when the last step's own wait already ended calm, with nothing out and no navigation since, one short look
+      // replaces the second wait (it cost 0.2 s of sleep and a calm on every action).
+      const t=TRACK.get(page),q=t&&t.quietEnd,out=t?[...t.inflight.values()].some(x=>!x.script&&(x.doc||Date.now()-x.at<LONG_POLL_MS)):true;
+      if(q&&q.calm&&q.navs===t.navs&&!out&&stepsDone===input.steps.length&&Date.now()-q.at<1500)await calm(page,100,600);
+      else{await quiet(page,lastEffect,{wait:200,limit:Math.max(1000,Math.min(8000,deadline-Date.now()-15000))});await settle(page,Math.min(3000,Math.max(500,deadline-Date.now()-15000)),300);}
+    }
     let after=await read();
     // 0.41.0: a click that changed nothing on the page may still be about to open a document (a bill's "view PDF" often
     // asks the server first). Only then a new tab is waited for briefly, so this step's own result already carries the document.
@@ -3866,4 +3924,4 @@ else if(require.main===module){
 // 0.38.6: exported for runner.scope.test.cjs, which asks each for its own source and proves it names no
 // module constant. A function sent to the browser cannot see Node scope; 0.38.5 shipped one that did.
 const BROWSER_SIDE={OUTLOOK_ROWS,OUTLOOK_STATE,OUTLOOK_SCROLL,OUTLOOK_POINT,OUTLOOK_UNFOLD,OUTLOOK_MESSAGE,DOM_QUIET,PAGE_TEXT,PANELS,PANEL_BY_ID,PANEL_INFO,PANEL_OP,PDF_BYTES,RESOLVE,SCROLLER,SCROLL_PARENT,SERIALIZE,SHOW_MATCH,VISIBLE_TEXT};
-module.exports={liveControl,watchDialogs,dialogRule,DIALOG_OTHER_ACTION,PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};
+module.exports={pageWait,trackPage,quiet,PROTO_PENDING,liveControl,watchDialogs,dialogRule,DIALOG_OTHER_ACTION,PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};

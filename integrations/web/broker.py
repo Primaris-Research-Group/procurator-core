@@ -130,7 +130,7 @@ def statute_key(url,title=''):
 class CreationRejected(ValueError):
     """Provider explicitly refused creation; no browser was admitted."""
 
-VOLATILE=('new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read')   # 0.55.0: light_read
+VOLATILE=('new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending')   # 0.55.0: light_read; 0.59.0 (S3): pending
 CONTROL_VOLATILE=('covered_by','options_count')   # 0.37.0: what covers a control changes as the page moves; never part of an approval (same list in runner.cjs)
 def digest(value):
     if isinstance(value,dict):
@@ -1289,6 +1289,7 @@ class Broker:
         if not all(isinstance(x,dict) and x.get('kind') in ('fill','select','click','navigate') for x in steps):return None
         snap=seen['snapshot']
         if (snap.get('readiness') or {}).get('state') in ('verification_in_progress','verification_required','loading'):return None
+        if snap.get('pending'):return None   # 0.59.0 (S3): read while the page still waited for its own data
         if snap.get('controls_truncated') or any(c.get('value_truncated') for c in snap['controls']):return None
         if self.health_session(s) or s.get('project_source'):return None
         with self.db() as db:
