@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        suite: [integrations/web, integrations/mail, integrations/builder, integrations/browser-worker, integrations/voice-http, integrations/icloud-relay, tests]
+        suite: [integrations/web, integrations/mail, integrations/builder, integrations/browser-worker, integrations/voice-http, integrations/icloud-relay, integrations/companion, tests]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
