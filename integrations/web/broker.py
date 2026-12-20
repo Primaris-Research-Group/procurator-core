@@ -131,6 +131,8 @@ class CreationRejected(ValueError):
     """Provider explicitly refused creation; no browser was admitted."""
 
 VOLATILE=('new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending')   # 0.55.0: light_read; 0.59.0 (S3): pending
+MAC_ACTIONS=('mac_status','reminders_apple_lists','reminders_apple_list','reminders_apple_add','reminders_apple_complete','notes_apple_search','notes_apple_read','notes_apple_create',
+    'notes_apple_append','calendar_mac_events','calendar_mac_create_event','contacts_mac_search','messages_apple_recent','messages_apple_thread','messages_apple_search')   # 0.59.0: apple_mac_tools.ACTIONS
 CONTROL_VOLATILE=('covered_by','options_count')   # 0.37.0: what covers a control changes as the page moves; never part of an approval (same list in runner.cjs)
 def digest(value):
     if isinstance(value,dict):
@@ -3824,6 +3826,16 @@ class Broker:
             a=args if isinstance(args,dict) else {}
             return {'id':self.stream.emit(a.get('source'),a.get('kind'),a.get('summary'),a.get('task_id'),a.get('packet_id'),a.get('lane'))}
         if action=='stream_recent':return {'events':self.stream.recent(int((args or {}).get('limit') or 30) if str((args or {}).get('limit') or '30').isdigit() else 30)}
+        if action in MAC_ACTIONS:
+            # 0.59.0 (Apple track C, C2): Reminders, Notes, the Mac's Calendar and Contacts, Messages read, through the Mac Companion
+            # (companion.py, apple_mac_tools.py). A message is never sent from here: only imessage_draft and its card (C3).
+            if not getattr(self,'_mac_tools',None):
+                from companion import Companions
+                from apple_mac_tools import MacTools
+                from guard import wrap_inline
+                secrets_dir=Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets')))
+                self._mac_tools=MacTools(Companions(lanes=self.lanes,secrets_dir=secrets_dir,state_dir=Path(self.path).parent),self.lanes,wrap=wrap_inline)
+            return self._mac_tools.call(action,args,privileged)
         if action in ('accounts_list','calendar_apple_events','contacts_apple_search','calendar_apple_create_event'):
             # 0.29.0: Apple account tools (accounts_tools.py). The store is the one the dashboard's Accounts tab writes.
             if not getattr(self,'_apple_tools',None):

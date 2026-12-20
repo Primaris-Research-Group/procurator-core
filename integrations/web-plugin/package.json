@@ -64,6 +64,7 @@
     "library-autosave.mjs",
     "library-drive-inbox.mjs",
     "accounts.mjs",
+    "apple-mac.mjs",
     "slim.mjs",
     "toolscope.mjs",
     "promptscope.mjs",

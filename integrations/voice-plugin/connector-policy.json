@@ -217,6 +217,16 @@
    "connector": "google-calendar",
    "risk": "read"
   },
+  "calendar_mac_create_event": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "own_write"
+  },
+  "calendar_mac_events": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "read"
+  },
   "calendar_request_delete": {
    "class": "general",
    "connector": "google-calendar",
@@ -248,6 +258,11 @@
   "contacts_apple_search": {
    "class": "general",
    "connector": "core-accounts",
+   "risk": "read"
+  },
+  "contacts_mac_search": {
+   "class": "general",
+   "connector": "apple-mac",
    "risk": "read"
   },
   "contacts_search": {
@@ -648,6 +663,11 @@
    "connector": "library",
    "risk": "read"
   },
+  "mac_status": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "read"
+  },
   "mail_accounts": {
    "class": "general",
    "connector": "gmail",
@@ -806,6 +826,21 @@
    "connector": "memory",
    "risk": "read"
   },
+  "messages_apple_recent": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "read"
+  },
+  "messages_apple_search": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "read"
+  },
+  "messages_apple_thread": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "read"
+  },
   "mission_brief": {
    "class": "general",
    "connector": "missions",
@@ -899,6 +934,26 @@
   "news_headlines": {
    "class": "general",
    "connector": "research",
+   "risk": "read"
+  },
+  "notes_apple_append": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "own_write"
+  },
+  "notes_apple_create": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "own_write"
+  },
+  "notes_apple_read": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "read"
+  },
+  "notes_apple_search": {
+   "class": "general",
+   "connector": "apple-mac",
    "risk": "read"
   },
   "npi_lookup": {
@@ -997,6 +1052,26 @@
   "project_sources": {
    "class": "general",
    "connector": "documents",
+   "risk": "read"
+  },
+  "reminders_apple_add": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "own_write"
+  },
+  "reminders_apple_complete": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "own_write"
+  },
+  "reminders_apple_list": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "read"
+  },
+  "reminders_apple_lists": {
+   "class": "general",
+   "connector": "apple-mac",
    "risk": "read"
   },
   "search_web": {

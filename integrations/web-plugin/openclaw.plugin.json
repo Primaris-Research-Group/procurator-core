@@ -197,7 +197,22 @@
    "date_calc",
    "google_search",
    "cite_fetch",
-   "search_web"
+   "search_web",
+   "mac_status",
+   "reminders_apple_lists",
+   "reminders_apple_list",
+   "reminders_apple_add",
+   "reminders_apple_complete",
+   "notes_apple_search",
+   "notes_apple_read",
+   "notes_apple_create",
+   "notes_apple_append",
+   "calendar_mac_events",
+   "calendar_mac_create_event",
+   "contacts_mac_search",
+   "messages_apple_recent",
+   "messages_apple_thread",
+   "messages_apple_search"
   ]
  }
 }

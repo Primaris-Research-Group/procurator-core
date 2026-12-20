@@ -211,6 +211,13 @@ class Companions:
         os.replace(tmp, path)
         return key.hex()
 
+    def paired(self):
+        """The machines this server holds a pairing key for, by name."""
+        try:
+            return sorted(p.stem for p in self.secrets.glob('*.key') if MACHINE.match(p.stem) and self.key(p.stem))
+        except OSError:
+            return []
+
     def unpair(self, machine):
         try:
             self._key_path(machine).unlink()

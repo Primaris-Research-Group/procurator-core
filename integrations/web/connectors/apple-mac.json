@@ -1,0 +1,80 @@
+{
+ "manifest_version": 2,
+ "id": "apple-mac",
+ "version": "0.1.0",
+ "title": "Apple apps on the owner's Mac (Mac Companion)",
+ "description": "Reminders, Notes, the Mac's Calendar and Contacts (every account the Mac has) and reading Messages, through the PROCURATOR Companion app on the owner's Mac. Signed jobs over the Mac browser worker's relay; the owner switches each app on or off; Messages is off until they turn it on. No delete. A message is sent only from imessage_draft's card.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "local"
+ },
+ "tools": {
+  "mac_status": {
+   "risk": "read"
+  },
+  "reminders_apple_lists": {
+   "risk": "read"
+  },
+  "reminders_apple_list": {
+   "risk": "read"
+  },
+  "reminders_apple_add": {
+   "risk": "own_write"
+  },
+  "reminders_apple_complete": {
+   "risk": "own_write"
+  },
+  "notes_apple_search": {
+   "risk": "read"
+  },
+  "notes_apple_read": {
+   "risk": "read"
+  },
+  "notes_apple_create": {
+   "risk": "own_write"
+  },
+  "notes_apple_append": {
+   "risk": "own_write"
+  },
+  "calendar_mac_events": {
+   "risk": "read"
+  },
+  "calendar_mac_create_event": {
+   "risk": "own_write"
+  },
+  "contacts_mac_search": {
+   "risk": "read"
+  },
+  "messages_apple_recent": {
+   "risk": "read"
+  },
+  "messages_apple_thread": {
+   "risk": "read"
+  },
+  "messages_apple_search": {
+   "risk": "read"
+  }
+ },
+ "actions": {
+  "web": [
+   "calendar_mac_create_event",
+   "calendar_mac_events",
+   "contacts_mac_search",
+   "mac_status",
+   "messages_apple_recent",
+   "messages_apple_search",
+   "messages_apple_thread",
+   "notes_apple_append",
+   "notes_apple_create",
+   "notes_apple_read",
+   "notes_apple_search",
+   "reminders_apple_add",
+   "reminders_apple_complete",
+   "reminders_apple_list",
+   "reminders_apple_lists"
+  ]
+ },
+ "setup": "Install the PROCURATOR Companion on the Mac, pair it on Dashboard > Machines (the Mac's Apple section), then grant its permissions from its checklist."
+}
