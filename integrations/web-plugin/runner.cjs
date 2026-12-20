@@ -3579,7 +3579,17 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
         while(opened.length){
           const tab=opened.shift();
           await tab.waitForLoadState('domcontentloaded',{timeout:12000}).catch(()=>{});
-          let last='',stable=0;for(let i=0;i<20&&stable<3;i++){const u=tab.url();if(u===last&&u!=='about:blank')stable++;else{stable=0;last=u;}await tab.waitForTimeout(400);}
+          // 0.48.0 (web 0.59.0, speed S5; batch S s6 on every machine: 1.6 s of 400 ms address checks on every same-site tab, even
+          // one that had loaded at once). A tab on this same website is closed and its address loaded in the task's tab, which
+          // then waits for that page's own data (quiet, S3); here only its address has to have settled: the same three times,
+          // 100 ms apart. A tab on another website, a blank tab or a sign-in hop keeps the 400 ms rule (its address is what the
+          // step returns, or what the session may move to). Both stop after 8 s, as before.
+          const near=u=>/^https?:/.test(u)&&siteScope(input,u)&&!SSO_HOP.test(u);
+          let last='',stable=0;
+          for(const until=Date.now()+8000;stable<3&&Date.now()<until;){
+            const u=tab.url();if(u===last&&u!=='about:blank')stable++;else{stable=0;last=u;}
+            if(stable<3)await tab.waitForTimeout(near(u)?100:400);
+          }
           let where=tab.url();
           // 0.45.1 (Nov 30, Okta to FirstUp on the PC): a single sign-on launch opens its tab on the sign-in site's own address
           // (an Okta app launcher page, …/sso/saml, …/authorize) and only then moves to the app's website, often after a few
@@ -3753,7 +3763,10 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       // replaces the second wait (it cost 0.2 s of sleep and a calm on every action).
       const t=TRACK.get(page),q=t&&t.quietEnd,out=t?[...t.inflight.values()].some(x=>!x.script&&(x.doc||Date.now()-x.at<LONG_POLL_MS)):true;
       if(q&&q.calm&&q.navs===t.navs&&!out&&stepsDone===input.steps.length&&Date.now()-q.at<1500)await calm(page,100,600);
-      else{await quiet(page,lastEffect,{wait:200,limit:Math.max(1000,Math.min(8000,deadline-Date.now()-15000))});await settle(page,Math.min(3000,Math.max(500,deadline-Date.now()-15000)),300);}
+      // 0.48.0 (S5): requests are tracked from the moment they start, so this wait opens with one frame too (was a fixed 200 ms);
+      // after a new page (a same-site tab's address loaded here) quiet has already waited for that page's own data and calm.
+      else{const loaded=await quiet(page,lastEffect,{wait:'frame',limit:Math.max(1000,Math.min(8000,deadline-Date.now()-15000))});
+        if(!loaded)await settle(page,Math.min(3000,Math.max(500,deadline-Date.now()-15000)),300);}
     }
     let after=await read();
     // 0.41.0: a click that changed nothing on the page may still be about to open a document (a bill's "view PDF" often
