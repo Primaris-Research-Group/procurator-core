@@ -1866,6 +1866,19 @@ async function snapshotSafe(page){
 // The reviewed control in the live page. After a postback the page is rebuilt, so refs and
 // positions shift, but a field keeps its id/name, label, type and options: fields (never buttons)
 // may be re-found that way when exactly one control matches.
+// 0.48.0 (web 0.59.0, speed S1; batch S s1: 108 of 108 presses refused "Control changed" on a 15,000-element page): a page over
+// 120 controls lists only some of them, and a control the model found with a search (find) is not in a read without it. The server
+// now sends that search with the step; when it did not (an older server, or a step built some other way), the driver searches once by
+// the control's own words and finds it again by identity (findLive: the same element, or the only one with that identity). Never a
+// neighbour: nothing found is still "Control changed".
+async function liveControl(page,current,ctl,kind,mode){
+  const live=findLive(current,ctl,kind,mode);
+  if(live||!current||!(current.controls_truncated||current.navigation_truncated))return live;
+  const words=String(ctl?.label||ctl?.name||'').replace(/\s+/g,' ').trim().slice(0,80);
+  if(!words||words===String(RUN.input?.find||'').trim())return null;
+  let wide;try{wide=await snapshot(page,{find:words});}catch{return null;}
+  return findLive(wide,ctl,kind,mode);
+}
 function findLive(current,ctl,kind,mode='full'){
   const same=c=>['tag','type','role','name','id','label','href','form_action'].every(k=>c[k]===ctl[k])&&JSON.stringify(c.options)===JSON.stringify(ctl.options);
   const byRef=current.controls.find(c=>c.ref===ctl.ref);
@@ -3567,7 +3580,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
           // classed it (Enter in a field counts as that field's form being sent). With a control, the key goes to that control.
           if(!KEYS.has(step.key))throw new Error('Unsupported key');
           if(step.control){
-            const current=await snapshotSafe(page);const live=findLive(current,step.control,'fill',mode);if(!live)throw new Error('Control changed');
+            const current=await snapshotSafe(page);const live=await liveControl(page,current,step.control,'fill',mode);if(!live)throw new Error('Control changed');
             if(live.type==='password'||live.value==='[manual entry only]')throw new Error('Manual input required');
             const loc=await locatorFor(page,live);effect();await loc.press(step.key,{timeout:8000});
           } else {effect();await page.keyboard.press(step.key);}
@@ -3576,7 +3589,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
           // Phase 6: an owner-approved file, read from the broker inbox, attached under its own name.
           const file=inboxPath(step.file_path,'.bin');if(!file)throw new Error('Manual input required');
           const payload={name:String(step.file?.name||'document').slice(0,120),mimeType:String(step.file?.mime||'application/octet-stream').slice(0,100),buffer:require('node:fs').readFileSync(file)};
-          const current=await snapshotSafe(page);const live=findLive(current,step.control,'click',mode);if(!live)throw new Error('Control changed');
+          const current=await snapshotSafe(page);const live=await liveControl(page,current,step.control,'click',mode);if(!live)throw new Error('Control changed');
           const loc=await locatorFor(page,live);
           // 0.56.1 (F30, Dec 3, a pet insurer's claim form): "BROWSE FILES" was a styled box whose real file input is hidden
           // inside it; the click waited for a file chooser that never came and the step ended unconfirmed. The file input that
@@ -3605,7 +3618,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
         } else for(let attempt=0;;attempt++){
           const began=effects;
           try{
-          const current=await snapshotSafe(page);const live=findLive(current,step.control,step.kind,mode);
+          const current=await snapshotSafe(page);const live=await liveControl(page,current,step.control,step.kind,mode);
           if(!live)throw new Error('Control changed');
           if(live.type==='password' || live.type==='file' || live.disabled)throw new Error('Manual input required');
           const loc=await locatorFor(page,live);
@@ -3845,4 +3858,4 @@ else if(require.main===module){
 // 0.38.6: exported for runner.scope.test.cjs, which asks each for its own source and proves it names no
 // module constant. A function sent to the browser cannot see Node scope; 0.38.5 shipped one that did.
 const BROWSER_SIDE={OUTLOOK_ROWS,OUTLOOK_STATE,OUTLOOK_SCROLL,OUTLOOK_POINT,OUTLOOK_UNFOLD,OUTLOOK_MESSAGE,DOM_QUIET,PAGE_TEXT,PANELS,PANEL_BY_ID,PANEL_INFO,PANEL_OP,PDF_BYTES,RESOLVE,SCROLLER,SCROLL_PARENT,SERIALIZE,SHOW_MATCH,VISIBLE_TEXT};
-module.exports={watchDialogs,dialogRule,DIALOG_OTHER_ACTION,PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};
+module.exports={liveControl,watchDialogs,dialogRule,DIALOG_OTHER_ACTION,PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};

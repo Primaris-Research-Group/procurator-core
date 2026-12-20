@@ -1263,10 +1263,20 @@ class Broker:
     # enrollment page with no cookie notice), uploads, position clicks, a page still loading or verifying, an unsettled
     # earlier step, a page too large to list, health portals, and when nothing was shown in the last five minutes.
     SHOWN_FOR=300
-    def shown(self,session_id,snapshot):
+    def shown(self,session_id,snapshot,searched=None):
         if not hasattr(self,'_shown'):self._shown={}
+        if not hasattr(self,'_searched'):self._searched={}
         if isinstance(snapshot,dict) and isinstance(snapshot.get('controls'),list):self._shown[session_id]={'snapshot':snapshot,'at':time.time()}
         else:self._shown.pop(session_id,None)
+        # 0.59.0 (speed S1, batch S s1: 108 of 108 presses refused "Control changed" on a 15,000-element page): a read with `find` lists
+        # the matching controls first on a page over 120 controls, so the model's refs may come from it. That search is kept beside the
+        # shown read (same five minutes) and dropped whenever the shown read changes, so prepare and the step read the page WITH it.
+        self._searched.pop(session_id,None)
+        if isinstance(searched,dict) and searched.get('find') and isinstance(searched.get('snapshot'),dict) and isinstance(searched['snapshot'].get('controls'),list):
+            self._searched[session_id]={'find':searched['find'],'snapshot':searched['snapshot'],'at':time.time()}
+    def searched_read(self,s):
+        got=getattr(self,'_searched',{}).get(s['id'])
+        return got if got and time.time()-got['at']<=self.SHOWN_FOR else None
     def reusable_read(self,s,task_id,steps,mode=None):
         seen=getattr(self,'_shown',{}).get(s['id'])
         if not task_id or mode!='research' or not seen or seen.get('no_reuse') or time.time()-seen['at']>self.SHOWN_FOR:return None
@@ -1397,7 +1407,8 @@ class Broker:
             # 0.57.3 (Dec 10, a regulator's complaint form): a step the owner approved as final or commit may answer the site's own "Are you sure?"
             # box with OK, once (driver 0.47.0 rules); any other step answers Cancel and reports the box's text.
             dlg={'dialog_ok':True} if any((st.get('target_class') or {}).get('class') in ('final','commit') for st in plan['steps']) else {}
-            act=lambda expected:self.provider.run(s,'act',expected=expected,expected_mode=mode,expected_page=plan.get('expected_page') or page_key(plan.get('url')),steps=steps,**dlg,**({'trace_path':trace} if trace else {}),**self.drive_options(s))
+            act=lambda expected:self.provider.run(s,'act',expected=expected,expected_mode=mode,expected_page=plan.get('expected_page') or page_key(plan.get('url')),steps=steps,**dlg,**({'trace_path':trace} if trace else {}),
+                                                  **({'find':plan['find']} if plan.get('find') else {}),**self.drive_options(s))   # 0.59.0 (S1)
             result=act(plan['expected'])
             result=self.recheck_stale(p,plan,s,result,act,mode)
             note=dialog_note(result,bool(dlg))   # 0.57.3: what the site's own boxes asked, and how they were answered
@@ -1451,7 +1462,9 @@ class Broker:
         if status=='not_dispatched' and p.get('task_id') and not (isinstance(result,dict) and isinstance(result.get('snapshot'),dict)):
             kept=getattr(self,'_shown',{}).get(s['id'])
             if kept:kept['no_reuse']=True
-        else:self.shown(s['id'],result.get('snapshot') if status=='completed' and p.get('task_id') and isinstance(result,dict) else None)
+        else:
+            after=result.get('snapshot') if status=='completed' and p.get('task_id') and isinstance(result,dict) else None
+            self.shown(s['id'],after,searched={'find':plan['find'],'snapshot':after} if plan.get('find') and isinstance(after,dict) else None)
         if isinstance(result,dict) and isinstance(result.get('snapshot'),dict):
             try:
                 if not self.health_session(s):self.bench.saw(s,result['snapshot'],'action')   # 0.20.7: the page after each step is evidence for /webbench
@@ -4300,7 +4313,8 @@ class Broker:
                 s=self.session(args.get('id'))
                 snap=self.snapshot(s,wait,find=find,scroll=scroll,text_offset=offset,find_text=phrase,match=nth,panel=panel,ref=ref)
                 # A plain read (or a scroll) is the newest list of controls the model holds; a search or a partial read is not a list.
-                self.shown(s['id'],snap if not (find or phrase or panel or ref or offset) else None)
+                self.shown(s['id'],snap if not (find or phrase or panel or ref or offset) else None,
+                           searched={'find':find,'snapshot':snap} if find and not (phrase or panel or ref or offset) else None)
                 out={'snapshot':public_value(snap),'browser_time':self.browser_time(s)}
                 if self.relaxed() and (AUTH_PAGE.search(urllib.parse.unquote(str(snap.get('url') or ''))) or any(AUTH.search(str(c.get('label') or '')) for c in (snap.get('controls') or [])[:80])):
                     # 0.54.2: relaxed mode on a sign-in page: say what may be done here (Dec 1: "there is no vault login" for an Outlook page that
@@ -4473,7 +4487,8 @@ class Broker:
                     if task_spec['session_id']!=s['id']:raise ValueError('Task grant is bound to another browser.')
                 if not isinstance(steps,list) or not 1<=len(steps)<=8:raise ValueError('Use 1–8 form entries or a single click/navigation.')
                 reused=None if args.get('fresh_read') else self.reusable_read(s,task_id,steps,task_spec.get('mode'))
-                snap=reused or self.snapshot(s);prepared=[]
+                srch=None if reused is not None else self.searched_read(s)   # 0.59.0 (S1): the model's refs came from a search read
+                snap=reused or self.snapshot(s,**({'find':srch['find']} if srch else {}));prepared=[]
                 if snap.get('readiness',{}).get('state')=='verification_required' and any(x.get('kind')!='navigate' for x in steps):
                     # 0.54.0: a human check on the page. The task controller asks the owner (attended) or ends the task as blocked (unattended).
                     self.routines.signal(s['id'],'bot_check')   # 0.57.0: a routine's run in this browser goes back to cards
@@ -4498,6 +4513,7 @@ class Broker:
                 # prepare took a fresh one: refs are translated through it (retarget). Without it, refs are used as given.
                 seen=getattr(self,'_shown',{}).get(s['id']) if reused is None else None
                 shown_read=seen['snapshot'] if seen and time.time()-seen['at']<=self.SHOWN_FOR else None
+                if srch:shown_read=srch['snapshot']   # 0.59.0 (S1): refs are translated through the search the model was shown
                 def pick(ref):
                     if shown_read is None:return next((c for c in snap['controls'] if c['ref']==ref),None)
                     got,how=retarget(shown_read,snap,ref)
@@ -4680,6 +4696,7 @@ class Broker:
                     self.event(task_id,'review_too_large',{'why':'page lists over 120 controls','classes':[(e.get('target_class') or {}).get('class') or e['kind'] for e in prepared]})
                     raise ValueError('This form is too large for a complete browser review (the page lists more controls than can be checked for what this button would send). Nothing was pressed. '+hand_back(s))
                 plan={'session_id':s['id'],'url':snap['url'],'title':snap['title'],'expected':digest(snap),'expected_page':page_key(snap['url']),'steps':prepared,**({'relaxed':True} if relax else {}),
+                    **({'find':srch['find']} if srch else {}),   # 0.59.0 (S1): the step reads the page with the same search (bound in the plan's hash)
                     **({'page_read':'reused'} if reused is not None else {}),
                     'page_errors':snap.get('page_errors',[]),'page_notices':snap.get('page_notices',[]),
                     **({'page_warnings':page_warnings(snap.get('text',''))} if any(e['kind']=='click' for e in prepared) else {}),
