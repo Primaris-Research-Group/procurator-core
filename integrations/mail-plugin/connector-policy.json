@@ -633,6 +633,25 @@
    "connector": "home",
    "risk": "read"
   },
+  "imessage_cancel": {
+   "audience": "self",
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "own_write"
+  },
+  "imessage_draft": {
+   "audience": "person",
+   "class": "general",
+   "connector": "apple-mac",
+   "destination": "to",
+   "outbound": true,
+   "risk": "draft"
+  },
+  "imessage_status": {
+   "class": "general",
+   "connector": "apple-mac",
+   "risk": "read"
+  },
   "library_attach": {
    "class": "general",
    "connector": "library",
@@ -785,6 +804,16 @@
    "destination": "to",
    "outbound": true,
    "risk": "draft"
+  },
+  "maps_directions": {
+   "class": "general",
+   "connector": "places",
+   "risk": "read"
+  },
+  "maps_travel_time": {
+   "class": "general",
+   "connector": "places",
+   "risk": "read"
   },
   "market_quotes": {
    "class": "general",

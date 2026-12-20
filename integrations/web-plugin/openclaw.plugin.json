@@ -212,7 +212,12 @@
    "contacts_mac_search",
    "messages_apple_recent",
    "messages_apple_thread",
-   "messages_apple_search"
+   "messages_apple_search",
+   "imessage_draft",
+   "imessage_status",
+   "imessage_cancel",
+   "maps_travel_time",
+   "maps_directions"
   ]
  }
 }

@@ -34,6 +34,8 @@ KEYS = {
                     'fmt': r'bb_[A-Za-z0-9_-]{10,200}', 'get': 'browserbase.com › Settings › API keys'},
     'places': {'label': 'Google Places', 'for': 'business listings with phone numbers and hours (without it: OpenStreetMap)', 'where': ('web',),
                'fmt': r'AIza[A-Za-z0-9_-]{30,40}', 'get': 'console.cloud.google.com › Places API (New) › Credentials'},
+    'routes': {'label': 'Google Routes', 'for': 'travel times with traffic and directions (maps_travel_time, maps_directions); the Places key also works if its project has the Routes API on', 'where': ('web',),
+               'fmt': r'AIza[A-Za-z0-9_-]{30,40}', 'get': 'console.cloud.google.com › Routes API › Credentials'},
     'finnhub': {'label': 'Finnhub', 'for': 'backup stock quotes', 'where': ('admin',), 'fmt': r'[A-Za-z0-9_.-]{8,200}', 'get': 'finnhub.io (free key)'},
     'youtube': {'label': 'YouTube Data', 'for': 'YouTube search', 'where': ('admin',), 'fmt': r'[A-Za-z0-9_.-]{8,200}', 'get': 'console.cloud.google.com › YouTube Data API v3'},
     'duffel': {'label': 'Duffel', 'for': 'flight offers (read-only)', 'where': ('web',), 'fmt': r'[A-Za-z0-9_-]{20,300}', 'get': 'duffel.com › Developers › Access tokens'},

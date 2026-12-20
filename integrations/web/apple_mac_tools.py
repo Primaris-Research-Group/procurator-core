@@ -63,6 +63,8 @@ def words(e):
         return 'The Mac did not answer (asleep, offline, or the Companion app is not running). Nothing was done; say so in one line.'
     if k == 'permission_missing':
         return 'The Companion on the Mac does not have the %s permission yet. The owner grants it from the Companion\'s checklist on the Mac. Nothing was done.' % GRANT_WORDS.get(d, d or 'needed')
+    if k == 'lost':
+        return 'The Mac took the request but its answer was lost: it may have been done. Read it back before trying again.'
     if k == 'not_found':
         return 'That item is not there any more (moved, completed or deleted on a device). Read the list again before acting.'
     if k == 'bad_args':

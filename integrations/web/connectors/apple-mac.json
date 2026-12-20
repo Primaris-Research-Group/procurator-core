@@ -1,9 +1,9 @@
 {
  "manifest_version": 2,
  "id": "apple-mac",
- "version": "0.1.0",
+ "version": "0.2.0",
  "title": "Apple apps on the owner's Mac (Mac Companion)",
- "description": "Reminders, Notes, the Mac's Calendar and Contacts (every account the Mac has) and reading Messages, through the PROCURATOR Companion app on the owner's Mac. Signed jobs over the Mac browser worker's relay; the owner switches each app on or off; Messages is off until they turn it on. No delete. A message is sent only from imessage_draft's card.",
+ "description": "Reminders, Notes, the Mac's Calendar and Contacts (every account the Mac has) and reading Messages, through the PROCURATOR Companion app on the owner's Mac. Signed jobs over the Mac browser worker's relay; the owner switches each app on or off; Messages is off until they turn it on. No delete. A message starts only as imessage_draft: its card goes to the owner, who alone sends it with /msgsend ID HASH within 30 minutes.",
  "class": "general",
  "source": "core",
  "plugin": "procurator-web",
@@ -55,6 +55,20 @@
   },
   "messages_apple_search": {
    "risk": "read"
+  },
+  "imessage_draft": {
+   "risk": "draft",
+   "outbound": true,
+   "destination": "to",
+   "audience": "person",
+   "note": "immutable draft; its card goes to the owner, who alone sends it with /msgsend"
+  },
+  "imessage_status": {
+   "risk": "read"
+  },
+  "imessage_cancel": {
+   "risk": "own_write",
+   "audience": "self"
   }
  },
  "actions": {
@@ -62,6 +76,9 @@
    "calendar_mac_create_event",
    "calendar_mac_events",
    "contacts_mac_search",
+   "imessage_cancel",
+   "imessage_draft",
+   "imessage_status",
    "mac_status",
    "messages_apple_recent",
    "messages_apple_search",

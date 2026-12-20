@@ -133,6 +133,7 @@ class CreationRejected(ValueError):
 VOLATILE=('new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending')   # 0.55.0: light_read; 0.59.0 (S3): pending
 MAC_ACTIONS=('mac_status','reminders_apple_lists','reminders_apple_list','reminders_apple_add','reminders_apple_complete','notes_apple_search','notes_apple_read','notes_apple_create',
     'notes_apple_append','calendar_mac_events','calendar_mac_create_event','contacts_mac_search','messages_apple_recent','messages_apple_thread','messages_apple_search')   # 0.59.0: apple_mac_tools.ACTIONS
+IMSG_ACTIONS=('imessage_draft','imessage_status','imessage_cancel','imessage_send')   # 0.59.0: imessage.py; imessage_send is owner-only
 CONTROL_VOLATILE=('covered_by','options_count')   # 0.37.0: what covers a control changes as the page moves; never part of an approval (same list in runner.cjs)
 def digest(value):
     if isinstance(value,dict):
@@ -2780,6 +2781,21 @@ class Broker:
                   notify=self.provider.telegram,wake=wake,triggered=self.missions.triggered)
         self._social={'oauth':oauth,'media':media,'limiter':limiter,'publish':pub,'events':ev,'test':test}
         return self._social
+    def mac_apple_status(self):
+        # 0.59.0 (Apple track C, C4): the live status line: which Macs are paired and which Apple apps are switched on (box copy;
+        # the Companion's own switches at the Mac can still turn one off). No job is sent to the Mac for this.
+        try:
+            c=self.companions()
+            return [{'machine':m,'switches':c.switches(m)} for m in c.paired()]
+        except Exception:
+            return []
+    def companions(self):
+        # 0.59.0 (Apple track C): one Companions for the Mac tools, the message cards and Dashboard › Machines › Apple.
+        if not getattr(self,'_companions',None):
+            from companion import Companions
+            secrets_dir=Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets')))
+            self._companions=Companions(lanes=self.lanes,secrets_dir=secrets_dir,state_dir=Path(self.path).parent)
+        return self._companions
     def social_call(self,action,a,privileged):
         p=self.social_parts()
         if action.startswith('social_'):
@@ -3826,15 +3842,24 @@ class Broker:
             a=args if isinstance(args,dict) else {}
             return {'id':self.stream.emit(a.get('source'),a.get('kind'),a.get('summary'),a.get('task_id'),a.get('packet_id'),a.get('lane'))}
         if action=='stream_recent':return {'events':self.stream.recent(int((args or {}).get('limit') or 30) if str((args or {}).get('limit') or '30').isdigit() else 30)}
+        if action in IMSG_ACTIONS:
+            # 0.59.0 (Apple track C, C3): a message from the owner's Mac only through its card and the owner's /msgsend line
+            # (imessage.py). imessage_send is owner-only: the model has no tool for it.
+            if not getattr(self,'_imessages',None):
+                from apple_mac_tools import MacTools
+                from imessage import Messages
+                from guard import wrap_inline
+                def taint(text,audience):return self.taint_check({'text':text,'audience':audience,'media':[]})
+                self._imessages=Messages(str(Path(self.path).with_name('messages.sqlite3')),self.companions(),MacTools(self.companions(),self.lanes,wrap=wrap_inline),
+                                         telegram=self.provider.telegram,taint=taint)
+            return self._imessages.call(action,args,privileged)
         if action in MAC_ACTIONS:
             # 0.59.0 (Apple track C, C2): Reminders, Notes, the Mac's Calendar and Contacts, Messages read, through the Mac Companion
             # (companion.py, apple_mac_tools.py). A message is never sent from here: only imessage_draft and its card (C3).
             if not getattr(self,'_mac_tools',None):
-                from companion import Companions
                 from apple_mac_tools import MacTools
                 from guard import wrap_inline
-                secrets_dir=Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets')))
-                self._mac_tools=MacTools(Companions(lanes=self.lanes,secrets_dir=secrets_dir,state_dir=Path(self.path).parent),self.lanes,wrap=wrap_inline)
+                self._mac_tools=MacTools(self.companions(),self.lanes,wrap=wrap_inline)
             return self._mac_tools.call(action,args,privileged)
         if action in ('accounts_list','calendar_apple_events','contacts_apple_search','calendar_apple_create_event'):
             # 0.29.0: Apple account tools (accounts_tools.py). The store is the one the dashboard's Accounts tab writes.
@@ -3869,7 +3894,7 @@ class Broker:
             # 0.27.0: public posts (publish.py), media bound into approvals (media.py), one OAuth store (oauth_store.py),
             # inbound events, always untrusted (events.py). Outside the browser lock.
             return self.social_call(action,args if isinstance(args,dict) else {},privileged)
-        if action in ('places_search','npi_lookup'):
+        if action in ('places_search','npi_lookup','maps_travel_time','maps_directions'):   # 0.59.0: travel times and directions (Google Routes)
             # 0.25.0: verified business and clinician lookups (lookups.py): Google Places or OpenStreetMap, and the CMS NPI Registry.
             # Outside the browser lock: a slow lookup never holds up a browser action.
             if not getattr(self,'lookups',None):
@@ -4089,7 +4114,8 @@ class Broker:
                 return {'provider':'Browserbase','sessions':[self.public_session(dict(s)) for s in rows],
                     'reconciled_sessions':changes,
                     'default_browser_actions_require_telegram_approval':True,'scoped_owner_task_grants_enabled':True,'persistent_logins_enabled':True,'saved_site_logins':self.sites.call('site_list',{},False)['sites'],'named_project_login_contexts_enabled':True,'uploads_enabled':True,'home_browser':self.home_summary(),
-                    'purchase_cap_usd':self.purchase_cap(),'purchase_cards':self.purchase_cards(),'task_autostart_logins':self.task_autostart(),'raw_browser_or_javascript_tool_enabled':False}
+                    'purchase_cap_usd':self.purchase_cap(),'purchase_cards':self.purchase_cards(),'task_autostart_logins':self.task_autostart(),'raw_browser_or_javascript_tool_enabled':False,
+                    'mac_apple':self.mac_apple_status()}
             if action=='open':
                 self.hold();rid=text(args.get('request_id'),100)
                 service=args.get('_project_service')

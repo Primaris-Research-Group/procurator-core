@@ -3,7 +3,7 @@
 
 What they hold: Mac text reaches the model fenced as untrusted (handles and ids stay usable); the owner's own (privileged)
 calls get it plain; refusals come back in words that say nothing was done; Messages reads only when switched on; no tool sends
-a message; the broker routes every declared tool and nothing else."""
+a message (a message is only drafted, and sent by the owner's /msgsend; test_imessage.py); the broker routes every declared tool and nothing else."""
 import json
 import os
 import sys
@@ -118,14 +118,17 @@ class Routing(unittest.TestCase):
     def test_every_declared_tool_is_routed_and_nothing_else(self):
         import broker
         m = json.loads((HERE / 'connectors' / 'apple-mac.json').read_text())
-        self.assertEqual(set(m['tools']), set(ACTIONS))
+        msg = {'imessage_draft', 'imessage_status', 'imessage_cancel'}        # C3: imessage.py, routed by IMSG_ACTIONS
+        self.assertEqual(set(m['tools']), set(ACTIONS) | msg)
         self.assertEqual(set(broker.MAC_ACTIONS), set(ACTIONS))
-        self.assertEqual(sorted(m['actions']['web']), sorted(ACTIONS))
+        self.assertEqual(set(broker.IMSG_ACTIONS), msg | {'imessage_send'})
+        self.assertEqual(sorted(m['actions']['web']), sorted(set(ACTIONS) | msg))
+        self.assertNotIn('imessage_send', m['tools'])
         risks = {k: v['risk'] for k, v in m['tools'].items()}
         self.assertEqual({k for k, v in risks.items() if v == 'own_write'},
-                         {'reminders_apple_add', 'reminders_apple_complete', 'notes_apple_create', 'notes_apple_append', 'calendar_mac_create_event'})
-        self.assertTrue(all(v in ('read', 'own_write') for v in risks.values()), 'no external or send risk in this connector')
-
+                         {'reminders_apple_add', 'reminders_apple_complete', 'notes_apple_create', 'notes_apple_append', 'calendar_mac_create_event', 'imessage_cancel'})
+        self.assertEqual(risks['imessage_draft'], 'draft')
+        self.assertTrue(all(v in ('read', 'own_write', 'draft') for v in risks.values()), 'no external or send risk in this connector')
 
 if __name__ == '__main__':
     unittest.main()

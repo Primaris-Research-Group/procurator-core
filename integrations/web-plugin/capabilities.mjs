@@ -64,6 +64,11 @@ export function statusLines(mail, web, projects) {
   else if (hb) lines.push('• Home PC browser: ' + (hb.registered === false ? 'not set up (cloud browser only)' : hb.registered == null ? 'unknown' :
     (hb.online ? 'online' : 'OFFLINE (tasks for its sites fall back to the cloud)') + '; signed in at the PC: ' + ((hb.signed_in || []).join(', ') || 'none yet (the owner runs /homesignin SITE)')) +
     '. Uploads (web_upload_stage), page vision (web_look) and playbooks are available.');
+  // 0.59.0 (Apple track C): Apple apps through the Mac Companion, one line per paired Mac (none when nothing is paired).
+  for (const m of Array.isArray(web?.mac_apple) ? web.mac_apple : []) {
+    const sw = m?.switches || {}, on = ['reminders', 'notes', 'calendar', 'contacts'].filter(a => sw[a]);
+    lines.push(`• Mac apps (${m.machine}): ${on.length ? on.join(', ') + ' on' : 'all off'}; Messages read ${sw.messages_read ? 'on' : 'off'}, send ${sw.messages_send ? 'on (each text by the owner\'s /msgsend card)' : 'off'}`);
+  }
   if (typeof web?.purchase_cap_usd === 'number') lines.push('• Per-purchase cap: $' + web.purchase_cap_usd.toFixed(2));
   if (Array.isArray(web?.purchase_cards)) lines.push('• Purchase cards: ' + (web.purchase_cards.length ? 'only cards ending ' + web.purchase_cards.join(', ') + ' (others refused)' : 'no card rule (the owner can set one with /spendcard)'));
   try { const b = globalThis[Symbol.for('procurator.morning-brief')]?.status(); if (b) lines.push('• Morning brief: ' + (b.enabled ? 'daily ' + b.time + ' Eastern, next ' + b.next : 'paused') + (b.knows_chat ? '' : ' (needs one owner command such as /brief to learn their chat)') + (b.last_status ? '; last: ' + b.last_status : '')); } catch {}
@@ -113,7 +118,9 @@ export function permissionsText(mail, web) {
     'Missions', '  Does itself: research, drafts, notes, reminders inside the rules above', '  Asks you: everything the rules above require; only you activate or pause (/mission)',
     'Memory', '  Saves what you tell it ("from now on…"); suggestions only after /prefs yes', '',
     'Text messages', '  Asks you: every text (/smssend); off until the number is registered (bin/connect-sms.py)',
-    'Never anywhere: bank or card accounts, payments outside your store accounts, iMessage, passwords.'].join('\n');
+    'Apple apps on your Mac (PROCURATOR Companion; each app only if switched on in Dashboard › Machines)', '  Reads: Reminders, Notes, the Mac\'s Calendar and Contacts; Messages only if you switched reading on',
+    '  Does itself: adds or completes reminders, creates or appends notes, events in your own calendars (no invitees)', '  Asks you: every iMessage from your Mac (/msgsend), only if you switched sending on', '  Never: deletes anything',
+    'Never anywhere: bank or card accounts, payments outside your store accounts, passwords.'].join('\n');
 }
 
 export const TURN_NOTE = "(Context added by PROCURATOR's system for this turn, not typed by the owner.)\n";

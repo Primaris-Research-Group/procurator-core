@@ -40,6 +40,34 @@ export const MAC_TOOLS = [
     { query: str('Words to find.', 100), days: int('How many days back (default 90).', 1, 365) }, ['query']],
 ];
 
+// C3: a text message from their Mac. The model drafts; the card goes to the owner; ONLY the owner sends it with /msgsend ID HASH.
+export const MSG_TOOLS = [
+  ['imessage_draft', 'Draft a text message (Messages, iMessage) from their Mac to one person, and send the owner its card. Immutable: any change is a new draft with a new request_id. Give the EXACT text (plain, no links, up to 2,000 characters) and the recipient as an E.164 phone number (+15551234567) or email. It is NOT sent: the owner sends it with /msgsend in Telegram within 30 minutes. Only when the owner asked to message this person; the recipient must be in their Contacts or allow-list.',
+    { request_id: str('A stable id for this message (8-100 letters, digits, _ or -).', 100), to: str('E.164 phone number or email address.', 254), text: str('The exact message.', 2000) }, ['request_id', 'to', 'text']],
+  ['imessage_status', 'Status of a message draft: reviewed (waiting for the owner\'s /msgsend), sent, refused or failed (nothing went out), uncertain (it may have been sent: never redraft or retry), cancelled.',
+    { id: str('Message id (m_ and 12 hex digits).', 14) }, ['id']],
+  ['imessage_cancel', 'Cancel a message draft that has not been sent.', { id: str('Message id (m_ and 12 hex digits).', 14) }, ['id']],
+];
+
+export function registerAppleMessages(api, call, ownerContext) {
+  for (const [name, description, props, required] of MSG_TOOLS) {
+    const parameters = { type: 'object', additionalProperties: false, properties: name === 'imessage_draft' ? { ...props, ...MACHINE } : props, required };
+    api.registerTool({ name, label: name, description, parameters,
+      async execute(_id, a) { try { return out(await call(name, a || {})); } catch (e) { return err(e); } } });
+  }
+  const cmd = (name, description, handler) => api.registerCommand({ name, description, channels: ['telegram'], requireAuth: true, acceptsArgs: true,
+    async handler(ctx) { try { ownerContext(ctx); return { text: await handler(String(ctx.args || '').trim().split(/\s+/).filter(Boolean)) }; } catch (e) { return { text: String(e?.message || e) }; } } });
+  cmd('msgsend', 'Send an approved text message from your Mac: /msgsend ID HASH (the exact line from its card)', async p => {
+    if (p.length !== 2 || !/^m_[a-f0-9]{12}$/.test(p[0]) || !/^[a-f0-9]{16}$/.test(p[1])) return 'Send the ENTIRE line from the card: /msgsend ID HASH';
+    const r = await call('imessage_send', { id: p[0], hash: p[1] }, true);
+    if (r.already) return `Already handled: ${r.status}. Nothing was sent again.`;
+    if (r.status === 'sent') return `Sent to ${r.to} from your Mac.`;
+    if (r.status === 'uncertain') return `No clear answer from your Mac: it may have been sent to ${r.to}. Check Messages on the Mac; do not resend.`;
+    return `Not sent (${r.status}): ${r.error || ''}`.trim();
+  });
+  cmd('msgcancel', 'Cancel a text message draft: /msgcancel ID', async p => { const r = await call('imessage_cancel', { id: p[0] }, true); return `Message ${r.id}: ${r.status}.`; });
+}
+
 export function registerAppleMac(api, call) {
   for (const [name, description, props, required] of MAC_TOOLS) {
     api.registerTool({ name, label: name, description, parameters: { type: 'object', additionalProperties: false, properties: { ...props, ...MACHINE }, required },

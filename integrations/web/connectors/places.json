@@ -1,8 +1,8 @@
 {
  "manifest_version": 2,
  "id": "places",
- "version": "1.0.0",
- "title": "Places lookup (Google Places or OpenStreetMap)",
+ "version": "1.1.0",
+ "title": "Places, travel times and directions (Google or OpenStreetMap)",
  "class": "general",
  "source": "core",
  "plugin": "procurator-web",
@@ -12,12 +12,20 @@
  "tools": {
   "places_search": {
    "risk": "read"
+  },
+  "maps_travel_time": {
+   "risk": "read"
+  },
+  "maps_directions": {
+   "risk": "read"
   }
  },
  "actions": {
   "web": [
+   "maps_directions",
+   "maps_travel_time",
    "places_search"
   ]
  },
- "setup": "Optional Google Places API key (dashboard › Settings › API keys). Without it: OpenStreetMap Nominatim (no key, 1 request a second)."
+ "setup": "Optional Google Places API key (dashboard › Settings › API keys). Without it: OpenStreetMap Nominatim (no key, 1 request a second). Travel times and directions need a Google key with the Routes API (Settings › API keys › Google Routes; the Places key works if its project has the Routes API on)."
 }

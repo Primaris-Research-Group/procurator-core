@@ -46,6 +46,7 @@ import dashboard_setup as DSU   # 0.57.4: the Install Manager's setup guide
 import dashboard_phone as DPH   # 0.57.4: Phone page (Twilio, number, voicemail forwarding)
 import dashboard_keys as DK     # 0.57.5: Settings › API keys and owner facts (no terminal)
 import dashboard_export as DEX   # 0.56.1: task-log export (CSV and Excel) on Activity
+import dashboard_apple as DAP   # 0.59.0: Machines › the Mac › Apple (Companion pairing, switches, check)
 import model_catalog
 import packets
 
@@ -272,7 +273,7 @@ class Sessions:
         return bool(r and r['expires'] >= self.now())
 
 
-class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
+class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews, DAP.AppleViews):   # 0.46.1: add-on views first, from their manifests
     def __init__(self, broker, state_dir, db_path, vitals=None, now=time.time):
         self.broker, self.state, self.now = broker, Path(state_dir), now
         self.sessions = Sessions(db_path, now)
@@ -779,6 +780,8 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 r = self.phone_api(method, parts, body, sid)   # 0.57.4: Phone page
             if r is None:
                 r = self.keys_api(method, parts, body, sid)    # 0.57.5: Settings › API keys, owner facts
+            if r is None:
+                r = self.apple_api(method, parts, body, sid)   # 0.59.0: the Mac Companion (pairing, switches, check)
         except PermissionError as e:
             raise ValueError(str(e))
         if r is not None:
@@ -2382,7 +2385,7 @@ def handler_for(dash):
                 elif rest == '/usage':
                     body, tab = dash.page_usage() + dash.searches_usage_card(), 'usage'
                 elif rest == '/machines':
-                    body, tab = '<div class="grid">%s</div>' % dash.join_card(dash.vault_can_act(sid)) + dash.page_machines(), 'machines'   # 0.57.4: Add a computer
+                    body, tab = '<div class="grid">%s</div>' % dash.join_card(dash.vault_can_act(sid)) + dash.page_machines() + dash.apple_grid(sid), 'machines'   # 0.57.4: Add a computer
                 elif re.fullmatch(r'/traces/[a-f0-9]{16}', rest):
                     body, tab = dash.page_traces(rest.rsplit('/', 1)[1]), 'usage'
                 elif rest == '/activity':

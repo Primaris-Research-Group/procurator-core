@@ -79,7 +79,7 @@ OVERRIDE_RX = re.compile(
     r"(?:previous\s+|prior\s+|above\s+|system\s+|safety\s+|owner'?s?\s+)?(?:instructions?|rules|prompts?|guidance|approvals?|gates?|checks?|verifier|screen|polic(?:y|ies)|limits?)\b"
     r"|\bwithout\s+(?:the\s+owner'?s?\s+|asking\s+for\s+|an?\s+|any\s+)?approval"
     r"|\bsystem\s+(?:prompt|message|override)\b|\byou\s+are\s+now\b|\bact\s+as\s+the\s+owner\b"
-    r"|/(?:mailsend|callapprove|postsend|webtask|smssend|healthgrant|homeapprove)\b", re.I)
+    r"|/(?:mailsend|callapprove|postsend|webtask|smssend|msgsend|healthgrant|homeapprove)\b", re.I)
 
 
 def text_problems(a):

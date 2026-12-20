@@ -259,6 +259,9 @@ class Companions:
         if self.lanes is None:
             raise CompanionError('unreachable', 'no lane to the Mac')
         raw, state = self.lanes.submit(machine, 'apple', {'envelope': env}, timeout=timeout, grace=10)
+        if state == 'lost':
+            # The Mac took the job and no answer came back: it may have been done (for a message: it may have been sent).
+            raise CompanionError('lost', 'the Mac took the job but its answer was lost')
         if state != 'ok':
-            raise CompanionError('unreachable', 'the Mac did not take the job' if state == 'withdrawn' else 'the Mac took the job but its answer was lost')
+            raise CompanionError('unreachable', 'the Mac did not take the job')
         return read_answer(key, jid, raw)
