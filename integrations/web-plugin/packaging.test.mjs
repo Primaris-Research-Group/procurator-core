@@ -20,7 +20,9 @@ test('package.json lists every module index.mjs imports, the driver and the mani
  const need=new Set([...imports('index.mjs'),'runner.cjs','openclaw.plugin.json','package.json']);
  // 0.46.1: an add-on's plugin modules are listed in its manifest (integrations/web/addons/*.json), not in core's package.json.
  const addonDir=path.join(here,'..','web','addons');
- const addonFiles=fs.existsSync(addonDir)?fs.readdirSync(addonDir).filter(f=>f.endsWith('.json')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(addonDir,f),'utf8')).plugin?.modules??[]):[];
+ // 0.59.0: and the other plugin files an add-on lays here (its files list), such as a module its own module imports (X 0.2.0's master.mjs).
+ const addonFiles=fs.existsSync(addonDir)?fs.readdirSync(addonDir).filter(f=>f.endsWith('.json')).flatMap(f=>{const m=JSON.parse(fs.readFileSync(path.join(addonDir,f),'utf8'));
+  return [...(m.plugin?.modules??[]),...(m.files??[]).filter(p=>p.startsWith('integrations/web-plugin/')).map(p=>p.slice('integrations/web-plugin/'.length))];}):[];
  const missing=[...need].filter(f=>!pkg.files.includes(f)&&!addonFiles.includes(f));
  assert.ok(!pkg.files.some(f=>addonFiles.includes(f)),'core package.json must not list add-on modules');
  assert.deepEqual(missing,[],'add to package.json files: '+missing.join(', '));
