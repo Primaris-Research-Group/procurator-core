@@ -39,7 +39,7 @@ What is planned, in the open. Nothing here is a promise or a date; each item mov
 |---|---|
 | Households | A household layer on the admin's server: add a member in one step, upgrades in order, spend and health in one place |
 | Browsing | Platform kits beyond Salesforce (patient portals, HR systems) |
-| Editions | PROCURATOR-X public after its first real code tests; a coding sandbox on the server; the add-on API v1 |
+| Editions | PROCURATOR-X ([Preview 1](https://procurator.primaris-research.org/x/), in its own repository): its first live runs on tester boxes, then its lab; the add-on API v1 |
 | Setup | An app that rents and sets up the server for you |
 | Accounts | Google's verification of a shared sign-in client, so a new server needs no Google Cloud project |
 | Channels | Slack or Teams as additional owner channels |

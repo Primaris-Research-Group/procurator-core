@@ -79,5 +79,91 @@ class HomePagesTest(unittest.TestCase):
             self.assertTrue((out / (m[0] or m[1])).exists(), m)
 
 
+class XPagesTest(unittest.TestCase):
+    """PROCURATOR-X's pages (landing/x/): built beside the landing page, at their own paths, with their links turned to
+    their depth. They say what the add-on does and whether it is on in its preview; they carry no proof levels."""
+    PAGES = {'x/index.html': 'x/', 'x/guide/index.html': 'x/guide/'}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = Path(tempfile.mkdtemp()) / 'home'
+        b = build.Build(str(ROOT), False)
+        with mock.patch.object(b, 'home', return_value=(HOME, False)):
+            b.run_landing(cls.out, None)
+
+    def test_pages_are_listed_and_built(self):
+        self.assertEqual(set(build.LANDING_PAGES), set(self.PAGES))
+        for page in self.PAGES:
+            self.assertTrue((self.out / page).exists(), page)
+
+    def test_each_page_names_its_own_address(self):
+        for page, folder in self.PAGES.items():
+            t = (self.out / page).read_text()
+            self.assertIn('<link rel="canonical" href="%s%s">' % (HOME, folder), t)
+            self.assertIn('og:url" content="%s%s"' % (HOME, folder), t)
+
+    def test_links_and_assets_resolve_from_the_page(self):
+        for page, folder in self.PAGES.items():
+            t = (self.out / page).read_text()
+            self.assertEqual(re.findall(r'href="(?!#|(?:\.\./)*assets/|https?:|mailto:)[^"]*"', t), [], page)
+            self.assertIn('href="%s"' % HOME, t)                       # back to the landing page
+            self.assertIn('href="%sdocs/"' % build.SITE_URL, t)        # the guide stays on the docs host
+            self.assertIn('href="%s"' % build.X_REPO_URL, t)
+            found = re.findall(r'(?:src|href|poster)="((?:\.\./)*assets/[^"]+)"|url\("((?:\.\./)*assets/[^"]+)"\)', t)
+            self.assertTrue(found, page)
+            for m in found:
+                self.assertTrue((self.out / folder / (m[0] or m[1])).resolve().exists(), (page, m))
+            for anchor in set(re.findall(r'href="#([^"]+)"', t)):
+                self.assertIn('id="%s"' % anchor, t, (page, anchor))
+
+    def test_landing_page_links_to_both_and_no_longer_calls_x_planned(self):
+        t = (self.out / 'index.html').read_text()
+        self.assertIn('href="%sx/"' % HOME, t)
+        self.assertIn('href="%sx/guide/"' % HOME, t)
+        self.assertIn('id="x"', t)
+        self.assertNotIn('Public after its first real code tests', t)
+
+    def test_x_pages_carry_no_proof_level(self):
+        # The landing page's proof chips (Proven, Partly proven, Tested) are for features with a recorded run. X's pages
+        # say on or off; a proof level goes on them only with a recorded live run, and then this test changes with it.
+        for page in self.PAGES:
+            t = (self.out / page).read_text()
+            self.assertEqual(re.findall(r'>\s*(Proven|Partly proven|Tested)\s*<', t), [], page)
+
+    def test_pages_say_so_while_this_release_is_outside_the_add_ons_range(self):
+        note = 'has not been published as a release yet'
+        for release, shown in (('0.58.3', True), ('0.58.5', False), ('0.58.9', False), ('0.59.0', True)):
+            built = Path(tempfile.mkdtemp())
+            (built / 'assets').mkdir()
+            b = build.Build(str(ROOT), False)
+            b.release = release
+            b.landing(built)
+            for page in ('index.html',) + tuple(self.PAGES):
+                t = (built / page).read_text()
+                self.assertEqual(note in t, shown, (release, page))
+                self.assertNotIn('xwait', t)
+                if shown:
+                    self.assertIn('the current release is %s' % release, t)
+
+    def test_source_pages_are_written_from_the_landing_folder(self):
+        for page in self.PAGES:
+            t = (ROOT / 'docs' / 'site' / 'landing' / page).read_text()
+            self.assertNotIn('"../', t, page)
+            self.assertIn('@HOME@', t)
+
+    def test_docs_site_keeps_no_copy_once_the_home_is_live(self):
+        built = Path(tempfile.mkdtemp())
+        (built / 'assets').mkdir()
+        b = build.Build(str(ROOT), False)
+        b.landing(built, subpages=False)
+        self.assertTrue((built / 'index.html').exists())
+        self.assertFalse((built / 'x').exists())
+        b.landing(built)
+        t = (built / 'x' / 'guide' / 'index.html').read_text()
+        self.assertIn('href="../../"', t)            # the landing page, two folders up
+        self.assertIn('href="../../docs/"', t)       # the guide, from the landing page's folder
+        self.assertIn('src="../../assets/procurator-logo.svg"', t)
+
+
 if __name__ == '__main__':
     unittest.main()

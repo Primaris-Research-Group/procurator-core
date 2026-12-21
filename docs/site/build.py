@@ -35,6 +35,13 @@ SITE = Path(__file__).resolve().parent
 PRODUCT = 'PROCURATOR core'
 REPO_URL = 'https://github.com/Primaris-Research-Group/procurator-core'   # the public name is the owner's decision (launch plan, decision 2)
 SITE_URL = 'https://docs.primaris-research.org/procurator/'
+# PROCURATOR-X's own pages sit beside the landing page (landing/x/...), written at the same path. They describe the add-on
+# at its own release, so they carry no figures from this tree; @X_REPO_URL@ is the add-on's public repository.
+X_REPO_URL = 'https://github.com/Primaris-Research-Group/procurator-x'
+LANDING_PAGES = ('x/index.html', 'x/guide/index.html')
+# The PROCURATOR releases the add-on's current release takes (its RELEASE.json, 'requires'). While this tree's release is
+# outside it, the pages keep their <!--xwait-->...<!--/xwait--> notes, which say so; inside it, the notes are left off.
+X_NEEDS = ((0, 58, 5), (0, 59, 0))
 # The product's public home (landing/home.json) is a GitHub Pages site of its own, built with --landing-only.
 HOME_REDIRECT = (
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>PROCURATOR</title>\n'
@@ -467,8 +474,9 @@ class Build:
                 out.append('| <span id="cmd-%s"></span>`/%s` | %s |' % (g, g, what.get(g, 'Gateway command.')))
         x = [c for c in cmds if c['name'] in X_COMMANDS]
         if x:
-            out.append('\n## Not in this release: PROCURATOR-X\n\nThe build commands (%s) belong to the PROCURATOR-X add-on, which is '
-                       'documented when it is public.' % ', '.join('`/%s`' % c['name'] for c in x))
+            out.append('\n## Not in this release: PROCURATOR-X\n\nThe build commands (%s) belong to the PROCURATOR-X add-on, which has '
+                       'its own pages: [how it works](https://procurator.primaris-research.org/x/) and its '
+                       '[user guide](https://procurator.primaris-research.org/x/guide/).' % ', '.join('`/%s`' % c['name'] for c in x))
         self.write(page, 'Commands', 'reference', '\n'.join(out), sources=['integrations/web-plugin/manual/inventory.json'])
         return len(core)
 
@@ -552,7 +560,7 @@ class Build:
             out.append('\n## %s {#%s}\n' % (a['name'], a['id']))
             if a['id'] == 'coding':
                 out.append('!!! note "Code builds"\n    This agent plans and reviews code in core. Running builds on your Mac or PC is '
-                           'PROCURATOR-X, which is not covered here.\n')
+                           'PROCURATOR-X, an add-on with [its own pages](https://procurator.primaris-research.org/x/).\n')
             if a.get('rules'):
                 out.append('Rules: ' + ' '.join(md_cell(r) for r in a['rules']) + '\n')
             conns = (a.get('tools') or {}).get('connectors') or {}
@@ -706,9 +714,10 @@ class Build:
             keep = [l.rstrip() for l in log.splitlines() if re.search(r'Warning|Error|\[ \S+\.md:\d+', l)]
             raise SystemExit('zensical build failed:\n  ' + '\n  '.join(keep[:80] or log.splitlines()[-40:]))
         built = self.work / 'site'
-        self.landing(built)
-        self.analytics(built)
         home, live = self.home()
+        # Once the home is live the landing page and PROCURATOR-X's pages are published there only; no second copy here.
+        self.landing(built, subpages=not (live and not self.preview))
+        self.analytics(built)
         if live and not self.preview:
             # The landing page lives at the home now. This root only forwards there (with #anchors); the landing's
             # assets stay so old links to a clip or the sharing image keep working, and every deeper page is unchanged.
@@ -726,15 +735,13 @@ class Build:
               % (PRODUCT, self.release, n_cmd, n_tool, n_conn, n_agent, n_msg, out))
 
     # ---------- the site root: the landing page ----------
-    def landing(self, built, home=None):
+    def landing(self, built, home=None, subpages=True):
         """docs/site/landing/index.html becomes the site's index.html, with this release's figures. The documentation's
         own home is docs/. Its blocks <!--public-->...<!--/public--> and <!--private-->...<!--/private--> follow --source.
         With home (the --landing-only build for the product's own host), the page's links into the documentation become
-        absolute addresses here, and its sharing address and canonical link name the home."""
-        t = (SITE / 'landing' / 'index.html').read_text()
+        absolute addresses here, and its sharing address and canonical link name the home.
+        The pages in LANDING_PAGES (PROCURATOR-X) are filled the same way and written beside it, at their own paths."""
         keep, drop = ('public', 'private') if self.source == 'public' else ('private', 'public')
-        t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (drop, drop), '', t, flags=re.S)
-        t = re.sub(r'<!--/?%s-->' % keep, '', t)
         if self.source == 'public':
             # 0.56.1: download first, then run. Piped into bash the installer can stop after "Gateway configured" (I-2).
             install = '<br>'.join(html.escape(x) for x in (
@@ -755,32 +762,55 @@ class Build:
             raise SystemExit('landing/waitlist.json: "buttondown" must be the Buttondown username (letters, digits, - or _)')
         clips = self.clips()
         ga = self.analytics_id()
-        for name, on in (('waitlist', bool(waitlist)), ('clip', bool(clips)), ('analytics', bool(ga))):
-            if on:
-                t = re.sub(r'<!--/?%s-->' % name, '', t)
-            else:
-                t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (name, name), '', t, flags=re.S)
-        if waitlist:
-            t = t.replace('@WAITLIST_ACTION@', 'https://buttondown.com/api/emails/embed-subscribe/' + waitlist)
-        if clips:
-            t = t.replace('@CLIPS@', '\n'.join(CLIP_HTML.format(
-                id=html.escape(c['id']), file=html.escape(c['file']), title=html.escape(c['title']), caption=html.escape(c['caption']),
-                span='; grid-column: 1 / -1' if c.get('featured') else '',
-                poster=('poster="assets/%s" ' % html.escape(c['poster'])) if c.get('poster') else '') for c in clips))
         n_cmd = len([c for c in self.inventory['commands'] if c['name'] not in X_COMMANDS])
         n_tool = len([x for x in self.inventory['tools'] if x['name'] not in X_TOOLS])
-        for key, val in (('@SITE_URL@', home or SITE_URL), ('@REPO_URL@', REPO_URL), ('@INSTALL@', install), ('@RELEASE@', self.release),
-                         ('@TOOLS@', str(n_tool)), ('@COMMANDS@', str(n_cmd))):
-            t = t.replace(key, val)
-        if home:
-            t = re.sub(r'(href|action)="(?!#|assets/|[a-z][a-z0-9+.-]*:|/)([^"]*)"', lambda m: '%s="%s%s"' % (m.group(1), SITE_URL, m.group(2)), t)
-            t = t.replace('<link rel="icon"', '<link rel="canonical" href="%s">\n<link rel="icon"' % home, 1)
-        if self.preview:   # file URLs: no directory indexes
-            t = re.sub(r'href="((?:docs|start/proven|setup/install|setup/downloads)/)"', lambda m: 'href="%sindex.html"' % m.group(1) if m.group(1) == 'docs/' else 'href="%s.html"' % m.group(1).rstrip('/'), t)
-        left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private|waitlist|clip|analytics)-->', t)
-        if left:
-            raise SystemExit('landing page: unfilled %s' % sorted(set(left)))
-        (built / 'index.html').write_text(t)
+        here = tuple(int(n) for n in re.findall(r'\d+', self.release)[:3])
+        x_fits = X_NEEDS[0] <= here < X_NEEDS[1]
+
+        def fill(page):
+            """One page of the landing folder, at its own path ('index.html', 'x/index.html', ...). Its links are written
+            from the landing page's folder; a page below it gets them turned to its own depth."""
+            t = (SITE / 'landing' / page).read_text()
+            folder = page.rsplit('/', 1)[0] + '/' if '/' in page else ''
+            up = '../' * folder.count('/')
+            t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (drop, drop), '', t, flags=re.S)
+            t = re.sub(r'<!--/?%s-->' % keep, '', t)
+            for name, on in (('waitlist', bool(waitlist)), ('clip', bool(clips)), ('analytics', bool(ga)), ('xwait', not x_fits)):
+                if on:
+                    t = re.sub(r'<!--/?%s-->' % name, '', t)
+                else:
+                    t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (name, name), '', t, flags=re.S)
+            if waitlist:
+                t = t.replace('@WAITLIST_ACTION@', 'https://buttondown.com/api/emails/embed-subscribe/' + waitlist)
+            if clips:
+                t = t.replace('@CLIPS@', '\n'.join(CLIP_HTML.format(
+                    id=html.escape(c['id']), file=html.escape(c['file']), title=html.escape(c['title']), caption=html.escape(c['caption']),
+                    span='; grid-column: 1 / -1' if c.get('featured') else '',
+                    poster=('poster="assets/%s" ' % html.escape(c['poster'])) if c.get('poster') else '') for c in clips))
+            # @HOME@ is the landing page itself: its address on the home's own host, else the way back up to it.
+            for key, val in (('@PAGE_URL@', (home or SITE_URL) + folder), ('@SITE_URL@', home or SITE_URL), ('@REPO_URL@', REPO_URL),
+                             ('@X_REPO_URL@', X_REPO_URL), ('@INSTALL@', install), ('@RELEASE@', self.release),
+                             ('@TOOLS@', str(n_tool)), ('@COMMANDS@', str(n_cmd)), ('@HOME@', home or up or './')):
+                t = t.replace(key, val)
+            if self.preview:   # file URLs: no directory indexes
+                t = re.sub(r'href="((?:docs|start/proven|setup/install|setup/downloads)/)"', lambda m: 'href="%sindex.html"' % m.group(1) if m.group(1) == 'docs/' else 'href="%s.html"' % m.group(1).rstrip('/'), t)
+                t = re.sub(r'href="((?:\./|(?:\.\./)+)(?:x/(?:guide/)?)?)(#[^"]*)?"', lambda m: 'href="%sindex.html%s"' % (m.group(1), m.group(2) or ''), t)
+            if home:
+                t = re.sub(r'(href|action)="(?!#|assets/|[a-z][a-z0-9+.-]*:|/)([^"]*)"', lambda m: '%s="%s%s"' % (m.group(1), SITE_URL, m.group(2)), t)
+                t = t.replace('<link rel="icon"', '<link rel="canonical" href="%s">\n<link rel="icon"' % (home + folder), 1)
+            elif up:   # a page below the landing page, on this site: its links into the guide start from the landing page's folder
+                t = re.sub(r'(href|action)="(?!#|assets/|[a-z][a-z0-9+.-]*:|/|\.)([^"]*)"', lambda m: '%s="%s%s"' % (m.group(1), up, m.group(2)), t)
+            if up:
+                t = re.sub(r'((?:src|href|poster)="|url\(")assets/', lambda m: m.group(1) + up + 'assets/', t)
+            left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private|waitlist|clip|analytics|xwait)-->', t)
+            if left:
+                raise SystemExit('landing page %s: unfilled %s' % (page, sorted(set(left))))
+            (built / page).parent.mkdir(parents=True, exist_ok=True)
+            (built / page).write_text(t)
+
+        fill('index.html')
+        for page in (LANDING_PAGES if subpages else ()):
+            fill(page)
         shutil.copyfile(self.src / 'docs/images/procurator-logo-dark.svg', built / 'assets' / 'procurator-logo.svg')
         shutil.copyfile(SITE / 'landing' / 'procurator-social.png', built / 'assets' / 'procurator-social.png')
         for c in clips:
@@ -826,9 +856,10 @@ class Build:
         (built / 'robots.txt').write_text('User-agent: *\nAllow: /\n')
         (built / '.nojekyll').write_text('')
         self.check_output(built, denylist)
-        left = re.findall(r'href="(?!#|assets/|https?:|mailto:)[^"]*"', (built / 'index.html').read_text())
-        if left:
-            raise SystemExit('landing-only: relative links left: %s' % sorted(set(left))[:10])
+        for page in ('index.html',) + LANDING_PAGES:
+            left = re.findall(r'href="(?!#|(?:\.\./)*assets/|https?:|mailto:)[^"]*"', (built / page).read_text())
+            if left:
+                raise SystemExit('landing-only: relative links left in %s: %s' % (page, sorted(set(left))[:10]))
         out = Path(out).resolve()
         if out.exists():
             shutil.rmtree(out)
