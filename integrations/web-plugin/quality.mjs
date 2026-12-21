@@ -109,7 +109,7 @@ export function gapText(job) {
     CLOSE_STEPS + ' For a page on the web that did not open: web_read with find, a web search for the title or exact phrase and another result, the same document as a PDF or on another site, the browser if you have it. ' +
     'Compute dates with date_calc and state them as dates. Save what you establish with work_note, and durable facts and deadlines with matter_save. ' +
     'Say how sure each conclusion is in one of four words: established (a document says it), strongly supported, possible, unknown. ' +
-    'What you find now goes into the answer itself: if the answer is a document you created, revise that document (workspace_revise_document) so it carries the correction, never only the message. ' +
+    'What you find now goes into the answer itself: if the answer is a document you created, revise that document so it carries the correction, never only the message (workspace_edit_document: exact find-and-replace in place, never retype a long doc; workspace_revise_document only to rewrite a short one). ' +
     'Then call work_finish (done) with the corrected COMPLETE answer: keep everything that was right, change only what you closed. ' +
     `Your previous answer:\n<<<\n${String(job.draft_result).slice(0, 40000)}\n>>>\n`;   // 0.56.6: the whole answer (it was cut at 15,000; an answer may be 40,000)
 }

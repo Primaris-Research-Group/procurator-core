@@ -20,7 +20,7 @@ const tools = [
   // 0.56.3 (T-72): a doc the assistant made can be changed. Only the commands already allowed are used (upload, move): the revised
   // text becomes a new doc with the same name in the same folder, and the earlier version moves to the workspace's
   // "Earlier versions" folder. Nothing is deleted and nothing outside the workspace is touched.
-  { name: 'workspace_revise_document', description: 'Change a Google Doc that is in the assistant workspace (one the assistant made there): supply the COMPLETE new text, structured as for workspace_create_document. The revised doc gets the same name and folder and a new link; the earlier version moves to the "Earlier versions" folder (nothing is deleted). Use it for any change, e.g. removing a heading or correcting text. Cannot change files outside the workspace. Reuse request_id for retries.', inputSchema: { type: 'object', properties: {
+  { name: 'workspace_revise_document', description: 'Change a Google Doc that is in the assistant workspace (one the assistant made there): supply the COMPLETE new text, structured as for workspace_create_document. The revised doc gets the same name and folder and a new link; the earlier version moves to the "Earlier versions" folder (nothing is deleted). Use it only to rewrite a short doc; to correct text in a doc, and always for a long doc, use workspace_edit_document instead (no retyping, same link). Cannot change files outside the workspace. Reuse request_id for retries.', inputSchema: { type: 'object', properties: {
     request_id: { type: 'string', description: 'Stable unique ID for this exact owner-requested change; reuse unchanged on retries.' },
     file_id: { type: 'string', description: 'The doc to revise (inside the assistant workspace).' },
     title: { type: 'string', description: 'Optional new name; omit to keep the current one.' },
@@ -29,11 +29,32 @@ const tools = [
     sections: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', properties: { heading: { type: 'string' }, paragraphs: { type: 'array', items: { type: 'string' } }, bullets: { type: 'array', items: { type: 'string' } } }, additionalProperties: false } },
   }, required: ['request_id', 'file_id', 'sections'], additionalProperties: false } },
   { name: 'workspace_create_folder', description: 'Create a subfolder inside the assistant workspace. Reuse the same request_id on retries.', inputSchema: { type: 'object', properties: { request_id: { type: 'string' }, name: { type: 'string' }, parent_folder_id: { type: 'string' } }, required: ['request_id', 'name'], additionalProperties: false } },
-  { name: 'workspace_move_file', description: 'Move one existing file between folders INSIDE the assistant workspace. Cannot import from outside, move the workspace root, change sharing, or delete anything. Reuse request_id on retries.', inputSchema: { type: 'object', properties: { request_id: { type: 'string' }, file_id: { type: 'string' }, destination_folder_id: { type: 'string' } }, required: ['request_id', 'file_id', 'destination_folder_id'], additionalProperties: false } },
+  { name: 'workspace_move_file', description: 'Move one existing file between folders INSIDE the assistant workspace. Cannot import from outside, move the workspace root, change sharing, or delete anything. Reuse request_id on retries.', inputSchema: { type: 'object', properties: { request_id: { type: 'string' }, file_id: { type: 'string' }, destination_folder_id: { type: 'string' } }, required: ['request_id', 'file_id', 'destination_folder_id'], additionalProperties: false } },  // 0.58.5 hotfix 1 (Dec 21, T-139 to T-143): five tasks in a row could not finish a 57,087-character transcript. A correction
+  // meant retyping the whole doc through workspace_revise_document (no model would, rightly), and the finished doc could not be
+  // put in the owner's case folder. The three tools below close that: the server applies exact replacements to the doc in
+  // place, copies a doc, and moves a finished file into a folder of the owner's own.
+  { name: 'workspace_edit_document', description: 'Correct a Google Doc the assistant made WITHOUT retyping it: exact find-and-replace, applied to the doc in place by the server (same link, formatting kept, any length). Use this for every correction to an existing doc, and always for a long one; never retype a long doc to fix it. Each edit: find = the text exactly as it stands in the doc now (case-sensitive, inside one paragraph), replace = the new text (empty deletes it), occurrences = how many times find appears in the doc now (default 1); every occurrence is replaced. If any count is off, NOTHING is changed and the real counts come back, so read the doc first (drive_read_document). A copy of the doc as it was is kept in "Earlier versions". Works on docs in the assistant workspace and on docs the assistant put in an owner folder with workspace_deliver_file. Reuse request_id for retries.', inputSchema: { type: 'object', properties: {
+    request_id: { type: 'string', description: 'Stable unique ID for this exact set of edits; reuse unchanged on retries.' },
+    file_id: { type: 'string', description: 'The Google Doc to correct.' },
+    edits: { type: 'array', minItems: 1, maxItems: 40, description: 'Applied in order; each sees the result of the ones before it.', items: { type: 'object', properties: {
+      find: { type: 'string', description: 'Exact text as it is in the doc now: same case, spacing and punctuation, no line break. Long enough to be unique unless every occurrence should change.' },
+      replace: { type: 'string', description: 'What to put there instead. Empty string removes the text.' },
+      occurrences: { type: 'integer', minimum: 1, maximum: 500, description: 'How many times find appears now (default 1). All are replaced; a different count changes nothing.' },
+    }, required: ['find', 'replace'], additionalProperties: false } },
+  }, required: ['request_id', 'file_id', 'edits'], additionalProperties: false } },
+  { name: 'workspace_copy_document', description: 'Make a copy of a Google Doc, with a new name, in the assistant workspace: the whole doc is copied by Google, nothing is retyped. Use it to start a final version from a draft (then correct the copy with workspace_edit_document), or to work on a copy of a doc of the owner\'s without touching the original. The source may be any Google Doc in the owner\'s Drive; it is never changed. Reuse request_id for retries.', inputSchema: { type: 'object', properties: {
+    request_id: { type: 'string' }, file_id: { type: 'string', description: 'The Google Doc to copy.' },
+    title: { type: 'string', description: 'Name of the copy.' },
+    folder_id: { type: 'string', description: 'Optional destination inside the assistant workspace; omit for its root.' },
+  }, required: ['request_id', 'file_id', 'title'], additionalProperties: false } },
+  { name: 'workspace_deliver_file', description: 'Put a finished file from the assistant workspace into a folder of the owner\'s own Drive that the owner named (for example their case or project folder). The file is moved, not copied: same link, and it leaves the workspace. The folder must be the owner\'s own and private (a folder shared with other people, a shared drive or a shortcut is refused, because filing there would share the file). Finish the file first; afterwards only workspace_edit_document can still correct a doc. Nothing outside the workspace is ever changed, replaced or deleted. Reuse request_id for retries.', inputSchema: { type: 'object', properties: {
+    request_id: { type: 'string' }, file_id: { type: 'string', description: 'A file in the assistant workspace.' },
+    destination_folder_id: { type: 'string', description: 'The owner\'s folder (its Drive ID, from drive_search or the folder link).' },
+  }, required: ['request_id', 'file_id', 'destination_folder_id'], additionalProperties: false } },
 ];
 for (const tool of tools) tool.annotations = {
   readOnlyHint: tool.name === 'workspace_info',
-  destructiveHint: tool.name === 'workspace_move_file',
+  destructiveHint: ['workspace_move_file', 'workspace_edit_document', 'workspace_deliver_file'].includes(tool.name),
   idempotentHint: true,
   openWorldHint: true,
 };
@@ -50,6 +71,41 @@ function escape(value) { return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', 
 function canonical(value) { return JSON.stringify(value && typeof value === 'object' ? Array.isArray(value) ? value.map(v => JSON.parse(canonical(v))) : Object.fromEntries(Object.keys(value).sort().map(k => [k, JSON.parse(canonical(value[k]))])) : value); }
 function strings(value) { return typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(strings) : []; }
 function normalized(value) { return value.normalize('NFC').replace(/\s+/g, ' ').trim(); }
+// The text of a doc as `docs cat --json` returns it: its text field (or each tab's), else every string in the answer.
+function bodyText(data) {
+  if (typeof data === 'string') return data;
+  for (const d of [data, data && data.document, data && data.result, data && data.data]) {
+    if (!d || typeof d !== 'object') continue;
+    for (const key of ['text', 'content', 'body']) if (typeof d[key] === 'string') return d[key];
+    if (Array.isArray(d.tabs)) {
+      const parts = d.tabs.map(t => t && (typeof t.text === 'string' ? t.text : t.content)).filter(x => typeof x === 'string');
+      if (parts.length) return parts.join('\n');
+    }
+  }
+  return strings(data).reduce((longest, x) => x.length > longest.length ? x : longest, '');   // unknown shape: the body is the longest string
+}
+function occurrencesOf(haystack, needle) { return haystack.split(needle).length - 1; }
+// The number of replacements gog reports, when its answer carries one (the shape is not relied on: the doc is read back anyway).
+function reportedCount(data) {
+  for (const d of [data, data && data.result, data && data.data]) {
+    if (!d || typeof d !== 'object') continue;
+    for (const key of ['replacements', 'occurrencesChanged', 'occurrences_changed', 'replaced', 'count']) if (Number.isInteger(d[key])) return d[key];
+  }
+  return null;
+}
+function editList(edits) {
+  if (!Array.isArray(edits) || !edits.length || edits.length > 40) throw new Error('Provide 1 to 40 edits.');
+  return edits.map((e, i) => {
+    const n = i + 1;
+    object(e, ['find', 'replace', 'occurrences']);
+    if (typeof e.find !== 'string' || !e.find.trim() || e.find.length > 2000 || /[\x00-\x1f]/.test(e.find)) throw new Error(`Edit ${n}: find must be 1 to 2,000 characters of text from inside one paragraph (no line break). Split a change that spans paragraphs into one edit per paragraph.`);
+    if (typeof e.replace !== 'string' || e.replace.length > 20000 || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(e.replace)) throw new Error(`Edit ${n}: replace must be text of at most 20,000 characters (empty to delete).`);
+    if (e.find === e.replace) throw new Error(`Edit ${n}: find and replace are the same text.`);
+    const occurrences = e.occurrences === undefined ? 1 : e.occurrences;
+    if (!Number.isInteger(occurrences) || occurrences < 1 || occurrences > 500) throw new Error(`Edit ${n}: occurrences must be a whole number from 1 to 500.`);
+    return { find: e.find, replace: e.replace, occurrences };
+  });
+}
 function documentHtml(args) {
   text(args.title, 'title', 200);
   if (!Array.isArray(args.sections) || !args.sections.length || args.sections.length > 20) throw new Error('Provide 1 to 20 document sections.');
@@ -150,6 +206,32 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
     }
     throw new Error('Operation refused: file or folder is outside the assistant workspace.');
   }
+  // 0.58.5 hotfix 1: who owns an item and whether anyone else can see it. Both fields come from Drive; a missing one counts as "no".
+  async function ownerItem(fileId) {
+    const data = await run(['drive', 'get', id(fileId), '--fields', 'id,name,mimeType,parents,trashed,driveId,ownedByMe,shared']);
+    const file = data.file || data;
+    if (file.id !== fileId || file.trashed || file.driveId || file.mimeType === 'application/vnd.google-apps.shortcut') throw new Error('File or folder is unavailable, in a shared drive, or a shortcut.');
+    return file;
+  }
+  const privateToOwner = file => file.ownedByMe === true && file.shared === false;
+  // Files the assistant itself moved from the workspace into an owner folder: the only files outside the workspace it may still correct.
+  const deliveredRecord = fileId => path.join(stateDir, 'delivered', `${id(fileId)}.json`);
+  function wasDelivered(fileId) { try { return JSON.parse(fs.readFileSync(deliveredRecord(fileId), 'utf8')).file_id === fileId; } catch { return false; } }
+  async function editable(fileId) {
+    try { return await within(fileId); }
+    catch (error) {
+      if (!wasDelivered(fileId)) throw error;
+      const file = await ownerItem(fileId);
+      if (!privateToOwner(file)) throw new Error('This doc now sits where other people can see it, or is no longer the owner\'s own, so the assistant will not change it. The owner can edit it directly.');
+      return file;
+    }
+  }
+  const READ_MAX = 500000;
+  async function docText(fileId) {
+    const body = bodyText(await run(['docs', 'cat', fileId, '--max-bytes', String(READ_MAX)]));
+    if (Buffer.byteLength(body) > READ_MAX - 20000) throw new Error('This doc is too long to correct in place (over about 480,000 bytes of text).');
+    return body;
+  }
   function save(file, data) {
     const tmp = `${file}.${crypto.randomUUID()}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });
@@ -183,6 +265,10 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
       }
     } finally { fs.closeSync(fd); fs.unlinkSync(lock); }
   }
+  // A request_id that already has a saved record: once() answers it (the saved result, or why it needs review) without acting.
+  function recorded(args) {
+    return typeof args.request_id === 'string' && fs.existsSync(path.join(stateDir, `${crypto.createHash('sha256').update(args.request_id).digest('hex')}.json`));
+  }
   // The "Earlier versions" folder at the workspace root, made once and remembered (made again if it was moved out or trashed).
   async function versionsFolder() {
     const file = path.join(stateDir, 'earlier-versions.json');
@@ -204,7 +290,7 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
     object(args, Object.keys(spec.inputSchema.properties));
     if (name === 'workspace_info') {
       await within(root, true);
-      return { folder_id: root, url: `https://drive.google.com/drive/folders/${root}`, allowed: ['create documents', 'revise documents in this workspace (a new version; the earlier one is kept in Earlier versions)', 'create subfolders', 'move files within this workspace'], disallowed: ['outside-workspace writes', 'editing documents outside this workspace', 'deletion', 'sharing changes', 'email sending', 'calls'] };
+      return { folder_id: root, url: `https://drive.google.com/drive/folders/${root}`, allowed: ['create documents', 'correct a document the assistant made by exact find-and-replace, in place (a copy of it as it was is kept in Earlier versions)', 'revise documents in this workspace (a new version; the earlier one is kept in Earlier versions)', 'copy a Google Doc into this workspace', 'create subfolders', 'move files within this workspace', 'move a finished file from this workspace into a private folder of the owner\'s own'], disallowed: ['creating, changing or deleting anything else outside this workspace', 'filing into a folder that other people can see', 'deletion', 'sharing changes', 'email sending', 'calls'] };
     }
     if (name === 'workspace_create_document') {
       await refuseLabeled(name, args);
@@ -256,6 +342,97 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
           earlier_version: { id: args.file_id, folder_id: versions, url: `https://docs.google.com/document/d/${args.file_id}/edit` } };
       });
     }
+    if (name === 'workspace_edit_document') {
+      id(args.file_id);
+      if (args.file_id === root) throw new Error('The workspace root is a folder, not a document.');
+      const edits = editList(args.edits);
+      // A repeat of a finished request gets its saved result: the doc already carries the edits, so they would no longer match.
+      if (recorded(args)) return once(name, args, async () => { throw new Error('This request has a saved record.'); });
+      const before = await editable(args.file_id);
+      if (before.mimeType !== DOC) throw new Error('Only a Google Doc can be corrected this way.');
+      await refuseLabeled(name, { replace: edits.map(e => e.replace) });
+      // Work the edits out on the text as it stands. Anything that does not match exactly stops here, before a single write.
+      let expected = await docText(args.file_id);
+      if (!expected.trim()) throw new Error('The doc has no text to correct.');
+      const problems = [];
+      edits.forEach((e, i) => {
+        const found = occurrencesOf(expected, e.find);
+        if (found === e.occurrences) { expected = expected.split(e.find).join(e.replace); return; }
+        let why = '';
+        if (!found) {
+          if (normalized(expected).includes(normalized(e.find))) why = ' The words are there, but with different spacing or across a line break; use text from inside one paragraph, exactly as the doc has it.';
+          else if (expected.toLowerCase().includes(e.find.toLowerCase())) why = ' The doc has it with different capital letters.';
+          else why = ' That text is not in the doc as it stands (after the edits before this one).';
+        }
+        problems.push(`Edit ${i + 1}: find appears ${found} time${found === 1 ? '' : 's'}, not ${e.occurrences}.${why}`);
+      });
+      if (problems.length) throw new Error(`Nothing was changed. ${problems.join(' ')} Read the doc again (drive_read_document), then send the edits with the right text and counts.`);
+      return once(name, args, async checkpoint => {
+        const versions = await versionsFolder();
+        const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+        const copy = await run(['drive', 'copy', args.file_id, `Before edit ${stamp} UTC - ${before.name}`.slice(0, 200), '--parent', versions]);
+        const copyId = id((copy.file || copy).id); checkpoint(copyId);
+        const kept = await within(copyId);
+        if (!kept.parents.includes(versions)) throw new Error('The copy of the doc as it was could not be verified, so nothing was changed.');
+        const earlier = { id: copyId, folder_id: versions, url: `https://docs.google.com/document/d/${copyId}/edit` };
+        let applied = 0, replacements = 0;
+        try {
+          for (const e of edits) {
+            // Flags first, then "--": the texts are data and may start with a dash. No replacement argument means "remove".
+            const out = await run(['docs', 'find-replace', '--match-case', '--force', '--', args.file_id, e.find, ...(e.replace === '' ? [] : [e.replace])]);
+            const reported = reportedCount(out);
+            if (reported !== null && reported !== e.occurrences) throw new Error(`Edit ${applied + 1} changed ${reported} place${reported === 1 ? '' : 's'}, not ${e.occurrences}.`);
+            applied++; replacements += e.occurrences;
+          }
+          if (normalized(await docText(args.file_id)) !== normalized(expected)) throw new Error('The edits were sent, but the doc as it reads now is not the expected text.');
+        } catch (error) {
+          throw new Error(`${error.message} ${applied} of ${edits.length} edits had been applied when this stopped. The doc as it was before them is kept here: ${earlier.url}`);
+        }
+        return { id: args.file_id, title: before.name, url: `https://docs.google.com/document/d/${args.file_id}/edit`, same_link: true,
+          edits_applied: applied, replacements, content_verified: true, earlier_version: earlier };
+      });
+    }
+    if (name === 'workspace_copy_document') {
+      id(args.file_id);
+      text(args.title, 'title', 200);
+      if (args.title.startsWith('-')) throw new Error('The title cannot start with a dash.');
+      const source = await ownerItem(args.file_id);
+      if (source.mimeType !== DOC) throw new Error('Only a Google Doc can be copied this way.');
+      const parent = args.folder_id === undefined ? root : id(args.folder_id);
+      await within(parent, true);
+      await refuseLabeled(name, { title: args.title });
+      return once(name, args, async checkpoint => {
+        const copy = await run(['drive', 'copy', args.file_id, args.title, '--parent', parent]);
+        const fileId = id((copy.file || copy).id); checkpoint(fileId);
+        const file = await within(fileId);
+        if (file.mimeType !== DOC || !file.parents.includes(parent)) throw new Error('The copy could not be verified in the requested folder.');
+        return { id: fileId, title: file.name, folder_id: parent, url: `https://docs.google.com/document/d/${fileId}/edit`, copied_from: args.file_id };
+      });
+    }
+    if (name === 'workspace_deliver_file') {
+      id(args.file_id); id(args.destination_folder_id);
+      if (args.file_id === root) throw new Error('The assistant workspace root cannot be moved.');
+      if (args.destination_folder_id === root) throw new Error('That is the assistant workspace itself; the file is already in it.');
+      const file = await within(args.file_id);
+      if (file.mimeType === FOLDER) throw new Error('Only single files can be put in an owner folder, not folders.');
+      const folder = await ownerItem(args.destination_folder_id);
+      if (folder.mimeType !== FOLDER) throw new Error('Destination must be a folder.');
+      let inside = false;
+      try { await within(args.destination_folder_id, true); inside = true; } catch { }
+      if (inside) throw new Error('That folder is inside the assistant workspace; use workspace_move_file.');
+      if (!privateToOwner(folder)) throw new Error('Refused: that folder is shared with other people or is not the owner\'s own, so putting the file there would share it. Nothing was moved. Give the owner the link and say they can move it themselves, or ask for a private folder.');
+      return once(name, args, async () => {
+        // The record is written first: a file that reached the folder is always one the assistant may still correct.
+        fs.mkdirSync(path.join(stateDir, 'delivered'), { recursive: true, mode: 0o700 });
+        save(deliveredRecord(args.file_id), { file_id: args.file_id, folder_id: args.destination_folder_id, at: new Date().toISOString() });
+        await run(['drive', 'move', args.file_id, '--parent', args.destination_folder_id]);
+        const after = await ownerItem(args.file_id);
+        if (!Array.isArray(after.parents) || !after.parents.includes(args.destination_folder_id)) throw new Error('The file could not be verified in the owner folder.');
+        return { id: after.id, name: after.name, folder_id: args.destination_folder_id, folder_name: folder.name, left_workspace: true,
+          url: file.mimeType === DOC ? `https://docs.google.com/document/d/${after.id}/edit` : `https://drive.google.com/file/d/${after.id}/view`,
+          folder_url: `https://drive.google.com/drive/folders/${args.destination_folder_id}` };
+      });
+    }
     if (name === 'workspace_create_folder') {
       await refuseLabeled(name, args);
       text(args.name, 'folder name', 200);
@@ -291,7 +468,8 @@ function productionService() {
   const root = JSON.parse(fs.readFileSync(path.join(google, 'workspace.json'), 'utf8')).folder_id;
   const env = { ...process.env, GOG_HOME: path.join(google, 'home'), GOG_CLIENT: 'procurator-admin', GOG_ACCOUNT: account, GOG_KEYRING_BACKEND: 'file', GOG_KEYRING_PASSWORD: fs.readFileSync(path.join(google, 'keyring-password'), 'utf8') };
   for (const key of ['GOG_ACCESS_TOKEN', 'GOG_AUTH_MODE', 'GOG_GOOGLE_API_BASE_URL']) delete env[key];
-  const commands = 'drive.get,drive.mkdir,drive.upload,drive.move,docs.cat';
+  // 0.58.5 hotfix 1: drive.copy and docs.find-replace added (both are in the pinned gog 0.47.1). Still exact names only: no delete, no share.
+  const commands = 'drive.get,drive.mkdir,drive.upload,drive.move,docs.cat,drive.copy,docs.find-replace';
   const rootArgs = ['--home', env.GOG_HOME, '--client', env.GOG_CLIENT, '--account', account, '--json', '--no-input', '--gmail-no-send', '--enable-commands-exact', commands];
   async function run(args) {
     let output;
@@ -306,4 +484,4 @@ function productionService() {
   }
   return makeService({ root, stateDir: path.join(google, 'operations'), run });
 }
-module.exports = { tools, makeService, productionService, documentHtml };
+module.exports = { tools, makeService, productionService, documentHtml, bodyText, editList };

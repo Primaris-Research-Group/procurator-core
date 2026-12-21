@@ -189,3 +189,266 @@ test('revise: unverified text is not followed by a move', async t => {
   await assert.rejects(x.service.call('workspace_revise_document', { request_id: 'revise-test-0005', file_id: FILE, intro: document.intro, sections: document.sections }), /could not be verified/);
   assert.deepEqual(x.files.get(FILE).parents, [ROOT], 'the earlier version stays where it was');
 });
+
+// 0.58.5 hotfix 1 (Dec 21, T-139 to T-143): a long doc is corrected in place by exact find-and-replace, a doc is copied by
+// Google, and a finished file goes into a private folder of the owner's own. Five tasks in a row had stopped at "the only
+// edit tool replaces the whole 57,087-character document" and "the move tool is confined to the assistant workspace".
+const { tools: TOOLS, bodyText, editList } = require('./core.cjs');
+const DOCUMENT = 'application/vnd.google-apps.document';
+const FOLDER_TYPE = 'application/vnd.google-apps.folder';
+const DRAFT = 'TRANSCRIPT_DRAFT_01';
+const OWNER_FOLDER = 'OWNER_CASE_FOLDER1';
+const SHARED_FOLDER = 'SHARED_FOLDER_1234';
+const OTHERS_FOLDER = 'OTHERS_FOLDER_1234';
+const OWNER_DOC = 'OWNER_OWN_DOC_1234';
+const DRAFT_TEXT = 'Index\n1. Aug 14 undefined\n2. Aug 21 undefined\nMESSAGE 9\nThe meeting was on day of the hearing.\nCounsel stated the file was complete.\nSent 2:51 pm';
+function desk(t, options = {}) {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'google-output-edit-'));
+  t.after(() => fs.rmSync(stateDir, { recursive: true, force: true }));
+  const files = new Map([
+    [ROOT, { id: ROOT, mimeType: FOLDER_TYPE, name: 'Workspace', parents: ['MYDRIVE_ROOT_12345'], ownedByMe: true, shared: false }],
+    [CHILD, { id: CHILD, mimeType: FOLDER_TYPE, name: 'Subfolder', parents: [ROOT], ownedByMe: true, shared: false }],
+    [DRAFT, { id: DRAFT, mimeType: DOCUMENT, name: 'Working transcript', parents: [ROOT], ownedByMe: true, shared: false }],
+    [OWNER_FOLDER, { id: OWNER_FOLDER, mimeType: FOLDER_TYPE, name: 'Case folder', parents: ['MYDRIVE_ROOT_12345'], ownedByMe: true, shared: false }],
+    [SHARED_FOLDER, { id: SHARED_FOLDER, mimeType: FOLDER_TYPE, name: 'Shared with counsel', parents: ['MYDRIVE_ROOT_12345'], ownedByMe: true, shared: true }],
+    [OTHERS_FOLDER, { id: OTHERS_FOLDER, mimeType: FOLDER_TYPE, name: 'Someone else\'s', parents: [], ownedByMe: false, shared: true }],
+    [OWNER_DOC, { id: OWNER_DOC, mimeType: DOCUMENT, name: 'Owner\'s own notes', parents: [OWNER_FOLDER], ownedByMe: true, shared: false }],
+    ['MYDRIVE_ROOT_12345', { id: 'MYDRIVE_ROOT_12345', mimeType: FOLDER_TYPE, name: 'My Drive', parents: [], ownedByMe: true, shared: false }],
+  ]);
+  const texts = new Map([[DRAFT, DRAFT_TEXT], [OWNER_DOC, 'Owner text.']]);
+  const calls = [];
+  let made = 0;
+  async function run(args) {
+    calls.push(args);
+    if (args[0] === 'drive' && args[1] === 'get') {
+      const f = files.get(args[2]) || { id: args[2], parents: [] };
+      const wanted = args[args.indexOf('--fields') + 1].split(',');
+      return { file: Object.fromEntries(Object.entries(f).filter(([k]) => wanted.includes(k) && !(options.noOwnerFields && ['ownedByMe', 'shared'].includes(k)))) };
+    }
+    if (args[0] === 'docs' && args[1] === 'cat') return options.catShape ? options.catShape(texts.get(args[2])) : { text: texts.get(args[2]) };
+    if (args[1] === 'mkdir') {
+      const id = `MADE_FOLDER_${String(++made).padStart(6, '0')}`;
+      files.set(id, { id, name: args[2], mimeType: FOLDER_TYPE, parents: [args[args.indexOf('--parent') + 1]], ownedByMe: true, shared: false });
+      return { folder: files.get(id) };
+    }
+    if (args[1] === 'copy') {
+      if (options.failCopy) throw new Error('Simulated provider failure.');
+      const id = `MADE_COPY_${String(++made).padStart(8, '0')}`;
+      files.set(id, { ...files.get(args[2]), id, name: args[3], parents: [args[args.indexOf('--parent') + 1]], ownedByMe: true, shared: false });
+      texts.set(id, texts.get(args[2]));
+      return { file: files.get(id) };
+    }
+    if (args[1] === 'move') { files.get(args[2]).parents = [args[args.indexOf('--parent') + 1]]; return {}; }
+    if (args[1] === 'find-replace') {
+      const [docId, find, replace = ''] = args.slice(args.indexOf('--') + 1);
+      const before = texts.get(docId);
+      const count = before.split(find).length - 1;
+      if (options.failAtEdit && calls.filter(c => c[1] === 'find-replace').length === options.failAtEdit) throw new Error('Simulated provider failure.');
+      if (!options.silentNoop) texts.set(docId, before.split(find).join(replace));
+      return options.report === false ? {} : { replacements: options.misreport ?? count };
+    }
+    throw new Error('Unexpected command ' + args.slice(0, 2).join(' '));
+  }
+  const asked = [];
+  const labelCheck = options.labelCheck || (async (tool, text) => { asked.push({ tool, text }); return { tainted: false, allowed: true }; });
+  const writes = () => calls.filter(c => !(c[0] === 'drive' && c[1] === 'get') && !(c[0] === 'docs' && c[1] === 'cat'));
+  return { service: makeService({ root: ROOT, stateDir, run, labelCheck }), files, texts, calls, writes, asked, stateDir, run };
+}
+const FIXES = [
+  { find: ' undefined', replace: '', occurrences: 2 },
+  { find: 'was on day of', replace: 'was on the day of' },
+  { find: 'Sent 2:51 pm', replace: 'Sent 3:51 pm (Eastern; the quoted chain shows 2:51 pm Central)' },
+];
+
+test('edit: exact replacements are applied in place, in order, with the same link and a kept copy', async t => {
+  const x = desk(t);
+  const r = await x.service.call('workspace_edit_document', { request_id: 'edit-test-0001', file_id: DRAFT, edits: FIXES });
+  assert.equal(r.id, DRAFT); assert.equal(r.same_link, true); assert.equal(r.content_verified, true);
+  assert.equal(r.edits_applied, 3); assert.equal(r.replacements, 4);
+  assert.equal(x.texts.get(DRAFT), 'Index\n1. Aug 14\n2. Aug 21\nMESSAGE 9\nThe meeting was on the day of the hearing.\nCounsel stated the file was complete.\nSent 3:51 pm (Eastern; the quoted chain shows 2:51 pm Central)');
+  assert.deepEqual(x.files.get(DRAFT).parents, [ROOT], 'the doc stays where it is');
+  const kept = x.files.get(r.earlier_version.id);
+  assert.match(kept.name, /^Before edit \d{4}-\d\d-\d\d \d\d:\d\d UTC - Working transcript$/);
+  assert.equal(x.files.get(kept.parents[0]).name, 'Earlier versions');
+  assert.equal(x.texts.get(r.earlier_version.id), DRAFT_TEXT, 'the copy holds the doc as it was');
+  const sent = x.calls.filter(c => c[1] === 'find-replace');
+  assert.equal(sent.length, 3);
+  assert.deepEqual(sent[0], ['docs', 'find-replace', '--match-case', '--force', '--', DRAFT, ' undefined'], 'an empty replacement sends no replacement argument');
+  assert.deepEqual(sent[1].slice(0, 5), ['docs', 'find-replace', '--match-case', '--force', '--']);
+  assert.ok(x.calls.findIndex(c => c[1] === 'copy') < x.calls.findIndex(c => c[1] === 'find-replace'), 'the copy is made before the first change');
+  const again = await x.service.call('workspace_edit_document', { request_id: 'edit-test-0001', file_id: DRAFT, edits: FIXES });
+  assert.equal(again.reused, true);
+  assert.equal(x.calls.filter(c => c[1] === 'find-replace').length, 3, 'a repeated request writes nothing more');
+});
+test('edit: a 57,000-character doc is corrected without its text passing through the tool call', async t => {
+  const x = desk(t);
+  const long = Array.from({ length: 24 }, (_, i) => `MESSAGE ${i + 1} undefined\n` + 'Verbatim text of the message. '.repeat(79)).join('\n');
+  assert.ok(long.length > 57000);
+  x.texts.set(DRAFT, long);
+  const args = { request_id: 'edit-test-long1', file_id: DRAFT, edits: [{ find: ' undefined', replace: '', occurrences: 24 }] };
+  assert.ok(JSON.stringify(args).length < 200);
+  const r = await x.service.call('workspace_edit_document', args);
+  assert.equal(r.replacements, 24);
+  assert.equal(x.texts.get(DRAFT).length, long.length - 24 * ' undefined'.length);
+  assert.ok(!x.texts.get(DRAFT).includes('undefined'));
+});
+test('edit: a wrong count or text that is not there changes nothing, and says what the doc has', async t => {
+  const x = desk(t);
+  const call = edits => x.service.call('workspace_edit_document', { request_id: 'edit-test-0002', file_id: DRAFT, edits });
+  await assert.rejects(call([{ find: ' undefined', replace: '' }]), /Nothing was changed\. Edit 1: find appears 2 times, not 1\./);
+  await assert.rejects(call([FIXES[1], { find: 'was  on day of', replace: 'x' }]), /Edit 2: find appears 0 times, not 1\. That text is not in the doc as it stands \(after the edits before this one\)/);
+  await assert.rejects(call([{ find: 'the file  was complete', replace: 'x' }]), /different spacing or across a line break/);
+  await assert.rejects(call([{ find: 'counsel stated', replace: 'x' }]), /different capital letters/);
+  await assert.rejects(call([{ find: 'never written', replace: 'x' }]), /not in the doc/);
+  assert.equal(x.writes().length, 0, 'not one write, not even the copy');
+  assert.equal(x.texts.get(DRAFT), DRAFT_TEXT);
+  const r = await call(FIXES);   // a refusal before any write leaves the request_id free
+  assert.equal(r.edits_applied, 3);
+});
+test('edit: malformed edits are refused before the doc is read', async t => {
+  const x = desk(t);
+  const call = (edits, extra = {}) => x.service.call('workspace_edit_document', { request_id: 'edit-test-0003', file_id: DRAFT, edits, ...extra });
+  await assert.rejects(call([]), /1 to 40 edits/);
+  await assert.rejects(call(Array.from({ length: 41 }, () => FIXES[1])), /1 to 40 edits/);
+  await assert.rejects(call([{ find: 'on day of\nthe hearing', replace: 'x' }]), /Edit 1: find must be .* \(no line break\)/);
+  await assert.rejects(call([{ find: '   ', replace: 'x' }]), /Edit 1: find must be/);
+  await assert.rejects(call([{ find: 'a', replace: 'a' }]), /the same text/);
+  await assert.rejects(call([{ find: 'a', replace: 'b', occurrences: 0 }]), /whole number from 1 to 500/);
+  await assert.rejects(call([{ find: 'a', replace: 'b', all: true }]), /Unexpected/);
+  await assert.rejects(call([{ find: 'a' }]), /replace must be text/);
+  await assert.rejects(call(FIXES, { argv: ['auth', 'tokens'] }), /Unexpected/);
+  assert.equal(x.calls.length, 0);
+  assert.equal(editList([{ find: 'a', replace: '' }])[0].occurrences, 1);
+});
+test('edit: text that starts with a dash is data, sent after "--"', async t => {
+  const x = desk(t);
+  x.texts.set(DRAFT, 'Fee: --force 5\nEnd');
+  await x.service.call('workspace_edit_document', { request_id: 'edit-test-0004', file_id: DRAFT, edits: [{ find: '--force 5', replace: '--readonly -5%' }] });
+  const sent = x.calls.find(c => c[1] === 'find-replace');
+  assert.deepEqual(sent.slice(sent.indexOf('--') + 1), [DRAFT, '--force 5', '--readonly -5%']);
+  assert.equal(x.texts.get(DRAFT), 'Fee: --readonly -5%\nEnd');
+});
+test('edit: only docs the assistant made; never a folder, the root, or an owner doc it did not file', async t => {
+  const x = desk(t);
+  const call = file_id => x.service.call('workspace_edit_document', { request_id: 'edit-test-0005', file_id, edits: FIXES });
+  await assert.rejects(call(OWNER_DOC), /outside the assistant workspace/);
+  await assert.rejects(call(CHILD), /Only a Google Doc/);
+  await assert.rejects(call(ROOT), /not a document/);
+  await assert.rejects(call('../../credentials'), /identifier/);
+  assert.equal(x.writes().length, 0);
+  assert.equal(x.texts.get(OWNER_DOC), 'Owner text.');
+});
+test('edit: a labeled replacement is refused and nothing is written; a check that cannot run fails closed', async t => {
+  const refused = desk(t, { labelCheck: async () => ({ tainted: true, allowed: false, reason: 'The text carries health details, and this is a store destination.' }) });
+  await assert.rejects(refused.service.call('workspace_edit_document', { request_id: 'edit-test-0006', file_id: DRAFT, edits: FIXES }), /store destination/);
+  assert.equal(refused.writes().length, 0);
+  const down = desk(t, { labelCheck: async () => { throw new Error('socket missing'); } });
+  await assert.rejects(down.service.call('workspace_edit_document', { request_id: 'edit-test-0007', file_id: DRAFT, edits: FIXES }), /label check could not run/);
+  assert.equal(down.writes().length, 0);
+  const x = desk(t);
+  await x.service.call('workspace_edit_document', { request_id: 'edit-test-0008', file_id: DRAFT, edits: FIXES });
+  const seen = x.asked.find(a => a.tool === 'workspace_edit_document');
+  assert.match(seen.text, /was on the day of/);
+  assert.ok(!seen.text.includes('was on day of'), 'the check sees what is written, not what is removed');
+});
+test('edit: a result that cannot be verified is an error that names the kept copy, and is not repeated', async t => {
+  const wrongCount = desk(t, { misreport: 7 });
+  await assert.rejects(wrongCount.service.call('workspace_edit_document', { request_id: 'edit-test-0009', file_id: DRAFT, edits: FIXES }),
+    /Edit 1 changed 7 places, not 2\. 0 of 3 edits had been applied when this stopped\. The doc as it was before them is kept here: https:\/\/docs\.google\.com\/document\/d\/MADE_COPY_\d+\/edit Request saved for review/);
+  const noop = desk(t, { silentNoop: true, report: false });
+  await assert.rejects(noop.service.call('workspace_edit_document', { request_id: 'edit-test-0010', file_id: DRAFT, edits: FIXES }), /is not the expected text\. 3 of 3 edits/);
+  await assert.rejects(noop.service.call('workspace_edit_document', { request_id: 'edit-test-0010', file_id: DRAFT, edits: FIXES }), /needs operator review/);
+  const midway = desk(t, { failAtEdit: 2 });
+  await assert.rejects(midway.service.call('workspace_edit_document', { request_id: 'edit-test-0011', file_id: DRAFT, edits: FIXES }), /1 of 3 edits had been applied when this stopped\. The doc as it was before them is kept here/);
+  const noCopy = desk(t, { failCopy: true });
+  await assert.rejects(noCopy.service.call('workspace_edit_document', { request_id: 'edit-test-0012', file_id: DRAFT, edits: FIXES }), /Simulated/);
+  assert.equal(noCopy.calls.filter(c => c[1] === 'find-replace').length, 0, 'no copy of the doc as it was, no change');
+  const quiet = desk(t, { report: false });   // gog's answer carries no count: the read-back alone decides
+  assert.equal((await quiet.service.call('workspace_edit_document', { request_id: 'edit-test-0013', file_id: DRAFT, edits: FIXES })).content_verified, true);
+});
+test('the text of a doc is found in whatever shape the reader returns', () => {
+  assert.equal(bodyText('plain'), 'plain');
+  assert.equal(bodyText({ text: 'a' }), 'a');
+  assert.equal(bodyText({ document: { content: 'b' } }), 'b');
+  assert.equal(bodyText({ tabs: [{ title: 'One', text: 'c' }, { title: 'Two', text: 'd' }] }), 'c\nd');
+  assert.equal(bodyText({ documentId: 'DOC_ID_1234567890', title: 'Short', payload: { value: 'The long body of the document.' } }), 'The long body of the document.');
+});
+test('edit works when the reader wraps the text in an unknown shape', async t => {
+  const x = desk(t, { catShape: text => ({ documentId: DRAFT, revision: String(Math.random()), payload: { value: text } }) });
+  assert.equal((await x.service.call('workspace_edit_document', { request_id: 'edit-test-0014', file_id: DRAFT, edits: FIXES })).content_verified, true);
+});
+
+test('copy: Google copies the doc into the workspace under a new name; the source is not touched', async t => {
+  const x = desk(t);
+  const r = await x.service.call('workspace_copy_document', { request_id: 'copy-test-0001', file_id: DRAFT, title: 'Final transcript' });
+  assert.equal(x.files.get(r.id).name, 'Final transcript'); assert.deepEqual(x.files.get(r.id).parents, [ROOT]);
+  assert.equal(x.texts.get(r.id), DRAFT_TEXT); assert.equal(r.copied_from, DRAFT);
+  const own = await x.service.call('workspace_copy_document', { request_id: 'copy-test-0002', file_id: OWNER_DOC, title: 'Working copy', folder_id: CHILD });
+  assert.deepEqual(x.files.get(own.id).parents, [CHILD]);
+  assert.deepEqual(x.files.get(OWNER_DOC).parents, [OWNER_FOLDER]); assert.equal(x.texts.get(OWNER_DOC), 'Owner text.');
+  await x.service.call('workspace_edit_document', { request_id: 'copy-test-0003', file_id: own.id, edits: [{ find: 'Owner text.', replace: 'Owner text, corrected.' }] });
+  assert.equal(x.texts.get(OWNER_DOC), 'Owner text.', 'the copy is corrected, never the owner\'s original');
+  const before = x.writes().length;
+  await assert.rejects(x.service.call('workspace_copy_document', { request_id: 'copy-test-0004', file_id: DRAFT, title: 'x', folder_id: OWNER_FOLDER }), /outside the assistant workspace/);
+  await assert.rejects(x.service.call('workspace_copy_document', { request_id: 'copy-test-0005', file_id: CHILD, title: 'x' }), /Only a Google Doc/);
+  await assert.rejects(x.service.call('workspace_copy_document', { request_id: 'copy-test-0006', file_id: DRAFT, title: '--parent=elsewhere' }), /dash/);
+  assert.equal(x.writes().length, before);
+});
+
+test('deliver: a finished file moves into a private folder of the owner\'s own, and can still be corrected there', async t => {
+  const x = desk(t);
+  const r = await x.service.call('workspace_deliver_file', { request_id: 'deliver-test-001', file_id: DRAFT, destination_folder_id: OWNER_FOLDER });
+  assert.deepEqual(x.files.get(DRAFT).parents, [OWNER_FOLDER]);
+  assert.equal(r.id, DRAFT); assert.equal(r.folder_name, 'Case folder'); assert.equal(r.left_workspace, true);
+  assert.equal(r.url, `https://docs.google.com/document/d/${DRAFT}/edit`); assert.equal(r.folder_url, `https://drive.google.com/drive/folders/${OWNER_FOLDER}`);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(x.stateDir, 'delivered', `${DRAFT}.json`), 'utf8')).folder_id, OWNER_FOLDER);
+  assert.deepEqual(x.writes().map(c => c[1]), ['move'], 'one move; nothing created, changed or deleted in the owner folder');
+  const edited = await x.service.call('workspace_edit_document', { request_id: 'deliver-test-002', file_id: DRAFT, edits: [FIXES[1]] });
+  assert.equal(edited.content_verified, true);
+  assert.deepEqual(x.files.get(DRAFT).parents, [OWNER_FOLDER]);
+  assert.equal(x.files.get(x.files.get(edited.earlier_version.id).parents[0]).name, 'Earlier versions', 'the kept copy goes to the workspace, not the owner folder');
+  // The same file is no longer the assistant's to move or rewrite wholesale.
+  await assert.rejects(x.service.call('workspace_move_file', { request_id: 'deliver-test-003', file_id: DRAFT, destination_folder_id: CHILD }), /outside/);
+  await assert.rejects(x.service.call('workspace_revise_document', { request_id: 'deliver-test-004', file_id: DRAFT, sections: document.sections }), /outside/);
+  // If the owner later shares it, the assistant stops changing it.
+  x.files.get(DRAFT).shared = true;
+  await assert.rejects(x.service.call('workspace_edit_document', { request_id: 'deliver-test-005', file_id: DRAFT, edits: [FIXES[2]] }), /other people can see it/);
+});
+test('deliver: never into a folder other people can see, never from outside, never a folder', async t => {
+  const x = desk(t);
+  const call = (file_id, destination_folder_id, n) => x.service.call('workspace_deliver_file', { request_id: `deliver-test-1${n}0`, file_id, destination_folder_id });
+  await assert.rejects(call(DRAFT, SHARED_FOLDER, 1), /shared with other people .* Nothing was moved/);
+  await assert.rejects(call(DRAFT, OTHERS_FOLDER, 2), /not the owner's own/);
+  await assert.rejects(call(DRAFT, CHILD, 3), /use workspace_move_file/);
+  await assert.rejects(call(DRAFT, ROOT, 4), /already in it/);
+  await assert.rejects(call(DRAFT, OWNER_DOC, 5), /must be a folder/);
+  await assert.rejects(call(OWNER_DOC, OWNER_FOLDER, 6), /outside the assistant workspace/);
+  await assert.rejects(call(CHILD, OWNER_FOLDER, 7), /not folders/);
+  await assert.rejects(call(ROOT, OWNER_FOLDER, 8), /root cannot be moved/);
+  x.files.get(OWNER_FOLDER).driveId = 'SHARED_DRIVE_12345';
+  await assert.rejects(call(DRAFT, OWNER_FOLDER, 9), /shared drive/);
+  assert.equal(x.writes().length, 0);
+  assert.deepEqual(x.files.get(DRAFT).parents, [ROOT]);
+  assert.equal(fs.existsSync(path.join(x.stateDir, 'delivered')), false);
+  const blind = desk(t, { noOwnerFields: true });   // Drive does not say who owns the folder: refuse
+  await assert.rejects(blind.service.call('workspace_deliver_file', { request_id: 'deliver-test-200', file_id: DRAFT, destination_folder_id: OWNER_FOLDER }), /shared with other people or is not the owner's own/);
+  assert.equal(blind.writes().length, 0);
+});
+test('the workspace boundary of the older tools is unchanged', async t => {
+  const x = desk(t);
+  await assert.rejects(x.service.call('workspace_move_file', { request_id: 'boundary-test-01', file_id: DRAFT, destination_folder_id: OWNER_FOLDER }), /outside/);
+  await assert.rejects(x.service.call('workspace_create_document', { ...document, request_id: 'boundary-test-02', folder_id: OWNER_FOLDER }), /outside/);
+  await assert.rejects(x.service.call('workspace_create_folder', { request_id: 'boundary-test-03', name: 'New', parent_folder_id: OWNER_FOLDER }), /outside/);
+  assert.equal(x.writes().length, 0);
+});
+test('the new tools are listed with honest hints', () => {
+  const by = Object.fromEntries(TOOLS.map(tool => [tool.name, tool]));
+  for (const name of ['workspace_edit_document', 'workspace_copy_document', 'workspace_deliver_file']) {
+    assert.ok(by[name], name); assert.equal(by[name].annotations.readOnlyHint, false); assert.equal(by[name].inputSchema.additionalProperties, false);
+  }
+  assert.equal(by.workspace_edit_document.annotations.destructiveHint, true);
+  assert.equal(by.workspace_deliver_file.annotations.destructiveHint, true);
+  assert.equal(by.workspace_copy_document.annotations.destructiveHint, false);
+  assert.match(by.workspace_edit_document.description, /WITHOUT retyping/);
+  assert.equal(TOOLS.length, 8);
+});

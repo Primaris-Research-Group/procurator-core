@@ -2,6 +2,18 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 hotfix 1 — 2026-12-21 — correct a long Google Doc in place, and file it in your own folder (Google output connector 1.3.0; web stays 0.58.5)
+
+From five tasks in a row on one request (Dec 21): compile a transcript of about 57,000 characters into a Google Doc and save it in a named Drive folder. Each task ended with the draft uncorrected and in the assistant's folder, because the only way to change a doc was to retype all of it, and no file could leave the workspace. Unit tests pass; none of it has run live yet.
+
+- **Corrections in place: `workspace_edit_document`.** The assistant sends exact find-and-replace edits (the text as it stands, the new text, how many times it appears) and the server applies them to the doc itself. The doc keeps its link and formatting, and its length does not matter, because its text never passes back through the model. If any text or count does not match the doc, nothing is changed and the reply says what the doc has. A copy of the doc as it was goes to "Earlier versions" before the first change, and the result is read back and compared.
+- **A copy by Google: `workspace_copy_document`.** A Google Doc is copied into the assistant's folder under a new name: a final version started from a draft, or a working copy of a doc of yours. The source is never changed.
+- **Into your own folder: `workspace_deliver_file`.** A finished file moves from the assistant's folder into a folder of your own Drive that you name. The folder must be yours and private: one shared with other people, a shared drive or a shortcut is refused, since filing there would share the file. The assistant can still correct a doc it filed this way; it creates, changes and deletes nothing else outside its folder.
+- **The older tools keep their boundary.** Create, revise, new folder and move still work only inside the assistant's folder. The pinned gog 0.47.1 is unchanged; the connector now also allows its `drive copy` and `docs find-replace` commands, by exact name.
+- The capability line, the verifier's "put the correction in the document" step and the manual's work topic name the new tools.
+
+Tests: 15 new connector tests (31 in `integrations/google-output`). No new tables, columns or settings; the connector keeps one small record per filed document beside its request records.
+
 ## 0.58.5 — 2026-12-19 — read-only tasks that keep their own rules, a locked Mac that says so (web 0.58.5; browser worker unchanged at 1.9.0)
 
 Fixes from read-only and errand runs on 0.58.4. Unit tests pass; none of it has run live yet.
