@@ -81,7 +81,7 @@ class Tests(unittest.TestCase):
         r = self.call('doc_ingest', key='gmail:18c2a:att0002', kind='auto', file=self.drop(b'plain notes'))
         self.assertEqual(r['extraction'], 'original_text')
         r = self.call('doc_ingest', key='gmail:18c2a:att0003', kind='auto', file=self.drop(b'\x89PNG\r\n\x1a\n\x00\x00'), name='photo.png')
-        self.assertEqual(r['status'], 'file_not_extractable')
+        self.assertEqual(r['status'], 'picture'); self.assertIn('document_look', r['note'])   # hotfix 6: looked at, not "cannot be read"
 
     def test_saved_email_is_decoded_not_read_as_raw_mime(self):
         """Nov 9: an .eml in Drive came back with its body still base64. Saved emails are parsed: headers, the decoded body,
@@ -149,6 +149,25 @@ class Tests(unittest.TestCase):
         r = self.call('doc_ingest', key='file:' + 'e' * 40, kind='auto', file=self.drop(letter.as_bytes()), name='RE CCC Recommendations.eml')
         self.assertIn('----- Attachment Committee letter.pdf', r['content']); self.assertIn('improvement plan for quarter 3', r['content'])
         self.assertNotIn('Other attachments', r['content'])
+
+    # 0.58.5 hotfix 6 (T-150, Dec 21): the plugin has sent icloud: and imap: keys since 0.57.4; this server refused them ("Bad document
+    # key"), so no iCloud or IMAP attachment could be read. The plugin's own test used a fake server and never saw it.
+    def test_icloud_and_imap_attachment_keys_are_read(self):
+        r = self.call('doc_ingest', key='icloud:inbox:1:61955:7', kind='auto', file=self.drop(docx('Notice of hearing\nDecember 30')), name='Notice.docx')
+        self.assertEqual(r['status'], 'file_read'); self.assertIn('Notice of hearing', r['content']); self.assertEqual(r['source'], 'icloud')
+        r = self.call('doc_page', key='icloud:inbox:1:61955:7')
+        self.assertTrue(r['cached']); self.assertIn('December 30', r['content'])
+        r = self.call('doc_ingest', key='icloud:f_0123456789abcdef:55:4512:2', kind='auto', file=self.drop(b'plain notes'), name='notes.txt')
+        self.assertEqual(r['status'], 'file_read')
+        r = self.call('doc_ingest', key='imap:yahoo-main:inbox:3:9:1', kind='auto', file=self.drop(docx('Lease renewal')), name='Lease.docx')
+        self.assertEqual(r['status'], 'file_read'); self.assertEqual(r['source'], 'imap')
+        r = self.call('doc_ingest', key='icloud:inbox:1:61955:3', kind='auto', file=self.drop(b'\xff\xd8\xff\xe0' + b'\x00' * 20000), name='image009.jpg')
+        self.assertEqual(r['status'], 'picture'); self.assertEqual(r['mime'], 'image/jpeg'); self.assertNotIn('logo', r['note'])
+        r = self.call('doc_ingest', key='icloud:inbox:1:61955:4', kind='auto', file=self.drop(b'GIF89a' + b'\x00' * 100), name='image003.gif')
+        self.assertEqual(r['mime'], 'image/gif'); self.assertIn('logo or signature', r['note'])
+        for bad in ('icloud:in box:1:2:3', 'outlook:inbox:1:2:3', 'icloud:', 'imap:yahoo/../x:1'):
+            with self.assertRaisesRegex(ValueError, 'Bad document key'):
+                self.call('doc_ingest', key=bad, kind='auto', file=self.drop(b'x'))
 
     def test_pdf_paths(self):
         orig = docread.Extractor.start

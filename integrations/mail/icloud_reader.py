@@ -415,6 +415,12 @@ class ICloudReader(ICloudMailbox):
                     record = {'uid': identifier, 'unread': unread,
                               **{k: str(message.get(k, ''))[:(300 if k == 'subject' else 250)] for k in ('from', 'to', 'subject', 'date', 'message-id')}}
                     if message_uid:
+                        # 0.58.5 hotfix 6 (T-150): one message read in full carries Cc and the whole address lines (they were cut at 250
+                        # characters, and Cc was missing), so a verbatim record of it is complete.
+                        for k in ('from', 'to', 'cc'):
+                            value = str(message.get(k, '') or '')[:4000]
+                            if value or k != 'cc':
+                                record[k] = value
                         whole = len(raw) < READ_BYTES     # a partial fetch shorter than asked for is the whole message
                         part = message.get_body(preferencelist=('plain', 'html'))
                         content = '(No readable body in this message.)'

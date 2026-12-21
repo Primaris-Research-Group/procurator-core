@@ -2,6 +2,30 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 hotfix 6 — 2026-12-21 — iCloud attachments read and looked at, and a word-for-word record of emails in one Google Doc (web 0.58.5; Google output connector 1.4.0; mail broker)
+
+From T-150 (Dec 21): a privileged record of the owner's iCloud correspondence stopped and asked for "a private iCloud-to-document export and attachment-reading route". Two PDFs had returned "Bad document key", and there was no way to put the emails into a doc: one email alone held 65,365 characters, and a new doc took 60,000 characters retyped by the model in one call.
+
+- **iCloud and IMAP attachments are read.** The server's document reader accepted only `drive:`, `gmail:` and `file:` keys. The plugin has sent `icloud:` and `imap:` keys since 0.57.4, so every iCloud, Yahoo, AOL or app-password Gmail attachment failed with "Bad document key". The plugin's test used a fake server and never saw it; a server test now reads both keys through the real reader.
+- **Pictures in email are looked at.** `document_look` takes an iCloud or IMAP attachment (`source`, `uid`, `uidvalidity`, `folder_id`, `index`, and `mailbox` for IMAP), fetched read-only and checked by sha256. PNG, JPEG, GIF and WebP go to the vision model with a question. A picture read as a document answers `status: picture` with how to look at it; a very small one is named as a likely logo or signature image. HEIC (iPhone camera format) and pictures over 4.5 MB are refused with what to do: the server has no image converter.
+- **Long documents and word-for-word email records.** Two new Google Docs tools:
+  - `workspace_draft_add` builds a document on the server in parts that last across work sessions: the agent's own sections, and up to 6 emails a call whose whole text the server copies from the mail service (iCloud, or an app-password mailbox).
+    - Each email gets a numbered heading and From, To, Cc, Date, Subject, attachment names and its source.
+    - A retry adds nothing twice, and an email already in the draft is skipped.
+    - Labeled text is refused in pieces the label check takes whole.
+    - A read that fails, or that does not add up to the message's length, adds nothing.
+  - `workspace_draft_create` makes the Google Doc (up to 900,000 characters), reads it back, and checks every part in order. A part it cannot find is reported, not hidden. It can file the doc straight into a private folder of the owner's own, with the same checks as `workspace_deliver_file`.
+  - The 60,000-character refusal now points to them. gog gets 3 minutes and a 16 MB buffer for these two calls; the 1 MB buffer had failed any doc read back over about 500,000 characters.
+- **Whole address lines.** A message read in full (`mail_icloud_read`, `mail_imap_read`) now carries Cc and the whole From and To lines. They had been cut at 250 characters, and Cc was missing.
+
+Tests:
+- Google output connector: 3 new tests (one email of 65,365 characters in four pages, an IMAP email, retries, the label check, filing, read-back, every refusal).
+- Document reader and look: 4 server tests.
+- Plugin: 1 test.
+- Reader: 1 test.
+
+Deploy with both scripts (web, then mail).
+
 ## Mail release Part A — 2026-12-21 — reply and forward in the same thread, any file from a received email, sending from every connected mailbox (mail broker; web 0.58.5 hotfix 5)
 
 The server half of the mail release the owner asked for on Dec 21. The browser half (Outlook and webmail attachments and compose) is Part B, planned in `claude/PROCURATOR_MAIL_RELEASE_PART_B_BUILD_PLAN_2026-12-21.md`.

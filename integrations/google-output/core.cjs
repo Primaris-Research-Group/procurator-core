@@ -10,7 +10,7 @@ const FOLDER = 'application/vnd.google-apps.folder';
 const DOC = 'application/vnd.google-apps.document';
 const tools = [
   { name: 'workspace_info', description: 'Get the assistant output folder link and write boundaries.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
-  { name: 'workspace_create_document', description: 'Create a NEW Google Doc in the assistant workspace. Supply structured literal text, not HTML or Markdown. Saves a request record and verifies the document text and folder. Reuse request_id for retries; never issue a new request_id to retry an uncertain outcome. Does not edit an existing document.', inputSchema: { type: 'object', properties: {
+  { name: 'workspace_create_document', description: 'Create a NEW Google Doc in the assistant workspace. Supply structured literal text, not HTML or Markdown. Up to 60,000 characters; for a longer doc, or emails copied word for word, use workspace_draft_add then workspace_draft_create. Saves a request record and verifies the document text and folder. Reuse request_id for retries; never issue a new request_id to retry an uncertain outcome. Does not edit an existing document.', inputSchema: { type: 'object', properties: {
     request_id: { type: 'string', description: 'Stable unique ID for this exact owner-requested action; reuse unchanged on retries.' },
     title: { type: 'string', description: 'The document\'s name in Drive. It is not written into the document unless title_in_body is true.' },
     title_in_body: { type: 'boolean', description: 'Also write the title as a heading at the top of the document. Only when the owner wants a visible heading; omit for supplied text (default false).' },
@@ -51,10 +51,30 @@ const tools = [
     request_id: { type: 'string' }, file_id: { type: 'string', description: 'A file in the assistant workspace.' },
     destination_folder_id: { type: 'string', description: 'The owner\'s folder (its Drive ID, from drive_search or the folder link).' },
   }, required: ['request_id', 'file_id', 'destination_folder_id'], additionalProperties: false } },
+  // 0.58.5 hotfix 6 (T-150, Dec 21): a verbatim record of correspondence could not be made. One email alone held 65,365 characters;
+  // workspace_create_document takes 60,000 characters retyped by the model in one call. A long document is now built on the server
+  // in parts that persist across work sessions: the agent's own sections, and emails whose whole text the server copies in from the
+  // mail service (read-only), so nothing is retyped. Then one call makes the Google Doc and checks it.
+  { name: 'workspace_draft_add', description: 'Build a LONG document on the server in parts, before it becomes a Google Doc: add your own sections and/or emails whose COMPLETE text the server copies in verbatim from the mailbox (iCloud, or a Gmail/Yahoo/AOL mailbox connected by app password). Nothing is retyped and no doc is made yet. Call it as often as needed with the same draft_id (each call: up to 20 sections and 6 emails; the draft holds up to 900,000 characters and is kept across work sessions); then workspace_draft_create. Each email gets a heading and its From, To, Cc, Date, Subject and attachment names.', inputSchema: { type: 'object', properties: {
+    request_id: { type: 'string', description: 'Stable unique ID for this addition; reuse unchanged on retries (a repeat adds nothing twice).' },
+    draft_id: { type: 'string', description: 'Name of the draft, the same in every call for one document (6 to 64 letters, digits, - or _), e.g. scion-icloud-record.' },
+    title: { type: 'string', description: 'The document\'s name in Drive (can be given in any call; the last one counts).' },
+    sections: { type: 'array', maxItems: 20, items: { type: 'object', properties: { heading: { type: 'string' }, paragraphs: { type: 'array', items: { type: 'string' } }, bullets: { type: 'array', items: { type: 'string' } } }, additionalProperties: false } },
+    emails: { type: 'array', maxItems: 6, description: 'Emails to copy in whole, in this order, after the sections of this call.', items: { type: 'object', properties: {
+      account: { type: 'string', enum: ['icloud', 'imap'] }, mailbox: { type: 'string', description: 'imap only: the mailbox id from mail_accounts.' },
+      folder_id: { type: 'string', description: 'inbox or the f_... folder id from the listing.' }, uidvalidity: { type: 'string' }, uid: { type: 'string' },
+    }, required: ['account', 'uidvalidity', 'uid'], additionalProperties: false } },
+  }, required: ['request_id', 'draft_id'], additionalProperties: false } },
+  { name: 'workspace_draft_create', description: 'Make the Google Doc from a draft built with workspace_draft_add (all its parts, in order), check its text against the draft, and give the link. Optional destination_folder_id: a PRIVATE folder of the owner\'s own (as for workspace_deliver_file) to put it in straight away. The draft cannot be added to afterwards.', inputSchema: { type: 'object', properties: {
+    request_id: { type: 'string' }, draft_id: { type: 'string' },
+    title: { type: 'string', description: 'Optional: overrides the draft\'s title.' },
+    folder_id: { type: 'string', description: 'Optional destination inside the assistant workspace; omit for its root.' },
+    destination_folder_id: { type: 'string', description: 'Optional: a private folder of the owner\'s own to put the finished doc in (it then leaves the assistant workspace).' },
+  }, required: ['request_id', 'draft_id'], additionalProperties: false } },
 ];
 for (const tool of tools) tool.annotations = {
   readOnlyHint: tool.name === 'workspace_info',
-  destructiveHint: ['workspace_move_file', 'workspace_edit_document', 'workspace_deliver_file'].includes(tool.name),
+  destructiveHint: ['workspace_move_file', 'workspace_edit_document', 'workspace_deliver_file', 'workspace_draft_create'].includes(tool.name),
   idempotentHint: true,
   openWorldHint: true,
 };
@@ -127,7 +147,7 @@ function documentHtml(args) {
     }
   }
   if (!expected.length) throw new Error('The document has no text.');
-  if (expected.join('').length > 60000) throw new Error('Document exceeds the first-version 60,000-character limit.');
+  if (expected.join('').length > 60000) throw new Error('Over 60,000 characters in one call. Build a long document in parts with workspace_draft_add (any number of calls, up to 900,000 characters), then make it with workspace_draft_create.');
   return { html: '<html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:11pt}h1,h2{page-break-after:avoid}</style></head><body>' + html + '</body></html>', expected };
 }
 
@@ -155,6 +175,32 @@ function socketLabelCheck(tool, text, timeoutMs = 8000) {
   });
 }
 
+// 0.58.5 hotfix 6: emails are read from the mail service's model-facing socket (read-only actions icloud_read and imap_read, which
+// its connector gate admits), the same reads mail_icloud_read and mail_imap_read make. The text never passes through the model.
+const MAIL_SOCK = process.env.PROCURATOR_MAIL_SOCK || '/run/procurator-mail/drafts.sock';
+function socketMailCall(action, args, timeoutMs = 60000) {
+  return new Promise((resolve, reject) => {
+    const s = net.createConnection(MAIL_SOCK); const chunks = []; let size = 0, done = false;
+    const finish = (fn, v) => { if (done) return; done = true; clearTimeout(timer); s.destroy(); fn(v); };
+    const timer = setTimeout(() => finish(reject, new Error('the mail service did not answer in time')), timeoutMs);
+    s.on('connect', () => s.write(JSON.stringify({ action, args }) + '\n'));
+    s.on('data', d => {
+      chunks.push(d); size += d.length;
+      if (size > 4000000) return finish(reject, new Error('the mail service answer was too large'));
+      if (!d.includes(10)) return;
+      try { const r = JSON.parse(Buffer.concat(chunks).toString('utf8').split('\n')[0]); r.ok ? finish(resolve, r.result) : finish(reject, new Error(String(r.error))); }
+      catch (e) { finish(reject, e); }
+    });
+    s.on('error', e => finish(reject, e));
+  });
+}
+const DRAFT_MAX = 900000, EMAIL_MAX = 400000, LABEL_CHUNK = 50000;
+const MAIL_UID = /^[1-9][0-9]{0,9}$/, MAIL_FOLDER = /^(?:inbox|f_[a-f0-9]{16})$/, MAIL_BOX = /^(?:gmail|yahoo|aol)-[a-z0-9-]{1,40}$/;
+// Mail text as it can go into a doc: line ends made plain, control and invisible format characters dropped.
+function plainMail(value) { return String(value || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').replace(/[\u200b-\u200f\u2028\u2029\u2060\ufeff]/g, ''); }
+// What is compared when the doc is read back: Docs and HTML change spacing, never the characters.
+function squash(value) { return String(value).normalize('NFKC').replace(/[\u200b-\u200f\u2028\u2029\u2060\ufeff\u00ad]/g, '').replace(/\s+/g, ''); }
+
 // Every string the owner would actually read in the finished item, before escaping.
 function writtenText(args) {
   const parts = [];
@@ -167,7 +213,7 @@ function writtenText(args) {
   return parts.join('\n');
 }
 
-function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
+function makeService({ root, stateDir, run, labelCheck = socketLabelCheck, mailCall = socketMailCall }) {
   async function refuseLabeled(tool, args) {
     let verdict;
     try { verdict = await labelCheck(tool, writtenText(args)); }
@@ -289,6 +335,118 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
     save(file, { folder_id: folderId });
     return folderId;
   }
+  // ---- 0.58.5 hotfix 6: long documents built in parts (workspace_draft_add / workspace_draft_create) ----
+  const draftsDir = path.join(stateDir, 'drafts');
+  const draftFile = draftId => path.join(draftsDir, crypto.createHash('sha256').update(draftId).digest('hex') + '.json');
+  function draftName(value) {
+    if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{5,63}$/.test(value)) throw new Error('draft_id must be 6 to 64 letters, digits, - or _ (the same in every call for one document).');
+    return value;
+  }
+  function loadDraft(draftId) { try { return JSON.parse(fs.readFileSync(draftFile(draftId), 'utf8')); } catch { return null; } }
+  async function withDraftLock(draftId, action) {
+    fs.mkdirSync(draftsDir, { recursive: true, mode: 0o700 });
+    const lock = draftFile(draftId) + '.lock';
+    let fd = null;
+    for (let i = 0; i < 150 && fd === null; i++) {
+      try { fd = fs.openSync(lock, 'wx', 0o600); }
+      catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+        try { if (Date.now() - fs.statSync(lock).mtimeMs > 300000) fs.unlinkSync(lock); } catch { }   // left by a crash
+        await new Promise(r => setTimeout(r, 100));
+      }
+    }
+    if (fd === null) throw new Error('Another call is changing this draft right now; try again in a moment.');
+    try { return await action(); } finally { fs.closeSync(fd); try { fs.unlinkSync(lock); } catch { } }
+  }
+  // Labeled text (health, presence, camera) is refused in pieces the label check takes whole; the check fails closed.
+  async function refuseLabeledText(tool, value) {
+    for (let i = 0; i < value.length; i += LABEL_CHUNK) await refuseLabeled(tool, { text: value.slice(i, i + LABEL_CHUNK) });
+  }
+  // One email, whole: every page of its text from the mail service, checked to add up to the length the service reports.
+  async function fetchEmail(ref) {
+    object(ref, ['account', 'mailbox', 'folder_id', 'uidvalidity', 'uid']);
+    const account = ref.account, uid = String(ref.uid || ''), uidvalidity = String(ref.uidvalidity || ''), folder = ref.folder_id === undefined ? 'inbox' : String(ref.folder_id);
+    if (!['icloud', 'imap'].includes(account)) throw new Error('account is icloud or imap.');
+    if (account === 'imap' && !MAIL_BOX.test(String(ref.mailbox || ''))) throw new Error('For imap, mailbox is the id from mail_accounts (e.g. gmail-pat).');
+    if (account === 'icloud' && ref.mailbox !== undefined) throw new Error('mailbox is only for imap.');
+    if (!MAIL_UID.test(uid) || !MAIL_UID.test(uidvalidity)) throw new Error('uid and uidvalidity are the numbers from the mailbox listing or search.');
+    if (!MAIL_FOLDER.test(folder)) throw new Error('folder_id is inbox or the f_... id from the listing.');
+    const action = account === 'icloud' ? 'icloud_read' : 'imap_read';
+    let offset = 0, body = '', first = null, last = null, folderName = null;
+    for (let pages = 0; ; pages++) {
+      if (pages >= 60) throw new Error(`Email ${uid} did not finish in 60 pages; nothing was added.`);
+      let got;
+      try { got = await mailCall(action, { ...(account === 'imap' ? { mailbox: ref.mailbox } : {}), uid, uidvalidity, folder_id: folder, offset }); }
+      catch (e) { throw new Error(`Email ${uid} could not be read from ${account === 'icloud' ? 'iCloud' : ref.mailbox} (${String(e && e.message || e).slice(0, 160)}). Nothing was added.`); }
+      const m = got && Array.isArray(got.untrusted_email_data) ? got.untrusted_email_data[0] : null;
+      if (!m || String(m.uid) !== uid) throw new Error(`Email ${uid} is not in that folder (check folder_id, uidvalidity and uid). Nothing was added.`);
+      if (m.body_offset !== offset || typeof m.body !== 'string') throw new Error(`Email ${uid} came back out of order; nothing was added. Try again.`);
+      first = first || m; last = m; folderName = got.folder_name || folderName;
+      body += m.body;
+      if (body.length > EMAIL_MAX) throw new Error(`Email ${uid} has more than ${EMAIL_MAX.toLocaleString('en-US')} characters of text; it is too long for one document part. Nothing was added.`);
+      if (m.next_offset === null || m.next_offset === undefined) break;
+      offset = m.next_offset;
+    }
+    if (Number.isInteger(last.body_chars) && body.length !== last.body_chars) throw new Error(`Email ${uid}: the pages read do not add up to its ${last.body_chars} characters; nothing was added. Try again.`);
+    return { type: 'email', account, ...(account === 'imap' ? { mailbox: ref.mailbox } : {}), folder_id: folder, folder_name: folderName ? String(folderName).slice(0, 120) : null,
+      uidvalidity, uid, from: plainMail(first.from).slice(0, 4000), to: plainMail(first.to).slice(0, 4000), cc: plainMail(first.cc).slice(0, 4000),
+      date: plainMail(first.date).slice(0, 120), subject: plainMail(first.subject).slice(0, 400),
+      attachments: (Array.isArray(first.attachments_seen) ? first.attachments_seen : []).map(x => plainMail(x).slice(0, 120)).slice(0, 10),
+      body: plainMail(body), complete: last.body_complete === true };
+  }
+  const emailKey = e => [e.account, e.mailbox || '', e.folder_id, e.uidvalidity, e.uid].join(':');
+  const emailLines = e => [`From: ${e.from}`, `To: ${e.to}`, ...(e.cc ? [`Cc: ${e.cc}`] : []), `Date: ${e.date}`, `Subject: ${e.subject}`,
+    ...(e.attachments.length ? [`Attachments: ${e.attachments.join(', ')}`] : []),
+    `Source: ${e.account === 'icloud' ? 'iCloud' : e.mailbox} ${e.folder_name || e.folder_id}, UID ${e.uid}`,
+    ...(e.complete ? [] : ['Note: this message is larger than 8 MB; its text was read from its first 8 MB (attachments are not part of this record).'])];
+  const partChars = p => p.type === 'email' ? emailLines(p).join('\n').length + p.body.length : p.chars;
+  function draftStatus(d, extra = {}) {
+    const emails = d.parts.filter(p => p.type === 'email');
+    const total = d.parts.reduce((n, p) => n + partChars(p), 0);
+    return { draft_id: d.draft_id, title: d.title, parts: d.parts.length, emails: emails.length, characters: total, room_left: Math.max(0, DRAFT_MAX - total),
+      emails_in_draft: emails.map((e, i) => ({ n: i + 1, date: e.date, from: e.from.slice(0, 120), subject: e.subject.slice(0, 160), characters: e.body.length })).slice(-40),
+      ...extra, next: 'Add more with workspace_draft_add (same draft_id), or make the doc with workspace_draft_create.' };
+  }
+  // The doc's HTML, and what must be found in it when read back (in order, so the check runs once along the doc).
+  function draftHtml(d) {
+    let html = '', n = 0;
+    const checks = [];
+    const check = (where, value) => { const t = squash(value); if (t) checks.push({ where, text: t }); };
+    for (const p of d.parts) {
+      if (p.type === 'sections') {
+        for (const sec of p.sections) {
+          const where = sec.heading ? `section "${sec.heading.slice(0, 60)}"` : 'a section';
+          if (sec.heading) { html += `<h2>${escape(sec.heading)}</h2>`; check(where, sec.heading); }
+          for (const para of sec.paragraphs || []) { html += `<p>${escape(para).replace(/\r?\n/g, '<br>')}</p>`; check(where, para); }
+          if ((sec.bullets || []).length) html += '<ul>' + sec.bullets.map(b => { check(where, b); return `<li>${escape(b)}</li>`; }).join('') + '</ul>';
+        }
+        continue;
+      }
+      n++;
+      const where = `email ${n} (${p.date || 'undated'}, UID ${p.uid})`;
+      const head = `${n}. ${p.date || 'Undated'} — ${p.subject || '(no subject)'}`.slice(0, 300);
+      html += `<h2>${escape(head)}</h2>`; check(where, head);
+      const lines = emailLines(p);
+      html += `<p>${lines.map(escape).join('<br>')}</p>`; lines.forEach(l => check(where, l));
+      for (const para of p.body.split(/\n{2,}/)) {
+        if (!para.trim()) continue;
+        html += `<p>${escape(para).replace(/\n/g, '<br>')}</p>`; check(where, para);
+      }
+    }
+    return { html: '<html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:11pt}h1,h2{page-break-after:avoid}</style></head><body>' + html + '</body></html>', checks };
+  }
+  async function ownerFolder(folderId) {
+    id(folderId);
+    if (folderId === root) throw new Error('That is the assistant workspace itself; use folder_id for a place inside it.');
+    const folder = await ownerItem(folderId);
+    if (folder.mimeType !== FOLDER) throw new Error('Destination must be a folder.');
+    let inside = false;
+    try { await within(folderId, true); inside = true; } catch { }
+    if (inside) throw new Error('That folder is inside the assistant workspace; use folder_id for it.');
+    if (!privateToOwner(folder)) throw new Error(`Refused: ${notPrivateWhy(folder)}, so putting the file there could share it. Nothing was moved. Give the owner the link and say they can move it themselves, or ask for a private folder.`);
+    return folder;
+  }
+
   async function call(name, args) {
     const spec = tools.find(t => t.name === name);
     if (!spec) throw new Error('Unknown tool.');
@@ -438,6 +596,108 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
           folder_url: `https://drive.google.com/drive/folders/${args.destination_folder_id}` };
       });
     }
+    if (name === 'workspace_draft_add') {
+      const draftId = draftName(args.draft_id);
+      if (typeof args.request_id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_:-]{7,79}$/.test(args.request_id)) throw new Error('request_id must be a stable 8 to 80 character action identifier.');
+      if (args.title !== undefined) { text(args.title, 'title', 200); if (args.title.startsWith('-')) throw new Error('The title cannot start with a dash.'); }
+      const sections = args.sections === undefined ? [] : args.sections, emails = args.emails === undefined ? [] : args.emails;
+      if (!Array.isArray(sections) || sections.length > 20) throw new Error('Up to 20 sections per call.');
+      if (!Array.isArray(emails) || emails.length > 6) throw new Error('Up to 6 emails per call; add the rest in further calls with the same draft_id.');
+      const digest = crypto.createHash('sha256').update(canonical({ title: args.title || null, sections, emails })).digest('hex');
+      const earlier = loadDraft(draftId);
+      if (earlier && earlier.created) throw new Error(`This draft was already made into a doc (${earlier.created.url}). Use a new draft_id for another document.`);
+      if (earlier && earlier.applied && earlier.applied[args.request_id]) {
+        if (earlier.applied[args.request_id] !== digest) throw new Error('request_id is already bound to different content. Use a new request_id for a new addition.');
+        return draftStatus(earlier, { reused: true });
+      }
+      if (!sections.length && !emails.length && args.title === undefined) {
+        if (!earlier) throw new Error('No draft with that draft_id yet: give sections, emails or a title to start it.');
+        return draftStatus(earlier);
+      }
+      let sectionPart = null;
+      if (sections.length) {
+        const { expected } = documentHtml({ title: 'Draft part', sections });   // same rules as a new doc: up to 60,000 characters a call
+        await refuseLabeled(name, { sections, ...(args.title !== undefined ? { title: args.title } : {}) });
+        sectionPart = { type: 'sections', sections, chars: expected.join('').length };
+      } else if (args.title !== undefined) await refuseLabeled(name, { title: args.title });
+      const fetched = [];
+      for (const ref of emails) fetched.push(await fetchEmail(ref));   // read before the draft is touched: a failure adds nothing
+      for (const e of fetched) await refuseLabeledText(name, [e.from, e.to, e.cc, e.subject, e.attachments.join(', '), e.body].join('\n'));
+      return withDraftLock(draftId, async () => {
+        const d = loadDraft(draftId) || { draft_id: draftId, title: null, parts: [], applied: {}, created: null, started_at: new Date().toISOString() };
+        if (d.created) throw new Error(`This draft was already made into a doc (${d.created.url}). Use a new draft_id for another document.`);
+        if (d.applied[args.request_id]) {
+          if (d.applied[args.request_id] !== digest) throw new Error('request_id is already bound to different content. Use a new request_id for a new addition.');
+          return draftStatus(d, { reused: true });
+        }
+        const have = new Set(d.parts.filter(p => p.type === 'email').map(emailKey));
+        const skipped = [];
+        const fresh = fetched.filter(e => { if (have.has(emailKey(e))) { skipped.push(e.uid); return false; } have.add(emailKey(e)); return true; });
+        const parts = [...(sectionPart ? [sectionPart] : []), ...fresh];
+        const total = d.parts.reduce((n, p) => n + partChars(p), 0) + parts.reduce((n, p) => n + partChars(p), 0);
+        if (total > DRAFT_MAX) throw new Error(`This would take the draft to ${total.toLocaleString('en-US')} characters, over the ${DRAFT_MAX.toLocaleString('en-US')} one Google Doc can hold here. Nothing was added. Make this draft into a doc now (workspace_draft_create) and start a second draft for the rest (for example "Part 2").`);
+        d.parts.push(...parts);
+        if (args.title !== undefined) d.title = args.title;
+        d.applied[args.request_id] = digest; d.updated_at = new Date().toISOString();
+        save(draftFile(draftId), d);
+        const first = d.parts.filter(p => p.type === 'email').length - fresh.length;
+        return draftStatus(d, { added: { sections: sectionPart ? sections.length : 0,
+          emails: fresh.map((e, i) => ({ n: first + i + 1, date: e.date, from: e.from.slice(0, 120), subject: e.subject.slice(0, 160), characters: e.body.length, whole_text: true, ...(e.complete ? {} : { note: 'over 8 MB: text read from its first 8 MB' }) })),
+          ...(skipped.length ? { already_in_draft: skipped } : {}) } });
+      });
+    }
+    if (name === 'workspace_draft_create') {
+      const draftId = draftName(args.draft_id);
+      if (recorded(args)) return once(name, args, async () => { throw new Error('This request has a saved record.'); });
+      const d = loadDraft(draftId);
+      if (!d || !d.parts.length) throw new Error('There is no draft with that draft_id, or it is empty. Add parts with workspace_draft_add first.');
+      if (d.created) return { ...d.created.result, reused: true, note: 'This draft was already made into this doc.' };
+      const title = args.title !== undefined ? text(args.title, 'title', 200) : d.title;
+      if (!title) throw new Error('Give the document a title (here, or in workspace_draft_add).');
+      if (title.startsWith('-')) throw new Error('The title cannot start with a dash.');
+      if (args.title !== undefined) await refuseLabeled(name, { title });
+      const parent = args.folder_id === undefined ? root : id(args.folder_id);
+      await within(parent, true);
+      const destination = args.destination_folder_id === undefined ? null : await ownerFolder(args.destination_folder_id);
+      const { html, checks } = draftHtml(d);
+      const emails = d.parts.filter(p => p.type === 'email').length, characters = d.parts.reduce((n, p) => n + partChars(p), 0);
+      return once(name, args, async checkpoint => {
+        const temp = fs.mkdtempSync(path.join(stateDir, 'document-'));
+        const source = path.join(temp, 'content.html');
+        fs.writeFileSync(source, html, { mode: 0o600 });
+        let fileId;
+        try {
+          const created = await run(['drive', 'upload', source, '--name', title, '--parent', parent, '--mime-type', 'text/html', '--convert-to', 'doc'], { timeout: 180000 });
+          fileId = id((created.file || created).id); checkpoint(fileId);
+        } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+        const file = await within(fileId);
+        if (file.mimeType !== DOC || !file.parents.includes(parent)) throw new Error('Saved document metadata did not match the requested destination.');
+        // Read back and check every part in order. A part not found is reported, not hidden: the doc exists and is kept.
+        const doc = squash(bodyText(await run(['docs', 'cat', fileId, '--max-bytes', '6000000'], { timeout: 180000 })));
+        const missing = [];
+        let cursor = 0;
+        for (const c of checks) {
+          const at = doc.indexOf(c.text, cursor);
+          if (at < 0) { if (!missing.includes(c.where)) missing.push(c.where); continue; }
+          cursor = at + c.text.length;
+        }
+        let url = `https://docs.google.com/document/d/${fileId}/edit`, placed = null;
+        if (destination) {
+          fs.mkdirSync(path.join(stateDir, 'delivered'), { recursive: true, mode: 0o700 });
+          save(deliveredRecord(fileId), { file_id: fileId, folder_id: destination.id, at: new Date().toISOString() });
+          await run(['drive', 'move', fileId, '--parent', destination.id]);
+          const after = await ownerItem(fileId);
+          if (!Array.isArray(after.parents) || !after.parents.includes(destination.id)) throw new Error(`The doc was made (${url}) but could not be verified in the owner folder; it may still be in the assistant workspace.`);
+          placed = { folder_id: destination.id, folder_name: destination.name, left_workspace: true, folder_url: `https://drive.google.com/drive/folders/${destination.id}` };
+        }
+        const result = { id: fileId, title: file.name, url, emails, parts: d.parts.length, characters, ...(placed || { folder_id: parent }),
+          content_verified: !missing.length,
+          ...(missing.length ? { not_found_in_doc: missing.slice(0, 20), note: 'The doc was made, but the text of these parts could not be found in it as Google saved it. Open the doc and check them before relying on it.' } : {}) };
+        d.created = { at: new Date().toISOString(), url, id: fileId, result };
+        save(draftFile(draftId), d);
+        return result;
+      });
+    }
     if (name === 'workspace_create_folder') {
       await refuseLabeled(name, args);
       text(args.name, 'folder name', 200);
@@ -476,9 +736,11 @@ function productionService() {
   // 0.58.5 hotfix 1: drive.copy and docs.find-replace added (both are in the pinned gog 0.47.1). Still exact names only: no delete, no share.
   const commands = 'drive.get,drive.mkdir,drive.upload,drive.move,docs.cat,drive.copy,docs.find-replace';
   const rootArgs = ['--home', env.GOG_HOME, '--client', env.GOG_CLIENT, '--account', account, '--json', '--no-input', '--gmail-no-send', '--enable-commands-exact', commands];
-  async function run(args) {
+  // 0.58.5 hotfix 6: a long doc (workspace_draft_create) uploads and reads back up to ~900,000 characters: a longer wait for those two
+  // calls, and room for the answer (the 1 MB buffer failed any doc longer than about 500,000 characters as "Google request failed").
+  async function run(args, { timeout = 45000 } = {}) {
     let output;
-    try { output = await execFile(path.join(BASE, 'vendor/gog-0.47.1'), [...rootArgs, ...args], { env, timeout: 45000, maxBuffer: 1048576 }); }
+    try { output = await execFile(path.join(BASE, 'vendor/gog-0.47.1'), [...rootArgs, ...args], { env, timeout, maxBuffer: 16 * 1048576 }); }
     catch (error) {
       const diagnostics = path.join(google, 'operations', 'diagnostics');
       fs.mkdirSync(diagnostics, { recursive: true, mode: 0o700 });

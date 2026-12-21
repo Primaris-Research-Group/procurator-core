@@ -86,3 +86,25 @@ class DocumentLook(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PicturesFromEmail(unittest.TestCase):
+    """0.58.5 hotfix 6 (Dec 21): pictures attached to iCloud mail are PNG, JPEG, GIF or WebP; HEIC and oversized ones are refused
+    with what to do, before any vision call (this server has no image converter)."""
+    def test_gif_and_webp_go_to_the_vision_model_with_their_type(self):
+        for data, mime in ((b'GIF89a' + b'\x00' * 50, 'image/gif'), (b'RIFF\x10\x00\x00\x00WEBPVP8 ' + b'\x00' * 50, 'image/webp'),
+                           (b'\xff\xd8\xff\xe0' + b'\x00' * 50, 'image/jpeg'), (PNG, 'image/png')):
+            r, inbox = reader()
+            (inbox / A).write_bytes(data)
+            r.look_page({'file': A, 'page': 1, 'question': 'Transcribe all text in this picture.'})
+            self.assertEqual(r.b.look.calls[0][0][0][1], mime)
+
+    def test_heic_and_oversized_pictures_are_refused_with_what_to_do(self):
+        r, inbox = reader()
+        (inbox / A).write_bytes(b'\x00\x00\x00\x18ftypheic' + b'\x00' * 50)
+        with self.assertRaisesRegex(ValueError, 'HEIC.*JPEG'):
+            r.look_page({'file': A, 'page': 1, 'question': 'What does this photo show?'})
+        (inbox / B).write_bytes(b'\xff\xd8\xff\xe0' + b'\x00' * 4_600_000)
+        with self.assertRaisesRegex(ValueError, '4.5 MB'):
+            r.look_page({'file': B, 'page': 1, 'question': 'What does this photo show?'})
+        self.assertEqual(r.b.look.calls, [])
