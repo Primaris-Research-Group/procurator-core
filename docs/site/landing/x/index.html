@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- PROCURATOR-X's engineering page, built from docs/site/landing/x/index.html by docs/site/build.py beside the landing page
+     (same placeholders; @HOME@ is the landing page, @X_REPO_URL@ the add-on's repository). It describes what the code does and
+     whether it is on in the preview. It carries no proof levels: add them only from recorded live runs. -->
+<title>PROCURATOR-X · agent-written code, returned as a draft pull request with a verdict</title>
+<meta name="description" content="PROCURATOR-X is the open-source code-builds add-on for PROCURATOR. You approve a plan once, Claude Code or Codex writes and tests the change on a machine you own, and the work returns as a draft pull request with a verdict tied to one commit. Preview 1, for testers.">
+<meta property="og:title" content="PROCURATOR-X">
+<meta property="og:description" content="The code-builds add-on for PROCURATOR: one approval, a builder you own, and a draft pull request with a verdict tied to one commit. Preview 1.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="@PAGE_URL@">
+<meta property="og:image" content="@SITE_URL@assets/procurator-social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Montserrat";font-weight:400;font-display:swap;src:url("assets/fonts/montserrat-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:500;font-display:swap;src:url("assets/fonts/montserrat-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:600;font-display:swap;src:url("assets/fonts/montserrat-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:700;font-display:swap;src:url("assets/fonts/montserrat-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-weight:400;font-display:swap;src:url("assets/fonts/geist-mono-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-weight:500;font-display:swap;src:url("assets/fonts/geist-mono-latin-500-normal.woff2") format("woff2")}
+body{margin:0;background:#0A0C12}
+*{box-sizing:border-box}
+a{color:#EDEFF3}a:hover{color:#F1A429}
+code{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-size:0.92em}
+html{scroll-behavior:smooth}
+a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
+.pc-skip{position:absolute;left:-999px;top:8px;background:#F1A429;color:#0A0C12;padding:8px 12px;border-radius:6px;z-index:10}
+.pc-skip:focus{left:8px}
+.pc-diagram text{font-family:"Montserrat","Helvetica Neue",Arial,sans-serif}
+@media (max-width:1180px){.nav-links{display:none !important}}
+@media (max-width:820px){
+  section > div{padding-left:20px !important;padding-right:20px !important}
+  h1{font-size:40px !important;line-height:1.08 !important}
+  h2{font-size:30px !important}
+}
+@media (max-width:560px){
+  .pc-tag{display:none}
+  header > div{padding-left:20px !important;padding-right:20px !important;gap:12px !important}
+}
+@media (max-width:480px){
+  h1{font-size:34px !important}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="pc-skip" href="#why">Skip to how it works</a>
+<div style="background: #0A0C12; color: #EDEFF3; font-family: 'Montserrat', 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased">
+
+<header style="border-bottom: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 32px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px">
+<a href="@HOME@" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #EDEFF3">
+<img src="assets/procurator-logo.svg" alt="" width="38" height="38" style="display: block">
+<span style="font-weight: 600; font-size: 16px; letter-spacing: 0.1em">PROCURATOR-X</span>
+<span class="pc-tag" style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; color: #9AA3B5; box-shadow: inset 0 0 0 1px #2B3245">Engineering</span>
+</a>
+<nav class="nav-links" aria-label="Sections" style="display: flex; gap: 28px; font-size: 14px">
+<a href="#architecture" style="text-decoration: none; color: #9AA3B5">Architecture</a>
+<a href="#build" style="text-decoration: none; color: #9AA3B5">One build</a>
+<a href="#master" style="text-decoration: none; color: #9AA3B5">Master runs</a>
+<a href="#preview" style="text-decoration: none; color: #9AA3B5">Preview 1</a>
+<a href="@HOME@x/guide/" style="text-decoration: none; color: #9AA3B5">User guide</a>
+<a href="@HOME@" style="text-decoration: none; color: #9AA3B5">PROCURATOR</a>
+</nav>
+<a href="@X_REPO_URL@" style="display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 1px solid #2B3245; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 500; color: #EDEFF3">GitHub</a>
+</div>
+</header>
+
+<section id="top" style="background-image: radial-gradient(#1B2030 1px, transparent 1px); background-size: 28px 28px">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 80px; display: flex; flex-direction: column; align-items: center; gap: 56px">
+<div style="max-width: 960px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 28px">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase">
+<span style="padding: 6px 10px; border: 1px solid #2B3245; border-radius: 6px; color: #9AA3B5; background: #0A0C12">PROCURATOR-X</span>
+<span style="padding: 6px 10px; border: 1px solid #2B3245; border-radius: 6px; color: #9AA3B5; background: #0A0C12">Apache-2.0</span>
+<span style="padding: 6px 10px; border: 1px solid #2B3245; border-radius: 6px; color: #9AA3B5; background: #0A0C12">Preview 1 · 0.3.0</span>
+</div>
+<h1 style="margin: 0; font-size: clamp(30px, 3.7vw, 52px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 600; text-wrap: balance">Agent-written code, returned as a <span style="color: #F1A429">draft pull request with a verdict.</span></h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.55; color: #9AA3B5; max-width: 680px">PROCURATOR-X is the code-builds add-on for PROCURATOR. You approve a plan once. Claude Code or Codex writes and tests the change on a machine you own, on your own plan. What comes back is a draft pull request that says what was checked, on which commit, and what is still open. Nothing is merged or deployed by it.</p>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; align-items: center">
+<a href="@HOME@x/guide/" data-ga="x-hero-guide" style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 10px; background: #F1A429; color: #0A0C12; text-decoration: none; font-size: 16px; font-weight: 600">Set up a workbench box</a>
+<a href="#architecture" data-ga="x-hero-how" style="display: inline-flex; align-items: center; height: 52px; padding: 0 22px; border-radius: 10px; border: 1px solid #2B3245; text-decoration: none; font-size: 16px; font-weight: 600; color: #EDEFF3">How it works</a>
+<a href="@X_REPO_URL@" data-ga="x-hero-github" style="display: inline-flex; align-items: center; height: 52px; padding: 0 20px; text-decoration: none; font-size: 16px; font-weight: 500; color: #EDEFF3">View on GitHub</a>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #7C869B">Preview 1, for testers · pairs with PROCURATOR 0.58.5 · this page describes what the code does, and <a href="#verdicts" style="color: #3BB8EE">makes no claim about results yet</a></p>
+</div>
+</div>
+</section>
+
+<section style="border-top: 1px solid #1A1F2C; border-bottom: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 36px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 24px">
+<div><div style="font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1">1</div><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #9AA3B5">approval starts a build, or a whole run</div></div>
+<div><div style="font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1">3</div><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #9AA3B5">gates before a pull request opens</div></div>
+<div><div style="font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1">T0–T6</div><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #9AA3B5">rigor passes end a master run</div></div>
+<div><div style="font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1">0</div><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #9AA3B5">merges or deploys made by it</div></div>
+</div>
+</section>
+
+<section id="why" style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 40px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">Built for software engineering</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">The builder never grades its own work.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #9AA3B5">An agent that writes code will also tell you the code works. PROCURATOR-X is designed so that what reaches you has been checked by something other than the agent that wrote it, and the pull request says how.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px">
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #F1A429">01</div><h3 style="margin: 0; font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Code runs on a machine of its own</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Builds run on your Mac, your PC or a workbench box: a separate server that holds no API key, no personal data, no browser profile and no vault key. The box dials out to pull approved work. Your PROCURATOR server never pushes work to it or runs commands on it.</p></article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #F1A429">02</div><h3 style="margin: 0; font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Checks the agent cannot move</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">In a master run the goal checks are frozen when you approve. A cycle that edits a frozen path, deletes a test, skips one or strips its assertions is discarded whole. A different model reviews the whole diff.</p></article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #F1A429">03</div><h3 style="margin: 0; font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">A verdict names one commit</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">The rigor passes run on one committed candidate and commit nothing. Just before the pull request opens, the branch head on GitHub is read again. If it moved, the result says STALE and still names the commit that was tested.</p></article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #F1A429">04</div><h3 style="margin: 0; font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">A gap is never a pass</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Every check ends passed, failed, incomplete or disabled. A missing command, a missing score, a timeout or a review that says nothing is incomplete, and the draft then opens NOT VERIFIED with each reason listed.</p></article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #F1A429">05</div><h3 style="margin: 0; font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Runs have edges</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Every change is checked for allowed paths, secret files and size. A master run has cycle, day and stall limits, a share of your plan's usage window and quiet hours. After three failed attempts an objective is parked with a question.</p></article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #F1A429">06</div><h3 style="margin: 0; font-size: 19px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">You start it and you merge it</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">One approval is bound to the exact packet. Questions reach you in Telegram and on the dashboard, and your notes steer the agent while it works. Every result is a draft pull request. Nothing is merged or deployed by PROCURATOR-X.</p></article>
+</div>
+</div>
+</section>
+
+<section id="architecture">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 40px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">Where each part runs</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">Your server plans. A separate machine builds.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #9AA3B5">The add-on lays a few files over your PROCURATOR server: the Builds tab, the build store and relay, and the orchestrator. The code itself is cloned, changed and tested only on a builder.</p>
+</div>
+<div style="overflow-x: auto; padding-bottom: 8px">
+<svg class="pc-diagram" role="img" aria-label="Where each part of PROCURATOR-X runs: you, your PROCURATOR server, the workbench box, the model provider and GitHub" viewBox="0 0 1120 470" style="display: block; width: 100%; min-width: 900px; height: auto">
+<defs><marker id="arch-w" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#5A6378"/></marker><marker id="arch-a" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#3BB8EE"/></marker></defs>
+<text x="40" y="44" font-size="12" font-weight="400" fill="#3BB8EE" text-anchor="start" style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase">You and your server</text>
+<text x="780" y="44" font-size="12" font-weight="400" fill="#3BB8EE" text-anchor="start" style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase">A machine of its own</text>
+<rect x="40" y="96" width="220" height="120" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="58" y="126" font-size="15" font-weight="600" fill="#EDEFF3">You</text>
+<text x="58" y="150" font-size="13" fill="#9AA3B5">Telegram and the dashboard</text>
+<text x="58" y="170" font-size="13" fill="#9AA3B5">one approval, answers,</text>
+<text x="58" y="190" font-size="13" fill="#9AA3B5">one merge</text>
+<rect x="330" y="72" width="300" height="168" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="348" y="102" font-size="15" font-weight="600" fill="#EDEFF3">Your PROCURATOR server</text>
+<text x="348" y="126" font-size="13" fill="#9AA3B5">PROCURATOR with the X add-on</text>
+<text x="348" y="146" font-size="13" fill="#9AA3B5">build store, relay, Builds tab</text>
+<text x="348" y="166" font-size="13" fill="#9AA3B5">orchestrator: small API calls</text>
+<text x="348" y="186" font-size="13" fill="#9AA3B5">holds your API keys</text>
+<text x="348" y="206" font-size="13" fill="#9AA3B5">never holds the code being built</text>
+<rect x="780" y="72" width="300" height="168" rx="12" fill="#0F1A26" stroke="#3BB8EE" stroke-width="2"/>
+<text x="798" y="102" font-size="15" font-weight="600" fill="#EDEFF3">The workbench box</text>
+<text x="798" y="126" font-size="13" fill="#9AA3B5">the builder, as an unprivileged user</text>
+<text x="798" y="146" font-size="13" fill="#9AA3B5">Claude Code, on your Claude plan</text>
+<text x="798" y="166" font-size="13" fill="#9AA3B5">the clone, the tests, the checks</text>
+<text x="798" y="186" font-size="13" fill="#9AA3B5">a plan token and a scoped GitHub token</text>
+<text x="798" y="206" font-size="13" fill="#9AA3B5">never holds an API key</text>
+<rect x="330" y="320" width="300" height="100" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="348" y="350" font-size="15" font-weight="600" fill="#EDEFF3">Model provider</text>
+<text x="348" y="374" font-size="13" fill="#9AA3B5">next objective, whole-diff review,</text>
+<text x="348" y="394" font-size="13" fill="#9AA3B5">daily digest, on your API key</text>
+<rect x="780" y="320" width="300" height="100" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="798" y="350" font-size="15" font-weight="600" fill="#EDEFF3">GitHub</text>
+<text x="798" y="374" font-size="13" fill="#9AA3B5">protected default branch</text>
+<text x="798" y="394" font-size="13" fill="#9AA3B5">a branch and a draft pull request</text>
+<path d="M 260 140 L 326 140" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arch-w)"/>
+<path d="M 330 172 L 264 172" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arch-w)"/>
+<path d="M 780 156 L 634 156" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arch-a)"/>
+<text x="705" y="128" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="middle">the box dials out</text>
+<text x="705" y="144" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="middle">and pulls its work</text>
+<path d="M 480 240 L 480 316" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arch-w)"/>
+<text x="494" y="284" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">at cycle boundaries</text>
+<path d="M 930 240 L 930 316" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arch-w)"/>
+<text x="944" y="284" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">pushes, never merges</text>
+<text x="40" y="452" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">Your server never pushes work to a builder or runs commands on it. No API key is ever put on the box.</text>
+</svg>
+</div>
+<div style="margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 20px">
+<div style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3BB8EE">On your PROCURATOR server</div><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.55; color: #9AA3B5">
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">The build store and relay</b> · an approved packet waits here until a builder pulls it</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">The Builds tab</b> · review, approve with a passkey, answer, steer and stop</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">The orchestrator</b> · small API calls for a master run: the next objective, the whole-diff review, the daily digest</span></li>
+<li style="display: flex; gap: 12px;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Your API keys</b> · they stay here; set a spend limit in your API console</span></li>
+</ul></div>
+<div style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #F1A429">On the workbench box</div><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.55; color: #9AA3B5">
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8M9 5l3 3-3 3" fill="none" stroke="#F1A429" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">The builder</b> · an unprivileged user; the firewall allows SSH in and nothing else</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8M9 5l3 3-3 3" fill="none" stroke="#F1A429" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Claude Code, on your Claude plan</b> · an API key found in the environment stops the build</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8M9 5l3 3-3 3" fill="none" stroke="#F1A429" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">A scoped GitHub token</b> · limited to the repositories you name, without Workflows permission</span></li>
+<li style="display: flex; gap: 12px;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8M9 5l3 3-3 3" fill="none" stroke="#F1A429" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Protected branches only</b> · the box refuses a repository whose default branch is unprotected, or one with a workflow that deploys on a push</span></li>
+</ul></div>
+</div>
+<div style="margin-top: 20px; padding: 20px 24px; border: 1px solid #1F2534; border-radius: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Limit</span>
+<span style="font-size: 14px; color: #C5CBD8; flex: 1 1 320px">Code the agent runs on the box runs beside the builder, so treat the two tokens kept there as readable by it. Keep the GitHub token limited to named repositories with protected default branches, and keep nothing else on the box.</span>
+</div>
+</div>
+</section>
+
+<section id="build" style="background: #EDEFF3; color: #0A0C12">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 40px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #3B4254">One build</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">A packet in. A draft pull request out.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #3B4254">A build is one Markdown file, a <code>BUILD.md</code>. Only the title and the goal are required; the Composer on the dashboard can interview you and write it.</p>
+</div>
+<div style="overflow-x: auto; padding-bottom: 8px">
+<svg class="pc-diagram" role="img" aria-label="One build: a build plan, one approval, a builder pulls it, agent rounds, three gates and a change check, then a draft pull request for you" viewBox="0 0 1120 372" style="display: block; width: 100%; min-width: 900px; height: auto">
+<defs><marker id="buildl-w" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#7C869B"/></marker><marker id="buildl-a" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#1E8FC6"/></marker></defs>
+<rect x="16" y="24" width="260" height="112" rx="12" fill="#FFFFFF" stroke="#D5D9E2" stroke-width="1"/>
+<text x="34" y="54" font-size="15" font-weight="600" fill="#0A0C12">Build plan</text>
+<text x="34" y="78" font-size="13" fill="#3B4254">BUILD.md: a goal, acceptance</text>
+<text x="34" y="98" font-size="13" fill="#3B4254">items, the paths it may change</text>
+<rect x="292" y="24" width="260" height="112" rx="12" fill="#FFFFFF" stroke="#D5D9E2" stroke-width="1"/>
+<text x="310" y="54" font-size="15" font-weight="600" fill="#0A0C12">One approval</text>
+<text x="310" y="78" font-size="13" fill="#3B4254">bound to a hash of the exact</text>
+<text x="310" y="98" font-size="13" fill="#3B4254">packet; a change needs a new one</text>
+<rect x="568" y="24" width="260" height="112" rx="12" fill="#FFFFFF" stroke="#D5D9E2" stroke-width="1"/>
+<text x="586" y="54" font-size="15" font-weight="600" fill="#0A0C12">A builder pulls it</text>
+<text x="586" y="78" font-size="13" fill="#3B4254">your Mac, your PC or the box,</text>
+<text x="586" y="98" font-size="13" fill="#3B4254">over its own restricted key</text>
+<rect x="844" y="24" width="260" height="112" rx="12" fill="#FFFFFF" stroke="#D5D9E2" stroke-width="1"/>
+<text x="862" y="54" font-size="15" font-weight="600" fill="#0A0C12">Agent round</text>
+<text x="862" y="78" font-size="13" fill="#3B4254">Claude Code or Codex in a fresh</text>
+<text x="862" y="98" font-size="13" fill="#3B4254">clone, with pushing disabled</text>
+<path d="M 276 80 L 288 80" fill="none" stroke="#7C869B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#buildl-w)"/>
+<path d="M 552 80 L 564 80" fill="none" stroke="#7C869B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#buildl-w)"/>
+<path d="M 828 80 L 840 80" fill="none" stroke="#7C869B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#buildl-w)"/>
+<path d="M 1024 136 L 1024 200" fill="none" stroke="#7C869B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#buildl-w)"/>
+<text x="1038" y="172" font-size="13" font-weight="400" fill="#3B4254" text-anchor="start">done</text>
+<path d="M 924 204 L 924 140" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#buildl-a)"/>
+<text x="910" y="172" font-size="13" font-weight="400" fill="#3B4254" text-anchor="end">a failure goes back as a fix round</text>
+<rect x="568" y="204" width="536" height="148" rx="12" fill="#FFFFFF" stroke="#D5D9E2" stroke-width="1"/>
+<text x="586" y="234" font-size="15" font-weight="600" fill="#0A0C12">Three gates, then a check of the change itself</text>
+<text x="586" y="258" font-size="13" fill="#3B4254">1. Acceptance scripts: one per item, in this build's own folder</text>
+<text x="586" y="278" font-size="13" fill="#3B4254">2. The repository's tests, from the builder's own config</text>
+<text x="586" y="298" font-size="13" fill="#3B4254">3. A second agent reviews the diff with read-only tools</text>
+<text x="586" y="318" font-size="13" fill="#3B4254">Then: allowed paths, no secret files or keys, size limits</text>
+<rect x="236" y="204" width="292" height="148" rx="12" fill="#EAF6FC" stroke="#1E8FC6" stroke-width="2"/>
+<text x="254" y="234" font-size="15" font-weight="600" fill="#0A0C12">Draft pull request</text>
+<text x="254" y="258" font-size="13" fill="#3B4254">Verification section first:</text>
+<text x="254" y="278" font-size="13" fill="#3B4254">acceptance table, test result,</text>
+<text x="254" y="298" font-size="13" fill="#3B4254">review, open items, script digests</text>
+<text x="254" y="318" font-size="13" fill="#3B4254">nothing is merged or deployed</text>
+<rect x="16" y="204" width="180" height="148" rx="12" fill="#FFFFFF" stroke="#D5D9E2" stroke-width="1"/>
+<text x="34" y="234" font-size="15" font-weight="600" fill="#0A0C12">You</text>
+<text x="34" y="258" font-size="13" fill="#3B4254">read it, then</text>
+<text x="34" y="278" font-size="13" fill="#3B4254">merge it or not</text>
+<path d="M 568 278 L 532 278" fill="none" stroke="#7C869B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#buildl-w)"/>
+<path d="M 236 278 L 200 278" fill="none" stroke="#7C869B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#buildl-w)"/>
+<text x="548" y="192" font-size="13" font-weight="400" fill="#3B4254" text-anchor="end">when the gates pass, or the rounds run out</text>
+</svg>
+</div>
+<div style="margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<div style="background: #FFFFFF; border: 1px solid #D5D9E2; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3B4254">Before the agent starts</div>
+<h3 style="margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">One approval</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.55; color: #3B4254">
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>A BUILD REVIEW shows the repository, the base, the agent and model, who will run it, the goal, the checks, the files it may change and the time limit.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The approval code is a hash of the exact packet. A changed packet needs a new review.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>On the dashboard, approving takes a fresh passkey confirmation.</span></li>
+</ul>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #D5D9E2; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3B4254">While it runs</div>
+<h3 style="margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">Live, and steerable</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.55; color: #3B4254">
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>A short progress digest every couple of minutes; <code>/buildlog</code> shows the last entries.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><code>/buildnote</code> reaches the agent as an instruction from you. Repository files, issues and web pages are never instructions to it.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>A question stops the build and waits for your answer.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><code>/buildcancel</code> stops the agent. Nothing is pushed.</span></li>
+</ul>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #D5D9E2; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3B4254">Before the pull request opens</div>
+<h3 style="margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">Three gates</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.55; color: #3B4254">
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Acceptance scripts: one per acceptance item, in this build's own folder. A missing or duplicated script is a named gap.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The repository's tests, with the command from the builder's own config.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>A second agent reviews the diff with read-only tools.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Then the change itself: allowed paths, no secret files or keys, size limits.</span></li>
+</ul>
+</div>
+</div>
+<p style="margin: 28px 0 0; font-size: 14px; line-height: 1.6; color: #3B4254; max-width: 900px">A failure goes back to the agent as a fix round, up to <code>verify_rounds</code> times (default 2). If items are still open after that, the draft says so plainly. The pull request maps each acceptance item to the script that answered it and that script's sha256.</p>
+</div>
+</section>
+
+<section id="master" style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 40px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">A master run</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">End goals in. One pull request out, when the checks say so.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #9AA3B5">A master run takes a <code>MASTER.md</code> of end goals and keeps building, testing and tightening on the workbench box until every goal check passes and two rigor passes in a row find nothing. You approve once, answer when a parked objective needs you, and merge the one draft at the end.</p>
+</div>
+<div style="overflow-x: auto; padding-bottom: 8px">
+<svg class="pc-diagram" role="img" aria-label="A master run: a master plan, the planner, one approval, repeated cycles of pick, build, gate, keep or discard, then the rigor phase and a draft pull request" viewBox="0 0 1120 600" style="display: block; width: 100%; min-width: 900px; height: auto">
+<defs><marker id="run-w" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#5A6378"/></marker><marker id="run-a" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#3BB8EE"/></marker></defs>
+<rect x="40" y="24" width="300" height="92" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="58" y="54" font-size="15" font-weight="600" fill="#EDEFF3">Master plan</text>
+<text x="58" y="78" font-size="13" fill="#9AA3B5">MASTER.md: goals, checks,</text>
+<text x="58" y="98" font-size="13" fill="#9AA3B5">scope, rigor, limits</text>
+<rect x="410" y="24" width="300" height="92" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="428" y="54" font-size="15" font-weight="600" fill="#EDEFF3">Planner</text>
+<text x="428" y="78" font-size="13" fill="#9AA3B5">writes the objectives, and drafts</text>
+<text x="428" y="98" font-size="13" fill="#9AA3B5">the checks if you left them out</text>
+<rect x="780" y="24" width="300" height="92" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="798" y="54" font-size="15" font-weight="600" fill="#EDEFF3">One approval</text>
+<text x="798" y="78" font-size="13" fill="#9AA3B5">goals, checks, limits and starting</text>
+<text x="798" y="98" font-size="13" fill="#9AA3B5">commit; the checks are then frozen</text>
+<path d="M 340 70 L 406 70" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-w)"/>
+<path d="M 710 70 L 776 70" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-w)"/>
+<path d="M 930 116 L 930 160" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-w)"/>
+<rect x="40" y="164" width="1040" height="232" rx="20" fill="rgba(59, 184, 238, 0.04)" stroke="#3BB8EE" stroke-width="1.5" stroke-dasharray="6 6"/>
+<text x="64" y="196" font-size="12" font-weight="400" fill="#3BB8EE" text-anchor="start" style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase">Cycle · repeated on one plan branch</text>
+<rect x="64" y="214" width="218" height="96" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="82" y="244" font-size="15" font-weight="600" fill="#EDEFF3">Pick</text>
+<text x="82" y="268" font-size="13" fill="#9AA3B5">the next objective: the</text>
+<text x="82" y="288" font-size="13" fill="#9AA3B5">orchestrator, or ledger order</text>
+<rect x="322" y="214" width="218" height="96" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="340" y="244" font-size="15" font-weight="600" fill="#EDEFF3">Build</text>
+<text x="340" y="268" font-size="13" fill="#9AA3B5">a fresh Claude Code session</text>
+<text x="340" y="288" font-size="13" fill="#9AA3B5">works on it, on the box</text>
+<rect x="580" y="214" width="218" height="96" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="598" y="244" font-size="15" font-weight="600" fill="#EDEFF3">Gate</text>
+<text x="598" y="268" font-size="13" fill="#9AA3B5">frozen paths, tests kept,</text>
+<text x="598" y="288" font-size="13" fill="#9AA3B5">ratchet, test baseline</text>
+<rect x="838" y="214" width="218" height="96" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="856" y="244" font-size="15" font-weight="600" fill="#EDEFF3">Keep or discard</text>
+<text x="856" y="268" font-size="13" fill="#9AA3B5">pass: one commit, pushed</text>
+<text x="856" y="288" font-size="13" fill="#9AA3B5">fail: discarded whole</text>
+<path d="M 282 262 L 300 262" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-a)"/>
+<path d="M 540 262 L 558 262" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-a)"/>
+<path d="M 798 262 L 816 262" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-a)"/>
+<path d="M 947 310 L 947 330 L 173 330 L 173 314" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-a)"/>
+<text x="64" y="360" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">Before every cycle, the governor: paused, plan-limit sleep, quiet hours, the run's share of the window, cycle and day limits, stall rule.</text>
+<text x="64" y="380" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">Three failed attempts park an objective with a question, and the run goes on with the others.</text>
+<path d="M 200 396 L 200 444" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-w)"/>
+<text x="214" y="426" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">when every goal check passes</text>
+<path d="M 520 448 L 520 400" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-a)"/>
+<text x="534" y="426" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">a finding becomes a new objective</text>
+<rect x="40" y="448" width="640" height="132" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="58" y="478" font-size="15" font-weight="600" fill="#EDEFF3">Rigor phase, on one committed candidate</text>
+<text x="58" y="502" font-size="13" fill="#9AA3B5">T0 goal checks again · T1 the suite three times · T2 a fresh clone from GitHub</text>
+<text x="58" y="522" font-size="13" fill="#9AA3B5">T3 coverage, if set · T4 whole-diff review on another model</text>
+<text x="58" y="542" font-size="13" fill="#9AA3B5">T5 adversarial tests against each goal · T6 mutation, if set</text>
+<text x="58" y="562" font-size="13" fill="#7C869B">T7 the lab, off in Preview 1</text>
+<rect x="760" y="448" width="320" height="132" rx="12" fill="#0F1A26" stroke="#3BB8EE" stroke-width="2"/>
+<text x="778" y="478" font-size="15" font-weight="600" fill="#EDEFF3">Draft pull request</text>
+<text x="778" y="502" font-size="13" fill="#9AA3B5">two clean passes in a row: verified</text>
+<text x="778" y="522" font-size="13" fill="#9AA3B5">otherwise NOT VERIFIED, with reasons</text>
+<text x="778" y="542" font-size="13" fill="#9AA3B5">STALE if the branch has moved</text>
+<text x="778" y="562" font-size="13" fill="#9AA3B5">you review it and merge it</text>
+<path d="M 680 514 L 756 514" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#run-w)"/>
+</svg>
+</div>
+<div style="margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<div style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3BB8EE">The gate after every cycle</div><h3 style="margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">Guards</h3><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.55; color: #9AA3B5">
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Frozen paths</b> · untouched, the goal checks among them</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Tests kept</b> · none deleted, skipped or stripped of assertions unless the objective says so</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">The ratchet</b> · no goal check that passed may now fail</span></li>
+<li style="display: flex; gap: 12px;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">The baseline</b> · no new test failure against the starting commit</span></li>
+</ul></div>
+<div style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #F1A429">Before every cycle</div><h3 style="margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">Governor</h3><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.55; color: #9AA3B5">
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8M9 5l3 3-3 3" fill="none" stroke="#F1A429" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Your word</b> · pause, resume, extend or stop at any time</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8M9 5l3 3-3 3" fill="none" stroke="#F1A429" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Your plan</b> · sleeps at a plan limit until it resets; keeps to its share of each usage window; quiet hours</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8M9 5l3 3-3 3" fill="none" stroke="#F1A429" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Its limits</b> · cycle and day limits, and five cycles without progress, each stop and ask</span></li>
+<li style="display: flex; gap: 12px;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8M9 5l3 3-3 3" fill="none" stroke="#F1A429" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">A restart</b> · resumes from the ledger and the branch; kept work is not lost</span></li>
+</ul></div>
+<div style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3BB8EE">Three kinds of worker</div><h3 style="margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">Who does what</h3><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.55; color: #9AA3B5">
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Worker code, no model</b> · cycles, gates, ratchet, guards and the ledger</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Claude Code, on your plan</b> · implement, run tests, fix; the planner; adversarial tests</span></li>
+<li style="display: flex; gap: 12px;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">The API, from your server</b> · a different model picks the next objective and writes its brief, reviews the whole diff and judges adversarial failures</span></li>
+</ul></div>
+</div>
+<div style="margin-top: 20px; background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #F1A429; margin-bottom: 6px">The rigor phase</div>
+<h3 style="margin: 0 0 16px; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">Two clean passes in a row end the run</h3>
+<div style="columns: 2 380px; column-gap: 40px">
+<div style="display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid #1F2534"><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; color: #3BB8EE; flex: 0 0 28px">T0</span><span style="font-size: 14px; line-height: 1.5; color: #C5CBD8">The goal checks again, on the candidate</span></div>
+<div style="display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid #1F2534"><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; color: #3BB8EE; flex: 0 0 28px">T1</span><span style="font-size: 14px; line-height: 1.5; color: #C5CBD8">The whole suite three times</span></div>
+<div style="display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid #1F2534"><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; color: #3BB8EE; flex: 0 0 28px">T2</span><span style="font-size: 14px; line-height: 1.5; color: #C5CBD8">A fresh clone from GitHub: install and test</span></div>
+<div style="display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid #1F2534"><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; color: #3BB8EE; flex: 0 0 28px">T3</span><span style="font-size: 14px; line-height: 1.5; color: #C5CBD8">Coverage, if the plan sets a bar</span></div>
+<div style="display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid #1F2534"><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; color: #3BB8EE; flex: 0 0 28px">T4</span><span style="font-size: 14px; line-height: 1.5; color: #C5CBD8">Whole-diff review on another model</span></div>
+<div style="display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid #1F2534"><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; color: #3BB8EE; flex: 0 0 28px">T5</span><span style="font-size: 14px; line-height: 1.5; color: #C5CBD8">Adversarial tests against each goal; a failure the judge accepts becomes an objective, and its test joins the suite</span></div>
+<div style="display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid #1F2534"><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; color: #3BB8EE; flex: 0 0 28px">T6</span><span style="font-size: 14px; line-height: 1.5; color: #C5CBD8">Mutation testing, if set</span></div>
+<div style="display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid #1F2534"><span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; color: #7C869B; flex: 0 0 28px">T7</span><span style="font-size: 14px; line-height: 1.5; color: #7C869B">The lab · off in Preview 1</span></div>
+</div>
+<p style="margin: 16px 0 0; font-size: 13px; line-height: 1.6; color: #7C869B">Passes in a row count only on the same commit with the same plan, goal checks, commands and workers. A test that T5 keeps late means a new candidate and complete passes on it.</p>
+</div>
+</div>
+</section>
+
+<section id="verdicts" style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 40px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">Verdicts</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">Three words, and what each one means.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #9AA3B5">The report, the pull request body, the Telegram message and the dashboard take the verdict from the same function, so they cannot disagree.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #0D2E40; color: #3BB8EE">Verified</span></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">Every check the plan asked for passed, on the same candidate commit. For a master run, twice in a row. The head of the pull request is the commit that was tested.</p>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #2A2010; color: #F1A429">Not verified</span></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">At least one check failed or could not complete: a missing measurement, a timeout, an empty review, a review that asked for changes. Every reason is listed in the draft.</p>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Stale</span></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">The branch moved after the passes ran. The result still names the commit that was tested. The new head has not been checked.</p>
+</article>
+</div>
+<div style="margin-top: 20px; padding: 20px 24px; border: 1px solid #1F2534; border-radius: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #2A2010; color: #F1A429">Read this</span>
+<span style="font-size: 14px; color: #C5CBD8; flex: 1 1 320px">These words are labels PROCURATOR-X puts on a pull request. They are not a claim about PROCURATOR-X itself. Preview 1 is for testers: its live gates have not yet been run on a tester's box with this release, and its automated tests drive a stand-in for Claude Code, so they show the worker's logic, not the agent's behaviour.</span>
+</div>
+</div>
+</section>
+
+<section id="preview" style="background: #EDEFF3; color: #0A0C12">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 48px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #3B4254">Preview 1 · 0.3.0</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">What is on, and what ships switched off.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #3B4254">The repository holds more code than a Preview 1 user can run. Nothing in this release starts the features on the right, and the dashboard and the assistant say they are not available in this preview.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 20px">
+<div style="background: #FFFFFF; border: 1px solid #D5D9E2; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3B4254">On</div>
+<h3 style="margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">You can run these</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.55; color: #3B4254">
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Builds</b>, on your Mac, your Windows PC or the workbench box.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Master runs</b>, on the workbench box.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>The project review page</b>, read-only, for projects in your own project store.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>The dashboard terminal</b> to the box. It is a test, and off by default.</span></li>
+</ul>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #D5D9E2; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3B4254">Off in this preview</div>
+<h3 style="margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">In the code, not started</h3>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.55; color: #3B4254">
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round"/></svg><span><b>The lab (X-LAB).</b> A plan with <code>lab: required</code> is accepted, check T7 stays incomplete, and the draft is NOT VERIFIED and says why.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round"/></svg><span><b>Parallel builders and the integration queue.</b> One build at a time per builder.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round"/></svg><span><b>Multi-repository publishing.</b> Each build opens one pull request in one repository.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M4 8h8" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round"/></svg><span><b>Experiments</b>, <b>team roles and schedules</b>, and <b>model-designed scenarios</b>.</span></li>
+</ul>
+</div>
+</div>
+<p style="margin: 28px 0 0; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.7; color: #3B4254">PROCURATOR-X 0.3.0 · needs PROCURATOR &gt;=0.58.5 &lt;0.59.0 · builder worker 1.8.1 · Apache-2.0 · <a href="@X_REPO_URL@/blob/v0.3.0/docs/preview-1.md" style="color: #0A0C12; text-decoration: underline">preview notes</a></p>
+<!--xwait--><p style="margin: 12px 0 0; font-size: 14px; line-height: 1.6; color: #3B4254; max-width: 900px"><b>Check first.</b> PROCURATOR-X 0.3.0 needs PROCURATOR 0.58.5, which has not been published as a release yet: the current release is @RELEASE@. Until 0.58.5 is out, the add-on's installer refuses a PROCURATOR installed from the current release.</p><!--/xwait-->
+</div>
+</section>
+
+<section id="catalog" style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 8px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">Built, switched off</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">What is already in the repository.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #9AA3B5">Each of these is code with its own page in the repository's docs. None of it runs in Preview 1, and each card names what it still needs before it can be turned on.</p>
+</div>
+<h3 style="margin: 48px 0 20px; font-size: 22px; letter-spacing: -0.015em; font-weight: 600">X-LAB: a second opinion from a disposable lab</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px">
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/lab-plans.md" style="color: #7C869B">lab-plans.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Lab plans</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">A <code>LAB.md</code> is one strict JSON object with nothing executable in it. Every image, scenario, grader and held-out suite is resolved against an approved catalog and pinned to a digest, and you approve the plan's digest.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: a real catalog.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/lab-plans.md" style="color: #7C869B">lab-plans.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Evidence and the run decision</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">Each case ends passed, failed, flaky, blocked or missing. Where a plan expects a passing baseline, only a current passing one counts. Rejected, stale and expired evidence stays inspectable and never counts.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: a lab controller on a box.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/disposable-labs.md" style="color: #7C869B">disposable-labs.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Disposable labs</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">Base and candidate run in separate labs, each checked before use: isolation, network policy, a fresh image, limits, no credentials in the guest. A sweeper retires leaks, and a lab whose destruction is not confirmed is quarantined.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: a pool adapter, a lab image and the provider's smoke run.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/lab-grading.md" style="color: #7C869B">lab-grading.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Grading outside the app</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">The controller grades the stored state after a replay, outside the app's own process, never the page. Held-out variants stay on the controller and reach a builder only as failed checks.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: a lab image.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/lab-incidents.md" style="color: #7C869B">lab-incidents.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Lab failures as repair tasks</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">Each case runs on base and candidate, twice. A reproduced product failure becomes one repair objective with two attempts inside the parent budget. A run passes the lab only on a final receipt bound to its exact commit.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: the controller's lab configuration.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/lab-design.md" style="color: #7C869B">lab-design.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Model-designed scenarios</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">A designer proposes lab scenarios from sanitised inputs. Each candidate is calibrated in a disposable lab: a known-bad app must fail and a known-good one must pass. Promoted suites are immutable.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: a confirmed model, a key and your opt-in.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/browser-journeys.md" style="color: #7C869B">browser-journeys.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Browser journeys</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">Five journeys against a fixture cart app in a pinned Chrome, graded on the stored state and the lab's trace, with a watchdog for a stuck page and a manifest of every artifact.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: the lab service and Chrome in the lab image.</div>
+</article>
+</div>
+<h3 style="margin: 48px 0 20px; font-size: 22px; letter-spacing: -0.015em; font-weight: 600">Scale-out: more builders, more repositories, more people</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px">
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/coordinator.md" style="color: #7C869B">coordinator.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Parallel builders and the integration queue</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">A coordinator runs a graph of work items on up to two builders, each attempt in its own worktree. One queue per target applies each patch to the latest head and reruns the checks on the combined result.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: a builder adapter for the box.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/multi-repo.md" style="color: #7C869B">multi-repo.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Multi-repository changes</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">One plan per repository, with pins, path scopes and the contracts each side provides and consumes. A verified, current manifest is published as linked draft pull requests, one step at a time.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: a Git-host adapter.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/pr-feedback.md" style="color: #7C869B">pr-feedback.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Pull request and CI feedback</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">A read-only router for draft pull requests you enrol. Only defects become repairs. A request to widen scope becomes your decision, and a reviewer's text is quoted as data, never followed as an instruction.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: a read-only GitHub adapter and a timer.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/team-and-schedules.md" style="color: #7C869B">team-and-schedules.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Team roles, a register and schedules</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">Grants per project for owner, maintainer, operator and viewer; merging, deploying and releasing belong to no role. A register of decisions, scheduled regression replays with a cost cap, and a stop-all for the owner.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: dashboard screens, a timer and dispatch.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Off in Preview 1</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/experiments.md" style="color: #7C869B">experiments.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Optimization experiments</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">Paired trials against measured noise: selection on development seeds, one confirmation on unseen seeds, and a retest of the integrated head, all inside one spending limit you approved.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Still needs: a lab-machine runner.</div>
+</article>
+</div>
+<h3 style="margin: 48px 0 20px; font-size: 22px; letter-spacing: -0.015em; font-weight: 600">Also in the repository</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 20px">
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #0D2E40; color: #3BB8EE">Opt-in</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/project-store.md" style="color: #7C869B">project-store.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Project store</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">A local store of goals, work items with their dependencies, decisions, approvals and spend receipts. Each command is one append-only event, and the stored state can be rebuilt and checked from them. Budgets, approvals bound to a digest and worker leases sit on it.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Behind the read-only project review page.</div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Tooling</span><span style="min-width: 0; text-align: right; overflow-wrap: anywhere; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; color: #7C869B"><a href="@X_REPO_URL@/blob/v0.3.0/docs/scorecard.md" style="color: #7C869B">scorecard.md</a></span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">External scorecard</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">An offline scorer for comparative trials: it freezes the corpus and the assignment table, takes blinded receipts and applies a decision rule declared before the trial.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 13px; color: #7C869B">Ships with a synthetic sample only. No real product has been run through it.</div>
+</article>
+</div>
+</div>
+</section>
+
+<section id="questions" style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px">
+<h2 style="margin: 0 0 48px; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">Straight answers.</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 40px 56px">
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Does it merge or deploy anything?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">No. Every result is a draft pull request. Read its Verification section before you merge anything.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Whose model plan does it use?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Yours. Builds run on your own Claude Code or Codex plan. A master run's orchestrator uses the API key on your PROCURATOR server for small calls, so set a spend limit in your API console. No API key is ever put on the box.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Has it been proven?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">This page does not say so. Preview 1 is for testers, and the live gates have not yet been run on a tester's box with this release. Proof levels, in the same words the PROCURATOR pages use, are added here only from recorded live runs.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Can the agent weaken a test to pass?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">In a master run, a cycle that deletes a test, skips one or strips its assertions is discarded, unless the objective says so. In a single build the reviewer is asked to flag a check that cheats. Acceptance scripts are code the agent wrote, so read them.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Which repositories can it work on?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Only the ones you allow on each builder. The workbench box takes only a repository whose default branch is protected, and refuses one with a workflow that deploys on a push.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">What happens at my plan's limit?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">The build or the run waits for the reset and carries on. A master run also keeps to a share of each usage window and to quiet hours. The box cannot read how much of your plan is left, and whether a paced, continuous loop fits a plan's terms is the provider's call, not ours.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">What is the terminal in the dashboard?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">A test, off by default. With it on, a session signed in with a passkey opens Claude Code and a shell on the box in a browser tab. Work typed there has no plan, no pinned commit and no gates.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Can I undo it?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Yes. <code>install-x.sh --undo</code> puts back what the install replaced, and <code>--remove</code> takes the add-on off; PROCURATOR keeps working. The box's installer has <code>--remove</code> too.</p></div>
+</div>
+</div>
+</section>
+
+<section style="border-top: 1px solid #1A1F2C; background-image: radial-gradient(#1B2030 1px, transparent 1px); background-size: 28px 28px">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 28px">
+<h2 style="margin: 0; font-size: clamp(32px, 3.8vw, 52px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 600; max-width: 820px">Read the code. Stand up a box. Then decide.</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<a href="@X_REPO_URL@" data-ga="x-closing-github" style="display: inline-flex; align-items: center; height: 52px; padding: 0 24px; border-radius: 10px; background: #F1A429; color: #0A0C12; text-decoration: none; font-size: 16px; font-weight: 600">View on GitHub</a>
+<a href="@HOME@x/guide/" data-ga="x-closing-guide" style="display: inline-flex; align-items: center; height: 52px; padding: 0 22px; border-radius: 10px; border: 1px solid #2B3245; text-decoration: none; font-size: 16px; font-weight: 600; color: #EDEFF3">Read the user guide</a>
+<a href="@HOME@" data-ga="x-closing-core" style="display: inline-flex; align-items: center; height: 52px; padding: 0 20px; text-decoration: none; font-size: 16px; font-weight: 500; color: #EDEFF3">PROCURATOR, the base agent</a>
+</div>
+</div>
+</section>
+
+<footer style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 48px 32px 56px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px">
+<div style="display: flex; align-items: center; gap: 12px">
+<img src="assets/procurator-logo.svg" alt="" width="34" height="34" style="display: block">
+<span style="font-weight: 600; font-size: 14px; letter-spacing: 0.1em">PROCURATOR-X</span>
+<span style="font-size: 14px; color: #7C869B">by Primaris Research Group</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px">
+<a href="@X_REPO_URL@" style="text-decoration: none; color: #9AA3B5">GitHub</a>
+<a href="@HOME@x/guide/" style="text-decoration: none; color: #9AA3B5">User guide</a>
+<a href="@HOME@" style="text-decoration: none; color: #9AA3B5">PROCURATOR</a>
+<a href="docs/" style="text-decoration: none; color: #9AA3B5">Docs</a>
+<a href="@X_REPO_URL@/issues" style="text-decoration: none; color: #9AA3B5">Report a problem</a>
+<span style="color: #9AA3B5">Primaris Research Group</span>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #7C869B; max-width: 900px">Company and product names identify the tools PROCURATOR-X works with. No affiliation or endorsement is implied. Preview release for testers, not independently audited. This page describes what the code does; it carries no proof levels until live runs are recorded. © 2026 Primaris Research Group. Apache-2.0.</p>
+<!--analytics--><p style="margin: 0; font-size: 12px; line-height: 1.6; color: #5B6475; max-width: 900px">This site counts visits, video plays and sign-ups with Google Analytics, with its advertising features off. In the EEA, the UK and Switzerland it sets no analytics cookies.</p><!--/analytics-->
+</div>
+</footer>
+
+</div>
+</body>
+</html>

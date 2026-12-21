@@ -51,7 +51,7 @@ The full picture is in [Architecture](../engineering/architecture.md).
 | Edition | What it is | On this site |
 |---|---|---|
 | **PROCURATOR** | Everything above | Yes |
-| **PROCURATOR-X** | An add-on laid over a matching PROCURATOR release: code builds on your own Mac or PC, with build approvals by passkey | Not in this release |
+| **PROCURATOR-X** | An add-on laid over a matching PROCURATOR release: code builds on your own Mac, PC or a separate workbench server, with build approvals by passkey. In preview, in its own repository | No: [its own pages](https://procurator.primaris-research.org/x/) |
 
 An add-on reaches the core only through declared extension points, and the core never imports add-on files. See [Add-ons](../engineering/add-ons-and-layers.md).
 

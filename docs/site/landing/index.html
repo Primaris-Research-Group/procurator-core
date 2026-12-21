@@ -56,13 +56,14 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <img src="assets/procurator-logo.svg" alt="" width="38" height="38" style="display: block">
 <span style="font-weight: 600; font-size: 16px; letter-spacing: 0.1em">PROCURATOR</span>
 </a>
-<nav class="nav-links" aria-label="Sections" style="display: flex; gap: 32px; font-size: 14px">
+<nav class="nav-links" aria-label="Sections" style="display: flex; gap: 24px; font-size: 14px; white-space: nowrap">
 <!--clip--><a href="#watch" style="text-decoration: none; color: #9AA3B5">Watch</a><!--/clip-->
 <a href="#whats-new" style="text-decoration: none; color: #9AA3B5">What's new</a>
 <a href="#capabilities" style="text-decoration: none; color: #9AA3B5">Capabilities</a>
 <a href="#approval" style="text-decoration: none; color: #9AA3B5">Approvals</a>
 <a href="#architecture" style="text-decoration: none; color: #9AA3B5">Architecture</a>
 <a href="#dashboard" style="text-decoration: none; color: #9AA3B5">Dashboard</a>
+<a href="#x" aria-label="PROCURATOR-X, the code-builds add-on" style="text-decoration: none; color: #9AA3B5">X</a>
 <a href="#install" style="text-decoration: none; color: #9AA3B5">Install</a>
 <!--public--><a href="#download" style="text-decoration: none; color: #9AA3B5">Download</a><!--/public-->
 <!--public--><a href="docs/" style="text-decoration: none; color: #9AA3B5">Docs</a><!--/public-->
@@ -650,6 +651,87 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 </div>
 </section>
 
+<section id="x" style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 40px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">PROCURATOR-X · Preview 1</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">The same discipline, for code.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #9AA3B5">PROCURATOR-X is the code-builds add-on. You approve a build plan once, Claude Code or Codex writes and tests the change on a machine you own, and the work comes back as a draft pull request that says what was checked and on which commit. Nothing is merged or deployed by it.</p>
+</div>
+<div style="overflow-x: auto; padding-bottom: 8px">
+<svg class="pc-diagram" role="img" aria-label="One build: a build plan, one approval, a builder pulls it, agent rounds, three gates and a change check, then a draft pull request for you" viewBox="0 0 1120 372" style="display: block; width: 100%; min-width: 900px; height: auto">
+<defs><marker id="xbuild-w" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#5A6378"/></marker><marker id="xbuild-a" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#3BB8EE"/></marker></defs>
+<rect x="16" y="24" width="260" height="112" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="34" y="54" font-size="15" font-weight="600" fill="#EDEFF3">Build plan</text>
+<text x="34" y="78" font-size="13" fill="#9AA3B5">BUILD.md: a goal, acceptance</text>
+<text x="34" y="98" font-size="13" fill="#9AA3B5">items, the paths it may change</text>
+<rect x="292" y="24" width="260" height="112" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="310" y="54" font-size="15" font-weight="600" fill="#EDEFF3">One approval</text>
+<text x="310" y="78" font-size="13" fill="#9AA3B5">bound to a hash of the exact</text>
+<text x="310" y="98" font-size="13" fill="#9AA3B5">packet; a change needs a new one</text>
+<rect x="568" y="24" width="260" height="112" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="586" y="54" font-size="15" font-weight="600" fill="#EDEFF3">A builder pulls it</text>
+<text x="586" y="78" font-size="13" fill="#9AA3B5">your Mac, your PC or the box,</text>
+<text x="586" y="98" font-size="13" fill="#9AA3B5">over its own restricted key</text>
+<rect x="844" y="24" width="260" height="112" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="862" y="54" font-size="15" font-weight="600" fill="#EDEFF3">Agent round</text>
+<text x="862" y="78" font-size="13" fill="#9AA3B5">Claude Code or Codex in a fresh</text>
+<text x="862" y="98" font-size="13" fill="#9AA3B5">clone, with pushing disabled</text>
+<path d="M 276 80 L 288 80" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#xbuild-w)"/>
+<path d="M 552 80 L 564 80" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#xbuild-w)"/>
+<path d="M 828 80 L 840 80" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#xbuild-w)"/>
+<path d="M 1024 136 L 1024 200" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#xbuild-w)"/>
+<text x="1038" y="172" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">done</text>
+<path d="M 924 204 L 924 140" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#xbuild-a)"/>
+<text x="910" y="172" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="end">a failure goes back as a fix round</text>
+<rect x="568" y="204" width="536" height="148" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="586" y="234" font-size="15" font-weight="600" fill="#EDEFF3">Three gates, then a check of the change itself</text>
+<text x="586" y="258" font-size="13" fill="#9AA3B5">1. Acceptance scripts: one per item, in this build's own folder</text>
+<text x="586" y="278" font-size="13" fill="#9AA3B5">2. The repository's tests, from the builder's own config</text>
+<text x="586" y="298" font-size="13" fill="#9AA3B5">3. A second agent reviews the diff with read-only tools</text>
+<text x="586" y="318" font-size="13" fill="#9AA3B5">Then: allowed paths, no secret files or keys, size limits</text>
+<rect x="236" y="204" width="292" height="148" rx="12" fill="#0F1A26" stroke="#3BB8EE" stroke-width="2"/>
+<text x="254" y="234" font-size="15" font-weight="600" fill="#EDEFF3">Draft pull request</text>
+<text x="254" y="258" font-size="13" fill="#9AA3B5">Verification section first:</text>
+<text x="254" y="278" font-size="13" fill="#9AA3B5">acceptance table, test result,</text>
+<text x="254" y="298" font-size="13" fill="#9AA3B5">review, open items, script digests</text>
+<text x="254" y="318" font-size="13" fill="#9AA3B5">nothing is merged or deployed</text>
+<rect x="16" y="204" width="180" height="148" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="34" y="234" font-size="15" font-weight="600" fill="#EDEFF3">You</text>
+<text x="34" y="258" font-size="13" fill="#9AA3B5">read it, then</text>
+<text x="34" y="278" font-size="13" fill="#9AA3B5">merge it or not</text>
+<path d="M 568 278 L 532 278" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#xbuild-w)"/>
+<path d="M 236 278 L 200 278" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#xbuild-w)"/>
+<text x="548" y="192" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="end">when the gates pass, or the rounds run out</text>
+</svg>
+</div>
+<div style="margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #0D2E40; color: #3BB8EE">Engineering</span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">How it works</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">Where each part runs, one build, a master run toward end goals, what each verdict means, and what ships switched off in Preview 1.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 14px"><a href="@HOME@x/" data-ga="x-engineering" style="color: #3BB8EE">Read the engineering page →</a></div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #0D2E40; color: #3BB8EE">User guide</span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Set up a workbench box</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">From a working PROCURATOR server to your first draft pull request in five steps, then your first master run.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 14px"><a href="@HOME@x/guide/" data-ga="x-guide" style="color: #3BB8EE">Read the user guide →</a></div>
+</article>
+<article style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div><span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #0D2E40; color: #3BB8EE">Source</span></div>
+<h3 style="margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600">Read the code</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #9AA3B5">Its own repository, Apache-2.0. It needs PROCURATOR 0.58.5 and only adds files: the Builds tab, the build store, the orchestrator and the builder.</p>
+<div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #1F2534; font-size: 14px"><a href="@X_REPO_URL@" data-ga="x-github" style="color: #3BB8EE">View PROCURATOR-X on GitHub →</a></div>
+</article>
+</div>
+<div style="margin-top: 20px; padding: 20px 24px; border: 1px solid #1F2534; border-radius: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #2A2010; color: #F1A429">Preview</span>
+<span style="font-size: 14px; color: #C5CBD8; flex: 1 1 320px">Preview 1 is for testers. This section says what the add-on does. It carries no proof level until its live runs are recorded.<!--xwait--> It needs PROCURATOR 0.58.5, which has not been published as a release yet: the current release is @RELEASE@.<!--/xwait--></span>
+</div>
+</div>
+</section>
+
 <section id="editions" style="border-top: 1px solid #1A1F2C">
 <div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px">
 <div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 48px">
@@ -663,9 +745,9 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">The base agent: chat, approval cards, browser nodes, the vault, e-mail, phone calls, background agents, research, the health module and the dashboard. Apache-2.0, built on the open-source OpenClaw gateway. Bring your own model keys.</p>
 </div>
 <div style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
-<span style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: transparent; color: #9AA3B5; box-shadow: inset 0 0 0 1px #3B4254">Planned</span>
+<span style="align-self: flex-start; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #0D2E40; color: #3BB8EE">Preview 1 · 0.3.0</span>
 <h3 style="margin: 0; font-size: 26px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">PROCURATOR-X</h3>
-<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">A developer layer that installs on top: queued build jobs on a pinned commit, a test gate, and a separate workbench server so code never shares a machine with your browser sessions. Public after its first real code tests.</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">The code-builds add-on, in its own repository: a build plan becomes a draft pull request, built by Claude Code or Codex on your own Mac, PC or a separate workbench server, with a verdict tied to the commit that was tested. Apache-2.0. Preview 1 is for testers, and its lab and parallel builders ship switched off. <a href="@HOME@x/" style="color: #3BB8EE">How it works</a> · <a href="@HOME@x/guide/" style="color: #3BB8EE">User guide</a></p>
 </div>
 </div>
 </div>
@@ -741,6 +823,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">What does it cost to run?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">The software is free. You pay for a small server and your model usage, on your own keys. In the live pilot a browser task cost about 12 cents on average, and the dashboard shows cost per day, source and model against a budget you set.</p></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Has it been audited?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Not yet. It has not been independently audited. The security model and the known gaps are <a href="engineering/known-security-gaps/" style="color: #3BB8EE">published as they are</a>. <!--public-->Security reports go through private GitHub advisories.<!--/public--></p></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">What will it never do?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Solve a CAPTCHA or disguise itself as a person, browse your bank or brokerage, type a card number, apply for credit, or show a password to the model. These are refused in code, not left to the model's judgment.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Can it write code too?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">With the PROCURATOR-X add-on, now in preview for testers. A build plan you approve becomes a draft pull request, built on your own Mac, PC or a separate workbench server. It never merges or deploys. <a href="@HOME@x/" style="color: #3BB8EE">How PROCURATOR-X works</a></p></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Where does my data go?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">It stays on your server and your computers. Model requests go to the provider you choose, on your own key; chat goes through the chat app you connect; searches go to Google only when you turn search on. PROCURATOR itself sends nothing to us.</p></div>
 </div>
 </div>

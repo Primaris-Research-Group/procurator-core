@@ -33,4 +33,4 @@ What is planned next is listed on the pages where you would look for it, marked 
 - **Setup:** signed installers, an **Update** button and `procurator upgrade`, first-time phone activation from the dashboard, a support bundle.
 - **Households:** a household layer on the admin's server (add a member in one step, upgrades in order).
 - **Browsing:** platform kits beyond Salesforce, the rerun of the live benchmark after the browsing rework, the overnight live suite.
-- **Building:** PROCURATOR-X (code builds on your own machines), the add-on API v1.
+- **Building:** the add-on API v1. PROCURATOR-X (code builds on your own machines) is released on its own, as a preview: see [its pages](https://procurator.primaris-research.org/x/).
