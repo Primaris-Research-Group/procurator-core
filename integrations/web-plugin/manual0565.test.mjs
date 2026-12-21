@@ -1,6 +1,8 @@
 // 0.56.5 (Dec 8): asked "What version of PROCURATOR are you running and can you send me the link to my PROCURATOR dashboard",
 // the assistant said 0.56.1 (the number was never raised after 0.56.1) and could give only /panel, no address.
 import test from 'node:test';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {manual, selfQuestions, selfNote, dashboardLine, dashboardUrl, publicBase, withAddress, registerSupport, IDENTITY, VERSION} from './support.mjs';
@@ -15,7 +17,13 @@ test('the version is one number everywhere, and the release history has its row'
   const plugin = JSON.parse(fs.readFileSync(new URL('./openclaw.plugin.json', import.meta.url))).version;
   const xf = new URL('../web/addons/x.json', import.meta.url);   // PROCURATOR-X's manifest is present only where the add-on is installed
   assert.equal(VERSION, pkg); assert.equal(plugin, pkg);
-  if (fs.existsSync(xf)) assert.equal(JSON.parse(fs.readFileSync(xf)).requires, pkg);
+  // PROCURATOR-X before 0.2.0 named one release; from 0.2.0 it names a range and the layer interface, which core's own
+  // installer check decides (addons.py accepts, the same command install-x.sh asks).
+  if (fs.existsSync(xf)) {
+    const req = JSON.parse(fs.readFileSync(xf)).requires;
+    if (typeof req === 'string') assert.equal(req, pkg);
+    else assert.doesNotThrow(() => execFileSync('python3', [fileURLToPath(new URL('../web/addons.py', import.meta.url)), 'accepts', fileURLToPath(xf)], {stdio: 'pipe'}), 'core ' + pkg + ' takes X (' + JSON.stringify(req) + ')');
+  }
   assert.notEqual(pkg, '0.56.1');
   const deployTest = fs.readFileSync(new URL('../../bin/test-deployment.sh', import.meta.url), 'utf8');
   assert.doesNotMatch(deployTest, /^EXPECT=\d/m, 'test-deployment.sh reads the version from the plugin');
