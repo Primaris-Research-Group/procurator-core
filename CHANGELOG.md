@@ -2,6 +2,16 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 hotfix 3 — 2026-12-21 — every agent can read every research source (web 0.58.5)
+
+From T-146 (Dec 21): a Document analyst task asked to catalog emails in Outlook on the Mac stopped at once, because Document analyst had no browser tools, so no Outlook reader. The owner could not fix it: a shipped agent's connectors are not among the settings, and `/job … tools full` only unlocks what the agent lists. The same gap had been closed for Correspondence alone on Nov 30 (T-42/T-43); Document analyst also had no web search or page reading.
+
+- **A research floor.** Every task's lead and helpers now get the read tools of the research sources, whatever their agent lists: web search and page reading, Outlook and the home and cloud browsers (open, read, look; no clicks or form steps), Drive and documents, Gmail, iCloud and IMAP mail, calendar, contacts, the library, matters, memory, places, the NPI registry and call transcripts.
+- **What it does not change.** Nothing that drafts, writes, sends, books, calls or pays is added; those stay with the agents that list them. An explicit "off" in an agent stays off. Health tasks, the verifier and the heavy-research collector get no floor. A tool the owner removed (`remove_tools`) stays removed.
+- The agent page (`agent_get`) and its tool count show what a task under the agent gets. The manual's work topic says it in one line.
+
+Tools per agent (lead): Document analyst 43 → 90, Coding 51 → 95, Phone call 61 → 108, Correspondence 82 → 107, Medical 64 → 89, Financial analysis 71 → 97, Browser workflow 106 → 125, General 102 → 110, Legal 100 → 109, Deep research 91 → 99; Health records and the verifier unchanged. Tests: 6 new agent tests.
+
 ## 0.58.5 hotfix 1 — 2026-12-21 — correct a long Google Doc in place, and file it in your own folder (Google output connector 1.3.0; web stays 0.58.5)
 
 From five tasks in a row on one request (Dec 21): compile a transcript of about 57,000 characters into a Google Doc and save it in a named Drive folder. Each task ended with the draft uncorrected and in the assistant's folder, because the only way to change a doc was to retype all of it, and no file could leave the workspace. Unit tests pass; none of it has run live yet.

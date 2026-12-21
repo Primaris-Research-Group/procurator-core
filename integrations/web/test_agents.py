@@ -375,3 +375,74 @@ class Overrides(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ResearchFloor(unittest.TestCase):
+    """0.58.5 hotfix 3 (Dec 21, T-146): a Document analyst task asked to read Outlook had no browser tools, and the owner could not add
+    them. Every task's lead and helpers now read every research source; nothing more."""
+    READS = {'outlook_mail', 'web_browser_open', 'web_browser_snapshot', 'search_web', 'web_read', 'google_search',
+             'mail_icloud_search', 'mail_icloud_read', 'drive_read_document', 'calendar_events', 'contacts_search', 'phone_read_call'}
+
+    def setUp(self):
+        self.a = store()
+        self.tools = connectors.Registry().tools()
+
+    def test_every_non_health_agent_reads_every_research_source(self):
+        for x in self.a.all():
+            if x['id'] in ('health-records', 'verifier'):
+                continue
+            lead = set(self.a.resolve_tools(x, 'lead', research_floor=True))
+            helper = set(self.a.resolve_tools(x, 'helper', only_read=True, research_floor=True))
+            available = {t for t in self.READS if t in self.tools}
+            self.assertEqual(available - lead, set(), x['id'])
+            self.assertEqual(available - helper, set(), x['id'])
+
+    def test_the_floor_adds_reads_only(self):
+        for aid in ('document-analyst', 'coding', 'phone-call', 'correspondence'):
+            x = self.a.effective(aid)
+            before = set(self.a.resolve_tools(x, 'lead'))
+            after = set(self.a.resolve_tools(x, 'lead', research_floor=True))
+            added = after - before - ap.BROWSER_CLOSERS
+            self.assertTrue(added or aid == 'correspondence' and not added, aid)
+            self.assertEqual(sorted(n for n in added if self.tools.get(n, {}).get('risk') != 'read'), [], aid)
+        da = set(self.a.resolve_tools(self.a.effective('document-analyst'), 'lead', research_floor=True))
+        for never in ('web_task_step', 'mail_request_review', 'mail_create_draft', 'phone_prepare_call', 'calendar_create_event', 'account_balances'):
+            self.assertNotIn(never, da, never)
+
+    def test_explicit_off_stays_off_and_the_verifier_and_health_are_untouched(self):
+        ver = self.a.effective('verifier')
+        self.assertEqual(ver['tools']['connectors'].get('browser'), 'off')
+        self.assertEqual(set(self.a.resolve_tools(ver, 'verifier', only_read=True, research_floor=True)),
+                         set(self.a.resolve_tools(ver, 'verifier', only_read=True)), 'the verifier never takes the floor')
+        hr = self.a.effective('health-records')
+        self.assertEqual(set(self.a.resolve_tools(hr, research_floor=True)), set(self.a.resolve_tools(hr)), 'a health agent never takes the floor')
+        self.assertNotIn('memory_search', self.a.resolve_tools(hr, research_floor=True))
+        x = copy.deepcopy(self.a.effective('document-analyst'))
+        x['tools']['connectors']['browser'] = 'off'
+        self.assertNotIn('outlook_mail', self.a.resolve_tools(x, research_floor=True))
+
+    def test_remove_tools_still_wins(self):
+        x = copy.deepcopy(self.a.effective('document-analyst'))
+        x['remove_tools'] = ['outlook_mail']
+        self.assertNotIn('outlook_mail', self.a.resolve_tools(x, research_floor=True))
+        self.assertIn('web_browser_open', self.a.resolve_tools(x, research_floor=True))
+
+    def test_a_planned_task_gets_the_floor_and_a_health_task_does_not(self):
+        a = store(caller=answer('document-analyst', stakes='high', sources=2))
+        setup = a.plan('T-146', 'Catalog the GME emails in my Outlook on the Mac and save them in a Google Doc in my Scion Case folder')
+        self.assertEqual(setup['agent'], 'document-analyst')
+        for t in ('outlook_mail', 'web_browser_open', 'web_browser_close', 'search_web', 'web_read'):
+            self.assertIn(t, setup['tools'], t)
+        self.assertIn('outlook_mail', setup['helper_tools'])
+        self.assertNotIn('web_browser_open', setup['verifier_tools'])
+        # A request the health check flags never takes the floor, whichever agent leads it.
+        h = store(caller=answer('document-analyst'), taint=lambda t: True)
+        hs = h.plan('T-147', 'Summarize the lab letters in my mail and put them in a Google Doc')
+        self.assertTrue(hs['health'])
+        plain = set(h.resolve_tools(h.effective(hs['agent']), 'lead'))
+        self.assertEqual(set(hs['tools']) - plain - ap.BROWSER_CLOSERS, set(), 'nothing from the floor in a health task')
+
+    def test_the_agent_page_lists_what_a_task_gets(self):
+        self.assertIn('outlook_mail', self.a.call('agent_get', {'id': 'document-analyst'})['tools'])
+        self.assertNotIn('memory_search', self.a.call('agent_get', {'id': 'health-records'})['tools'])
+        self.assertNotIn('web_browser_open', self.a.call('agent_get', {'id': 'verifier'})['tools'])

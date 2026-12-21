@@ -175,6 +175,13 @@ def models():
     return out
 
 
+# 0.58.5 hotfix 3 (Dec 21, T-146): a Document analyst task asked to read Outlook had no browser tools, and none of the owner's
+# settings could add them: a shipped agent's connectors are not tunable, and "tools full" only unlocks what the agent lists. The
+# same gap had been closed for Correspondence alone on Nov 30 (T-42/T-43). Every task's lead and helpers now get the READ tools
+# of these research sources, whatever their agent lists. Nothing that drafts, writes, sends, pays or clicks is added; an explicit
+# "off" in the agent stays off; health tasks, the verifier and the heavy-research collector get no floor; remove_tools still wins.
+RESEARCH_FLOOR = ('research', 'browser', 'documents', 'gmail', 'icloud-mail', 'imap-mail', 'google-calendar', 'google-contacts',
+                  'core-accounts', 'library', 'matters', 'memory', 'places', 'npi-registry', 'phone')
 BROWSER_OPENERS = {'web_browser_open'}           # 0.56.3: the pair rule in resolve_tools
 BROWSER_CLOSERS = {'web_browser_close'}
 MODEL_WORDS = ('chat', 'other-family')     # the chat's current model; a model from another family than the lead's
@@ -474,9 +481,14 @@ class Agents:
         cm = self.connector_map(active=False) or {}
         return {cid: m.get('class', 'general') for cid, m in cm.items()}
 
-    def resolve_tools(self, a, role='lead', only_read=False, removed=()):
+    def takes_floor(self, a):
+        """For displays: whether a task led by this agent gets RESEARCH_FLOOR (never the verifier, never a health agent)."""
+        return a.get('id') != 'verifier' and not health_agent(a, self.connector_classes())
+
+    def resolve_tools(self, a, role='lead', only_read=False, removed=(), research_floor=False):
         """Exact tool names for a role: tools of each connector up to its level, plus add, minus remove, plus the role's engine tools.
-        Read-only roles (helpers, the verifier) keep only read-class tools."""
+        Read-only roles (helpers, the verifier) keep only read-class tools. research_floor: the lead and helpers also get the read
+        tools of RESEARCH_FLOOR (callers pass it off for health tasks)."""
         cm = self.connector_map() or {}
         names = set()
         for cid, level in a['tools']['connectors'].items():
@@ -486,6 +498,14 @@ class Agents:
             for name, spec in (cm.get(cid, {}).get('tools') or {}).items():
                 if spec.get('risk') in allowed:
                     names.add(name)
+        if research_floor and role in ('lead', 'helper') and not (a.get('privacy') or {}).get('health'):
+            listed = a['tools']['connectors']
+            for cid in RESEARCH_FLOOR:
+                if listed.get(cid) == 'off':
+                    continue
+                for name, spec in (cm.get(cid, {}).get('tools') or {}).items():
+                    if spec.get('risk') == 'read':
+                        names.add(name)
         tools = self.registry.tools() if self.registry is not None else {}
         for name in a['tools']['add']:
             spec = tools.get(name)
@@ -569,7 +589,7 @@ class Agents:
         hp = health_problems(a, self.connector_classes())
         if hp:
             raise AgentError('Refused by the health rule (health tasks use Anthropic models only): ' + '; '.join(hp) + '.')
-        unknown = [t for t in a.get('remove_tools') or [] if t not in set(self.resolve_tools(base))]
+        unknown = [t for t in a.get('remove_tools') or [] if t not in set(self.resolve_tools(base, research_floor=True))]
         if unknown:
             raise AgentError('remove_tools names tools this agent does not have: %s.' % ', '.join(unknown[:8]))
         clean = {k: (a['select']['auto'] if k == 'select_auto' else a.get(k)) for k in merged}
@@ -700,10 +720,10 @@ class Agents:
         for cid in removed:
             if trimmed['tools']['connectors'].get(cid) == 'act':
                 trimmed['tools']['connectors'][cid] = 'draft'
-        setup['tools'] = self.resolve_tools(trimmed, 'lead')
+        setup['tools'] = self.resolve_tools(trimmed, 'lead', research_floor=not is_health)
         helper_agent = self.effective('document-analyst') if a['helpers'].get('agent') == 'document-analyst' else trimmed
         lead_tools = set(setup['tools'])
-        setup['helper_tools'] = sorted((set(self.resolve_tools(helper_agent, 'helper', only_read=True)) & (lead_tools | set(ENGINE_TOOLS['helper']))) | set(ENGINE_TOOLS['helper']))
+        setup['helper_tools'] = sorted((set(self.resolve_tools(helper_agent, 'helper', only_read=True, research_floor=not is_health)) & (lead_tools | set(ENGINE_TOOLS['helper']))) | set(ENGINE_TOOLS['helper']))
         ver = self.effective('verifier')
         if is_health:
             ver = copy.deepcopy(ver)
@@ -922,7 +942,7 @@ class Agents:
         with self.db() as db:
             db.execute('INSERT INTO custom(agent_id,version,data,at,by,enabled,archived) VALUES(?,?,?,?,?,?,NULL)',
                        (a['id'], ver, canonical(a), self.now(), str(by)[:40], enabled))
-        return {'agent': a['id'], 'version': ver, 'enabled': bool(enabled), 'new': not live, 'tools': len(self.resolve_tools(a)) if self.registry else None,
+        return {'agent': a['id'], 'version': ver, 'enabled': bool(enabled), 'new': not live, 'tools': len(self.resolve_tools(a, research_floor=self.takes_floor(a))) if self.registry else None,
                 'changes': diff(json.loads(prev['data']) if live else None, a)}
 
     def custom_copy(self, source, new_id, name, by='owner'):
@@ -1058,9 +1078,9 @@ class Agents:
         for cid in removed:
             if trimmed['tools']['connectors'].get(cid) == 'act':
                 trimmed['tools']['connectors'][cid] = 'draft'
-        lead = self.resolve_tools(trimmed, 'lead')
-        helper = sorted((set(self.resolve_tools(trimmed, 'helper', only_read=True)) & (set(lead) | set(ENGINE_TOOLS['helper']))) | set(ENGINE_TOOLS['helper']))
-        full = self.resolve_tools(a, 'lead')
+        lead = self.resolve_tools(trimmed, 'lead', research_floor=not is_health)
+        helper = sorted((set(self.resolve_tools(trimmed, 'helper', only_read=True, research_floor=not is_health)) & (set(lead) | set(ENGINE_TOOLS['helper']))) | set(ENGINE_TOOLS['helper']))
+        full = self.resolve_tools(a, 'lead', research_floor=not is_health)
         out = {'agent': a['id'], 'version': a.get('version'), 'health': is_health, 'complexity': pick['complexity'], 'stakes': pick['stakes'],
                'lead': setup['lead'], 'helpers': setup['helpers'], 'verifier': setup['verifier'], 'budget_usd': setup['budget_usd'], 'reasons': setup['reasons'],
                'tools': {'lead': lead, 'helper': helper, 'left_out_for_this_request': sorted(set(full) - set(lead))}, 'cost_ceiling_usd': setup['budget_usd']}
@@ -1080,7 +1100,7 @@ class Agents:
             d = self.describe(x)
             d['instructions'] = x['instructions'] + ('\n\n' + x['extra_instructions'] if x.get('extra_instructions') else '')
             d['read_first'] = x['read_first']
-            d['tools'] = self.resolve_tools(x)
+            d['tools'] = self.resolve_tools(x, research_floor=self.takes_floor(x))   # what a task under it gets
             if privileged:
                 d['versions'] = self.versions(x['id'])
                 d['models'] = {k: {'label': v['label'], 'provider': v['provider']} for k, v in models().items()}
