@@ -82,6 +82,32 @@ class Manifests(unittest.TestCase):
             r = subprocess.run([sys.executable, str(HERE / 'addons.py'), 'accepts', str(Path(d, 'demo.json'))], capture_output=True, text=True)
             self.assertEqual(r.returncode, 1)
 
+    def test_capabilities_an_add_on_needs_are_checked_before_anything_is_copied(self):
+        """v0.4.0 MA-00: an add-on names the Core capabilities it needs; a Core without one refuses it with a message that names
+        the capability and says to upgrade, through the same accepts check install-x.sh runs before copying anything."""
+        import features
+        ver = json.loads((INTEGRATIONS / 'web-plugin' / 'package.json').read_text())['version']
+        req = {'core': '>=' + ver, 'layer_api': ADD.LAYER_API}
+        have = manifest(requires=req, capabilities={'requires': ['features.v1']})
+        self.assertEqual(self.load(have)[0]['capabilities'], {'requires': ['features.v1']})
+        self.assertIsNone(ADD.requirement_problem(have, ver))
+        lacking = manifest(requires=req, capabilities={'requires': ['features.v1', 'conversations.v9']})
+        why = ADD.requirement_problem(lacking, ver)
+        self.assertIn('needs PROCURATOR capability conversations.v9', why)
+        self.assertIn('upgrade PROCURATOR', why)
+        self.assertIsNone(ADD.requirement_problem(lacking, ver, capabilities=features.CAPABILITIES + ('conversations.v9',)))
+        self.assertIsNone(ADD.requirement_problem(manifest(requires=req), ver), 'a manifest without the key needs nothing extra')
+        for bad in ({'requires': 'conversations.v1'}, {'requires': ['Conversations']}, {'requires': ['conversations']},
+                    {'requires': ['a.v1'], 'other': []}, {'provides': [1]}, []):
+            with self.assertRaises(ADD.AddonError, msg=repr(bad)):
+                self.load(manifest(requires=req, capabilities=bad))
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, 'demo.json').write_text(json.dumps(lacking))
+            r = subprocess.run([sys.executable, str(HERE / 'addons.py'), 'accepts', str(Path(d, 'demo.json'))], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1, r.stdout)
+            self.assertIn('conversations.v9', r.stdout)
+            self.assertTrue(any('conversations.v9' in p for p in ADD.problems([lacking], root=d)), 'addons.py check refuses it too')
+
     def test_tabs_land_after_their_slug_and_in_their_group(self):
         groups, tabs = [('Work', ('', 'compose')), ('Records', ('library',))], [('', 'Overview'), ('compose', 'Compose'), ('library', 'Library'), ('usage', 'Usage')]
         saved = ADD.INSTALLED
