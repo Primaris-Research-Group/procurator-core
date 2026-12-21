@@ -19,6 +19,9 @@ since: 0.1.0
 - **Sender name:** `/mailname Your Name` sets the name shown with your address (`/mailname off` for the address only).
 - **A copy to you:** `/mailautocc bcc|cc|off`, and `/mailautocc to gmail|icloud`.
 - **An address for the assistant:** `/assistantemail ADDRESS` (add `sendas` for a Gmail "Send mail as" address).
+- **Reply, reply all, forward (mail release):** the assistant answers a message in its own thread (Gmail, iCloud, and your Gmail, Yahoo and AOL mailboxes). A reply quotes the original; a forward carries its attachments. The review shows what is answered, the quoted text and every file, and nothing goes until `/mailsend`.
+- **Attachments:** Word, Excel, PowerPoint, RTF, text, CSV, calendar files, saved emails and ZIP files can now be attached, as well as pictures, video and PDF. A file from a received email can be attached to a new one.
+- **Your Gmail, Yahoo and AOL mailboxes** can send too, with the app password you connected; Yahoo and AOL keep a copy in Sent.
 - **Outlook (work mail):** read only, through `outlook_mail` in the browser signed in on your Mac or PC: list, search, open (never a browser task). If no Outlook browser is open, it opens the saved Outlook login first. PROCURATOR does not send Outlook mail.
 - The mailbox you name is the one read; if it cannot be reached, it says why and stops (it never swaps in another mailbox).
 - Marking read or unread and moving to Junk it does by itself.

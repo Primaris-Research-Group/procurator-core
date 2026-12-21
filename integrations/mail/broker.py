@@ -165,8 +165,15 @@ def normalize(data, assistant=None):
         if not assistant or not assistant.get('send'):
             raise ValueError('The assistant\'s own address is not set up for sending. The owner sets it with /assistantemail; use gmail or icloud meanwhile.')
         result = {'account': 'assistant', 'from': assistant['address']}
+    elif isinstance(data.get('account'), str) and data['account'].startswith('imap:'):
+        # Mail release A3 (Dec 21): a Gmail, Yahoo or AOL mailbox connected with an app password sends through its own provider.
+        boxes = {m['mailbox']: m for m in imap_mailboxes()}
+        box = boxes.get(data['account'][5:])
+        if not box:
+            raise ValueError('That mailbox is not connected. Use imap:<mailbox id from mail_accounts>, e.g. imap:yahoo-pat.')
+        result = {'account': data['account'], 'from': address(box['email'])}
     elif data.get('account') not in ACCOUNTS:
-        raise ValueError('Choose gmail, icloud or assistant.')
+        raise ValueError('Choose gmail, icloud, assistant or imap:<mailbox id from mail_accounts>.')
     else:
         result = {'account': data['account'], 'from': ACCOUNTS[data['account']]}
     total = []
@@ -263,6 +270,18 @@ def preview(draft):
         lines.append('Attachments (%d, bound by sha256):' % len(draft['attachments']))
         lines += Media.preview_lines(draft['attachments'])
     return '\n'.join(lines + ['Subject: ' + draft['subject'], '', draft['body']])
+
+
+# Mail release A3 (Dec 21): the provider's own sending server for each IMAP server PROCURATOR reads (TLS on 465, the app password).
+SMTP_HOSTS = {'imap.gmail.com': 'smtp.gmail.com', 'imap.mail.yahoo.com': 'smtp.mail.yahoo.com', 'imap.aol.com': 'smtp.aol.com'}
+SENT_COPY_HOSTS = ('imap.mail.yahoo.com', 'imap.aol.com')   # Gmail files a message sent through its server in Sent by itself
+
+
+def without_bcc(raw):
+    """The message as it goes on the wire: the Bcc line removed (Bcc recipients are given to the server separately)."""
+    msg = BytesParser(policy=email.policy.SMTP).parsebytes(raw)
+    del msg['Bcc']
+    return msg.as_bytes()
 
 
 # Mail release A2 (Dec 21): reply, reply-all and forward from any mailbox the service reads. The original is fetched read-only; the
@@ -553,6 +572,50 @@ class Provider:
         if not identifier:
             raise RuntimeError('Google returned no message receipt.')
         return identifier
+
+    def send_smtp(self, mailbox, raw, sender, recipients):
+        """Mail release A3: send the approved bytes (Bcc line removed) through the mailbox provider's own server."""
+        import smtplib, ssl
+        from icloud_mail import imap_host
+        config = json.loads(imap_path(mailbox).read_text())
+        host = SMTP_HOSTS.get(imap_host(config))
+        if not host:
+            raise ValueError('This mailbox cannot send.')
+        with smtplib.SMTP_SSL(host, 465, context=ssl.create_default_context(), timeout=45) as server:
+            server.login(config.get('username') or config['email'], config['password'])
+            refused = server.sendmail(sender, recipients, without_bcc(raw))
+        return {'host': host, 'refused': sorted(refused)}
+
+    def sent_copy(self, mailbox, raw, message_id):
+        """Mail release A3: a copy in Sent for Yahoo and AOL (Gmail files its own), unless one with this Message-ID is already there."""
+        import imaplib, ssl
+        from icloud_mail import imap_host
+        config = json.loads(imap_path(mailbox).read_text())
+        host = imap_host(config)
+        if host not in SENT_COPY_HOSTS:
+            return {'filed_by': 'provider'}
+        client = imaplib.IMAP4_SSL(host, 993, ssl_context=ssl.create_default_context(), timeout=30)
+        try:
+            client.login(config.get('username') or config['email'], config['password'])
+            ok, rows = client.list()
+            sent = None
+            for row in rows or []:
+                if isinstance(row, bytes) and b'\\sent' in row.lower().split(b')')[0]:
+                    sent = row.rsplit(b' ', 1)[-1].decode('utf-8', 'replace')
+                    break
+            if not sent:
+                return {'filed': False, 'note': 'No Sent folder was found; the message was sent.'}
+            client.select(sent, readonly=True)
+            ok, found = client.uid('search', None, 'HEADER', 'Message-ID', '"' + message_id + '"')
+            if ok == 'OK' and found and found[0]:
+                return {'filed_by': 'provider'}
+            ok, _ = client.append(sent, '(\\Seen)', imaplib.Time2Internaldate(time.time()), without_bcc(raw))
+            return {'filed': ok == 'OK', 'folder': sent.strip('"')}
+        finally:
+            try:
+                client.logout()
+            except Exception:
+                pass
 
     def original(self, source):
         """Mail release A2: the message being answered, parsed, read-only; and its Gmail thread id when it is a Gmail message."""
@@ -1519,6 +1582,8 @@ class Broker:
                     raise ValueError('iCloud sending awaits its verified cloud relay. The draft is saved; no send approval was issued.')
                 if draft['account'] in ('gmail', 'assistant') and not self.provider.gmail_ready():
                     raise ValueError('Gmail needs the additional send permission before a send review can be requested.')
+                if draft['account'].startswith('imap:'):
+                    imap_path(draft['account'][5:])     # still connected
                 footer = ('\n\nCopy the ENTIRE line below, including both codes, and send it in this chat within 30 minutes:\n/mailsend ' + row['id'] + ' ' + row['hash'][:16] +
                     '\n\nCancel: /mailcancel ' + row['id'] + '\nAny edit requires a new draft and approval.')
                 parts = review_parts(row['id'], preview(draft), footer)
@@ -1555,12 +1620,20 @@ class Broker:
                         with self.db() as db:
                             db.execute("UPDATE drafts SET status='cancelled', reviewed=NULL WHERE id=?", (row['id'],))
                         raise ValueError('The stored message no longer matches what was approved (attachments or content changed). Nothing was sent; the draft is cancelled.')
-                if (account in ('gmail', 'assistant') and not self.provider.gmail_ready()) or (account == 'icloud' and not self.provider.icloud_send_ready()):
+                if account.startswith('imap:'):
+                    imap_path(account[5:])
+                elif (account in ('gmail', 'assistant') and not self.provider.gmail_ready()) or (account == 'icloud' and not self.provider.icloud_send_ready()):
                     raise ValueError('Sending from this account is unavailable.')
                 with self.db() as db:
                     db.execute("UPDATE drafts SET status='sending' WHERE id=?", (row['id'],))
                 try:
-                    if account in ('gmail', 'assistant'):
+                    if account.startswith('imap:'):
+                        sent_draft = json.loads(row['draft'])
+                        rcpts = sent_draft['to'] + sent_draft['cc'] + sent_draft['bcc']
+                        outcome = self.provider.send_smtp(account[5:], row['raw'], sent_draft['from'], rcpts)
+                        status = 'partially_sent' if outcome.get('refused') else 'sent'
+                        receipt = json.dumps(outcome)
+                    elif account in ('gmail', 'assistant'):
                         thread = (json.loads(row['draft']).get('reply') or {}).get('thread_id') if account == 'gmail' else None
                         receipt = self.provider.send(row['raw'], thread_id=thread) if thread else self.provider.send(row['raw'])
                         status = 'sent'
@@ -1585,6 +1658,11 @@ class Broker:
                 self.emit('done' if status in ('sent', 'partially_sent') else 'error', 'email %s (draft %s, %s)' % (status.replace('_', ' '), row['id'], account), row['id'])
                 if account == 'icloud' and status in ('sent','partially_sent'):
                     result['sent_copy'] = self.save_copy(self.row(row['id']),'Sent')
+                if account.startswith('imap:') and status in ('sent', 'partially_sent'):
+                    try:
+                        result['sent_copy'] = self.provider.sent_copy(account[5:], row['raw'], row['message_id'] if 'message_id' in row.keys() else '')
+                    except Exception as error:
+                        result['sent_copy'] = {'filed': False, 'note': 'Sent, but the copy in Sent could not be made (%s).' % type(error).__name__}
                 return result
             raise ValueError('Unknown mail action.')
 
