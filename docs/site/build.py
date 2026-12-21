@@ -41,7 +41,7 @@ X_REPO_URL = 'https://github.com/Primaris-Research-Group/procurator-x'
 LANDING_PAGES = ('x/index.html', 'x/guide/index.html')
 # The PROCURATOR releases the add-on's current release takes (its RELEASE.json, 'requires'). While this tree's release is
 # outside it, the pages keep their <!--xwait-->...<!--/xwait--> notes, which say so; inside it, the notes are left off.
-X_NEEDS = ((0, 58, 5), (0, 59, 0))
+X_NEEDS = ((0, 58, 6), (0, 59, 0))   # PROCURATOR-X 0.3.1
 # The product's public home (landing/home.json) is a GitHub Pages site of its own, built with --landing-only.
 HOME_REDIRECT = (
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>PROCURATOR</title>\n'

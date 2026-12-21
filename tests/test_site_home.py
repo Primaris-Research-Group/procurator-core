@@ -131,8 +131,9 @@ class XPagesTest(unittest.TestCase):
             self.assertEqual(re.findall(r'>\s*(Proven|Partly proven|Tested)\s*<', t), [], page)
 
     def test_pages_say_so_while_this_release_is_outside_the_add_ons_range(self):
-        note = 'has not been published as a release yet'
-        for release, shown in (('0.58.3', True), ('0.58.5', False), ('0.58.9', False), ('0.59.0', True)):
+        # PROCURATOR-X 0.3.1 takes >=0.58.6 <0.59.0 (build.X_NEEDS); 0.58.5 is outside it now.
+        note = 'or newer, below 0.59: the current release is'
+        for release, shown in (('0.58.3', True), ('0.58.5', True), ('0.58.6', False), ('0.58.9', False), ('0.59.0', True)):
             built = Path(tempfile.mkdtemp())
             (built / 'assets').mkdir()
             b = build.Build(str(ROOT), False)
