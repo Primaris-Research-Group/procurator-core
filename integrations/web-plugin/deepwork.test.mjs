@@ -509,3 +509,56 @@ test('0.49.3: a task finished over a week ago is archived, not deleted; /job and
   assert.equal(back.result, 'Opens at 9 AM.');
   assert.equal(await dw.archivedTask('T-99'), null);
 });
+
+// Hotfix 5 (Dec 21, T-148): a ~60-email Outlook catalog filled the 60,000-character notes after 60 notes, and work_note told the
+// agent to finish with what it had (no doc, half the searches). Notes now hold 400,000 characters, and a later session reads the
+// older ones in full with work_notes_read instead of seeing only their headings.
+test('a large catalog keeps saving notes, and older notes can be read back in full by the task itself', async () => {
+  const {NOTES_MAX_CHARS: CAP, NOTES_READ_PAGE: PAGE, legText: leg} = await import('./deepwork.mjs');
+  const h = harness({script: async () => new Promise(() => { })});
+  h.dw.start({title: 'GME catalog', request: 'Catalog my GME emails from Outlook into a Google Doc'});
+  await new Promise(r => setTimeout(r, 20));
+  const key = 'agent:main:deepwork-1-l1';
+  const body = i => `Email ${i}: Mon 11/${(i % 28) + 1}/2026 9:${String(i % 60).padStart(2, '0')} AM, From Brazell, subject Recap ${i}. ` + 'Exact sentence quoted. '.repeat(40);
+  for (let i = 1; i <= 150; i++) await h.dw.note(key, {heading: `Email ${i} Recap`, text: body(i)});
+  const job = h.dw.get('T-1');
+  assert.equal(job.notes.length, 150);
+  assert.ok(job.notes.reduce((s, x) => s + x.text.length, 0) > 60000, 'well past the old 60,000-character cap');
+  // The next session sees the newest notes in full and is told how to read the rest.
+  const prompt = leg(job, 2);
+  assert.match(prompt, /older notes? show only their heading\. Before writing the deliverable, read them in full with work_notes_read/);
+  assert.match(prompt, /### Email 1 Recap \(leg 1; note 1, text not shown here: work_notes_read from=1\)/);
+  assert.match(prompt, /### Email 150 Recap \(leg 1\)\nEmail 150:/);
+  assert.doesNotMatch(prompt, /see \/job/);
+  // Reading back: pages in order, by number, and by words; nothing lost between pages.
+  let from = 1, seen = [];
+  for (let guard = 0; guard < 100; guard++) {
+    const r = await h.dw.readNotes(key, {from});
+    assert.ok(r.notes.length <= PAGE + 2000);
+    seen.push(...[...r.notes.matchAll(/### \[(\d+)\]/g)].map(m => Number(m[1])));
+    if (r.complete) break;
+    from = r.next_from;
+  }
+  assert.deepEqual(seen, Array.from({length: 150}, (_, i) => i + 1));
+  const hit = await h.dw.readNotes(key, {query: 'recap 142'});
+  assert.equal(hit.matching, 1); assert.match(hit.notes, /### \[142\] Email 142 Recap/); assert.match(hit.notes, /Exact sentence quoted\./);
+  // Only the session's own task; never from the chat or a forged key.
+  await assert.rejects(h.dw.readNotes('agent:main:main', {}), /only inside a background task/);
+  await assert.rejects(h.dw.readNotes('agent:main:deepwork-9-l1', {}), /Unknown task T-9/);
+  // A follow-up that continues T-1 reads T-1's notes in full (the prompt used to point at work_get, a chat-only tool); no other task's.
+  const {job: next} = h.dw.start({title: 'GME catalog, continued', request: 'Continue T-1 and write the Google Doc', continues: 'T-1'});
+  const other = h.dw.start({title: 'Unrelated', request: 'Some other request for this test'}).job;
+  await new Promise(r => setTimeout(r, 20));
+  const k2 = `agent:main:deepwork-${next.n}-l1`;
+  const prev = await h.dw.readNotes(k2, {task: 'T-1', query: 'recap 7'});
+  assert.equal(prev.job, 'T-1'); assert.match(prev.notes, /### \[7\] Email 7 Recap/);
+  await assert.rejects(h.dw.readNotes(k2, {task: other.id}), /reads this task's notes and those of T-1, the task it continues/);
+  await assert.rejects(h.dw.readNotes(key, {task: next.id}), /reads this task's notes, not T-/);
+  assert.equal((await h.dw.readNotes(k2, {})).job, next.id);
+  // The cap still exists; when reached, the agent is told to write the deliverable from its notes, not to stop with nothing.
+  const big = 'x'.repeat(3900);
+  let err = null;
+  for (let i = 0; i < 200 && !err; i++) { try { await h.dw.note(key, {heading: 'filler ' + i, text: big}); } catch (e) { err = e; } }
+  assert.ok(err, 'the cap is reached'); assert.match(err.message, /notes are full \(400,000 characters/); assert.match(err.message, /Write the deliverable now/);
+  assert.ok(h.dw.get('T-1').notes.reduce((s, x) => s + x.text.length + x.heading.length, 0) <= CAP);
+});

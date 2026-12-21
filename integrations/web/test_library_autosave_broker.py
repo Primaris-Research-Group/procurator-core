@@ -100,13 +100,16 @@ class AutosaveBroker(unittest.TestCase):
     # The library refuses PDFs when the server's PDF tools are missing; a Mac usually has none (the droplet has them,
     # and the deploy reruns this suite there), so this case runs only where pdftotext is installed, like test_extract.
     @unittest.skipUnless(shutil.which('pdftotext'), 'pdftotext not installed here (the server has it)')
-    def test_attach_pdf_ok_and_text_refused(self):
+    def test_attach_pdf_and_text_ok_and_unknown_refused(self):
         _, pdf = self.capture(PDF, 'contract.pdf')
         out = self.b.call('library_attach', {'item': pdf['item']['id']}, False)
         self.assertTrue(out['ref'].startswith('m_'))
+        # Mail release A1 (Dec 21): email carries plain text, CSV and calendar files, so a library text file attaches too.
         _, txt = self.capture(b'plain text document body', 'plain.txt')
+        self.assertTrue(self.b.call('library_attach', {'item': txt['item']['id']}, False)['ref'].startswith('m_'))
+        _, blob = self.capture(b'\x7fELF\x02\x01\x01\x00' + bytes(range(256)) * 4, 'tool.bin')
         with self.assertRaises(Exception) as cm:
-            self.b.call('library_attach', {'item': txt['item']['id']}, False)
+            self.b.call('library_attach', {'item': blob['item']['id']}, False)
         self.assertIn('cannot be attached', str(cm.exception))
 
     def test_drive_mirror_owner_action_and_capture(self):

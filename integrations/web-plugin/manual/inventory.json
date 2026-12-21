@@ -1158,6 +1158,10 @@
    "plugin": "mail"
   },
   {
+   "name": "mail_attachment_to_media",
+   "plugin": "web"
+  },
+  {
    "name": "mail_get_draft",
    "plugin": "mail"
   },
@@ -1631,6 +1635,10 @@
   },
   {
    "name": "work_note",
+   "plugin": "web"
+  },
+  {
+   "name": "work_notes_read",
    "plugin": "web"
   },
   {

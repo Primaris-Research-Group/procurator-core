@@ -5,7 +5,7 @@ audience: both
 status: proven
 keywords: [background task, job, jobs, task id, long task, research, report, agent, agents, verifier, routing, here:, matter, deadline, fact sheet, weak answer, grade, jobs, job]
 commands: [/jobs, /job, /jobcancel, /routing, /agents, /agent, /agentonce, /agentdefault, /matters, /matter, /weak, /grade, /answerbench, /mcprun, /activity]
-tools: [work_start, work_status, work_get, work_note, work_finish, work_wait, work_suggest_agent, agents_info, matter_get, matter_save, date_calc]
+tools: [work_start, work_status, work_get, work_note, work_notes_read, work_finish, work_wait, work_suggest_agent, agents_info, matter_get, matter_save, date_calc]
 since: 0.30.0
 ---
 ## What it does
@@ -22,6 +22,7 @@ Work that needs several sources, long documents or careful checking runs as a **
 - Change a task: `/job T-12 agent|model|effort|helpers|verifier|budget|tools VALUE`; `/job T-12 auto` resets.
 - Agents: `/agents`, `/agent legal`, `/agentonce NAME` (next request only), `/agentdefault MATTER NAME`. Every agent can read all research sources (web, Outlook and your browsers, Drive, mail, calendar, contacts); they differ in what they may change.
 - Missing facts do not stop a task: it delivers with marked `[blanks]`. A task that must stop says why.
+- **Long tasks (hotfix 5):** a task keeps up to 400,000 characters of notes (about 1,500 findings). Each work session sees the newest notes in full and reads the older ones with `work_notes_read`, so a catalogue of a hundred emails is written from all of them. For a big catalogue, give it room: `/job T-12 budget 3`.
 - **Matters** keep a fact sheet with sources and deadlines: `/matters`, `/matter NAME`, `/matter NAME deadline LABEL = YYYY-MM-DD + 30 days`. Deadline dates are computed by the server, never by the model.
 - **A matter's documents (0.56.3):** `/matter NAME folder LINK-OR-NAME` says which Google Drive folder holds them. Tasks and the chat look there, and at the fact sheet, before asking you for a document. A request to draft a letter, memo, demand, notice or appeal for a matter runs as a task under the matter's agent (checked), not in the chat; rewording what it wrote stays in the chat.
 - **A provider out of credit (0.56.3):** when Anthropic or OpenAI refuses requests for the account (no credit, quota used up, key refused), you get one message saying so. Until it answers again, tasks run on the other provider's models where one is set up, a check done by a model of the same family is labelled as such, and health tasks wait (Anthropic only). A task that cannot go on stops at once with the reason and keeps its notes.

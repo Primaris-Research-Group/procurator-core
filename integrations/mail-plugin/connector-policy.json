@@ -1318,6 +1318,11 @@
    "connector": "background-work",
    "risk": "own_write"
   },
+  "work_notes_read": {
+   "class": "general",
+   "connector": "background-work",
+   "risk": "read"
+  },
   "work_start": {
    "class": "general",
    "connector": "background-work",

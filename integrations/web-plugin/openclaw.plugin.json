@@ -188,6 +188,7 @@
    "work_status",
    "work_get",
    "work_note",
+   "work_notes_read",
    "work_finish",
    "work_wait",
    "agents_info",

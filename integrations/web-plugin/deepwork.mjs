@@ -90,7 +90,12 @@ export const slotsFor = lane => Number.isInteger(lane) && lane > 0 ? Math.max(1,
 export const NUDGE_MS = 240000;             // a chat turn still working after 4 minutes is told to hand off
 export const RESCUE_MIN_MS = 120000;        // only a chat turn that worked at least 2 minutes is moved automatically
 export class ModelRefused extends Error { }
-export const NOTES_MAX_CHARS = 60000;
+// Hotfix 5 (Dec 21, T-148): a catalog of ~60 emails filled the 60,000-character notes and work_note told the agent to finish with
+// what it had, before half the searches and before the document. Notes are the task's working memory, stored with the task, not
+// sent whole to the model: each session sees the newest notes in full (notesForPrompt) and reads older ones with work_notes_read.
+export const NOTES_MAX_CHARS = 400000;
+export const NOTES_MAX_COUNT = 1500;
+export const NOTES_READ_PAGE = 15000;
 export const NOTE_MAX_CHARS = 4000;
 export const RESULT_MAX_CHARS = 40000;
 export const KEEP_DAYS = 7;
@@ -296,13 +301,15 @@ HOW TO WORK
 };
 
 function notesForPrompt(notes, budget = 40000) {
-  // Newest notes in full; when the total is too long, older notes keep only their heading.
-  const out = []; let used = 0;
+  // Newest notes in full; when the total is too long, older notes keep only their heading and their number, and the session reads
+  // them in full with work_notes_read (hotfix 5: they used to say "see /job", which only the owner can do).
+  const out = []; let used = 0, omitted = 0;
   for (let i = notes.length - 1; i >= 0; i--) {
-    const x = notes[i], full = `### ${x.heading} (leg ${x.leg})\n${x.text}\n`;
+    const x = notes[i], num = i + 1, full = `### ${x.heading} (leg ${x.leg})\n${x.text}\n`;
     if (used + full.length <= budget) { out.unshift(full); used += full.length; }
-    else { const short = `### ${x.heading} (leg ${x.leg}; text omitted for length, see /job)\n`; out.unshift(short); used += short.length; }
+    else { const short = `### ${x.heading} (leg ${x.leg}; note ${num}, text not shown here: work_notes_read from=${num})\n`; out.unshift(short); used += short.length; omitted++; }
   }
+  if (omitted) out.unshift(`(${omitted} older note${omitted === 1 ? '' : 's'} show only their heading. Before writing the deliverable, read them in full with work_notes_read: from=1, then next_from, or query=words.)\n`);
   return out.join('\n').trim();
 }
 
@@ -589,7 +596,7 @@ export class DeepWork {
     const job = this.get(where.id); if (!job) throw new Error('Unknown task ' + where.id + '.');
     if (job.status !== 'running') throw new Error('Task ' + job.id + ' is ' + job.status + '; stop working on it now.');
     const used = job.notes.reduce((s, x) => s + x.text.length + x.heading.length, 0);
-    if (used + text.length > NOTES_MAX_CHARS || job.notes.length >= 200) throw new Error('This task\'s notes are full. Finish now with work_finish using what you have.');
+    if (used + text.length > NOTES_MAX_CHARS || job.notes.length >= NOTES_MAX_COUNT) throw new Error(`This task's notes are full (${NOTES_MAX_CHARS.toLocaleString('en-US')} characters or ${NOTES_MAX_COUNT} notes). Write the deliverable now from them (read older ones with work_notes_read), then finish; say in the result what is still to do.`);
     const srcs = cleanSources(sources);
     if (srcs.length) { const bad = await this.allowed(srcs.map(x => x.title + '\n' + x.quote).join('\n'), 'work_note'); if (bad) throw new Error(bad); }
     const finds = cleanFindings(findings);
@@ -604,6 +611,33 @@ export class DeepWork {
     const kept = await this.flush(job.id);
     const ledger = finds.length ? await this.recordFindings(job, finds) : null;
     return {saved: true, job: job.id, notes: job.notes.length, ...(ledger ? {ledger} : {}), ...(kept ? {} : {note: 'Saved here; the task store is slow to answer and gets it shortly.'})};
+  }
+
+  // Hotfix 5: this task's own notes, in full, in pages (by number, or those whose heading or text has the words). With task: the
+  // notes of the earlier task this one continues (and only that one; never a health task). The follow-up's prompt used to point
+  // at work_get, which exists only in the chat, so a task continuing T-148 would have seen its notes' headings only.
+  async readNotes(sessionKey, {from = 1, query = null, task = null} = {}) {
+    this.ready();
+    const where = legOf(sessionKey); if (!where) throw new Error('work_notes_read works only inside a background task.');
+    const own = this.get(where.id); if (!own) throw new Error('Unknown task ' + where.id + '.');
+    let job = own;
+    const want = task ? jobIdOf(task) : null;
+    if (task && want !== own.id) {
+      if (!want || want !== own.continues) throw new Error(`work_notes_read reads this task's notes${own.continues ? ` and those of ${own.continues}, the task it continues` : ''}, not ${clean(String(task), 20)}.`);
+      job = this.get(want) || (await this.archivedTask(want).catch(() => null));
+      if (!job) throw new Error(`${want} could not be read.`);
+      if (job.setup?.health) throw new Error(`${want} handled health records; its notes are not passed to another task.`);
+    }
+    const all = (job.notes || []).map((x, i) => ({...x, num: i + 1}));
+    const words = clean(query, 200).toLowerCase().split(/\s+/).filter(Boolean);
+    const pool = (words.length ? all.filter(x => words.every(w => (x.heading + '\n' + x.text).toLowerCase().includes(w))) : all).filter(x => x.num >= (Number.isInteger(from) && from > 0 ? from : 1));
+    const out = []; let used = 0, next = null;
+    for (const x of pool) {
+      const block = `### [${x.num}] ${x.heading} (leg ${x.leg})\n${x.text}`;
+      if (out.length && used + block.length > NOTES_READ_PAGE) { next = x.num; break; }
+      out.push(block); used += block.length;
+    }
+    return {job: job.id, total_notes: all.length, matching: pool.length, notes: out.join('\n\n') || '(no notes match)', ...(next ? {next_from: next} : {complete: true})};
   }
 
   async finish(sessionKey, {status = 'done', result, blocked = null, open_items = null, sources = null, findings = null}) {
@@ -1272,7 +1306,7 @@ export class DeepWork {
     const parts = [`EARLIER TASK ${prev.id} ("${clean(prev.title, 80)}", ${prev.status}${prev.finished ? ', finished ' + local(prev.finished_ms || Date.parse(prev.finished)) : ''}). This task continues it: start from what it established, do not redo its research.`,
       ...(finds.length ? ['ITS FINDINGS:', ...finds.map(f => `- ${f.question}: ${f.status === 'resolved' ? f.answer : f.status.replace('_', ' ') + (f.tried ? ' (tried: ' + f.tried + ')' : '')}${f.sources?.length ? ' [' + f.sources.slice(0, 2).join('; ') + ']' : ''}`)] : []),
       ...(prev.result ? ['ITS RESULT (as delivered):', clean(prev.result, 9000)] : []),
-      ...((prev.notes || []).length ? ['ITS NOTES (headings; read them with work_get ' + prev.id + ' if needed): ' + prev.notes.map(n => n.heading).slice(-30).join(' · ')] : [])];
+      ...((prev.notes || []).length ? [`ITS NOTES (${prev.notes.length}; the last headings below). Read them in full with work_notes_read task=${prev.id} (from=1, then next_from) before redoing any search: ` + prev.notes.map(n => n.heading).slice(-30).join(' · ')] : [])];
     job.context = clean((job.context ? job.context + '\n\n' : '') + parts.join('\n'), 14000);
     const own = job.setup?.owner || {}, st = job.setup;
     if (st && !st.health && st.drafting) {
@@ -1761,7 +1795,7 @@ export function turnWork(event, max = 24000) {
 
 // The engine's tools: [name, old name (kept for one release), where it exists].
 export const TOOL_NAMES = [['work_start', 'deep_work_start', 'chat'], ['work_status', 'deep_work_status', 'chat'], ['work_get', 'deep_work_get', 'chat'],
-  ['work_note', 'deep_work_note', 'job'], ['work_finish', 'deep_work_finish', 'job'], ['work_wait', null, 'job']];
+  ['work_note', 'deep_work_note', 'job'], ['work_notes_read', null, 'job'], ['work_finish', 'deep_work_finish', 'job'], ['work_wait', null, 'job']];
 
 // chatLimitS: the gateway's turn limit (agents.defaults.timeoutSeconds, 1800 on this box). 0.39.0 assumed a 7-minute chat limit
 // that the gateway had in fact rejected, and so would have treated any failed turn longer than 6m40s as timed out.
@@ -1844,6 +1878,12 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
     description: 'Save a finding of this background task (a heading and a few lines with references). Save after every source or finding: this work session can end at any moment, and only saved notes carry over.',
     parameters: {type: 'object', properties: {heading: str('Short heading.', 120), text: str('The finding, with references (message IDs, Drive IDs, chat URLs, dates).', NOTE_MAX_CHARS), sources: SOURCES_SCHEMA, findings: FINDINGS_SCHEMA}, required: ['heading', 'text'], additionalProperties: false},
     async execute(_id, a) { try { ctx.assertInvocationCurrent?.(); await loaded(); return text(await dw.note(ctx.sessionKey, a)); } catch (e) { return fail(e); } }}));
+
+  tool('work_notes_read', 'job', ctx => ({label: 'Read saved notes',
+    description: 'Read this background task\'s own saved notes in full, in pages: from a note number (from=1, then next_from), or only those with the words in query. Use it before writing the deliverable when older notes show only their heading. With task: the notes of the earlier task this one continues (EARLIER TASK above).',
+    parameters: {type: 'object', properties: {from: {type: 'integer', minimum: 1, maximum: 100000, description: 'First note number (default 1).'}, query: str('Only notes whose heading or text has all these words.', 200),
+      task: str('Only to read the earlier task this one continues, e.g. T-148. Leave out for this task\'s own notes.', 12)}, additionalProperties: false},
+    async execute(_id, a) { try { ctx.assertInvocationCurrent?.(); await loaded(); return text(await dw.readNotes(ctx.sessionKey, a || {})); } catch (e) { return fail(e); } }}));
 
   tool('work_finish', 'job', ctx => ({label: 'Finish background task',
     description: 'Finish this background task. status done: result is the complete answer for the owner, sent to them in Telegram exactly as written. status needs_owner: only for a decision, a sign-in or an approval that is theirs; set blocked to the reason and say exactly what you need, with what you found so far. A missing fact or document is not a reason to stop: deliver the work with marked [blanks] (status done). List in open_items what the answer still leaves unverified, each with the routes you tried.',

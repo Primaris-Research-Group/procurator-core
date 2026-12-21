@@ -2,6 +2,29 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## Mail release Part A — 2026-12-21 — reply and forward in the same thread, any file from a received email, sending from every connected mailbox (mail broker; web 0.58.5 hotfix 5)
+
+The server half of the mail release the owner asked for on Dec 21. The browser half (Outlook and webmail attachments and compose) is Part B, planned in `claude/PROCURATOR_MAIL_RELEASE_PART_B_BUILD_PLAN_2026-12-21.md`.
+
+- **Reply, reply-all and forward.** `mail_create_draft` takes `mode` (reply, reply_all, forward) and `source` (the account and message id of the email being answered). A reply quotes the original under "On DATE, NAME wrote:" and is sent with In-Reply-To and References, so it lands in the same conversation; on Gmail it also carries the thread id, checked first with a dry run. A forward puts the original inline under "Forwarded message" and carries its attachments; a long original also goes along whole as `Original message.eml`. The review shows "Reply to … (same thread)" or "Forward of …" on its first line.
+- **Any file from a received email.** `mail_attachment_to_media` copies an attachment from a Gmail, iCloud or IMAP email into the media store (checked by sha256), so a draft can attach it.
+- **More file types.** Email attaches Word, Excel, PowerPoint (new and old formats), RTF, ZIP, plain text, CSV, calendar (.ics) and saved email (.eml) files, besides images, video and PDF. Text types must be UTF-8.
+- **Sending from app-password mailboxes.** A Gmail, Yahoo or AOL mailbox connected with an app password (`imap:NAME`) sends through its own SMTP server; Yahoo and AOL get a copy filed in Sent. Bcc is never in the copy.
+- Every send keeps the exact-content review and `/mailsend` with the hash; attachments are checked again by sha256 at send.
+
+Tests: 8 reply and forward tests, 3 SMTP tests, contract, Gmail API and document-reader additions. Deploy with both deploy scripts (web first, then mail).
+
+## 0.58.5 hotfix 5 — 2026-12-21 — a long task no longer runs out of notes (web 0.58.5)
+
+From T-148 (Dec 21): a task cataloguing about 60 GME emails from Outlook saved one note per email and, at note 60, `work_note` answered that the task's notes were full (60,000 characters) and told it to finish with what it had. It stopped before half the searches and before the Google Doc.
+
+- **Room for big catalogues.** A task's notes hold 400,000 characters and 1,500 notes. Notes are stored with the task; a work session still sees only the newest ones in full (40,000 characters), so a bigger store does not make each session dearer.
+- **Older notes can be read back.** New engine tool `work_notes_read` (lead and helper agents; risk read): the task's own notes in full, in pages of 15,000 characters, from a note number or matching words. Notes beyond the session's 40,000 characters show their number and "work_notes_read from=N", and the session is told to read them before writing the deliverable. They used to say "see /job", which only the owner can do.
+- **If the limit is ever reached,** the agent is told to write the deliverable from its notes and say what is left, not to finish with what it has.
+- **A follow-up reads the earlier task's notes.** A task that continues another ("continue T-148") was told to read the earlier notes with `work_get`, which exists only in the chat, so it saw their headings only. It now reads them in full with `work_notes_read task=T-148`: only the task it continues, never a task that handled health records.
+
+Tests: 1 new engine test (150 notes past the old limit, paged and searched read-back, a follow-up reading the task it continues and no other, the new limit message).
+
 ## 0.58.5 hotfix 4 — 2026-12-21 — an email is read in full (mail broker; web 0.58.5)
 
 From T-147 (Dec 21): a Correspondence task asked for a verbatim record of the owner's attorney emails could not produce one. Reading one message fetched only its first 128 KB, cut the text at 20,000 characters, shrank it further without saying so when it carried many non-ASCII characters, and labelled every read `excerpt_only`, even a short message read in full.

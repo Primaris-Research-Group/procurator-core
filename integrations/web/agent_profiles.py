@@ -50,7 +50,7 @@ LEVELS = {'off': (), 'read': ('read',), 'draft': ('read', 'draft', 'own_write'),
 VERIFIER_MODES = ('off', 'auto', 'always', 'code')
 ROLES = ('lead', 'helper', 'verifier')
 # Work-engine tools a role always has, whatever its agent (deepwork.mjs registers them only in task sessions).
-ENGINE_TOOLS = {'lead': ('work_note', 'work_finish', 'work_wait', 'work_suggest_agent'), 'helper': ('work_note', 'work_finish', 'work_wait'),
+ENGINE_TOOLS = {'lead': ('work_note', 'work_notes_read', 'work_finish', 'work_wait', 'work_suggest_agent'), 'helper': ('work_note', 'work_notes_read', 'work_finish', 'work_wait'),
                 'verifier': ()}
 # Fields the owner's settings may change on a shipped agent. Everything else stays as shipped.
 TUNABLE = ('lead', 'economy_model', 'draft_model', 'helpers', 'verifier', 'routine_model', 'limits', 'tuning', 'extra_instructions', 'extra_rules',

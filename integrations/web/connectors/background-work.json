@@ -46,6 +46,9 @@
   },
   "work_suggest_agent": {
    "risk": "own_write"
+  },
+  "work_notes_read": {
+   "risk": "read"
   }
  },
  "actions": {
