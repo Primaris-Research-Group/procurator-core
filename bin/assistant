@@ -60,7 +60,8 @@ Usage: sudo procurator <command>      (the same as ./bin/assistant <command> in 
   passkey-link                  a one-time link (and QR code) that adds a dashboard passkey
   setup-link [--reconfigure]    a new one-time setup link
   machine add NAME 'KEY'        register a Mac or PC browser (its installer prints this line)
-  machine list | remove NAME
+  machine add NAME 'KEY' --builder   register a PROCURATOR-X builder, such as the workbench box (its installer prints this line)
+  machine list | remove NAME [--builder]
   setup                         every part of this box (server, keys, Telegram, passkey, computers, vault, email, phone …) and the next step
   doctor                        the same with a live check of each part, and how to fix a failure
   admin-key add 'KEY label' | list | remove LABEL     the household admin's login key

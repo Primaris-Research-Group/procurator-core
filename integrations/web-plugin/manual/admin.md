@@ -42,6 +42,7 @@ On the server's console, as root. `sudo procurator help` lists them.
 | `sudo procurator doctor` | The same with a live check of each part (HTTPS, the AI key, Telegram, mail) and the fix for a failure |
 | `sudo procurator admin-key add 'KEY label'` | On a household server: the admin's login key; `admin-key list`, `admin-key remove LABEL` |
 | `sudo procurator machine add NAME 'KEY'` | Registers a Mac or PC browser with the line its installer printed; `machine list`, `machine remove NAME` |
+| `sudo procurator machine add NAME 'KEY' --builder` | Registers a PROCURATOR-X builder (the workbench box) with the line its installer printed, since 0.58.6; `machine remove NAME --builder` |
 | `sudo procurator status` | The gateway container; also `start`, `stop`, `version` |
 
 Never paste a setup link or a passkey link into a chat: whoever opens it first holds what it gives.

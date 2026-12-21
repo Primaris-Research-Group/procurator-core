@@ -104,6 +104,7 @@ On the server's console, for the few jobs that belong there:
 | `sudo procurator setup-link` | A fresh one-time setup link (`--reconfigure` for a new phone or a new bot) |
 | `sudo procurator passkey-link` | A one-time link and its code, to add or replace a dashboard passkey |
 | `sudo procurator machine add NAME 'KEY'` | Registers a computer from the line its shell installer prints; `machine list`, `machine remove NAME` |
+| `sudo procurator machine add NAME 'KEY' --builder` | Registers a PROCURATOR-X builder (the workbench box, or a Windows PC's WSL builder) from the line its installer prints (0.58.6); `machine remove NAME --builder` |
 | `sudo procurator status` | The gateway and its health; also `start`, `stop`, `version` |
 
 ## Prefer a terminal?
