@@ -2,6 +2,16 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.6 — 2026-12-21 — the 0.58.5 hotfixes and mail Part A as a release; PROCURATOR-X builders registered from the server console (web 0.58.6, mail 0.9.11)
+
+The release new users install. It gathers what the owner's server has run since Dec 21 (the entries below, from hotfix 1 to mail release Part A), adds PROCURATOR-X 0.2.0's Core side, and lets a new user register a PROCURATOR-X workbench box without a second computer.
+
+- **Everything deployed since 0.58.5,** unchanged: hotfixes 1 to 5 (long Google Docs corrected in place, private folders read, every agent reads every research source, emails read in full and empty folders searched, long tasks keep their notes) and mail release Part A (reply, reply-all and forward in the thread; any file from a received email; more file types; sending from app-password mailboxes). Mail broker and plugin are numbered 0.9.11 for hotfix 4 and Part A.
+- **PROCURATOR-X 0.2.0 compatibility.** `master_orchestrate` is an owner-only server action, and Core's tests check X's release range and plugin files. X 0.3.0 (Preview 1) states `>=0.58.5 <0.59.0`, so it installs on 0.58.6.
+- **Builders from the server console.** `sudo procurator machine add NAME 'ssh-ed25519 …' --builder` registers a PROCURATOR-X builder (the workbench box, or a Windows PC's WSL builder) from the line its installer prints. It checks the relay in builder mode (a hello is answered; a shell command and browser commands are refused), prepares `state/procurator-build`, adds one restricted line to root's `authorized_keys` (the same line `bin/setup-builder.sh --enroll` writes; no shell, no forwarding; the file is copied first and every other line is kept) and waits for the builder's first check-in. `machine list` shows builders; `machine remove NAME --builder` removes one. A browser of the same name is a separate line and is never touched. On an install outside `/opt/procurator` it stops before changing anything, because the relay looks for the build folder there. Before this, registering a builder needed `bin/setup-builder.sh --enroll` from a procurator-core checkout on a computer with root SSH to the server.
+
+Tests: 10 new machine tests (line parity with `setup-builder.sh`, the relay's default folder, browser and builder lines kept apart, relay refusals in builder mode, add, list and remove end to end, a stale check-in, bad input and a wrong install folder changing nothing, a failed self-test registering nothing). No new tables or columns: a state folder made by 0.58.3 to 0.58.5 opens as it is.
+
 ## Mail release Part A — 2026-12-21 — reply and forward in the same thread, any file from a received email, sending from every connected mailbox (mail broker; web 0.58.5 hotfix 5)
 
 The server half of the mail release the owner asked for on Dec 21. The browser half (Outlook and webmail attachments and compose) is Part B, planned in `claude/PROCURATOR_MAIL_RELEASE_PART_B_BUILD_PLAN_2026-12-21.md`.

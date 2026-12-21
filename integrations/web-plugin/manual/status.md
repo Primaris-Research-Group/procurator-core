@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.58.5)
+title: What is proven, tested and not proven (release 0.58.6)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -23,10 +23,10 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
 | Research reuse (0.57.2); Legal costs, site dialogs, credit wait (0.57.3); Install Manager, `/setup` (0.57.4); dashboard API keys, Windows installer (0.57.5); waiting tasks close (0.57.6); heavy research asked first (0.58.0); fewer approval cards (0.58.3); pilot fixes (0.58.4); read-only rules and no cards, search buttons, locked-Mac pause (0.58.5) | Tested | Not live; the lock pause simulated |
-| Page vision: figure mode reads a picture at its full size | Tested | 0.57.0, real Chrome; no live medical image yet |
+| Page vision: figure mode reads a picture at full size | Tested | 0.57.0, real Chrome; no live medical image yet |
 | Routines: an approved step runs with fewer cards (`/manual routines`) | Tested | 0.57.0: test pages and a software passkey; none learned or run live |
 | A machine that goes offline: last check-in and what was using it | Tested | 0.57.0 |
-| After the vault's password, verification finishes in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not yet on a live site |
+| After the vault's password, verification finishes in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not live |
 | The vault opens its own browser without a first page read | Tested | 0.56.1; not yet live |
 | Page watch on the Mac and PC: a page that runs away is stopped and reloaded | Tested | 0.56.1: lab pages; not yet live |
 | Salesforce sites and native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab; not yet live |
@@ -40,7 +40,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Outlook reader in chat (Mac or PC browser) | Proven | Nov 30, Mac and PC |
 | Outlook in background tasks | Partly proven | 0.52.6 path live Nov 30 |
 | Outlook attachments and forwarded originals | Limit | Not built yet |
-| Gmail, Yahoo, AOL by app password (0.57.4) | Tested | Yahoo and AOL read only |
+| Gmail, Yahoo, AOL by app password: read (0.57.4), send (0.58.6) | Tested | Sends not live |
 | Calendar events and reminders | Tested | No live record |
 | Text messages after `/smssend` | Not proven | |
 | Phone calls after `/callapprove` (summary, transcript) | Proven | Real calls in Nov |
