@@ -7,7 +7,7 @@ from icloud_reader import ICloudReader, criteria, fetched_messages
 
 class Server:
     def __init__(self):
-        self.ids=list(range(1,81));self.validity='55';self.calls=[];self.selected=[];self.after_literal=False;self.raw=None
+        self.ids=list(range(1,81));self.validity='55';self.calls=[];self.selected=[];self.after_literal=False;self.raw=None;self.search_answer=None
     def list(self):
         return 'OK',[b'(\\HasNoChildren) "/" "INBOX"',b'() "/" "Sent Messages"',b'() "/" "Work &- Home"',b'(\\Noselect) "/" "Parent"']
     def select(self,folder,readonly=False):
@@ -19,6 +19,7 @@ class Server:
             terms=[a.decode() if isinstance(a,bytes) else a for a in args];ids=self.ids
             if 'UID' in terms:
                 top=int(terms[terms.index('UID')+1].split(':')[1]);ids=[i for i in ids if i<=top]
+            if self.search_answer is not None:return 'OK',self.search_answer
             return 'OK',[' '.join(map(str,ids)).encode()]
         assert command=='fetch'
         rows=[]
@@ -260,4 +261,30 @@ class WholeMessages(unittest.TestCase):
         r,s=self.reader(html,'text/html')
         got,last,pages=self.read_all(r)
         self.assertIn('Paragraph 1499',got);self.assertNotIn('IGNORE',got);self.assertTrue(last['body_complete'])
+
+
+class EmptyFolders(unittest.TestCase):
+    """0.58.5 hotfix 4 (Dec 21, T-147): iCloud sends no SEARCH line when nothing matches, and imaplib answers [None]. Every search of
+    Archive and Junk for the attorneys, and a listing of an empty Junk, failed with 'invalid or oversized UID search'."""
+    def reader(self, answer):
+        s=Server();s.search_answer=answer;r=ICloudReader(Path('/unused'))
+        @contextlib.contextmanager
+        def connect():yield s
+        r.connect=connect
+        return r,s
+    def test_no_search_line_means_no_messages(self):
+        for answer in ([None],[b''],[]):
+            r,s=self.reader(answer)
+            out=r.browse(filters={'from':'counsel@example.com'})
+            self.assertEqual(out['untrusted_email_data'],[],answer);self.assertFalse(out['has_more'])
+            self.assertFalse(any(c[0]=='fetch' for c in s.calls),'nothing to fetch')
+            self.assertEqual(r.browse()['untrusted_email_data'],[],'an empty folder lists as empty')
+    def test_an_answer_in_several_lines_is_one_answer(self):
+        r,s=self.reader([b'3 7',None,b'9'])
+        self.assertEqual([m['uid'] for m in r.browse(filters={'text':'Littler'})['untrusted_email_data']],['9','7','3'])
+    def test_a_broken_answer_still_fails(self):
+        r,s=self.reader([('x',b'y')])
+        with self.assertRaisesRegex(RuntimeError,'invalid or oversized'):r.browse(filters={'text':'Littler'})
+        r,s=self.reader([b'1'*8000001])
+        with self.assertRaisesRegex(RuntimeError,'invalid or oversized'):r.browse(filters={'text':'Littler'})
 

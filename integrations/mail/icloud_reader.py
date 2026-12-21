@@ -384,9 +384,13 @@ class ICloudReader(ICloudMailbox):
                                                'The list may include messages that only mention them.' % refused)
                         if ok != 'OK':
                             raise RuntimeError('iCloud refused this search (%s). Try one filter at a time, or a word from the subject.' % refused)
-                    if not found or not isinstance(found[0], bytes) or len(found[0]) > 8000000:
+                    # 0.58.5 hotfix 4 (Dec 21, T-147): when nothing matches, iCloud sends no SEARCH line and imaplib answers [None].
+                    # That was taken for a broken answer, so every search of a folder without a match (Archive, Junk) and every
+                    # listing of an empty folder failed. No line means no matches; several lines are one answer.
+                    lines = [x for x in (found or []) if x is not None]
+                    if any(not isinstance(x, bytes) for x in lines) or sum(len(x) for x in lines) > 8000000:
                         raise RuntimeError('iCloud returned an invalid or oversized UID search.')
-                    matches = sorted({uid(x.decode('ascii')) for x in found[0].split()}, key=int, reverse=True)
+                    matches = sorted({uid(x.decode('ascii')) for line in lines for x in line.split()}, key=int, reverse=True)
                     if before_uid is not None:
                         matches = [x for x in matches if int(x) < int(before_uid)]
                 identifiers = matches[:limit]

@@ -10,7 +10,9 @@ From T-147 (Dec 21): a Correspondence task asked for a verbatim record of the ow
 - **The whole text, in pages.** The text comes in pages of 20,000 characters with `body_offset`, `body_chars` and `next_offset`; the tools take `offset` to continue. A page shrunk to fit the answer moves `next_offset` back instead of dropping text.
 - **Honest labels.** `body_complete` is true only when the whole message was fetched and its text has been returned to the end; `excerpt_only` is its opposite, and `how_to_continue` says what to do.
 
-Tests: 5 new reader tests, 2 new broker tests, one corrected (a short message read in full is no longer an excerpt). Deploy with the mail deploy script.
+- **Folders with nothing in them no longer fail.** When nothing matches, iCloud sends no search line and Python's imaplib answers `[None]`. The reader took that for a broken answer, so every search of a folder without a match (Archive and Junk, searched for the attorneys) and every listing of an empty folder failed with "invalid or oversized UID search" (11 times in the mail log on Dec 21). No line now means no messages, and an answer split over several lines is read as one.
+
+Tests: 8 new reader tests, 2 new broker tests, one corrected (a short message read in full is no longer an excerpt). Deploy with the mail deploy script.
 
 ## 0.58.5 hotfix 3 — 2026-12-21 — every agent can read every research source (web 0.58.5)
 
