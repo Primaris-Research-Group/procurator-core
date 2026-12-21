@@ -312,3 +312,31 @@ class RelayContract(unittest.TestCase):
             db.execute('UPDATE send_failures SET at=at-300 WHERE id=?', (data['id'],))
         self.provider.icloud_send_status = lambda i: {'status': 'send_uncertain', 'receipt': None}
         self.assertEqual(self.b.call('get', {'id': data['id']})['status'], 'send_uncertain')
+
+
+class WholeMessageReads(unittest.TestCase):
+    """0.58.5 hotfix 4: offset reaches the reader for iCloud and for the other mailboxes; nothing else is accepted."""
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.provider = Fake(); self.seen = []
+        self.provider.icloud = lambda **k: self.seen.append(('icloud', k)) or {'ok': True}
+        reader = type('R', (), {'browse': lambda _s, **k: self.seen.append(('imap', k)) or {'ok': True}})()
+        self.provider.imap_reader = lambda box: reader
+        self.b = m.Broker(Path(self.temp.name) / 'test.db', self.provider)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_offset_is_passed_through(self):
+        self.b.call('icloud_read', {'uid': '5', 'uidvalidity': '55', 'folder_id': 'inbox', 'offset': 20000})
+        self.assertEqual(self.seen[-1], ('icloud', {'uid': '5', 'uidvalidity': '55', 'folder_id': 'inbox', 'offset': 20000}))
+        self.b.call('icloud_read', {'uid': '5', 'uidvalidity': '55'})
+        self.assertEqual(self.seen[-1][1]['offset'], 0)
+        self.b.call('imap_read', {'mailbox': 'gmail-x', 'uid': '5', 'uidvalidity': '55', 'offset': 40000})
+        self.assertEqual(self.seen[-1][1]['offset'], 40000)
+
+    def test_unknown_fields_are_still_refused(self):
+        with self.assertRaisesRegex(ValueError, 'Unsupported'):
+            self.b.call('icloud_read', {'uid': '5', 'uidvalidity': '55', 'everything': True})
+        with self.assertRaisesRegex(ValueError, 'Unsupported'):
+            self.b.call('imap_attachments', {'mailbox': 'gmail-x', 'uid': '5', 'uidvalidity': '55', 'offset': 1})

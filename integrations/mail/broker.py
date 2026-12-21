@@ -593,10 +593,10 @@ class Provider:
         except Exception:
             raise RuntimeError('Telegram did not confirm delivery of the review. No email was sent.') from None
 
-    def icloud(self, uid=None, limit=25, uidvalidity=None, folder_id='inbox', before_uid=None, filters=None):
+    def icloud(self, uid=None, limit=25, uidvalidity=None, folder_id='inbox', before_uid=None, filters=None, offset=0):
         from icloud_reader import ICloudReader
         return ICloudReader(icloud_path()).browse(folder_id=folder_id, limit=limit,
-            before_uid=before_uid, uidvalidity=uidvalidity, filters=filters, message_uid=uid)
+            before_uid=before_uid, uidvalidity=uidvalidity, filters=filters, message_uid=uid, offset=offset)
 
     def icloud_links(self, uid, uidvalidity, folder_id='inbox'):
         from icloud_reader import ICloudReader
@@ -1156,7 +1156,8 @@ class Broker:
                                          uidvalidity=args.get('uidvalidity'), filters=args.get('filters'), message_uid=None)
                 if not isinstance(args.get('uid'), str) or not isinstance(args.get('uidvalidity'), str):
                     raise ValueError('uid and uidvalidity come from mail_imap_recent / mail_imap_search.')
-                if set(args) - ({'uid', 'uidvalidity', 'folder_id'} | ({'index'} if action == 'imap_attachment' else set())):
+                if set(args) - ({'uid', 'uidvalidity', 'folder_id'} | ({'index'} if action == 'imap_attachment' else set())
+                                | ({'offset'} if action == 'imap_read' else set())):
                     raise ValueError('Unsupported message read field.')
                 if action == 'imap_attachment':
                     got = reader.attachment(folder_id=args.get('folder_id', 'inbox'), uidvalidity=args['uidvalidity'], message_uid=args['uid'], index=args.get('index'))
@@ -1166,13 +1167,14 @@ class Broker:
                 if action == 'imap_attachments':
                     return reader.attachments(folder_id=args.get('folder_id', 'inbox'), uidvalidity=args['uidvalidity'], message_uid=args['uid'])
                 return reader.browse(folder_id=args.get('folder_id', 'inbox'), limit=25, before_uid=None, uidvalidity=args['uidvalidity'],
-                                     filters=None, message_uid=args['uid'])
+                                     filters=None, message_uid=args['uid'], offset=args.get('offset', 0))
             if action == 'icloud_read':
                 if not isinstance(args.get('uid'), str):
                     raise ValueError('An iCloud message UID is required.')
-                if set(args)-{'uid','uidvalidity','folder_id'}:
+                if set(args)-{'uid','uidvalidity','folder_id','offset'}:
                     raise ValueError('Unsupported message read field.')
-                return self.provider.icloud(uid=args['uid'], uidvalidity=args.get('uidvalidity'), folder_id=args.get('folder_id','inbox'))
+                return self.provider.icloud(uid=args['uid'], uidvalidity=args.get('uidvalidity'), folder_id=args.get('folder_id','inbox'),
+                                            offset=args.get('offset', 0))
             if action in ('icloud_links', 'icloud_link'):
                 # 0.38.0 (Nov 16): open a page straight from an email (Acmelab results, Lakeview MyChart). The assistant sees each
                 # link's words and website only; the full address (often a single-use or tracking link) goes to the browser

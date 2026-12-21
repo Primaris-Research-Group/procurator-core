@@ -2,6 +2,16 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 hotfix 4 — 2026-12-21 — an email is read in full (mail broker; web 0.58.5)
+
+From T-147 (Dec 21): a Correspondence task asked for a verbatim record of the owner's attorney emails could not produce one. Reading one message fetched only its first 128 KB, cut the text at 20,000 characters, shrank it further without saying so when it carried many non-ASCII characters, and labelled every read `excerpt_only`, even a short message read in full.
+
+- **The whole message.** `mail_icloud_read` and `mail_imap_read` (Gmail, Yahoo, AOL) fetch the whole email up to 8 MB; anything bigger is attachments, which keep their own reader. Read-only as before (BODY.PEEK).
+- **The whole text, in pages.** The text comes in pages of 20,000 characters with `body_offset`, `body_chars` and `next_offset`; the tools take `offset` to continue. A page shrunk to fit the answer moves `next_offset` back instead of dropping text.
+- **Honest labels.** `body_complete` is true only when the whole message was fetched and its text has been returned to the end; `excerpt_only` is its opposite, and `how_to_continue` says what to do.
+
+Tests: 5 new reader tests, 2 new broker tests, one corrected (a short message read in full is no longer an excerpt). Deploy with the mail deploy script.
+
 ## 0.58.5 hotfix 3 — 2026-12-21 — every agent can read every research source (web 0.58.5)
 
 From T-146 (Dec 21): a Document analyst task asked to catalog emails in Outlook on the Mac stopped at once, because Document analyst had no browser tools, so no Outlook reader. The owner could not fix it: a shipped agent's connectors are not among the settings, and `/job … tools full` only unlocks what the agent lists. The same gap had been closed for Correspondence alone on Nov 30 (T-42/T-43); Document analyst also had no web search or page reading.

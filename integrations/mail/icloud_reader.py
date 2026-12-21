@@ -14,6 +14,12 @@ from icloud_mail import ICloudMailbox
 
 MAX_PAGE = 50
 BODY_BYTES = 131072
+# 0.58.5 hotfix 4 (Dec 21, T-147): reading one message fetched only its first BODY_BYTES, cut the text at 20,000 characters and
+# called every read an excerpt, so a task could never quote a long attorney thread in full. A read now fetches the whole message
+# up to READ_BYTES (anything bigger is attachments, which have their own reader) and returns the text in pages of BODY_PAGE
+# characters with offset / next_offset; body_complete says when the whole text has been returned.
+READ_BYTES = 8 * 1048576
+BODY_PAGE = 20000
 # 0.9.3: attachments are read from whole emails up to this size, one attachment up to MAX_ATTACHMENT_BYTES.
 MAX_MESSAGE_BYTES = 30 * 1048576
 MAX_ATTACHMENT_BYTES = 20 * 1048576
@@ -330,7 +336,7 @@ class ICloudReader(ICloudMailbox):
                 **{k: str(message.get(k, ''))[:(300 if k == 'subject' else 250)] for k in ('from', 'subject', 'date', 'message-id')},
                 'from_address': address[:250], 'authentication_results': auth, 'links': message_links(message)}
 
-    def browse(self, folder_id='inbox', limit=25, before_uid=None, uidvalidity=None, filters=None, message_uid=None):
+    def browse(self, folder_id='inbox', limit=25, before_uid=None, uidvalidity=None, filters=None, message_uid=None, offset=0):
         if not isinstance(folder_id, str) or not re.fullmatch(r'inbox|f_[a-f0-9]{16}', folder_id):
             raise ValueError('Use a folder_id returned by mail_icloud_folders.')
         if type(limit) is not int or not 1 <= limit <= MAX_PAGE:
@@ -341,6 +347,8 @@ class ICloudReader(ICloudMailbox):
             uid(uidvalidity)
         if message_uid is not None:
             uid(message_uid)
+        if type(offset) is not int or not 0 <= offset <= 10000000:
+            raise ValueError('offset is the text position to continue from (next_offset of the previous read).')
         with self.connect() as client:
             folders = self.inventory(client)
             if folder_id not in folders:
@@ -387,7 +395,7 @@ class ICloudReader(ICloudMailbox):
                 identifiers, more = [message_uid], False
             output, consumed, output_bytes = [], [], 0
             if identifiers:
-                body = f'BODY.PEEK[]<0.{BODY_BYTES}>' if message_uid else 'BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE MESSAGE-ID)]<0.4096>'
+                body = f'BODY.PEEK[]<0.{READ_BYTES}>' if message_uid else 'BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE MESSAGE-ID)]<0.4096>'
                 ok, chunks = client.uid('fetch', ','.join(identifiers), f'(UID FLAGS RFC822.SIZE {body})')
                 if ok != 'OK':
                     raise RuntimeError('iCloud message read did not complete.')
@@ -397,14 +405,15 @@ class ICloudReader(ICloudMailbox):
                         consumed.append(identifier)
                         continue  # The message may have been removed concurrently; never substitute another UID.
                     raw, unread = fetched[identifier]
-                    if len(raw) > (BODY_BYTES if message_uid else 4096)+4096:
+                    if len(raw) > (READ_BYTES if message_uid else 4096)+4096:
                         raise RuntimeError('iCloud returned more content than the requested bound.')
                     message = BytesParser(policy=policy.default).parsebytes(raw)
                     record = {'uid': identifier, 'unread': unread,
                               **{k: str(message.get(k, ''))[:(300 if k == 'subject' else 250)] for k in ('from', 'to', 'subject', 'date', 'message-id')}}
                     if message_uid:
+                        whole = len(raw) < READ_BYTES     # a partial fetch shorter than asked for is the whole message
                         part = message.get_body(preferencelist=('plain', 'html'))
-                        content = '(No readable body in this bounded excerpt.)'
+                        content = '(No readable body in this message.)'
                         if part:
                             try:
                                 content = str(part.get_content())
@@ -414,13 +423,26 @@ class ICloudReader(ICloudMailbox):
                                 parser = PlainHTML()
                                 parser.feed(content)
                                 content = ''.join(parser.parts)
-                        record.update(body=content[:20000], excerpt_only=True, attachments_downloaded=False)
+                        total = len(content)
+                        if offset > total:
+                            raise ValueError('offset %d is past the end of this message text (%d characters).' % (offset, total))
+                        record.update(body=content[offset:offset + BODY_PAGE], body_offset=offset, body_chars=total, attachments_downloaded=False)
                         # 0.9.3: attachments can be read now (mail_icloud_attachments, then mail_icloud_attachment_read).
                         names = [str(p.get_filename() or p.get_content_type())[:120] for p in message.iter_attachments()][:10]
                         if names or message.get_content_type() == 'multipart/mixed':
                             record.update(attachments_seen=names, attachments_hint='List them with mail_icloud_attachments (same folder_id, uidvalidity, uid) and read one with mail_icloud_attachment_read.')
-                        while len(json.dumps(record).encode()) > 60000:
-                            record['body'] = record['body'][:int(len(record['body'])*0.8)]
+                        while len(json.dumps(record).encode()) > 60000 and len(record['body']) > 1000:
+                            record['body'] = record['body'][:int(len(record['body'])*0.8)]   # the rest comes with next_offset
+                        end = offset + len(record['body'])
+                        record['next_offset'] = end if end < total else None
+                        record['body_complete'] = whole and end >= total
+                        record['excerpt_only'] = not record['body_complete']
+                        if record['next_offset'] is not None:
+                            record['how_to_continue'] = ('More text follows: read again with offset=%d (same uid, uidvalidity and folder_id) '
+                                                         'until body_complete is true.' % end)
+                        elif not whole:
+                            record['how_to_continue'] = ('This email is larger than %d MB (attachments); its text was read from the first %d MB. '
+                                                         'Read the attachments with the attachment tools.' % (READ_BYTES // 1048576, READ_BYTES // 1048576))
                     size = len(json.dumps(record).encode())
                     if output and output_bytes+size > 65000:
                         more = True
