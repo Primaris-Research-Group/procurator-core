@@ -860,6 +860,12 @@ class Broker:
         # 0.20.0: conversation memory (digests before the nightly reset, open items, lessons from workflows).
         from recall import Recall
         self.recall=Recall(str(Path(path).with_name('recall.sqlite3')),key_reader=anthropic_key)
+        # v0.4.0 (MA-01): conversations with their own identities and routes (conversations.py). Off until the owner turns the
+        # switch on (features.py, read on each call); context providers and non-Core role grants come from add-on manifests.
+        import conversations,features,addons
+        self.conversations=conversations.Conversations(str(Path(path).with_name('conversations.sqlite3')),
+            features=features.Features(Path(path).with_name('features.json')),providers=addons.context_provider,
+            grants=addons.conversation_grants,screen=lambda text:self.health.mentions_health(text))
         # Nov 6: whole Drive files and Gmail attachments, fetched by the gateway into RUN/inbox, read in pages here.
         from docread import DocReader
         self.docs=DocReader(self,RUN/'inbox')
@@ -3636,6 +3642,7 @@ class Broker:
             except Exception:
                 if 'health' in (str(args.get('owner_text') or '')+str(args.get('reply_text') or '')).lower():return {'recorded':False,'reason':'health check unavailable'}
         if isinstance(action,str) and action.startswith('recall_'):return public_value(self.recall.call(action,args,privileged,activity=self.activity_span))
+        if isinstance(action,str) and action.startswith('conv_'):return public_value(self.conversations.call(action,args,privileged))
         if action=='gates_status':
             # Deploy post-check and /webstats: which Phase 1 gates are on (read-only, no secrets).
             return {'classifier':True,'origin_allowlist':True,'journal':True,'untrusted_fencing':True,'injection_screen':self.guard.mode(),

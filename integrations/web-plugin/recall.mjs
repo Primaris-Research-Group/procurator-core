@@ -15,6 +15,7 @@ export function sessionKind(key) {
   if (k.startsWith('agent:main:deepwork-')) return 'job';      // 0.39.0: background work legs (deepwork.mjs), not their conversation
   if (k.startsWith('agent:main:webbench-')) return 'other';   // 0.20.6: /webbench test runs are not their conversation
   if (/^agent:main:(cron|subagent|heartbeat|isolated)[:-]/.test(k)) return 'other';   // automated sessions, not the owner's conversation
+  if (k.startsWith('agent:main:conv-')) return 'conv';      // v0.4.0 (MA-01): a conversation with its own thread (conversations.mjs), never the chat
   if (k.startsWith('agent:main:')) return 'chat';
   return 'other';
 }
