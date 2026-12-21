@@ -160,6 +160,8 @@ class XPagesTest(unittest.TestCase):
         t = (self.out / 'index.html').read_text()
         self.assertEqual(t.count(red), 2)                                    # its section's lockup and the Open source card
         self.assertIn('src="assets/procurator-logo.svg"', t)                 # the landing page keeps its own mark
+        for mark, name in (('procurator-logo.svg', '<span>PROCURATOR</span>'), ('procurator-x-logo.svg', '<span>PROCURATOR-<span')):
+            self.assertIn('<img src="assets/%s" alt="" width="34" height="34" style="display: block">%s' % (mark, name), t)   # both Open source cards: mark, then name
         for f in ('procurator-x-logo.svg', 'favicon-x.svg', 'procurator-x-social.png'):
             self.assertTrue((self.out / 'assets' / f).exists(), f)
 
