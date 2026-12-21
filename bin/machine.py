@@ -272,7 +272,7 @@ def add_builder(name, pub, out, sleep):
                 '(its installer listed the commands under "What you do next").')
             return 0
         sleep(5)
-    out('  No check-in yet. On the builder run its check:  sudo -u procurator -H python3 /home/procurator/Procurator/builder/worker.py check'
+    out('  No check-in yet. On the builder run its check:  sudo -u procurator -H python3 ~procurator/Procurator/builder/worker.py check'
         '   (a Windows builder, inside Ubuntu: python3 ~/Procurator/builder/worker.py check)')
     return 0
 
