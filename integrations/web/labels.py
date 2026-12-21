@@ -96,10 +96,13 @@ class Labels:
         if audience == 'own_drive':
             if not found and not AWAY.search(text):
                 return {'tainted': False, 'allowed': True, 'label_kinds': []}
+            kinds = sorted(found) or ['presence']
             if own_drive_ok:
-                kinds = sorted(found) or ['presence']
                 return {'tainted': True, 'allowed': True, 'labels': sum(found.values()) or 1, 'label_kinds': kinds}
-            audience = 'store'
+            # 0.58.5 hotfix 8: say it is the owner's setting, not a fixed rule (T-151/T-152 read "never" and would not try again).
+            return {'tainted': True, 'allowed': False, 'hard_block': True, 'labels': sum(found.values()) or 1, 'label_kinds': kinds,
+                    'reason': ('The text carries %s details, and the owner has turned off keeping those in their own Google Drive '
+                               '(/drivehealth on allows it again). Nothing was saved.') % ' and '.join(kinds)}
         if audience in ('public', 'workspace', 'store') and AWAY.search(text):
             found['presence'] = found.get('presence', 0) + 1
         if not found:

@@ -361,6 +361,7 @@ class StoreAudienceTests(unittest.TestCase):
         self.assertEqual(self.b.call('labels_own_drive', {'set': 'off'}, True), {'own_drive': 'off'})
         r = ask('Appointment with Dr. Ana Rivera about Tretinoin cream')
         self.assertFalse(r['allowed']); self.assertTrue(r.get('hard_block')); self.assertNotIn('Tretinoin', r['reason'])
+        self.assertIn('/drivehealth on', r['reason']); self.assertNotIn('never', r['reason'])   # hotfix 8: the owner's setting, not a rule
         self.assertTrue(ask('Notes about the car service appointment')['allowed'])
         self.b.call('labels_own_drive', {'set': 'on'}, True)
         self.assertTrue(ask('Dr. Ana Rivera')['allowed'])

@@ -1,7 +1,7 @@
 {
  "manifest_version": 2,
  "id": "google-output-mcp",
- "version": "1.4.1",
+ "version": "1.4.2",
  "title": "Google Docs and Drive output (MCP)",
  "description": "Creates documents and folders in the owner's own Drive (long ones built on the server in parts, with whole emails copied in from the mail service), corrects and copies documents it made, and puts a finished file into a private folder of the owner's own. It writes only to the owner's own Drive; the label check is asked for audience 'own_drive', where labeled details (health, presence) are allowed unless the owner turns it off (/drivehealth off). Enforced in integrations/google-output/core.cjs, because an in-gateway MCP server is not wrapped by the plugin connector gate.",
  "class": "general",

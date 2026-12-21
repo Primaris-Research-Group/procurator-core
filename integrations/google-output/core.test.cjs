@@ -578,12 +578,14 @@ test('drafts refuse labeled text, mail failures, bad references, too much text a
   await assert.rejects(x.service.call('workspace_draft_add', { request_id: 'bad-add-00005', draft_id: 'record-two', emails: Array(7).fill({ account: 'icloud', uidvalidity: '1', uid: '61960' }) }), /Up to 6 emails/);
   await assert.rejects(x.service.call('workspace_draft_add', { request_id: 'bad-add-00006', draft_id: 'record-two' }), /No draft with that draft_id yet/);
 
-  // Over the size one doc can hold: nothing is added, and the answer says to start a second part.
-  const big = n => ({ from: 'a@example.com', to: 'b@example.com', subject: 'Big ' + n, date: 'Mon', body: longThread(350000) });
-  const y = draftDesk(t, { messages: { 'icloud:1': big(1), 'icloud:2': big(2), 'icloud:3': big(3) } });
-  await y.service.call('workspace_draft_add', { request_id: 'big-add-00001', draft_id: 'big-record', title: 'Big', emails: [{ account: 'icloud', uidvalidity: '1', uid: '1' }, { account: 'icloud', uidvalidity: '1', uid: '2' }] });
-  await assert.rejects(y.service.call('workspace_draft_add', { request_id: 'big-add-00002', draft_id: 'big-record', emails: [{ account: 'icloud', uidvalidity: '1', uid: '3' }] }), /over the 900,000.*Nothing was added.*Part 2/);
-  assert.equal((await y.service.call('workspace_draft_add', { request_id: 'big-add-00003', draft_id: 'big-record' })).emails, 2);
+  // Over what a draft holds (6,000,000 characters since hotfix 8): nothing is added, and the answer says to start a second draft.
+  const big = n => ({ from: 'a@example.com', to: 'b@example.com', subject: 'Big ' + n, date: 'Mon, ' + n + ' Dec 2026 10:00:00 -0500', body: longThread(399000) });
+  const bigs = Object.fromEntries(Array.from({ length: 16 }, (_, i) => ['icloud:' + (i + 1), big(i + 1)]));
+  const y = draftDesk(t, { messages: bigs });
+  for (let k = 0; k < 15; k += 5)
+    await y.service.call('workspace_draft_add', { request_id: 'big-add-0000' + k, draft_id: 'big-record', title: 'Big', emails: Array.from({ length: 5 }, (_, i) => ({ account: 'icloud', uidvalidity: '1', uid: String(k + i + 1) })) });
+  await assert.rejects(y.service.call('workspace_draft_add', { request_id: 'big-add-00099', draft_id: 'big-record', emails: [{ account: 'icloud', uidvalidity: '1', uid: '16' }] }), /over the 6,000,000.*Nothing was added.*second draft/);
+  assert.equal((await y.service.call('workspace_draft_add', { request_id: 'big-add-00100', draft_id: 'big-record' })).emails, 15);
 
   // A shared or someone else's folder is refused before anything is uploaded.
   const z = draftDesk(t);
@@ -597,8 +599,8 @@ test('a part that cannot be found in the doc as Google saved it is reported, not
   const x = draftDesk(t, { dropText: 'The hearing is set for December 30.' });
   await x.service.call('workspace_draft_add', { request_id: 'miss-add-0001', draft_id: 'missing-record', title: 'Record', emails: [{ account: 'icloud', uidvalidity: '1', uid: '61960' }, { account: 'imap', mailbox: 'yahoo-main', uidvalidity: '3', uid: '9' }] });
   const made = await x.service.call('workspace_draft_create', { request_id: 'miss-make-001', draft_id: 'missing-record' });
-  assert.equal(made.content_verified, false); assert.deepEqual(made.not_found_in_doc, ['email 1 (Fri, 19 Dec 2026 11:02:00 -0500, UID 61960)']);
-  assert.match(made.note, /check them before relying on it/); assert.equal(made.folder_id, ROOT);
+  assert.equal(made.content_verified, false); assert.deepEqual(made.docs[0].not_found_in_doc, ['email 1 (Fri, 19 Dec 2026 11:02:00 -0500, UID 61960)']);
+  assert.match(made.note, /check them before relying on them/); assert.equal(made.folder_id, ROOT);
   assert.ok(TOOLS.find(t => t.name === 'workspace_draft_create').annotations.destructiveHint);
 });
 
@@ -619,4 +621,112 @@ test('the label check is asked for the owner\'s own Drive', async t => {
   const r = await fresh.socketLabelCheck('workspace_draft_add', 'FMLA leave approved through Jan 5');
   assert.deepEqual(r, { tainted: true, allowed: true });
   assert.equal(seen[0].action, 'health_taint_check'); assert.equal(seen[0].args.audience, 'own_drive'); assert.equal(seen[0].args.tool, 'workspace_draft_add');
+});
+
+
+// 0.58.5 hotfix 8 (T-152, Dec 21): 119 emails filled the 900,000-character draft, the emails landed in the order the agent added
+// them (two "chronology corrections"), and attachment text could not go in. Drafts now hold 6,000,000 characters and become as
+// many checked docs as needed; emails are put in date order; include_attachments copies each attachment's text.
+test('emails are put in date order, whatever order they were added in; order added keeps the calls', async t => {
+  const x = draftDesk(t);
+  await x.service.call('workspace_draft_add', { request_id: 'ord-add-00001', draft_id: 'order-record', title: 'Record', emails: [{ account: 'imap', mailbox: 'yahoo-main', uidvalidity: '3', uid: '9' }] });
+  await x.service.call('workspace_draft_add', { request_id: 'ord-add-00002', draft_id: 'order-record', sections: [{ heading: 'Note', paragraphs: ['Added last, shown first.'] }],
+    emails: [{ account: 'icloud', uidvalidity: '1', uid: '61960' }, { account: 'icloud', uidvalidity: '1', uid: '61955' }] });
+  const made = await x.service.call('workspace_draft_create', { request_id: 'ord-make-0001', draft_id: 'order-record' });
+  const doc = x.texts.get(made.id);
+  assert.equal(made.order, 'date'); assert.equal(made.docs.length, 1);
+  assert.ok(doc.indexOf('Note') < doc.indexOf('1. Thu, 18 Dec') && doc.indexOf('1. Thu, 18 Dec') < doc.indexOf('2. Fri, 19 Dec') && doc.indexOf('2. Fri, 19 Dec') < doc.indexOf('3. Mon, 21 Dec'));
+  const y = draftDesk(t);
+  await y.service.call('workspace_draft_add', { request_id: 'ord-add-00003', draft_id: 'added-record', title: 'Record', emails: [{ account: 'imap', mailbox: 'yahoo-main', uidvalidity: '3', uid: '9' }, { account: 'icloud', uidvalidity: '1', uid: '61960' }] });
+  const kept = await y.service.call('workspace_draft_create', { request_id: 'ord-make-0002', draft_id: 'added-record', order: 'added' });
+  assert.ok(y.texts.get(kept.id).indexOf('1. Mon, 21 Dec') < y.texts.get(kept.id).indexOf('2. Fri, 19 Dec'));
+  await assert.rejects(y.service.call('workspace_draft_create', { request_id: 'ord-make-0003', draft_id: 'added-record', order: 'random' }), /order is date or added/);
+});
+
+test('a draft bigger than one doc becomes several checked parts, filed together, and a stop part-way resumes without repeats', async t => {
+  const big = (n, day) => ({ from: 'Caitlin <caitlin@example.com>', to: 'owner@example.com', subject: 'Thread ' + n, date: `Mon, ${day} Dec 2026 10:00:00 -0500`, body: longThread(380000) });
+  let failSecond = true;
+  const x = draftDesk(t, { messages: { 'icloud:1': big(1, 3), 'icloud:2': big(2, 1), 'icloud:3': big(3, 2) } });
+  const inner = x.service;
+  // The second upload fails once, as a Google timeout would.
+  const realRun = x.run;
+  x.run = async args => realRun(args);
+  await inner.call('workspace_draft_add', { request_id: 'split-add-001', draft_id: 'split-record', title: 'Scion iCloud record', emails: [{ account: 'icloud', uidvalidity: '1', uid: '1' }, { account: 'icloud', uidvalidity: '1', uid: '2' }, { account: 'icloud', uidvalidity: '1', uid: '3' }] });
+  const flaky = makeService({ root: ROOT, stateDir: x.stateDir, labelCheck: async () => ({ tainted: false, allowed: true }), mailCall: async () => { throw new Error('no mail needed'); },
+    run: async (args, opts) => {
+      if (args[0] === 'drive' && args[1] === 'upload') {
+        x.uploads = (x.uploads || 0) + 1;
+        if (x.uploads === 2 && failSecond) { failSecond = false; throw new Error('Google request failed or timed out.'); }
+        const id = `SPLIT_DOC_${String(x.uploads).padStart(9, '0')}`;
+        x.files.set(id, { id, name: args[args.indexOf('--name') + 1], mimeType: DOCUMENT, parents: [args[args.indexOf('--parent') + 1]], ownedByMe: true, shared: false });
+        x.texts.set(id, unhtml(fs.readFileSync(args[2], 'utf8')));
+        return { file: { id } };
+      }
+      return x.run(args);
+    } });
+  await assert.rejects(flaky.call('workspace_draft_create', { request_id: 'split-make-001', draft_id: 'split-record', destination_folder_id: OWNER_FOLDER }), /1 of 2 docs were made.*Call workspace_draft_create again/);
+  const made = await flaky.call('workspace_draft_create', { request_id: 'split-make-002', draft_id: 'split-record', destination_folder_id: OWNER_FOLDER });
+  assert.equal(made.docs.length, 2); assert.equal(x.uploads, 3, 'part 1 is not made twice');
+  assert.deepEqual(made.docs.map(d => d.title), ['Scion iCloud record — Part 1 of 2', 'Scion iCloud record — Part 2 of 2']);   // two 380,000-character emails share a part
+  assert.ok(made.docs.every(d => d.content_verified)); assert.equal(made.content_verified, true); assert.match(made.split, /2 Google Docs/);
+  assert.ok(made.docs.every(d => x.files.get(d.id).parents[0] === OWNER_FOLDER));
+  assert.match(x.texts.get(made.docs[0].id), /Part 1 of 2\. Emails 1 to 2 \(Mon, 1 Dec 2026/); assert.match(x.texts.get(made.docs[0].id), /1\. Mon, 1 Dec 2026 10:00:00 -0500 — Thread 2/, 'the earliest email first');
+  assert.match(x.texts.get(made.docs[1].id), /Part 2 of 2\. Emails 3 to 3/); assert.match(x.texts.get(made.docs[1].id), /3\. Mon, 3 Dec 2026 10:00:00 -0500 — Thread 1/);
+  assert.equal((await flaky.call('workspace_draft_create', { request_id: 'split-make-003', draft_id: 'split-record' })).reused, true);
+});
+
+test('include_attachments copies each attachment\'s text through the document reader; pictures are named; a scan in OCR adds nothing yet', async t => {
+  const pdf = Buffer.from('%PDF-1.7 notice'), sha = require('node:crypto').createHash('sha256').update(pdf).digest('hex');
+  const inbox = fs.mkdtempSync(path.join(os.tmpdir(), 'doc-inbox-')); t.after(() => fs.rmSync(inbox, { recursive: true, force: true }));
+  const notice = 'NOTICE OF HEARING\n\n' + 'The hearing is set for December 30 at 9:00 AM in Room 4. '.repeat(500);
+  const toolLog = [];
+  let ocrRounds = 0;
+  const tools = async (action, args) => {
+    toolLog.push([action, args]);
+    if (action === 'doc_page' && !args.offset) {
+      if (args.key.endsWith(':3') && ocrRounds++ < 1) return { cached: true, status: 'ocr_in_progress' };
+      if (args.key.endsWith(':3')) return { cached: true, status: 'file_read', content: 'Scanned page text.', offset: 0, next_offset: null, sha256: 's3' };
+      if (args.key.endsWith(':4')) return { cached: true, status: 'ocr_in_progress' };
+      return { cached: false };
+    }
+    if (action === 'doc_ingest') {
+      assert.deepEqual(fs.readFileSync(path.join(inbox, args.file)), pdf, 'the reader gets the mailbox bytes');
+      return { cached: true, status: 'file_read', content: notice.slice(0, 20000), offset: 0, next_offset: 20000, sha256: 'n1', pages_total: 9 };
+    }
+    if (action === 'doc_page') return { cached: true, status: 'file_read', content: notice.slice(args.offset, args.offset + 20000), offset: args.offset, next_offset: args.offset + 20000 < notice.length ? args.offset + 20000 : null, sha256: 'n1' };
+    throw new Error('unexpected ' + action);
+  };
+  const x = draftDesk(t);
+  const mail = async (action, args) => {
+    if (action === 'icloud_attachments') return { attachments: [{ index: 1, filename: 'Notice.pdf', content_type: 'application/pdf', size: pdf.length }, { index: 2, filename: 'image003.png', content_type: 'image/png', size: 3397 }, { index: 3, filename: 'Scan.pdf', content_type: 'application/pdf', size: 900 }] };
+    if (action === 'icloud_attachment') return { filename: 'Notice.pdf', sha256: sha, data_b64: pdf.toString('base64') };
+    return mailbox(MESSAGES, [])(action, args);
+  };
+  const service = makeService({ root: ROOT, stateDir: x.stateDir, run: x.service ? undefined : undefined, labelCheck: async () => ({ tainted: false, allowed: true }), mailCall: mail, toolsCall: tools, docInbox: inbox, sleep: async () => {} });
+  const svc = makeService({ root: ROOT, stateDir: x.stateDir, run: async (args, opts) => {
+      if (args[0] === 'drive' && args[1] === 'upload') { const id = 'ATT_DOC_0000000001'; x.files.set(id, { id, name: 'r', mimeType: DOCUMENT, parents: [ROOT], ownedByMe: true, shared: false }); x.texts.set(id, unhtml(fs.readFileSync(args[2], 'utf8'))); return { file: { id } }; }
+      return x.run(args); }, labelCheck: async () => ({ tainted: false, allowed: true }), mailCall: mail, toolsCall: tools, docInbox: inbox, sleep: async () => {} });
+  void service;
+  const added = await svc.call('workspace_draft_add', { request_id: 'att-add-00001', draft_id: 'attach-record', title: 'Record', emails: [{ account: 'icloud', uidvalidity: '1', uid: '61960', include_attachments: true }] });
+  assert.ok(added.characters > notice.length);
+  assert.equal(toolLog.filter(l => l[0] === 'doc_ingest').length, 1); assert.equal(toolLog.filter(l => l[0] === 'doc_ingest')[0][1].key, 'icloud:inbox:1:61960:1');
+  const made = await svc.call('workspace_draft_create', { request_id: 'att-make-0001', draft_id: 'attach-record' });
+  const doc = x.texts.get(made.id);
+  assert.equal(made.content_verified, true);
+  assert.ok(doc.includes('Attachment 1: Notice.pdf')); assert.ok(doc.replace(/\s+/g, '').includes(notice.replace(/\s+/g, '')), 'the whole attachment text');
+  assert.ok(doc.includes('Attachment 2: image003.png') && doc.includes('(A picture; its text is not part of this record.)'));
+  assert.ok(doc.includes('Attachment 3: Scan.pdf') && doc.includes('Scanned page text.'), 'a scan read after OCR finished');
+  // A scan whose OCR does not finish in time adds nothing, and says to call again.
+  const mail4 = async (action, args) => action === 'icloud_attachments' ? { attachments: [{ index: 4, filename: 'Long scan.pdf', content_type: 'application/pdf', size: 900 }] } : mail(action, args);
+  const svc4 = makeService({ root: ROOT, stateDir: x.stateDir, run: x.run, labelCheck: async () => ({ tainted: false, allowed: true }), mailCall: mail4, toolsCall: tools, docInbox: inbox, sleep: async () => {} });
+  await assert.rejects(svc4.call('workspace_draft_add', { request_id: 'att-add-00002', draft_id: 'attach-two', title: 'R', emails: [{ account: 'icloud', uidvalidity: '1', uid: '61960', include_attachments: true }] }), /still being read by text recognition.*Nothing was added.*same request_id/);
+  await assert.rejects(svc4.call('workspace_draft_add', { request_id: 'att-add-00003', draft_id: 'attach-two' }), /No draft with that draft_id yet/);
+  await assert.rejects(svc4.call('workspace_draft_add', { request_id: 'att-add-00004', draft_id: 'attach-two', title: 'R', emails: [{ account: 'icloud', uidvalidity: '1', uid: '61960', include_attachments: 'yes' }] }), /include_attachments is true or false/);
+});
+
+test('the draft tools tell the agent that health details may go into the owner\'s own Drive', () => {
+  const add = TOOLS.find(t => t.name === 'workspace_draft_add');
+  assert.match(add.description, /health details included.*\/drivehealth.*add those emails again/);
+  assert.ok(add.inputSchema.properties.emails.items.properties.include_attachments);
+  assert.deepEqual(TOOLS.find(t => t.name === 'workspace_draft_create').inputSchema.properties.order.enum, ['date', 'added']);
 });

@@ -2,6 +2,25 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 hotfix 8 — 2026-12-21 — records of any length, in date order, with attachment text (Google output connector 1.4.2; web 0.58.5)
+
+From T-152 (Dec 21): the record reached 119 emails and stopped. The draft was 2,678 characters short of the old 900,000-character limit, with later emails and attachments still to go. The emails were in the order they were added, so the agent had written two "chronology correction" notes. PDF text could not go in. The agent also kept a five-email batch out: an earlier refusal had said "never", and it would not try again even after the owner allowed health details in his Drive (hotfix 7).
+
+- **Any length.** A draft holds 6,000,000 characters. `workspace_draft_create` makes as many Google Docs as it needs, split between emails:
+  - each part is at most 850,000 characters, under Google's limit of about 1,020,000;
+  - each is titled "Part 1 of N", opens with which emails it holds, is read back and checked, and goes into the owner's folder;
+  - each part is recorded as it is made, so a call that stops part-way is finished by calling again, and nothing is made twice.
+- **Date order.** The agent's sections come first, then every email in order of its Date header, whatever order it was added in. Undated emails go last. `order: "added"` keeps the old behavior.
+- **Attachment text.** `include_attachments: true` on an email copies the text of each attachment after its body:
+  - the text is read by the same document reader as `mail_icloud_attachment_read` (PDF including scans, Word, Excel), using the copy already read when there is one;
+  - otherwise the bytes come from the mail service, checked by sha256;
+  - pictures are named; a scan still in text recognition adds nothing yet and says to call again.
+- **Health details: an owner setting, not a rule.**
+  - The draft tool's description says the owner's own records, health details included, may go into the owner's own Drive (`/drivehealth`), and to add again what was refused before.
+  - When the owner has turned it off, the refusal names the setting. It no longer says "never".
+
+Tests: connector 41 (date order, three emails in two parts with a failed upload resumed, attachment text with a picture and a scan, the 6,000,000 limit), label check.
+
 ## 0.58.5 hotfix 7 — 2026-12-21 — the owner's own records, health details included, may be kept in their own Drive (web 0.58.5; Google output connector 1.4.1)
 
 From T-151 (Dec 21): the word-for-word record of the owner's attorney correspondence stopped. A batch of the owner's own emails carried health details, and every write to Google Drive with a labeled detail was refused ("never written to a third-party store"). The owner decided (Dec 21) that their own records, health details included, may be kept in their own Drive.
