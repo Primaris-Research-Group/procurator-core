@@ -47,12 +47,15 @@ jobs:
           for p in web-plugin mail-plugin voice-plugin; do diff -q /tmp/policy.json integrations/$p/connector-policy.json; done
       - name: installer bundles are fresh
         # The vault archive inside the browser installers is gzip: its bytes depend on the machine's zlib (zlib-ng compresses
-        # differently), so that one block is compared by content in the browser-worker tests; everything else byte for byte.
+        # differently), so that one block is compared by content in the browser-worker tests; everything else byte for byte,
+        # except the "Generated YYYY-MM-DD" line, which bundle.py writes with the day it runs (0.58.6: the check failed on
+        # every day after the one the bundles were made, though nothing in them had changed).
         run: |
           cp -r integrations /tmp/before
           python3 integrations/browser-worker/bundle.py
           for f in integrations/browser-worker/dist/*.sh; do
-            diff <(sed '/<<.VAULT_B64. /,/^VAULT_B64$/d' "/tmp/before/${f#integrations/}") <(sed '/<<.VAULT_B64. /,/^VAULT_B64$/d' "$f")
+            diff <(sed -e '/<<.VAULT_B64. /,/^VAULT_B64$/d' -e '/^# Generated [0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\} with browser worker /d' "/tmp/before/${f#integrations/}") \
+                 <(sed -e '/<<.VAULT_B64. /,/^VAULT_B64$/d' -e '/^# Generated [0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\} with browser worker /d' "$f")
           done
           if [ -f integrations/builder/bundle.py ]; then python3 integrations/builder/bundle.py && diff -r /tmp/before/builder/dist integrations/builder/dist; fi
       - name: guides build (pages, headers, links, images)
