@@ -145,6 +145,23 @@ class XPagesTest(unittest.TestCase):
                 if shown:
                     self.assertIn('the current release is %s' % release, t)
 
+    def test_x_pages_carry_x_own_mark_and_the_red_x(self):
+        red = 'PROCURATOR-<span style="color: #FF4B4B">X</span>'
+        for page, folder in self.PAGES.items():
+            t = (self.out / page).read_text()
+            up = '../' * folder.count('/')
+            self.assertIn('src="%sassets/procurator-x-logo.svg"' % up, t, page)
+            self.assertNotIn('assets/procurator-logo.svg', t, page)          # never the base agent's keyhole mark
+            self.assertIn('href="%sassets/favicon-x.svg"' % up, t, page)
+            self.assertIn('og:image" content="%sassets/procurator-x-social.png"' % HOME, t, page)
+            self.assertGreaterEqual(t.count(red), 3, page)                   # header, hero chip, footer
+            self.assertNotIn('letter-spacing: 0.1em">PROCURATOR-X<', t, page)  # no wordmark with a plain X
+        t = (self.out / 'index.html').read_text()
+        self.assertEqual(t.count(red), 2)                                    # its section's lockup and the Open source card
+        self.assertIn('src="assets/procurator-logo.svg"', t)                 # the landing page keeps its own mark
+        for f in ('procurator-x-logo.svg', 'favicon-x.svg', 'procurator-x-social.png'):
+            self.assertTrue((self.out / 'assets' / f).exists(), f)
+
     def test_source_pages_are_written_from_the_landing_folder(self):
         for page in self.PAGES:
             t = (ROOT / 'docs' / 'site' / 'landing' / page).read_text()
@@ -162,7 +179,7 @@ class XPagesTest(unittest.TestCase):
         t = (built / 'x' / 'guide' / 'index.html').read_text()
         self.assertIn('href="../../"', t)            # the landing page, two folders up
         self.assertIn('href="../../docs/"', t)       # the guide, from the landing page's folder
-        self.assertIn('src="../../assets/procurator-logo.svg"', t)
+        self.assertIn('src="../../assets/procurator-x-logo.svg"', t)
 
 
 if __name__ == '__main__':

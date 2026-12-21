@@ -813,6 +813,11 @@ class Build:
             fill(page)
         shutil.copyfile(self.src / 'docs/images/procurator-logo-dark.svg', built / 'assets' / 'procurator-logo.svg')
         shutil.copyfile(SITE / 'landing' / 'procurator-social.png', built / 'assets' / 'procurator-social.png')
+        # PROCURATOR-X's own mark (the octagons with a terminal prompt), its favicon and its sharing image: used by its pages and
+        # by its section of the landing page.
+        shutil.copyfile(self.src / 'docs/images/procurator-x-logo-dark.svg', built / 'assets' / 'procurator-x-logo.svg')
+        shutil.copyfile(SITE / 'content/assets/favicon-x.svg', built / 'assets' / 'favicon-x.svg')
+        shutil.copyfile(SITE / 'landing' / 'x' / 'procurator-x-social.png', built / 'assets' / 'procurator-x-social.png')
         for c in clips:
             for f in filter(None, (c['file'], c.get('poster'))):
                 shutil.copyfile(SITE / 'landing' / f, built / 'assets' / f)
