@@ -155,3 +155,34 @@ test('document_look downloads the Drive file and asks the broker to look at one 
  await assert.rejects(()=>g.r.look({file_id:'1AbCdEfGhIjKl',page:2,question:'x'}),/question/);
  assert.ok(!g.runs.some(r=>r[1]==='download'));assert.ok(!g.calls.some(c=>c[0]==='doc_look'));
 });
+
+// Mail release (Dec 21): a received attachment goes into the file store (media_ingest) so a new email, reply or forward can carry it.
+test('an attachment from iCloud, an IMAP mailbox or Gmail is copied into the file store, checked, and nothing is sent', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'att-media-'));
+  const crypto = await import('node:crypto');
+  const docx = Buffer.from('PK\u0003\u0004 procedures');
+  const asked = [], calls = [];
+  const mail = async (action, args) => { asked.push([action, args]); return {filename: 'Procedures.docx', sha256: crypto.createHash('sha256').update(docx).digest('hex'), data_b64: docx.toString('base64')}; };
+  const call = async (action, args) => { calls.push([action, args, fs.readFileSync(path.join(dir, args.file))]); return {ref: 'm_' + 'a'.repeat(24), name: args.name, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}; };
+  const gog = [];
+  const run = async args => { gog.push(args); fs.writeFileSync(args[args.indexOf('--out') + 1], docx); return ''; };
+  const r = new DocReader(call, run, {inbox: dir, mail});
+  const ic = await r.toMedia({source: 'icloud', uid: '4512', uidvalidity: '55', index: 2});
+  assert.equal(ic.ref, 'm_' + 'a'.repeat(24)); assert.match(ic.note, /mail_create_draft attachments/); assert.match(ic.note, /Nothing was sent/);
+  assert.deepEqual(asked[0], ['icloud_attachment', {uid: '4512', uidvalidity: '55', folder_id: 'inbox', index: 2}]);
+  assert.equal(calls[0][0], 'media_ingest'); assert.equal(calls[0][1].source, 'email'); assert.equal(calls[0][1].name, 'Procedures.docx');
+  assert.deepEqual(calls[0][2], docx, 'the stored bytes are the mailbox bytes');
+  await r.toMedia({source: 'imap', mailbox: 'yahoo-main', uid: '9', uidvalidity: '3', folder_id: 'f_' + '0'.repeat(16), index: 1});
+  assert.equal(asked[1][0], 'imap_attachment'); assert.equal(asked[1][1].mailbox, 'yahoo-main');
+  await r.toMedia({source: 'gmail', message_id: '18c2f0a1b2c3d4e5', attachment_id: 'ANGjdJ_x', filename: 'Letter.docx'});
+  assert.deepEqual(gog[0].slice(0, 4), ['gmail', 'attachment', '18c2f0a1b2c3d4e5', 'ANGjdJ_x']);
+  assert.equal(calls[2][1].name, 'Letter.docx');
+  // Damaged transfers and bad identifiers store nothing.
+  const bad = new DocReader(call, run, {inbox: dir, mail: async () => ({filename: 'x.docx', sha256: '0'.repeat(64), data_b64: docx.toString('base64')})});
+  await assert.rejects(bad.toMedia({source: 'icloud', uid: '1', uidvalidity: '5', index: 1}), /did not arrive intact/);
+  for (const a of [{source: 'outlook'}, {source: 'imap', mailbox: 'evil', uid: '1', uidvalidity: '5', index: 1}, {source: 'icloud', uid: '0', uidvalidity: '5', index: 1},
+                   {source: 'gmail', message_id: '../x', attachment_id: 'a'}])
+    await assert.rejects(r.toMedia(a));
+  assert.equal(calls.length, 3);
+  assert.ok(DOC_TOOLS.includes('mail_attachment_to_media'));
+});

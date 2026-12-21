@@ -5,7 +5,8 @@ must be exactly what leaves. So every file goes through this store first:
 
   * content-addressed: the file is kept under its own sha256 (MEDIA_ROOT/<sha256>) with a small sidecar
     (<sha256>.json: name, mime, bytes, source, created); a media ref is "m_" + the first 24 hex digits of the hash;
-  * the type is sniffed from the bytes (JPEG, PNG, GIF, WebP, MP4/MOV, PDF), never taken from the name;
+  * the type is sniffed from the bytes (JPEG, PNG, GIF, WebP, MP4/MOV, PDF, RTF); office files, text and ZIP need the bytes AND a
+    matching name (detect); a name alone never makes a type;
   * bind(refs) returns [{ref, sha256, name, mime, bytes}] — this list goes INTO the approval hash, so the preview, the hash
     and the files cannot drift apart;
   * read_verified(item) re-hashes the file at the moment it is used and refuses if a single byte changed (an image swapped
@@ -46,10 +47,47 @@ def sniff(head):
     return None, None
 
 
+# Mail release (Dec 21): email carries office files, text and archives too, not only images, video and PDF. These are recognised
+# by their bytes AND their name (a Word file is a ZIP; a CSV has no signature), always kind 'document': social posts, which take
+# images and video only, still cannot carry them. What leaves is still bound by sha256, as for every file here.
+_ZIP_TYPES = {'.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation', '.zip': 'application/zip'}
+_OLE_TYPES = {'.doc': 'application/msword', '.xls': 'application/vnd.ms-excel', '.ppt': 'application/vnd.ms-powerpoint'}
+_TEXT_TYPES = {'.txt': 'text/plain', '.csv': 'text/csv', '.ics': 'text/calendar', '.eml': 'message/rfc822'}
+_EXT = {'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'video/mp4': '.mp4',
+        'video/quicktime': '.mov', 'application/pdf': '.pdf', 'application/rtf': '.rtf',
+        **{v: k for k, v in {**_ZIP_TYPES, **_OLE_TYPES, **_TEXT_TYPES}.items()}}
+
+
+def detect(data, name=''):
+    """(mime, kind) from the bytes, and for office, text and archive files from the bytes and the name together; (None, None)."""
+    mime, kind = sniff(bytes(data[:16]))
+    if mime:
+        return mime, kind
+    ext = os.path.splitext(str(name or '').lower())[1]
+    head = bytes(data[:8])
+    if head[:4] == b'PK\x03\x04' and ext in _ZIP_TYPES:
+        return _ZIP_TYPES[ext], 'document'
+    if head == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1' and ext in _OLE_TYPES:
+        return _OLE_TYPES[ext], 'document'
+    if head[:5] == b'{\\rtf':
+        return 'application/rtf', 'document'
+    if ext in _TEXT_TYPES:
+        sample = bytes(data[:65536])
+        if b'\x00' not in sample:
+            try:
+                sample.decode('utf-8')
+            except UnicodeDecodeError as e:
+                if e.start < len(sample) - 4:      # a character cut by the sample's end is fine
+                    return None, None
+            return _TEXT_TYPES[ext], 'document'
+    return None, None
+
+
 def clean_name(name, mime):
     base = re.sub(r'[^\w .()-]', '_', os.path.basename(str(name or '')))[:120].strip(' .') or 'file'
-    ext = {'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'video/mp4': '.mp4',
-           'video/quicktime': '.mov', 'application/pdf': '.pdf'}.get(mime, '')
+    ext = _EXT.get(mime, '')
     if ext and not base.lower().endswith(ext) and not (ext == '.jpg' and base.lower().endswith('.jpeg')):
         base += ext
     return base
@@ -71,9 +109,10 @@ class Media:
     def put(self, data, name='', source='upload'):
         if not isinstance(data, (bytes, bytearray)) or not data:
             raise MediaError('The file is empty.')
-        mime, kind = sniff(bytes(data[:16]))
+        mime, kind = detect(data, name)
         if not mime:
-            raise MediaError('Only JPEG, PNG, GIF and WebP images, MP4/MOV video and PDF files can be attached or posted.')
+            raise MediaError('This file type cannot be attached. Email takes images, video, PDF, Word, Excel, PowerPoint (.docx/.xlsx/.pptx and '
+                             'the older .doc/.xls/.ppt), RTF, text, CSV, calendar (.ics), saved emails (.eml) and ZIP; posts take images and video.')
         if len(data) > LIMITS[kind]:
             raise MediaError('The %s is larger than %s.' % (kind, size_text(LIMITS[kind])))
         sha = hashlib.sha256(data).hexdigest()

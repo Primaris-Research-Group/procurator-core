@@ -76,6 +76,28 @@ class Mail0270(unittest.TestCase):
         self.assertEqual(hashlib.sha256(parts[0].get_payload(decode=True)).hexdigest(), att['sha256'])
         self.assertEqual(parts[0].get_filename(), 'site photo.png')
 
+    def test_office_text_and_saved_email_files_leave_exactly_as_approved(self):
+        # Mail release (Dec 21): Word, CSV and a saved email (.eml, sent as a file so its bytes check out) in one message.
+        self.p.icloud_ready = True
+        files = [(b'PK\x03\x04' + b'word' * 50, 'Letter to counsel.docx', 'wordprocessingml'),
+                 ('Fecha,Monto\n2026-12-01,Señal\n'.encode(), 'pagos.csv', 'text/csv'),
+                 (b'From: counsel@example.com\r\nSubject: RE: Dr. Owner\r\n\r\nThe file was complete.\r\n', 'RE Dr. Owner.eml', 'message/rfc822')]
+        refs = [self.media.put(data, name)['ref'] for data, name, _ in files]
+        d = self.b.call('create', {**self.args, 'request_id': 'attach-test-020', 'attachments': refs})
+        self.assertEqual([a['name'] for a in d['draft']['attachments']], [f[1] for f in files])
+        for a, (_, _, want) in zip(d['draft']['attachments'], files):
+            self.assertIn(want, a['mime'])
+        self.b.call('review', {'id': d['id']})
+        for _, name, _ in files:
+            self.assertIn(name, self.p.reviews[-1])
+        r = self.b.call('send', {'id': d['id'], 'hash': d['hash']}, True)
+        self.assertEqual(r['status'], 'sent')
+        msg = BytesParser(policy=email.policy.default).parsebytes(self.p.icloud_sends[-1])
+        got = {p.get_filename(): hashlib.sha256(p.get_payload(decode=True)).hexdigest() for p in msg.iter_attachments()}
+        self.assertEqual(got, {name: hashlib.sha256(data).hexdigest() for data, name, _ in files})
+        eml = next(p for p in msg.iter_attachments() if p.get_filename().endswith('.eml'))
+        self.assertEqual(eml.get_content_type(), 'application/octet-stream')
+
     def test_tampered_stored_message_is_refused(self):
         self.p.icloud_ready = True
         ref = self.media.put(PNG, 'p.png')['ref']

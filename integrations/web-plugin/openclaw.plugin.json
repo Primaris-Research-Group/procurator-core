@@ -79,6 +79,7 @@
    "gmail_attachment_read",
    "mail_icloud_attachment_read",
    "mail_imap_attachment_read",
+   "mail_attachment_to_media",
    "owner_file_read",
    "owner_files_recent",
    "document_look",

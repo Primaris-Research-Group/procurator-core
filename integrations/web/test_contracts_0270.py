@@ -107,7 +107,7 @@ class MediaStore(unittest.TestCase):
             self.assertEqual(a['ref'], 'm_' + hashlib.sha256(PNG).hexdigest()[:24])
             self.assertEqual(m.put(JPG, 'x.txt')['name'], 'x.txt.jpg')
             self.assertEqual(m.put(PDF, 'r')['mime'], 'application/pdf')
-            with self.assertRaisesRegex(ValueError, 'Only JPEG'):
+            with self.assertRaisesRegex(ValueError, 'cannot be attached'):
                 m.put(b'MZ\x90\x00 not an image', 'evil.png')
             items = m.bind([a['ref']], kinds=('image',))
             self.assertEqual(items[0]['sha256'], hashlib.sha256(PNG).hexdigest())
@@ -120,6 +120,29 @@ class MediaStore(unittest.TestCase):
                 m.read_verified(items[0])
             with self.assertRaisesRegex(ValueError, 'Unknown media'):
                 m.meta('m_' + '0' * 24)
+
+    def test_email_files_need_bytes_and_name_and_stay_out_of_posts(self):
+        # Mail release (Dec 21): Word, Excel, PowerPoint, RTF, text, CSV, .ics, .eml and ZIP can be attached to email.
+        with tempfile.TemporaryDirectory() as d:
+            m = media.Media(d)
+            cases = [(b'PK\x03\x04 word', 'Letter.docx', 'wordprocessingml'), (b'PK\x03\x04 sheet', 'Ledger.xlsx', 'spreadsheetml'),
+                     (b'PK\x03\x04 deck', 'Deck.pptx', 'presentationml'), (b'PK\x03\x04 zip', 'records.zip', 'application/zip'),
+                     (b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1 old', 'Old.doc', 'application/msword'), (b'{\\rtf1 hello}', 'note', 'application/rtf'),
+                     ('Fecha,Monto\n2026-12-01,Señal\n'.encode(), 'pagos.csv', 'text/csv'), (b'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n', 'hearing.ics', 'text/calendar'),
+                     (b'From: counsel@example.com\r\nSubject: RE\r\n\r\nbody', 'RE Dr. Owner.eml', 'message/rfc822'), (b'plain words', 'notes.txt', 'text/plain')]
+            for data, name, want in cases:
+                got = m.put(data, name)
+                self.assertIn(want, got['mime'], name)
+                self.assertEqual(got['kind'], 'document', name)
+            self.assertEqual(m.put(b'{\\rtf1 x}', 'note')['name'], 'note.rtf')
+            for data, name in [(b'PK\x03\x04 zip', 'setup.exe'), (b'PK\x03\x04', 'archive'), (b'\x00\x01binary', 'fake.txt'), (b'\xff\xfe\x00bad', 'x.csv'),
+                               (b'MZ\x90\x00', 'Letter.docx')]:
+                with self.assertRaisesRegex(ValueError, 'cannot be attached'):
+                    m.put(data, name)
+            word = m.put(b'PK\x03\x04 word', 'Letter.docx')
+            with self.assertRaisesRegex(ValueError, 'this destination takes'):
+                m.bind([word['ref']], kinds=('image', 'video'))     # a post never carries one
+            self.assertEqual(m.bind([word['ref']], kinds=('image', 'document', 'video'))[0]['name'], 'Letter.docx')
 
     def test_mail_copy_is_identical(self):
         here = Path(__file__).resolve().parent

@@ -1097,6 +1097,10 @@ class Broker:
                         store = Media()
                         for item in files:
                             maintype, subtype = item['mime'].split('/', 1)
+                            if maintype == 'message':
+                                # A saved email (.eml) goes as a file: as message/rfc822 its bytes would not parse back to the
+                                # approved sha256, and the send-time check would (rightly) refuse it. Mail apps open it by its name.
+                                maintype, subtype = 'application', 'octet-stream'
                             msg.add_attachment(store.read_verified(item), maintype=maintype, subtype=subtype, filename=item['name'])
                     if draft['account'] == 'icloud' and len(msg.as_bytes()) > ICLOUD_WIRE_MAX:
                         raise ValueError('With email encoding this message is %.1f MB; iCloud sends at most 20 MB (about 14 MB of files). '

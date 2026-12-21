@@ -38,6 +38,10 @@
   },
   "mail_imap_attachment_read": {
    "risk": "read"
+  },
+  "mail_attachment_to_media": {
+   "risk": "read",
+   "note": "Copies one received attachment into PROCURATOR's own file store (sha256) for a new email; read-only for the mailbox, sends nothing."
   }
  },
  "actions": {

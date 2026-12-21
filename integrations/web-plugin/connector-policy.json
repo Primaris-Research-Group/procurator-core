@@ -679,6 +679,11 @@
    "connector": "gmail",
    "risk": "read"
   },
+  "mail_attachment_to_media": {
+   "class": "general",
+   "connector": "documents",
+   "risk": "read"
+  },
   "mail_cancel_draft": {
    "class": "general",
    "connector": "gmail",

@@ -181,7 +181,7 @@ def models():
 # of these research sources, whatever their agent lists. Nothing that drafts, writes, sends, pays or clicks is added; an explicit
 # "off" in the agent stays off; health tasks, the verifier and the heavy-research collector get no floor; remove_tools still wins.
 RESEARCH_FLOOR = ('research', 'browser', 'documents', 'gmail', 'icloud-mail', 'imap-mail', 'google-calendar', 'google-contacts',
-                  'core-accounts', 'library', 'matters', 'memory', 'places', 'npi-registry', 'phone')
+                  'core-accounts', 'library', 'matters', 'memory', 'places', 'npi-registry', 'phone', 'media')
 BROWSER_OPENERS = {'web_browser_open'}           # 0.56.3: the pair rule in resolve_tools
 BROWSER_CLOSERS = {'web_browser_close'}
 MODEL_WORDS = ('chat', 'other-family')     # the chat's current model; a model from another family than the lead's
