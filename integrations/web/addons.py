@@ -29,8 +29,9 @@ Extension points (the only ways in):
                                                       before anything is copied. Cores before this ignore the key, so an add-on that
                                                       needs a capability also narrows its release range to the Cores that have it.
   context_providers    {"x.run_context":                (v0.4.0, MA-01; needs context-providers.v1) contextual reads for conversations
-                        "module:function"}            (conversations.py): function(scope, ref) -> JSON-able dict, called with the
-                                                      session binding's scope (owner, thread, role, job, project), never the caller's
+                        "module:function"}            (conversations.py): function(scope, ref, env) -> JSON-able dict, called with the
+                                                      session binding's scope (owner, thread, role, job, project), never the caller's;
+                                                      env says where the server keeps state (gateway_state, state) and the time
   conversation_roles   {"run": {"tools": [...],       (v0.4.0, MA-01; needs conversations.v1) what the add-on's own conversation roles
                         "providers": [...]}, "x": ...}  (x, run) may use, by name. The Core thread is the owner's: an add-on cannot
                                                       grant to it.

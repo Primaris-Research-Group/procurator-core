@@ -311,20 +311,21 @@ class Providers(unittest.TestCase):
     def test_a_missing_provider_is_reported_and_a_present_one_reads_with_the_bindings_scope(self):
         seen = []
 
-        def run_context(scope, ref):
-            seen.append((dict(scope), ref))
+        def run_context(scope, ref, env):
+            seen.append((dict(scope), ref, dict(env)))
             return {'phase': 'testing', 'job': scope['job_key']}
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         grants = {'run': {'tools': ['build_status'], 'providers': ['x.run_context']}}
         c = store(Path(td.name) / 'c.sqlite3', providers=lambda name: run_context if name == 'x.run_context' else None,
-                  grants=lambda role: grants.get(role, {}))
+                  grants=lambda role: grants.get(role, {}), provider_env={'gateway_state': '/srv/state'})
         run = c.ensure_thread('owner-a', 'run', job_key=RUN_A, project='atlas')
         sk = c.bind_session('owner-a', run['id'])['session_key']
         self.assertEqual(c.session_scope(sk)['tools'], ['build_status'])
         out = c.call('conv_context', {'session_key': sk, 'provider': 'x.run_context', 'ref': 'checks', 'job': 'ffffffffffffffff'}, True)
         self.assertEqual(out, {'available': True, 'provider': 'x.run_context', 'result': {'phase': 'testing', 'job': RUN_A}})
         self.assertEqual(seen[0][0]['job_key'], RUN_A, 'the job comes from the binding, never from the request')
+        self.assertEqual((seen[0][2]['gateway_state'], seen[0][2]['now']), ('/srv/state', 1_800_000_000.0))
         missing = c.call('conv_context', {'session_key': sk, 'provider': 'x.other'}, True)
         self.assertFalse(missing['available'])
         self.assertIn('not granted', missing['why'])
@@ -338,10 +339,10 @@ class Providers(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
 
-        def broken(scope, ref):
+        def broken(scope, ref, env):
             raise RuntimeError('SYNTH secret path /home/someone')
 
-        def huge(scope, ref):
+        def huge(scope, ref, env):
             return {'text': 'z' * 100000}
         c = store(Path(td.name) / 'c.sqlite3', providers={'x.broken': broken, 'x.huge': huge}.get)
         core = c.ensure_thread('owner-a', 'core')

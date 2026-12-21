@@ -865,7 +865,8 @@ class Broker:
         import conversations,features,addons
         self.conversations=conversations.Conversations(str(Path(path).with_name('conversations.sqlite3')),
             features=features.Features(Path(path).with_name('features.json')),providers=addons.context_provider,
-            grants=addons.conversation_grants,screen=lambda text:self.health.mentions_health(text))
+            grants=addons.conversation_grants,screen=lambda text:self.health.mentions_health(text),
+            provider_env={'gateway_state':str(BASE/'state'),'state':str(Path(path).parent)})
         # Nov 6: whole Drive files and Gmail attachments, fetched by the gateway into RUN/inbox, read in pages here.
         from docread import DocReader
         self.docs=DocReader(self,RUN/'inbox')

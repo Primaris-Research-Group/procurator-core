@@ -13,8 +13,9 @@ decided on the server:
            what installed add-ons grant a non-Core role), and personal context for the Core thread only. A missing, malformed,
            revoked or switched-off binding has no scope at all, and the plugins then give that session no tools and no
            personal context (web-plugin/conversations.mjs, connector-gate.mjs).
-  provider a contextual read an add-on registers ("x.run_context"), called with the binding's scope; the request names only
-           what to read, never whose.
+  provider a contextual read an add-on registers ("x.run_context"), called as function(scope, ref, env): the binding's scope,
+           what to read (the request names only that, never whose) and where the server keeps state (env: gateway_state,
+           state, now).
 
 Existing personal history (recall.py) stays Core-only and is not touched: nothing here reads it or infers old assignments.
 Owner-socket only, and off until `sudo procurator features on conversations` (features.py). Standard library only.
@@ -82,13 +83,14 @@ def _short(value, limit, what):
 
 
 class Conversations:
-    def __init__(self, path, installation=None, features=None, providers=None, grants=None, screen=None, now=time.time):
+    def __init__(self, path, installation=None, features=None, providers=None, grants=None, screen=None, provider_env=None, now=time.time):
         self.path = str(path)
         self.now = now
         self.features = features
         self.providers = providers or (lambda name: None)
         self.grants = grants or (lambda role: {})
         self.screen = screen              # text -> True when it must not be kept (the broker's health check, as for chat memory)
+        self.provider_env = dict(provider_env or {})   # where a provider may read from: {'gateway_state': ..., 'state': ...}
         self._lock = threading.RLock()
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._migrate(installation)
@@ -453,7 +455,7 @@ class Conversations:
             return {'available': False, 'provider': name, 'why': 'provider %s is not installed on this server' % name}
         view = {k: scope[k] for k in ('owner', 'installation', 'thread', 'role', 'job_key', 'project', 'lifecycle')}
         try:
-            result = fn(view, None if ref in (None, '') else _short(ref, 200, 'ref'))
+            result = fn(view, None if ref in (None, '') else _short(ref, 200, 'ref'), dict(self.provider_env, now=self.now()))
             text = json.dumps(result)
         except Refused:
             raise
