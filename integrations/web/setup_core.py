@@ -91,7 +91,7 @@ def write_env(path, replacements):
     os.replace(tmp, path)
 
 
-def write_owner(path, owner_id, name='', username='', timezone=''):
+def write_owner(path, owner_id, name='', username='', timezone='', language=''):
     """config/owner.json, schema 2. Keeps fields the owner already set (name, email, timezone) and replaces the primary channel."""
     path = Path(path)
     data = {}
@@ -108,6 +108,8 @@ def write_owner(path, owner_id, name='', username='', timezone=''):
         data['short_name'] = name.split()[0][:40]
     if timezone and not data.get('timezone'):
         data['timezone'] = timezone
+    if language in ('en', 'es'):          # 0.58.7: the language chosen on the setup page
+        data['language'] = language
     data.setdefault('language', 'en')
     others = [c for c in data.get('channels') or [] if isinstance(c, dict) and c.get('type') != 'telegram']
     for c in others:
@@ -333,7 +335,7 @@ class Box:
         return units
 
 
-def finish(box, anthropic_key, bot, owner, timezone='', opener=_urlopen, restart=True):
+def finish(box, anthropic_key, bot, owner, timezone='', opener=_urlopen, restart=True, language=''):
     """Write everything and bring the assistant up. `bot` from verify_bot, `owner` from wait_for_start. Returns a summary
     without secrets."""
     repl = {'TELEGRAM_BOT_TOKEN': bot['token'], 'PROCURATOR_OWNER_ID': owner['id']}
@@ -345,10 +347,10 @@ def finish(box, anthropic_key, bot, owner, timezone='', opener=_urlopen, restart
     box.mark_welcome_pending()
     box.start_gateway()
     # Last, once the assistant is up: a step that fails before this leaves no owner, so the same setup link can simply be retried.
-    write_owner(box.owner_file, owner['id'], name=name, username=owner.get('username', ''), timezone=timezone)
+    write_owner(box.owner_file, owner['id'], name=name, username=owner.get('username', ''), timezone=timezone, language=language)
     units = box.restart_brokers() if restart else []
-    say_hello(bot['token'], owner['id'], 'PROCURATOR is set up and you are its owner. Say hi and I will ask a few quick questions (about two '
-              'minutes) so I know what to call you and how I can help. Send /panel any time for your dashboard.', opener=opener)
+    import setup_wizard_es
+    say_hello(bot['token'], owner['id'], setup_wizard_es.HELLO['es' if language == 'es' else 'en'], opener=opener)
     return {'bot': '@' + bot['username'], 'owner_id': owner['id'], 'owner_name': name, 'restarted': units}
 
 
@@ -453,7 +455,7 @@ def apply_request(req, box, opener=_urlopen):
         owner = req.get('owner') or {}
         if not str(owner.get('id', '')).isdigit():
             raise SetupError('Internal: no owner id.')
-        out = finish(box, None, bot, owner, timezone=req.get('timezone', ''), opener=opener, restart=False)
+        out = finish(box, None, bot, owner, timezone=req.get('timezone', ''), opener=opener, restart=False, language=str(req.get('language') or ''))
         return {'ok': True, 'bot': out['bot'], 'owner_name': out['owner_name'], 'owner_first': str(owner.get('first_name') or '')[:40], 'restart': True}
     if action == 'machine_add':          # 0.57.4: a computer the owner approved on the dashboard (machine_join.py)
         sys.path.insert(0, str(box.root / 'bin'))

@@ -127,7 +127,7 @@ class Sms:
                                  'texting (A2P 10DLC or a verified toll-free number). The draft is saved; no approval was issued.')
             d = json.loads(r['draft'])
             self.b.provider.telegram('TEXT MESSAGE REVIEW — %s\nTo: %s\n\n%s\n\nSend it by copying this ENTIRE line within 30 minutes:\n/smssend %s %s\n\n'
-                                     'Ignore it to cancel. Any edit needs a new draft and approval.' % (r['id'], d['to'], d['body'], r['id'], r['hash'][:16]))
+                                     'Ignore it to cancel. Any edit needs a new draft and approval.' % (r['id'], d['to'], __import__('i18n').keep(d['body']), r['id'], r['hash'][:16]))   # 0.58.7: the text itself is never translated
             with self.b.db() as db:
                 db.execute("UPDATE sms SET status='reviewed',reviewed=? WHERE id=?", (time.time(), r['id']))
             return {'id': r['id'], 'status': 'reviewed', 'review_delivered_to_owner': True, 'sent': False}

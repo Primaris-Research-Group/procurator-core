@@ -3,14 +3,15 @@ id: settings
 title: Settings and privacy switches in one place
 audience: both
 status: tested
-keywords: [settings, privacy, switch, turn off, turn on, permissions, dashboard, panel, morning brief, coach, quick, live view, connections, defaults]
-commands: [/permissions, /panel, /quick, /brief, /coach, /routing, /memory, /library, /webrelaxed, /webguard, /webtrace, /homeprofile, /homeorder, /homepause, /mailautocc, /healthchat, /healthpolicy, /livereveal, /connections, /connectors, /prefs, /remind, /stopall, /keyexpiry]
+keywords: [language, idioma, spanish, español, english, settings, privacy, switch, turn off, turn on, permissions, dashboard, panel, morning brief, coach, quick, live view, connections, defaults]
+commands: [/permissions, /panel, /quick, /brief, /coach, /routing, /memory, /library, /webrelaxed, /webguard, /webtrace, /homeprofile, /homeorder, /homepause, /mailautocc, /healthchat, /healthpolicy, /livereveal, /connections, /connectors, /prefs, /language, /idioma, /remind, /stopall, /keyexpiry]
 tools: [owner_preferences]
 since: 0.20.0
 ---
 | Switch | What it controls | Default |
 |---|---|---|
 | `/permissions` | Shows what it may read, do alone, do with approval, never do | (shows only) |
+| `/language es\|en` (also `/idioma`) | The language PROCURATOR writes to you in: replies, approval cards and notices. Also on the setup page and in dashboard Settings | English |
 | `/routing auto\|off` | Big requests start background tasks by themselves | auto |
 | `/memory on\|off` | Memory saving | on |
 | `/library auto on\|off` | Saving files you send | on |

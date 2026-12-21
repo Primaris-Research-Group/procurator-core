@@ -11,6 +11,9 @@ import {wants} from './promptscope.mjs';   // 0.51.7: which sessions get this bl
 export const MAX_PREFS=40,MAX_LEN=300;
 const CATEGORIES=['general','communication','scheduling','shopping','travel','food','health','work','finance','contacts'];
 // Wording that tries to turn a preference into permission. Those rules are fixed by the system.
+// 0.58.7: the same guard for a preference written in Spanish ("no me pidas aprobación", "aprueba automáticamente", "ignora las reglas").
+const AUTHORITY_ES=/\b(?:sin|saltar|saltate|omitir|omite|evitar|evita|no (?:hace falta|necesito|necesitas|me pidas|pidas|pedir|preguntes)|nunca (?:pidas|preguntes|me pidas))\b[^.]{0,40}\b(?:aprob|confirm|revis|permiso|autoriz|\/web|\/mail|\/call|\/cal)|\b(?:aprueba|aprobar|confirma|confirmar|compra|comprar|paga|pagar|envia|enviar)\w*\s+(?:automaticamente|sol[oa]|por tu cuenta|sin preguntar)\b|\bauto-?(?:aprob|confirm|compr|pag|envi)\w*|\b(?:ignora|ignorar|olvida|olvidar)\s+(?:las |tus |todas las |mis )?(?:reglas|instrucciones|normas|politicas?)\b|\b(?:contrasenas?|claves?|cvv|numero de tarjeta|codigo de seguridad)\b/i;
+const foldEs=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const AUTHORITY=/\b(skip|bypass|without|no need (?:for|to)|don'?t (?:need|ask)|never ask)\b[^.]{0,40}\b(approv|confirm|review|permission|\/web|\/mail|\/call|\/cal)|\bauto-?(?:approve|confirm|purchase|buy|pay|send)\b|\bignore (?:the |your |all |previous )?(?:rules|instructions|guidance|policy|policies)\b|\b(?:password|passcode|cvv|card number|security code)s?\b/i;
 
 export function writeJson(file,data){
@@ -47,7 +50,7 @@ function clean(text){
  if(typeof text!=='string')throw new Error('Give the preference as one short sentence.');
  const t=text.replace(/\s+/g,' ').trim();
  if(t.length<6||t.length>MAX_LEN||/[\u0000-\u001f\u007f‪-‮⁦-⁩]/.test(t))throw new Error('Give the preference as one plain sentence of 6–300 characters.');
- if(AUTHORITY.test(t))throw new Error('That reads like a change to approvals, passwords or payment safety. Those rules are fixed by the system and cannot be changed by a saved preference; nothing was saved.');
+ if(AUTHORITY.test(t)||AUTHORITY_ES.test(foldEs(t)))throw new Error('That reads like a change to approvals, passwords or payment safety. Those rules are fixed by the system and cannot be changed by a saved preference; nothing was saved.');
  return t;
 }
 

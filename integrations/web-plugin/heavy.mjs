@@ -262,6 +262,10 @@ export function choiceIntent(text) {
   const m = /\bt-?(\d{1,6})\b/.exec(t), id = m ? 'T-' + m[1] : null, w = t.replace(/\bt-?\d{1,6}\b/, '').replace(/\s+/g, ' ').trim();
   if (/^(1|prep|prepare|prepare pack|prepare a pack|hand off|handoff)$/.test(w)) return {choice: 'prep', id};
   if (/^(2|run|run here|run on api|use api|use the api)$/.test(w)) return {choice: 'run', id};
+  // 0.58.7: the same two answers in Spanish
+  const e = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\- ]+/g, ' ').replace(/\b(por favor|porfa|ok|vale|si|la tarea|esto|eso)\b/g, ' ').replace(/\bt-?\d{1,6}\b/, '').replace(/\s+/g, ' ').trim();
+  if (/^(prepara|preparar|prepara el paquete|preparar paquete|traspaso|traspasar)$/.test(e)) return {choice: 'prep', id};
+  if (/^(ejecuta|ejecutar|ejecutalo|corre|correlo|hazlo aqui|ejecutar aqui|usa la api|usar la api)$/.test(e)) return {choice: 'run', id};
   return null;
 }
 const RETURN_NOTE = '\n[HANDOVER] The file attached to this message is the return for a task PROCURATOR prepared. PROCURATOR attaches it to that task by itself and tells the owner what happened in its own line. ' +
