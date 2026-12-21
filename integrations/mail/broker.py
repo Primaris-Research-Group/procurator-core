@@ -245,7 +245,14 @@ def review_parts(identifier, body_text, footer):
 
 def preview(draft):
     sender = '%s <%s>' % (draft['from_name'], draft['from']) if draft.get('from_name') else draft['from']
-    lines = [f"From: {sender}", 'To: ' + ', '.join(draft['to']),
+    reply = draft.get('reply') or {}
+    context = []
+    if reply:
+        o = reply.get('original') or {}
+        what = {'reply': 'Reply to', 'reply_all': 'Reply-all to', 'forward': 'Forward of'}.get(reply.get('mode'), 'About')
+        context.append('%s: %s, %s: "%s"%s' % (what, o.get('from', ''), o.get('date', ''), o.get('subject', ''),
+                                                ' (same thread)' if reply.get('in_reply_to') or reply.get('thread_id') else ''))
+    lines = context + [f"From: {sender}", 'To: ' + ', '.join(draft['to']),
              'Cc: ' + (', '.join(draft['cc']) or '(none)'),
              'Bcc: ' + (', '.join(draft['bcc']) or '(none)')]
     if draft.get('auto_cc'):
@@ -256,6 +263,117 @@ def preview(draft):
         lines.append('Attachments (%d, bound by sha256):' % len(draft['attachments']))
         lines += Media.preview_lines(draft['attachments'])
     return '\n'.join(lines + ['Subject: ' + draft['subject'], '', draft['body']])
+
+
+# Mail release A2 (Dec 21): reply, reply-all and forward from any mailbox the service reads. The original is fetched read-only; the
+# quoted or forwarded text goes INTO the body (so the review shows every character and the approval hash covers it); the thread
+# headers and the forwarded attachments are part of the draft, so they are approved too. Untrusted text: the original is quoted,
+# never followed.
+REPLY_MODES = ('reply', 'reply_all', 'forward')
+QUOTE_MAX = 4000            # characters of the original quoted in a reply (the recipients have the whole thread)
+FORWARD_FILES_MAX = 10
+_CTRL = re.compile('[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]')
+
+
+def plain_text(message):
+    """The readable text of an email (plain part, else HTML turned to text), with control characters removed."""
+    part = message.get_body(preferencelist=('plain', 'html'))
+    if not part:
+        return ''
+    try:
+        text = str(part.get_content())
+    except (LookupError, UnicodeError):
+        text = (part.get_payload(decode=True) or b'').decode('utf-8', errors='replace')
+    if part.get_content_type() == 'text/html':
+        from icloud_reader import PlainHTML
+        parser = PlainHTML()
+        parser.feed(text)
+        text = ''.join(parser.parts)
+    return _CTRL.sub('', text.replace('\r\n', '\n').replace('\r', '\n')).strip()
+
+
+def header_text(message, name, limit=300):
+    return _CTRL.sub(' ', str(message.get(name, '') or ''))[:limit].strip()
+
+
+def bare_addresses(*values):
+    from email.utils import getaddresses
+    out = []
+    for name, addr in getaddresses([str(v) for v in values if v]):
+        addr = addr.strip()
+        try:
+            address(addr)
+        except ValueError:
+            continue
+        if addr.lower() not in {a.lower() for a in out}:
+            out.append(addr)
+    return out
+
+
+def with_prefix(prefix, subject):
+    subject = ' '.join(_CTRL.sub(' ', subject or '').split())[:170] or '(no subject)'
+    return subject if subject.lower().startswith(prefix.lower()) else prefix + ' ' + subject
+
+
+def compose_reply(mode, original, args, own_addresses, thread_id=None):
+    """The fields a reply or forward adds to the owner's draft, its approval metadata and the forwarded files (name, mime, bytes)."""
+    if mode not in REPLY_MODES:
+        raise ValueError('mode is reply, reply_all or forward.')
+    mine = {a.lower() for a in own_addresses if a}
+    sender = header_text(original, 'From')
+    date = header_text(original, 'Date', 80)
+    subject = header_text(original, 'Subject', 180)
+    mid = header_text(original, 'Message-ID', 300)
+    refs = ' '.join(header_text(original, 'References', 3000).split()[-20:])
+    own_body = args.get('body') if isinstance(args.get('body'), str) else ''
+    budget = max(0, BODY_MAX - len(own_body) - 400)
+    text = plain_text(original)
+    fields, files, shortened = {}, [], False
+    if mode == 'forward':
+        if not args.get('to'):
+            raise ValueError('Give the To address for a forward.')
+        head = ['---------- Forwarded message ----------', 'From: ' + sender, 'Date: ' + date, 'Subject: ' + subject,
+                'To: ' + header_text(original, 'To')] + (['Cc: ' + header_text(original, 'Cc')] if original.get('Cc') else [])
+        block = '\n'.join(head) + '\n\n'
+        room = max(0, budget - len(block))
+        quoted = text[:room]
+        shortened = len(text) > room
+        if shortened:
+            quoted += '\n[The rest of this message is in the attached Original message.eml.]'
+        fields['subject'] = args.get('subject') or with_prefix('Fwd:', subject)
+        fields['body'] = (own_body.rstrip() + '\n\n' if own_body.strip() else '') + block + quoted
+        for part in original.iter_attachments():
+            data = part.get_payload(decode=True)
+            if not data:
+                continue
+            name = ''.join(ch for ch in str(part.get_filename() or 'attachment') if ch.isprintable())[:120] or 'attachment'
+            files.append({'name': name, 'mime': part.get_content_type()[:100], 'data': data})
+        if shortened:
+            files.append({'name': 'Original message.eml', 'mime': 'message/rfc822', 'data': original.as_bytes()})
+        if len(files) > FORWARD_FILES_MAX:
+            raise ValueError('The original has more than %d attachments; forward it in parts, or attach the ones needed.' % FORWARD_FILES_MAX)
+    else:
+        reply_to = bare_addresses(original.get('Reply-To') or original.get('From'))
+        to = list(args.get('to') or reply_to)
+        cc = list(args.get('cc') or [])
+        if mode == 'reply_all' and not args.get('cc'):
+            seen = {a.lower() for a in to} | mine
+            cc = [a for a in bare_addresses(original.get('To'), original.get('Cc')) if a.lower() not in seen]
+        to = [a for a in to if a.lower() not in mine] or to
+        quoted = text[:min(QUOTE_MAX, budget)]
+        shortened = len(text) > len(quoted)
+        lines = ['> ' + line if line else '>' for line in quoted.split('\n')]
+        fields['to'], fields['cc'] = to, cc
+        fields['subject'] = args.get('subject') or with_prefix('Re:', subject)
+        fields['body'] = (own_body.rstrip() + '\n\n' if own_body.strip() else '') + ('On %s, %s wrote:\n' % (date, sender)) + '\n'.join(lines) + (
+            '\n> [quoted message shortened; the whole message is earlier in this thread]' if shortened else '')
+    meta = {'mode': mode, 'original': {'from': sender[:200], 'date': date, 'subject': subject[:180]}, 'quote_shortened': shortened}
+    if mode != 'forward' and mid:
+        meta['in_reply_to'] = mid
+        meta['references'] = (refs + ' ' + mid).strip()
+    if thread_id:
+        meta['thread_id'] = str(thread_id)[:64]
+    return fields, meta, files
 
 
 # 0.27.0: the owner-copy rule per audience (connectors.AUDIENCE_RULES auto_cc; mail only sends to person or self audiences).
@@ -418,16 +536,50 @@ class Provider:
     def gmail_ready(self):
         return self.gog_send_ready() or self.gmail_api_ready()
 
-    def send(self, raw):
+    def send(self, raw, thread_id=None):
         if not self.gog_send_ready() and self.gmail_api_ready():
-            return self.send_via_google_signin(raw)
-        result = self.gog(['gmail', 'send', '--raw-file', '-'], raw)
+            return self.send_via_google_signin(raw, thread_id)
+        args = ['gmail', 'send', '--raw-file', '-']
+        if thread_id and re.fullmatch(r'[A-Za-z0-9_-]{6,64}', str(thread_id)):
+            # Mail release A2: keep a reply in the owner's Gmail thread. gog's --dry-run changes nothing; it only says whether it takes
+            # --thread-id with --raw-file. If not, the reply goes without it (its In-Reply-To/References still thread it for recipients).
+            try:
+                self.gog(args + ['--thread-id', thread_id, '--dry-run'], raw)
+                args = args + ['--thread-id', thread_id]
+            except Exception:
+                pass
+        result = self.gog(args, raw)
         identifier = result.get('messageId') or result.get('id') or result.get('message', {}).get('id')
         if not identifier:
             raise RuntimeError('Google returned no message receipt.')
         return identifier
 
-    def send_via_google_signin(self, raw):
+    def original(self, source):
+        """Mail release A2: the message being answered, parsed, read-only; and its Gmail thread id when it is a Gmail message."""
+        from email import policy as _policy
+        from email.parser import BytesParser as _Parser
+        import base64 as _b64
+        account = source.get('account')
+        if account == 'gmail':
+            mid = str(source.get('message_id') or '')
+            if not re.fullmatch(r'[A-Za-z0-9_-]{6,64}', mid):
+                raise ValueError('message_id must be the Gmail message ID from gmail_search or gmail_get_message.')
+            out = self.gog(['gmail', 'get', mid, '--format', 'raw', '--readonly'])
+            body = out.get('message') if isinstance(out.get('message'), dict) else out
+            raw = body.get('raw') if isinstance(body, dict) else None
+            if not isinstance(raw, str) or not raw:
+                raise RuntimeError('Google returned the message without its content.')
+            data = _b64.urlsafe_b64decode(raw + '=' * (-len(raw) % 4))
+            return _Parser(policy=_policy.default).parsebytes(data), (body.get('threadId') or body.get('thread_id'))
+        for key in ('uid', 'uidvalidity'):
+            if not isinstance(source.get(key), str):
+                raise ValueError('uid and uidvalidity come from the mailbox listing or search.')
+        if account == 'icloud':
+            from icloud_reader import ICloudReader
+            return ICloudReader(icloud_path())._whole(source.get('folder_id', 'inbox'), source['uidvalidity'], source['uid']), None
+        return self.imap_reader(source.get('mailbox'))._whole(source.get('folder_id', 'inbox'), source['uidvalidity'], source['uid']), None
+
+    def send_via_google_signin(self, raw, thread_id=None):
         import hashlib, secrets as _secrets
         data = raw.encode() if isinstance(raw, str) else bytes(raw)
         OUTBOX.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -437,7 +589,8 @@ class Provider:
         try:
             with os.fdopen(fd, 'wb') as f:
                 f.write(data)
-            out = self.web_owner('gmail_api_send', {'name': name, 'sha256': hashlib.sha256(data).hexdigest(), 'address': ACCOUNTS.get('gmail')})
+            out = self.web_owner('gmail_api_send', {'name': name, 'sha256': hashlib.sha256(data).hexdigest(), 'address': ACCOUNTS.get('gmail'),
+                                                    **({'thread_id': str(thread_id)} if thread_id else {})})
         finally:
             try:
                 path.unlink()
@@ -1056,9 +1209,32 @@ class Broker:
                 request_id = args.get('request_id')
                 if not isinstance(request_id, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{8,100}', request_id):
                     raise ValueError('Use a stable request_id of 8–100 letters, digits, underscores or hyphens.')
-                draft = normalize({k: v for k, v in args.items() if k != 'attachments'}, self.assistant())
+                mode, source = args.get('mode'), args.get('source')
+                reply_meta, forwarded = None, []
+                if mode is not None or source is not None:
+                    if mode not in REPLY_MODES or not isinstance(source, dict) or source.get('account') not in ('gmail', 'icloud', 'imap'):
+                        raise ValueError('A reply or forward needs mode (reply, reply_all or forward) and source: the message as its listing gave it '
+                                         '({account: gmail, message_id} or {account: icloud, folder_id, uidvalidity, uid} or {account: imap, mailbox, folder_id, uidvalidity, uid}).')
+                    original, thread = self.provider.original(source)
+                    own = list(ACCOUNTS.values()) + [(self.assistant() or {}).get('address')]
+                    fields, reply_meta, forwarded = compose_reply(mode, original, args, own, thread if source.get('account') == 'gmail' else None)
+                    args = {**args, **fields}
+                draft = normalize({k: v for k, v in args.items() if k not in ('attachments', 'mode', 'source')}, self.assistant())
+                if reply_meta:
+                    draft['reply'] = {**reply_meta, 'source': {k: str(v)[:100] for k, v in source.items()
+                                                               if k in ('account', 'message_id', 'mailbox', 'folder_id', 'uidvalidity', 'uid')}}
                 draft = self.apply_auto_cc(draft)
                 files = self.attachments(args.get('attachments'))
+                forwarded_data = {}
+                if forwarded:
+                    fwd = []
+                    for f in forwarded:
+                        sha = hashlib.sha256(f['data']).hexdigest()
+                        forwarded_data[sha] = f['data']
+                        fwd.append({'name': f['name'], 'mime': f['mime'], 'bytes': len(f['data']), 'sha256': sha, 'source': 'forwarded'})
+                    if sum(m['bytes'] for m in files + fwd) > ATTACH_TOTAL:
+                        raise ValueError('With the original attachments this forward is over 20 MB; Gmail and iCloud refuse that. Forward it without some files.')
+                    files = files + fwd
                 if files:
                     draft['attachments'] = files
                 feats = self.provider.icloud_relay_features() if draft['account'] == 'icloud' else None
@@ -1090,6 +1266,9 @@ class Broker:
                         if value:
                             msg[k] = value
                     msg['Message-ID'] = message_id
+                    if (draft.get('reply') or {}).get('in_reply_to'):
+                        msg['In-Reply-To'] = draft['reply']['in_reply_to']
+                        msg['References'] = draft['reply']['references']
                     msg['Date'] = format_datetime(dt.datetime.now(dt.timezone.utc))
                     msg.set_content(draft['body'])
                     if files:
@@ -1101,7 +1280,8 @@ class Broker:
                                 # A saved email (.eml) goes as a file: as message/rfc822 its bytes would not parse back to the
                                 # approved sha256, and the send-time check would (rightly) refuse it. Mail apps open it by its name.
                                 maintype, subtype = 'application', 'octet-stream'
-                            msg.add_attachment(store.read_verified(item), maintype=maintype, subtype=subtype, filename=item['name'])
+                            data = forwarded_data[item['sha256']] if item.get('source') == 'forwarded' else store.read_verified(item)
+                            msg.add_attachment(data, maintype=maintype, subtype=subtype, filename=item['name'])
                     if draft['account'] == 'icloud' and len(msg.as_bytes()) > ICLOUD_WIRE_MAX:
                         raise ValueError('With email encoding this message is %.1f MB; iCloud sends at most 20 MB (about 14 MB of files). '
                                          'Send fewer or smaller files, or send it from gmail.' % (len(msg.as_bytes()) / 1e6))
@@ -1381,7 +1561,8 @@ class Broker:
                     db.execute("UPDATE drafts SET status='sending' WHERE id=?", (row['id'],))
                 try:
                     if account in ('gmail', 'assistant'):
-                        receipt = self.provider.send(row['raw'])
+                        thread = (json.loads(row['draft']).get('reply') or {}).get('thread_id') if account == 'gmail' else None
+                        receipt = self.provider.send(row['raw'], thread_id=thread) if thread else self.provider.send(row['raw'])
                         status = 'sent'
                     else:
                         outcome = self.provider.send_icloud(row['id'],row['raw'])

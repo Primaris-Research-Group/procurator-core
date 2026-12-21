@@ -52,6 +52,22 @@ class GmailApiTest(unittest.TestCase):
         self.assertEqual(headers['Authorization'], 'Bearer AT-123')
         self.assertEqual(headers['Content-Type'], 'message/rfc822')
 
+    def test_a_reply_goes_with_its_thread_and_the_exact_bytes(self):
+        # Mail release A2 (Dec 21): a reply stays in the owner's Gmail thread; the approved bytes are sent unchanged, base64url.
+        import base64, json
+        api = G.GmailApi(store_with_google(self.t.name, [G.SCOPE, 'openid']), outbox=self.outbox, post=self.post)
+        data = b'From: pat@gmail.com\r\nTo: x@example.com\r\nSubject: Re: hi\r\nIn-Reply-To: <o@x>\r\n\r\nbody\r\n'
+        out = api.call('gmail_api_send', {**self.put(data), 'thread_id': '18c2f0a1b2c3d4e5'}, True)
+        self.assertEqual(out['thread'], 't1')
+        url, payload, headers = self.sent[-1]
+        self.assertEqual(url, G.SEND_JSON_URL)
+        self.assertEqual(headers['Content-Type'], 'application/json')
+        body = json.loads(payload)
+        self.assertEqual(body['threadId'], '18c2f0a1b2c3d4e5')
+        self.assertEqual(base64.urlsafe_b64decode(body['raw']), data)
+        with self.assertRaisesRegex(ValueError, 'Bad thread id'):
+            api.call('gmail_api_send', {**self.put(data), 'thread_id': '../x'}, True)
+
     def test_refusals(self):
         api = G.GmailApi(store_with_google(self.t.name, [G.SCOPE]), outbox=self.outbox, post=self.post)
         with self.assertRaisesRegex(ValueError, 'Owner only'):

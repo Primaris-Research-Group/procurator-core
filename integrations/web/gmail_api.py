@@ -20,6 +20,7 @@ from pathlib import Path
 
 OUTBOX = Path(os.environ.get('PROCURATOR_MAIL_OUTBOX', '/var/lib/procurator-mail/outbox'))
 SEND_URL = 'https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media'
+SEND_JSON_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send'   # mail release A2: the same send with a threadId
 SCOPE = 'https://www.googleapis.com/auth/gmail.send'
 NAME = re.compile(r'^[a-f0-9]{32}\.eml$')
 MAX_BYTES = 35 * 1024 * 1024
@@ -85,15 +86,24 @@ class GmailApi:
             raise ValueError('The approved message was not found.')
         if hashlib.sha256(data).hexdigest() != want:
             raise ValueError('The message changed after it was handed over. Nothing was sent.')
-        return self.send_bytes(data, a.get('address'))
+        thread = a.get('thread_id')
+        if thread is not None and not (isinstance(thread, str) and re.fullmatch(r'[A-Za-z0-9_-]{6,64}', thread)):
+            raise ValueError('Bad thread id.')
+        return self.send_bytes(data, a.get('address'), thread)
 
-    def send_bytes(self, data, address=None):
+    def send_bytes(self, data, address=None, thread_id=None):
         """Also the dashboard's Test send (a message from the owner's address to itself) when port 587 is blocked."""
         acct = self.account(address)
         if not acct:
             raise ValueError('No Google account with sending allowed is connected (Settings › Connections › Google).')
         token = self.oauth.access_token('google', acct['alias'])
-        status, body = self.post(SEND_URL, data, {'Authorization': 'Bearer ' + token, 'Content-Type': 'message/rfc822'})
+        if thread_id:
+            # A reply stays in the owner's Gmail thread: the exact approved bytes, base64url, with the thread's id.
+            import base64
+            payload = json.dumps({'raw': base64.urlsafe_b64encode(data).decode('ascii'), 'threadId': thread_id}).encode()
+            status, body = self.post(SEND_JSON_URL, payload, {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+        else:
+            status, body = self.post(SEND_URL, data, {'Authorization': 'Bearer ' + token, 'Content-Type': 'message/rfc822'})
         if status != 200 or not body.get('id'):
             err = (body.get('error') or {}) if isinstance(body.get('error'), dict) else {}
             raise ValueError('Gmail refused the message (HTTP %s%s).' % (status, (': ' + re.sub(r'[^\w .,:-]', '', str(err.get('message') or ''))[:160]) if err else ''))
