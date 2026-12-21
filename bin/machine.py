@@ -188,13 +188,16 @@ def build_folder(build=None, relay_default=None):
         raise MachineError('No state folder at %s. Run the installer again, then retry.' % state)
     ref = state / 'procurator-voice'
     st = os.stat(ref if ref.is_dir() else state)
+    # As setup-builder.sh's `install -d -o U -g G -m 700`: made if missing, and an existing folder (one the relay made as root
+    # before this ran, for example) is given back to the assistant's user, so the gateway can queue builds in it.
     for d in [build] + [build / s for s in BUILD_SUBDIRS]:
         if not d.is_dir():
             d.mkdir(mode=0o700)
-            try:
-                os.chown(d, st.st_uid, st.st_gid)
-            except OSError:
-                pass
+        os.chmod(d, 0o700)
+        try:
+            os.chown(d, st.st_uid, st.st_gid)
+        except OSError:
+            pass
     return build
 
 

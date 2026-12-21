@@ -273,6 +273,21 @@ class BuilderTests(unittest.TestCase):
         self.assertFalse(mc.BUILD.exists())
         self.assertFalse((self.box / 'bin' / 'build-relay.py').exists(), 'the refusal comes before the relay is copied')
 
+    def test_an_existing_build_folder_is_given_to_the_assistants_user(self):
+        """setup-builder.sh uses install -d -o U -g G -m 700, which also fixes folders that exist. A folder the relay made as
+        root (a builder that connected before this ran) must not stay root's: the gateway queues builds in it."""
+        (mc.BUILD / 'queue').mkdir(parents=True)
+        os.chmod(mc.BUILD / 'queue', 0o755)
+        calls = []
+        real = os.chown
+        mc.os.chown = lambda path, uid, gid: calls.append((str(path), uid, gid))
+        self.addCleanup(setattr, mc.os, 'chown', real)
+        ref = os.stat(self.box / 'state' / 'procurator-voice')
+        mc.build_folder(mc.BUILD)
+        self.assertEqual(os.stat(mc.BUILD / 'queue').st_mode & 0o777, 0o700)
+        owned = {Path(p).name for p, uid, gid in calls if (uid, gid) == (ref.st_uid, ref.st_gid)}
+        self.assertEqual(owned, {'procurator-build', 'queue', 'cancel', 'claims', 'reports', 'builders'})
+
     def test_a_failed_self_test_registers_nothing(self):
         real = mc.self_test
         mc.self_test = lambda relay, name, mode='browser': False

@@ -22,6 +22,7 @@
 #    4. the gateway container reports healthy;
 #    5. `procurator version`, `procurator passkey-link` (a link to this server, whose page opens), and
 #       `procurator machine add | list | remove` all work on the server's own console;
+#       (0.58.6) and `procurator machine add … --builder`, `list` and `remove … --builder` for a PROCURATOR-X builder;
 #   5b. (0.57.4) `procurator setup` and `procurator doctor` answer, the mail probe wrote SMTP_OUT, and the start page's claim
 #       route works once;
 #    6. a second piped run (an upgrade in place) exits 0.
@@ -35,11 +36,11 @@ while [[ $# -gt 0 ]]; do
     --ssh) MODE=ssh; TARGET="${2:-}"; shift 2;;
     --repo) REPO="$2"; shift 2;;
     --branch) BRANCH="$2"; shift 2;;
-    -h|--help) sed -n '2,27p' "$0"; exit 0;;
+    -h|--help) sed -n '2,28p' "$0"; exit 0;;
     *) echo "Unknown option: $1"; exit 2;;
   esac
 done
-[[ -n "$MODE" ]] || { sed -n '2,27p' "$0"; exit 2; }
+[[ -n "$MODE" ]] || { sed -n '2,28p' "$0"; exit 2; }
 
 if [[ "$MODE" == ssh ]]; then
   [[ "$TARGET" =~ ^[a-z_][a-z0-9_-]*@[A-Za-z0-9.-]+$ ]] || { echo "Usage: bash bin/install-gate.sh --ssh root@NEW_SERVER"; exit 2; }
@@ -110,6 +111,16 @@ $SUDO timeout 200 procurator machine add gate "$(cat "$LOGS/gate-key.pub")" > "$
 check "procurator machine add registers a computer's key" "grep -q 'Registered \"gate\"' '$LOGS/machine.txt' && $SUDO grep -q 'procurator-browser-gate\$' /root/.ssh/authorized_keys" "$(head -n 3 "$LOGS/machine.txt" | tr '\n' ' ' | cut -c1-240)"
 check "that key can reach the relay and nothing else" "echo '{}' | $SUDO env SSH_ORIGINAL_COMMAND=bhello python3 '$DEST/bin/build-relay.py' --browser gate | grep -q '\"ok\"' && ! $SUDO env SSH_ORIGINAL_COMMAND=id python3 '$DEST/bin/build-relay.py' --browser gate </dev/null >/dev/null 2>&1"
 check "procurator machine list shows it, and remove takes it away" "$SUDO procurator machine list | grep -q '^gate ' && $SUDO procurator machine remove gate | grep -q 'Removed' && ! $SUDO grep -q 'procurator-browser-gate\$' /root/.ssh/authorized_keys"
+
+# 0.58.6: a PROCURATOR-X builder registered from the console (installer plan I2). A few seconds after the command starts, the
+# relay is run as the builder's key would run it, so the check-in the command waits for arrives; nothing here is a real builder.
+( sleep 4; echo '{"repos":["gate/fixture"],"label":"Gate builder","version":"gate"}' | $SUDO env SSH_ORIGINAL_COMMAND=hello python3 "$DEST/bin/build-relay.py" --builder gatebuild >/dev/null 2>&1 ) &
+$SUDO timeout 200 procurator machine add gatebuild "$(cat "$LOGS/gate-key.pub")" --builder > "$LOGS/builder.txt" 2>&1
+wait
+check "procurator machine add --builder registers a builder's key" "grep -q 'Registered builder \"gatebuild\"' '$LOGS/builder.txt' && $SUDO grep -q 'build-relay.py --builder gatebuild\" ssh-ed25519 [^ ]* procurator-builder-gatebuild\$' /root/.ssh/authorized_keys && grep -q 'Gate builder checked in' '$LOGS/builder.txt'" "$(head -n 4 "$LOGS/builder.txt" | tr '\n' ' ' | cut -c1-240)"
+check "the build folder is there for the gateway, owned like its other state folders" "$SUDO test -d '$DEST/state/procurator-build/queue' && $SUDO test -d '$DEST/state/procurator-build/builders' && [[ \"\$($SUDO stat -c %u '$DEST/state/procurator-build/queue')\" == \"\$($SUDO stat -c %u '$DEST/state/procurator-voice' 2>/dev/null || $SUDO stat -c %u '$DEST/state')\" ]]"
+check "a builder's key reaches the relay in builder mode and nothing else" "echo '{\"repos\":[]}' | $SUDO env SSH_ORIGINAL_COMMAND=hello python3 '$DEST/bin/build-relay.py' --builder gatebuild | grep -q '\"ok\":true' && ! $SUDO env SSH_ORIGINAL_COMMAND=id python3 '$DEST/bin/build-relay.py' --builder gatebuild </dev/null >/dev/null 2>&1 && ! echo '{}' | $SUDO env SSH_ORIGINAL_COMMAND=bhello python3 '$DEST/bin/build-relay.py' --builder gatebuild >/dev/null 2>&1"
+check "machine list shows the builder, and remove --builder takes it away" "$SUDO procurator machine list | grep -q '^gatebuild .*builder' && $SUDO procurator machine remove gatebuild --builder | grep -q 'Removed builder' && ! $SUDO grep -q 'procurator-builder-gatebuild\$' /root/.ssh/authorized_keys"
 
 echo "== 5b. the Install Manager (0.57.4)"
 $SUDO procurator setup > "$LOGS/setup.txt" 2>&1
