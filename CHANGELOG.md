@@ -2,6 +2,16 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 hotfix 7 — 2026-12-21 — the owner's own records, health details included, may be kept in their own Drive (web 0.58.5; Google output connector 1.4.1)
+
+From T-151 (Dec 21): the word-for-word record of the owner's attorney correspondence stopped. A batch of the owner's own emails carried health details, and every write to Google Drive with a labeled detail was refused ("never written to a third-party store"). The owner decided (Dec 21) that their own records, health details included, may be kept in their own Drive.
+
+- **New label audience `own_drive`.** The Google output connector writes only to the owner's own Drive (the assistant's folder there, or a private folder of the owner's own; shared folders are refused by `workspace_deliver_file` and `workspace_draft_create`). It now asks the label check for `own_drive`, where health and home-presence details are allowed.
+- **`/drivehealth on|off`.** On by default. `off` refuses labeled details to Drive exactly as before (setting `labels_own_drive`, owner-only).
+- **Unchanged:** public, workspace and third-party `store` audiences still refuse labeled details. Mail and messages to other people still need a grant. A label check that cannot run still writes nothing.
+
+Tests: own-Drive allowed and switched off, other audiences unchanged, the setting owner-only, the connector asking for `own_drive`, and the new command counted and documented.
+
 ## 0.58.5 hotfix 6 — 2026-12-21 — iCloud attachments read and looked at, and a word-for-word record of emails in one Google Doc (web 0.58.5; Google output connector 1.4.0; mail broker)
 
 From T-150 (Dec 21): a privileged record of the owner's iCloud correspondence stopped and asked for "a private iCloud-to-document export and attachment-reading route". Two PDFs had returned "Bad document key", and there was no way to put the emails into a doc: one email alone held 65,365 characters, and a new doc took 60,000 characters retyped by the model in one call.

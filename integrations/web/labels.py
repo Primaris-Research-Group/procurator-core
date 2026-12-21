@@ -86,9 +86,20 @@ class Labels:
         return out
 
     # ---------- the check ----------
-    def check(self, text, destination=None, owner_addresses=(), audience=None, media=()):
+    def check(self, text, destination=None, owner_addresses=(), audience=None, media=(), own_drive_ok=False):
         text = str(text or '')[:60000]
         found = self.found(text, media)
+        # 0.58.5 hotfix 7 (T-151, Dec 21): 'own_drive' is the owner's own Google Drive (the assistant's folder there, or a private
+        # folder of the owner's own; the Google output connector writes nowhere else). The owner decided (Dec 21) that their own
+        # records, health details included, may be kept there. On unless the owner turns it off (/drivehealth off); then it is
+        # refused exactly like 'store'. Public, workspace, other people and third-party stores are unchanged.
+        if audience == 'own_drive':
+            if not found and not AWAY.search(text):
+                return {'tainted': False, 'allowed': True, 'label_kinds': []}
+            if own_drive_ok:
+                kinds = sorted(found) or ['presence']
+                return {'tainted': True, 'allowed': True, 'labels': sum(found.values()) or 1, 'label_kinds': kinds}
+            audience = 'store'
         if audience in ('public', 'workspace', 'store') and AWAY.search(text):
             found['presence'] = found.get('presence', 0) + 1
         if not found:

@@ -155,7 +155,9 @@ function documentHtml(args) {
 // The plugin connector gate cannot cover this server: it runs as an in-gateway MCP process, so gateTool never
 // wraps it, and until 0.38.5 its tools were declared under mcp_tools and never reached connector-policy.json.
 // The check therefore runs here, at the one chokepoint every write passes, and FAILS CLOSED: if the broker
-// cannot be asked, nothing is written. Audience 'store' makes labelled text a hard refusal in labels.py.
+// cannot be asked, nothing is written. 0.58.5 hotfix 7 (Dec 21, owner's decision after T-151): the audience is 'own_drive', the
+// owner's own Drive (this connector writes nowhere else: its workspace folder, or a private folder of the owner's own). Labeled
+// details are allowed there unless the owner turns it off (/drivehealth off); then labels.py refuses them as before ('store').
 const TOOLS_SOCK = process.env.PROCURATOR_TOOLS_SOCK || '/run/procurator-web/tools.sock';
 
 function socketLabelCheck(tool, text, timeoutMs = 8000) {
@@ -163,7 +165,7 @@ function socketLabelCheck(tool, text, timeoutMs = 8000) {
     const s = net.createConnection(TOOLS_SOCK); let data = '';
     const timer = setTimeout(() => { s.destroy(); reject(new Error('label check timed out')); }, timeoutMs);
     s.on('connect', () => s.write(JSON.stringify({ action: 'health_taint_check',
-      args: { tool, text: String(text || '').slice(0, 60000), destination: null, audience: 'store' } }) + '\n'));
+      args: { tool, text: String(text || '').slice(0, 60000), destination: null, audience: 'own_drive' } }) + '\n'));
     s.on('data', d => {
       data += d;
       if (!data.includes('\n')) return;
@@ -219,11 +221,11 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck, mailC
     try { verdict = await labelCheck(tool, writtenText(args)); }
     catch (error) {
       throw new Error(`The label check could not run (${String(error && error.message || error).slice(0, 80)}), so nothing was written to Drive. `
-        + 'Health, presence and camera details are never written to a third-party store. Try again in a minute.');
+        + 'Every write is checked for labeled details first. Try again in a minute.');
     }
     if (verdict && verdict.tainted && !verdict.allowed) {
       throw new Error(verdict.reason
-        || 'This text carries labeled details (health, presence or camera). Those are never written to Google Drive. Nothing was created.');
+        || 'This text carries labeled details (health, presence or camera), and the owner has turned off saving them to their Drive (/drivehealth). Nothing was created.');
     }
   }
 
@@ -751,4 +753,4 @@ function productionService() {
   }
   return makeService({ root, stateDir: path.join(google, 'operations'), run });
 }
-module.exports = { tools, makeService, productionService, documentHtml, bodyText, editList };
+module.exports = { tools, makeService, productionService, documentHtml, bodyText, editList, socketLabelCheck };

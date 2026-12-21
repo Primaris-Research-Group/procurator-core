@@ -601,3 +601,22 @@ test('a part that cannot be found in the doc as Google saved it is reported, not
   assert.match(made.note, /check them before relying on it/); assert.equal(made.folder_id, ROOT);
   assert.ok(TOOLS.find(t => t.name === 'workspace_draft_create').annotations.destructiveHint);
 });
+
+// 0.58.5 hotfix 7 (T-151, Dec 21): the owner decided their own records, health details included, may be kept in their own Drive.
+// The connector now asks the label check for audience 'own_drive' (labels.py allows it unless the owner turned it off with
+// /drivehealth off); a refusal from the check still stops every write (the tests above).
+test('the label check is asked for the owner\'s own Drive', async t => {
+  const net = require('node:net');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'labels-sock-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const sock = path.join(dir, 'tools.sock'), seen = [];
+  const server = net.createServer(c => c.on('data', d => { seen.push(JSON.parse(String(d).split('\n')[0])); c.end(JSON.stringify({ ok: true, result: { tainted: true, allowed: true } }) + '\n'); }));
+  await new Promise(r => server.listen(sock, r)); t.after(() => server.close());
+  const old = process.env.PROCURATOR_TOOLS_SOCK; process.env.PROCURATOR_TOOLS_SOCK = sock;
+  delete require.cache[require.resolve('./core.cjs')];
+  const fresh = require('./core.cjs');
+  process.env.PROCURATOR_TOOLS_SOCK = old === undefined ? '' : old; if (old === undefined) delete process.env.PROCURATOR_TOOLS_SOCK;
+  const r = await fresh.socketLabelCheck('workspace_draft_add', 'FMLA leave approved through Jan 5');
+  assert.deepEqual(r, { tainted: true, allowed: true });
+  assert.equal(seen[0].action, 'health_taint_check'); assert.equal(seen[0].args.audience, 'own_drive'); assert.equal(seen[0].args.tool, 'workspace_draft_add');
+});

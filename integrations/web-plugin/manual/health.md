@@ -4,13 +4,14 @@ title: Health: portals, lab results, appointments, pharmacy, coach
 audience: both
 status: partly proven
 keywords: [health, patient portal, mychart, lab results, labs, appointment, doctor, pharmacy, refill, prescription, grant, coach, nutrition, calories, iphone health, apple health, healthgrant, healthadult]
-commands: [/healthadult, /healthstatus, /healthconnect, /healthauth, /healthgrant, /healthrevoke, /healthread, /healthrecords, /healthchat, /healthpolicy, /healthsite, /healthconfirm, /healthpair, /healthdevices, /healthgoal, /coach]
+commands: [/drivehealth, /healthadult, /healthstatus, /healthconnect, /healthauth, /healthgrant, /healthrevoke, /healthread, /healthrecords, /healthchat, /healthpolicy, /healthsite, /healthconfirm, /healthpair, /healthdevices, /healthgoal, /coach]
 tools: [health_status, health_grant_propose, health_portal_read, health_labs_list, health_labs_review, health_portal_book, health_pharmacy_refill, health_effect_begin, health_effect_settle, health_receipt]
 since: 0.21.0
 ---
 ## How it is kept safe
 - Off until you turn it on: `/healthadult yes`.
 - Portals open only on **your** machines, read-only unless a grant says otherwise. Health content is never kept in memory or shown in shared places.
+- Your own Google Drive may hold health details (Dec 21): a record or document the assistant files for you there (its own folder, or a private folder of yours) keeps them. Never a shared folder, a post or another person without a grant. `/drivehealth off` refuses them again.
 - Anything that changes something (book, cancel, refill) needs a **health grant** you approved with exact actions and limits (`/healthgrant`). A page, a caller or the assistant can never create or widen one. `/healthrevoke GRANT` ends it.
 - "Request received" or "waitlisted" is not a confirmation; the assistant reads the provider's state before saying it is done. `/healthconfirm` records something you confirmed yourself.
 
