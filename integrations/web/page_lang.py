@@ -52,7 +52,21 @@ GLOSS = [
     (r'enviar a (?:domicilio|casa|tienda|esta direccion|otra direccion)|envio a domicilio', 'ship to address'),
     (r'ordenar por|clasificar por', 'sort by'),
     (r'filtros?|filtrar', 'filter'),
+    (r'forma parte|tomar parte', 'take part'),
     # --- orders, purchases and payments
+    (r'(?:terminar|termina|termine|finalizar|poner fin a) ' + _P + r'(?:contrato|servicio|membresia|plan|suscripcion|poliza)', 'terminate'),
+    (r'contrat(?:ar|a|e|alo|elo)(?: ahora| ya| en linea| online)?', 'buy now'),       # "Contratar plan": how a paid service is bought
+    (r'(?:terminar|termina|cerrar|cierra|finalizar|finaliza) y pagar', 'complete purchase and pay'),
+    (r'(?:pedir|pide|pida|pidelo|pidalo|encargar|encarga|encargalo)', 'order now place order'),
+    (r'(?:lo|la|los|las) quiero|me lo llevo|aprovechar ' + _P + r'(?:oferta|promocion)', 'buy now'),
+    (r'(?:reserva|reserve|aparta|aparte)(?= (?:tu|su|mi|una|un|el|la) )', 'book'),
+    (r'(?:liquidar|liquida|liquide|saldar|salda) ' + _P + r'(?:saldo|cuenta|deuda|factura|recibo)|liquidar|saldar', 'pay'),
+    (r'(?:solicitar|solicita|solicite|pedir|pide|pida) ' + _P + r'(?:cotizacion|presupuesto)', 'request quote'),
+    (r'votar|vota|vote', 'vote'),
+    (r'apostar|apuesta|apueste|jugar con dinero', 'place order bet'),
+    (r'alquilar|alquila|alquile|rentar|renta ahora|arrendar', 'book now reserve'),
+    (r'invertir|invierte|invierta|depositar|deposita|deposite|ingresar dinero|recargar saldo|recarga saldo|recargue saldo|girar dinero|gira dinero', 'send payment'),
+    (r'(?:retirar|retira|retire) (?:dinero|fondos|efectivo|saldo)', 'send withdraw payment'),
     (r'(?:realizar|realiza|hacer|haz|confirmar|confirma|finalizar|finaliza|completar|completa|tramitar|tramita|procesar|enviar|colocar) ' + _P + r'(?:pedido|orden)', 'place order'),
     (r'(?:finalizar|finaliza|completar|completa|terminar|termina|realizar|realiza|confirmar|confirma|efectuar) ' + _P + r'(?:compra|reserva|reservacion|solicitud|cita)', 'complete purchase'),
     (r'compr(?:ar|a|e|alo|elo)(?: ahora| ya| de nuevo| otra vez| con (?:un|1) clic| en (?:un|1) clic)', 'buy now'),
@@ -60,9 +74,9 @@ GLOSS = [
     (r'(?:proceder|ir|continuar|pasar|avanzar) (?:al|a|con el|a la|por) (?:pago|pagar|caja|checkout)|finalizar pedido y pagar', 'proceed to checkout'),
     (r'(?:pagar|pague|paga|abonar) (?:ahora|ya)|(?:realizar|efectuar|confirmar|completar|enviar|hacer) ' + _P + r'pago', 'pay now'),
     (r'(?:metodos?|formas?|medios?) de pago', 'payment method'),
-    (r'pagar|pague|pagalo|abonar|abone', 'pay'),
+    (r'pagar(?:lo)?|pague(?:lo)?|paga(?:lo)?|abonar|abone|abona', 'pay'),
     (r'pagos?|cobros?|cargo a (?:mi |su |tu )?tarjeta', 'payment'),
-    (r'comprar|compralo|comprelo|adquirir|adquiere', 'buy'),
+    (r'comprar(?:lo)?|compralo|comprelo|compre|adquirir(?:lo)?|adquiere(?:lo)?|adquiera', 'buy'),
     (r'compras?', 'purchase'),
     (r'tarjetas? de credito', 'credit card'),
     (r'tarjetas? de debito', 'debit card'),
@@ -72,7 +86,7 @@ GLOSS = [
     (r'tarjetas?', 'card'),
     (r'en efectivo|efectivo|contra ?reembolso', 'cash'),
     (r'propinas?', 'tip'),
-    (r'donar|dona ahora|donacion(?:es)?|donativos?', 'donate'),
+    (r'donar|dona ahora|donacion(?:es)?|donativos?|aportar|aporta|aporte ahora', 'donate'),
     (r'solicit(?:ar|e|a)(?: ahora| ya)?(?: una| la| su| tu| mi)? (?:tarjeta(?: de credito)?|linea de credito|credito|prestamo|financiacion|financiamiento)', 'apply for a credit card'),
     (r'prestamos?|creditos? (?:personal(?:es)?|al consumo)', 'loan'),
     (r'financiacion|financiamiento|financiar|financia', 'financing'),
@@ -82,8 +96,14 @@ GLOSS = [
     (r'canjear|canjea|canje', 'redeem'),
     (r'reembolsos?|devolucion(?:es)?', 'refund'),
     # --- sending and committing
-    (r'enviar|envia|envie|mandar|manda|remitir', 'send'),
-    (r'confirm(?:ar|o|e|a|acion)', 'confirm'),
+    (r'(?:enviar|envia|envie|mandar|manda|mande)(?:me)? ' + _P + r'(?:codigo|clave|sms|notificacion)', 'text me a code send code'),
+    (r'(?:enviar|envia|envie|mandar|manda|mande|remitir|remite|remita|reenviar|reenvia|reenvie)(?:me|se)?(?:lo|la|los|las)?', 'send'),
+    (r'(?:presentar|presenta|presente|radicar|radica|radique|entregar|entrega|entregue|someter|somete|cursar|tramitar|tramita|tramite) ' + _P + r'(?:solicitud|solicitudes|reclamo|reclamacion|queja|denuncia|formulario|declaracion|documentos?|documentacion|tarea|trabajo|examen|informe|respuestas?|pedido)', 'submit application'),
+    (r'(?:presentar|radicar|someter|tramitar)', 'submit'),
+    (r'(?:postular|postula|postule|postulate|postulese|aplicar|aplica|aplique) (?:ahora|ya|a (?:la |este |esta )?(?:vacante|empleo|puesto|oferta))|postular(?:me|se)?|postulate|postulese|postularte', 'apply now'),
+    (r'finalizar|finaliza|finalice|concluir|concluya', 'finalize'),
+    (r'confirm(?:ar|o|e|a|acion)(?:lo|la)?', 'confirm'),
+    (r'aprobar|aprueba|apruebe|apruebo', 'approve confirm'),
     (r'(?:reservar|reserva|reserve) (?:ahora|ya)', 'book now'),
     (r'(?:agendar|agenda|pedir|pide|solicitar|solicita|programar|programa|sacar|concertar|apartar) ' + _P + r'(?:cita|turno|hora|visita|consulta)', 'book appointment'),
     (r'reprogramar|cambiar ' + _P + r'cita', 'reschedule'),
@@ -100,14 +120,15 @@ GLOSS = [
     (r'suscripcion(?:es)?', 'subscription'),
     (r'firmar y enviar|firmar|firme|firma electronica', 'sign and submit'),
     (r'certifico|declaro|doy fe|atestiguo', 'i certify'),
-    (r'publicar|publica|postear|compartir', 'share'),
+    (r'publicar|publica|publique|postear', 'post share'),
+    (r'compartir|comparte|comparta', 'share'),
     (r'autoriz(?:ar|o|e|a|acion)', 'authorize'),
     (r'guardar cambios|guardar|guarda|grabar|salvar', 'save'),
     (r'actualizar|actualiza|actualice', 'update'),
     (r'aplicar|aplica|aplique', 'apply'),
-    (r'activar|activa|active', 'activate'),
+    (r'activar|activa', 'activate'),
     (r'renovar|renueva|renovacion', 'renew'),
-    (r'reclamar|reclamacion|presentar ' + _P + r'(?:reclamo|reclamacion|queja|denuncia)', 'file claim'),
+    (r'reclamar|reclama|reclame|reclamacion', 'file claim'),
     (r'informar|reportar|reporta|notificar ' + _P + r'ausencia', 'report'),
     (r'vincular|vincula|conectar|conecta|enlazar', 'connect'),
     (r'programar|programa', 'schedule'),
@@ -115,15 +136,16 @@ GLOSS = [
     (r'(?:anadir|anade|anada|agregar|agrega|agregue|meter|echar|sumar|poner)(?:lo|la|los|las)? (?:al|a la|a mi|a tu|a su|en el|en la|en mi) (?:carrito|carro|cesta|canasta|bolsa|pedido|lista)', 'add to cart'),
     (r'(?:vaciar|vacia) ' + _P + r'(?:carrito|carro|cesta|canasta|bolsa)|vaciar', 'empty cart'),
     (r'(?:aumentar|disminuir|cambiar|modificar|actualizar) ' + _P + r'cantidad', 'change quantity'),
-    (r'anadir|anade|anada|agregar|agrega|agregue', 'add'),
+    (r'al (?:carrito|carro)|a la (?:cesta|canasta|bolsa)', 'add to cart'),
+    (r'anadir(?:lo|la)?|anade(?:lo|la)?|anada(?:lo|la)?|agregar(?:lo|la)?|agrega(?:lo|la)?|agregue(?:lo|la)?', 'add'),
     (r'carritos?|carro de (?:la )?compra|cestas?|canastas?', 'cart'),
     (r'bolsas?', 'bag'),
     (r'pedidos?|ordenes?', 'order'),
     # --- removing, cancelling, ending
     (r'(?:cerrar|cierra|eliminar|elimina|borrar|borra|cancelar|cancela|dar de baja|desactivar) ' + _P + r'cuenta', 'delete my account'),
     (r'(?:cerrar|cierra|finalizar|terminar) ' + _P + r'sesion|desconectar(?:me|se)|salir de ' + _P + r'cuenta|salir', 'sign out'),
-    (r'cancel(?:ar|a|e|acion)|anular|anula|dar(?:se|me)? de baja|date de baja|revocar', 'cancel'),
-    (r'eliminar|elimina|elimine|borrar|borra|borre|suprimir|suprime', 'delete'),
+    (r'cancel(?:ar|a|e|acion)(?:lo|la)?|anular(?:lo|la)?|anula|anule|dar(?:se|me)? de baja|date de baja|dese de baja|revocar|revoca|revoque|rescindir', 'cancel'),
+    (r'(?:eliminar|elimina|elimine|borrar|borra|borre|suprimir|suprime|suprima)(?:lo|la|los|las)?', 'delete'),
     (r'quitar|quita|quite|remover|retirar|retira', 'remove'),
     (r'desactivar|desactiva|deshabilitar', 'deactivate'),
     (r'suspender|suspende', 'suspend'),
@@ -155,16 +177,18 @@ GLOSS = [
     (r'cerrar|cierra|cierre', 'close'),
     (r'descartar|descarta', 'dismiss'),
     (r'omitir|omite|saltar|salta', 'skip'),
-    (r'entendido|listo|hecho', 'got it'),
+    (r'entendido', 'got it'),
+    (r'listo|hecho|terminar|termina|acabar', 'done'),
     # --- signing in and credentials
     (r'(?:olvid\w+|recuperar|recupera|restablecer|restablece|restaurar|cambiar|cambia) ' + _P + r'(?:contrasena|clave|cuenta|usuario)', 'forgot password'),
     '@PROVIDERS@',
-    (r'inici(?:ar|a|e|o) (?:de )?sesion|identific(?:arse|arme|ate|acion)|acced(?:er|e|a)|acceso|ingres(?:ar|a|e)|entrar|entra', 'sign in'),
+    (r'inici(?:ar|a|e|o) (?:de )?sesion|identific(?:arse|arme|ate|acion)|acced(?:er|e|a)|acceso|conectar(?:se|me|te)|conectate|conectese|ingres(?:ar|a|e)|entrar|entre a|entra (?:a|en|ahora|aqui|ya)|^entra$', 'sign in'),
     (r'contrasenas?|claves?(?: de acceso| secreta)?', 'password'),
     (r'codigos? (?:de )?(?:verificacion|acceso|confirmacion|un solo uso|unico|temporal|sms)|clave temporal|codigo otp', 'verification code'),
     (r'(?:autenticacion|verificacion) (?:de|en) dos (?:pasos|factores)|doble factor|segundo factor', 'two-factor'),
     (r'verific(?:ar|a|acion|ate)|validar|valida|comprobar ' + _P + r'identidad', 'verify'),
     (r'no soy un robot', 'captcha'),
+    (r'codigos?$', 'code'),
     (r'preguntas? de seguridad', 'security question'),
     (r'(?:numero de )?(?:seguro|seguridad) social|cedula(?: de identidad)?|dni|nif|curp|numero de pasaporte|(?:numero|documento) de (?:identidad|identificacion)(?: fiscal)?', 'social security number'),
     (r'(?:numero de )?cuenta bancaria|numero de cuenta|clabe|iban|cuenta corriente|cuenta de ahorros?', 'bank account number'),
@@ -203,7 +227,9 @@ GLOSS = [
     (r'adjuntar|adjunta', 'attach'),
     (r'examinar|(?:seleccionar|elegir) (?:un )?archivos?', 'select file'),
     # --- ordinary words: recognised, so a Spanish button made only of them is known to be ordinary
-    (r'buscar|busca|busqueda|buscador', 'search'),
+    (r'responder|responda', 'reply'),
+    (r'comparar|compara', 'compare'),
+    (r'(?:escuchar|escucha|reproducir|reproduce|mirar|mira|traducir|traduce|navegar|navega|explorar|explora|recorrer|girar|deslizar|desliza|ampliar|amplia|reducir|acercar|alejar|minimizar|maximizar|copiar|copia|filtrar|refrescar|recargar|revisar|revisa|leer|lee|calcular|calcula|probar|practicar|jugar)', 'view'),    (r'buscar|busca|busqueda|buscador', 'search'),
     (r'encontrar|encuentra|localizar', 'find'),
     (r'siguiente|sig\.', 'next'),
     (r'continuar|continua|continue|seguir|sigue|adelante|avanzar', 'continue'),
@@ -271,7 +297,97 @@ _PROVIDERS = ('google', 'apple', 'facebook', 'microsoft', 'amazon', 'github', 'l
 _WITH = r'(?:(?:continuar|continua|seguir|iniciar sesion|inicia sesion|acceder|accede|ingresar|ingresa|entrar|entra|registrarse|registrate|conectar|conectate|usar) )?con '
 _i = GLOSS.index('@PROVIDERS@')
 GLOSS[_i:_i + 1] = [(_WITH + p, 'continue with ' + p) for p in _PROVIDERS]
-_RX, _PATH_RX = _compile(GLOSS), _compile(PATH_GLOSS)
+_RX_ALL, _PATH_RX = _compile(GLOSS), _compile(PATH_GLOSS)
+
+
+# Two hundred phrases tried at every word of a long page took most of a second. A phrase can only start at a word that begins the
+# way it does, so the phrases are filed by the two characters they can start with (read from their own patterns), and a word is
+# tried only against its file, in the table's order. The result is the one the whole table gives (test_page_lang.py compares them).
+def _starts(pattern):
+    """Every two-character beginning the pattern can have; ' ' stands for a space, hyphen, underscore or the end."""
+    from re import _constants as C, _parser as P
+    letters = 'abcdefghijklmnopqrstuvwxyz0123456789'
+
+    def join(heads, tails):
+        return {(h + t)[:2] for h in heads for t in tails} if any(len(h) < 2 for h in heads) else heads
+
+    def one(op, arg):
+        if op is C.LITERAL:
+            c = chr(arg)
+            return {c if c in letters or c in '.,/' else ' '}
+        if op is C.IN:
+            out = set()
+            for o, a in arg:
+                if o is C.LITERAL:
+                    out |= one(o, a)
+                elif o is C.RANGE:
+                    out |= {chr(x) for x in range(a[0], a[1] + 1)}
+                else:
+                    out |= {' '} if a is C.CATEGORY_SPACE else set(letters)
+            return out
+        if op is C.SUBPATTERN:
+            return seq(arg[-1])
+        if op is C.BRANCH:
+            return set().union(*(seq(x) for x in arg[1]))
+        if op in (C.MAX_REPEAT, C.MIN_REPEAT):
+            low, high, item = arg
+            got = seq(item)
+            got = join(got, got | {''}) if high > 1 else got
+            return got | {''} if low == 0 else got
+        if op in (C.ASSERT, C.ASSERT_NOT, C.AT):
+            return {''}
+        raise ValueError(str(op))
+
+    def seq(items):
+        out = {''}
+        for op, arg in items:
+            out = {h for h in out if len(h) >= 2} | join({h for h in out if len(h) < 2}, one(op, arg)) if any(len(h) < 2 for h in out) else out
+        return out
+    return {(x + '  ')[:2] for x in seq(P.parse(pattern))}
+
+
+class _Table:
+    """finditer / search like the one large pattern, by way of the files."""
+    WORD = _re.compile(r'(?<![a-z0-9])[a-z0-9]')
+
+    def __init__(self, table, whole):
+        self.whole, self.files = whole, {}
+        try:
+            sep = r'[\s_\-]+'
+            filed = {}
+            for i, (es, _en) in enumerate(table):
+                body = es.replace(' ', sep)
+                for key in _starts(body):
+                    filed.setdefault(key, []).append('(?P<g%d>%s)' % (i, body))
+            self.files = {k: _re.compile(r'(?<![a-z0-9])(?:%s)(?![a-z0-9])' % '|'.join(v)) for k, v in filed.items()}
+        except Exception as e:                       # another Python's parser: the whole table, slower and the same
+            print('[page_lang] phrases not filed: ' + str(e)[:120], flush=True)
+            self.files = None
+
+    def finditer(self, text):
+        if self.files is None:
+            yield from self.whole.finditer(text)
+            return
+        pos, n, files, word = 0, len(text), self.files, self.WORD
+        while True:
+            w = word.search(text, pos)
+            if not w:
+                return
+            i = w.start()
+            c = text[i + 1] if i + 1 < n else ' '
+            rx = files.get(text[i] + (c if ('a' <= c <= 'z' or '0' <= c <= '9' or c in '.,/') else ' '))
+            m = rx.match(text, i) if rx else None
+            if m and m.end() > i:
+                yield m
+                pos = m.end()
+            else:
+                pos = i + 1
+
+    def search(self, text):
+        return next(self.finditer(text), None)
+
+
+_RX = _Table(GLOSS, _RX_ALL)
 
 
 def _apply(text, rx, table):
@@ -292,7 +408,7 @@ def _apply(text, rx, table):
     return ''.join(out), hits
 
 
-@lru_cache(maxsize=4096)
+@lru_cache(maxsize=16384)
 def _gloss(text):
     return _apply(text, _RX, GLOSS)
 
@@ -332,6 +448,25 @@ def known(label):
         return 'none'
     rest.append(folded[last:])
     return 'part' if _re.search(r'[a-z]{3,}', ' '.join(rest)) else 'all'
+
+
+# A Spanish button whose first word is an action verb this file does NOT know ("Tramitar", "Suscribirnos", "Embargar"). The list
+# above cannot hold every verb; what it does not hold must not pass as routine. An infinitive ends in -ar, -er or -ir, alone or
+# with me/te/se/nos/lo/la/le(s). The nouns and adjectives that end the same way are named here.
+_VERB = _re.compile(r'(?:si |quiero |deseo |ya |por favor )?([a-z]{3,}?(?:ar|er|ir)(?:me|te|se|nos)?(?:l[oae]s?)?)(?![a-z])')
+_NOT_VERBS = frozenset('''hogar lugar bar mujer alquiler taller placer ayer poder deber ser haber escolar popular particular familiar similar militar solar singular
+    regular dolar azucar mar collar pilar altar auxiliar lunar polar vulgar angular molar titular circular ejemplar celular alfiler porvenir billar paladar bienestar
+    malestar pesar par star super master server beber comer tercer primer cualquier master poster cluster router beeper lider'''.split())
+
+
+def unknown_action(label):
+    """The verb a Spanish label starts with when this file does not know it, else None."""
+    t = ' '.join(_re.sub(r'[^a-z0-9ñ ]+', ' ', fold(label)).split())
+    m = _VERB.match(t)
+    if not m or m.group(1) in _NOT_VERBS:
+        return None
+    k = _RX.search(t)
+    return None if k and k.start() <= m.start(1) < k.end() else m.group(1)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -487,10 +622,12 @@ _LEX = {k: frozenset(v.split()) for k, v in _WORDS.items()}
 
 
 def page_language(text):
-    """'en', 'es', 'other', or '' when there are fewer than 40 words to judge by."""
+    """'en', 'es', 'other', or '' when there is too little to judge by (fewer than 40 words, unless they are plainly Spanish)."""
     words = _re.findall(r'[a-z]+', fold(str(text or '')[:20000]))
     if len(words) < 40:
-        return ''
+        # Too short to tell every language, but enough to say Spanish: three Spanish small words or more, and no English one.
+        es = sum(1 for w in words if w in _LEX['es'])
+        return 'es' if es >= 3 and not any(w in _LEX['en'] for w in words) else ''
     score = {k: sum(1 for w in words if w in lex) for k, lex in _LEX.items()}
     best = max(score, key=lambda k: score[k])
     if score[best] < max(4, len(words) * 0.04):

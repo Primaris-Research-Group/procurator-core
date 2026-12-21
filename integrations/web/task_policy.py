@@ -1609,6 +1609,7 @@ def classify_target(control,page=None):
     broker judged it from the page text ('en', 'es', 'other', or '' when there was too little text):
       * on a page in ANOTHER language, a button is never routine: it goes to the owner as a commit. A plain link, a tick that
         only chooses and a control the rules did recognise keep their class;
+      * on a Spanish page, a button that starts with an action verb page_lang does not know is a commit (priced or not);
       * on a Spanish page that shows a price, a button none of whose words page_lang knows is a commit, for the same reason.
     Neither rule can lower a class."""
     r=classify_target_words(control,page)
@@ -1622,6 +1623,9 @@ def classify_target(control,page=None):
     if r['reasons'] and r['reasons'][0] in ('closes a banner or dialog','cookie banner','sign-in step (relaxed mode)','opens a menu or a section','navigation button','search/filter button (shows results)'):return r
     if lang=='other':
         return {'class':'commit','reasons':['this page is not in English or Spanish, so what "%s" does cannot be read from its words'%label[:40]]}
+    verb=PL.unknown_action(label)
+    if verb and not _english_label(label):
+        return {'class':'commit','reasons':['a button on a Spanish page whose action word is not known: "%s"'%verb[:40]]}
     priced=page.get('total') is not None or bool(CHECKOUT_PAGE.search(urllib.parse.unquote(urllib.parse.urlsplit(page.get('url') or '').path)))
     if priced and PL.known(label)=='none' and re.search(r'[a-z]{3,}',PL.fold(label)) and not _english_label(label):
         return {'class':'commit','reasons':['a button on a priced Spanish page whose words are not known: "%s"'%label[:40]]}
