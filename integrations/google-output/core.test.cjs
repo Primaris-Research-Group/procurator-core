@@ -223,7 +223,8 @@ function desk(t, options = {}) {
     if (args[0] === 'drive' && args[1] === 'get') {
       const f = files.get(args[2]) || { id: args[2], parents: [] };
       const wanted = args[args.indexOf('--fields') + 1].split(',');
-      return { file: Object.fromEntries(Object.entries(f).filter(([k]) => wanted.includes(k) && !(options.noOwnerFields && ['ownedByMe', 'shared'].includes(k)))) };
+      // Like gog: Drive's Go structs leave out false yes/no fields (omitempty), so a private folder has no "shared" at all.
+      return { file: Object.fromEntries(Object.entries(f).filter(([k, v]) => wanted.includes(k) && v !== false && !(options.noOwnerFields && ['ownedByMe', 'shared'].includes(k)))) };
     }
     if (args[0] === 'docs' && args[1] === 'cat') return options.catShape ? options.catShape(texts.get(args[2])) : { text: texts.get(args[2]) };
     if (args[1] === 'mkdir') {
@@ -412,13 +413,13 @@ test('deliver: a finished file moves into a private folder of the owner\'s own, 
   await assert.rejects(x.service.call('workspace_revise_document', { request_id: 'deliver-test-004', file_id: DRAFT, sections: document.sections }), /outside/);
   // If the owner later shares it, the assistant stops changing it.
   x.files.get(DRAFT).shared = true;
-  await assert.rejects(x.service.call('workspace_edit_document', { request_id: 'deliver-test-005', file_id: DRAFT, edits: [FIXES[2]] }), /other people can see it/);
+  await assert.rejects(x.service.call('workspace_edit_document', { request_id: 'deliver-test-005', file_id: DRAFT, edits: [FIXES[2]] }), /will not change this doc any more: it is shared with other people/);
 });
 test('deliver: never into a folder other people can see, never from outside, never a folder', async t => {
   const x = desk(t);
   const call = (file_id, destination_folder_id, n) => x.service.call('workspace_deliver_file', { request_id: `deliver-test-1${n}0`, file_id, destination_folder_id });
-  await assert.rejects(call(DRAFT, SHARED_FOLDER, 1), /shared with other people .* Nothing was moved/);
-  await assert.rejects(call(DRAFT, OTHERS_FOLDER, 2), /not the owner's own/);
+  await assert.rejects(call(DRAFT, SHARED_FOLDER, 1), /Refused: it is shared with other people, so .* Nothing was moved/);
+  await assert.rejects(call(DRAFT, OTHERS_FOLDER, 2), /Drive does not show it as the owner's own/);
   await assert.rejects(call(DRAFT, CHILD, 3), /use workspace_move_file/);
   await assert.rejects(call(DRAFT, ROOT, 4), /already in it/);
   await assert.rejects(call(DRAFT, OWNER_DOC, 5), /must be a folder/);
@@ -431,7 +432,7 @@ test('deliver: never into a folder other people can see, never from outside, nev
   assert.deepEqual(x.files.get(DRAFT).parents, [ROOT]);
   assert.equal(fs.existsSync(path.join(x.stateDir, 'delivered')), false);
   const blind = desk(t, { noOwnerFields: true });   // Drive does not say who owns the folder: refuse
-  await assert.rejects(blind.service.call('workspace_deliver_file', { request_id: 'deliver-test-200', file_id: DRAFT, destination_folder_id: OWNER_FOLDER }), /shared with other people or is not the owner's own/);
+  await assert.rejects(blind.service.call('workspace_deliver_file', { request_id: 'deliver-test-200', file_id: DRAFT, destination_folder_id: OWNER_FOLDER }), /Drive does not show it as the owner's own/);
   assert.equal(blind.writes().length, 0);
 });
 test('the workspace boundary of the older tools is unchanged', async t => {
@@ -451,4 +452,20 @@ test('the new tools are listed with honest hints', () => {
   assert.equal(by.workspace_copy_document.annotations.destructiveHint, false);
   assert.match(by.workspace_edit_document.description, /WITHOUT retyping/);
   assert.equal(TOOLS.length, 8);
+});
+test('deliver: a private folder is recognised in the shape gog prints it (no "shared" field at all; Dec 21, the case folder)', async t => {
+  const x = desk(t);
+  const seen = [];
+  const run = async args => { const r = await x.run(args); if (args[1] === 'get' && args[2] === OWNER_FOLDER) seen.push(r.file); return r; };
+  const service = makeService({ root: ROOT, stateDir: x.stateDir, run, labelCheck: async () => ({ tainted: false, allowed: true }) });
+  const r = await service.call('workspace_deliver_file', { request_id: 'deliver-test-300', file_id: DRAFT, destination_folder_id: OWNER_FOLDER });
+  assert.equal(r.folder_id, OWNER_FOLDER);
+  assert.ok(seen.some(f => f.ownedByMe === true) && seen.every(f => !('shared' in f)), 'the fake answers as gog does: ownedByMe true, no shared');
+  assert.deepEqual(x.files.get(DRAFT).parents, [OWNER_FOLDER]);
+});
+test('deliver: "shared" left out is never read as private unless the same answer says the owner owns it', async t => {
+  const x = desk(t);
+  x.files.get(OWNER_FOLDER).ownedByMe = false;   // printed by gog as no ownedByMe and no shared
+  await assert.rejects(x.service.call('workspace_deliver_file', { request_id: 'deliver-test-301', file_id: DRAFT, destination_folder_id: OWNER_FOLDER }), /Drive does not show it as the owner's own/);
+  assert.equal(x.writes().length, 0);
 });

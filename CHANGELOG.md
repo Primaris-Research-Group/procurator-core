@@ -14,6 +14,8 @@ From five tasks in a row on one request (Dec 21): compile a transcript of about 
 
 Tests: 15 new connector tests (31 in `integrations/google-output`). No new tables, columns or settings; the connector keeps one small record per filed document beside its request records.
 
+**Hotfix 2 (same day):** the first live run corrected the transcript in place, then refused the owner's private case folder. gog prints Drive's answers from Go structs that leave out every yes/no field that is false, so a private folder carries no `shared` field at all, and the check wanted `shared: false` spelled out. A folder now counts as private when Drive says the owner owns it and does not say it is shared; without `ownedByMe` true nothing is assumed. The refusal now says which of the two failed. 2 new tests (33), and the test fake now prints answers the way gog does.
+
 ## 0.58.5 — 2026-12-19 — read-only tasks that keep their own rules, a locked Mac that says so (web 0.58.5; browser worker unchanged at 1.9.0)
 
 Fixes from read-only and errand runs on 0.58.4. Unit tests pass; none of it has run live yet.

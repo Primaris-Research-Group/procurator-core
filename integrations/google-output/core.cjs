@@ -213,7 +213,12 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
     if (file.id !== fileId || file.trashed || file.driveId || file.mimeType === 'application/vnd.google-apps.shortcut') throw new Error('File or folder is unavailable, in a shared drive, or a shortcut.');
     return file;
   }
-  const privateToOwner = file => file.ownedByMe === true && file.shared === false;
+  // gog prints Drive's Go structs, which leave out every yes/no field that is false (omitempty): a private folder comes back
+  // with no "shared" at all. ownedByMe is not a default field, so seeing it true shows this field list was honoured, and a
+  // missing "shared" in the same answer means not shared. Without ownedByMe true, nothing is assumed (Dec 21: the owner's
+  // private case folder was refused because the check wanted shared: false spelled out).
+  const privateToOwner = file => file.ownedByMe === true && file.shared !== true;
+  const notPrivateWhy = file => file.ownedByMe !== true ? 'Drive does not show it as the owner\'s own' : 'it is shared with other people';
   // Files the assistant itself moved from the workspace into an owner folder: the only files outside the workspace it may still correct.
   const deliveredRecord = fileId => path.join(stateDir, 'delivered', `${id(fileId)}.json`);
   function wasDelivered(fileId) { try { return JSON.parse(fs.readFileSync(deliveredRecord(fileId), 'utf8')).file_id === fileId; } catch { return false; } }
@@ -222,7 +227,7 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
     catch (error) {
       if (!wasDelivered(fileId)) throw error;
       const file = await ownerItem(fileId);
-      if (!privateToOwner(file)) throw new Error('This doc now sits where other people can see it, or is no longer the owner\'s own, so the assistant will not change it. The owner can edit it directly.');
+      if (!privateToOwner(file)) throw new Error(`The assistant will not change this doc any more: ${notPrivateWhy(file)}. The owner can edit it directly.`);
       return file;
     }
   }
@@ -420,7 +425,7 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck }) {
       let inside = false;
       try { await within(args.destination_folder_id, true); inside = true; } catch { }
       if (inside) throw new Error('That folder is inside the assistant workspace; use workspace_move_file.');
-      if (!privateToOwner(folder)) throw new Error('Refused: that folder is shared with other people or is not the owner\'s own, so putting the file there would share it. Nothing was moved. Give the owner the link and say they can move it themselves, or ask for a private folder.');
+      if (!privateToOwner(folder)) throw new Error(`Refused: ${notPrivateWhy(folder)}, so putting the file there could share it. Nothing was moved. Give the owner the link and say they can move it themselves, or ask for a private folder.`);
       return once(name, args, async () => {
         // The record is written first: a file that reached the folder is always one the assistant may still correct.
         fs.mkdirSync(path.join(stateDir, 'delivered'), { recursive: true, mode: 0o700 });
