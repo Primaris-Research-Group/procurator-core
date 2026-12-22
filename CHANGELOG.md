@@ -12,6 +12,7 @@ The owner asked for the installers, the dashboard, the sign-in page and everythi
 - **Screens that had no design at all** have it: the messages of the private sign-in, upload and activity pages, the page of an app that could not connect, the live view opened from Telegram, the page Telegram opens for the dashboard, the sign-in relay's page, and the public pages for Google's consent screen (only their style; their words are the owner's).
 - **Fields and lists.** File buttons, search, date and unnamed fields are styled; numbered steps show their numbers again; cards no longer touch; the setup guide's steps line up. On a phone, tables no longer break words into one letter a line (a wide one scrolls inside its card), and the Handover, Library and Memory forms stack.
 - **Installers.** The server, Mac and Windows windows open with PROCURATOR's name and what the window does, in the brand's amber when they are in a terminal and in plain text when they are not (`NO_COLOR` is respected). The Mac package shows the logo, on a light and on a dark Mac, and its two screens can be read in dark mode, where their text used to be black.
+- **The server installer, pasted into a Mac by mistake,** says in both languages which computer it is for and changes nothing (it stopped with "bad substitution"; pull request 6).
 
 No function, permission, approval or address changed. The browser worker is unchanged (1.9.0), so no computer needs an update; its own two pages (password import, vault pairing) follow with its next version.
 
