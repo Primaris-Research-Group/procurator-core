@@ -11,6 +11,7 @@ import hashlib
 import imaplib
 import json
 import copy_buttons
+import i18n   # 0.58.7: the owner's language (the same file as integrations/web/i18n.py)
 import mail_errors
 import secrets
 import sys
@@ -217,7 +218,14 @@ def review_parts(identifier, body_text, footer):
     than a part is cut inside, and that cut is marked), each part is headed 'part i of n', and the footer (the /mailsend line)
     comes only after the last part. Joining the parts' email text gives back exactly the email text."""
     head = 'EMAIL SEND REVIEW — ' + identifier
-    single = head + '\n\n' + body_text + footer
+    # 0.58.7: for a Spanish owner the card's own words are translated when it is sent (i18n.out); the email is not. Its text is
+    # marked so that no line of it is ever read as one of ours. In English nothing is marked: the review is built as before.
+    def kept(chunk, first):
+        if not first or '\n\n' not in chunk:
+            return i18n.keep(chunk) if not first else chunk
+        top_lines, rest = chunk.split('\n\n', 1)        # From/To/Cc/Subject lines, then the email itself
+        return top_lines + '\n\n' + i18n.keep(rest)
+    single = head + '\n\n' + kept(body_text, True) + footer
     if units(single) <= 4000:
         return [single]
     chunks, cuts, cur = [], [], None            # None: the part has no line yet (an empty line is still a line)
@@ -246,7 +254,7 @@ def review_parts(identifier, body_text, footer):
         end = {'line': '\n\n— part %d of %d ends at a line break; the email continues in part %d —' % (i, total, i + 1),
                'inside': '\n\n— part %d of %d ends INSIDE a line; the same line continues, without a break, in part %d —' % (i, total, i + 1),
                'end': footer}[cut]
-        out.append(top + '\n\n' + chunk + end)
+        out.append(top + '\n\n' + kept(chunk, i == 1) + end)
     return out
 
 
@@ -793,9 +801,10 @@ class Provider:
         for line in (BASE / '.env').read_text().splitlines():
             if line.startswith('TELEGRAM_BOT_TOKEN='):
                 values['token'] = line.split('=', 1)[1].strip().strip('\"\'')
+        text = i18n.out(text)   # 0.58.7: in the owner's language; the email itself, command lines and codes are never changed
         payload = {'chat_id': OWNER, 'text': text, 'link_preview_options': {'is_disabled': True}}
         # 0.34.1: copy buttons for the review's closing /mailsend, /mailtrash and cancel lines (copy only).
-        rows = copy_buttons.command_buttons(text)
+        rows = i18n.buttons(copy_buttons.command_buttons(text))
         if rows:
             payload['reply_markup'] = {'inline_keyboard': rows}
         request = urllib.request.Request('https://api.telegram.org/bot' + values['token'] + '/sendMessage',

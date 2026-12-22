@@ -38,6 +38,8 @@ sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurato
 
 Add `--domain box.yourdomain.com` if you have your own domain. The one-line form works too (`curl -fsSL …/install.sh | sudo bash -s -- --repo …`): the installer runs nothing until all of it has arrived.
 
+**Language / Idioma.** On a new server the installer first asks: 1) English, 2) Español. Everything after that, the setup page included, is in that language. **En español sin preguntas:** añada `--lang es` al final de la segunda línea. Para cambiar después: `/language es` en Telegram, o `sudo procurator language es` en el servidor.
+
 It installs Docker, the gateway, the brokers and the dashboard, turns on HTTPS, and ends by printing a **one-time setup link**:
 
 ```
@@ -103,6 +105,7 @@ On the server's console, for the few jobs that belong there:
 | `sudo procurator doctor` | The same with a live check of each part (HTTPS, the AI key, Telegram, mail) and the fix for each failure |
 | `sudo procurator setup-link` | A fresh one-time setup link (`--reconfigure` for a new phone or a new bot) |
 | `sudo procurator passkey-link` | A one-time link and its code, to add or replace a dashboard passkey |
+| `sudo procurator language es` (or `en`) | The language PROCURATOR writes to you in (0.58.8); the same as `/language es` in Telegram |
 | `sudo procurator machine add NAME 'KEY'` | Registers a computer from the line its shell installer prints; `machine list`, `machine remove NAME` |
 | `sudo procurator machine add NAME 'KEY' --builder` | Registers a PROCURATOR-X builder (the workbench box, or a Windows PC's WSL builder) from the line its installer prints (0.58.6); `machine remove NAME --builder` |
 | `sudo procurator status` | The gateway and its health; also `start`, `stop`, `version` |

@@ -70,9 +70,27 @@ export function turnFacts(event) {
   return { owner, reply, called: TOOL.test(calls) };
 }
 
+// 0.58.7: the same arguments in Spanish: "en 20 min TEXTO", "mañana 9am TEXTO", "hoy 19:30 TEXTO", "lista", "cancelar 3".
+// Only the leading words that set the time are read; the reminder's own text is never changed.
+export function remindWordsEs(s) {
+  if (/^(?:lista|listar|ver)$/i.test(s)) return 'list';
+  let m = /^(?:cancelar|cancela|borrar|quitar)\s+#?(\d{1,6})$/i.exec(s);
+  if (m) return 'cancel ' + m[1];
+  m = /^(?:en|dentro de)\s+(\d{1,4})\s*(m|min|mins|minutos?|h|hrs?|horas?)\s+(.+)$/i.exec(s);
+  if (m) return 'in ' + m[1] + (/^h/i.test(m[2]) ? 'h' : 'm') + ' ' + m[3];
+  m = /^(hoy|ma[ñn]ana|pasado ma[ñn]ana)?\s*(?:a las?\s+)?(\d{1,2}(?::\d{2})?)\s*(am|pm|a\.\s?m\.|p\.\s?m\.|de la (?:ma[ñn]ana|tarde|noche))?(?=\s)\s+(.+)$/i.exec(s);
+  if (m && (m[1] || /^(?:a las?\s)/i.test(s) || /de la /i.test(m[3] || ''))) {
+    const day = !m[1] ? '' : /^hoy$/i.test(m[1]) ? 'today ' : /^pasado/i.test(m[1]) ? '' : 'tomorrow ';
+    if (m[1] && /^pasado/i.test(m[1])) return s;                       // "pasado mañana": not read; the usage line answers
+    const ap = !m[3] ? '' : /^a|ma[ñn]ana/i.test(m[3].replace(/^de la /i, '')) ? 'am' : 'pm';
+    return day + m[2] + ap + ' ' + m[4];
+  }
+  return s;
+}
+
 // /remind arguments → {action:'list'} | {action:'cancel', id} | {action:'add', at:'YYYY-MM-DD HH:MM' or RFC3339, text, rolled}.
 export function parseRemind(args, now = Date.now()) {
-  const s = String(args ?? '').trim().replace(/\s+/g, ' ');
+  const s = remindWordsEs(String(args ?? '').trim().replace(/\s+/g, ' '));
   if (!s || /^list$/i.test(s)) return { action: 'list' };
   let m = /^cancel\s+#?(\d{1,6})$/i.exec(s);
   if (m) return { action: 'cancel', id: Number(m[1]) };

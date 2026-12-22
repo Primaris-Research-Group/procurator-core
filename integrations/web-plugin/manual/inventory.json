@@ -726,6 +726,16 @@
    "name": "welcome",
    "plugin": "web",
    "description": "Start (or redo) the short welcome interview: your name, pronouns, city, work, what you want help with."
+  },
+  {
+   "name": "language",
+   "plugin": "web",
+   "description": "Choose the language PROCURATOR writes to you in: /language es (Espa\u00f1ol) or /language en (English)."
+  },
+  {
+   "name": "idioma",
+   "plugin": "web",
+   "description": "Cambiar el idioma de PROCURATOR: /idioma es (Espa\u00f1ol) o /idioma en (English)."
   }
  ],
  "tools": [

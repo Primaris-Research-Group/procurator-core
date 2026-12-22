@@ -1,9 +1,10 @@
 #!/bin/bash
 # PROCURATOR browser node for your Mac — run in Terminal as yourself (no sudo).
-# Generated 2026-12-19 with browser worker 1.9.0 (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
+# Generated 2026-12-21 with browser worker 1.9.0 (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
 #   bash install-procurator-browser-mac.sh            install or update (keeps your site profiles and sign-ins)
 #   bash install-procurator-browser-mac.sh --remove   stop it and remove the LaunchAgent (profiles are kept)
 #   bash install-procurator-browser-mac.sh --purge    also delete ~/Procurator/browser (profiles, sign-ins) and this Mac's browser key
+#   bash install-procurator-browser-mac.sh --lang es  en español (o --lang en, in English); without it, this Mac's language
 # What it does:
 #   1. checks Google Chrome, Node.js and Python, and installs the Playwright driver library (no extra browsers)
 #   2. makes this Mac's browser key (it can only fetch browser jobs from the droplet, as machine "mac")
@@ -15,6 +16,17 @@
 # tasks then use the PC or the cloud browser.
 # macOS ships bash 3.2: keep this script free of bash 4 features.
 set -euo pipefail
+# 0.58.8: the language of this window. "--lang es" (or en) first, or PROCURATOR_LANG; else this Mac's own language. p prints
+# one of its two texts, English or Spanish. The browser worker's own questions (join, vault-pair) are in English, so the Spanish
+# window says what they ask before they come.
+if [ "${1:-}" = "--lang" ]; then PROCURATOR_LANG="${2:-}"; shift; [ $# -gt 0 ] && shift; fi
+if [ -z "${PROCURATOR_LANG:-}" ]; then
+  PROCURATOR_LANG="$(defaults read -g AppleLanguages 2>/dev/null | sed -n 's/^[^A-Za-z]*\([A-Za-z][A-Za-z]\).*/\1/p' | head -1 || true)"
+  [ -n "$PROCURATOR_LANG" ] || PROCURATOR_LANG="${LANG:-en}"
+fi
+case "$PROCURATOR_LANG" in es*|ES*|Es*) PROCURATOR_LANG=es;; *) PROCURATOR_LANG=en;; esac
+export PROCURATOR_LANG
+p() { if [ "$PROCURATOR_LANG" = es ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
 # The server this machine works for (Dec 3, distribution): PROCURATOR_HOST; else the one written in when this installer was made
 # (bundle.py, from config/local.env on the admin's computer); else the one this machine already uses (an update); else ask.
 HOST="${PROCURATOR_HOST:-}"
@@ -22,9 +34,9 @@ if [ -z "$HOST" ] && [ -f "$HOME/Procurator/browser/config.json" ]; then
   HOST="$(sed -n 's/^ *"\([^" ]*@[^" ]*\)"$/\1/p' "$HOME/Procurator/browser/config.json" | tail -1)"
 fi
 if [ -z "$HOST" ] && [ -t 0 ]; then
-  read -r -p "Your PROCURATOR server (the address in your setup message, for example root@203.0.113.10): " HOST
+  read -r -p "$(p "Your PROCURATOR server (the address in your setup message, for example root@203.0.113.10): " "Su servidor PROCURATOR (la dirección en su mensaje de configuración, por ejemplo root@203.0.113.10): ")" HOST
 fi
-[ -n "$HOST" ] || { echo "Which server? Run it as:  PROCURATOR_HOST=root@<your server> bash $0"; exit 2; }
+[ -n "$HOST" ] || { p "Which server? Run it as:  PROCURATOR_HOST=root@<your server> bash $0" "¿Qué servidor? Ejecútelo así:  PROCURATOR_HOST=root@<su servidor> bash $0"; exit 2; }
 case "$HOST" in *@*) ;; *) HOST="root@$HOST";; esac
 NAME="${BROWSER_NAME:-mac}"
 LABEL="${BROWSER_LABEL:-Mac}"
@@ -33,8 +45,8 @@ KEY="$HOME/.ssh/procurator_browser_$NAME"
 AGENT=org.primaris.procurator.browser
 PLIST="$HOME/Library/LaunchAgents/$AGENT.plist"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-[ "$(uname -s)" = Darwin ] || { echo "Run this on the Mac (the PC uses install-procurator-browser-wsl.sh)."; exit 1; }
-[ "$(id -u)" != 0 ] || { echo "Run as yourself, not with sudo."; exit 1; }
+[ "$(uname -s)" = Darwin ] || { p "Run this on the Mac (the PC uses install-procurator-browser-wsl.sh)." "Ejecute esto en la Mac (la PC usa install-procurator-browser-wsl.sh)."; exit 1; }
+[ "$(id -u)" != 0 ] || { p "Run as yourself, not with sudo." "Ejecútelo con su propio usuario, sin sudo."; exit 1; }
 DOMAIN="gui/$(id -u)"
 stop_agent() {
   launchctl bootout "$DOMAIN/$AGENT" 2>/dev/null || true
@@ -43,47 +55,47 @@ stop_agent() {
 
 if [ "${1:-}" = "--remove" ] || [ "${1:-}" = "--purge" ]; then
   stop_agent; rm -f "$PLIST"
-  echo "Mac browser stopped and its LaunchAgent removed."
+  p "Mac browser stopped and its LaunchAgent removed." "Navegador de la Mac detenido y su inicio automático (LaunchAgent) quitado."
   if [ "$1" = "--purge" ]; then
-    rm -rf "$BASE" "$KEY" "$KEY.pub"; echo "Deleted $BASE (profiles and sign-ins) and this Mac's browser key."
+    rm -rf "$BASE" "$KEY" "$KEY.pub"; p "Deleted $BASE (profiles and sign-ins) and this Mac's browser key." "Se borró $BASE (perfiles e inicios de sesión) y la clave del navegador de esta Mac."
   else
-    echo "Profiles kept in $BASE/profiles."
+    p "Profiles kept in $BASE/profiles." "Los perfiles se conservan en $BASE/profiles."
   fi
-  echo "In the procurator-deploy folder: bash bin/setup-builder.sh --uninstall-browser $NAME   (removes the droplet key)"
+  p "In the procurator-deploy folder: bash bin/setup-builder.sh --uninstall-browser $NAME   (removes the droplet key)" "En la carpeta procurator-deploy: bash bin/setup-builder.sh --uninstall-browser $NAME   (quita la clave del servidor)"
   exit 0
 fi
 
-echo "1/5 Checking Chrome, Node.js and Python; installing the driver library"
-[ -x "$CHROME" ] || { echo "  Google Chrome is not in /Applications. Install it from https://www.google.com/chrome/ and run this again."; exit 1; }
+p "1/5 Checking Chrome, Node.js and Python; installing the driver library" "1/5 Comprobando Chrome, Node.js y Python; instalando la biblioteca del navegador"
+[ -x "$CHROME" ] || { p "  Google Chrome is not in /Applications. Install it from https://www.google.com/chrome/ and run this again." "  Google Chrome no está en Aplicaciones. Instálelo desde https://www.google.com/chrome/ y ejecute esto de nuevo."; exit 1; }
 # 0.57.4 (worker 1.8.0): the Mac package (PROCURATOR for Mac.pkg) brings its own Node, Python and driver libraries and sets
 # PROCURATOR_NODE, PROCURATOR_PY3 and PROCURATOR_NODE_MODULES; nothing else needs to be installed first (no Homebrew, and no
 # Command Line Tools prompt, which /usr/bin/python3 would trigger). Without them this script uses what the Mac has, as before.
 NODE="${PROCURATOR_NODE:-$(command -v node || true)}"
 if [ -z "$NODE" ] || [ ! -x "$NODE" ] || [ "$("$NODE" -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
-  echo "  Node.js 18 or later is needed: brew install node   then run this again."; exit 1
+  p "  Node.js 18 or later is needed: brew install node   then run this again." "  Se necesita Node.js 18 o posterior: brew install node   y ejecute esto de nuevo."; exit 1
 fi
 if [ -n "${PROCURATOR_PY3:-}" ]; then PY3="$PROCURATOR_PY3"; else PY3=$(python3 -c 'import sys; print(sys.executable)' 2>/dev/null || true); fi
-[ -n "$PY3" ] && "$PY3" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' || { echo "  Python 3.8 or later is needed."; exit 1; }
+[ -n "$PY3" ] && "$PY3" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' || { p "  Python 3.8 or later is needed." "  Se necesita Python 3.8 o posterior."; exit 1; }
 mkdir -p "$BASE/node" "$BASE/logs" "$BASE/profiles" "$BASE/inbox"; chmod 700 "$HOME/Procurator" "$BASE" "$BASE/profiles" "$BASE/inbox"
 if [ -n "${PROCURATOR_NODE_MODULES:-}" ] && [ -d "$PROCURATOR_NODE_MODULES/playwright-core" ]; then
   # the package's driver libraries (read-only, owned by root); the same paths as an npm install
   rm -rf "$BASE/node/node_modules"; ln -s "$PROCURATOR_NODE_MODULES" "$BASE/node/node_modules"
 else
-  NPM=$(command -v npm || true); [ -n "$NPM" ] || { echo "  npm not found next to Node.js."; exit 1; }
+  NPM=$(command -v npm || true); [ -n "$NPM" ] || { p "  npm not found next to Node.js." "  No se encontró npm junto a Node.js."; exit 1; }
   [ -L "$BASE/node/node_modules" ] && rm -f "$BASE/node/node_modules"
   (cd "$BASE/node" && { [ -f package.json ] || "$NPM" init -y >/dev/null; } && "$NPM" install --silent --no-audit --no-fund playwright-core@1 >/dev/null)
   # 1.7.6: pdf.js, so a PDF a site opens (a bill, a statement) can be read on this machine. Without it everything else works.
-  (cd "$BASE/node" && "$NPM" install --silent --no-audit --no-fund --omit=optional pdfjs-dist@4 >/dev/null 2>&1) || echo "  NOTE: the PDF reader (pdf.js) could not be installed. PDFs a site opens will be named but not read. Run this installer again while online."
+  (cd "$BASE/node" && "$NPM" install --silent --no-audit --no-fund --omit=optional pdfjs-dist@4 >/dev/null 2>&1) || p "  NOTE: the PDF reader (pdf.js) could not be installed. PDFs a site opens will be named but not read. Run this installer again while online." "  NOTA: no se pudo instalar el lector de PDF (pdf.js). Los PDF que abra un sitio se mencionarán pero no se leerán. Ejecute este instalador de nuevo con conexión a internet."
 fi
 echo "  $("$CHROME" --version 2>/dev/null) · Node $("$NODE" --version) · Python $("$PY3" -c 'import platform; print(platform.python_version())') · Playwright driver $("$NODE" -p "require('$BASE/node/node_modules/playwright-core/package.json').version") · PDF reader $("$NODE" -p "try{require('$BASE/node/node_modules/pdfjs-dist/package.json').version}catch(e){'not installed'}")"
 
-echo "2/5 Browser key for this Mac"
+p "2/5 Browser key for this Mac" "2/5 Clave del navegador para esta Mac"
 mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
 [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N '' -C "procurator-browser-$NAME" -f "$KEY"
 chmod 600 "$KEY"
 PUB=$(awk '{print $1" "$2}' "$KEY.pub")
 
-echo "3/5 Installing the worker and driver in $BASE"
+p "3/5 Installing the worker and driver in $BASE" "3/5 Instalando el programa del navegador en $BASE"
 base64 --decode > "$BASE/browser_worker.py.new" <<'WORKER_B64'
 IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiJQUk9DVVJBVE9SIGhvbWUgYnJvd3NlciB3b3JrZXIg
 MS4wICh3ZWIgMC4xOS4wLCBicm93c2luZyBwbGFuIFBoYXNlIDUpLiBSdW5zIG9uIHRoZSBvd25l
@@ -10947,11 +10959,11 @@ tmp=p+'.tmp';json.dump(c,open(tmp,'w'),indent=2);os.chmod(tmp,0o600);os.replace(
 print('  config: %s (site profiles: %s; Chrome start: %s)'%(p,', '.join(sorted(c['profiles'])) or 'none yet',c['mac_launch']))
 PY
 
-if "$PY3" -c 'import cryptography' 2>/dev/null; then echo "  vault: the cryptography package is present"
-elif "$PY3" -m venv "$BASE/venv" >/dev/null 2>&1 && "$BASE/venv/bin/pip" install --quiet cryptography >/dev/null 2>&1; then echo "  vault: installed the cryptography package in $BASE/venv"
-else echo "  !! vault: could not install the Python package 'cryptography'. Everything else works; the vault stays off until it is installed."; fi
+if "$PY3" -c 'import cryptography' 2>/dev/null; then p "  vault: the cryptography package is present" "  bóveda: el paquete de cifrado está presente"
+elif "$PY3" -m venv "$BASE/venv" >/dev/null 2>&1 && "$BASE/venv/bin/pip" install --quiet cryptography >/dev/null 2>&1; then p "  vault: installed the cryptography package in $BASE/venv" "  bóveda: se instaló el paquete de cifrado en $BASE/venv"
+else p "  !! vault: could not install the Python package 'cryptography'. Everything else works; the vault stays off until it is installed." "  !! bóveda: no se pudo instalar el paquete de Python 'cryptography'. Todo lo demás funciona; la bóveda queda desactivada hasta que se instale."; fi
 
-echo "4/5 LaunchAgent $AGENT (starts at login, restarts if it stops)"
+p "4/5 LaunchAgent $AGENT (starts at login, restarts if it stops)" "4/5 Inicio automático $AGENT (arranca al iniciar sesión y se reinicia si se detiene)"
 stop_agent
 mkdir -p "$HOME/Library/LaunchAgents"
 cat > "$PLIST" <<PLISTEOF
@@ -10977,26 +10989,31 @@ cat > "$PLIST" <<PLISTEOF
 </dict>
 </plist>
 PLISTEOF
-plutil -lint "$PLIST" >/dev/null || { echo "  The LaunchAgent file is not valid: $PLIST"; exit 1; }
+plutil -lint "$PLIST" >/dev/null || { p "  The LaunchAgent file is not valid: $PLIST" "  El archivo de inicio automático no es válido: $PLIST"; exit 1; }
 # bootout finishes in the background; a bootstrap right after it can fail once with "Input/output error".
 launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null || { sleep 3; launchctl bootstrap "$DOMAIN" "$PLIST"; }
 launchctl enable "$DOMAIN/$AGENT" 2>/dev/null || true
 sleep 3
-pgrep -f "$BASE/browser_worker.py run" >/dev/null && echo "  Mac browser worker is running" || echo "  not running yet; see $BASE/logs/launchd.log and $BASE/logs/worker.log"
-echo "  Power: while plugged in, the worker keeps the Mac awake (the display can still sleep). A closed lid still sleeps it."
+pgrep -f "$BASE/browser_worker.py run" >/dev/null && p "  Mac browser worker is running" "  El navegador de la Mac está funcionando" || p "  not running yet; see $BASE/logs/launchd.log and $BASE/logs/worker.log" "  todavía no funciona; vea $BASE/logs/launchd.log y $BASE/logs/worker.log"
+p "  Power: while plugged in, the worker keeps the Mac awake (the display can still sleep). A closed lid still sleeps it." "  Energía: conectada a la corriente, la Mac se mantiene despierta (la pantalla sí puede apagarse). Con la tapa cerrada se duerme."
 
 # 0.57.4 (worker 1.8.0): join with the dashboard's join line; one phone approval adds this Mac and pairs its vault.
-echo "5/5 Add this Mac to your PROCURATOR server (once)"
+p "5/5 Add this Mac to your PROCURATOR server (once)" "5/5 Añadir esta Mac a su servidor PROCURATOR (una sola vez)"
 ENROLL=""
 JOINED=0
 if [ -n "${PROCURATOR_SKIP_JOIN:-}" ]; then
-  echo "  This Mac is already added to your server; its connection is kept."; JOINED=1
+  p "  This Mac is already added to your server; its connection is kept." "  Esta Mac ya está añadida a su servidor; se conserva su conexión."; JOINED=1
 elif [ -z "${PROCURATOR_JOIN:-}" ] && ! grep -q 'not-joined.invalid' "$BASE/config.json" 2>/dev/null && "$PY3" "$BASE/browser_worker.py" check >/dev/null 2>&1; then
   # 0.57.5 (Dec 12): running this installer again on a Mac that is already added asked for a join line; a new join would have
   # added it a second time (mac-2). The server answers this Mac's key, so it is added already.
-  echo "  This Mac is already added to your server (it answered just now); nothing to join."; JOINED=1
+  p "  This Mac is already added to your server (it answered just now); nothing to join." "  Esta Mac ya está añadida a su servidor (acaba de responder); no hay nada que añadir."; JOINED=1
 elif [ -n "${PROCURATOR_JOIN:-}" ] || [ -t 0 ]; then
-  echo "  On the dashboard: Machines > Add a computer > Make a join code, and paste the join line here."
+  p "  On the dashboard: Machines > Add a computer > Make a join code, and paste the join line here." "  En el panel: Computadoras > Añadir una computadora > Crear un código, y pegue aquí la línea que aparece."
+  [ "$PROCURATOR_LANG" != es ] || printf '%s\n' \
+    "  Las próximas preguntas salen en inglés:" \
+    "    'Paste the join line'  =  pegue la línea del panel (dirección del servidor y código)" \
+    "    'Pairing code'         =  código de vinculación: compárelo con el que muestra el panel en Computadoras;" \
+    "                              si es el mismo, toque 'Mismo código: añadir' en su teléfono (Face ID). Si es distinto, no lo apruebe."
   if "$PY3" "$BASE/browser_worker.py" join ${PROCURATOR_JOIN:+"$PROCURATOR_JOIN"}; then
     JOINED=1
     launchctl kickstart -k "$DOMAIN/$AGENT" 2>/dev/null || true      # the worker restarts with the new connection
@@ -11006,15 +11023,15 @@ if [ $JOINED -eq 0 ]; then
 REPO="$(cd "$(dirname "$0")/../../.." 2>/dev/null && pwd || true)"
 ENROLL="bash bin/setup-builder.sh --enroll-browser $NAME '$PUB'"
 if [ -n "$REPO" ] && [ -f "$REPO/bin/setup-builder.sh" ] && [ -t 0 ]; then
-  read -r -p "  Run it now from $REPO? [Y/n] " a
+  read -r -p "$(p "  Run it now from $REPO? [Y/n] " "  ¿Ejecutarlo ahora desde $REPO? [S/n] ")" a
   case "$a" in n|N|no) ;; *) (cd "$REPO" && bash bin/setup-builder.sh --enroll-browser "$NAME" "$PUB"); ENROLL="";; esac
 fi
 if [ -n "$ENROLL" ]; then
-  echo "  Either on your server's own console (the provider's web console works; no other computer needed):"
+  p "  Either on your server's own console (the provider's web console works; no other computer needed):" "  En la consola de su propio servidor (sirve la consola web del proveedor; no necesita otra computadora):"
   echo
   echo "  sudo procurator machine add $NAME '$PUB'"
   echo
-  echo "  or on the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder:"
+  p "  or on the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder:" "  o en la computadora que administra su servidor (la suya o la de quien administra su hogar), en su carpeta de PROCURATOR:"
   echo
   echo "  $ENROLL"
   echo
@@ -11023,16 +11040,18 @@ fi
 # 1.2.3 (Nov 15): the installer said "running" for a worker that could not reach the droplet, and the Mac was offline until
 # a test noticed. Ask the worker that was just installed to reach the droplet now, and say what happened.
 if CHECK_OUT=$("$PY3" "$BASE/browser_worker.py" check 2>&1); then
-  echo "  Connection check with the new worker: ok (the droplet answered)"
+  p "  Connection check with the new worker: ok (the droplet answered)" "  Comprobación de la conexión: bien (el servidor respondió)"
 else
-  echo "  !! The new worker could NOT reach the droplet:"
+  p "  !! The new worker could NOT reach the droplet:" "  !! El navegador NO pudo conectarse con el servidor:"
   printf '%s\n' "$CHECK_OUT" | grep -E "relay|MISSING" | sed 's/^/     /' || true
-  if [ -n "$ENROLL" ]; then echo "     This is expected until this Mac is registered with the command above."
-  else echo "     The assistant cannot use this Mac until this is fixed. Send $BASE/logs/worker.log to Claude."; fi
+  if [ -n "$ENROLL" ]; then p "     This is expected until this Mac is registered with the command above." "     Es normal hasta que registre esta Mac con el comando de arriba."
+  else p "     The assistant cannot use this Mac until this is fixed. Send $BASE/logs/worker.log to Claude." "     El asistente no puede usar esta Mac hasta que esto se resuelva. Envíe $BASE/logs/worker.log a quien le ayuda con PROCURATOR."; fi
 fi
 if [ $JOINED -eq 0 ]; then
-echo "Sign-in vault (optional): to let this Mac sign in with logins you save from your phone, pair it once, here:"
-echo "  $PY3 $BASE/browser_worker.py vault-pair   (have the dashboard's Vault page open on your phone)"
+p "Sign-in vault (optional): to let this Mac sign in with logins you save from your phone, pair it once, here:" "Bóveda (opcional): para que esta Mac inicie sesión con las cuentas que guarde desde su teléfono, vincúlela una vez, aquí:"
+p "  $PY3 $BASE/browser_worker.py vault-pair   (have the dashboard's Vault page open on your phone)" "  $PY3 $BASE/browser_worker.py vault-pair   (tenga abierta en su teléfono la página Bóveda del panel)"
 fi
-echo "Then, per site, in Telegram:  /homesignin leaveco mac   (a Chrome window opens on this Mac; sign in once, tick 'remember me'),"
-echo "then  /homeready leaveco mac .  Check here:  $PY3 $BASE/browser_worker.py check"
+p "Then, per site, in Telegram:  /homesignin leaveco mac   (a Chrome window opens on this Mac; sign in once, tick 'remember me')," \
+  "Después, para cada sitio, en Telegram:  /homesignin leaveco mac   (se abre una ventana de Chrome en esta Mac; inicie sesión una vez y marque 'recordarme'),"
+p "then  /homeready leaveco mac .  Check here:  $PY3 $BASE/browser_worker.py check" \
+  "y luego  /homeready leaveco mac .  Compruebe aquí:  $PY3 $BASE/browser_worker.py check"

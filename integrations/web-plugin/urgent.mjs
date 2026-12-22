@@ -6,6 +6,7 @@
 import {ownerId} from './owner-config.mjs';
 import crypto from 'node:crypto';
 import {sessionKind} from './recall.mjs';
+import {language} from './i18n.mjs';
 
 export const NOTICE = 'If this could be an emergency, call 911 now (or your local emergency number).\n' +
   'If you are thinking about suicide or self-harm, call or text 988 (Suicide & Crisis Lifeline, US).\n' +
@@ -52,7 +53,63 @@ const PAST = /\b(?:at the time|back then|that (?:day|night|morning|week)|last (?
 // A sign in the same sentence as one of these is happening now, whatever else the message says.
 const NOW = /\b(?:right now|now|currently|at the moment|this (?:minute|second)|am having|is having|are having|keeps getting worse|getting worse)\b/i;
 
-export function urgentMatch(text) {
+// 0.58.7 (Dec 21): the same notice for a message in Spanish. Until now every word list here was English, so "Tengo dolor en el
+// pecho", "Mi esposa no puede respirar" and "Me quiero morir" sent nothing. Spanish drops the subject ("No puedo respirar"),
+// so a sign said in the first person counts by itself; other signs need a person near them, as in English. The same context
+// rules apply (clinical or administrative writing, the past, a request to write about it). Matched on text without accents.
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const NOTICE_ES = 'Si esto puede ser una emergencia, llame al 911 ahora (o al número de emergencias de su zona).\n' +
+  'Si está pensando en el suicidio o en hacerse daño, llame al 988 y oprima 2 para español, o envíe la palabra AYUDA por mensaje de texto al 988 (Línea 988 de Prevención del Suicidio y Crisis, EE. UU.).\n' +
+  'PROCURATOR se ocupa de citas y trámites y no puede evaluar síntomas. Las tareas de salud quedan en pausa para este mensaje.';
+const WHO_ES = String.raw`(?:\b(?:yo|me|mi|mis|nos|tengo|siento|estoy|puedo|nuestr[oa]s?|le esta|se esta|esta (?:teniendo|sangrando|convulsionando|inconsciente)|(?:mi|nuestr[oa]) (?:esposa|esposo|marido|mujer|hij[oa]|nin[oa]|bebe|mama|madre|papa|padre|pareja|novi[oa]|amig[oa]|abuel[oa]|herman[oa]))\b)`;
+const SIGNS_ES = [
+  String.raw`dolor (?:en el|de|en mi|fuerte en el) pecho|presion en el pecho|opresion en el pecho|ataque al corazon|infarto`,
+  String.raw`no (?:puede|podemos|pueden) respirar|le cuesta respirar|dificultad para respirar|se esta (?:ahogando|asfixiando|atragantando)|no respira`,
+  String.raw`(?:cara|rostro|boca) (?:caid[oa]|torcid[oa])|habla arrastrada|no puede hablar bien|derrame cerebral|derrame|embolia|ictus|(?:debilidad|entumecimiento|adormecimiento) (?:en|de) (?:un|el) lado`,
+  String.raw`no (?:para|deja) de sangrar|sangra(?:ndo)? mucho|hemorragia`,
+  String.raw`se desmayo|desmayad[oa]|inconsciente|no (?:responde|reacciona|despierta)|convulsion(?:ando|es)?`,
+  String.raw`sobredosis|se tomo (?:muchas|demasiadas) (?:pastillas|pildoras|tabletas)`,
+  String.raw`se le (?:cierra|esta cerrando|hincha|esta hinchando) la garganta|lengua hinchada|anafila`,
+];
+const SELF_ES = [   // already first person: no other word needed
+  String.raw`me duele (?:mucho )?el pecho|tengo (?:un )?dolor (?:fuerte )?(?:en el|de) pecho`,
+  String.raw`no puedo respirar|me cuesta (?:mucho )?respirar|me (?:estoy )?(?:ahogo|ahogando|asfixiando)`,
+  String.raw`me desmaye|me voy a desmayar|estoy sangrando mucho|no (?:paro|dejo) de sangrar`,
+  String.raw`tome (?:muchas|demasiadas) (?:pastillas|pildoras|tabletas)|me tome (?:muchas|demasiadas) (?:pastillas|pildoras|tabletas)`,
+  String.raw`se me (?:cierra|esta cerrando|hincha|esta hinchando) la garganta|me esta dando un (?:infarto|derrame)`,
+];
+const DIRECT_ES = [
+  String.raw`\b(?:quiero|voy a|pienso en|tengo ganas de) (?:matarme|morir(?:me)?|suicidarme|hacerme dano|quitarme la vida|acabar con (?:todo|mi vida))\b`,
+  String.raw`\bme quiero (?:morir|matar)\b`,
+  String.raw`\bno quiero (?:seguir viviendo|vivir(?: mas)?)\b`,
+];
+const MENTION_ES = [String.raw`\bsuicid(?:io|a|arme|arse|as)\b`, String.raw`\bautolesion\w*`, String.raw`\bhacer(?:se|me) dano\b`];
+const CLINICAL_ES = /\b(?:puntuacion|puntaje|calculadora|paciente|pacientes|diferencial|guia clinica|guias|evidencia|estudio|estudios|articulo|ensayo|criterios|caso de|cribado|tamizaje|escala|evaluacion de riesgo|ideacion|prevencion|protocolo|historia clinica|expediente|documentacion)\b/;
+const ADMIN_ES = /\b(?:abogad[oa]|queja|denuncia|residencia|residente|empleador|empleo|permiso laboral|recursos humanos|rrhh|politica|contrato|carrera|licencia|credencial|investigacion|supervisor[a]?)\b/;
+const WRITING_ES = /\b(?:borrador|redacta|redactar|correo|carta|memo|declaracion|escribe|escribir|justificante|nota medica|corrige|reformula)\b/;
+const PAST_ES = /\b(?:en ese momento|aquel dia|es[ae] (?:dia|noche|manana|semana)|la semana pasada|el mes pasado|anoche|ayer|fu[ei] al hospital|fu[ei] a urgencias|(?:fue|fui) (?:hospitalizad|ingresad|atendid)[oa]|(?:me|le) dieron de alta|volvi al trabajo)\b/;
+const NOW_ES = /\b(?:ahora mismo|ahora|en este momento|ya mismo|esta teniendo|estoy teniendo|cada vez peor|empeorando)\b/;
+const SIGN_ES_RE = new RegExp(String.raw`${WHO_ES}${NEAR}(?:${SIGNS_ES.join('|')})|(?:${SIGNS_ES.join('|')})${NEAR}${WHO_ES}|\b(?:${SELF_ES.join('|')})`);
+const DIRECT_ES_RE = new RegExp(DIRECT_ES.join('|')), MENTION_ES_RE = new RegExp(MENTION_ES.join('|'));
+export function urgentMatchEs(text) {
+  const t = fold(String(text || '').slice(0, 4000));
+  if (!t.trim()) return false;
+  if (DIRECT_ES_RE.test(t)) return true;
+  if (CLINICAL_ES.test(t) || ADMIN_ES.test(t)) return false;
+  if (MENTION_ES_RE.test(t)) return true;
+  if (!SIGN_ES_RE.test(t)) return false;
+  if (t.split(/(?<=[.?!\n])/).some(sentence => SIGN_ES_RE.test(sentence) && NOW_ES.test(sentence))) return true;
+  return !(PAST_ES.test(t) || WRITING_ES.test(t));
+}
+// Which notice a message gets: the Spanish one when the message itself is Spanish or the owner's language is, else the English one.
+export function noticeFor(text, lang = 'en') {
+  const en = urgentMatchEn(text), es = urgentMatchEs(text);
+  if (!en && !es) return null;
+  return (es && !en) || lang === 'es' ? NOTICE_ES : NOTICE;
+}
+export function urgentMatch(text) { return urgentMatchEn(text) || urgentMatchEs(text); }
+
+export function urgentMatchEn(text) {
   const t = String(text || '').slice(0, 4000);
   if (!t.trim()) return false;
   if (DIRECT_RE.test(t)) return true;                       // unambiguous first person: always
@@ -88,7 +145,7 @@ export function registerUrgentCare(api, { gateway, owner = ownerId(), now = () =
     for (const [k, t] of sent) if (now() - t > 600000) sent.delete(k);
     if (!sent.has(key)) {
       sent.set(key, now());
-      try { await gateway?.('send', { channel: 'telegram', to: owner, message: NOTICE, idempotencyKey: 'procurator-urgent:' + key }); } catch { }
+      try { await gateway?.('send', { channel: 'telegram', to: owner, message: noticeFor(text, language()) || NOTICE, idempotencyKey: 'procurator-urgent:' + key }); } catch { }
     }
     return { appendContext: '\n[URGENT-CARE NOTICE SENT] Their message may describe a medical emergency. The fixed emergency notice (911 / 988) was already sent to them. ' +
       'In this reply: do not assess symptoms or give medical advice, do not start or continue any health booking or call, and keep it short. If the owner says it is not an emergency or is about their clinical work, continue normally next turn.' };

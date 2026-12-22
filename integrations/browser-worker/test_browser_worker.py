@@ -708,7 +708,8 @@ class InstallerTests(unittest.TestCase):
                 e = {'HOME': home, 'PATH': os.environ['PATH']}
                 if env:
                     e['PROCURATOR_HOST'] = env
-                script = block.replace('__HOST__', baked) + 'echo "HOST=$HOST"\n'
+                say = re.search(r'^p\(\) \{.*\n', text, re.M).group(0)      # 0.58.8: the installer's two-language print
+                script = 'PROCURATOR_LANG=en\n' + say + block.replace('__HOST__', baked) + 'echo "HOST=$HOST"\n'
                 r = subprocess.run(['bash', '-c', script, 'install.sh'], env=e, stdin=subprocess.DEVNULL, capture_output=True, text=True)
                 return r.returncode, r.stdout.strip()
 
@@ -1069,7 +1070,8 @@ class SharedPcInstallerTests(unittest.TestCase):
                                              '  \'Write-Output $env:USERPROFILE\') printf \'%s\\r\\n\' \'D:\\Profiles\\Someone\';;\nesac\n')
         os.chmod(bin_ / 'powershell.exe', 0o755)
         self.pre = ('set -euo pipefail\nPS="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command"\nBASE="$HOME/Procurator/browser"\n'
-                    'NAME=home\nDISTRO=Ubuntu\nlin() { command -v "$1" 2>/dev/null || true; }\n')
+                    'NAME=home\nDISTRO=Ubuntu\nlin() { command -v "$1" 2>/dev/null || true; }\nPROCURATOR_LANG=en\n'
+                    + re.search(r'^p\(\) \{.*\n', self.text, re.M).group(0))      # 0.58.8: the installer's two-language print
 
     def tearDown(self):
         self.tmp.cleanup()

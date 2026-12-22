@@ -8,9 +8,11 @@ import {Voicemail,registerVoicemail} from './voicemail.mjs';
 import {CallActivity} from './activity.mjs';
 import {MenuMemory} from './callflow.mjs';
 import {withConnectorGate} from './connector-gate.mjs';
+import {withLanguage,sendInLanguage,restViaWeb} from './i18n.mjs';   // 0.58.7: the owner's language
 export default definePluginEntry({id:'procurator-voice',name:'PROCURATOR Phone Assignments',description:'Scoped phone briefs and native owner approval; no model calling authority.',register(api){
  api=withConnectorGate(api,{plugin:'procurator-voice'});   // 0.25.0: declared tools only; phone briefs checked for health details
- const gateway=(method,params,wait=false)=>callGatewayFromCli(method,{json:true,timeout:wait?'70000':'30000',expectFinal:wait},params,{progress:false});
+ api=withLanguage(api,{rest:restViaWeb});   // 0.58.7: command replies in the owner's language
+ const gateway=sendInLanguage((method,params,wait=false)=>callGatewayFromCli(method,{json:true,timeout:wait?'70000':'30000',expectFinal:wait},params,{progress:false}),{rest:restViaWeb});
  const calls=new Assignments('/home/node/.openclaw/procurator-voice',gateway);
  const reports=new Reports(calls,id=>readCallRecord('/home/node/.openclaw/voice-calls/state/openclaw.sqlite',id));
  calls.reports=reports;

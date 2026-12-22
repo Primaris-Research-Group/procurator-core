@@ -25,7 +25,9 @@
 #       (0.58.6) and `procurator machine add … --builder`, `list` and `remove … --builder` for a PROCURATOR-X builder;
 #   5b. (0.57.4) `procurator setup` and `procurator doctor` answer, the mail probe wrote SMTP_OUT, and the start page's claim
 #       route works once;
-#    6. a second piped run (an upgrade in place) exits 0.
+#    6. a second piped run (an upgrade in place) exits 0;
+#    7. (0.58.8) a run with --lang es speaks Spanish to its last line, and the setup and passkey pages open in Spanish;
+#       `procurator language en` puts the pages back.
 # Exit code 0 only when every check passed. The log of both installer runs is kept in /var/tmp/procurator-gate/.
 set -uo pipefail
 
@@ -149,8 +151,23 @@ check "the second run exits 0" "[[ $RC -eq 0 ]]" "exit code $RC; last lines: $(t
 check "and reaches its last line" "grep -q '^Server commands: sudo procurator help' '$LOGS/install-2.log'"
 check "the setup page still answers" "[[ \"\$(web '/assistant/dashboard/setup/$(printf 'Q%.0s' $(seq 1 43))')\" == 410 ]]"
 
+echo "== 7. the installer in Spanish (0.58.8)"
+cat "$INSTALLER" | $SUDO bash -s -- --repo "$REPO" --branch "$BRANCH" --lang es > "$LOGS/install-3.log" 2>&1
+RC=$?
+check "a run with --lang es exits 0" "[[ $RC -eq 0 ]]" "exit code $RC; last lines: $(tail -n 3 "$LOGS/install-3.log" | tr '\n' ' ' | cut -c1-300)"
+check "it speaks Spanish from the first step to the last line" "grep -q 'Instalando paquetes' '$LOGS/install-3.log' && grep -q '^Comandos del servidor: sudo procurator help' '$LOGS/install-3.log' && ! grep -Eq '==>.* (Installing|Waiting for|Keeping the|Pulling|Configuring)' '$LOGS/install-3.log'" "$(grep -E '==>.* (Installing|Waiting for|Keeping the|Pulling|Configuring)' "$LOGS/install-3.log" | head -n 1 | cut -c1-160)"
+check "the server keeps the language" "$SUDO grep -q '^PROCURATOR_LANGUAGE=es$' /etc/procurator/instance.env"
+LINK=$(grep -Eo "https://${DOMAIN//./\\.}/assistant/dashboard/setup/[A-Za-z0-9_-]{40,64}" "$LOGS/install-3.log" | tail -n 1)
+TOKEN="${LINK##*/}"
+for i in $(seq 1 20); do [[ "$(web "/assistant/dashboard/setup/$TOKEN")" == 200 ]] && break; sleep 3; done
+check "the setup page opens in Spanish" "[[ \"\$(web '/assistant/dashboard/setup/$TOKEN')\" == 200 ]] && grep -q '<html lang=\"es\"' '$LOGS/page.html' && grep -q 'Cuatro pasos y listo' '$LOGS/page.html'"
+$SUDO procurator passkey-link --no-qr > "$LOGS/passkey.txt" 2>&1
+PK=$(grep -Eo "https://${DOMAIN//./\\.}/assistant/dashboard/passkey/enroll/[A-Za-z0-9_-]{40,64}" "$LOGS/passkey.txt" | head -n 1)
+check "the passkey page opens in Spanish" "[[ \"\$(web '${PK#https://$DOMAIN}')\" == 200 ]] && grep -q 'Crear llave de acceso en este dispositivo' '$LOGS/page.html'"
+check "procurator language en puts the pages back" "$SUDO procurator language en | grep -q 'English' && [[ \"\$(web '/assistant/dashboard/setup/$TOKEN')\" == 200 ]] && grep -q '<html lang=\"en\"' '$LOGS/page.html'"
+
 echo
 if [[ $FAILS -eq 0 ]]; then echo "FRESH-INSTALL GATE PASSED: $N checks. Logs: $LOGS/"; exit 0; fi
-echo "FRESH-INSTALL GATE FAILED: $FAILS of $N checks. Logs: $LOGS/install-1.log, install-2.log"
+echo "FRESH-INSTALL GATE FAILED: $FAILS of $N checks. Logs: $LOGS/install-1.log, install-2.log, install-3.log"
 echo "--- the first run's last 40 lines"; tail -n 40 "$LOGS/install-1.log"
 exit 1
