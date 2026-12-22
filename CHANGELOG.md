@@ -2,6 +2,22 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 hotfix 11 — 2026-12-22 — Outlook replies, forwards and recipients in one step; no stale tasks (web 0.58.5; Correspondence agent 6)
+
+From the same morning, 8:30 to 9:30 AM. Seven recipients took an 18-step browser task. A reply inside a thread went to a background task whose agent could only read Outlook ("no tool for it yet"), then to a second browser task that could not type the text ("Outlook's editor isn't accepting my entry"; the owner was asked to open the reply in its own window). Two turns ended with the prompt too large, and after one of them the worker took up the recipients task, finished half an hour earlier, and opened Drafts.
+
+- **`outlook_compose` writes every kind of Outlook message**, one card each: `mode` new, reply, reply_all, forward, or open (the form that is open now).
+  - A reply or forward opens the message (`message_id` from `outlook_mail`) and presses Outlook's own Reply, Reply all or Forward: an ordinary press, checked by the server's own classing, no card. One message in the conversation: pressed at once. Several: the answer lists each button with the text beside it (about 1,600 characters, never the page), and the next call names one with `press`. Never a guess.
+  - `to` and `cc` take email addresses and go on the same card, typed after the text. A name is refused with how to find the address.
+  - What it returns is short: no page read comes back into the conversation.
+- **A step on a page of more than 120 controls reaches its control** (the server half of speed S1, which works with driver 0.47.1 as deployed): a read with `find` is remembered, `prepare` reads with it, the plan carries it and the step sends it. Without it the deployed driver answers "Control changed", or, for an ordinary press, presses the one look-alike a plain read lists (in the stand-in: the toolbar's Reply, which answers another message).
+- **The Correspondence agent can write in Outlook** (version 6: `outlook_compose` added by name; its browser access is otherwise still read).
+- **A finished errand can be closed.** `web_task_complete finished=true` closes an errand task in which nothing final was pressed (a draft, recipients, an edit); its browser stays open. Before, such a task could not be completed at all and stayed active for hours.
+- **A failed turn takes a task up again only when the task was stepped in the last ten minutes** (was: the 35-minute run window).
+- **The capability card is no longer than before hotfix 10** (7,530 characters; 7,531 before): hotfix 10's wording had made it 41 longer, which with PROCURATOR-X laid over passes the 8,100 limit.
+
+Not changed here: the gateway's own messages ("no final summary was produced", "couldn't confirm the reply reached Telegram"), which followed the over-large prompts; the Send card, which shows the form's subject but not its recipients; attachments.
+
 ## 0.58.5 hotfix 10 — 2026-12-22 — a new Outlook draft in one step, whatever its length (web 0.58.5)
 
 From Dec 22, 8:00 to 8:27 AM: the owner gave the subject and body of an email (3,429 characters, 19 lines) and asked for a draft in Outlook. It took five requests. The assistant pressed New mail beside the message list, did not find the form's boxes there, and answered three times that Outlook "won't let me enter the subject or body". The same text went in at once on Outlook's own full-page form.

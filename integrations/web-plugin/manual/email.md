@@ -23,7 +23,7 @@ since: 0.1.0
 - **Attachments:** Word, Excel, PowerPoint, RTF, text, CSV, calendar files, saved emails and ZIP files can now be attached, as well as pictures, video and PDF. A file from a received email can be attached to a new one.
 - **Your Gmail, Yahoo and AOL mailboxes** can send too, with the app password you connected; Yahoo and AOL keep a copy in Sent.
 - **Outlook (work mail):** read only, through `outlook_mail` in the browser signed in on your Mac or PC: list, search, open (never a browser task). If no Outlook browser is open, it opens the saved Outlook login first.
-- **A new Outlook draft:** say "make a draft in Outlook" and give the subject and the text. One card (`outlook_compose`) carries the whole text as a file; after your approval it is typed into Outlook's full-page form, and Outlook keeps it as a draft. To stays empty: name the recipients as the next step. Sending is always its own card. A signature Outlook adds by itself is replaced by your text. Replies and forwards in Outlook are not built yet.
+- **Writing in Outlook:** say "make a draft in Outlook", "reply to Ana's last email with this" or "forward it to …" and give the text. One card (`outlook_compose`) carries the whole text as a file; after your approval it is typed and Outlook keeps it as a draft. A new message opens in Outlook's full-page form; a reply or a forward opens under the message it answers (in a thread of several messages the assistant picks that message's own button, or asks you which). Recipients go on the same card as email addresses; a name alone is looked up first, or you are asked. "Change the To line of the open draft" works the same way. Sending is always its own card. A signature Outlook adds by itself is replaced by your text. It runs in the chat: no browser task, no background task.
 - The mailbox you name is the one read; if it cannot be reached, it says why and stops (it never swaps in another mailbox).
 - Marking read or unread and moving to Junk it does by itself.
 - `/emailsite SENDER SITE` says which website links in mail from SENDER belong to.
@@ -40,7 +40,7 @@ Drafted like email; sent only after `/smssend`.
 - Proven: Gmail and iCloud reading and drafting; sending after `/mailsend`; the Outlook reader in chat (Mac and PC).
 - Partly proven: Outlook inside background tasks; iCloud sender name and attachments through the relay (installed Dec 1; a sent attachment is not yet recorded).
 - Tested: long emails in parts (mail 0.9.8); trash; calendar changes.
-- Tested, not yet run live: a new Outlook draft in one step (`outlook_compose`, 0.58.5 hotfix 10).
+- Tested, not yet run live: writing in Outlook in one step (`outlook_compose`: new, reply, reply all, forward, the open form; 0.58.5 hotfixes 10 and 11).
 - Not proven: text messages; Outlook attachments.
 
 ## Troubleshooting
@@ -55,4 +55,4 @@ Drafted like email; sent only after `/smssend`.
 | "That mailbox is not connected" | The mailbox id is wrong or it was disconnected | Accounts tab: connect it again; `mail_accounts` lists the ids |
 
 ## Limits
-Yahoo and AOL mail are read only (no sending); Outlook: reading, and new drafts of text (no replies, attachments or forwards); never sends without your code.
+Yahoo and AOL mail are read only (no sending); Outlook: reading, and drafts, replies and forwards of text (no attachments added, no sending without its own card); never sends without your code.
