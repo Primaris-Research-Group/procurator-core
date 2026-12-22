@@ -19,6 +19,8 @@ import json
 import time
 import urllib.parse
 
+import brand as B
+
 MAX_AGE = 300
 SESSION_SECONDS = 12 * 3600
 
@@ -70,11 +72,11 @@ def sign(fields, bot_token):
 
 
 def page(nonce, root):
-    return ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>PROCURATOR</title><script nonce="%s" src="https://telegram.org/js/telegram-web-app.js"></script>'
-            '<style nonce="%s">body{font:16px -apple-system,system-ui,sans-serif;margin:24px;color:var(--tg-theme-text-color,#222);background:var(--tg-theme-bg-color,#fff)}</style></head>'
-            '<body><p id="m">Opening your dashboard…</p><script nonce="%s">(async()=>{const m=document.getElementById("m");'
+            '%s<style nonce="%s">%sbody{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;font:16px/1.5 var(--sans);color:var(--bar-fg);background:var(--bar)}p{margin:0}</style></head>'
+            '<body>%s<p id="m">Opening your dashboard…</p><script nonce="%s">(async()=>{const m=document.getElementById("m");'
             'try{const tg=window.Telegram&&Telegram.WebApp;if(!tg||!tg.initData){m.textContent="Open this from the PROCURATOR chat in Telegram.";return;}tg.ready();'
             'const r=await fetch("%s/api/v1/auth/telegram",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({init_data:tg.initData})});'
             'const j=await r.json();if(!j.ok){m.textContent=j.error||"Not signed in.";return;}location.replace(j.go);}catch(e){m.textContent="Could not sign in: "+e.message;}})();</script></body></html>'
-            ) % (nonce, nonce, nonce, root)
+            ) % (nonce, B.head(root), nonce, B.css(root), B.mark(root, 56), nonce, root)

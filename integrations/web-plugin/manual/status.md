@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.58.8)
+title: What is proven, tested and not proven (release 0.58.9)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -16,7 +16,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Chat in Telegram, review cards, copy buttons | Proven | Daily use since Nov |
 | Dashboard usage: tokens | Proven | Within 3% of the provider consoles, Nov 26 to Dec 2 |
 | Dashboard cost with estimates, sources, per-model split | Tested | 0.56.0 |
-| Dashboard (guide: /manual dashboard) | Partly proven | Dec 3 battery; findings fixed in 0.56.1; security rows not run |
+| Dashboard (guide: /manual dashboard) | Partly proven | Dec 3 battery, findings fixed; security rows not run |
 | Approval fingerprints (full hash), owner-socket check | Tested | 0.55.2 |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
 | PRESS AGAIN card; the page read again 5, 15 and 45 s after a press | Tested | 0.56.1: lab page in real Chrome; not live |
@@ -35,7 +35,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | A completed task keeps your Mac or PC browser open | Tested | 0.56.0-h1: unit tests; live check pending |
 | Gmail and iCloud: read, search, draft, send after `/mailsend` | Proven | Daily use |
 | Long emails in numbered review parts (up to 12,000 characters) | Tested | Mail 0.9.8; live send pending |
-| iCloud attachments and sender name (relay 2) | Partly proven | Relay installed and Apple sign-in checked Dec 1; a sent attachment not recorded |
+| iCloud attachments and sender name (relay 2) | Partly proven | Relay and Apple sign-in checked Dec 1; no sent attachment recorded |
 | Trash after `/mailtrash` | Tested | |
 | Outlook reader in chat (Mac or PC browser) | Proven | Nov 30, Mac and PC |
 | Outlook in background tasks | Partly proven | 0.52.6 path live Nov 30 |
@@ -48,6 +48,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Phone menus (keypad presses) | Tested | |
 | Background tasks (`/jobs`), restart resume | Proven | Work-engine live gate passed (three tasks) |
 | Twelve agents, routing to background tasks | Tested | Runs inside every background task |
+| Spanish (`/language es`): chat, cards, installers, setup, dashboard; Spanish websites | Tested | 0.58.8; not live, no fluent review |
 | Task packets end to end, the Composer | Not proven | Never run end to end live |
 | Code builds on your Mac or PC | Not proven | No recent live build recorded |
 | Memory search, nightly summaries, matters | Tested | |
@@ -56,14 +57,14 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Google Drive documents (whole-document reading) | Proven | Live reads in Nov |
 | Google Search (`/gsearch`) | Proven | Deploy test runs a live search |
 | ChatGPT and Claude mirror (`/sync`), remote connector | Not proven | First live sync not recorded |
-| Library extras (Drive mirror, captions, encryption) | Tested | First real Drive mirror run not recorded |
+| Library extras (Drive mirror, captions, encryption) | Tested | No real Drive mirror run recorded |
 
 ## Browsing
 | Feature | Status | Evidence / what is missing |
 |---|---|---|
 | Reading pages on the Mac, the PC or the cloud browser | Proven | Live pilot Nov 29: 16 of 31 reading tasks passed |
-| Forms, carts, bookings (write tasks) | Partly proven | Pilot: 3 of 9 write tasks passed; fixes in 0.53 to 0.55 pass the lab (all five batches); live rerun pending |
-| Whole pilot (40 live tasks) | Partly proven | 19 of 40 independent grade, 17 of 40 owner's final; about 12 cents a task |
+| Forms, carts, bookings (write tasks) | Partly proven | Pilot: 3 of 9 passed; fixes in 0.53 to 0.55 pass the lab; live rerun pending |
+| Whole pilot (40 live tasks) | Partly proven | 19 of 40 independent grade, 17 of 40 owner's final |
 | PDF bills in the page | Proven | Mac, Nov 28 |
 | Screenshots in Telegram (`/webshot`) | Partly proven | Works; fixed again in 0.53.2 |
 | Open browser (any address) and 4 tabs | Tested | 0.54.3 to 0.54.5; live checks pending |
@@ -76,8 +77,8 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Feature | Status | Evidence / what is missing |
 |---|---|---|
 | Vault password sign-in with Face ID | Proven | Live Nov 25 (an Okta texted code and an institution field, earlier) |
-| One-time code you send in chat (open browser) | Tested | 0.54.2; a live site still reported "signed in" too early (open issue VAULT-01) |
-| Choosing where a code goes (text or email) | Partly proven | Reached the choice live; a full pass not recorded |
+| One-time code you send in chat (open browser) | Tested | 0.54.2; a live site still reported "signed in" too early (VAULT-01) |
+| Choosing where a code goes (text or email) | Partly proven | Choice reached live; full pass not recorded |
 | Site passkeys | Not proven | Live passes not recorded |
 | Emailed codes and links, authenticator keys | Not proven | |
 | Patient-portal hops between sites | Not proven | |
@@ -86,11 +87,11 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Feature | Status | Evidence / what is missing |
 |---|---|---|
 | Mac and PC as browsers, your machines first, cloud fallback | Proven | Pilot on the Mac; Outlook on the PC |
-| Health portals read on your home machine | Partly proven | A lab-results portal read live Nov 16 |
+| Health portals read on your home machine | Partly proven | A lab portal read live Nov 16 |
 | Health grants, bookings, pharmacy | Not proven | |
 | iPhone health pairing | Not proven | The iPhone app is not released |
 | Home devices, social posts | Not proven | None connected yet |
 | Cost per browser task (target 10 to 25 cents) | Proven | Pilot: $4.72 for 40 tasks |
-| New installs for other people (installer, first passkey in Setup) | Partly proven | One member install Dec 3, by hand; CI installs on a new machine every push; no second member yet |
+| New installs for other people (installer, first passkey in Setup) | Partly proven | One member install Dec 3, by hand; CI installs on every push; no second member yet |
 
-Ask about one row: `/manual find WORDS`, for example `/manual find passkeys`.
+Ask about one row: `/manual find passkeys`.

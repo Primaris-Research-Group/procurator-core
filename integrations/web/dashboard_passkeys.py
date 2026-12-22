@@ -246,7 +246,8 @@ def passkey_page(kind, token='', nxt='/', on_file=None, link=''):
         'add': ('<p class="sub">For a passkey on another device (your phone, say), choose “a different phone or tablet” in the browser’s prompt and scan its code with that device.</p>'
                 '<label for="pk-label">Name for this passkey</label><input id="pk-label" value="Backup" maxlength="40"><button class="primary" id="pk-enroll" data-token="">Create passkey</button>'),
     }[kind]
-    return title, '<section class="card" style="max-width:520px;margin:24px auto"><h2>%s</h2><p id="pk-msg" class="msg" role="status" aria-live="polite" hidden></p>%s<pre id="codes" hidden></pre></section>' % (esc(title), body)
+    kicker = {'signin': 'Your dashboard', 'enroll': 'Passkey', 'add': 'Passkey'}[kind]
+    return title, '<section class="card"><p class="kicker">%s</p><h1>%s</h1><p id="pk-msg" class="msg" role="status" aria-live="polite" hidden></p>%s<pre id="codes" hidden></pre></section>' % (esc(kicker), esc(title), body)
 
 
 JS = r'''

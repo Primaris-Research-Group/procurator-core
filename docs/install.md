@@ -1,7 +1,7 @@
 ---
 title: Install on a server
 product: core
-release: 0.57.5
+release: 0.58.8
 status: partly proven
 audience: owner
 ---
@@ -29,7 +29,7 @@ Sizes, ports and what the installer checks before it changes anything: [Requirem
 
 ## 2. Run the installer (10 minutes)
 
-Open the server's console (DigitalOcean: your droplet › **Console**; or `ssh root@YOUR_IP` from a Mac Terminal) and paste these two lines:
+Open the server's console (DigitalOcean: your droplet › **Console**; or `ssh root@YOUR_IP` from a Mac Terminal). The prompt should start with `root@`: these lines install a server, so they do not belong in your own computer's Terminal. Paste them:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh -o install.sh
@@ -38,7 +38,7 @@ sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurato
 
 Add `--domain box.yourdomain.com` if you have your own domain. The one-line form works too (`curl -fsSL …/install.sh | sudo bash -s -- --repo …`): the installer runs nothing until all of it has arrived.
 
-**Language / Idioma.** On a new server the installer first asks: 1) English, 2) Español. Everything after that, the setup page included, is in that language. **En español sin preguntas:** añada `--lang es` al final de la segunda línea. Para cambiar después: `/language es` en Telegram, o `sudo procurator language es` en el servidor.
+**Language / Idioma.** On a new server the installer first asks: 1) English, 2) Español. Everything after that, the setup page included, is in that language. **En español sin preguntas:** añada `--lang es` al final de la segunda línea. Para cambiar después: `/language es` en Telegram, o `sudo procurator language es` en el servidor. [Guía en español](setup/spanish.md#espanol).
 
 It installs Docker, the gateway, the brokers and the dashboard, turns on HTTPS, and ends by printing a **one-time setup link**:
 
@@ -123,8 +123,8 @@ Every step above has one:
 **Partly proven.**
 
 - **Proven once, by hand.** On Dec 3, 2026 another person's server was installed from this repository (release 0.56.1, a fresh 4 GB server) and has been in daily use since: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. That run needed four fixes by hand.
-- **Tested on every push.** Release 0.57.0 removed all four, and a fresh-install gate (`bin/install-gate.sh`, the `install-gate` workflow) now runs the whole installer, piped, on a new Ubuntu 24.04 machine on every push, checks the setup link, the gateway and the `procurator` command, and then runs the installer again as an upgrade.
-- **Tested, not yet proven.** The Setup guide, joining a computer with a code, the Mac package, the Windows installer, the password import and the API keys page (0.57.4 and 0.57.5) have automated tests and are deployed on the maintainer's server. They have not yet been used end to end by a second person on a new server and new computers; the Windows installer has not yet run on a real PC.
+- **Tested on every push.** Release 0.57.0 removed all four, and a fresh-install gate (`bin/install-gate.sh`, the `install-gate` workflow) now runs the whole installer, piped, on a new Ubuntu 24.04 machine on every push, checks the setup link, the gateway and the `procurator` command, runs the installer again as an upgrade, and a third time in Spanish.
+- **Tested, not yet proven.** The Setup guide, joining a computer with a code, the Mac package, the Windows installer, the password import and the API keys page (0.57.4 and 0.57.5) have automated tests and are deployed on the maintainer's server. The installers, setup and dashboard in Spanish (0.58.8) have automated tests only. None of these has been used end to end by a second person on a new server and new computers yet; the Windows installer has not yet run on a real PC.
 - **Not in this release.** Turning phone calls on for the first time on a new server, a test-call button, and an **Update** button. Phone calls and voicemail are proven on the maintainer's server only.
 
 Everything after the setup link is the same software that runs the maintainers' own servers every day.
@@ -132,6 +132,7 @@ Everything after the setup link is the same software that runs the maintainers' 
 ## If something goes wrong
 
 - **Anything unclear:** `sudo procurator doctor` checks each part live and prints the fix for whatever fails.
+- **`bad substitution`, or a message that this computer is not a server:** the two lines were pasted into your own Mac or PC. Nothing was changed there. Open the server's console and paste them again.
 - **The link says it expired or was used:** `sudo procurator setup-link` prints a fresh one.
 - **The page doesn't load:** wait a minute (HTTPS certificates are issued on the first visit). If you used your own domain, check that its A record points at the server.
 - **The phone asks for a passkey that "does not exist"** (a QR code, or "no passkeys available"): the passkey is on another device or in a password manager this browser cannot reach. See [Enroll a passkey](setup/accounts-and-passkeys.md#enroll-a-passkey).

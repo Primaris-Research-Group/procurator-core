@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANUAL = ROOT / 'integrations' / 'web-plugin' / 'manual'
-STATUS_WORDS = ('proven', 'partly proven', 'tested', 'not proven', 'limit', 'reference')
+STATUS_WORDS = ('proven', 'partly proven', 'tested', 'not proven', 'limit', 'reference', 'not in this release')
 
 # The user guide: manual topics in reading order. 'assistant' is written for the assistant and is never published.
 USER_TOPICS = ['start', 'setup', 'approvals', 'routines', 'dashboard', 'machines', 'browser', 'tasks', 'signin', 'sites', 'email', 'calls',
@@ -35,7 +35,7 @@ BOOKS = {
                    'cover': 'docs/images/procurator-in-chat.png', 'pages': [('manual', t) for t in USER_TOPICS]},
     'setup-guide': {'title': 'Setup guide', 'sub': 'Install a server, add your computers, and set up a household with one server per person.',
                     'cover': 'docs/images/guides/household-network.png',
-                    'pages': [('doc', p) for p in ('docs/setup/README.md', 'docs/setup/requirements.md', 'docs/install.md',
+                    'pages': [('doc', p) for p in ('docs/setup/README.md', 'docs/setup/requirements.md', 'docs/install.md', 'docs/setup/spanish.md',
                                                    'docs/setup/accounts-and-passkeys.md', 'docs/setup/check-your-install.md', 'docs/setup/downloads.md', 'docs/setup/add-a-mac.md',
                                                    'docs/setup/add-a-windows-pc.md', 'docs/setup/several-computers.md',
                                                    'docs/setup/household-network.md', 'docs/setup/add-a-family-member.md',
@@ -59,7 +59,9 @@ BOOKS = {
                                                          'docs/engineering/17-site-policy-and-platform-kits.md',
                                                          'docs/engineering/18-task-packets.md',
                                                          'docs/engineering/19-writing-a-manual-topic.md',
-                                                         'docs/engineering/20-benchmarks-and-grading.md')]},
+                                                         'docs/engineering/20-benchmarks-and-grading.md',
+                                                         'docs/engineering/21-languages.md',
+                                                         'docs/engineering/22-two-agents-shared-context.md')]},
 }
 
 

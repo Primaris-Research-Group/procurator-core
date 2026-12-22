@@ -1141,7 +1141,19 @@
   "Write a message first.": "Escriba primero un mensaje.",
   "Your own conversation with PROCURATOR stays in Telegram; this page talks to PROCURATOR-X and the runs.": "Su propia conversación con PROCURATOR sigue en Telegram; esta página habla con PROCURATOR-X y con las ejecuciones.",
   "That request id was already used for a different message. Reload the page.": "Ese identificador de solicitud ya se usó para otro mensaje. Recargue la página.",
-  "No such conversation.": "No existe esa conversación."
+  "No such conversation.": "No existe esa conversación.",
+  "Your dashboard": "Su panel",
+  "Private sign-in": "Inicio de sesión privado",
+  "Private": "Privado",
+  "Appearance": "Apariencia",
+  "The colours of these pages on this device.": "Los colores de estas páginas en este dispositivo.",
+  "Dark": "Oscuro",
+  "Light": "Claro",
+  "Match this device": "Como este dispositivo",
+  "Task packets": "Paquetes de tareas",
+  "Assistant activity": "Actividad del asistente",
+  "Private health receipt": "Recibo de salud privado",
+  "Health receipt": "Recibo de salud"
  },
  "patterns": [
   [

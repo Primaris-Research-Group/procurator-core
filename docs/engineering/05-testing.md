@@ -1,7 +1,7 @@
 ---
 title: Testing
 product: core
-release: 0.57.5
+release: 0.58.8
 status: reference
 audience: engineer
 ---
@@ -10,18 +10,18 @@ audience: engineer
 Every change ships with its tests, and a defect fixed gets a test that fails without the fix.
 
 ## The suites
-| Suite | Run it with | At 0.57.5 (core) |
+| Suite | Run it with | At 0.58.8 (core) |
 |---|---|---|
-| Web broker and dashboard | `cd integrations/web && PROCURATOR_NO_KEYS=1 python3 testrun.py` | 2,104 pass (8 skipped) |
-| Web plugin and browser driver | `cd integrations/web-plugin && node --test` | 747 pass, 0 fail (10 skipped, 4 to do) |
-| Browser worker and vault machine | `cd integrations/browser-worker && python3 -m unittest` | 177 pass (1 skipped) |
-| Mail broker | `cd integrations/mail && PROCURATOR_NO_KEYS=1 python3 -m unittest` | 149 pass |
+| Web broker and dashboard | `cd integrations/web && PROCURATOR_NO_KEYS=1 python3 testrun.py` | 2,378 pass (63 skipped) |
+| Web plugin and browser driver | `cd integrations/web-plugin && node --test` | 837 pass (10 skipped, 4 to do) |
+| Browser worker and vault machine | `cd integrations/browser-worker && python3 -m unittest` | 179 pass (27 skipped) |
+| Mail broker | `cd integrations/mail && PROCURATOR_NO_KEYS=1 python3 -m unittest` | 171 pass |
 | Mail and voice plugins | `node --test` in each | 8 and 91 pass |
 | Voice (HTTP) | `cd integrations/voice-http && python3 -m unittest` | 19 pass |
 | iCloud relay | `cd integrations/icloud-relay && python3 -m unittest` | 13 pass |
-| Repository checks | `python3 -m unittest discover -s tests` | 123 pass |
+| Repository checks | `python3 -m unittest discover -s tests` | 149 pass (4 skipped) |
 
-About 3,400 tests in all, in 341 test files. `testrun.py` runs the web modules four at a time and lists any module that fails. The `tests` workflow runs every suite on every push; the web plugin's figure is its count there, with Chrome and the browser library installed.
+About 3,800 tests in all, in 383 test files. `testrun.py` runs the web modules four at a time and lists any module that fails. The `tests` workflow runs every suite on every push; the figures are its counts for this release, with Chrome and the browser library installed. A few whole-page reading tests in a real Chrome fail now and then on the hosted runners and pass when run again; the cause is not known yet.
 
 ## What the browser tests need
 - **Google Chrome**, and its path in `PROCURATOR_TEST_CHROME` (the workers drive real Chrome; a few tests depend on it).
@@ -31,7 +31,7 @@ About 3,400 tests in all, in 341 test files. `testrun.py` runs the web modules f
 
 ## What passing means
 - **Unit and lab tests** prove the code against our own pages and fixtures.
-- **The fresh-install gate** (`bin/install-gate.sh`, the `install-gate` workflow) runs the whole installer on a machine that has never had PROCURATOR, then again as an upgrade, on every push.
+- **The fresh-install gate** (`bin/install-gate.sh`, the `install-gate` workflow) runs the whole installer on a machine that has never had PROCURATOR, then again as an upgrade, then in Spanish, on every push.
 - **The deploy test** (`bin/test-deployment.sh`, on a deployed box) proves services, sockets, gates and versions on a real server.
 - **Live runs** on real sites are what *Proven* means in the manual. Passing suites do not make a feature proven.
 

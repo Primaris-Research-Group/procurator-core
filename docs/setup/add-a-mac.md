@@ -1,7 +1,7 @@
 ---
 title: Add a Mac
 product: core
-release: 0.57.5
+release: 0.58.8
 status: proven
 audience: owner
 ---
@@ -14,7 +14,7 @@ Your Mac becomes a browser for your assistant: its tasks open in a Chrome window
 ## The quick way: the installer (Tested)
 
 1. On your dashboard, open **Machines › Add a computer** and press **Make a join code** (it works once, for 15 minutes).
-2. On the Mac, download [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg) and open it. It brings its own Node.js and Python (no Homebrew, no Command Line Tools); **Google Chrome** is the one thing to install first. It asks for an administrator password once, and a **Set Up PROCURATOR** window then opens by itself.
+2. On the Mac, download [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg) and open it. It brings its own Node.js and Python (no Homebrew, no Command Line Tools); **Google Chrome** is the one thing to install first. It asks for an administrator password once, and a **Set Up PROCURATOR** window then opens by itself, in the Mac's language (press **E** for Spanish, **N** for English).
 3. Paste the join line when the window asks for it.
 4. The Mac and your dashboard show the same **pairing code**. If they match, tap **Same code: add it** on your phone.
 
@@ -33,6 +33,8 @@ Open Terminal in the folder with the file and run:
 ```bash
 bash install-procurator-browser-mac.sh
 ```
+
+It follows the Mac's language, English or Spanish; add `--lang es` or `--lang en` to choose.
 
 It asks for **your server** the first time and remembers it for updates. Then it:
 1. installs the browser driver library (no extra browsers);
