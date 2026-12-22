@@ -8,16 +8,38 @@
 $ErrorActionPreference = 'Continue'
 $Version = '__VERSION__'
 $env:WSL_UTF8 = '1'
-function Say([string]$m) { Write-Host $m }
-function Stop-Setup([string]$m) { Write-Host ''; Write-Host ('STOPPED: ' + $m) -ForegroundColor Red; exit 1 }
+# 0.58.8: the language of this window: "es" or "en" after the file name, else the language of Windows; one key switches it at the
+# start. Every line is written twice, English then Spanish; T gives the one for $L.
+$L = 'en'
+try { if ((Get-UICulture).TwoLetterISOLanguageName -eq 'es') { $L = 'es' } } catch { }
+$asked = $false
+if (([string]$env:PROCURATOR_ARGS) -match '(^|\s)(es|en)(\s|$)') { $L = $Matches[2]; $asked = $true }
+function T([string]$en, [string]$es) { if ($L -eq 'es' -and $es) { return $es } else { return $en } }
+function Say([string]$en, [string]$es) { Write-Host (T $en $es) }
+function Stop-Setup([string]$en, [string]$es) { Write-Host ''; Write-Host ((T 'STOPPED: ' 'DETENIDO: ') + (T $en $es)) -ForegroundColor Red; exit 1 }
 
-Write-Host ('PROCURATOR for Windows ' + $Version + ': setting up this PC''s browser for your PROCURATOR server') -ForegroundColor Cyan
+if (-not $asked) {
+  Say 'Español: pulse la tecla E. (In English in 6 seconds, or press Enter.)' 'English: press the N key. (En español en 6 segundos, o pulse Enter.)'
+  try {
+    $until = (Get-Date).AddSeconds(6)
+    while ((Get-Date) -lt $until) {
+      if ([Console]::KeyAvailable) {
+        $k = ([string]([Console]::ReadKey($true).KeyChar)).ToLower()
+        if ($k -eq 'e') { $L = 'es' } elseif ($k -eq 'n') { $L = 'en' }
+        break
+      }
+      Start-Sleep -Milliseconds 100
+    }
+  } catch { }
+  Write-Host ''
+}
+Write-Host (T ('PROCURATOR for Windows ' + $Version + ': setting up this PC''s browser for your PROCURATOR server') ('PROCURATOR para Windows ' + $Version + ': configurando el navegador de esta PC para su servidor PROCURATOR')) -ForegroundColor Cyan
 Write-Host ''
 $self = $env:PROCURATOR_SELF
 $elevated = ([string]$env:PROCURATOR_ARGS) -match 'elevated'
 $build = [Environment]::OSVersion.Version.Build
-if ($build -lt 19044) { Stop-Setup ('This PC runs Windows build ' + $build + '. PROCURATOR needs Windows 11, or Windows 10 21H2 or later (Settings > Windows Update).') }
-if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { Stop-Setup 'PROCURATOR''s PC browser needs a 64-bit Intel or AMD PC (Chrome for Linux has no ARM build).' }
+if ($build -lt 19044) { Stop-Setup ('This PC runs Windows build ' + $build + '. PROCURATOR needs Windows 11, or Windows 10 21H2 or later (Settings > Windows Update).') ('Esta PC tiene la compilación ' + $build + ' de Windows. PROCURATOR necesita Windows 11, o Windows 10 21H2 o posterior (Configuración > Windows Update).') }
+if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { Stop-Setup 'PROCURATOR''s PC browser needs a 64-bit Intel or AMD PC (Chrome for Linux has no ARM build).' 'El navegador de PROCURATOR para PC necesita un equipo Intel o AMD de 64 bits (Chrome para Linux no existe para ARM).' }
 
 function Get-Distro {
   $out = & wsl.exe -l -q 2>$null
@@ -30,11 +52,11 @@ function Get-Distro {
 }
 
 if ($elevated) {
-  Say '1/4 Installing WSL and Ubuntu 24.04 (this window has administrator rights; it takes several minutes)'
+  Say '1/4 Installing WSL and Ubuntu 24.04 (this window has administrator rights; it takes several minutes)' '1/4 Instalando WSL y Ubuntu 24.04 (esta ventana tiene permisos de administrador; tarda varios minutos)'
   & wsl.exe --install -d Ubuntu-24.04 --no-launch
-  Say ''
-  Say 'Done here. If Windows says a restart is needed, restart the PC, then double-click PROCURATOR-for-Windows again.'
-  Say 'Otherwise close this window: the first window continues by itself.'
+  Say '' ''
+  Say 'Done here. If Windows says a restart is needed, restart the PC, then double-click PROCURATOR-for-Windows again.' 'Listo aquí. Si Windows dice que hace falta reiniciar, reinicie la PC y vuelva a hacer doble clic en PROCURATOR-for-Windows.'
+  Say 'Otherwise close this window: the first window continues by itself.' 'Si no, cierre esta ventana: la primera continúa sola.'
   exit 0
 }
 
@@ -47,21 +69,21 @@ function Register-StoreUbuntu {
 $D = Get-Distro
 if (-not $D) { Register-StoreUbuntu; $D = Get-Distro }
 if (-not $D) {
-  Say '1/4 This PC has no Ubuntu on WSL yet. Windows will ask for permission to install it (one time).'
+  Say '1/4 This PC has no Ubuntu on WSL yet. Windows will ask for permission to install it (one time).' '1/4 Esta PC todavía no tiene Ubuntu en WSL. Windows pedirá permiso para instalarlo (una sola vez).'
   try {
-    $p = Start-Process -FilePath $env:ComSpec -ArgumentList ('/c ""' + $self + '" elevated"') -Verb RunAs -Wait -PassThru
+    $p = Start-Process -FilePath $env:ComSpec -ArgumentList ('/c ""' + $self + '" elevated ' + $L + '"') -Verb RunAs -Wait -PassThru
   } catch {
-    Stop-Setup 'Permission was not given, so nothing was installed. Double-click the file again and choose Yes when Windows asks.'
+    Stop-Setup 'Permission was not given, so nothing was installed. Double-click the file again and choose Yes when Windows asks.' 'No se dio el permiso, así que no se instaló nada. Haga doble clic en el archivo otra vez y elija Sí cuando Windows pregunte.'
   }
   $D = Get-Distro
   if (-not $D) { Register-StoreUbuntu; $D = Get-Distro }
-  if (-not $D) { Stop-Setup 'Ubuntu is not ready yet. Restart the PC (WSL needs it the first time), then double-click PROCURATOR-for-Windows again.' }
+  if (-not $D) { Stop-Setup 'Ubuntu is not ready yet. Restart the PC (WSL needs it the first time), then double-click PROCURATOR-for-Windows again.' 'Ubuntu todavía no está listo. Reinicie la PC (WSL lo necesita la primera vez) y vuelva a hacer doble clic en PROCURATOR-for-Windows.' }
 } else {
-  Say ('1/4 Ubuntu on WSL: ' + $D)
+  Say ('1/4 Ubuntu on WSL: ' + $D) ('1/4 Ubuntu en WSL: ' + $D)
 }
 
-Say ('2/4 Preparing Ubuntu: Chrome, Node.js and Python (several minutes the first time)')
-Say '    If Ubuntu asks to create a user, type a short user name and a password: PROCURATOR does not need them again.'
+Say '2/4 Preparing Ubuntu: Chrome, Node.js and Python (several minutes the first time)' '2/4 Preparando Ubuntu: Chrome, Node.js y Python (varios minutos la primera vez)'
+Say '    If Ubuntu asks to create a user, type a short user name and a password: PROCURATOR does not need them again.' '    Si Ubuntu le pide crear un usuario, escriba un nombre corto y una contraseña: PROCURATOR no los vuelve a necesitar.'
 & wsl.exe -d $D -u root -e true 2>$null
 if ($LASTEXITCODE -ne 0) {
   # A Store install of Ubuntu that was never opened: register it without asking for a user (the launcher's install --root).
@@ -69,34 +91,34 @@ if ($LASTEXITCODE -ne 0) {
   $launcher = Get-Command ('ubuntu' + $num + '.exe'), 'ubuntu.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($launcher) { & $launcher.Source install --root | Out-Null }
   & wsl.exe -d $D -u root -e true 2>$null
-  if ($LASTEXITCODE -ne 0) { Stop-Setup 'Ubuntu is installed but not set up yet. Open Ubuntu once from the Start menu, choose a user name and password, close it, then double-click this file again.' }
+  if ($LASTEXITCODE -ne 0) { Stop-Setup 'Ubuntu is installed but not set up yet. Open Ubuntu once from the Start menu, choose a user name and password, close it, then double-click this file again.' 'Ubuntu está instalado pero sin configurar. Abra Ubuntu una vez desde el menú Inicio, elija un usuario y una contraseña, ciérrelo y vuelva a hacer doble clic en este archivo.' }
 }
 $dir = Join-Path $env:LOCALAPPDATA 'PROCURATOR'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $win = Join-Path $dir 'install-procurator-browser-wsl.sh'
 [IO.File]::WriteAllBytes($win, [Convert]::FromBase64String($InstallerB64))
 $lin = ((& wsl.exe -d $D -u root -e wslpath -a -u $win) | Out-String).Trim()
-if (-not $lin) { Stop-Setup 'Ubuntu could not read the installer file from Windows.' }
-& wsl.exe -d $D -u root -e bash $lin --prepare-root
-if ($LASTEXITCODE -ne 0) { Stop-Setup 'Ubuntu could not install Chrome or Node.js (see above). Check the internet connection, then double-click this file again.' }
+if (-not $lin) { Stop-Setup 'Ubuntu could not read the installer file from Windows.' 'Ubuntu no pudo leer el archivo del instalador desde Windows.' }
+& wsl.exe -d $D -u root -e env ('PROCURATOR_LANG=' + $L) bash $lin --prepare-root
+if ($LASTEXITCODE -ne 0) { Stop-Setup 'Ubuntu could not install Chrome or Node.js (see above). Check the internet connection, then double-click this file again.' 'Ubuntu no pudo instalar Chrome o Node.js (vea arriba). Revise la conexión a internet y vuelva a hacer doble clic en este archivo.' }
 
 $U = ((& wsl.exe -d $D -e whoami) | Out-String).Trim()
 if (-not $U -or $U -eq 'root') {
-  Say '  making an Ubuntu user "procurator" for the browser worker (it has no password and no administrator rights)'
+  Say '  making an Ubuntu user "procurator" for the browser worker (it has no password and no administrator rights)' '  creando en Ubuntu el usuario "procurator" para el navegador (sin contraseña ni permisos de administrador)'
   & wsl.exe -d $D -u root -e bash -c "id -u procurator >/dev/null 2>&1 || useradd -m -s /bin/bash procurator; grep -q '^\[user\]' /etc/wsl.conf 2>/dev/null || printf '\n[user]\ndefault=procurator\n' >> /etc/wsl.conf"
   & wsl.exe --terminate $D | Out-Null
   $U = 'procurator'
 }
 
-Say '3/4 Installing the browser worker, then adding this PC to your server'
-Say '    When it asks, make a join code on your dashboard (Machines > Add a computer) and paste the join line here (right-click pastes).'
-& wsl.exe -d $D -u $U -e env 'PROCURATOR_HOST=root@not-joined.invalid' 'PROCURATOR_KEEP_RELAY=1' ('BROWSER_LABEL=' + $env:COMPUTERNAME) bash $lin
+Say '3/4 Installing the browser worker, then adding this PC to your server' '3/4 Instalando el programa del navegador y añadiendo esta PC a su servidor'
+Say '    When it asks, make a join code on your dashboard (Machines > Add a computer) and paste the join line here (right-click pastes).' '    Cuando lo pida, cree un código en su panel (Computadoras > Añadir una computadora) y pegue aquí la línea (clic derecho pega).'
+& wsl.exe -d $D -u $U -e env 'PROCURATOR_HOST=root@not-joined.invalid' 'PROCURATOR_KEEP_RELAY=1' ('PROCURATOR_LANG=' + $L) ('BROWSER_LABEL=' + $env:COMPUTERNAME) bash $lin
 $rc = $LASTEXITCODE
 Remove-Item -Force $win -ErrorAction SilentlyContinue
-Say ''
+Say '' ''
 if ($rc -eq 0) {
-  Say '4/4 Finished. The browser worker starts by itself when you sign in to Windows. You can close this window.'
+  Say '4/4 Finished. The browser worker starts by itself when you sign in to Windows. You can close this window.' '4/4 Listo. El navegador arranca solo cuando usted inicia sesión en Windows. Puede cerrar esta ventana.'
 } else {
-  Stop-Setup 'The setup inside Ubuntu stopped (see above). Fix that, then double-click PROCURATOR-for-Windows again; it keeps what is done.'
+  Stop-Setup 'The setup inside Ubuntu stopped (see above). Fix that, then double-click PROCURATOR-for-Windows again; it keeps what is done.' 'La configuración dentro de Ubuntu se detuvo (vea arriba). Resuélvalo y vuelva a hacer doble clic en PROCURATOR-for-Windows; se conserva lo que ya está hecho.'
 }
 exit 0

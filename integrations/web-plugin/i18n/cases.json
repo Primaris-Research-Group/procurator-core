@@ -1,0 +1,41 @@
+{
+ "note": "Shared by test_language.py and i18n.test.mjs: the Python and JavaScript engines must both turn \"en\" into \"es\" (keep marks left in).",
+ "cases": [
+  {
+   "en": "BROWSER TASK REVIEW — a1b2c3d4\n\nAUTONOMOUS TASK\nOrder black beans for pickup\nWebsite: aldi.us (all its pages)\nSpending limit: $40.00\nWithout asking you it will: accept/close cookie banners, choose delivery/pickup, browse menus and pages, pick sizes/options, add to cart, press Next/Continue/Checkout, and type the details above.\nLimit: 40 automatic steps.\n\nApprove this task scope: tap ✅ Copy approval line below, then paste and send it (or send the entire line):\n/webtask a1b2c3d4 0123456789abcdef\nYou will get one more approval before the final order/booking. Pause: /webpause a1b2c3d4  Stop: /webstop a1b2c3d4",
+   "es": "REVISIÓN DE TAREA DEL NAVEGADOR — a1b2c3d4\n\nTAREA AUTÓNOMA\nOrder black beans for pickup\nSitio web: aldi.us (todas sus páginas)\nLímite de gasto: $40.00\nSin preguntarle: aceptará o cerrará avisos de cookies, elegirá entrega o recogida, recorrerá menús y páginas, elegirá tallas y opciones, añadirá al carrito, pulsará Siguiente, Continuar o Pagar y escribirá los datos de arriba.\nLímite: 40 pasos automáticos.\n\nApruebe el alcance de esta tarea: toque ✅ Copiar línea de aprobación aquí abajo, luego péguela y envíela (o envíe la línea completa):\n/webtask a1b2c3d4 0123456789abcdef\nRecibirá una aprobación más antes del pedido o la reserva final. Pausar: /webpause a1b2c3d4  Detener: /webstop a1b2c3d4"
+  },
+  {
+   "en": "BROWSER ACTION REVIEW — a1b2c3d4\n\nWhat I will do:\n1. Type \"a@b.co\" into \"Email\" (in \"Sign up\")\n2. Click \"Place order\" — button that submits the form\n   Form is sent to: https://shop.example/o\n   Broker check: FINAL (button text: place order)\n\nPage: Checkout\nhttps://shop.example/checkout\nTotal on page: $84.20\nSite errors: none\n\nSites may transmit entries as they are typed. Approve only these exact steps.\nCopy the ENTIRE line within 10 minutes:\n/webapprove a1b2c3d4 0123456789abcdef\nCancel: /webcancel a1b2c3d4",
+   "es": "REVISIÓN DE ACCIÓN DEL NAVEGADOR — a1b2c3d4\n\nLo que haré:\n1. Escribir \"a@b.co\" en \"Email\" (en \"Sign up\")\n2. Hacer clic en \"Place order\" — botón que envía el formulario\n   El formulario se envía a: https://shop.example/o\n   Comprobación del servidor: FINAL (button text: place order)\n\nPágina: Checkout\nhttps://shop.example/checkout\nTotal en la página: $84.20\nErrores del sitio: ninguno\n\nLos sitios pueden transmitir los datos a medida que se escriben. Apruebe solo estos pasos exactos.\nCopie la línea COMPLETA dentro de 10 minutos:\n/webapprove a1b2c3d4 0123456789abcdef\nCancelar: /webcancel a1b2c3d4"
+  },
+  {
+   "en": "EMAIL SEND REVIEW — d9 · part 1 of 2\n\nFrom: Ana <a@x.org>\nTo: b@y.org\nCc: (none)\nBcc: (none)\nSubject: Total: $5\n\nTotal: $5\nApprove only these exact steps.\nCancel: now\n\n— part 1 of 2 ends at a line break; the email continues in part 2 —",
+   "es": "EMAIL SEND REVIEW — d9 · parte 1 de 2\n\nDe: Ana <a@x.org>\nPara: b@y.org\nCc: (ninguno)\nCco: (ninguno)\nAsunto: Total: $5\n\nTotal: $5\nApprove only these exact steps.\nCancel: now\n\n— la parte 1 de 2 termina en un salto de línea; el correo continúa en la parte 2 —"
+  },
+  {
+   "en": "Copy the ENTIRE line below, including both codes, and send it in this chat within 30 minutes:\n/mailsend d9 0123456789abcdef\n\nCancel: /mailcancel d9\nAny edit requires a new draft and approval.",
+   "es": "Copie la línea COMPLETA de abajo, con ambos códigos, y envíela en este chat dentro de 30 minutos:\n/mailsend d9 0123456789abcdef\n\nCancelar: /mailcancel d9\nCualquier cambio requiere un borrador nuevo y una nueva aprobación."
+  },
+  {
+   "en": "Stopped: the request in this chat. Nothing already done was undone. Browsers stay open and signed in (say \"close the browsers\" to end them).",
+   "es": "Detenido: la solicitud de este chat. No se deshizo nada de lo ya hecho. Los navegadores siguen abiertos y con la sesión iniciada (diga \"cierra los navegadores\" para cerrarlos)."
+  },
+  {
+   "en": "Closed 2 browsers: aldi, home computer; walmart.com, cloud.",
+   "es": "Se cerraron 2 navegadores: aldi, home computer; walmart.com, cloud."
+  },
+  {
+   "en": "✅ Copy approval line",
+   "es": "✅ Copiar línea de aprobación"
+  },
+  {
+   "en": "A line nobody has put in the catalogue yet.",
+   "es": "A line nobody has put in the catalogue yet."
+  },
+  {
+   "en": "Task: call the dentist\nDestination: +1 404 555 0100\nKnown facts: None",
+   "es": "Tarea: call the dentist\nDestino: +1 404 555 0100\nDatos conocidos: ninguno"
+  }
+ ]
+}

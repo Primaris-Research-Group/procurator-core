@@ -1,7 +1,11 @@
 """Small, deterministic web-task grants. Unknown effects never become routine."""
-import re
 import urllib.parse
 from site_logins import in_scope
+# 0.58.7: every rule below is a list of English words, and a Spanish page matched none of them ("Comprar ahora", "Pagar" and
+# "Eliminar cuenta" were classed like any link). page_lang stands in for re here: a pattern it compiles reads a label as written
+# OR with its Spanish phrases put into the rules' own English ("Realizar pedido" -> "place order"). English text is unchanged.
+import page_lang as re
+import page_lang as PL
 
 # 0.56.3 (Dec 6, FirstUp on the PC): the 0.51.5 payroll rule (see PAYMENT below) had not reached this pattern, so a task could not list
 # the link "Pay Stubs/W-2" as a routine click ("final commitments cannot be routine controls"). Pay before a payroll noun is not pay.
@@ -136,11 +140,11 @@ def order_totals(text):
     totals=[];subtotals=[];evidence=[]
     for i,line in enumerate(lines):
         if not TOTAL_LINE.search(line) and not re.search(r'subtotal',line,re.I):continue
-        amounts=MONEY.findall(line) or (MONEY.findall(lines[i+1]) if i+1<len(lines) and not TOTAL_LINE.search(lines[i+1]) else [])
+        amounts=PL.amounts(line) or (PL.amounts(lines[i+1]) if i+1<len(lines) and not TOTAL_LINE.search(lines[i+1]) else [])   # 0.58.7: "1.284,20" too
         if not amounts:continue
-        value=max(float(a.replace(',','')) for a in amounts)
+        value=max(amounts)
         (subtotals if re.search(r'subtotal',line,re.I) else totals).append(value)
-        evidence.append((line+(' '+lines[i+1] if not MONEY.search(line) else ''))[:160])
+        evidence.append((line+(' '+lines[i+1] if not PL.has_money(line) else ''))[:160])
     chosen=totals or subtotals
     return (max(chosen) if chosen else None),evidence[:6]
 
@@ -736,7 +740,7 @@ def autonomous_decision(spec,plan):
         if CONSENT.search(label) and not topic_link(c):return False,'consent'
         if over:return False,'over_limit'
         # Phase 1: the broker's class, frozen when the step was prepared, is the last word on what a click commits.
-        tc=step.get('target_class') or classify_target(c,{'url':plan.get('url'),'total':total,'cookie_notice':plan.get('cookie_notice'),'signed_in':bool(spec.get('site_login'))})
+        tc=step.get('target_class') or classify_target(c,{'url':plan.get('url'),'total':total,'cookie_notice':plan.get('cookie_notice'),'signed_in':bool(spec.get('site_login')),'lang':plan.get('lang')})
         cls=tc['class']
         if cls=='commit' and tc.get('basis')=='entries' and not spec.get('fill_form'):
             # The button only sends what is typed on the page; if every typed entry is an owner-given fact
@@ -1465,7 +1469,7 @@ def property_fees(text,limit=4):
         says_none=bool(re.search(r'\bno\s+(?:resort|destination|amenity|facility|hidden)\s+fees?\b',line,re.I))
         if not says_none:
             if not PROPERTY_FEE.search(line):continue
-            if not (MONEY.search(line) or re.search(r'\b(?:due|payable|paid|collected|deposit|not\s+included|does\s+not\s+include|excluded|excludes)\b',line,re.I)):continue
+            if not (PL.has_money(line) or re.search(r'\b(?:due|payable|paid|collected|deposit|not\s+included|does\s+not\s+include|excluded|excludes)\b',line,re.I)):continue
         if line.lower() in seen:continue
         seen.add(line.lower());out.append(line[:200])
         if len(out)>=limit:break
@@ -1599,6 +1603,41 @@ def enrollment_page(snap):
     return bool(ENROLLMENT_PAGE.search(str(snap.get('title') or '')+'\n'+str(snap.get('text') or '')[:6000]))
 
 def classify_target(control,page=None):
+    """classify_target_words(), then the two rules about what the words rules cannot read (0.58.7).
+
+    The rules are word lists in English, and since 0.58.7 in Spanish (page_lang). page['lang'] is the page's language as the
+    broker judged it from the page text ('en', 'es', 'other', or '' when there was too little text):
+      * on a page in ANOTHER language, a button is never routine: it goes to the owner as a commit. A plain link, a tick that
+        only chooses and a control the rules did recognise keep their class;
+      * on a Spanish page, a button that starts with an action verb page_lang does not know is a commit (priced or not);
+      * on a Spanish page that shows a price, a button none of whose words page_lang knows is a commit, for the same reason.
+    Neither rule can lower a class."""
+    r=classify_target_words(control,page)
+    page=page or {};c=control or {}
+    if r['class'] not in ('neutral','navigate'):return r
+    lang=page.get('lang') or ''
+    if lang not in ('other','es'):return r
+    typ=(c.get('type') or '').lower();tag=(c.get('tag') or '').lower();label=space(c.get('label') or '')
+    if not label or typ in ('radio','checkbox') or (c.get('role') or '') in SAFE_ROLES:return r
+    if tag=='a' and c.get('href') and not not_a_link(c.get('href')) and not c.get('form_action'):return r
+    if r['reasons'] and r['reasons'][0] in ('closes a banner or dialog','cookie banner','sign-in step (relaxed mode)','opens a menu or a section','navigation button','search/filter button (shows results)'):return r
+    if lang=='other':
+        return {'class':'commit','reasons':['this page is not in English or Spanish, so what "%s" does cannot be read from its words'%label[:40]]}
+    verb=PL.unknown_action(label)
+    if verb and not _english_label(label):
+        return {'class':'commit','reasons':['a button on a Spanish page whose action word is not known: "%s"'%verb[:40]]}
+    priced=page.get('total') is not None or bool(CHECKOUT_PAGE.search(urllib.parse.unquote(urllib.parse.urlsplit(page.get('url') or '').path)))
+    if priced and PL.known(label)=='none' and re.search(r'[a-z]{3,}',PL.fold(label)) and not _english_label(label):
+        return {'class':'commit','reasons':['a button on a priced Spanish page whose words are not known: "%s"'%label[:40]]}
+    return r
+
+_EN_COMMON=frozenset('add all and back cart change close continue details edit filter find help home more next ok okay open search select show sort view menu apply remove delete save update cancel done skip later'.split())
+def _english_label(label):
+    """A label made only of plain English words the rules already read (so it is not an unknown Spanish one)."""
+    words=[w for w in re.findall(r'[a-z]+',label.lower())]
+    return bool(words) and all(w in _EN_COMMON for w in words)
+
+def classify_target_words(control,page=None):
     """{class: final|commit|navigate|neutral|protected, reasons:[...]} for one click target.
 
     page: {url, total (detected order total or None), filled (entries the click submits), cookie_notice}."""

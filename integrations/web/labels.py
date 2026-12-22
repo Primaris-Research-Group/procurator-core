@@ -23,6 +23,14 @@ TTL = 7 * 86400
 AWAY = re.compile(r"(?i)\b(?:(?:no ?one|nobody) (?:is |will be )?(?:at )?home|(?:house|home|apartment|place) (?:is|will be) (?:empty|unoccupied)|"
                   r"(?:we|i)(?:'re| are|'ll be| will be| am|'m) (?:away|out of town|on vacation|travel(?:l)?ing) (?:until|till|through|for)|"
                   r"away from home (?:until|till|for))\b")
+# 0.58.7: the same phrases in Spanish (matched on text without accents)
+AWAY_ES = re.compile(r"(?i)\b(?:(?:no hay nadie|nadie (?:esta|estara)) en (?:la )?casa|(?:la |el )?(?:casa|piso|apartamento|departamento) (?:esta|estara|queda|quedara) (?:vaci[oa]|sol[oa])|"
+                     r"(?:estamos|estaremos|estoy|estare) (?:fuera|de viaje|de vacaciones)(?: de (?:casa|la ciudad))? (?:hasta|durante|por)|fuera de casa (?:hasta|durante|por))\b")
+
+
+def _plain(text):
+    import unicodedata
+    return ''.join(c for c in unicodedata.normalize('NFD', str(text or '')) if unicodedata.category(c) != 'Mn')
 
 
 def norm(text):
@@ -89,7 +97,7 @@ class Labels:
     def check(self, text, destination=None, owner_addresses=(), audience=None, media=()):
         text = str(text or '')[:60000]
         found = self.found(text, media)
-        if audience in ('public', 'workspace', 'store') and AWAY.search(text):
+        if audience in ('public', 'workspace', 'store') and (AWAY.search(text) or AWAY_ES.search(_plain(text))):
             found['presence'] = found.get('presence', 0) + 1
         if not found:
             return {'tainted': False, 'allowed': True, 'label_kinds': []}
