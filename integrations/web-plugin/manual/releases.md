@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing (long pages, shorter waits, same-site tabs); Outlook drafts, replies and forwards in one step; attachments on iCloud, Yahoo and AOL read; long email records in Google Docs; Spanish web pages held to the same approval rules on more buttons; PROCURATOR-X can talk in its own conversation once X 0.4 is installed |
 | 0.58.9 | Dec 21 | The dashboard, sign-in, setup and installers in the look of the website; Settings › Appearance (dark, light) |
 | 0.58.8 (mail 0.9.13, voice 0.9.2) | Dec 21 | Spanish from the first step: installers, setup errors, passkey page, dashboard. Not proven live |
 | 0.58.7 (mail 0.9.12, voice 0.9.1) | Dec 21 | Spanish: `/language es`, approval cards, web pages |

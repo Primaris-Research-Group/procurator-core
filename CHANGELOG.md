@@ -2,6 +2,18 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.0 — 2026-12-22 — the first release for the tester pilot: every hotfix, the speed sprint, browser worker 1.9.2, and the Core side of two agents (web 0.59.0, mail 0.9.14, voice 0.9.2, worker 1.9.2, driver 0.48.0)
+
+One release that gathers what was built on separate branches since 0.58.5. Each part keeps its own entry below.
+
+- **The 0.58.5 hotfixes 6 to 11**, which 0.58.6 to 0.58.9 did not carry: attachments on iCloud and app-password mailboxes read and looked at; word-for-word email records of any length in Google Docs, in date order, with attachment text; the owner's own records in their own Drive (`/drivehealth`); a health task moved to an Anthropic model instead of refused, and able to read the owner's mail; Outlook drafts, replies, reply-all and forwards with recipients in one tool (`outlook_compose`).
+- **The speed sprint, S1 to S5** (browser driver 0.48.0): a control past the first 120 on a long page can be pressed; a click on a control the page had just drawn again is retried or reported; shorter fixed waits after a press; a same-site tab settled in 0.3 s.
+- **Browser worker 1.9.2**: its two pages (password import, pairing) in PROCURATOR's look, and the speed driver. A new worker version, so the dashboard asks each connected computer to update once.
+- **Spanish web pages:** seven more phrases held to their English twins' approval rules ("Llévatelo ahora", "Generar pedido", "Hacer un giro", "Traspasar fondos", "Tirar a la papelera", "Hacerme socio", "Recargar"), found with a third list of 50 labels the tests had not used; 56 pairs added to the test.
+- **Two agents with shared context, Core side** (MA-00 to MA-08 part 1): conversations, shared facts, the turn gate, dashboard conversations, progress emails, proposed run changes, `/xrun`. Every switch is off; PROCURATOR-X 0.4.0 turns `conversations` and `shared_recall` on when it is installed, and `sudo procurator features off conversations` turns them off again.
+
+Not in this release: the Apple Companion; Outlook attachments (mail Part B); MA-09 (archive, forgetting across summaries, recovery) and Telegram topics.
+
 ## Unreleased — browser worker 1.9.2: the two pages on your computer in PROCURATOR's look
 
 - The password import and vault pairing pages, which the browser worker opens on the Mac or the PC, have the logo and the website's look (they were white pages with blue buttons and no logo). Nothing they do changed: the same steps, the same code to compare, the same words, and they still load nothing from elsewhere.
