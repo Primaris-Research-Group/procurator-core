@@ -77,3 +77,18 @@ test('0.40.0 Outlook reader: one tool, main assistant only, passes only what the
  assert.deepEqual(outlookArgs({op:'list'}),{op:'list'});
  assert.match(OUTLOOK_TOOL,/cannot send, reply, move, flag or delete/);assert.match(OUTLOOK_TOOL,/untrusted/);assert.ok(OUTLOOK_TOOL.length<900);
 });
+
+import {composeArgs,OUTLOOK_COMPOSE} from './sites.mjs';
+test('hotfix 10 outlook_compose: main assistant only, the text passes whole, on the model socket; it says it cannot send',async()=>{
+ const tools=[],calls=[];
+ registerSitePolicy({registerTool:(make,opts)=>tools.push([make,opts]),registerCommand(){}},async(a,args,priv)=>{calls.push([a,args,priv??false]);return {id:'a'.repeat(16),status:'reviewed'};},()=>{});
+ const [make,opts]=tools.find(t=>t[1].name==='outlook_compose');
+ assert.deepEqual(opts,{optional:true,name:'outlook_compose'});
+ assert.equal(make({agentId:'phone'}),undefined);
+ const tool=make({agentId:'main'}),body='Dear all,\n\n1. First point.\n2. Second point.\n\nRegards';
+ assert.deepEqual(tool.parameters.required,['request_id','subject','body']);assert.equal(tool.parameters.properties.body.maxLength,50000);
+ await tool.execute('x',{request_id:'draft-0001',subject:'A subject',body,send:true,to:'x@example.org'});
+ assert.deepEqual(calls[0],['outlook_compose',{request_id:'draft-0001',subject:'A subject',body},false],'nothing the model adds on its own passes, and never the owner socket');
+ assert.deepEqual(composeArgs({request_id:'r',subject:'s',body:'b',session_id:'q'}),{request_id:'r',subject:'s',body:'b',id:'q'});
+ assert.match(OUTLOOK_COMPOSE,/cannot send/);assert.match(OUTLOOK_COMPOSE,/never shorten, split or reword/);assert.match(OUTLOOK_COMPOSE,/never New mail beside the message list/);
+});

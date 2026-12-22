@@ -1351,6 +1351,10 @@
    "plugin": "web"
   },
   {
+   "name": "outlook_compose",
+   "plugin": "web"
+  },
+  {
    "name": "outlook_mail",
    "plugin": "web"
   },

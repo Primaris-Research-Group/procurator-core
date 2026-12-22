@@ -2,6 +2,18 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 hotfix 10 — 2026-12-22 — a new Outlook draft in one step, whatever its length (web 0.58.5)
+
+From Dec 22, 8:00 to 8:27 AM: the owner gave the subject and body of an email (3,429 characters, 19 lines) and asked for a draft in Outlook. It took five requests. The assistant pressed New mail beside the message list, did not find the form's boxes there, and answered three times that Outlook "won't let me enter the subject or body". The same text went in at once on Outlook's own full-page form.
+
+- **New tool `outlook_compose`** (main assistant): subject and body in, one card out.
+  - It opens Outlook's full-page form (`/mail/deeplink/compose`), waits for it, and finds the two boxes by their own labels (English and Spanish Outlook), never by position. Two alike, or none, is "not found": nothing is typed and the answer says how to go on.
+  - Both entries are frozen with the exact text in the ordinary browser review: same card, same `/webapprove`, the whole text as a file. There is no other approval.
+  - It has no code path that presses Send or fills recipients.
+- **A task says what is wrong with a long text.** A task approval holds values of up to 300 characters (500 for a named field), on one line. A longer one was answered with "Shorten it and send it again" when the task was prepared, and with "Ask the owner in Telegram for the value; do not guess" when it was typed. Both now say that the text needs one card of its own, that the website did not refuse it, and not to shorten it (`long_text`). What a task may type without a card is unchanged.
+
+Not established: why the boxes were not found beside the message list. In a likeness of that page the driver lists them (places 115 to 118 of 120).
+
 ## 0.58.5 hotfix 9 — 2026-12-21 — a health task runs on an Anthropic model instead of being refused (web 0.58.5)
 
 From T-153 (Dec 21): the follow-up to T-152 stopped before it started: "its agent setup could not be prepared (Refused: the lead model terra is not an Anthropic model, and this task carries health data)". The chat, on GPT-6.1 Terra, started it with `model: terra`, as it had T-152. The owner's request mentioned his health details, so the task ran under Health records (right), and the model it was given was applied on top. The hard check then refused the whole task.

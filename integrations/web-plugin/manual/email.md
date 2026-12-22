@@ -5,7 +5,7 @@ audience: both
 status: proven
 keywords: [email, mail, gmail, icloud, yahoo, aol, app password, test send, outlook, send, draft, reply, attachment, trash, sender name, cc, calendar, event, reminder, tasks, contacts, sms, text message, mailsend, mailtrash, mailname]
 commands: [/mailsend, /mailreview, /mailcancel, /mailtrash, /mailname, /mailautocc, /assistantemail, /calapprove, /smssend, /emailsite]
-tools: [mail_accounts, mail_create_draft, mail_request_review, mail_request_trash, mail_icloud_search, mail_icloud_read, mail_icloud_attachments, gmail_attachment_read, mail_imap_recent, mail_imap_search, mail_imap_read, mail_imap_attachment_read, outlook_mail, calendar_events, calendar_create_event, calendar_update_event, calendar_add_reminder, tasks_add, contacts_search, sms_draft, sms_review]
+tools: [mail_accounts, mail_create_draft, mail_request_review, mail_request_trash, mail_icloud_search, mail_icloud_read, mail_icloud_attachments, gmail_attachment_read, mail_imap_recent, mail_imap_search, mail_imap_read, mail_imap_attachment_read, outlook_mail, outlook_compose, calendar_events, calendar_create_event, calendar_update_event, calendar_add_reminder, tasks_add, contacts_search, sms_draft, sms_review]
 since: 0.1.0
 ---
 ## Email
@@ -22,7 +22,8 @@ since: 0.1.0
 - **Reply, reply all, forward (mail release):** the assistant answers a message in its own thread (Gmail, iCloud, and your Gmail, Yahoo and AOL mailboxes). A reply quotes the original; a forward carries its attachments. The review shows what is answered, the quoted text and every file, and nothing goes until `/mailsend`.
 - **Attachments:** Word, Excel, PowerPoint, RTF, text, CSV, calendar files, saved emails and ZIP files can now be attached, as well as pictures, video and PDF. A file from a received email can be attached to a new one.
 - **Your Gmail, Yahoo and AOL mailboxes** can send too, with the app password you connected; Yahoo and AOL keep a copy in Sent.
-- **Outlook (work mail):** read only, through `outlook_mail` in the browser signed in on your Mac or PC: list, search, open (never a browser task). If no Outlook browser is open, it opens the saved Outlook login first. PROCURATOR does not send Outlook mail.
+- **Outlook (work mail):** read only, through `outlook_mail` in the browser signed in on your Mac or PC: list, search, open (never a browser task). If no Outlook browser is open, it opens the saved Outlook login first.
+- **A new Outlook draft:** say "make a draft in Outlook" and give the subject and the text. One card (`outlook_compose`) carries the whole text as a file; after your approval it is typed into Outlook's full-page form, and Outlook keeps it as a draft. To stays empty: name the recipients as the next step. Sending is always its own card. A signature Outlook adds by itself is replaced by your text. Replies and forwards in Outlook are not built yet.
 - The mailbox you name is the one read; if it cannot be reached, it says why and stops (it never swaps in another mailbox).
 - Marking read or unread and moving to Junk it does by itself.
 - `/emailsite SENDER SITE` says which website links in mail from SENDER belong to.
@@ -39,6 +40,7 @@ Drafted like email; sent only after `/smssend`.
 - Proven: Gmail and iCloud reading and drafting; sending after `/mailsend`; the Outlook reader in chat (Mac and PC).
 - Partly proven: Outlook inside background tasks; iCloud sender name and attachments through the relay (installed Dec 1; a sent attachment is not yet recorded).
 - Tested: long emails in parts (mail 0.9.8); trash; calendar changes.
+- Tested, not yet run live: a new Outlook draft in one step (`outlook_compose`, 0.58.5 hotfix 10).
 - Not proven: text messages; Outlook attachments.
 
 ## Troubleshooting
@@ -53,4 +55,4 @@ Drafted like email; sent only after `/smssend`.
 | "That mailbox is not connected" | The mailbox id is wrong or it was disconnected | Accounts tab: connect it again; `mail_accounts` lists the ids |
 
 ## Limits
-Yahoo and AOL mail are read only (no sending); Outlook is read only (no sending, attachments or forwards); never sends without your code.
+Yahoo and AOL mail are read only (no sending); Outlook: reading, and new drafts of text (no replies, attachments or forwards); never sends without your code.

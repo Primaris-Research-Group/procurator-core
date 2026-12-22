@@ -14,6 +14,15 @@ export function outlookArgs(a={}){
  for(const k of ['query','folder','message_id','limit','whole_conversation','max_chars'])if(a[k]!==undefined&&a[k]!==null&&a[k]!=='')out[k]=a[k];
  return out;
 }
+// 0.58.5 hotfix 10 (Dec 22): writing in Outlook had no step of its own. The assistant pressed New mail beside the message list,
+// did not find the form's boxes there three times, and told the owner that Outlook would not take the text.
+export const OUTLOOK_COMPOSE='Write a NEW message in the owner\'s Outlook: subject and body in one call. It opens Outlook\'s full-page form in the browser already signed in to Outlook (if none is open, open Outlook first with its saved login) '+
+ 'and sends the owner ONE card with the exact text, whole, as a file; once approved the text is typed and Outlook keeps it as a draft. Use this for every new Outlook draft, never a browser task and never New mail beside the message list. '+
+ 'Pass the owner\'s words exactly, line breaks included: never shorten, split or reword them. It does not fill To and cannot send: recipients are a separate step on the same page, and Send is its own card, only when the owner asks. '+
+ 'Not for replies or forwards. If it says a box was not found, follow its instructions; never tell the owner that Outlook refuses the text.';
+export function composeArgs(a={}){
+ return {request_id:a.request_id,subject:a.subject,body:a.body,...(a.session_id?{id:a.session_id}:{})};
+}
 export function pageArgs(args){
  if(args?.arguments_json===undefined||args.arguments_json==='')return {};
  let v;try{v=JSON.parse(args.arguments_json);}catch{throw new Error('arguments_json is not valid JSON; send a JSON object string, e.g. {"query":"x"}.');}
@@ -54,6 +63,14 @@ export function registerSitePolicy(api,call,ownerContext){
     session_id:{type:'string',maxLength:40,description:'Optional. Without it, the open Outlook browser is used.'}},required:['op'],additionalProperties:false},
   async execute(_id,args){try{ctx.assertInvocationCurrent?.();STEP_MEMORY.clear();return text(await call('outlook_mail',outlookArgs(args)));}catch(e){return {...text({error:String(e?.message||e)}),isError:true};}}
  }:undefined,{optional:true,name:'outlook_mail'});
+ api.registerTool(ctx=>ctx.agentId==='main'?{name:'outlook_compose',label:'outlook_compose',
+  description:OUTLOOK_COMPOSE,
+  parameters:{type:'object',properties:{request_id:{type:'string',maxLength:100,description:'A stable ID for this exact text (8 characters or more); the same ID never makes a second card.'},
+    subject:{type:'string',maxLength:255,description:'The subject, one line, without the word "Subject:".'},
+    body:{type:'string',maxLength:50000,description:'The whole body, exactly as the owner gave it, with its line breaks.'},
+    session_id:{type:'string',maxLength:40,description:'Optional. Without it, the open Outlook browser is used.'}},required:['request_id','subject','body'],additionalProperties:false},
+  async execute(_id,args){try{ctx.assertInvocationCurrent?.();STEP_MEMORY.clear();return text(await call('outlook_compose',composeArgs(args)));}catch(e){return {...text({error:String(e?.message||e)}),isError:true};}}
+ }:undefined,{optional:true,name:'outlook_compose'});
  // 0.54.2 (Dec 1, owner: "loosen the security particularly with the browser tools ... while I test and develop"): relaxed mode.
  api.registerCommand({name:'webrelaxed',description:'Open browser (any website, screenshots anywhere, up to 4 tabs; off on new installs): /webrelaxed (show) · /webrelaxed on|off',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
   ownerContext(ctx);const state=(ctx.args||'').trim().toLowerCase();

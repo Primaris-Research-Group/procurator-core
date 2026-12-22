@@ -946,6 +946,14 @@
    "connector": "npi-registry",
    "risk": "read"
   },
+  "outlook_compose": {
+   "audience": "person",
+   "class": "general",
+   "connector": "browser",
+   "destination": "session_id",
+   "outbound": true,
+   "risk": "external"
+  },
   "outlook_mail": {
    "class": "general",
    "connector": "browser",

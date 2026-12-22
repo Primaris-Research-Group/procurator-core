@@ -30,7 +30,7 @@ since: 0.56.0
 | Read or do something on a website | `web_route`, then `web_browser_open` or `web_task_prepare` |
 | A sign-in is needed | `web_vault_signin` (vault, Face ID) |
 | Email: read, draft, send | `mail_icloud_search`, `mail_create_draft`, `mail_request_review` |
-| Outlook work mail | `outlook_mail` |
+| Outlook work mail | `outlook_mail` to read, `outlook_compose` for a new draft |
 | A phone call | `phone_prepare_call`, then `phone_review_call` |
 | Long research or a document | `work_start` |
 | A multi-day job | `mission_compose` |

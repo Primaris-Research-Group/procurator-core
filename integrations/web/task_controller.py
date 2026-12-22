@@ -4,7 +4,7 @@ import time
 import uuid
 import re
 import urllib.parse
-from task_policy import normalize_task,preview,routine_allowed,autonomous_decision,STOP_GUIDANCE,HOME_TASK_HOURS,HOME_TASK_EXTEND_HOURS,HOME_TASK_MAX_HOURS,space
+from task_policy import normalize_task,preview,routine_allowed,autonomous_decision,STOP_GUIDANCE,long_entry,HOME_TASK_HOURS,HOME_TASK_EXTEND_HOURS,HOME_TASK_MAX_HOURS,space
 
 def site_of_spec(spec):
     import urllib.parse as _u
@@ -1483,6 +1483,7 @@ class Tasks:
                     plan['_granted']=[{'grant':'confirm','label':space((plan['steps'][0].get('control') or {}).get('label') or '')[:80]}]
                 granted=(plan.get('_granted') or []) if allowed else []
                 preapproved=allowed and reason=='final_preapproved'
+                if not allowed and reason=='value_not_approved' and long_entry(plan):reason='long_text'   # 0.58.5 hotfix 10
                 if not allowed:
                     # 0.53.0: the rule that sent this step to the owner is kept with the task, so over-asking can be seen afterwards
                     b.event(r['id'],'review_needed',{'reason':reason,'plan':p['id'],'labels':[space((x.get('control') or {}).get('label') or '')[:80] for x in plan.get('steps',[])][:8]})
