@@ -167,8 +167,10 @@ class SetupLinks:
 class Wizard:
     """One setup in progress. The verified bot token is held in memory only until the applier writes it to .env."""
 
-    def __init__(self, links, box, apply=None, opener=None, login_link=None, timezone='', passkeys=None, public=''):
+    def __init__(self, links, box, apply=None, opener=None, login_link=None, timezone='', passkeys=None, public='', set_language=None):
         self.links, self.box = links, box
+        self.set_language = set_language        # 0.58.7: callable(code) -> 'en'|'es' (the broker keeps the owner's language)
+        self.lang = ''                          # what this setup page chose; '' until it does
         self.passkeys = passkeys                # callable() -> the dashboard's Passkeys (0.57.0, step 4), or None on a box without them
         self.public = public.rstrip('/')        # https://this.box (the passkey link is absolute: it is also drawn as a QR code)
         self.apply = apply or core.FileApplier(links.path.parent)
@@ -289,7 +291,7 @@ class Wizard:
                 self.owner, self.state = owner, 'finishing'
             # The applier writes .env/owner.json, sets the allow-list, restarts the gateway, says hello, marks this link done and
             # then restarts the brokers (this process included); the page picks up "done" from the link record afterwards.
-            self.apply('finish', {'bot_token': bot['token'], 'owner': owner, 'timezone': self.timezone}, 300)
+            self.apply('finish', {'bot_token': bot['token'], 'owner': owner, 'timezone': self.timezone, 'language': self.lang}, 300)
             with self.lock:
                 self.state = 'done'
         except core.SetupError as e:
@@ -310,6 +312,19 @@ class Wizard:
             return 404, {'ok': False, 'error': 'Not found.'}
         if not origin_ok:
             return 403, {'ok': False, 'error': 'Open the setup link directly and try again.'}
+        if sub == 'lang':                       # 0.58.7: English or Español, before step 1 and at any time after
+            import i18n
+            code = i18n.normalize((body or {}).get('language'))
+            if not code:
+                return 400, {'ok': False, 'error': 'Language is en or es.'}
+            with self.lock:
+                self.lang = code
+            try:
+                if self.set_language:
+                    self.set_language(code)
+            except Exception:
+                pass
+            return 200, {'ok': True, 'language': code}
         if rec.get('done'):
             if sub == 'passkey':
                 try:
@@ -376,10 +391,29 @@ def esc(s):
     return html.escape(str(s), quote=True)
 
 
-def page(nonce, token, status):
+LANG_BAR = ('<div class="langbar" id="langbar"><a href="#" data-lang="en"__EN__>English</a><span aria-hidden="true"> · </span>'
+            '<a href="#" data-lang="es"__ES__>Español</a></div>')
+LANG_JS = ("document.querySelectorAll('#langbar a').forEach(function(a){a.onclick=function(e){e.preventDefault();"
+           "fetch(BASE+'/lang',{method:'POST',headers:{'Content-Type':'application/json','X-Procurator-Setup':'1'},body:JSON.stringify({language:a.getAttribute('data-lang')}),credentials:'same-origin'})"
+           ".then(function(){location.reload()}).catch(function(){location.reload()})}});")
+
+
+def page(nonce, token, status, lang=None):
+    """0.58.7: lang 'es' gives the page in Spanish (setup_wizard_es.py). None: the language the box has now (i18n.language()),
+    which the page's own English / Español choice sets."""
+    import i18n
+    lang = lang or i18n.language()
+    src = PAGE
+    if lang == 'es':
+        import setup_wizard_es
+        src = setup_wizard_es.page_es(PAGE)[0]
+    cur = ' aria-current="true" class="on"'
+    src = (src.replace('<main>', '<main>' + LANG_BAR.replace('__EN__', cur if lang != 'es' else '').replace('__ES__', cur if lang == 'es' else ''), 1)
+           .replace('a{color:var(--accent)}', 'a{color:var(--accent)}.langbar{font:500 13px var(--mono);margin:0 0 14px;text-align:right}.langbar a{text-decoration:none;color:var(--muted)}.langbar a.on{color:var(--fg);font-weight:700}', 1)
+           .replace('paint(st);if(st.state', LANG_JS + 'paint(st);if(st.state', 1))
     boot = json.dumps(status).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     # 0.56.2: the brand's fonts, tokens, favicon and mark (brand.py), served by the box
-    return (PAGE.replace('__BRAND_HEAD__', B.head(ROOT)).replace('__BRAND_CSS__', B.css(ROOT)).replace('__MARK__', B.mark(ROOT, 32))
+    return (src.replace('__BRAND_HEAD__', B.head(ROOT)).replace('__BRAND_CSS__', B.css(ROOT)).replace('__MARK__', B.mark(ROOT, 32))
             .replace('__NONCE__', nonce).replace('__BASE__', esc(ROOT + '/setup/' + token)).replace('__STATUS__', boot))
 
 

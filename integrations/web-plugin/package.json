@@ -1,6 +1,6 @@
 {
   "name": "openclaw-plugin-procurator-web",
-  "version": "0.58.6",
+  "version": "0.58.7",
   "private": true,
   "type": "module",
   "files": [
@@ -72,7 +72,10 @@
     "turnblocks.mjs",
     "research.mjs",
     "handover.mjs",
-    "heavy.mjs"
+    "heavy.mjs",
+    "i18n.mjs",
+    "lang.mjs",
+    "i18n/es.json"
   ],
   "openclaw": {
     "extensions": [

@@ -34,6 +34,9 @@ STATE=Path(os.environ.get('PROCURATOR_STATE') or '/var/lib/procurator-web')
 # reaches the production sockets. A rig with its own RUN cannot call the real owner socket by accident.
 RUN=Path(os.environ.get('PROCURATOR_RUN') or '/run/procurator-web')
 import owner_config
+import page_lang as PL   # 0.58.7: Spanish pages (labels, amounts, the page's language)
+import i18n              # 0.58.7: the owner's language (what PROCURATOR writes to the owner)
+import lang_rest         # 0.58.7: lines the catalogue does not know yet (never on an approval card)
 OWNER=owner_config.owner_id()   # PROCURATOR_OWNER_ID or config/owner.json; '' until the owner is paired
 LOCK=threading.RLock()
 SESSION_LIFETIME=2700
@@ -676,9 +679,10 @@ class Provider:
                 key,value=line.split('=',1);env[key]=value.strip().strip('"').strip("'")
         token=env.get('TELEGRAM_BOT_TOKEN')
         if not token:raise RuntimeError('Telegram configuration unavailable.')
+        message=i18n.out(message)   # 0.58.7: in the owner's language; command lines, codes and quoted text are never changed
         payload={'chat_id':OWNER,'text':message,'link_preview_options':{'is_disabled':True}}
         # 0.34.1: a review's closing approval/cancel lines get copy buttons (copy only; the owner still sends the line).
-        rows=copy_buttons.command_buttons(message)
+        rows=i18n.buttons(copy_buttons.command_buttons(message))
         if rows:payload['reply_markup']={'inline_keyboard':rows}
         request=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMessage',
             data=json.dumps(payload).encode(),
@@ -695,7 +699,7 @@ class Provider:
         token=env.get('TELEGRAM_BOT_TOKEN')
         if not token:raise RuntimeError('Telegram configuration unavailable.')
         request=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMessage',
-            data=json.dumps({'chat_id':OWNER,'text':message,'link_preview_options':{'is_disabled':True},'reply_markup':{'inline_keyboard':rows}}).encode(),
+            data=json.dumps({'chat_id':OWNER,'text':i18n.out(message),'link_preview_options':{'is_disabled':True},'reply_markup':{'inline_keyboard':i18n.buttons(rows)}}).encode(),
             headers={'Content-Type':'application/json'})
         with urllib.request.urlopen(request,timeout=25) as response:
             if not json.load(response).get('ok'):raise RuntimeError('Review delivery unconfirmed.')
@@ -709,6 +713,7 @@ class Provider:
                 key,value=line.split('=',1);env[key]=value.strip().strip('"').strip("'")
         token=env.get('TELEGRAM_BOT_TOKEN')
         if not token:raise RuntimeError('Telegram configuration unavailable.')
+        message=i18n.out(message)
         def api(method,payload):
             request=urllib.request.Request('https://api.telegram.org/bot'+token+'/'+method,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})
             with urllib.request.urlopen(request,timeout=25) as response:return json.load(response)
@@ -740,7 +745,7 @@ class Provider:
         filename=re.sub(r'[^A-Za-z0-9._-]','_',str(filename))[:80] or 'review.txt'
         boundary=uuid.uuid4().hex
         parts=[]
-        for name,value in (('chat_id',OWNER),('caption',str(caption)[:1000])):
+        for name,value in (('chat_id',OWNER),('caption',i18n.out(str(caption))[:1000])):
             parts.append(('--'+boundary+'\r\nContent-Disposition: form-data; name="'+name+'"\r\n\r\n'+value+'\r\n').encode())
         parts.append(('--'+boundary+'\r\nContent-Disposition: form-data; name="document"; filename="'+filename+'"\r\nContent-Type: '+mime+'\r\n\r\n').encode()+bytes(data)+b'\r\n')
         parts.append(('--'+boundary+'--\r\n').encode())
@@ -877,6 +882,7 @@ class Broker:
         from journal import Journal
         from guard import Guard
         self.journal=Journal(self);self.guard=Guard(self,key_reader=anthropic_key,openai_reader=openai_key)
+        self.lang_rest=lang_rest.Rest(self,key_reader=anthropic_key);i18n.REST=self.lang_rest.rest   # 0.58.7
         from provider_health import ProviderHealth
         self.providers=ProviderHealth(self)   # 0.56.1: refused and expiring keys are reported to the owner
         # Phase 2: Playwright traces of every act, page archives on trouble signals (server-only, rotated).
@@ -1971,6 +1977,24 @@ class Broker:
         has. Each call raised inside a try, so nothing was sent: the "Reading your ... health portal" notice when a read-only portal task
         starts (task_controller), and the /healthread request (health.py). The owner's chat, as every other message."""
         return self.provider.telegram(message)
+    def set_language(self,code):
+        """0.58.7: keep the owner's language and mirror it to the file every part reads (i18n.py). Returns 'en' or 'es'."""
+        lang=i18n.normalize(code)
+        if not lang:raise ValueError('Language is en (English) or es (Español).')
+        with self.db() as db:db.execute("INSERT INTO owner_settings(key,value) VALUES('language',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(lang,))
+        try:i18n.write_language(lang)
+        except OSError as e:print('[language] not mirrored: '+str(e)[:120],flush=True)
+        return lang
+    def sync_language(self):
+        """At start: the saved language, else setup's choice in owner.json, else English, written where the plugins read it."""
+        try:
+            with self.db() as db:r=db.execute("SELECT value FROM owner_settings WHERE key='language'").fetchone()
+            lang=(i18n.normalize(r['value']) if r else None) or i18n.owner_language()
+            i18n.write_language(lang)
+            return lang
+        except Exception as e:
+            print('[language] not written at start: '+str(e)[:120],flush=True)
+            return i18n.DEFAULT
     def send_with_buttons(self,message,rows):
         send=getattr(self.provider,'telegram_buttons',None)
         if send and rows:
@@ -2068,7 +2092,7 @@ class Broker:
         """A single buy/book/place-order click on a priced page: what the owner is about to pay for."""
         if len(prepared)!=1 or prepared[0]['kind']!='click':return None
         page=snap.get('text','');total,lines=order_totals(page)
-        amounts=[float(a.replace(',','')) for a in MONEY.findall(page)]
+        amounts=PL.amounts(page)   # 0.58.7: "1.284,20" and "84,20 €" too
         if not is_purchase_click(prepared[0]['control'],snap.get('url',''),total is not None or bool(amounts)):return None
         d=purchase_details(page,limit=8)
         host=urllib.parse.urlsplit(snap.get('url','')).hostname or ''
@@ -2415,7 +2439,7 @@ class Broker:
         if self.health_session(s):return 'this is a health portal'
         if purchase:return 'this is an order or a payment'
         if rule and rule.get('mode')=='owner_final':return 'on this site the owner presses the final button themselves'
-        if (PAYMENT.search(label) or TP.CHECKOUT_CONTEXT.search(urllib.parse.urlsplit(address).path) or MONEY.search((snap or {}).get('text') or '')
+        if (PAYMENT.search(label) or TP.CHECKOUT_CONTEXT.search(urllib.parse.urlsplit(address).path) or PL.has_money((snap or {}).get('text') or '')
                 or any(c.get('tag') in ('input','select') and PAYMENT.search(c.get('label') or '') and c.get('type') not in ('radio','checkbox','hidden') for c in controls)):
             return 'the page shows a price, a payment or a checkout'
         if AUTH.search(label) or TP.ACCOUNT.search(label) or TP.account_protected(label,address) or any(c.get('type')=='password' for c in controls):
@@ -4404,6 +4428,19 @@ class Broker:
                     (keep if time.time()-e['at']<e.get('hold',0) else out).append(e)
                 self.followups=keep
                 return {'events':[{k:v for k,v in e.items() if k!='hold'} for e in out]}
+            if action=='language_rest':
+                # 0.58.7: what the catalogue left in English, put into Spanish under lang_rest.py's rules. Owner side only.
+                if not privileged:raise ValueError('Owner only.')
+                if a.get('set') is not None:return {'rest':self.lang_rest.set(a['set']),**self.lang_rest.status()}
+                if 'text' not in a:return self.lang_rest.status()
+                t=str(a.get('text') or '')
+                return {'text':t if i18n.language()=='en' else self.lang_rest.rest(str(a.get('original') or ''),t)}
+            if action=='language':
+                # 0.58.7: the owner's language (en, es). Anyone may read it; only the owner changes it (/language, the dashboard, setup).
+                if a.get('set') is not None:
+                    if not privileged:raise ValueError('Owner only.')
+                    return {'language':self.set_language(a.get('set')),'changed':True,'languages':i18n.LANGS}
+                return {'language':i18n.language(),'languages':i18n.LANGS}
             if action=='owner_stop':
                 # 0.51.21: the owner stopped the assistant (the gateway's /stop, or /stopall). Sign-ins that only wait on him are
                 # withdrawn and queued follow-ups dropped, so nothing asks him to approve, or wakes the assistant, after a stop.
@@ -4667,10 +4704,10 @@ class Broker:
                     controls_now=[{**c,'value':planned[c.get('ref')]} if c.get('ref') in planned else c for c in snap['controls']] if planned else snap['controls']
                     typed_n,search_only=form_typed(e['control'],controls_now)   # 0.55.1 (R2-A)
                     e['target_class']=classify_target(e['control'],{'url':snap['url'],'total':page_total,'filled':form_filled(e['control'],controls_now),'typed':typed_n,'search_only':search_only,'controls':controls_now,
-                        'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),'signed_in':bool(s.get('site_login')),'enrollment':enrollment_page(snap),'relaxed':relax})
+                        'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),'signed_in':bool(s.get('site_login')),'enrollment':enrollment_page(snap),'relaxed':relax,'lang':PL.page_language(snap.get('text',''))})
                     # A control that submits, commits or is protected is planned against the live page, exactly: read it now.
                     if reused is not None:
-                        worst=classify_target(e['control'],{'url':snap['url'],'controls':snap['controls'],'total':0.0,'filled':max(1,form_filled(e['control'],snap['controls'])),'typed':max(1,form_typed(e['control'],snap['controls'])[0]),'search_only':form_typed(e['control'],snap['controls'])[1],'cookie_notice':False,'signed_in':bool(s.get('site_login')),'enrollment':True,'relaxed':relax})
+                        worst=classify_target(e['control'],{'url':snap['url'],'controls':snap['controls'],'total':0.0,'filled':max(1,form_filled(e['control'],snap['controls'])),'typed':max(1,form_typed(e['control'],snap['controls'])[0]),'search_only':form_typed(e['control'],snap['controls'])[1],'cookie_notice':False,'signed_in':bool(s.get('site_login')),'enrollment':True,'relaxed':relax,'lang':PL.page_language(snap.get('text',''))})
                         if {e['target_class']['class'],worst['class']}&{'final','commit','protected'}:return self._call('prepare',{**args,'fresh_read':True},privileged)
                     if e['target_class']['class'] in ('final','commit'):
                         # 0.19.1 (QA T3-04): an already-pressed final button is not offered for approval again unless the page proves it failed.
@@ -4724,8 +4761,8 @@ class Broker:
                     task_spec=json.loads(task['spec'])
                     if task_spec.get('mode') in ('autonomous','research'):
                         total,lines=order_totals(snap.get('text',''))
-                        amounts=[float(a.replace(',','')) for a in MONEY.findall(snap.get('text',''))]
-                        plan.update({'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),
+                        amounts=PL.amounts(snap.get('text',''))
+                        plan.update({'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),'lang':PL.page_language(snap.get('text','')),
                             'detected_total':total,'price_lines':lines,'spend_limit_usd':task_spec.get('spend_limit_usd'),
                             'no_money':task_spec.get('spend_limit_usd') is None and {'cart','checkout'}<=set(task_spec.get('never') or []),   # 0.58.2 (M1)
                             'max_amount_on_page':max(amounts) if amounts else None,
@@ -5073,6 +5110,8 @@ GRID_REFUSALS={
     'grid_gone_after_click':'The grid disappeared after the click. Read the page again and tell the owner what it shows.',
     'grid_changed_differently':'The grid changed, but not exactly as asked.'}
 WARNING_TEXT=re.compile(r'\b(warning|caution|already (?:been )?(?:reported|submitted|entered|exists?|on file|scheduled|booked|requested)|duplicate|overlap\w*|conflict\w*|are you sure|previously (?:reported|submitted|entered)|cannot be undone|will (?:replace|overwrite|cancel))\b',re.I)
+# 0.58.7: the broker's own word lists read Spanish pages too (page_lang.bi: the text as written, or its gloss).
+for _name in ('WARNING_TEXT','BUSY_LABEL','SEARCH_FORM_NEVER','HEALTH_ACTION','VIEW_ONLY_LABEL'):globals()[_name]=PL.bi(globals()[_name])
 def page_sig(controls):
     return sorted({hashlib.sha1(('%s|%s|%s'%(c.get('tag') or '',c.get('type') or '',' '.join(str(c.get('label') or '').split()))).encode()).hexdigest()[:6] for c in controls if c.get('tag')!='a'})[:80]
 
@@ -5165,6 +5204,7 @@ def site_blocked(snapshot):
         if m:return ' '.join(m.group(0).split())[:60]
     return None
 
+UPLOAD_LABEL=PL.bi(UPLOAD_LABEL)
 def page_warnings(text,limit=3):
     """Warning sentences on the page (duplicate entries, overlaps, 'are you sure'), for the action review."""
     out=[]
@@ -5190,6 +5230,7 @@ def serve():
     # 0.25.0: connector manifests (connectors/*.json) declare every action the model-facing socket may reach; others are refused.
     import connectors
     broker.connectors=connectors.Registry(packs=STATE/'packs',lock=STATE/'packs.lock')
+    print('[language] '+broker.sync_language(),flush=True)   # 0.58.7
     for problem in broker.connectors.problems:print('[connectors] '+problem,flush=True)
     broker.agents.registry=broker.connectors   # 0.49.0
     for problem in broker.agents.load_problems:print('[agents] '+problem,flush=True)

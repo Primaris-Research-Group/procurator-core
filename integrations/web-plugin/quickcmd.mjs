@@ -21,11 +21,25 @@ export function quickIntent(text) {
   const raw = String(text ?? '');
   if (!raw || raw.length > 80 || raw.includes('\n')) return null;
   const t = raw.toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z' ]+/g, ' ').replace(POLITE, ' ').replace(/\s+/g, ' ').trim();
-  if (!t || t.length > 40) return null;
+  if (!t || t.length > 40) return quickIntentEs(raw);
   if (/^(close|shut|shut down|quit|exit|end) (all|all the|all my|all of the|every|both|both the|both my|the|my) browsers( windows| sessions)?$/.test(t) ||
       /^(close|shut|shut down|quit|exit|end) browsers$/.test(t)) return {kind: 'close', all: true};
   if (/^(close|shut|shut down|quit|exit|end)( the| my| that| this| your)? browser( window| session)?$/.test(t)) return {kind: 'close', all: false};
   if (/^(what's|whats|what is|what are you) (running|working on|doing)$/.test(t)) return {kind: 'status'};
+  return quickIntentEs(raw);
+}
+// 0.58.7: the same three requests in Spanish ("cierra el navegador", "cierra todos los navegadores", "qué está corriendo").
+const POLITE_ES = /\b(por favor|porfa|gracias|ahora|ya|procurator|hola|oye|ok|vale|puedes|podrias|podria|puede|me)\b/g;
+export function quickIntentEs(text) {
+  const raw = String(text ?? '');
+  if (!raw || raw.length > 80 || raw.includes('\n')) return null;
+  const t = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(POLITE_ES, ' ').replace(/\s+/g, ' ').trim();
+  if (!t || t.length > 45) return null;
+  const CLOSE = '(?:cierra|cierre|cerrar|cierren|termina|terminar|apaga|apagar)';
+  if (new RegExp('^' + CLOSE + ' (?:todos |todas )?(?:los |las |mis )?(?:navegadores|ventanas del navegador|sesiones del navegador)$').test(t) ||
+      new RegExp('^' + CLOSE + ' (?:los dos|ambos) navegadores$').test(t)) return {kind: 'close', all: true};
+  if (new RegExp('^' + CLOSE + ' (?:el |mi |ese |este |tu |la )?(?:navegador|ventana del navegador|sesion del navegador)$').test(t)) return {kind: 'close', all: false};
+  if (/^que (?:esta|estas|hay) (?:corriendo|ejecutando|ejecutandose|en marcha|haciendo|trabajando|en curso)$/.test(t) || /^en que (?:estas|esta) (?:trabajando)?$/.test(t)) return {kind: 'status'};
   return null;
 }
 

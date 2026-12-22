@@ -298,7 +298,8 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
             tz = setup_core.read_env(setup_core.INSTALL_DIR / '.env').get('OPENCLAW_TZ', '')
             # 0.57.0: the setup page's last step makes the first passkey link (setup_wizard.py, step 4)
             self.setup = setup_wizard.Wizard(setup_wizard.SetupLinks(Path(db_path).parent), setup_core.Box(), login_link=self.sessions.login_link,
-                                             timezone=tz, passkeys=lambda: getattr(self, 'passkeys', None), public=PUBLIC)
+                                             timezone=tz, passkeys=lambda: getattr(self, 'passkeys', None), public=PUBLIC,
+                                             set_language=lambda code: self.broker.set_language(code))   # 0.58.7
         except Exception:
             self.setup = None
 
@@ -696,6 +697,16 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
 
     def settings_update(self, body):
         changed = []
+        if 'language' in body:                    # 0.58.7: English or Español, for everything PROCURATOR writes to the owner
+            import i18n
+            code = i18n.normalize(body.get('language'))
+            if not code:
+                raise ValueError('Language is en (English) or es (Español).')
+            self.broker.set_language(code)
+            changed.append('language ' + i18n.LANGS[code])
+        if 'language_rest' in body:
+            self.broker.lang_rest.set(body.get('language_rest'))
+            changed.append('automatic translation of other messages ' + ('on' if self.broker.lang_rest.on() else 'off'))
         if 'quiet_mode' in body:
             self.sessions.set('quiet_mode', bool(body['quiet_mode']) if not isinstance(body['quiet_mode'], str) else body['quiet_mode'].lower() in ('1', 'true', 'on', 'yes'))
             changed.append('quiet mode ' + ('on' if self.sessions.get('quiet_mode') else 'off'))
@@ -723,6 +734,31 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
         if self.sessions.get('daily_budget_usd'):
             self.daily_budget_state()
         return {'changed': changed}
+
+    def language_card(self):
+        """0.58.7: the owner's language. Written in both languages, so it can be found and read in either."""
+        import i18n
+        lang = i18n.language()
+        try:
+            st = self.broker.lang_rest.status()
+        except Exception:
+            st = {'on': True, 'spent_today_usd': 0, 'daily_cap_usd': 0.5}
+        btn = lambda code, name: '<button class="%s" data-post="/settings" data-body=\'{"language":"%s"}\'%s>%s</button>' % (
+            'primary' if lang == code else 'small', code, ' aria-pressed="true"' if lang == code else '', name)
+        es = lang == 'es'
+        return ('<section class="card"><h2>%s</h2><p class="small">%s</p><div class="actions">%s %s</div>'
+                '<p class="sub">%s <span class="tg">/language es</span> · <span class="tg">/language en</span></p>'
+                '<p class="sub">%s</p><div class="actions"><button class="small" data-post="/settings" data-body=\'{"language_rest":"%s"}\'>%s</button></div></section>') % (
+            'Idioma / Language' if es else 'Language / Idioma',
+            ('PROCURATOR le escribe en este idioma: respuestas, tarjetas de aprobación y avisos. Los comandos, los códigos y las palabras propias de un sitio web o de un correo no cambian. Estas páginas del panel siguen en inglés por ahora.'
+             if es else 'PROCURATOR writes to you in this language: replies, approval cards and notices. Commands, codes and the words a website or an email itself uses never change. These dashboard pages are still in English for now.'),
+            btn('en', 'English'), btn('es', 'Español'),
+            'En Telegram:' if es else 'In Telegram:',
+            (('Los mensajes que el catálogo aún no cubre se traducen con un modelo pequeño (nunca una tarjeta de aprobación; números, códigos y enlaces se comprueban). Hoy: $%.4f de un máximo de $%.2f.'
+              if es else 'Messages the catalogue does not cover yet are translated by a small model (never an approval card; numbers, codes and links are checked). Today: $%.4f of at most $%.2f.')
+             % (st.get('spent_today_usd') or 0, st.get('daily_cap_usd') or 0)) + (' ' + ('Activado.' if es else 'On.') if st.get('on') else ' ' + ('Desactivado.' if es else 'Off.')),
+            'off' if st.get('on') else 'on',
+            ('Desactivar la traducción automática' if es else 'Turn automatic translation off') if st.get('on') else ('Activar la traducción automática' if es else 'Turn automatic translation on'))
 
     def settings(self, sid=None):
         b = self.broker
@@ -1445,7 +1481,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                        '<div><label>Packet work sessions (packets without their own Model)</label><select name="packet_model" aria-label="Packet work model">%s</select></div><button class="primary">Save</button></form>'
                        '<p class="sub">Same as Telegram: <span class="tg">/ai composer MODEL</span> · <span class="tg">/ai packets MODEL</span>. A packet\'s own Model line (or <span class="tg">/mission model NAME MODEL</span>) always wins; '
                        'each Composer session can also pick its own model on its page.</p></section>') % (opts(ms['composer']['model']), opts(ms['packets']['model']))
-        return ('<div class="grid"><section class="card"><h2>Chat model (now in use)</h2><div class="big">%s</div><div class="sub">fallback: %s</div><p class="sub">Read-only here. Switch in Telegram: <span class="tg">/ai</span> then /ai_sonnet · /ai_opus · /ai_sol · /ai_terra. Per-packet models are set on each packet\'s page.</p></section>%s'
+        return ('<div class="grid">' + self.language_card().replace('%', '%%') + '<section class="card"><h2>Chat model (now in use)</h2><div class="big">%s</div><div class="sub">fallback: %s</div><p class="sub">Read-only here. Switch in Telegram: <span class="tg">/ai</span> then /ai_sonnet · /ai_opus · /ai_sol · /ai_terra. Per-packet models are set on each packet\'s page.</p></section>%s'
                 '<section class="card"><h2>Pause packet work (quiet mode)</h2><p class="small">No packet work session starts while this is on. Browser tasks, calls and builds that are already running finish; your chat and builds you approve keep working.</p><div class="actions"><button class="%s" data-post="/settings" data-body=\'{"quiet_mode":%s}\'>%s</button></div></section>'
                 '<section class="card"><h2>Daily budget (pauses packet work)</h2><form class="inline" data-post="/settings" data-msg="#msg"><div><label>Assistant spend per day ($, blank = none)</label><input type="text" name="daily_budget_usd" aria-label="Daily budget in dollars" value="%s" style="width:120px"></div><button class="primary">Save</button></form><p class="sub">Warns you in Telegram at 80%% and pauses packet work sessions at 100%% (chat, calls and approved tasks continue).</p></section>'
                 '<section class="card"><h2>Purchases</h2><div class="kv"><b>Per-purchase cap</b><span>%s</span><b>Saved cards</b><span>%s</span></div><p class="sub">Change with <span class="tg">/spendcap AMOUNT</span> and <span class="tg">/spendcard</span> in Telegram. Card details are never shown here.</p></section>'
@@ -2078,6 +2114,14 @@ def handler_for(dash):
             if not rec:
                 return self.send(410, setup_wizard.blocked_page(why))
             nonce = secrets.token_urlsafe(16)
+            # 0.58.7: a first visit from a browser set to Spanish starts in Spanish (and the box with it), until the page's own
+            # English / Español choice says otherwise. Never on a box that already has an owner.
+            try:
+                if (not dash.setup.lang and not rec.get('done') and not rec.get('reconfigure')
+                        and re.match(r'\s*es\b', self.headers.get('Accept-Language') or '', re.I)):
+                    dash.setup.handle('POST', token, 'lang', {'language': 'es'}, True)
+            except Exception:
+                pass
             return self.send(200, setup_wizard.page(nonce, token, dash.setup.status(rec)), nonce=nonce, headers=[('Cache-Control', 'no-store')])
 
         def setup_post(self, token, sub):
@@ -2552,7 +2596,7 @@ def handler_for(dash):
                     return self.send(413, '{"error":"too_large"}', 'application/json')
                 st, out = health_post(dash.broker, path[len(ROOT):], dict(self.headers), self.rfile.read(n) if n else b'')
                 return self.send(st, json.dumps(out), 'application/json')
-            m = re.fullmatch(re.escape(ROOT) + r'/setup/([A-Za-z0-9_-]{40,64})/(model|bot|pair|restart|passkey)', path)
+            m = re.fullmatch(re.escape(ROOT) + r'/setup/([A-Za-z0-9_-]{40,64})/(model|bot|pair|restart|passkey|lang)', path)
             if m:
                 return self.setup_post(m.group(1), m.group(2))
             m = re.fullmatch(re.escape(ROOT) + r'/join(?:/([a-f0-9]{16})/(vault))?', path)

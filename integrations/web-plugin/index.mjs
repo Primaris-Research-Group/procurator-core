@@ -58,6 +58,8 @@ import {registerQuick} from './quickcmd.mjs';
 import {registerTurnBlocks} from './turnblocks.mjs';
 import {withCommandLines} from './cmdlines.mjs';
 import {TurnBudget,withTurnBudget,registerEconomy} from './economy.mjs';
+import {withLanguage,sendInLanguage} from './i18n.mjs';
+import {registerLanguage} from './lang.mjs';
 export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and Administrative Workflows',description:'Private workflow checkpoints, bounded owner-approved browser tasks and exact final-action approvals.',register(api){
  // 0.20.0: record every tool and command this plugin registers, for the manual (support.mjs).
  // 0.25.0: every tool passes the connector gate (declared in a manifest; outbound tools checked for health details).
@@ -77,7 +79,11 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  const inventory=withInventory(api);api=inventory.api;
  // 0.56.1 r10 (B6): several commands in one message run one by one (cmdlines.mjs).
  api=withCommandLines(api);
+ // 0.58.7: the owner's language (i18n.mjs): every command's reply, and every message this plugin sends the owner, is put into it.
+ const restOf=async(original,text)=>(await broker('language_rest',{original,text},true))?.text;
+ api=withLanguage(api,{rest:restOf});
  registerWeb(api);registerWorkflows(api,new Workflows('/home/node/.openclaw/procurator-admin'));
+ registerLanguage(api,{call:broker,ownerContext});   // 0.58.7: /language, /idioma, and the reply-language line
  const ownerProfile=new OwnerProfile('/home/node/.openclaw/procurator-admin');
  registerProfile(api,ownerProfile,ownerContext);
  registerWelcome(api,new Welcome('/home/node/.openclaw/procurator-admin',ownerProfile),ownerContext);   // 0.30.0: first-run interview, name + pronouns
@@ -102,7 +108,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  const brief=new MorningBrief('/home/node/.openclaw/procurator-admin',api);
  registerBrief(api,brief,ownerContext);
  const reminders=new Reminders('/home/node/.openclaw/procurator-admin',brief);registerReminders(api,reminders);
- const gateway=(method,params,timeoutMs=30000)=>callGatewayFromCli(method,{json:true,timeout:String(timeoutMs)},params,{progress:false});
+ const gateway=sendInLanguage((method,params,timeoutMs=30000)=>callGatewayFromCli(method,{json:true,timeout:String(timeoutMs)},params,{progress:false}),{rest:restOf});
  // 0.19.2: brief, reminders, mission and sign-in wakes run the assistant directly in their conversation (see directrun.mjs).
  // 0.49.1: text PROCURATOR itself puts into the owner's conversation (brief, reminders, packet and sign-in wakes) is marked,
  // so routing in code (quality.mjs) never takes it for a request the owner typed.

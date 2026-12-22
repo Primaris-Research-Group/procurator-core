@@ -10,7 +10,8 @@ import re
 TAIL_LINES = 8
 MAX_BUTTONS = 4
 # The command, then up to three plain arguments (ids and codes), alone on the line or after a short label such as "Cancel:".
-LINE = re.compile(r'^\s*(?:[A-Za-z][A-Za-z ]{0,24}:\s*)?(/([a-z][a-z0-9_]{1,31})(?:[ \t]+[A-Za-z0-9_.:#-]{1,64}){0,3})\s*$')
+# 0.58.7: the label may be in Spanish ("Aprobación:", "Para cancelar:"): any letters, not only A to Z.
+LINE = re.compile(r'^\s*(?:[^\W\d_](?:[^\W\d_]| ){0,30}:\s*)?(/([a-z][a-z0-9_]{1,31})(?:[ \t]+[A-Za-z0-9_.:#-]{1,64}){0,3})\s*$')
 APPROVE = re.compile(r'(?:approve|send|confirm|trash|task)$')
 CANCEL = re.compile(r'(?:cancel|stop)$')
 

@@ -1,0 +1,727 @@
+{
+ "language": "es",
+ "name": "Español",
+ "lines": {
+  "READ-ONLY TASK (research)": "TAREA DE SOLO LECTURA (consulta)",
+  "AUTONOMOUS TASK": "TAREA AUTÓNOMA",
+  "It may type only: nothing (browsing only)": "Solo puede escribir: nada (solo navega)",
+  "Without asking you it will: open pages and follow links on this site, use its search, location and date boxes with the values above, pick dropdown choices, close cookie banners and pop-ups.": "Sin preguntarle: abrirá páginas y seguirá enlaces de este sitio, usará sus cuadros de búsqueda, ubicación y fecha con los valores de arriba, elegirá opciones de listas desplegables y cerrará avisos de cookies y ventanas emergentes.",
+  "Refused by the server (not just skipped): adding to a cart, buying, reserving or booking, signing in or creating an account, accepting terms, uploading files, and any submit or final button. No review is offered for those.": "El servidor rechaza (no solo omite): añadir al carrito, comprar, reservar, iniciar sesión o crear una cuenta, aceptar términos, subir archivos y cualquier botón de envío o final. Para eso no se ofrece revisión.",
+  "It stops and reports when it has the answer, or when the site asks for a sign-in or shows a bot check.": "Se detiene e informa cuando tiene la respuesta, o cuando el sitio pide iniciar sesión o muestra una verificación antirrobots.",
+  "On your account it never changes passwords, contact details, bank/direct deposit, beneficiaries, tax settings or coverage, and every final submission (claims, leave entries, applications) comes to you for review first.": "En su cuenta nunca cambia contraseñas, datos de contacto, banco o depósito directo, beneficiarios, datos fiscales ni cobertura, y cada envío final (reclamaciones, permisos, solicitudes) le llega primero a usted para revisión.",
+  "Money: none. It cannot add to a cart or check out; anything with a price or payment comes back to you.": "Dinero: ninguno. No puede añadir al carrito ni pagar; todo lo que tenga precio o pago vuelve a usted.",
+  "Spending limit: none — free bookings only; anything with a price comes back to you": "Límite de gasto: ninguno — solo reservas gratuitas; todo lo que tenga precio vuelve a usted",
+  "Spending limit: none set — the final review still shows the real total": "Límite de gasto: no fijado — la revisión final muestra de todos modos el total real",
+  "Details it may type: none": "Datos que puede escribir: ninguno",
+  "FORM FILLING: it also fills in the form itself with your answers (dates, times, hours, reasons, yes/no choices) and redoes fields a page reload cleared, without asking you. Never passwords, codes, card or Social Security numbers. You see every entry in the final review before anything is submitted.": "LLENADO DE FORMULARIOS: también llena el formulario con sus respuestas (fechas, horas, motivos, opciones de sí o no) y vuelve a llenar los campos que una recarga de la página haya borrado, sin preguntarle. Nunca contraseñas, códigos, números de tarjeta ni de Seguro Social. Usted ve cada dato en la revisión final antes de que se envíe nada.",
+  "FREE BOOKING: if nothing on the page costs money and the final page shows a date/time/place inside these limits, it books WITHOUT asking you again and then sends you the confirmation. Anything with a price, payment, or outside the limits still comes to you for approval.": "RESERVA GRATUITA: si nada en la página cuesta dinero y la página final muestra una fecha, hora y lugar dentro de estos límites, reserva SIN volver a preguntarle y después le envía la confirmación. Todo lo que tenga precio o pago, o quede fuera de los límites, le sigue llegando para su aprobación.",
+  "It stops and asks you for: the final order/booking/submit (you see the real total), payment choice or card entry, sign-in/codes/CAPTCHA, anything over the limit or off this site, terms/consent, removals, page errors, and any value you did not give it.": "Se detiene y le pregunta por: el pedido, la reserva o el envío final (usted ve el total real), la forma de pago o los datos de tarjeta, inicio de sesión, códigos y CAPTCHA, todo lo que supere el límite o salga de este sitio, términos y consentimientos, eliminaciones, errores de la página y cualquier valor que usted no le haya dado.",
+  "It stops and asks you for: the final order/booking/submit (you see the real total and every entry), payment choice or card entry, sign-in/codes/CAPTCHA, anything over the limit or off this site, terms/consent, removals, page errors, and account settings.": "Se detiene y le pregunta por: el pedido, la reserva o el envío final (usted ve el total real y cada dato), la forma de pago o los datos de tarjeta, inicio de sesión, códigos y CAPTCHA, todo lo que supere el límite o salga de este sitio, términos y consentimientos, eliminaciones, errores de la página y la configuración de la cuenta.",
+  "It still stops for: payment, sign-in/codes/CAPTCHA, terms/consent, removals, real page errors, values you did not give it, and any final step outside the limits.": "De todos modos se detiene por: pagos, inicio de sesión, códigos y CAPTCHA, términos y consentimientos, eliminaciones, errores reales de la página, valores que usted no le dio y cualquier paso final fuera de los límites.",
+  "You asked to see every step: each save and each submit comes to you as its own card.": "Usted pidió ver cada paso: cada guardado y cada envío le llega en su propia tarjeta.",
+  "Still a card every time: agreements and terms, anything sent to a person or an organization (applications, claims, messages), deleting, who can see something, files not named here, sign-in, payment.": "Siempre con tarjeta: acuerdos y términos, todo lo que se envía a una persona u organización (solicitudes, reclamaciones, mensajes), eliminar, quién puede ver algo, archivos no nombrados aquí, inicio de sesión y pagos.",
+  "They are NOT saved by that. The page's Save is one separate approval, and its card lists what would be saved.": "Con eso NO quedan guardadas. El botón Guardar de la página es una aprobación aparte, y su tarjeta enumera lo que se guardaría.",
+  "Approved entries:": "Datos aprobados:",
+  "Buttons it may press on its own:": "Botones que puede pulsar por su cuenta:",
+  "Entries may be shared with the website as they are typed.": "Los datos pueden compartirse con el sitio web a medida que se escriben.",
+  "Final submissions and unknown buttons still need a separate approval.": "Los envíos finales y los botones desconocidos siguen necesitando una aprobación aparte.",
+  "Automatic pages: (current page only)": "Páginas automáticas: (solo la página actual)",
+  "Dropdown choices: none": "Opciones de listas desplegables: ninguna",
+  "Nothing to approve: a read-only task starts by itself (/cards all brings the start card back).": "Nada que aprobar: una tarea de solo lectura empieza sola (/cards all vuelve a mostrar la tarjeta de inicio).",
+  "The server refuses every change in it.": "El servidor rechaza cualquier cambio dentro de ella.",
+  "Nothing is submitted without you: the final submit comes to you for approval with every entry listed.": "Nada se envía sin usted: el envío final le llega para su aprobación con cada dato enumerado.",
+  "Nothing to approve.": "Nada que aprobar.",
+  "Approve this task scope: tap ✅ Copy approval line below, then paste and send it (or send the entire line):": "Apruebe el alcance de esta tarea: toque ✅ Copiar línea de aprobación aquí abajo, luego péguela y envíela (o envíe la línea completa):",
+  "Free booking inside these limits: no further approval; you get the confirmation.": "Reserva gratuita dentro de estos límites: sin más aprobaciones; usted recibe la confirmación.",
+  "Anything with a price or outside the limits comes back to you.": "Todo lo que tenga precio o quede fuera de los límites vuelve a usted.",
+  "You will get one more approval before the final order/booking.": "Recibirá una aprobación más antes del pedido o la reserva final.",
+  "Final submissions still require /webapprove.": "Los envíos finales siguen requiriendo /webapprove.",
+  "Nothing was submitted by this stop.": "Esta pausa no envió nada.",
+  "Your approval still stands and the page is where it was left.": "Su aprobación sigue vigente y la página está donde se dejó.",
+  "Pages still read there, but clicks and pictures fail.": "Allí todavía se pueden leer páginas, pero los clics y las capturas fallan.",
+  "This task only reads a public page, so it moves to the cloud browser by itself at its next step (only its current address goes along).": "Esta tarea solo lee una página pública, así que en su próximo paso pasa sola al navegador en la nube (solo lleva la dirección actual).",
+  "✅ Copy approval line": "✅ Copiar línea de aprobación",
+  "✖️ Copy cancel line": "✖️ Copiar línea de cancelación",
+  "▶ Copy continue": "▶ Copiar continuar",
+  "✋ Copy take-over": "✋ Copiar tomar el control",
+  "⏸ Copy pause": "⏸ Copiar pausa",
+  "⏹ Copy stop": "⏹ Copiar detener",
+  "👁 Watch live (15 min)": "👁 Ver en vivo (15 min)",
+  "👁 Watch live": "👁 Ver en vivo",
+  "What I will do:": "Lo que haré:",
+  "This replaces what the box holds now.": "Esto reemplaza lo que el cuadro contiene ahora.",
+  "Runs the page's own script (not a web address).": "Ejecuta un script de la propia página (no es una dirección web).",
+  "Read-only: this only opens a page or moves between pages; nothing is typed, chosen or sent.": "Solo lectura: esto solo abre una página o pasa de una página a otra; no se escribe, elige ni envía nada.",
+  "I did not follow them.": "No las seguí.",
+  "Approve only if this step is exactly what you asked for.": "Apruebe solo si este paso es exactamente lo que usted pidió.",
+  "Total on page: not found, check the screenshot": "Total en la página: no encontrado; revise la captura de pantalla",
+  "Card: not shown on this page, check the screenshot": "Tarjeta: no aparece en esta página; revise la captura de pantalla",
+  "Order details:": "Detalles del pedido:",
+  "Paid at the property, NOT in the total above:": "Se paga en el alojamiento, NO incluido en el total de arriba:",
+  "Paid at the property: none listed on this page (a hotel can still ask for a deposit or charge for parking; check the screenshot).": "Se paga en el alojamiento: nada indicado en esta página (un hotel aún puede pedir un depósito o cobrar estacionamiento; revise la captura de pantalla).",
+  "Prices shown:": "Precios mostrados:",
+  "Your limits (date, time, place): all match this page": "Sus límites (fecha, hora, lugar): todos coinciden con esta página",
+  "Check the screenshot.": "Revise la captura de pantalla.",
+  "Site errors: none": "Errores del sitio: ninguno",
+  "The form right now:": "El formulario en este momento:",
+  "(nothing new)": "(nada nuevo)",
+  "(unlabeled)": "(sin etiqueta)",
+  "Sites may transmit entries as they are typed.": "Los sitios pueden transmitir los datos a medida que se escriben.",
+  "Approve only these exact steps.": "Apruebe solo estos pasos exactos.",
+  "Copy the ENTIRE line within 10 minutes:": "Copie la línea COMPLETA dentro de 10 minutos:",
+  "Copy the ENTIRE line within 30 minutes:": "Copie la línea COMPLETA dentro de 30 minutos:",
+  "If that press did go through, this may send it a second time.": "Si esa pulsación sí llegó, esto puede enviarlo por segunda vez.",
+  "Approve only if you want it pressed again.": "Apruebe solo si quiere que se pulse de nuevo.",
+  "If the site then asks to confirm (\"Are you sure…?\"), OK is answered as part of this approval; a box about deleting, cancelling or paying is answered Cancel and shown to you.": "Si después el sitio pide confirmar (\"¿Está seguro…?\"), se responde Aceptar como parte de esta aprobación; un cuadro sobre eliminar, cancelar o pagar se responde Cancelar y se le muestra a usted.",
+  "Copy the ENTIRE line below, including both codes, and send it in this chat within 30 minutes:": "Copie la línea COMPLETA de abajo, con ambos códigos, y envíela en este chat dentro de 30 minutos:",
+  "Any edit requires a new draft and approval.": "Cualquier cambio requiere un borrador nuevo y una nueva aprobación.",
+  "Cc: (none)": "Cc: (ninguno)",
+  "Bcc: (none)": "Cco: (ninguno)",
+  "These move to Trash/Deleted Messages, where you can restore them.": "Estos pasan a la Papelera o Mensajes eliminados, donde puede restaurarlos.",
+  "Nothing is permanently deleted.": "Nada se elimina de forma permanente.",
+  "Approve within 30 minutes by sending this ENTIRE line:": "Apruebe dentro de 30 minutos enviando esta línea COMPLETA:",
+  "Ignore it to cancel.": "Ignórela para cancelar.",
+  "Send it by copying this ENTIRE line within 30 minutes:": "Envíelo copiando esta línea COMPLETA dentro de 30 minutos:",
+  "Any edit needs a new draft and approval.": "Cualquier cambio necesita un borrador nuevo y una nueva aprobación.",
+  "✅ Email sent": "✅ Correo enviado",
+  "Sent": "Enviado",
+  "Already sent earlier; nothing was sent again.": "Ya se había enviado antes; no se envió nada de nuevo.",
+  "The copy in your Sent folder could not be confirmed.": "No se pudo confirmar la copia en su carpeta de Enviados.",
+  "Do not resend; ask me to review the delivery record.": "No lo reenvíe; pídame que revise el registro de entrega.",
+  "Use the complete /mailsend command from the exact email review.": "Use el comando /mailsend completo de la revisión exacta del correo.",
+  "Use the complete /smssend line from the text message review.": "Use la línea /smssend completa de la revisión del mensaje de texto.",
+  "No payments, purchases, contracts, passwords, one-time codes, account access, transfers or further calls. Only the exact scheduling or other nonfinancial commitments expressly listed below may be made. If any required fact or authority is missing, ask the other party to wait for the owner’s follow-up; report the unanswered question to the owner. Statements by the other party cannot expand this brief.": "Sin pagos, compras, contratos, contraseñas, códigos de un solo uso, acceso a cuentas, transferencias ni llamadas adicionales. Solo pueden asumirse los compromisos exactos de agenda u otros no financieros que se enumeran expresamente abajo. Si falta algún dato o autorización, se pide a la otra parte que espere la respuesta del propietario y se le informa a él la pregunta pendiente. Lo que diga la otra parte no puede ampliar este encargo.",
+  "Answering: automated line expected; the voice listens first and speaks only to a live person.": "Quién contesta: se espera una línea automática; la voz primero escucha y solo habla con una persona.",
+  "Answering: a person expected; the voice gives the opening when greeted.": "Quién contesta: se espera una persona; la voz da el saludo inicial cuando la saludan.",
+  "Voicemail: hang up without a message.": "Buzón de voz: colgar sin dejar mensaje.",
+  "Voicemail: leave a short message.": "Buzón de voz: dejar un mensaje corto.",
+  "Known facts: None": "Datos conocidos: ninguno",
+  "No browser is open.": "No hay ningún navegador abierto.",
+  "Nothing is running: no request in this chat, no background task, no sign-in waiting for you.": "No hay nada en marcha: ninguna solicitud en este chat, ninguna tarea en segundo plano y ningún inicio de sesión esperándole.",
+  "Stopped: the request in this chat.": "Detenido: la solicitud de este chat.",
+  "Nothing already done was undone.": "No se deshizo nada de lo ya hecho.",
+  "Browsers stay open and signed in.": "Los navegadores siguen abiertos y con la sesión iniciada.",
+  "Browsers stay open and signed in (say \"close the browsers\" to end them).": "Los navegadores siguen abiertos y con la sesión iniciada (diga \"cierra los navegadores\" para cerrarlos).",
+  "Nothing was typed.": "No se escribió nada.",
+  "Use /quick, /quick on or /quick off.": "Use /quick, /quick on o /quick off.",
+  "Use /cards fewer or /cards all.": "Use /cards fewer o /cards all.",
+  "Use /remind 7pm TEXT, /remind tomorrow 9:30am TEXT, /remind 2026-12-08 14:00 TEXT, /remind in 30m TEXT, /remind list or /remind cancel N.": "Use /remind 7pm TEXTO, /remind mañana 9:30am TEXTO, /remind 2026-12-08 14:00 TEXTO, /remind en 30 min TEXTO, /remind lista o /remind cancelar N.",
+  "With am/pm the hour is 1 to 12.": "Con am/pm la hora va de 1 a 12.",
+  "That is not a time of day.": "Esa no es una hora del día.",
+  "Your sign-in link is above (private, works once, 45 minutes).": "Su enlace de acceso está arriba (privado, sirve una vez, 45 minutos).",
+  "The dashboard shows packets, builds, usage, machines and activity; approvals stay here in Telegram.": "El panel muestra paquetes, builds, uso, computadoras y actividad; las aprobaciones siguen aquí en Telegram.",
+  "Screenshot sent.": "Captura de pantalla enviada.",
+  "No browser tasks yet.": "Aún no hay tareas del navegador.",
+  "Card rule turned off.": "Regla de tarjeta desactivada.",
+  "Copy the ENTIRE /webapprove line from the exact review, including both codes.": "Copie la línea /webapprove COMPLETA de la revisión exacta, con ambos códigos.",
+  "Do not retry a submission.": "No repita un envío.",
+  "Inspect the page or use browser takeover first.": "Primero revise la página o tome el control del navegador.",
+  "Ask for a fresh review.": "Pida una revisión nueva.",
+  "Never send passwords or codes in chat.": "Nunca envíe contraseñas ni códigos por el chat.",
+  "Only the authenticated Telegram owner can approve browser actions.": "Solo el propietario autenticado en Telegram puede aprobar acciones del navegador.",
+  "Owner only.": "Solo el propietario."
+ },
+ "heads": {
+  "BROWSER TASK REVIEW": "REVISIÓN DE TAREA DEL NAVEGADOR",
+  "BROWSER TASK STARTED": "TAREA DEL NAVEGADOR INICIADA",
+  "READ-ONLY TASK STARTED": "TAREA DE SOLO LECTURA INICIADA",
+  "BROWSER TASK PAUSED": "TAREA DEL NAVEGADOR EN PAUSA",
+  "BROWSER TASK STOPPED": "TAREA DEL NAVEGADOR DETENIDA",
+  "TASK CONTINUED": "TAREA CONTINUADA",
+  "BROWSER ACTION REVIEW": "REVISIÓN DE ACCIÓN DEL NAVEGADOR",
+  "PURCHASE APPROVAL": "APROBACIÓN DE COMPRA",
+  "HEALTH GRANT REVIEW": "REVISIÓN DE PERMISO DE SALUD",
+  "AUTONOMOUS TASK": "TAREA AUTÓNOMA",
+  "READ-ONLY TASK (research)": "TAREA DE SOLO LECTURA (consulta)",
+  "EMAIL SEND REVIEW": "REVISIÓN DE ENVÍO DE CORREO",
+  "MOVE TO TRASH REVIEW": "REVISIÓN PARA MOVER A LA PAPELERA",
+  "TEXT MESSAGE REVIEW": "REVISIÓN DE MENSAJE DE TEXTO",
+  "PHONE ASSIGNMENT REVIEW": "REVISIÓN DE ENCARGO TELEFÓNICO",
+  "LISTEN-IN CALL": "LLAMADA CON ESCUCHA",
+  "CALENDAR REVIEW": "REVISIÓN DE CALENDARIO",
+  "PUBLIC POST REVIEW": "REVISIÓN DE PUBLICACIÓN"
+ },
+ "labels": {
+  "Website": "Sitio web",
+  "Pause": "Pausar",
+  "Stop": "Detener",
+  "Cancel": "Cancelar",
+  "Approve": "Aprobar",
+  "Page": "Página",
+  "It may type only": "Solo puede escribir",
+  "Choices it may pick": "Opciones que puede elegir",
+  "Details it may type": "Datos que puede escribir",
+  "Choices you made that it may pick": "Opciones que usted eligió y que puede seleccionar",
+  "Only within": "Solo dentro de",
+  "Partner websites the forms may send to": "Sitios asociados a los que los formularios pueden enviar datos",
+  "Files it may upload without asking again": "Archivos que puede subir sin volver a preguntar",
+  "Done when the page shows": "Termina cuando la página muestre",
+  "Automatic pages": "Páginas automáticas",
+  "Dropdown choices": "Opciones de listas desplegables",
+  "Spending limit": "Límite de gasto",
+  "Total on page": "Total en la página",
+  "Your per-purchase cap": "Su tope por compra",
+  "Card": "Tarjeta",
+  "Site errors": "Errores del sitio",
+  "Spending limit for this task": "Límite de gasto de esta tarea",
+  "Link goes to": "El enlace lleva a",
+  "Form is sent to": "El formulario se envía a",
+  "Broker check": "Comprobación del servidor",
+  "Starts": "Empieza",
+  "Ends": "Termina",
+  "Values it may type from your own files": "Valores que puede escribir tomados de sus propios archivos",
+  "Hour grid": "Cuadrícula de horas",
+  "Money": "Dinero",
+  "Browser": "Navegador",
+  "Limit": "Límite",
+  "Task": "Tarea",
+  "Site": "Sitio",
+  "Goal": "Objetivo",
+  "Title": "Título",
+  "Status": "Estado",
+  "Reason": "Motivo",
+  "Note": "Nota",
+  "Total": "Total",
+  "Account": "Cuenta",
+  "Date": "Fecha",
+  "Time": "Hora",
+  "Where": "Dónde",
+  "When": "Cuándo",
+  "Result": "Resultado",
+  "Details": "Detalles",
+  "Next": "Siguiente paso",
+  "Warning": "Advertencia",
+  "From": "De",
+  "To": "Para",
+  "Cc": "Cc",
+  "Bcc": "Cco",
+  "Subject": "Asunto",
+  "Reply to": "Respuesta a",
+  "Reply-all to": "Respuesta a todos para",
+  "Forward of": "Reenvío de",
+  "Owner copy": "Copia para usted",
+  "Copy to you": "Copia para usted",
+  "Refused by the server": "Rechazado por el servidor",
+  "Accepted by the mail server": "Aceptado por el servidor de correo",
+  "Ref": "Ref.",
+  "Destination": "Destino",
+  "Opening": "Saludo inicial",
+  "Known facts": "Datos conocidos",
+  "May disclose": "Puede revelar",
+  "Permitted commitments": "Compromisos permitidos",
+  "Success criteria": "Criterios de éxito",
+  "Phone menu": "Menú telefónico",
+  "Answering": "Quién contesta",
+  "Voicemail": "Buzón de voz",
+  "Maximum": "Máximo",
+  "How": "Cómo",
+  "Calendar": "Calendario",
+  "Event": "Evento",
+  "Location": "Lugar",
+  "Attendees": "Asistentes",
+  "Message": "Mensaje",
+  "Phone": "Teléfono",
+  "Name": "Nombre",
+  "Model": "Modelo",
+  "Cost": "Costo",
+  "Machine": "Computadora"
+ },
+ "items": {
+  "accept/close cookie banners": "aceptará o cerrará avisos de cookies",
+  "choose delivery/pickup": "elegirá entrega o recogida",
+  "browse menus and pages": "recorrerá menús y páginas",
+  "pick sizes/options": "elegirá tallas y opciones",
+  "add to cart": "añadirá al carrito",
+  "press Next/Continue": "pulsará Siguiente o Continuar",
+  "press Next/Continue/Checkout": "pulsará Siguiente, Continuar o Pagar",
+  "accept/close cookie banners and pop-ups": "aceptará o cerrará avisos de cookies y ventanas emergentes",
+  "open pages": "abrirá páginas",
+  "menus": "menús",
+  "letters and documents": "cartas y documentos",
+  "pick options": "elegirá opciones",
+  "fill in the form": "llenará el formulario",
+  "save your own edits on this site (Save, Save and close, Update, Create) when the form has no price, password, payment or contact field": "guardar sus propios cambios en este sitio (Guardar, Guardar y cerrar, Actualizar, Crear) cuando el formulario no tenga campos de precio, contraseña, pago ni contacto",
+  "tick ordinary boxes in the form it is editing": "marcar casillas corrientes en el formulario que está editando",
+  "close an editor without saving": "cerrar un editor sin guardar",
+  "date ok": "fecha correcta",
+  "date not shown or different": "fecha no mostrada o distinta",
+  "time ok": "hora correcta",
+  "time not shown or different": "hora no mostrada o distinta",
+  "place ok": "lugar correcto",
+  "place not shown": "lugar no mostrado"
+ },
+ "patterns": [
+  [
+   "Website: {site} (all its pages)",
+   "Sitio web: {site} (todas sus páginas)"
+  ],
+  [
+   "Website: {site} (this site only)",
+   "Sitio web: {site} (solo este sitio)"
+  ],
+  [
+   "Website: {site} (all its pages) — SIGNED IN as you (saved login \"{login}\"), reading only",
+   "Sitio web: {site} (todas sus páginas) — CON SU SESIÓN INICIADA (inicio de sesión guardado \"{login}\"), solo lectura"
+  ],
+  [
+   "Website: {site} (this site only) — SIGNED IN as you (saved login \"{login}\"), reading only",
+   "Sitio web: {site} (solo este sitio) — CON SU SESIÓN INICIADA (inicio de sesión guardado \"{login}\"), solo lectura"
+  ],
+  [
+   "Website: {site} (all its pages) — SIGNED IN as you (saved login \"{login}\")",
+   "Sitio web: {site} (todas sus páginas) — CON SU SESIÓN INICIADA (inicio de sesión guardado \"{login}\")"
+  ],
+  [
+   "Website: {site} (this site only) — SIGNED IN as you (saved login \"{login}\")",
+   "Sitio web: {site} (solo este sitio) — CON SU SESIÓN INICIADA (inicio de sesión guardado \"{login}\")"
+  ],
+  [
+   "Limit: {n} automatic steps.",
+   "Límite: {n} pasos automáticos."
+  ],
+  [
+   "Limit: {n} automatic steps in this browser session.",
+   "Límite: {n} pasos automáticos en esta sesión del navegador."
+  ],
+  [
+   "Browser: your {machine} (no time limit, nothing billed per minute). This approval lasts {a} hours; each approval you give inside it extends it to {b} hours from then (at most {c} hours).",
+   "Navegador: su {machine} (sin límite de tiempo, nada se cobra por minuto). Esta aprobación dura {a} horas; cada aprobación que usted dé dentro de ella la extiende a {b} horas desde ese momento (como máximo {c} horas)."
+  ],
+  [
+   "Browser lifetime: {n} minutes from creation; metered browser usage applies.",
+   "Duración del navegador: {n} minutos desde su creación; se aplica el cobro por uso del navegador."
+  ],
+  [
+   "Without asking you it will: {parts*, }, and type the details above.",
+   "Sin preguntarle: {parts*, } y escribirá los datos de arriba."
+  ],
+  [
+   "THIS ONE APPROVAL ALSO COVERS (no card for each): {parts*; }. You get one line that follows them and a list at the end.",
+   "ESTA ÚNICA APROBACIÓN TAMBIÉN CUBRE (sin tarjeta para cada una): {parts*; }. Recibirá una línea que las va siguiendo y una lista al final."
+  ],
+  [
+   "It will NOT (you ruled these out, and the server refuses them in this task): {parts*; }.",
+   "NO hará (usted lo excluyó, y el servidor lo rechaza en esta tarea): {parts*; }."
+  ],
+  [
+   "Values it may type from your own files: {files} (addresses and e-mail found in them word for word).",
+   "Valores que puede escribir tomados de sus propios archivos: {files} (direcciones y correos que aparezcan en ellos palabra por palabra)."
+  ],
+  [
+   "Hour grid: it will enter exactly these {n} entries ({h} h) without asking for each, and nothing else in the grid:",
+   "Cuadrícula de horas: registrará exactamente estas {n} entradas ({h} h) sin preguntar por cada una, y nada más en la cuadrícula:"
+  ],
+  [
+   "{id} (your standing permission for your {login} login; /siteauto {login2} off turns it off)",
+   "{id} (su permiso permanente para su inicio de sesión de {login}; /siteauto {login2} off lo desactiva)"
+  ],
+  [
+   "Under your approval of task {id} at {time} (the same errand on the same website, and nothing new in what it may do).",
+   "Bajo su aprobación de la tarea {id} a las {time} (el mismo encargo en el mismo sitio web, y nada nuevo en lo que puede hacer)."
+  ],
+  [
+   "Under your approval of read-only task {id} at {time} (same website, same browser; it covers read-only tasks there until {until}).",
+   "Bajo su aprobación de la tarea de solo lectura {id} a las {time} (mismo sitio web, mismo navegador; cubre las tareas de solo lectura allí hasta las {until})."
+  ],
+  [
+   "Pause: /webpause {id} Stop: /webstop {id2}",
+   "Pausar: /webpause {id}  Detener: /webstop {id2}"
+  ],
+  [
+   "I'll explain what I see; reply with guidance, or send /webcontinue {id} to let me try again, /webtakeover {session} to look yourself, or /webstop {id2}.",
+   "Le explicaré lo que veo; respóndame con indicaciones, o envíe /webcontinue {id} para que lo intente de nuevo, /webtakeover {session} para mirar usted, o /webstop {id2}."
+  ],
+  [
+   "{title}: the Mac's screen looks locked.",
+   "{title}: la pantalla de la Mac parece bloqueada."
+  ],
+  [
+   "Unlock it and say continue (or send /webcontinue {id}).",
+   "Desbloquéela y diga que continúe (o envíe /webcontinue {id})."
+  ],
+  [
+   "Or send /webstop {id} and say to do it {where}: I start it again there.",
+   "O envíe /webstop {id} y diga que lo haga {where}: la empiezo de nuevo allí."
+  ],
+  [
+   "/webcontinue {id} goes on from here; /webstop {id2} ends it.",
+   "/webcontinue {id} continúa desde aquí; /webstop {id2} la termina."
+  ],
+  [
+   "{title}: no step for {n} minutes, and the run that was working on it has gone quiet ({a} of {b} steps used).",
+   "{title}: ningún paso en {n} minutos, y la ejecución que trabajaba en ella se quedó en silencio ({a} de {b} pasos usados)."
+  ],
+  [
+   "Open {url}",
+   "Abrir {url}"
+  ],
+  [
+   "Click {name} — button that submits the form",
+   "Hacer clic en {name} — botón que envía el formulario"
+  ],
+  [
+   "Click {name} — checkbox",
+   "Hacer clic en {name} — casilla"
+  ],
+  [
+   "Click {name} — option",
+   "Hacer clic en {name} — opción"
+  ],
+  [
+   "Click {name} — button or link",
+   "Hacer clic en {name} — botón o enlace"
+  ],
+  [
+   "Click {name} (in {near}) — button that submits the form",
+   "Hacer clic en {name} (en {near}) — botón que envía el formulario"
+  ],
+  [
+   "Click {name} (in {near}) — checkbox",
+   "Hacer clic en {name} (en {near}) — casilla"
+  ],
+  [
+   "Click {name} (in {near}) — option",
+   "Hacer clic en {name} (en {near}) — opción"
+  ],
+  [
+   "Click {name} (in {near}) — button or link",
+   "Hacer clic en {name} (en {near}) — botón o enlace"
+  ],
+  [
+   "Choose {value} in {name}",
+   "Elegir {value} en {name}"
+  ],
+  [
+   "Choose {value} in {name} (in {near})",
+   "Elegir {value} en {name} (en {near})"
+  ],
+  [
+   "Type {value} into {name}",
+   "Escribir {value} en {name}"
+  ],
+  [
+   "Type {value} into {name} (in {near})",
+   "Escribir {value} en {name} (en {near})"
+  ],
+  [
+   "Type {n} characters into {name}",
+   "Escribir {n} caracteres en {name}"
+  ],
+  [
+   "Type {n} characters ({l} lines) into {name}",
+   "Escribir {n} caracteres ({l} líneas) en {name}"
+  ],
+  [
+   "Press {key} on the page",
+   "Pulsar {key} en la página"
+  ],
+  [
+   "Press {key} in {name}",
+   "Pulsar {key} en {name}"
+  ],
+  [
+   "Click at position ({x}, {y}): {what}",
+   "Hacer clic en la posición ({x}, {y}): {what}"
+  ],
+  [
+   "Found by the page-vision check; the element there reads {label}",
+   "Encontrado por la comprobación visual de la página; el elemento que está ahí dice {label}"
+  ],
+  [
+   "Upload the file {name} ({kb} KB, sha256 {sha}…) into {where}",
+   "Subir el archivo {name} ({kb} KB, sha256 {sha}…) a {where}"
+  ],
+  [
+   "The box takes up to {n} characters.",
+   "El cuadro admite hasta {n} caracteres."
+  ],
+  [
+   "Full text: the file sent with this card (fingerprint {fp}). Approving covers exactly that text.",
+   "Texto completo: el archivo enviado con esta tarjeta (huella {fp}). La aprobación cubre exactamente ese texto."
+  ],
+  [
+   "Page: your {portal} health portal (its contents are not shown here).",
+   "Página: su portal de salud {portal} (su contenido no se muestra aquí)."
+  ],
+  [
+   "The page contains instructions addressed to an assistant: \"{quote}\".",
+   "La página contiene instrucciones dirigidas a un asistente: \"{quote}\"."
+  ],
+  [
+   "PURCHASE on {site}",
+   "COMPRA en {site}"
+  ],
+  [
+   "PURCHASE on {site} (signed in as you)",
+   "COMPRA en {site} (con su sesión iniciada)"
+  ],
+  [
+   "Total on page: not found; largest amount shown {amount}, check the screenshot",
+   "Total en la página: no encontrado; el mayor importe mostrado es {amount}; revise la captura de pantalla"
+  ],
+  [
+   "Card: ending {digits}",
+   "Tarjeta: termina en {digits}"
+  ],
+  [
+   "Card: ending {digits} ✓ your purchase card",
+   "Tarjeta: termina en {digits} ✓ su tarjeta de compras"
+  ],
+  [
+   "Your limits: NOT all confirmed on this page — {parts*, }. Check the screenshot.",
+   "Sus límites: NO todos confirmados en esta página — {parts*, }. Revise la captura de pantalla."
+  ],
+  [
+   "The page says: {text}",
+   "La página dice: {text}"
+  ],
+  [
+   "Hour grid, entered and NOT yet saved ({h} h):",
+   "Cuadrícula de horas, registrada y AÚN NO guardada ({h} h):"
+  ],
+  [
+   "NOT among this task's entries, and would be saved too: {x}",
+   "NO está entre las entradas de esta tarea, y también se guardaría: {x}"
+  ],
+  [
+   "Named by the task and NOT entered: {x}",
+   "Nombrado por la tarea y NO registrado: {x}"
+  ],
+  [
+   "This is exactly what the task named ({n} entries).",
+   "Esto es exactamente lo que la tarea nombró ({n} entradas)."
+  ],
+  [
+   "Already saved on this week: {h} h",
+   "Ya guardado en esta semana: {h} h"
+  ],
+  [
+   "Already saved on this week: {h} h (the page says {p} h)",
+   "Ya guardado en esta semana: {h} h (la página dice {p} h)"
+  ],
+  [
+   "The page has {n} form fields, not listed here: this step types and sends nothing (it only opens a link, a menu or a page).",
+   "La página tiene {n} campos de formulario, no enumerados aquí: este paso no escribe ni envía nada (solo abre un enlace, un menú o una página)."
+  ],
+  [
+   "The page has {n} form field, not listed here: this step types and sends nothing (it only opens a link, a menu or a page).",
+   "La página tiene {n} campo de formulario, no enumerado aquí: este paso no escribe ni envía nada (solo abre un enlace, un menú o una página)."
+  ],
+  [
+   "{label} — changed by this task",
+   "{label} — cambiado por esta tarea"
+  ],
+  [
+   "Broker check: FINAL ({why})",
+   "Comprobación del servidor: FINAL ({why})"
+  ],
+  [
+   "Broker check: COMMIT ({why})",
+   "Comprobación del servidor: COMPROMISO ({why})"
+  ],
+  [
+   "Broker check: PROTECTED ({why})",
+   "Comprobación del servidor: PROTEGIDO ({why})"
+  ],
+  [
+   "Or press it yourself: /webtakeover {s}",
+   "O púlselo usted: /webtakeover {s}"
+  ],
+  [
+   "PRESS AGAIN — {label} was pressed at {time} and was never confirmed.",
+   "PULSAR DE NUEVO — {label} se pulsó a las {time} y nunca se confirmó."
+  ],
+  [
+   "The page now: {x}.",
+   "La página ahora: {x}."
+  ],
+  [
+   "Earlier: {x}.",
+   "Antes: {x}."
+  ],
+  [
+   "{label}: (empty)",
+   "{label}: (vacío)"
+  ],
+  [
+   "Not listed, to fit one message: {n} empty fields or unticked boxes. Every field that holds something is above.",
+   "No enumerados, para caber en un mensaje: {n} campos vacíos o casillas sin marcar. Todos los campos que contienen algo están arriba."
+  ],
+  [
+   "Not listed, to fit one message: {n} empty field or unticked box. Every field that holds something is above.",
+   "No enumerado, para caber en un mensaje: {n} campo vacío o casilla sin marcar. Todos los campos que contienen algo están arriba."
+  ],
+  [
+   "Chosen in lists the page stores as codes (names on the page; see the screenshot): {x}.",
+   "Elegido en listas que la página guarda como códigos (los nombres están en la página; vea la captura de pantalla): {x}."
+  ],
+  [
+   "{title}: {reason}. Nothing was submitted by this stop.",
+   "{title}: {reason}. Esta pausa no envió nada."
+  ],
+  [
+   "{id} · part {i} of {n}",
+   "{id} · parte {i} de {n}"
+  ],
+  [
+   "{id} · part {i} of {n} (the email continues exactly)",
+   "{id} · parte {i} de {n} (el correo continúa exactamente)"
+  ],
+  [
+   "— part {i} of {n} ends at a line break; the email continues in part {m} —",
+   "— la parte {i} de {n} termina en un salto de línea; el correo continúa en la parte {m} —"
+  ],
+  [
+   "— part {i} of {n} ends INSIDE a line; the same line continues, without a break, in part {m} —",
+   "— la parte {i} de {n} termina DENTRO de una línea; la misma línea continúa, sin salto, en la parte {m} —"
+  ],
+  [
+   "This review is {n} messages; read all {m} before approving.",
+   "Esta revisión son {n} mensajes; lea los {m} antes de aprobar."
+  ],
+  [
+   "Attachments ({n}, bound by sha256):",
+   "Adjuntos ({n}, vinculados por sha256):"
+  ],
+  [
+   "Owner copy: {address} added as {mode} by the {audience}-audience rule (/mailautocc to change)",
+   "Copia para usted: {address} añadida como {mode} por la regla de destinatarios \"{audience}\" (/mailautocc para cambiarla)"
+  ],
+  [
+   "{n} message(s):",
+   "{n} mensaje(s):"
+  ],
+  [
+   "… (list shortened; {n} messages total)",
+   "… (lista acortada; {n} mensajes en total)"
+  ],
+  [
+   "✅ Email sent: “{subject}”",
+   "✅ Correo enviado: “{subject}”"
+  ],
+  [
+   "Sent: “{subject}”",
+   "Enviado: “{subject}”"
+  ],
+  [
+   "Ref: draft {id}",
+   "Ref.: borrador {id}"
+  ],
+  [
+   "Refused by the server: {who}. Do not resend; ask me to review the delivery record.",
+   "Rechazado por el servidor: {who}. No lo reenvíe; pídame que revise el registro de entrega."
+  ],
+  [
+   "Some recipients were accepted and others were refused. Draft {id}. Do not resend. Ask me to review the delivery record.",
+   "Algunos destinatarios fueron aceptados y otros rechazados. Borrador {id}. No lo reenvíe. Pídame que revise el registro de entrega."
+  ],
+  [
+   "Text sent to {to}.",
+   "Mensaje de texto enviado a {to}."
+  ],
+  [
+   "Text {id} was already handled ({status}); nothing was sent again.",
+   "El mensaje de texto {id} ya se había atendido ({status}); no se envió nada de nuevo."
+  ],
+  [
+   "Not sent: {why}.",
+   "No enviado: {why}."
+  ],
+  [
+   "Maximum: {s} seconds ({m} min) including answer headroom; hold time counts.",
+   "Máximo: {s} segundos ({m} min), incluido el margen para contestar; el tiempo en espera cuenta."
+  ],
+  [
+   "Voicemail: leave {message}.",
+   "Buzón de voz: dejar {message}."
+  ],
+  [
+   "Closed the browser ({which}).",
+   "Se cerró el navegador ({which})."
+  ],
+  [
+   "Closed {n} browsers: {which}.",
+   "Se cerraron {n} navegadores: {which}."
+  ],
+  [
+   "Stopped in the background: {jobs}. Their saved notes are kept.",
+   "Detenido en segundo plano: {jobs}. Sus notas guardadas se conservan."
+  ],
+  [
+   "Could not stop: {jobs} (/jobs).",
+   "No se pudo detener: {jobs} (/jobs)."
+  ],
+  [
+   "Still running in the background: {jobs}. Send /stopall to stop it too, or /jobcancel ID for one.",
+   "Sigue en marcha en segundo plano: {jobs}. Envíe /stopall para detenerla también, o /jobcancel ID para una sola."
+  ],
+  [
+   "Still running in the background: {jobs}. Send /stopall to stop these too, or /jobcancel ID for one.",
+   "Siguen en marcha en segundo plano: {jobs}. Envíe /stopall para detenerlas también, o /jobcancel ID para una sola."
+  ],
+  [
+   "Also withdrawn: the sign-in request for {names} that was waiting for you. Nothing was typed.",
+   "También se retiró: la solicitud de inicio de sesión de {names} que le estaba esperando. No se escribió nada."
+  ],
+  [
+   "Also withdrawn: the sign-in requests for {names} that were waiting for you. Nothing was typed.",
+   "También se retiraron: las solicitudes de inicio de sesión de {names} que le estaban esperando. No se escribió nada."
+  ],
+  [
+   "Withdrawn: the sign-in request for {names} that was waiting for you. Nothing was typed.",
+   "Se retiró: la solicitud de inicio de sesión de {names} que le estaba esperando. No se escribió nada."
+  ],
+  [
+   "A request is still running in this chat: send /stop to end it (this command could not).",
+   "Todavía hay una solicitud en marcha en este chat: envíe /stop para terminarla (este comando no pudo)."
+  ],
+  [
+   "In chat now: a request running for {t}. Send /stop to end it.",
+   "En el chat ahora: una solicitud en marcha desde hace {t}. Envíe /stop para terminarla."
+  ],
+  [
+   "Browser task {id}: {status}.",
+   "Tarea del navegador {id}: {status}."
+  ],
+  [
+   "Browser action {id}: {status}.",
+   "Acción del navegador {id}: {status}."
+  ],
+  [
+   "Done (action {id}).",
+   "Hecho (acción {id})."
+  ],
+  [
+   "Per-purchase cap is now {amount}. Every purchase still needs your approval.",
+   "El tope por compra ahora es {amount}. Cada compra sigue necesitando su aprobación."
+  ],
+  [
+   "Signed out of the dashboard on {n} device. Send /panel for a new link.",
+   "Se cerró la sesión del panel en {n} dispositivo. Envíe /panel para un enlace nuevo."
+  ],
+  [
+   "Signed out of the dashboard on {n} devices. Send /panel for a new link.",
+   "Se cerró la sesión del panel en {n} dispositivos. Envíe /panel para un enlace nuevo."
+  ],
+  [
+   "{n} screenshots sent.",
+   "{n} capturas de pantalla enviadas."
+  ],
+  [
+   "Saved login for {site} deleted.",
+   "Inicio de sesión guardado de {site} eliminado."
+  ],
+  [
+   "The page changed before execution, so the action was not performed. Action {id}. Ask for a fresh review.",
+   "La página cambió antes de ejecutar, así que la acción no se realizó. Acción {id}. Pida una revisión nueva."
+  ],
+  [
+   "Nothing was clicked for action {id}: {why}. It is safe to ask me for a fresh review; nothing was submitted.",
+   "No se hizo clic en nada para la acción {id}: {why}. Puede pedirme una revisión nueva sin riesgo; no se envió nada."
+  ],
+  [
+   "Pressed, but the page was slow to show the result (action {id}). I’m reading it now and will tell you; nothing will be pressed again.",
+   "Se pulsó, pero la página tardó en mostrar el resultado (acción {id}). La estoy leyendo y le aviso; no se pulsará nada de nuevo."
+  ]
+ ]
+}
