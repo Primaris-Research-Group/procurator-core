@@ -108,6 +108,32 @@ class Manifests(unittest.TestCase):
             self.assertIn('conversations.v9', r.stdout)
             self.assertTrue(any('conversations.v9' in p for p in ADD.problems([lacking], root=d)), 'addons.py check refuses it too')
 
+    def test_context_providers_and_role_grants_come_from_manifests_only(self):
+        """v0.4.0 MA-01: an add-on registers contextual reads ("x.run_context": "module:function") and grants its own
+        conversation roles (x, run) tools and providers by name. It can never widen the Core thread, and Core alone has none."""
+        good = manifest(context_providers={'demo.run_context': 'json:dumps'},
+                        conversation_roles={'run': {'tools': ['build_status'], 'providers': ['demo.run_context']}, 'x': {'tools': ['build_list']}})
+        self.assertEqual(self.load(good)[0]['context_providers'], {'demo.run_context': 'json:dumps'})
+        saved = ADD.INSTALLED
+        try:
+            ADD.INSTALLED = []
+            self.assertIsNone(ADD.context_provider('demo.run_context'), 'Core alone registers no provider')
+            self.assertEqual(ADD.conversation_grants('run'), {'tools': [], 'providers': []})
+            ADD.INSTALLED = [good]
+            self.assertIs(ADD.context_provider('demo.run_context'), json.dumps)
+            self.assertIsNone(ADD.context_provider('demo.other'))
+            self.assertEqual(ADD.conversation_grants('run'), {'tools': ['build_status'], 'providers': ['demo.run_context']})
+            self.assertEqual(ADD.conversation_grants('x'), {'tools': ['build_list'], 'providers': []})
+            self.assertEqual(ADD.conversation_grants('core'), {'tools': [], 'providers': []}, 'an add-on never grants the Core thread')
+        finally:
+            ADD.INSTALLED = saved
+        for bad in ({'context_providers': {'NoDot': 'json:dumps'}}, {'context_providers': {'demo.x': 'not a ref'}},
+                    {'context_providers': ['demo.x']}, {'conversation_roles': {'core': {'tools': ['web_read']}}},
+                    {'conversation_roles': {'run': {'tools': ['Bad Tool']}}}, {'conversation_roles': {'run': {'tools': ['a'], 'secrets': []}}},
+                    {'conversation_roles': {'run': {'providers': ['nodot']}}}, {'conversation_roles': {'run': []}}):
+            with self.assertRaises(ADD.AddonError, msg=repr(bad)):
+                self.load(manifest(**bad))
+
     def test_tabs_land_after_their_slug_and_in_their_group(self):
         groups, tabs = [('Work', ('', 'compose')), ('Records', ('library',))], [('', 'Overview'), ('compose', 'Compose'), ('library', 'Library'), ('usage', 'Usage')]
         saved = ADD.INSTALLED

@@ -8,6 +8,7 @@
     "brief.mjs",
     "calculators.mjs",
     "capabilities.mjs",
+    "conversations.mjs",
     "dashboard.mjs",
     "agents.mjs",
     "quality.mjs",
