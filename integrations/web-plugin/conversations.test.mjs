@@ -103,6 +103,7 @@ test('T12: personal context reaches only the Core thread; an unbound, run or X s
   g.on('before_prompt_build', async () => ({appendSystemContext: 'RECENT PHONE CALLS SYNTH-CALLS'}), {registrationId: 'procurator-recent-calls'});
   g.on('before_agent_reply', () => ({handled: true, reply: {text: 'SYNTH-QUICK'}}), {registrationId: 'procurator-quick-commands'});
   g.on('before_prompt_build', () => ({appendSystemContext: 'You are PROCURATOR'}), {registrationId: 'procurator-identity'});
+  g.on('before_prompt_build', () => ({appendSystemContext: 'Write to the owner in Spanish.'}), {registrationId: 'procurator-language'});
   g.on('before_prompt_build', () => ({appendContext: 'CONVERSATION'}), {registrationId: 'procurator-conversation'});
   g.on('agent_end', () => 'ran', {registrationId: 'procurator-other'});
   const b = fakeBroker([scopeRow(T_CORE, 'core'), scopeRow(T_A, 'run'), scopeRow(T_B, 'x')]);
@@ -112,11 +113,11 @@ test('T12: personal context reaches only the Core thread; an unbound, run or X s
     for (const h of hooks) { const r = await h.fn({prompt: 'Status?', messages: []}, {agentId: 'main', sessionKey}); if (r) got.push(h.opts.registrationId); }
     return got;
   };
-  assert.deepEqual(await out('agent:main:main'), ['procurator-missions', 'procurator-recent-calls', 'procurator-quick-commands', 'procurator-identity', 'procurator-conversation', 'procurator-other'],
+  assert.deepEqual(await out('agent:main:main'), ['procurator-missions', 'procurator-recent-calls', 'procurator-quick-commands', 'procurator-identity', 'procurator-language', 'procurator-conversation', 'procurator-other'],
     "the owner's chat: unchanged");
-  assert.deepEqual(await out(key(T_CORE)), ['procurator-missions', 'procurator-recent-calls', 'procurator-quick-commands', 'procurator-identity', 'procurator-conversation', 'procurator-other']);
-  assert.deepEqual(await out(key(T_A)), ['procurator-identity', 'procurator-conversation', 'procurator-other'], 'a run thread: no personal context');
-  assert.deepEqual(await out(key(T_B)), ['procurator-identity', 'procurator-conversation', 'procurator-other'], 'the X thread: no personal context');
+  assert.deepEqual(await out(key(T_CORE)), ['procurator-missions', 'procurator-recent-calls', 'procurator-quick-commands', 'procurator-identity', 'procurator-language', 'procurator-conversation', 'procurator-other']);
+  assert.deepEqual(await out(key(T_A)), ['procurator-identity', 'procurator-language', 'procurator-conversation', 'procurator-other'], 'a run thread: no personal context, but the owner\'s language');
+  assert.deepEqual(await out(key(T_B)), ['procurator-identity', 'procurator-language', 'procurator-conversation', 'procurator-other'], 'the X thread: no personal context');
   assert.deepEqual(await out(key('ffffffffffffffff')), ['procurator-conversation', 'procurator-other'], 'no binding: nothing but its own note');
   assert.deepEqual(await out('agent:main:conv-garbage'), ['procurator-conversation', 'procurator-other']);
   assert.deepEqual([...CONV_OPEN_HOOKS].sort(), ['procurator-conversation']);
