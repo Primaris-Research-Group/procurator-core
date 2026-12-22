@@ -382,3 +382,16 @@ class Switches(Base):
         c.features.set('controls', False)
         c.features.set('conversations', False)
         self.assertEqual(c.call('conv_status', {}, True)['switches'], [], 'answered while off, and says so')
+
+
+class Picker(Base):
+    def test_the_picker_lists_and_find_never_creates(self):
+        """MA-08: /xrun lists the conversations that exist and finds one by its job; it never makes one."""
+        c = store(self.path, self.clock)
+        self.assertEqual(c.call('conv_thread_find', {'role': 'run', 'job': RUN_A}, True), {'thread': None})
+        self.assertEqual(c.call('conv_threads', {}, True), {'threads': []})
+        t = c.ensure_thread(c.box_owner, 'run', RUN_A, project='atlas', title='Atlas installer')
+        self.assertEqual(c.call('conv_thread_find', {'role': 'run', 'job': RUN_A}, True)['thread']['id'], t['id'])
+        self.assertEqual([x['job_key'] for x in c.call('conv_threads', {}, True)['threads']], [RUN_A])
+        with self.assertRaisesRegex(C.Refused, 'owner socket'):
+            c.call('conv_threads', {}, False)

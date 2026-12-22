@@ -267,7 +267,10 @@ export function registerConversations(api, call, {scopes = new ConvScopes(call),
     const st = await call('conv_status', {}, true).catch(() => null);
     if (!st?.on) return {text: 'Conversations are off on this server. To turn them on: sudo procurator features on conversations (and shared_recall, so they share context).'};
     if (!gateway) return {text: 'This gateway cannot start a conversation turn; nothing was sent.'};
-    const t = await call('conv_thread_ensure', role === 'run' ? {role: 'run', job} : {role: 'x', title: 'PROCURATOR-X'}, true);
+    // MA-08: a run's conversation exists only once PROCURATOR-X made it for an approved run; a message never creates one.
+    const t = role === 'run' ? (await call('conv_thread_find', {role: 'run', job}, true))?.thread
+      : await call('conv_thread_ensure', {role: 'x', title: 'PROCURATOR-X'}, true);
+    if (!t) return {text: `Run ${job} has no conversation: only an approved Master Run has one. /xrun lists the ones you have.`};
     const topic = role === 'run' ? 'run-' + job : 'x';
     await call('conv_route_bind', {channel: 'telegram', account: 'command', chat: chatOf(), topic, thread: t.id}, true);
     const r = await call('conv_inbound', {channel: 'telegram', account: 'command', chat: chatOf(), topic, event_id: eventOf(ctx), body}, true);
@@ -276,9 +279,17 @@ export function registerConversations(api, call, {scopes = new ConvScopes(call),
     await scopes.refresh(r.session_key);
     const label = role === 'run' ? 'Run ' + job + ': ' : X_LABEL;
     const key = 'procurator-conv:' + r.session_key + ':' + r.seq;
+    let runId = '';
+    // MA-08: the answer is stored in the conversation here too, under the run's id (the agent_end hook's event, so once):
+    // a Telegram turn keeps its answer even when the hook does not fire, as a dashboard turn does.
     const turn = gate.run(r.thread, () => gateway('agent', {agentId: 'main', sessionKey: r.session_key, message: body, deliver: false, idempotencyKey: key}, 60000)
-      .then(first => awaitRun(gateway, first, {sessionKey: r.session_key, stopOnDeadline: false}))
-      .then(({last, text: all}) => String(last || all || '').trim()));
+      .then(first => { runId = String((first?.result ?? first)?.runId ?? first?.runId ?? ''); return awaitRun(gateway, first, {sessionKey: r.session_key, stopOnDeadline: false}); })
+      .then(async ({last, text: all}) => {
+        const answer = String(last || all || '').trim();
+        const event = runId ? 'run:' + runId.replace(EVENT, '').slice(0, 100) : 'tg:' + String(r.seq);
+        try { await call('conv_reply', {session_key: r.session_key, event_id: event, body: (answer || '(no answer)').slice(0, 16000)}, true); } catch { }
+        return answer;
+      }));
     let late = false, timer;
     const quick = await Promise.race([turn.then(x => ({done: x}), e => ({err: e})), new Promise(res => { timer = setTimeout(() => res(null), quickMs); timer.unref?.(); })]);
     clearTimeout(timer);
@@ -290,6 +301,16 @@ export function registerConversations(api, call, {scopes = new ConvScopes(call),
       for (let i = 0; i < parts.length; i++) await gateway('send', {channel: 'telegram', to: chatOf(), message: parts[i], idempotencyKey: key + ':reply:' + i});
     }, async e => { try { await gateway('send', {channel: 'telegram', to: chatOf(), message: label + 'that turn failed (' + String(e?.message || e).slice(0, 160) + ').', idempotencyKey: key + ':fail'}); } catch { } });
     return {text: label + 'working on it; the answer follows here.'};
+  }
+  // MA-08: with no run named, the runs that have a conversation (never a guess at the latest one).
+  async function picker(asked) {
+    const st = await call('conv_status', {}, true).catch(() => null);
+    if (!st?.on) return 'Conversations are off on this server. To turn them on: sudo procurator features on conversations (and shared_recall, so they share context).';
+    const runs = ((await call('conv_threads', {}, true).catch(() => null))?.threads ?? []).filter(t => t.role === 'run');
+    const head = /^[a-f0-9]{16}$/.test(asked || '') ? `Write the message after the ID: /xrun ${asked} <message>.` : 'Talk to one Master Run\'s own conversation: /xrun ID <message>.';
+    if (!runs.length) return head + '\nNo run has a conversation yet: a Master Run gets one when you approve it.';
+    return head + '\nRuns with a conversation, newest first:\n' + runs.slice(0, 10).map(t => `• ${t.title || t.job_key}${t.project ? ' (' + t.project + ')' : ''}${t.lifecycle === 'archived' ? ', archived' : ''}: /xrun ${t.job_key} …`).join('\n') +
+      '\nThe same conversations are on the dashboard, under Conversations.';
   }
   if (typeof api.registerCommand === 'function') try {
     api.registerCommand({name: 'x', description: 'Talk to the PROCURATOR-X agent (its own conversation; it shares decisions with this chat): /x <message>',
@@ -305,7 +326,7 @@ export function registerConversations(api, call, {scopes = new ConvScopes(call),
         try {
           ownerContext(ctx);
           const [job, ...rest] = String(ctx?.args ?? '').trim().split(/\s+/);
-          if (!/^[a-f0-9]{16}$/.test(job || '') || !rest.join(' ').trim()) return {text: "Use /xrun ID <message> (the run's 16-character ID, from /buildstatus)."};
+          if (!/^[a-f0-9]{16}$/.test(job || '') || !rest.join(' ').trim()) return {text: await picker(job)};
           return await talk('run', ctx, job);
         } catch (e) { return {text: String(e?.message || e)}; }
       }});

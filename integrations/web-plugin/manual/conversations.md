@@ -15,7 +15,8 @@ since: 0.59.0
 
 ## Talking to them
 - `/x <message>`: the PROCURATOR-X agent answers, labelled **PROCURATOR-X:**. A long answer follows as its own message.
-- `/xrun ID <message>`: one Master Run's conversation (the ID from /buildstatus). It explains progress and evidence and steers nothing.
+- `/xrun ID <message>`: one Master Run's conversation (the ID from /buildstatus). It explains progress and evidence and steers nothing. `/xrun` alone lists the runs that have a conversation; an ID with none is refused, never guessed or made.
+- Telegram and the dashboard are the same conversation: start in one, carry on in the other.
 - Your normal chat stays Core. Ask it "what did X and I decide about SSO?" and it searches what was said to X.
 
 ## On the dashboard
@@ -50,6 +51,6 @@ since: 0.59.0
 Tested (0.59.0 candidate): unit tests on the broker store and sharing rules, the plugin's tools, prompts, /x and the turn gate, the dashboard pages and their message queue, and end-to-end tests of the real plugin against the real store with a stand-in model (/x, and two dashboard tabs on two runs). Not yet run on a live server or in a browser. Update emails and changes proposed in a conversation: the conversation-work topic.
 
 ## Limits
-- No Telegram topics for these conversations yet: use /x and /xrun in your chat, or the dashboard.
+- No Telegram topics for these conversations yet: use /x and /xrun in your chat, or the dashboard. Topics wait for a check of the bot's topic support on your server (the topic_routing switch stays unbuilt until then).
 - Your own conversation with PROCURATOR (Core) stays in Telegram; the dashboard talks to PROCURATOR-X and the runs.
 - A conversation never steers a builder by itself: it proposes a change and you confirm it (conversation-work topic).
