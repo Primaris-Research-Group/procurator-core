@@ -62,7 +62,8 @@ CONTROL = re.compile('[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e
 
 # What each role's session may use before any add-on adds to it. The Core thread is the owner's own conversation: the same
 # tools and context as their chat. X and run threads start with the shared-context tools; an add-on grants them more by name.
-SHARED_TOOLS = ['shared_context_save', 'shared_context_search']   # MA-03: every conversation shares context (shared_context.py)
+SHARED_TOOLS = ['progress_update_handoff', 'progress_update_prepare',   # MA-06: a progress email's sources, or a handoff to the chat
+                'shared_context_save', 'shared_context_search']      # MA-03: every conversation shares context (shared_context.py)
 ROLE_DEFAULTS = {
     'core': {'tools': '*', 'providers': '*', 'personal': True},
     'x': {'tools': SHARED_TOOLS, 'providers': [], 'personal': False},

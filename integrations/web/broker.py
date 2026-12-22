@@ -875,6 +875,10 @@ class Broker:
         # v0.4.0 (MA-03): shared context between those conversations (shared_context.py); off until shared_recall is on.
         import shared_context
         self.shared=shared_context.SharedContext(self.conversations,features=self.conversations.features)
+        # v0.4.0 (MA-06): progress emails from what the conversations know (progress_drafts.py): the sources behind a draft,
+        # the material check the mail service makes before /mailsend, and the shared outcome after a confirmed send.
+        import progress_drafts
+        self.progress=progress_drafts.ProgressDrafts(self.conversations,self.shared)
         # Nov 6: whole Drive files and Gmail attachments, fetched by the gateway into RUN/inbox, read in pages here.
         from docread import DocReader
         self.docs=DocReader(self,RUN/'inbox')
@@ -3671,6 +3675,7 @@ class Broker:
                 if 'health' in (str(args.get('owner_text') or '')+str(args.get('reply_text') or '')).lower():return {'recorded':False,'reason':'health check unavailable'}
         if isinstance(action,str) and action.startswith('recall_'):return public_value(self.recall.call(action,args,privileged,activity=self.activity_span))
         if isinstance(action,str) and action.startswith('conv_shared_'):return public_value(self.shared.call(action,args,privileged))
+        if action in ('progress_prepare','progress_handoff','progress_source','progress_check','progress_outcome'):return public_value(self.progress.call(action,args,privileged))
         if isinstance(action,str) and action.startswith('conv_'):return public_value(self.conversations.call(action,args,privileged))
         if action=='gates_status':
             # Deploy post-check and /webstats: which Phase 1 gates are on (read-only, no secrets).
