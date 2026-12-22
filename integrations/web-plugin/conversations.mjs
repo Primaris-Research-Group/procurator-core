@@ -261,8 +261,8 @@ export function registerConversations(api, call, {scopes = new ConvScopes(call),
     }, async e => { try { await gateway('send', {channel: 'telegram', to: chatOf(), message: label + 'that turn failed (' + String(e?.message || e).slice(0, 160) + ').', idempotencyKey: key + ':fail'}); } catch { } });
     return {text: label + 'working on it; the answer follows here.'};
   }
-  try {
-    api.registerCommand?.({name: 'x', description: 'Talk to the PROCURATOR-X agent (its own conversation; it shares decisions with this chat): /x <message>',
+  if (typeof api.registerCommand === 'function') try {
+    api.registerCommand({name: 'x', description: 'Talk to the PROCURATOR-X agent (its own conversation; it shares decisions with this chat): /x <message>',
       channels: ['telegram'], requireAuth: true, acceptsArgs: true, async handler(ctx) {
         try {
           ownerContext(ctx);
@@ -270,7 +270,7 @@ export function registerConversations(api, call, {scopes = new ConvScopes(call),
           return await talk('x', ctx);
         } catch (e) { return {text: String(e?.message || e)}; }
       }});
-    api.registerCommand?.({name: 'xrun', description: "Talk to one Master Run's own conversation: /xrun ID <message>",
+    api.registerCommand({name: 'xrun', description: "Talk to one Master Run's own conversation: /xrun ID <message>",
       channels: ['telegram'], requireAuth: true, acceptsArgs: true, async handler(ctx) {
         try {
           ownerContext(ctx);
@@ -279,7 +279,7 @@ export function registerConversations(api, call, {scopes = new ConvScopes(call),
           return await talk('run', ctx, job);
         } catch (e) { return {text: String(e?.message || e)}; }
       }});
-    api.registerCommand?.({name: 'shared', description: 'What your conversations share: /shared (list) · /shared forget F12',
+    api.registerCommand({name: 'shared', description: 'What your conversations share: /shared (list) · /shared forget F12',
       channels: ['telegram'], requireAuth: true, acceptsArgs: true, async handler(ctx) {
         try {
           ownerContext(ctx);
