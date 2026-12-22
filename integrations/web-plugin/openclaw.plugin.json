@@ -199,7 +199,9 @@
    "date_calc",
    "google_search",
    "cite_fetch",
-   "search_web"
+   "search_web",
+   "shared_context_search",
+   "shared_context_save"
   ]
  }
 }

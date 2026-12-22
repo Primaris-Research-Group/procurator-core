@@ -195,7 +195,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerRecall(api,broker,ownerContext,{exclude:usedHealthTools});
  // v0.4.0 (MA-01): conversations with their own threads and routes (conversations.mjs + broker conversations.py). Off until
  // `sudo procurator features on conversations`; until then no conversation session has a scope, so none gets tools.
- registerConversations(api,broker);
+ registerConversations(api,broker,{gateway,ownerContext});   // MA-03: /x, /xrun, /shared and the shared-context tools
  registerSupport(api,inventory.inv,ownerContext,broker);   // 0.57.4: broker for the setup topic's live list
  // 0.25.0: /connectors — what is connected, each connector's tools by risk, and any manifest problems.
  registerConnectors(api,broker,ownerContext);

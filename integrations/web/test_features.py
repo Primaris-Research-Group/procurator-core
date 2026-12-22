@@ -32,14 +32,16 @@ class Switches(unittest.TestCase):
     def test_only_the_parts_this_core_builds_can_be_switched_on(self):
         """MA-00 shipped the switches only; MA-01 builds conversations (and add-on context providers). The rest stay refused
         until their assignment adds the capability."""
-        self.assertEqual(F.CAPABILITIES, ('features.v1', 'conversations.v1', 'context-providers.v1'))
+        self.assertEqual(F.CAPABILITIES, ('features.v1', 'conversations.v1', 'context-providers.v1', 'shared-recall.v1'))
         f = F.Features(self.path)
-        for name in sorted(set(F.SWITCHES) - {'conversations'}):
+        for name in sorted(set(F.SWITCHES) - {'conversations', 'shared_recall'}):
             with self.assertRaisesRegex(F.FeatureError, 'not built into this PROCURATOR yet|needs'):
                 f.set(name, True)
         self.assertFalse(self.path.exists(), 'a refused switch writes nothing')
         f.set('conversations', True)
         self.assertTrue(f.enabled('conversations'))
+        f.set('shared_recall', True)
+        self.assertTrue(f.enabled('shared_recall'), 'MA-03 builds shared recall')
 
     def test_needs_are_switched_on_first_and_off_last(self):
         f = F.Features(self.path, capabilities=ALL)
@@ -83,9 +85,10 @@ class Switches(unittest.TestCase):
         self.assertEqual(F.main(['list'], out=out.append), 0)
         self.assertEqual(len(out), len(F.SWITCHES))
         self.assertRegex(out[0], r'^conversations +off ')
-        self.assertTrue(all('not built yet' in line for line in out[1:]), out)
+        self.assertRegex(out[1], r'^shared_recall +off ')
+        self.assertTrue(all('not built yet' in line for line in out[2:]), out)
         del out[:]
-        self.assertEqual(F.main(['on', 'shared_recall'], out=out.append), 1)
+        self.assertEqual(F.main(['on', 'progress_drafts'], out=out.append), 1)
         self.assertIn('Upgrade PROCURATOR', out[-1])
         self.assertEqual(F.main(['on', 'conversations'], out=out.append), 0)
         self.assertEqual(F.main(['off', 'conversations'], out=out.append), 0)

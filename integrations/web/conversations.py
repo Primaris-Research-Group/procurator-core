@@ -48,16 +48,17 @@ REF = re.compile(r'^([0-9a-f]{16}):([1-9][0-9]{0,8})$')
 CONTROL = re.compile('[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]')
 
 # What each role's session may use before any add-on adds to it. The Core thread is the owner's own conversation: the same
-# tools and context as their chat. X and run threads start with nothing; an add-on grants them tools and providers by name.
+# tools and context as their chat. X and run threads start with the shared-context tools; an add-on grants them more by name.
+SHARED_TOOLS = ['shared_context_save', 'shared_context_search']   # MA-03: every conversation shares context (shared_context.py)
 ROLE_DEFAULTS = {
     'core': {'tools': '*', 'providers': '*', 'personal': True},
-    'x': {'tools': [], 'providers': [], 'personal': False},
-    'run': {'tools': [], 'providers': [], 'personal': False},
+    'x': {'tools': SHARED_TOOLS, 'providers': [], 'personal': False},
+    'run': {'tools': SHARED_TOOLS, 'providers': [], 'personal': False},
 }
 ACTIONS = ('conv_status', 'conv_scopes', 'conv_thread_ensure', 'conv_archive', 'conv_route_bind', 'conv_route_revoke',
            'conv_inbound', 'conv_session_bind', 'conv_session_revoke', 'conv_session_scope', 'conv_reply', 'conv_recent',
-           'conv_search', 'conv_context')
-ALWAYS = ('conv_status', 'conv_scopes')     # answer while switched off (what is on; no sessions)
+           'conv_search', 'conv_context', 'conv_capacity')
+ALWAYS = ('conv_status', 'conv_scopes', 'conv_capacity')     # answer while switched off (what is on; no sessions)
 WITHHELD = '(not kept: this message named a health connection, grant or effect)'
 OFF = 'Conversations are off on this server. To turn them on: sudo procurator features on conversations'
 
@@ -465,6 +466,16 @@ class Conversations:
             return {'available': False, 'provider': name, 'why': 'the provider answer is too large (%d characters, at most %d)' % (len(text), MAX_RESULT)}
         return {'available': True, 'provider': name, 'result': json.loads(text)}
 
+    def capacity(self):
+        """MA-04: how many agent turns the gateway runs at once (agents.defaults.maxConcurrent in its openclaw.json)."""
+        path = Path(self.provider_env.get('gateway_state') or '/opt/procurator/state') / 'openclaw.json'
+        try:
+            v = (json.loads(path.read_text()).get('agents') or {}).get('defaults', {}).get('maxConcurrent')
+        except (OSError, ValueError, AttributeError):
+            v = None
+        ok = isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 64
+        return {'max_concurrent': v if ok else None, 'read_from': 'openclaw.json' if ok else None}
+
     # -- status and the owner socket --------------------------------------------------------------------------------------
     def status(self):
         with self.db() as db:
@@ -486,6 +497,8 @@ class Conversations:
             return self.status()
         if action == 'conv_scopes':
             return {'on': self.on(), 'scopes': self.scopes()}
+        if action == 'conv_capacity':
+            return self.capacity()
         if action == 'conv_thread_ensure':
             return self.ensure_thread(owner, a.get('role'), a.get('job'), a.get('project'), a.get('title') or '')
         if action == 'conv_archive':

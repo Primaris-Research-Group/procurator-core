@@ -27,7 +27,8 @@ STATE = Path(os.environ.get('PROCURATOR_STATE') or '/var/lib/procurator-web')
 
 # Implemented capabilities of this Core, by versioned name. MA-00 adds the switches themselves; each later assignment adds its
 # own entry when its code lands (conversations.v1 with MA-01, and so on). Never list a capability before its code exists.
-CAPABILITIES = ('features.v1', 'conversations.v1', 'context-providers.v1')   # MA-01: conversations.py, add-on context providers
+CAPABILITIES = ('features.v1', 'conversations.v1', 'context-providers.v1',   # MA-01: conversations.py, add-on context providers
+                'shared-recall.v1')                                           # MA-03: shared_context.py
 
 # name -> (what it turns on, the switches it needs, the capability that must exist before it can be switched on)
 SWITCHES = {

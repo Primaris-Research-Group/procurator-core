@@ -183,7 +183,7 @@ class T12Isolation(Base):
         self.assertNotIn('SYNTH-MARKER-A', json.dumps(out))
         self.assertEqual(out['thread'], self.b_run['id'])
         scope = self.c.session_scope(sk_b)
-        self.assertEqual((scope['owner'], scope['role'], scope['tools']), ('owner-b', 'run', []))
+        self.assertEqual((scope['owner'], scope['role'], scope['tools']), ('owner-b', 'run', C.SHARED_TOOLS))
 
     def test_fabricated_malformed_and_revoked_sessions_have_no_scope(self):
         for key in ('agent:main:conv-ffffffffffffffff', 'agent:main:conv-' + self.run_a['id'] + 'x', 'agent:main:conv-',
@@ -216,7 +216,7 @@ class T12Isolation(Base):
         run = self.c.session_scope(self.c.bind_session('owner-a', self.run_a['id'])['session_key'])
         self.assertEqual(core['tools'], '*', "the Core thread is the owner's own conversation")
         self.assertTrue(core['personal'])
-        self.assertEqual(run['tools'], [], 'no add-on has granted a run thread any tool yet')
+        self.assertEqual(run['tools'], C.SHARED_TOOLS, 'only the shared-context tools until an add-on grants more')
         self.assertFalse(run['personal'], 'a run thread gets no personal context')
 
     def test_an_archived_thread_answers_questions_with_no_controls(self):
@@ -230,6 +230,20 @@ class T12Isolation(Base):
     def _counts(self):
         with sqlite3.connect(self.path) as db:
             return tuple(db.execute('SELECT COUNT(*) FROM %s' % t).fetchone()[0] for t in ('threads', 'routes', 'turns', 'sessions'))
+
+
+class Capacity(unittest.TestCase):
+    def test_the_gateways_own_limit_is_read_from_its_configuration(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        gw = Path(td.name) / 'gateway'
+        gw.mkdir()
+        c = store(Path(td.name) / 'c.sqlite3', provider_env={'gateway_state': str(gw)})
+        self.assertEqual(c.call('conv_capacity', {}, True), {'max_concurrent': None, 'read_from': None}, 'unknown, not guessed')
+        (gw / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'maxConcurrent': 2}}}))
+        self.assertEqual(c.call('conv_capacity', {}, True)['max_concurrent'], 2)
+        (gw / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'maxConcurrent': True}}}))
+        self.assertIsNone(c.call('conv_capacity', {}, True)['max_concurrent'])
 
 
 class HealthTurns(unittest.TestCase):
@@ -321,7 +335,7 @@ class Providers(unittest.TestCase):
                   grants=lambda role: grants.get(role, {}), provider_env={'gateway_state': '/srv/state'})
         run = c.ensure_thread('owner-a', 'run', job_key=RUN_A, project='atlas')
         sk = c.bind_session('owner-a', run['id'])['session_key']
-        self.assertEqual(c.session_scope(sk)['tools'], ['build_status'])
+        self.assertEqual(c.session_scope(sk)['tools'], sorted(['build_status'] + C.SHARED_TOOLS))
         out = c.call('conv_context', {'session_key': sk, 'provider': 'x.run_context', 'ref': 'checks', 'job': 'ffffffffffffffff'}, True)
         self.assertEqual(out, {'available': True, 'provider': 'x.run_context', 'result': {'phase': 'testing', 'job': RUN_A}})
         self.assertEqual(seen[0][0]['job_key'], RUN_A, 'the job comes from the binding, never from the request')
