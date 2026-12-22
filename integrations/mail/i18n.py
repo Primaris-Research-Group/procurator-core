@@ -60,11 +60,18 @@ def language():
     return owner_language()
 
 
+def installer_language():
+    """0.58.8: what somebody chose while installing (bin/install.sh writes PROCURATOR_LANGUAGE to instance.env, which the web
+    broker's unit reads). None when nobody chose: then the setup page may follow the browser."""
+    return normalize(os.environ.get('PROCURATOR_LANGUAGE'))
+
+
 def owner_language():
     try:
-        return normalize(json.loads(OWNER_FILE.read_text()).get('language')) or DEFAULT
+        lang = normalize(json.loads(OWNER_FILE.read_text()).get('language'))
     except (OSError, ValueError, AttributeError):
-        return DEFAULT
+        lang = None
+    return lang or installer_language() or DEFAULT
 
 
 def write_language(code, path=None):
@@ -216,10 +223,23 @@ _catalogues = {}
 def catalogue(lang):
     if lang not in _catalogues:
         try:
-            _catalogues[lang] = Catalogue(json.loads((HERE / 'i18n' / (lang + '.json')).read_text(encoding='utf8')))
+            _catalogues[lang] = Catalogue(with_addons(json.loads((HERE / 'i18n' / (lang + '.json')).read_text(encoding='utf8')), lang))
         except (OSError, ValueError):
             _catalogues[lang] = None
     return _catalogues[lang]
+
+
+def with_addons(data, lang):
+    """0.58.8: an add-on's own words, i18n/es.<id>.json beside ours. Ours win; a file that cannot be read is left out."""
+    for f in sorted((HERE / 'i18n').glob('%s.*.json' % lang)):
+        try:
+            more = json.loads(f.read_text(encoding='utf8'))
+            for k in ('lines', 'heads', 'labels', 'items'):
+                data[k] = {**(more.get(k) or {}), **(data.get(k) or {})}
+            data['patterns'] = list(data.get('patterns') or []) + list(more.get('patterns') or [])
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
+    return data
 
 
 # The rest: a callable(original, translated) -> text that may put lines the catalogue left in English into Spanish

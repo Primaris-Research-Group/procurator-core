@@ -267,13 +267,14 @@ async function post(path,body){
  let r;try{r=await fetch(base+'/api'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Procurator-CSRF':csrf},body:JSON.stringify(body)});}
  catch{return {kind:'unreached',error:'No answer from the server (connection lost). Nothing is lost: send again when you are back online; it is not sent twice.'};}
  let j={};try{j=await r.json();}catch{}
+ const en=j.error_en||j.error||'';   // 0.58.8: the English of a translated answer; decisions read it, people read j.error
  if(r.status===401)return {kind:'signed_out',error:j.error||'You are signed out.'};
  if(r.status===403)return {kind:'forbidden',error:j.error||'This sign-in cannot do that.'};
  if(r.ok&&j.ok!==false)return {kind:'ok',j};
  if(r.status>=500||!r.status)return {kind:'unreached',error:j.error||'The server could not finish that. Check the page before sending again.'};
- return {kind:/reload with the current state|newer question|changed since|is now /i.test(j.error||'')?'conflict':'refused',error:j.error||('Request failed ('+r.status+')')};
+ return {kind:/reload with the current state|newer question|changed since|is now /i.test(en)?'conflict':'refused',error:j.error||('Request failed ('+r.status+')'),en};
 }
-async function must(path,body){const o=await post(path,body);if(o.kind!=='ok')throw new Error(o.error);return o.j;}
+async function must(path,body){const o=await post(path,body);if(o.kind!=='ok'){const e=new Error(o.error);e.en=o.en||o.error;throw e;}return o.j;}
 function pubGet(o){const p=o.publicKey;return{publicKey:{...p,challenge:u2b(p.challenge),allowCredentials:(p.allowCredentials||[]).map(c=>({...c,id:u2b(c.id)}))}};}
 function pubCreate(o){const p=o.publicKey;return{publicKey:{...p,challenge:u2b(p.challenge),user:{...p.user,id:u2b(p.user.id)},excludeCredentials:(p.excludeCredentials||[]).map(c=>({...c,id:u2b(c.id)}))}};}
 function asResp(c){const r=c.response;return{credential_id:b2u(c.rawId),response:{clientDataJSON:b2u(r.clientDataJSON),authenticatorData:r.authenticatorData?b2u(r.authenticatorData):undefined,
@@ -310,7 +311,7 @@ function codes(list){const el=$('#codes');if(!(el&&list))return;el.hidden=false;
  box.append(a,document.createTextNode(' Keep the file somewhere only you can open (your password manager’s notes, or printed). Do not screenshot these codes or paste them into a chat.'));el.after(box);}
 // sign in / enroll / recover
 const si=$('#pk-signin');if(si)si.addEventListener('click',async()=>{if(si.disabled)return;si.disabled=true;try{const o=await must('/passkey/signin/begin',{});const c=await navigator.credentials.get(pubGet(o));
- let j;try{j=await must('/passkey/signin/finish',{ceremony:o.ceremony,...asResp(c),next:si.dataset.next||''});}catch(e){if(/not enrolled here/i.test(e.message||''))forget(b2u(c.rawId));throw e;}
+ let j;try{j=await must('/passkey/signin/finish',{ceremony:o.ceremony,...asResp(c),next:si.dataset.next||''});}catch(e){if(/not enrolled here/i.test(e.en||e.message||''))forget(b2u(c.rawId));throw e;}
  location.href=j.go;}catch(e){say(pmsg(),passkeyError(e),'bad');if(e&&e.name==='NotAllowedError')openHelp();si.disabled=false;}});
 // 0.57.0: the device saves a passkey as soon as it is created, before this dashboard has accepted it. When the last step then
 // fails (the link ran out meanwhile, the connection dropped), the device keeps a passkey that will never sign in here. Say so,
