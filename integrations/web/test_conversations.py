@@ -370,3 +370,15 @@ class Providers(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Switches(Base):
+    def test_the_status_names_the_switches_that_are_on(self):
+        """MA-07: an add-on gates a control on its switch through conv_status, the one call it already makes."""
+        c = store(self.path, self.clock)
+        self.assertEqual(c.call('conv_status', {}, True)['switches'], ['conversations'])
+        c.features.set('controls', True)
+        self.assertEqual(c.call('conv_status', {}, True)['switches'], ['controls', 'conversations'])
+        c.features.set('controls', False)
+        c.features.set('conversations', False)
+        self.assertEqual(c.call('conv_status', {}, True)['switches'], [], 'answered while off, and says so')
