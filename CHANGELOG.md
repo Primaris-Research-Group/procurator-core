@@ -2,6 +2,19 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.5 hotfix 9 — 2026-12-21 — a health task runs on an Anthropic model instead of being refused (web 0.58.5)
+
+From T-153 (Dec 21): the follow-up to T-152 stopped before it started: "its agent setup could not be prepared (Refused: the lead model terra is not an Anthropic model, and this task carries health data)". The chat, on GPT-6.1 Terra, started it with `model: terra`, as it had T-152. The owner's request mentioned his health details, so the task ran under Health records (right), and the model it was given was applied on top. The hard check then refused the whole task.
+
+- **The tuner moves every role of a health task to an Anthropic model**, after the agent's defaults and after any model the task was given (`anthropic_for_health`):
+  - the lead goes to the first Anthropic model the agent allows, else Sonnet;
+  - helpers go to Sonnet;
+  - a non-Anthropic verifier goes to the usual Opus or Sonnet check;
+  - each change carries its reason ("this task carries health data, so an Anthropic model: sonnet (instead of terra)"), and the replaced choice is kept as `owner.model_replaced`.
+- **The hard rule is unchanged:** a finished setup with a non-Anthropic model on a health task is still refused (`setup_problems`), and so is the model at session start (`agents.modelFor`).
+
+Tests: the T-153 path (agent and model hints, a non-Anthropic verifier), the chat's model on a health task, and a non-health task keeping its model. Against the old tuner the new test fails with the T-153 error.
+
 ## 0.58.5 hotfix 8 — 2026-12-21 — records of any length, in date order, with attachment text (Google output connector 1.4.2; web 0.58.5)
 
 From T-152 (Dec 21): the record reached 119 emails and stopped. The draft was 2,678 characters short of the old 900,000-character limit, with later emails and attachments still to go. The emails were in the order they were added, so the agent had written two "chronology correction" notes. PDF text could not go in. The agent also kept a five-email batch out: an earlier refusal had said "never", and it would not try again even after the owner allowed health details in his Drive (hotfix 7).
