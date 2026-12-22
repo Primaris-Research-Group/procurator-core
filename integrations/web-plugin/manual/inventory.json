@@ -743,6 +743,11 @@
    "description": "Cambiar el idioma de PROCURATOR: /idioma es (Espa\u00f1ol) o /idioma en (English)."
   },
   {
+   "name": "xconfirm",
+   "plugin": "web",
+   "description": "Apply a proposed change from a conversation: /xconfirm OP CODE (the line in the CHANGE REVIEW)"
+  },
+  {
    "name": "x",
    "plugin": "web",
    "description": "Talk to the PROCURATOR-X agent (its own conversation; it shares decisions with this chat): /x <message>"
@@ -751,6 +756,11 @@
    "name": "xrun",
    "plugin": "web",
    "description": "Talk to one Master Run's own conversation: /xrun ID <message>"
+  },
+  {
+   "name": "xproposals",
+   "plugin": "web",
+   "description": "Changes proposed in conversations, and their state: /xproposals [RUN]"
   }
  ],
  "tools": [
@@ -1448,6 +1458,10 @@
   },
   {
    "name": "project_sources",
+   "plugin": "web"
+  },
+  {
+   "name": "run_change_propose",
    "plugin": "web"
   },
   {
