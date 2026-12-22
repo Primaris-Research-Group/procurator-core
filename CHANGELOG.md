@@ -62,6 +62,72 @@ The release new users install. It gathers what the owner's server has run since 
 - **Builders from the server console.** `sudo procurator machine add NAME 'ssh-ed25519 …' --builder` registers a PROCURATOR-X builder (the workbench box, or a Windows PC's WSL builder) from the line its installer prints. It checks the relay in builder mode (a hello is answered; a shell command and browser commands are refused), prepares `state/procurator-build`, adds one restricted line to root's `authorized_keys` (the same line `bin/setup-builder.sh --enroll` writes; no shell, no forwarding; the file is copied first and every other line is kept) and waits for the builder's first check-in. `machine list` shows builders; `machine remove NAME --builder` removes one. A browser of the same name is a separate line and is never touched. On an install outside `/opt/procurator` it stops before changing anything, because the relay looks for the build folder there. Before this, registering a builder needed `bin/setup-builder.sh --enroll` from a procurator-core checkout on a computer with root SSH to the server.
 
 Tests: 10 new machine tests (line parity with `setup-builder.sh`, the relay's default folder, browser and builder lines kept apart, relay refusals in builder mode, add, list and remove end to end, a stale check-in, bad input and a wrong install folder changing nothing, a failed self-test registering nothing). No new tables or columns: a state folder made by 0.58.3 to 0.58.5 opens as it is.
+## 0.58.5 hotfix 9 — 2026-12-21 — a health task runs on an Anthropic model instead of being refused (web 0.58.5)
+
+From T-153 (Dec 21): the follow-up to T-152 stopped before it started: "its agent setup could not be prepared (Refused: the lead model terra is not an Anthropic model, and this task carries health data)". The chat, on GPT-6.1 Terra, started it with `model: terra`, as it had T-152. The owner's request mentioned his health details, so the task ran under Health records (right), and the model it was given was applied on top. The hard check then refused the whole task.
+
+- **The tuner moves every role of a health task to an Anthropic model**, after the agent's defaults and after any model the task was given (`anthropic_for_health`):
+  - the lead goes to the first Anthropic model the agent allows, else Sonnet;
+  - helpers go to Sonnet;
+  - a non-Anthropic verifier goes to the usual Opus or Sonnet check;
+  - each change carries its reason ("this task carries health data, so an Anthropic model: sonnet (instead of terra)"), and the replaced choice is kept as `owner.model_replaced`.
+- **The hard rule is unchanged:** a finished setup with a non-Anthropic model on a health task is still refused (`setup_problems`), and so is the model at session start (`agents.modelFor`).
+- **A health task can read the owner's own mail.** It runs under Health records, which lists no mailbox and takes no research floor: web search would carry health details to a search engine, and memory is off for health. So the rerun could not have searched or read iCloud. It now gets `HEALTH_FLOOR`: the read tools of the owner's mailboxes (Gmail, iCloud, app-password mailboxes) and the document reader. Nothing in it leaves the box.
+
+Tests: the T-153 path (agent and model hints, a non-Anthropic verifier), the chat's model on a health task, a non-health task keeping its model, and the health floor (mail and documents read, no web search, no memory, no drafts). Against the old tuner the new test fails with the T-153 error.
+
+## 0.58.5 hotfix 8 — 2026-12-21 — records of any length, in date order, with attachment text (Google output connector 1.4.2; web 0.58.5)
+
+From T-152 (Dec 21): the record reached 119 emails and stopped. The draft was 2,678 characters short of the old 900,000-character limit, with later emails and attachments still to go. The emails were in the order they were added, so the agent had written two "chronology correction" notes. PDF text could not go in. The agent also kept a five-email batch out: an earlier refusal had said "never", and it would not try again even after the owner allowed health details in his Drive (hotfix 7).
+
+- **Any length.** A draft holds 6,000,000 characters. `workspace_draft_create` makes as many Google Docs as it needs, split between emails:
+  - each part is at most 850,000 characters, under Google's limit of about 1,020,000;
+  - each is titled "Part 1 of N", opens with which emails it holds, is read back and checked, and goes into the owner's folder;
+  - each part is recorded as it is made, so a call that stops part-way is finished by calling again, and nothing is made twice.
+- **Date order.** The agent's sections come first, then every email in order of its Date header, whatever order it was added in. Undated emails go last. `order: "added"` keeps the old behavior.
+- **Attachment text.** `include_attachments: true` on an email copies the text of each attachment after its body:
+  - the text is read by the same document reader as `mail_icloud_attachment_read` (PDF including scans, Word, Excel), using the copy already read when there is one;
+  - otherwise the bytes come from the mail service, checked by sha256;
+  - pictures are named; a scan still in text recognition adds nothing yet and says to call again.
+- **Health details: an owner setting, not a rule.**
+  - The draft tool's description says the owner's own records, health details included, may go into the owner's own Drive (`/drivehealth`), and to add again what was refused before.
+  - When the owner has turned it off, the refusal names the setting. It no longer says "never".
+
+Tests: connector 41 (date order, three emails in two parts with a failed upload resumed, attachment text with a picture and a scan, the 6,000,000 limit), label check.
+
+## 0.58.5 hotfix 7 — 2026-12-21 — the owner's own records, health details included, may be kept in their own Drive (web 0.58.5; Google output connector 1.4.1)
+
+From T-151 (Dec 21): the word-for-word record of the owner's attorney correspondence stopped. A batch of the owner's own emails carried health details, and every write to Google Drive with a labeled detail was refused ("never written to a third-party store"). The owner decided (Dec 21) that their own records, health details included, may be kept in their own Drive.
+
+- **New label audience `own_drive`.** The Google output connector writes only to the owner's own Drive (the assistant's folder there, or a private folder of the owner's own; shared folders are refused by `workspace_deliver_file` and `workspace_draft_create`). It now asks the label check for `own_drive`, where health and home-presence details are allowed.
+- **`/drivehealth on|off`.** On by default. `off` refuses labeled details to Drive exactly as before (setting `labels_own_drive`, owner-only).
+- **Unchanged:** public, workspace and third-party `store` audiences still refuse labeled details. Mail and messages to other people still need a grant. A label check that cannot run still writes nothing.
+
+Tests: own-Drive allowed and switched off, other audiences unchanged, the setting owner-only, the connector asking for `own_drive`, and the new command counted and documented.
+
+## 0.58.5 hotfix 6 — 2026-12-21 — iCloud attachments read and looked at, and a word-for-word record of emails in one Google Doc (web 0.58.5; Google output connector 1.4.0; mail broker)
+
+From T-150 (Dec 21): a privileged record of the owner's iCloud correspondence stopped and asked for "a private iCloud-to-document export and attachment-reading route". Two PDFs had returned "Bad document key", and there was no way to put the emails into a doc: one email alone held 65,365 characters, and a new doc took 60,000 characters retyped by the model in one call.
+
+- **iCloud and IMAP attachments are read.** The server's document reader accepted only `drive:`, `gmail:` and `file:` keys. The plugin has sent `icloud:` and `imap:` keys since 0.57.4, so every iCloud, Yahoo, AOL or app-password Gmail attachment failed with "Bad document key". The plugin's test used a fake server and never saw it; a server test now reads both keys through the real reader.
+- **Pictures in email are looked at.** `document_look` takes an iCloud or IMAP attachment (`source`, `uid`, `uidvalidity`, `folder_id`, `index`, and `mailbox` for IMAP), fetched read-only and checked by sha256. PNG, JPEG, GIF and WebP go to the vision model with a question. A picture read as a document answers `status: picture` with how to look at it; a very small one is named as a likely logo or signature image. HEIC (iPhone camera format) and pictures over 4.5 MB are refused with what to do: the server has no image converter.
+- **Long documents and word-for-word email records.** Two new Google Docs tools:
+  - `workspace_draft_add` builds a document on the server in parts that last across work sessions: the agent's own sections, and up to 6 emails a call whose whole text the server copies from the mail service (iCloud, or an app-password mailbox).
+    - Each email gets a numbered heading and From, To, Cc, Date, Subject, attachment names and its source.
+    - A retry adds nothing twice, and an email already in the draft is skipped.
+    - Labeled text is refused in pieces the label check takes whole.
+    - A read that fails, or that does not add up to the message's length, adds nothing.
+  - `workspace_draft_create` makes the Google Doc (up to 900,000 characters), reads it back, and checks every part in order. A part it cannot find is reported, not hidden. It can file the doc straight into a private folder of the owner's own, with the same checks as `workspace_deliver_file`.
+  - The 60,000-character refusal now points to them. gog gets 3 minutes and a 16 MB buffer for these two calls; the 1 MB buffer had failed any doc read back over about 500,000 characters.
+- **Whole address lines.** A message read in full (`mail_icloud_read`, `mail_imap_read`) now carries Cc and the whole From and To lines. They had been cut at 250 characters, and Cc was missing.
+
+Tests:
+- Google output connector: 3 new tests (one email of 65,365 characters in four pages, an IMAP email, retries, the label check, filing, read-back, every refusal).
+- Document reader and look: 4 server tests.
+- Plugin: 1 test.
+- Reader: 1 test.
+
+Deploy with both scripts (web, then mail).
 
 ## Mail release Part A — 2026-12-21 — reply and forward in the same thread, any file from a received email, sending from every connected mailbox (mail broker; web 0.58.5 hotfix 5)
 

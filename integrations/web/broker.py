@@ -1991,6 +1991,12 @@ class Broker:
             try:return send(message,rows)
             except Exception:pass
         return self.provider.telegram(message)
+    # 0.58.5 hotfix 7: may labeled details (health, presence) be saved in the owner's own Google Drive? On unless /drivehealth off.
+    def own_drive_labels(self):
+        try:
+            with self.db() as db:r=db.execute("SELECT value FROM owner_settings WHERE key='labels_own_drive'").fetchone()
+            return not (r and r[0]=='off')
+        except Exception:return True
     def site_rules(self):
         with self.db() as db:r=db.execute("SELECT value FROM owner_settings WHERE key='site_policy'").fetchone()
         return json.loads(r['value']) if r else {}
@@ -2747,9 +2753,9 @@ class Broker:
         except Exception:owner=[]
         # 0.39.0: 'store' (third-party storage: Google Drive and Docs) was added to the labels in 0.38.5 but dropped HERE to None, so
         # its explicit hard block never ran (labeled health text was still refused, by the no-recipient path; presence text was not).
-        aud=a.get('audience') if a.get('audience') in ('public','workspace','person','self','store') else None
+        aud=a.get('audience') if a.get('audience') in ('public','workspace','person','self','store','own_drive') else None
         media=[x for x in (a.get('media') or []) if isinstance(x,str) and re.fullmatch(r'[a-f0-9]{64}',x)][:20]
-        r=self.labels.check(str(a.get('text') or ''),dest,owner_addresses=owner,audience=aud,media=media)
+        r=self.labels.check(str(a.get('text') or ''),dest,owner_addresses=owner,audience=aud,media=media,own_drive_ok=(aud=='own_drive' and self.own_drive_labels()))
         return {k:v for k,v in r.items() if k in ('tainted','allowed','labels','reason','hard_block','label_kinds')}
     def social_parts(self):
         if getattr(self,'_social',None):return self._social
@@ -4013,6 +4019,12 @@ class Broker:
                 domain,rules=site_policy.set_override(self.site_rules(),args.get('domain'),args.get('mode'))
                 with self.db() as db:db.execute("INSERT INTO owner_settings(key,value) VALUES('site_policy',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(site_policy.dumps(rules),))
                 p=self.site_rule(domain);return {**p,'meaning':site_policy.describe(p)}
+            if action=='labels_own_drive':
+                if args.get('set') is None:return {'own_drive':'on' if self.own_drive_labels() else 'off'}
+                if not privileged:raise ValueError('Only the owner can change this (/drivehealth).')
+                if args.get('set') not in ('on','off'):raise ValueError('Use on or off.')
+                with self.db() as db:db.execute("INSERT INTO owner_settings(key,value) VALUES('labels_own_drive',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(args['set'],))
+                return {'own_drive':args['set']}
             if action=='purchase_cards':
                 if args.get('cards') is None:return {'purchase_cards':self.purchase_cards()}
                 if not privileged:raise ValueError('Only the owner can change their purchase cards (/spendcard).')

@@ -598,6 +598,11 @@
    "description": "Show or set the most the bot may spend on one purchase: /spendcap or /spendcap 500"
   },
   {
+   "name": "drivehealth",
+   "plugin": "web",
+   "description": "Health and home details in your own Google Drive: /drivehealth \u00b7 /drivehealth on \u00b7 /drivehealth off"
+  },
+  {
    "name": "spendcard",
    "plugin": "web",
    "description": "Cards the bot may pay with (last 4 digits of your virtual cards): /spendcard \u00b7 /spendcard 1234 5678 \u00b7 /spendcard off"

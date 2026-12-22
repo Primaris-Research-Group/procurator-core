@@ -345,3 +345,32 @@ class StoreAudienceTests(unittest.TestCase):
     def test_unlabeled_text_still_goes_to_a_store(self):
         r = self.b.labels.check('Notes about the car service appointment', audience='store')
         self.assertTrue(r['allowed'])
+
+    # 0.58.5 hotfix 7 (T-151, Dec 21): the owner decided their own records, health details included, may be kept in their own
+    # Google Drive. The Google output connector asks for 'own_drive'; it is allowed unless the owner turns it off (/drivehealth off).
+    # Everything else is unchanged: public, workspace and a third-party store still refuse, and other people still need a grant.
+    def test_own_drive_takes_labeled_text_until_the_owner_turns_it_off(self):
+        ask = lambda text: self.b.call('health_taint_check', {'text': text, 'destination': None, 'audience': 'own_drive'}, False)
+        r = ask('Appointment with Dr. Ana Rivera about Tretinoin cream')
+        self.assertTrue(r['tainted']); self.assertTrue(r['allowed']); self.assertEqual(r['label_kinds'], ['health'])
+        self.assertTrue(ask("We're away until Sunday, see you then")['allowed'])
+        self.assertEqual(ask('Notes about the car service appointment'), {'tainted': False, 'allowed': True, 'label_kinds': []})
+        self.assertEqual(self.b.call('labels_own_drive', {}, False), {'own_drive': 'on'})
+        with self.assertRaisesRegex(ValueError, 'Only the owner'):
+            self.b.call('labels_own_drive', {'set': 'off'}, False)
+        self.assertEqual(self.b.call('labels_own_drive', {'set': 'off'}, True), {'own_drive': 'off'})
+        r = ask('Appointment with Dr. Ana Rivera about Tretinoin cream')
+        self.assertFalse(r['allowed']); self.assertTrue(r.get('hard_block')); self.assertNotIn('Tretinoin', r['reason'])
+        self.assertIn('/drivehealth on', r['reason']); self.assertNotIn('never', r['reason'])   # hotfix 8: the owner's setting, not a rule
+        self.assertTrue(ask('Notes about the car service appointment')['allowed'])
+        self.b.call('labels_own_drive', {'set': 'on'}, True)
+        self.assertTrue(ask('Dr. Ana Rivera')['allowed'])
+        with self.assertRaisesRegex(ValueError, 'on or off'):
+            self.b.call('labels_own_drive', {'set': 'maybe'}, True)
+
+    def test_other_audiences_are_unchanged(self):
+        for audience in ('public', 'workspace', 'store'):
+            r = self.b.call('health_taint_check', {'text': 'Dr. Ana Rivera', 'destination': None, 'audience': audience}, False)
+            self.assertFalse(r['allowed'], audience)
+        r = self.b.call('health_taint_check', {'text': 'Dr. Ana Rivera', 'destination': ['friend@example.com'], 'audience': 'person'}, False)
+        self.assertFalse(r['allowed'])

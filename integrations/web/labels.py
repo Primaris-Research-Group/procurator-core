@@ -94,9 +94,23 @@ class Labels:
         return out
 
     # ---------- the check ----------
-    def check(self, text, destination=None, owner_addresses=(), audience=None, media=()):
+    def check(self, text, destination=None, owner_addresses=(), audience=None, media=(), own_drive_ok=False):
         text = str(text or '')[:60000]
         found = self.found(text, media)
+        # 0.58.5 hotfix 7 (T-151, Dec 21): 'own_drive' is the owner's own Google Drive (the assistant's folder there, or a private
+        # folder of the owner's own; the Google output connector writes nowhere else). The owner decided (Dec 21) that their own
+        # records, health details included, may be kept there. On unless the owner turns it off (/drivehealth off); then it is
+        # refused exactly like 'store'. Public, workspace, other people and third-party stores are unchanged.
+        if audience == 'own_drive':
+            if not found and not (AWAY.search(text) or AWAY_ES.search(_plain(text))):   # 0.58.10: Spanish too (0.58.7)
+                return {'tainted': False, 'allowed': True, 'label_kinds': []}
+            kinds = sorted(found) or ['presence']
+            if own_drive_ok:
+                return {'tainted': True, 'allowed': True, 'labels': sum(found.values()) or 1, 'label_kinds': kinds}
+            # 0.58.5 hotfix 8: say it is the owner's setting, not a fixed rule (T-151/T-152 read "never" and would not try again).
+            return {'tainted': True, 'allowed': False, 'hard_block': True, 'labels': sum(found.values()) or 1, 'label_kinds': kinds,
+                    'reason': ('The text carries %s details, and the owner has turned off keeping those in their own Google Drive '
+                               '(/drivehealth on allows it again). Nothing was saved.') % ' and '.join(kinds)}
         if audience in ('public', 'workspace', 'store') and (AWAY.search(text) or AWAY_ES.search(_plain(text))):
             found['presence'] = found.get('presence', 0) + 1
         if not found:
