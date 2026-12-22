@@ -53,6 +53,13 @@ An internal architecture and safety review in November 2026 listed what had to c
 | N4 | Routines let an approved step run without a card | **Tested.** Off by default; saved only with a passkey; eight checks before every press; money, messages, sign-ins, deletions and record-keeping sites can never be routines. Not yet run on a live website |
 | N5 | Handover gives other AI apps access to research | **Tested.** Off by default; per-app grants; health work, Google's answers and approval codes never leave; work that comes back is stored as outside work and never acted on |
 
+## Found with the 0.58 releases
+
+| Id | Gap | State at 0.58.8 |
+|---|---|---|
+| N6 | The rules that decide whether a click needs the owner are lists of words, and they read only English. On a page in Spanish, buttons such as "Comprar ahora", "Pagar" and "Enviar" were treated as ordinary links, and "1.284,20" was read as 1.28 against the spending limit | **Fixed in 0.58.7. Tested**, not yet run on a live website in Spanish. Servers older than 0.58.7 have the gap: [upgrade](../setup/upgrade-and-backup.md) before using websites in Spanish |
+| N7 | A page in a third language | **Tested.** No button on it counts as routine; each one goes to the owner. Links and choices that only select something are not stopped ([Languages](21-languages.md)) |
+
 ## Found since, and fixed
 
 The November review was followed by an outside rule review of the browser code against ten rules (only an approval executes; final and protected steps always reach the owner; type-then-send holds; retries never double an effect; page text is untrusted; passwords never pass through the model; no social sign-in or CAPTCHA solving; never-list and dangerous addresses refused; health portals read-only; the open browser relaxes only addresses). Its findings were fixed in 0.55.1:

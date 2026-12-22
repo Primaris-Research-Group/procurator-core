@@ -432,7 +432,7 @@ def page(nonce, token, status, lang=None):
            .replace('paint(st);if(st.state', LANG_JS + 'paint(st);if(st.state', 1))
     boot = json.dumps(status).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     # 0.56.2: the brand's fonts, tokens, favicon and mark (brand.py), served by the box
-    return (src.replace('__BRAND_HEAD__', B.head(ROOT)).replace('__BRAND_CSS__', B.css(ROOT)).replace('__MARK__', B.mark(ROOT, 32))
+    return (src.replace('__BRAND_HEAD__', B.head(ROOT)).replace('__BRAND_CSS__', B.css(ROOT)).replace('__MARK__', B.mark(ROOT, 36))
             .replace('__NONCE__', nonce).replace('__BASE__', esc(ROOT + '/setup/' + token)).replace('__STATUS__', boot))
 
 
@@ -442,33 +442,32 @@ def blocked_page(message):
     import i18n
     if i18n.language() == 'es':
         return B.plain_page(ROOT, 'Configurar PROCURATOR', '<h1>Configurar PROCURATOR</h1><p>%s</p>' % esc(i18n.strip_keep(i18n.tr(message))),
-                            B.PLAIN_NONCE, 'configuración').replace('<html lang="en">', '<html lang="es">', 1)
-    return B.plain_page(ROOT, 'PROCURATOR setup', '<h1>PROCURATOR setup</h1><p>%s</p>' % esc(message), B.PLAIN_NONCE, 'setup')
+                            B.PLAIN_NONCE, 'Configuración').replace('<html lang="en">', '<html lang="es">', 1)
+    return B.plain_page(ROOT, 'PROCURATOR setup', '<h1>PROCURATOR setup</h1><p>%s</p>' % esc(message), B.PLAIN_NONCE, 'Setup')
 
 
 PAGE = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Set up PROCURATOR</title>__BRAND_HEAD__
 <style nonce="__NONCE__">
 __BRAND_CSS__
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
-header{background:var(--bar);color:var(--bar-fg);border-bottom:1px solid var(--bar-line)}header .w{max-width:680px;margin:0 auto;padding:0 20px;min-height:68px;display:flex;align-items:center;gap:12px}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background-color:var(--bg);background-image:radial-gradient(var(--dots) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+header{background:var(--bar);color:var(--bar-fg);border-bottom:1px solid var(--bar-line)}header .w{max-width:1200px;margin:0 auto;padding:0 32px;min-height:72px;display:flex;align-items:center;gap:12px}
 header b{font-weight:600;font-size:16px;letter-spacing:.1em}header span{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#F1A429;margin-left:2px}header .mark{display:block}
-main{max-width:680px;margin:0 auto;padding:28px 16px 60px}
+main{max-width:680px;margin:0 auto;padding:36px 16px 72px}
 .kicker{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--signal);margin:6px 0 12px}
-h1{font-size:32px;line-height:1.12;letter-spacing:-.03em;font-weight:600;margin:0 0 10px}.lede{color:var(--muted);margin:0 0 24px}
+h1{font-size:clamp(34px,7vw,46px);line-height:1.06;letter-spacing:-.035em;font-weight:600;margin:0 0 10px}.lede{color:var(--muted);margin:0 0 24px}
 .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin:0 0 16px}
 .step h2{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px;display:flex;gap:12px;align-items:center}
-.n{width:32px;height:32px;border-radius:50%;background:#0A0C12;color:#F1A429;display:inline-grid;place-items:center;font:500 14px var(--mono);flex:0 0 auto}
-@media (prefers-color-scheme:dark){.n{background:#1A1F2C;box-shadow:inset 0 0 0 1px #2B3245}}
+.n{width:32px;height:32px;border-radius:50%;background:#1A1F2C;box-shadow:inset 0 0 0 1px #2B3245;color:#F1A429;display:inline-grid;place-items:center;font:500 14px var(--mono);flex:0 0 auto}
 .done .n{background:var(--key);color:#0A0C12;box-shadow:none}.done .n::after{content:"✓";font-family:var(--sans);font-weight:700}.done .n span{display:none}
 #pkqr svg{display:block;margin:10px 0;border-radius:8px;max-width:100%;height:auto}
 .locked{opacity:.5}.done label,.done input,.done button{display:none}.done ol{display:none}
 ol{margin:8px 0 12px;padding-left:22px;color:var(--muted)}ol li{margin:5px 0}ol b{color:var(--fg)}
 code{font:.9em var(--mono);background:var(--chip);padding:1px 5px;border-radius:4px}
 label{display:block;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--label);margin:16px 0 8px}
-input{width:100%;font:16px var(--mono);padding:12px 14px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--fg)}
+input{width:100%;font:16px var(--mono);padding:12px 14px;border:1px solid var(--line2);border-radius:8px;background:var(--field);color:var(--fg)}input::placeholder{color:var(--label)}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-button,.btn{display:inline-flex;align-items:center;margin-top:14px;font:600 16px var(--sans);background:var(--btn-bg);color:var(--btn-fg);border:0;border-radius:8px;height:48px;padding:0 22px;cursor:pointer;text-decoration:none}
+button,.btn{display:inline-flex;align-items:center;margin-top:14px;font:600 16px var(--sans);background:var(--btn-bg);color:var(--btn-fg);border:0;border-radius:10px;height:48px;padding:0 22px;cursor:pointer;text-decoration:none}
 button:hover,.btn:hover{background:var(--btn-hover)}
 button[disabled]{opacity:.5;cursor:wait}.btn.big{font-size:17px;height:54px;padding:0 26px;border-radius:10px}
 .ok{color:var(--ok-fg);font-weight:600}.bad{color:var(--bad-fg);font-weight:600}.sub{color:var(--muted);font-size:15px}

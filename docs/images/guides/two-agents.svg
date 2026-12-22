@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Next version: your chat, the PROCURATOR-X agent and one conversation for each master run, sharing facts through a store on your server; the builder sends its reports to the run's conversation" viewBox="0 0 1120 480" width="1120" height="480" font-family="Montserrat, 'Helvetica Neue', Arial, sans-serif">
+<rect width="1120" height="480" fill="#0A0C12"/>
+<defs><marker id="ag-w" orient="auto-start-reverse" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#5A6378"/></marker><marker id="ag-a" orient="auto-start-reverse" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#3BB8EE"/></marker></defs>
+<text x="40" y="40" font-size="12" font-weight="400" fill="#3BB8EE" text-anchor="start" style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase">On your PROCURATOR server</text>
+<text x="900" y="40" font-size="12" font-weight="400" fill="#3BB8EE" text-anchor="start" style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase">A machine of its own</text>
+<rect x="40" y="150" width="250" height="128" rx="12" fill="#1A1710" stroke="#F1A429" stroke-width="2"/>
+<text x="58" y="180" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">Your chat</text>
+<text x="58" y="204" font-size="13" font-weight="400" fill="#EDEFF3" text-anchor="start">everyday work, as today</text>
+<text x="58" y="228" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">your personal context stays here</text>
+<text x="58" y="248" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">goes first when both are busy</text>
+<rect x="320" y="150" width="250" height="128" rx="12" fill="#0F1A26" stroke="#3BB8EE" stroke-width="2"/>
+<text x="338" y="180" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">PROCURATOR-X</text>
+<text x="338" y="204" font-size="13" font-weight="400" fill="#EDEFF3" text-anchor="start">a second agent, for engineering</text>
+<text x="338" y="228" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">plans builds and master runs</text>
+<text x="338" y="248" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">across your projects</text>
+<rect x="600" y="150" width="250" height="128" rx="12" fill="#0F1A26" stroke="#3BB8EE" stroke-width="2"/>
+<text x="618" y="180" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">One per master run</text>
+<text x="618" y="204" font-size="13" font-weight="400" fill="#EDEFF3" text-anchor="start">explains that run</text>
+<text x="618" y="228" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">its progress and evidence</text>
+<text x="618" y="248" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">changes nothing about the run</text>
+<rect x="40" y="66" width="810" height="48" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="445" y="95" font-size="14" font-weight="600" fill="#EDEFF3" text-anchor="middle">You, in Telegram and on the dashboard</text>
+<path d="M 165 118 L 165 145" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-w)"/>
+<path d="M 445 118 L 445 145" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-w)"/>
+<path d="M 725 118 L 725 145" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-w)"/>
+<rect x="40" y="352" width="810" height="104" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="58" y="382" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">Shared facts</text>
+<text x="58" y="406" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">One sentence each, with where it came from. Only your own message makes a preference or a decision.</text>
+<text x="58" y="428" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">A private fact stays where it was saved. Health details are never shared. You can list and delete facts.</text>
+<path d="M 165 285 L 165 345" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-a)" marker-start="url(#ag-a)"/>
+<text x="179" y="320" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">every fact</text>
+<path d="M 445 285 L 445 345" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-a)" marker-start="url(#ag-a)"/>
+<text x="459" y="320" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">every fact</text>
+<path d="M 725 285 L 725 345" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-a)" marker-start="url(#ag-a)"/>
+<text x="739" y="312" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">its run, its project,</text>
+<text x="739" y="330" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">your general decisions</text>
+<rect x="900" y="150" width="190" height="128" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="918" y="180" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">The builder</text>
+<text x="918" y="204" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">the workbench box</text>
+<text x="918" y="228" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">writes and tests the</text>
+<text x="918" y="248" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">code, as today</text>
+<path d="M 896 214 L 856 214" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-w)"/>
+<text x="918" y="300" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">sends its reports</text>
+</svg>
