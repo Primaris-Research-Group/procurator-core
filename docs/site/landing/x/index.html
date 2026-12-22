@@ -55,14 +55,15 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <div style="max-width: 1200px; margin: 0 auto; padding: 0 32px; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px">
 <a href="@HOME@" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #EDEFF3">
 <img src="assets/procurator-x-logo.svg" alt="" width="38" height="38" style="display: block">
-<span style="font-weight: 600; font-size: 16px; letter-spacing: 0.1em">PROCURATOR-<span style="color: #FF4B4B">X</span></span>
+<span style="font-weight: 600; font-size: 16px; letter-spacing: 0.1em; white-space: nowrap">PROCURATOR-<span style="color: #FF4B4B">X</span></span>
 <span class="pc-tag" style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; color: #9AA3B5; box-shadow: inset 0 0 0 1px #2B3245">Engineering</span>
 </a>
-<nav class="nav-links" aria-label="Sections" style="display: flex; gap: 28px; font-size: 14px">
+<nav class="nav-links" aria-label="Sections" style="display: flex; gap: 22px; font-size: 14px; white-space: nowrap">
 <a href="#architecture" style="text-decoration: none; color: #9AA3B5">Architecture</a>
 <a href="#build" style="text-decoration: none; color: #9AA3B5">One build</a>
 <a href="#master" style="text-decoration: none; color: #9AA3B5">Master runs</a>
 <a href="#preview" style="text-decoration: none; color: #9AA3B5">Preview 1</a>
+<a href="#agents" style="text-decoration: none; color: #9AA3B5">Next</a>
 <a href="@HOME@x/guide/" style="text-decoration: none; color: #9AA3B5">User guide</a>
 <a href="@HOME@" style="text-decoration: none; color: #9AA3B5">PROCURATOR</a>
 </nav>
@@ -76,7 +77,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase">
 <span style="padding: 6px 10px; border: 1px solid #2B3245; border-radius: 6px; color: #9AA3B5; background: #0A0C12">PROCURATOR-<span style="color: #FF4B4B">X</span></span>
 <span style="padding: 6px 10px; border: 1px solid #2B3245; border-radius: 6px; color: #9AA3B5; background: #0A0C12">Apache-2.0</span>
-<span style="padding: 6px 10px; border: 1px solid #2B3245; border-radius: 6px; color: #9AA3B5; background: #0A0C12">Preview 1 · 0.3.1</span>
+<span style="padding: 6px 10px; border: 1px solid #2B3245; border-radius: 6px; color: #9AA3B5; background: #0A0C12">Preview 1 · 0.3.2</span>
 </div>
 <h1 style="margin: 0; font-size: clamp(30px, 3.7vw, 52px); line-height: 1.08; letter-spacing: -0.03em; font-weight: 600; text-wrap: balance">Agent-written code, returned as a <span style="color: #F1A429">draft pull request with a verdict.</span></h1>
 <p style="margin: 0; font-size: 18px; line-height: 1.55; color: #9AA3B5; max-width: 680px">PROCURATOR-X is the code-builds add-on for PROCURATOR. You approve a plan once. Claude Code or Codex writes and tests the change on a machine you own, on your own plan. What comes back is a draft pull request that says what was checked, on which commit, and what is still open. Nothing is merged or deployed by it.</p>
@@ -85,7 +86,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <a href="#architecture" data-ga="x-hero-how" style="display: inline-flex; align-items: center; height: 52px; padding: 0 22px; border-radius: 10px; border: 1px solid #2B3245; text-decoration: none; font-size: 16px; font-weight: 600; color: #EDEFF3">How it works</a>
 <a href="@X_REPO_URL@" data-ga="x-hero-github" style="display: inline-flex; align-items: center; height: 52px; padding: 0 20px; text-decoration: none; font-size: 16px; font-weight: 500; color: #EDEFF3">View on GitHub</a>
 </div>
-<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #7C869B">Preview 1, for testers · pairs with PROCURATOR 0.58.6 · this page describes what the code does, and <a href="#verdicts" style="color: #3BB8EE">makes no claim about results yet</a></p>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #7C869B">Preview 1, for testers · pairs with PROCURATOR 0.58.8 · in English and Spanish · this page describes what the code does, and <a href="#verdicts" style="color: #3BB8EE">makes no claim about results yet</a></p>
 </div>
 </div>
 </section>
@@ -414,7 +415,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <section id="preview" style="background: #EDEFF3; color: #0A0C12">
 <div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px">
 <div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 48px">
-<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #3B4254">Preview 1 · 0.3.1</div>
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #3B4254">Preview 1 · 0.3.2</div>
 <h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">What is on, and what ships switched off.</h2>
 <p style="margin: 0; font-size: 17px; line-height: 1.55; color: #3B4254">The repository holds more code than a Preview 1 user can run. Nothing in this release starts the features on the right, and the dashboard and the assistant say they are not available in this preview.</p>
 </div>
@@ -427,6 +428,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Master runs</b>, on the workbench box.</span></li>
 <li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>The project review page</b>, read-only, for projects in your own project store.</span></li>
 <li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>The dashboard terminal</b> to the box. It is a test, and off by default.</span></li>
+<li style="display: flex; gap: 10px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#1E8FC6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>English or Spanish.</b> New in 0.3.2: the add-on's installer, the build and master-run messages and the Builds pages use the language your PROCURATOR server already has.</span></li>
 </ul>
 </div>
 <div style="background: #FFFFFF; border: 1px solid #D5D9E2; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
@@ -440,8 +442,87 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 </ul>
 </div>
 </div>
-<p style="margin: 28px 0 0; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.7; color: #3B4254">PROCURATOR-X 0.3.1 · needs PROCURATOR &gt;=0.58.6 &lt;0.59.0 · builder worker 1.8.1 · Apache-2.0 · <a href="@X_REPO_URL@/blob/v0.3.1/docs/preview-1.md" style="color: #0A0C12; text-decoration: underline">preview notes</a></p>
-<!--xwait--><p style="margin: 12px 0 0; font-size: 14px; line-height: 1.6; color: #3B4254; max-width: 900px"><b>Check first.</b> PROCURATOR-X 0.3.1 needs PROCURATOR 0.58.6 or newer, below 0.59: the current release is @RELEASE@. Until 0.58.6 is out, the add-on's installer refuses a PROCURATOR installed from the current release.</p><!--/xwait-->
+<p style="margin: 28px 0 0; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.7; color: #3B4254">PROCURATOR-X 0.3.2 · needs PROCURATOR &gt;=0.58.8 &lt;0.59.0 · builder worker 1.8.1 · Apache-2.0 · <a href="@X_REPO_URL@/blob/v0.3.2/docs/preview-1.md" style="color: #0A0C12; text-decoration: underline">preview notes</a></p>
+<!--xwait--><p style="margin: 12px 0 0; font-size: 14px; line-height: 1.6; color: #3B4254; max-width: 900px"><b>Check first.</b> PROCURATOR-X 0.3.2 needs PROCURATOR 0.58.8 or newer, below 0.59: the current release is @RELEASE@. Until 0.58.8 is out, the add-on's installer refuses a PROCURATOR installed from the current release.</p><!--/xwait-->
+</div>
+</section>
+
+<section id="agents" style="border-top: 1px solid #1A1F2C">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 64px">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin-bottom: 40px">
+<div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #F1A429">Next version · 0.4 · not released</div>
+<h2 style="margin: 0; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600">Two agents. One shared account of what you decided.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #9AA3B5">Today everything goes through one chat. In the next version your chat stays as it is, PROCURATOR-X becomes a second agent for engineering work, and each approved master run gets a conversation of its own. Tell one of them something once, and the others know it.</p>
+</div>
+<div style="overflow-x: auto; padding-bottom: 8px">
+<svg class="pc-diagram" role="img" aria-label="Next version: your chat, the PROCURATOR-X agent and one conversation for each master run, sharing facts through a store on your server; the builder sends its reports to the run's conversation" viewBox="0 0 1120 480" style="display: block; width: 100%; min-width: 900px; height: auto">
+<defs><marker id="ag-w" orient="auto-start-reverse" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#5A6378"/></marker><marker id="ag-a" orient="auto-start-reverse" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#3BB8EE"/></marker></defs>
+<text x="40" y="40" font-size="12" font-weight="400" fill="#3BB8EE" text-anchor="start" style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase">On your PROCURATOR server</text>
+<text x="900" y="40" font-size="12" font-weight="400" fill="#3BB8EE" text-anchor="start" style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase">A machine of its own</text>
+<rect x="40" y="150" width="250" height="128" rx="12" fill="#1A1710" stroke="#F1A429" stroke-width="2"/>
+<text x="58" y="180" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">Your chat</text>
+<text x="58" y="204" font-size="13" font-weight="400" fill="#EDEFF3" text-anchor="start">everyday work, as today</text>
+<text x="58" y="228" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">your personal context stays here</text>
+<text x="58" y="248" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">goes first when both are busy</text>
+<rect x="320" y="150" width="250" height="128" rx="12" fill="#0F1A26" stroke="#3BB8EE" stroke-width="2"/>
+<text x="338" y="180" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">PROCURATOR-X</text>
+<text x="338" y="204" font-size="13" font-weight="400" fill="#EDEFF3" text-anchor="start">a second agent, for engineering</text>
+<text x="338" y="228" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">plans builds and master runs</text>
+<text x="338" y="248" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">across your projects</text>
+<rect x="600" y="150" width="250" height="128" rx="12" fill="#0F1A26" stroke="#3BB8EE" stroke-width="2"/>
+<text x="618" y="180" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">One per master run</text>
+<text x="618" y="204" font-size="13" font-weight="400" fill="#EDEFF3" text-anchor="start">explains that run</text>
+<text x="618" y="228" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">its progress and evidence</text>
+<text x="618" y="248" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">changes nothing about the run</text>
+<rect x="40" y="66" width="810" height="48" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="445" y="95" font-size="14" font-weight="600" fill="#EDEFF3" text-anchor="middle">You, in Telegram and on the dashboard</text>
+<path d="M 165 118 L 165 145" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-w)"/>
+<path d="M 445 118 L 445 145" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-w)"/>
+<path d="M 725 118 L 725 145" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-w)"/>
+<rect x="40" y="352" width="810" height="104" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="58" y="382" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">Shared facts</text>
+<text x="58" y="406" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">One sentence each, with where it came from. Only your own message makes a preference or a decision.</text>
+<text x="58" y="428" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">A private fact stays where it was saved. Health details are never shared. You can list and delete facts.</text>
+<path d="M 165 285 L 165 345" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-a)" marker-start="url(#ag-a)"/>
+<text x="179" y="320" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">every fact</text>
+<path d="M 445 285 L 445 345" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-a)" marker-start="url(#ag-a)"/>
+<text x="459" y="320" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">every fact</text>
+<path d="M 725 285 L 725 345" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-a)" marker-start="url(#ag-a)"/>
+<text x="739" y="312" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">its run, its project,</text>
+<text x="739" y="330" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">your general decisions</text>
+<rect x="900" y="150" width="190" height="128" rx="12" fill="#10131C" stroke="#2B3245" stroke-width="1"/>
+<text x="918" y="180" font-size="15" font-weight="600" fill="#EDEFF3" text-anchor="start">The builder</text>
+<text x="918" y="204" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">the workbench box</text>
+<text x="918" y="228" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">writes and tests the</text>
+<text x="918" y="248" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">code, as today</text>
+<path d="M 896 214 L 856 214" fill="none" stroke="#5A6378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ag-w)"/>
+<text x="918" y="300" font-size="13" font-weight="400" fill="#9AA3B5" text-anchor="start">sends its reports</text>
+</svg>
+</div>
+<div style="margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<div style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3BB8EE">Three places to talk</div><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.55; color: #9AA3B5">
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Your chat</b> · everyday work in Telegram, unchanged</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">PROCURATOR-X</b> · <code>/x</code> and a message: plan builds and master runs across your projects</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">A master run</b> · <code>/xrun</code>, its id and a message: ask what it is doing and why. Talking to it changes nothing about the run</span></li>
+<li style="display: flex; gap: 12px;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">The dashboard</b> · the same conversations, with search and a list of what changed</span></li>
+</ul></div>
+<div style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #F1A429">What is shared, and what is not</div><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.55; color: #9AA3B5">
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Facts, with their source</b> · one sentence each, listed by <code>/shared</code> and deleted by <code>/shared forget</code></span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Your word only</b> · a preference or a decision needs your own message; anything an agent concludes is kept as a note</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Kept apart</b> · your personal context stays in your chat, a private fact stays where it was saved, and health details are never shared</span></li>
+<li style="display: flex; gap: 12px;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">A run sees less</b> · its own run, its project and your general decisions; never your chat's words</span></li>
+</ul></div>
+<div style="background: #10131C; border: 1px solid #1F2534; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 18px"><div style="font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #3BB8EE">Decided by the server</div><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.55; color: #9AA3B5">
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Who is speaking</b> · comes from the server's own record, never from the message. With no valid record, a session gets no tools and no context</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Your chat goes first</b> · one model slot is kept for it when the server allows two or more</span></li>
+<li style="display: flex; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #1F2534;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Off until installed</b> · each part has its own switch, and removing the add-on turns them off</span></li>
+<li style="display: flex; gap: 12px;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="#3BB8EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b style="color: #EDEFF3">Approvals do not move</b> · a build still starts with your approval of its exact plan</span></li>
+</ul></div>
+</div>
+<div style="margin-top: 20px; padding: 20px 24px; border: 1px solid #1F2534; border-radius: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<span style="flex: none; white-space: nowrap; font-family: 'Geist Mono', ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: #2A2010; color: #F1A429">Not released</span>
+<span style="font-size: 14px; color: #C5CBD8; flex: 1 1 320px">None of these commands work in 0.3.2. The code is in open pull requests on <a href="@X_REPO_URL@/pulls" style="color: #3BB8EE">PROCURATOR-X</a> and <a href="@REPO_URL@/pulls" style="color: #3BB8EE">PROCURATOR</a>, tested against a stand-in model and not yet run on a live server. Details may change. <a href="engineering/two-agents-shared-context/" style="color: #3BB8EE">Read the full design →</a></span>
+</div>
 </div>
 </section>
 
@@ -558,6 +639,8 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Can the agent weaken a test to pass?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">In a master run, a cycle that deletes a test, skips one or strips its assertions is discarded, unless the objective says so. In a single build the reviewer is asked to flag a check that cheats. Acceptance scripts are code the agent wrote, so read them.</p></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Which repositories can it work on?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Only the ones you allow on each builder. The workbench box takes only a repository whose default branch is protected, and refuses one with a workflow that deploys on a push.</p></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">What happens at my plan's limit?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">The build or the run waits for the reset and carries on. A master run also keeps to a share of each usage window and to quiet hours. The box cannot read how much of your plan is left, and whether a paced, continuous loop fits a plan's terms is the provider's call, not ours.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Can I use it in Spanish?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Yes. It reads the language your PROCURATOR server has, and nobody is asked again: <code>/language es</code> changes both. The workbench box's own installer, the dashboard terminal and what the coding agent writes are still in English.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Can I talk to a master run?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Not yet. Today a run sends you digests and questions, and you answer with commands. A conversation for each run comes with <a href="#agents" style="color: #3BB8EE">the next version</a>.</p></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">What is the terminal in the dashboard?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">A test, off by default. With it on, a session signed in with a passkey opens Claude Code and a shell on the box in a browser tab. Work typed there has no plan, no pinned commit and no gates.</p></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 19px; font-weight: 600">Can I undo it?</h3><p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9AA3B5">Yes. <code>install-x.sh --undo</code> puts back what the install replaced, and <code>--remove</code> takes the add-on off; PROCURATOR keeps working. The box's installer has <code>--remove</code> too.</p></div>
 </div>
@@ -580,7 +663,7 @@ a:focus-visible{outline:2px solid #F1A429;outline-offset:3px;border-radius:4px}
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px">
 <div style="display: flex; align-items: center; gap: 12px">
 <img src="assets/procurator-x-logo.svg" alt="" width="34" height="34" style="display: block">
-<span style="font-weight: 600; font-size: 14px; letter-spacing: 0.1em">PROCURATOR-<span style="color: #FF4B4B">X</span></span>
+<span style="font-weight: 600; font-size: 14px; letter-spacing: 0.1em; white-space: nowrap">PROCURATOR-<span style="color: #FF4B4B">X</span></span>
 <span style="font-size: 14px; color: #7C869B">by Primaris Research Group</span>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px">

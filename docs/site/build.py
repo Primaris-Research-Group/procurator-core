@@ -41,7 +41,7 @@ X_REPO_URL = 'https://github.com/Primaris-Research-Group/procurator-x'
 LANDING_PAGES = ('x/index.html', 'x/guide/index.html')
 # The PROCURATOR releases the add-on's current release takes (its RELEASE.json, 'requires'). While this tree's release is
 # outside it, the pages keep their <!--xwait-->...<!--/xwait--> notes, which say so; inside it, the notes are left off.
-X_NEEDS = ((0, 58, 6), (0, 59, 0))   # PROCURATOR-X 0.3.1
+X_NEEDS = ((0, 58, 8), (0, 59, 0))   # PROCURATOR-X 0.3.2
 # The product's public home (landing/home.json) is a GitHub Pages site of its own, built with --landing-only.
 HOME_REDIRECT = (
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>PROCURATOR</title>\n'
@@ -97,13 +97,14 @@ DOCS = {
     'docs/setup/add-a-windows-pc.md': 'setup/add-a-windows-pc.md', 'docs/setup/downloads.md': 'setup/downloads.md', 'docs/setup/several-computers.md': 'setup/several-computers.md',
     'docs/setup/household-network.md': 'setup/household-network.md', 'docs/setup/add-a-family-member.md': 'setup/add-a-family-member.md',
     'docs/setup/shared-windows-pc.md': 'setup/shared-windows-pc.md', 'docs/setup/member-guide.md': 'setup/member-guide.md',
-    'docs/setup/voicemail.md': 'setup/voicemail.md', 'docs/setup/upgrade-and-backup.md': 'setup/upgrade-and-backup.md',
+    'docs/setup/spanish.md': 'setup/spanish.md', 'docs/setup/voicemail.md': 'setup/voicemail.md', 'docs/setup/upgrade-and-backup.md': 'setup/upgrade-and-backup.md',
     'docs/engineering/README.md': 'engineering/index.md',
     **{'docs/engineering/%s.md' % n: 'engineering/%s.md' % n.split('-', 1)[1] for n in (
         '01-architecture', '02-security-model', '03-machines', '04-add-ons-and-layers', '05-testing', '06-releasing', '07-code-map',
         '08-approvals-and-risk-classes', '09-browsing-and-the-vault', '10-agents-and-background-work', '11-data-and-retention',
         '12-known-security-gaps', '13-remote-mcp-connector', '14-dashboard-api', '15-custom-agents', '16-tools-and-connectors',
-        '17-site-policy-and-platform-kits', '18-task-packets', '19-writing-a-manual-topic', '20-benchmarks-and-grading')},
+        '17-site-policy-and-platform-kits', '18-task-packets', '19-writing-a-manual-topic', '20-benchmarks-and-grading',
+        '21-languages', '22-two-agents-shared-context')},
 }
 ROOT_FILES = {   # files without a guide header: (site page, title, proof level)
     'SECURITY.md': ('engineering/reporting-a-vulnerability.md', 'Reporting a vulnerability', 'reference'),

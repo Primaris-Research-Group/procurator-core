@@ -20,11 +20,16 @@ What is planned, in the open. Nothing here is a promise or a date; each item mov
 | Handover packs sent to your phone; heavy research prepared for your own ChatGPT or Claude plan | 0.57.10, 0.58.0 |
 | Token guardrails: limits on one reply, the cheaper step worker, medium effort, the 5-minute prompt cache | 0.58.1, 0.58.2 |
 | Fewer approval cards on routine errands (`/cards`); Sign in with Google in the vault (browser worker 1.9.0) | 0.58.3 |
+| Read-only tasks that start by themselves and keep their own rules; a locked Mac that says so | 0.58.4, 0.58.5 |
+| Email: reply, reply all and forward in the thread, any file from a received email, sending from app-password mailboxes; long Google Docs corrected in place; PROCURATOR-X builders registered from the server's console | 0.58.6 |
+| Spanish: Telegram, approval cards, the installers, setup and the dashboard; the approval rules read websites in Spanish | 0.58.7, 0.58.8 |
 
 ## Next
 
 | Area | Item |
 |---|---|
+| Agents | **Two agents with shared context:** your chat stays as it is, PROCURATOR-X becomes a second agent for engineering work, each master run gets its own conversation, and they share your decisions. Being built in open pull requests for PROCURATOR-X 0.4 ([the design](engineering/22-two-agents-shared-context.md)) |
+| Languages | A fluent reviewer's pass over the Spanish, and the parts still in English ([the list](setup/spanish.md#still-in-english)) |
 | Setup | Signed and notarized installers for Mac and Windows |
 | Setup | An **Update** button and `procurator upgrade`, `backup`, `rollback` |
 | Setup | Turning phone calls on for the first time from the dashboard, and a test-call button |

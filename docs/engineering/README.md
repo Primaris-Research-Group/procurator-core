@@ -1,7 +1,7 @@
 ---
 title: About this guide
 product: core
-release: 0.57.5
+release: 0.58.8
 status: reference
 audience: engineer
 ---
@@ -31,6 +31,8 @@ How PROCURATOR is built, kept safe, tested and released: for operators, contribu
 | [18. Task packets](18-task-packets.md) | The packet format, its keys and step types, the validator, the Composer |
 | [19. Writing a manual topic](19-writing-a-manual-topic.md) | Front matter, sections, what the manual test checks |
 | [20. Benchmarks and grading](20-benchmarks-and-grading.md) | The live pilot, its method, how runs are graded |
+| [21. Languages](21-languages.md) | English and Spanish: one setting, the catalogues, what is never translated, approval rules on pages in Spanish |
+| [22. Two agents, shared context](22-two-agents-shared-context.md) | The next version: a second agent for engineering work, and what the conversations share. Not in this release |
 
 **Version 2 of this guide.** Contributing is in `CONTRIBUTING.md` and reporting a vulnerability in `SECURITY.md` at the root of the repository; the developer site shows both.
 

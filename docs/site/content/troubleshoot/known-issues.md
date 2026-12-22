@@ -7,7 +7,7 @@ sources: ["integrations/web-plugin/manual/status.md", "integrations/web-plugin/m
 
 The open problems of this release, from the release's fix list, its battery runs and its own notes. Each says what you would notice and what to do. Features that are simply not proven yet are on [What's proven](../start/proven.md), not here.
 
-## Setting up (new in 0.57.4 and 0.57.5)
+## Setting up
 
 The no-terminal setup is new. These are its known limits; each has a way round.
 
@@ -17,7 +17,18 @@ The no-terminal setup is new. These are its known limits; each has a way round.
 | S-3 | The Windows installer has not yet been run on a real PC | Needs its first run | If it stops, the window says why; running it again continues. The terminal way is proven: [Add a Windows PC](../setup/add-a-windows-pc.md#the-terminal-way-proven) |
 | S-4 | Phone calls cannot be switched on from the dashboard on a new server | Limit | The Phone page connects Twilio, the number, text messages and voicemail forwarding; first-time activation of the phone service follows in a later release |
 | S-5 | No **Update** button | Limit | Run the two installer lines again, then each computer's installer: [Upgrade](../setup/upgrade-and-backup.md) |
-| S-6 | Yahoo and AOL mailboxes are read only | Limit | Send from Gmail or iCloud |
+| S-7 | The two server lines, pasted into a Mac's own Terminal, stop with `bad substitution` | Harmless | Nothing was installed or changed. The lines install a server: paste them into the server's console |
+
+## In Spanish (new in 0.58.7 and 0.58.8)
+
+The Spanish has automated tests. It has not been used end to end by a new owner, and a fluent reviewer has not signed off the wording yet.
+
+| Id | What you may notice | Severity | What to do |
+|---|---|---|---|
+| L-1 | *Paste the join line* and *Pairing code* appear in English while a computer is added | Limit | The Spanish window explains both first |
+| L-2 | Some cards (calendar, health), a few dashboard parts, the password import page, `procurator setup` and `procurator doctor` are in English | Limit | [What is still in English](../setup/spanish.md#still-in-english) |
+| L-3 | On a website whose sign-in page is in Spanish, a vault sign-in may stop before it finishes | Fails safely | Take over (`/webtakeover`) and finish it by hand |
+| L-4 | On a website in a third language, every button asks for your approval | By design | The rules cannot read that language, so they do not wave its buttons through |
 
 ## Open defects
 
@@ -50,7 +61,7 @@ Two behaviours are left as they are until the owner decides: background jobs clo
 - **Sites built on Salesforce** are read and operated in a lab of Salesforce's own page runtime (19 checks); not yet on a live site. Other business platforms are only *named* when a page is read.
 - **The iCloud relay** (sender name and attachments on iCloud mail) is the reference box's own setup; on a new install, iCloud mail is sent without it.
 - **Outlook**: read only; attachments and forwarded originals are not read.
-- **Routines, Handover, research reuse, the Install Manager, heavy research, fewer approval cards and Sign in with Google** (0.57.0 to 0.58.3) pass their automated and lab tests and are deployed on the maintainer's server; none is proven live yet. [What's proven](../start/proven.md) has the row for each.
+- **Routines, Handover, research reuse, the Install Manager, heavy research, fewer approval cards and Sign in with Google** (0.57.0 to 0.58.3) pass their automated and lab tests and are deployed on the maintainer's server; none is proven live yet. **Replying and forwarding in a thread and sending from Yahoo and AOL** (0.58.6) and **Spanish** (0.58.7, 0.58.8) pass automated tests only. [What's proven](../start/proven.md) has the row for each.
 - **The dashboard**: the Dec 3 battery's findings are fixed in this release, but its security rows have not been run yet.
 
 ## Being fixed next

@@ -20,6 +20,7 @@ nav = [
     "setup/index.md",
     { "Requirements" = "setup/requirements.md" },
     { "Install on a server" = "setup/install.md" },
+    { "In Spanish · Español" = "setup/spanish.md" },
     { "Accounts and passkeys" = "setup/accounts-and-passkeys.md" },
     { "Check your install" = "setup/check-your-install.md" },
     { "Download the installers" = "setup/downloads.md" },
@@ -77,6 +78,8 @@ nav = [
     { "Computers and the household" = "engineering/machines.md" },
     { "Agents and background work" = "engineering/agents-and-background-work.md" },
     { "Data and retention" = "engineering/data-and-retention.md" },
+    { "Languages" = "engineering/languages.md" },
+    { "Next: two agents, shared context" = "engineering/two-agents-shared-context.md" },
     { "Known security gaps" = "engineering/known-security-gaps.md" },
   ] },
   { "Build and contribute" = [
