@@ -170,7 +170,7 @@ def statute_key(url,title=''):
 class CreationRejected(ValueError):
     """Provider explicitly refused creation; no browser was admitted."""
 
-VOLATILE=('new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read')   # 0.55.0: light_read
+VOLATILE=('new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending')   # 0.55.0: light_read; 0.59.0 (S3): pending
 CONTROL_VOLATILE=('covered_by','options_count')   # 0.37.0: what covers a control changes as the page moves; never part of an approval (same list in runner.cjs)
 def digest(value):
     if isinstance(value,dict):
@@ -589,7 +589,13 @@ def driver_result(raw,operation,step_count,timed_out=False):
     # Protocol 2 drivers announce each effect immediately before performing it
     # (synchronous pipe write). With no announcement, nothing was clicked/typed.
     protocol=max((x.get('version',0) for x in frames if x.get('event')=='protocol' and type(x.get('version')) is int),default=0)
-    effects=any(x.get('event')=='effect_started' for x in frames)
+    # 0.59.0 (S4): driver 0.48.0 takes back, right after announcing it, an effect the browser refused before any input reached
+    # the page (effect_withdrawn). Counted in order and never below zero, so a stray withdrawal cannot hide a later effect.
+    pending=0
+    for x in frames:
+        if x.get('event')=='effect_started':pending+=1
+        elif x.get('event')=='effect_withdrawn' and pending>0:pending-=1
+    effects=pending>0
     final=next((x for x in reversed(frames) if 'event' not in x and isinstance(x.get('ok'),bool)),None)
     stage=next((x.get('stage') for x in reversed(frames) if x.get('event')=='phase'),None)
     if stage not in ('connect','snapshot_before','action','snapshot_after'):stage=None
@@ -1326,6 +1332,7 @@ class Broker:
         if not all(isinstance(x,dict) and x.get('kind') in ('fill','select','click','navigate') for x in steps):return None
         snap=seen['snapshot']
         if (snap.get('readiness') or {}).get('state') in ('verification_in_progress','verification_required','loading'):return None
+        if snap.get('pending'):return None   # 0.59.0 (S3): read while the page still waited for its own data
         if snap.get('controls_truncated') or any(c.get('value_truncated') for c in snap['controls']):return None
         if self.health_session(s) or s.get('project_source'):return None
         with self.db() as db:
