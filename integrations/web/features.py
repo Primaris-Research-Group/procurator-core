@@ -30,7 +30,8 @@ STATE = Path(os.environ.get('PROCURATOR_STATE') or '/var/lib/procurator-web')
 CAPABILITIES = ('features.v1', 'conversations.v1', 'context-providers.v1',   # MA-01: conversations.py, add-on context providers
                 'shared-recall.v1',                                          # MA-03: shared_context.py
                 'dashboard-conversations.v1',                                # MA-05: dashboard_conversations.py, dashboard.conversation
-                'progress-drafts.v1')                                        # MA-06: progress_drafts.py, the mail binding
+                'progress-drafts.v1',                                        # MA-06: progress_drafts.py, the mail binding
+                'scoped-controls.v1')                                        # MA-07: conv_status names the switches; the add-on's proposals
 
 # name -> (what it turns on, the switches it needs, the capability that must exist before it can be switched on)
 SWITCHES = {

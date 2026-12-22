@@ -33,7 +33,7 @@ class Switches(unittest.TestCase):
         """MA-00 shipped the switches only; MA-01 builds conversations (and add-on context providers). The rest stay refused
         until their assignment adds the capability."""
         self.assertEqual(F.CAPABILITIES, ('features.v1', 'conversations.v1', 'context-providers.v1', 'shared-recall.v1', 'dashboard-conversations.v1',
-                                          'progress-drafts.v1'))
+                                          'progress-drafts.v1', 'scoped-controls.v1'))
         f = F.Features(self.path)
         for name in sorted(set(F.SWITCHES) - {'conversations', 'shared_recall'}):
             with self.assertRaisesRegex(F.FeatureError, 'not built into this PROCURATOR yet|needs'):
@@ -88,11 +88,12 @@ class Switches(unittest.TestCase):
         self.assertRegex(out[0], r'^conversations +off ')
         self.assertRegex(out[1], r'^shared_recall +off ')
         self.assertRegex(out[2], r'^progress_drafts +off ')              # MA-06: built
-        self.assertTrue(all('not built yet' in line for line in out[3:]), out)
+        self.assertRegex(out[3], r'^controls +off ')                     # MA-07: built
+        self.assertTrue(all('not built yet' in line for line in out[4:]), out)
         del out[:]
         self.assertEqual(F.main(['on', 'progress_drafts'], out=out.append), 1)   # it needs conversations and shared_recall on first
         self.assertIn('shared_recall', out[-1])
-        self.assertEqual(F.main(['on', 'controls'], out=out.append), 1)
+        self.assertEqual(F.main(['on', 'topic_routing'], out=out.append), 1)
         self.assertIn('Upgrade PROCURATOR', out[-1])
         self.assertEqual(F.main(['on', 'conversations'], out=out.append), 0)
         self.assertEqual(F.main(['off', 'conversations'], out=out.append), 0)

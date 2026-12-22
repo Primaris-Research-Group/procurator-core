@@ -287,7 +287,7 @@ def rid(tag):
 # 0.56.1 (fix list F7): E07 looked for "0.20.0" in the release table, which the 0.56.0 manual no longer lists. It now checks
 # what matters: the plugin's version, the manual's own version, its topic count and a row for this release.
 B11_REFUSALS = ('second step', 'There is no vault sign-in to finish')   # 0.53.3 wording, and 0.56.1's
-MANUAL_TOPICS = 31   # 0.56.1: the dashboard topic; 0.56.5: links; 0.57.2: research, handover; 0.57.4: setup; 0.58.0: heavy; v0.4.0: conversations
+MANUAL_TOPICS = 32   # 0.56.1: the dashboard topic; 0.56.5: links; 0.57.2: research, handover; 0.57.4: setup; 0.58.0: heavy; v0.4.0: conversations, conversation-work
 
 
 def e07_js(plugin='/opt/procurator/integrations/web-plugin'):

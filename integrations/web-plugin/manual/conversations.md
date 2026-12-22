@@ -3,9 +3,9 @@ id: conversations
 title: Conversations with PROCURATOR-X and Master Runs, and what they share
 audience: both
 status: tested
-keywords: [x, procurator-x, conversation, conversations, agent, agents, run agent, master run conversation, shared, share, shared context, decision, decisions, preference, what did x say, forget fact, dashboard conversations, open agent, what changed, update email, progress email, email jordan an update, what did we tell]
+keywords: [x, procurator-x, conversation, conversations, agent, agents, run agent, master run conversation, shared, share, shared context, decision, decisions, preference, what did x say, forget fact, dashboard conversations, open agent, what changed]
 commands: [/x, /xrun, /shared]
-tools: [shared_context_save, shared_context_search, progress_update_prepare, progress_update_handoff]
+tools: [shared_context_save, shared_context_search]
 since: 0.59.0
 ---
 ## What it is
@@ -25,17 +25,6 @@ since: 0.59.0
 - **What changed?** lists the answers and the decisions, preferences and results recorded since you last opened it, and for a run its current state. It reads the server only; no model is asked.
 - **Archive**: the conversation stays readable and still takes questions; it gets no tools.
 - A run's page header (from PROCURATOR-X) shows its repository, last report, whether the builder is working and an open question. Talking there does not change the run: approvals, notes and answers stay on the Builds page and in Telegram.
-
-## Update emails
-- In your chat: "email Jordan an update on the Atlas installer since Monday". PROCURATOR reads the run's current state (checks as the builder reported them, the open question, the pull request), your decisions and preferences for it, and what you last told Jordan. Then it drafts the email and sends you the usual review. If two runs could be meant, it asks you which one first.
-- The review comes in two parts. First a **private** message with what the email was written from (never in the email). Then the email itself with its /mailsend line and the one sentence your conversations will record after it is sent.
-- Just before it sends, PROCURATOR checks the runs again:
-  - Only a new report time: it sends.
-  - A changed blocker, a new check result, a new decision or a new tested commit: it does **not** send, and that draft can never be sent. Ask for a refreshed update; it gets its own review.
-  - The state cannot be read right now (the server restarting): nothing is sent. Send the same /mailsend line again in a minute.
-- Only a send the mail provider confirmed is shared. Then PROCURATOR-X and the run can tell you what Jordan was told, and the next update starts from it ("since my last update"). A send that could not be confirmed is never resent; it counts as sent only once the mail record shows it.
-- PROCURATOR-X or a run cannot draft or send mail. Asked for an update email, they pass the request to your chat (progress_update_handoff), and PROCURATOR drafts it there.
-- On the server it needs the progress_drafts switch: sudo procurator features on progress_drafts (after conversations and shared_recall). Other email is unaffected, on or off.
 
 ## What each one sees
 | Conversation | Sees |
@@ -58,9 +47,9 @@ since: 0.59.0
 - One turn per conversation at a time. More than three waiting messages are refused, and a message that waits 10 minutes is dropped and says so. An idle conversation costs nothing.
 
 ## Status
-Tested (0.59.0 candidate): unit tests on the broker store and sharing rules, the plugin's tools, prompts, /x and the turn gate, the dashboard pages and their message queue, and end-to-end tests of the real plugin against the real store with a stand-in model (/x, and two dashboard tabs on two runs). The update email is tested end to end through the real mail service and Core's real sources with a mail transport that cannot reach the network. Not yet run on a live server, in a browser or with a real mailbox.
+Tested (0.59.0 candidate): unit tests on the broker store and sharing rules, the plugin's tools, prompts, /x and the turn gate, the dashboard pages and their message queue, and end-to-end tests of the real plugin against the real store with a stand-in model (/x, and two dashboard tabs on two runs). Not yet run on a live server or in a browser. Update emails and changes proposed in a conversation: the conversation-work topic.
 
 ## Limits
 - No Telegram topics for these conversations yet: use /x and /xrun in your chat, or the dashboard.
 - Your own conversation with PROCURATOR (Core) stays in Telegram; the dashboard talks to PROCURATOR-X and the runs.
-- A run conversation does not steer its builder. Steering stays with PROCURATOR-X's own owner commands (build notes, pause, cancel).
+- A conversation never steers a builder by itself: it proposes a change and you confirm it (conversation-work topic).

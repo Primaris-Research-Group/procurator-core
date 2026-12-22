@@ -655,7 +655,11 @@ class Conversations:
             n = {t: db.execute('SELECT COUNT(*) FROM %s' % t).fetchone()[0] for t in ('threads', 'turns')}
             n['routes'] = db.execute('SELECT COUNT(*) FROM routes WHERE active=1').fetchone()[0]
             n['sessions'] = db.execute('SELECT COUNT(*) FROM sessions WHERE active=1').fetchone()[0]
-        return dict(n, on=self.on(), schema=SCHEMA)
+        try:                                              # MA-07: which switches are on, for an add-on that gates on one
+            switches = sorted(k for k, v in (self.features.read() if self.features is not None else {}).items() if v is True)
+        except Exception:
+            switches = []
+        return dict(n, on=self.on(), schema=SCHEMA, switches=switches)
 
     def call(self, action, args, privileged=False):
         if not privileged:

@@ -82,6 +82,7 @@ TOPICS = {
     'health': 'use/health.md', 'devices': 'use/devices.md', 'models': 'use/models.md', 'settings': 'use/settings.md',
     'dashboard': 'use/dashboard.md', 'about': 'use/about.md', 'routines': 'use/routines.md', 'research': 'use/research.md',
     'heavy': 'use/heavy.md', 'handover': 'use/handover.md', 'links': 'use/links.md', 'conversations': 'use/conversations.md',
+    'conversation-work': 'use/conversation-work.md',
     'status': 'start/proven.md', 'troubleshooting': 'troubleshoot/index.md', 'testing': 'engineering/how-features-are-proven.md',
     'admin': 'setup/administer.md', 'releases': 'releases/history.md',
 }
@@ -131,8 +132,8 @@ RISK_WORDS = {   # integrations/web/connectors.py
 SOURCE_FIXES = [
     ('scheduling@clinic.org', 'scheduling@clinic.example.org', 'integrations/web-plugin/health.mjs (/healthconnect help)'),
 ]
-X_COMMANDS = {'buildapprove', 'buildcancel', 'buildfrom', 'buildlog', 'buildnote', 'buildreview', 'buildstatus'}
-X_TOOLS = {'build_cancel', 'build_prepare', 'build_status'}
+X_COMMANDS = {'buildapprove', 'buildcancel', 'buildfrom', 'buildlog', 'buildnote', 'buildreview', 'buildstatus', 'xconfirm', 'xproposals'}   # v0.4.0 MA-07: X's change commands
+X_TOOLS = {'build_cancel', 'build_prepare', 'build_status', 'run_change_propose'}
 
 
 def front_matter(text):
