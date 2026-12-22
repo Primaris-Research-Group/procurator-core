@@ -2,6 +2,11 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## Unreleased — browser worker 1.9.2: the two pages on your computer in PROCURATOR's look
+
+- The password import and vault pairing pages, which the browser worker opens on the Mac or the PC, have the logo and the website's look (they were white pages with blue buttons and no logo). Nothing they do changed: the same steps, the same code to compare, the same words, and they still load nothing from elsewhere.
+- **Every connected computer will show "update" on the dashboard** once a server runs this, as with any new worker version. 1.9.1 is the number of the speed release, which was planned first; releasing both together asks for one update instead of two.
+
 ## 0.58.9 — 2026-12-21 — Every screen in the look of the website: dashboard, sign-in, setup, installers (web 0.58.9, mail 0.9.13, voice 0.9.2)
 
 The owner asked for the installers, the dashboard, the sign-in page and everything else PROCURATOR shows to have the design of the landing page, with the official logos. The colours, fonts and logo had been on the box's pages since 0.56.2; a review of every screen found what still differed.
