@@ -100,7 +100,7 @@ const SCOPED = /^agent:main:(?:deepwork-|mission-)/;
 export const CONV_KEY = Symbol.for('procurator.convScope');
 export const CONV = /^agent:main:conv-/;
 export const CONV_OPEN_HOOKS = new Set(['procurator-conversation']);   // the conversation's own note and thread turns
-const CONV_BOUND_HOOKS = new Set(['procurator-identity']);              // who the assistant is: any bound conversation
+const CONV_BOUND_HOOKS = new Set(['procurator-identity', 'procurator-language']);   // who the assistant is, and the owner's language: any bound conversation
 export const ANY_TOOL = Object.freeze({has: () => true});
 export function convScope(sessionKey, registry = globalThis) {
   const fn = registry[CONV_KEY];
