@@ -128,7 +128,7 @@ export function threadText(recent) {
 
 export function registerConversations(api, call, {scopes = new ConvScopes(call), blocks = turnBlocks(), every = 15000,
   setTimer = (f, ms) => setInterval(f, ms), registry = globalThis, gateway = null, ownerContext = () => {}, owner = null,
-  quickMs = 25000, turnGate = null} = {}) {   // /x answers inline within 25 s; a longer turn's answer follows as its own message
+  quickMs = 25000, turnGate = null, posts = false, pause = ms => new Promise(r => setTimeout(r, ms))} = {}) {   // /x answers inline within 25 s; a longer turn's answer follows as its own message
   scopes.publish(registry);
   void scopes.refreshAll();
   const timer = setTimer(() => void scopes.refreshAll(), every); timer?.unref?.();
@@ -292,6 +292,40 @@ export function registerConversations(api, call, {scopes = new ConvScopes(call),
       }});
   } catch (e) { console.warn('[procurator-web] conversation commands not registered: ' + (e?.message || e)); }
 
+  // MA-05: what the owner writes on the dashboard. The broker stored each message as an owner turn in the thread the page
+  // named and queued it; this loop takes it (conv_posts_wait, handed over once), runs the turn in that thread's own session
+  // through the same gate as /x, stores the answer as that thread's agent turn (the event the agent_end hook below uses, so it
+  // is stored once) and reports the outcome (conv_post_done). The session comes from the store: a reply cannot land in
+  // another conversation, whichever page the owner is looking at meanwhile.
+  async function answerPost(p) {
+    if (!KEY.test(String(p?.session_key || '')) || !String(p?.body || '').trim()) throw new Error('That message has no conversation to answer it.');
+    if (!gateway) throw new Error('This gateway cannot start a conversation turn.');
+    await scopes.refresh(p.session_key);
+    const key = 'procurator-conv:' + p.session_key + ':' + p.seq;
+    let runId = '';
+    const answer = await gate.run(p.thread, () => gateway('agent', {agentId: 'main', sessionKey: p.session_key, message: String(p.body), deliver: false, idempotencyKey: key}, 60000)
+      .then(first => { runId = String((first?.result ?? first)?.runId ?? first?.runId ?? ''); return awaitRun(gateway, first, {sessionKey: p.session_key, stopOnDeadline: false}); })
+      .then(({text, last}) => String(text || last || '').trim()));
+    const event = runId ? 'run:' + runId.replace(EVENT, '').slice(0, 100) : 'post:' + String(p.request_id).replace(EVENT, '').slice(0, 100);
+    const r = await call('conv_reply', {session_key: p.session_key, event_id: event, body: (answer || '(no answer)').slice(0, 16000)}, true);
+    return call('conv_post_done', {request_id: p.request_id, state: 'answered', answer_seq: r.seq}, true);
+  }
+  async function servePosts(stop = () => false) {
+    while (!stop()) {
+      let got;
+      try { got = await call('conv_posts_wait', {timeout_s: 20}, true); }
+      catch { if (!stop()) await pause(30000); continue; }        // off, or the broker restarting: look again in 30 s
+      for (const p of Array.isArray(got?.posts) ? got.posts : []) {
+        // Each its own turn: the gate keeps one turn per thread, in order, and conversations off the chat's slot.
+        void answerPost(p).catch(async e => {
+          try { await call('conv_post_done', {request_id: p.request_id, state: 'failed', note: String(e?.message || e).slice(0, 280)}, true); } catch { }
+        });
+      }
+    }
+  }
+  const PKEY = Symbol.for('procurator.conversation.posts');
+  if (posts && gateway && !registry[PKEY]) { registry[PKEY] = true; servePosts().catch(() => { registry[PKEY] = false; }); }
+
   on('agent_end', async (event, ctx) => {
     try {
       if (!mine(ctx) || event?.success === false) return;
@@ -307,5 +341,5 @@ export function registerConversations(api, call, {scopes = new ConvScopes(call),
   const drop = (_e, ctx) => { try { const p = String(ctx?.sessionKey || '') + '\n'; for (const id of [...seen.keys()]) if (id.startsWith(p)) seen.delete(id); } catch { } };
   on('before_reset', drop);
   on('session_end', drop);
-  return {scopes};
+  return {scopes, servePosts, answerPost};
 }

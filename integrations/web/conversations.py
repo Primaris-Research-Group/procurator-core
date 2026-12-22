@@ -17,9 +17,16 @@ decided on the server:
            what to read (the request names only that, never whose) and where the server keeps state (env: gateway_state,
            state, now).
 
+  post     (MA-05) a message the owner writes on the dashboard: stored at once as an owner turn in the thread the page names
+           (an authenticated owner page addresses a thread by its ID, so no route is involved), and queued for the gateway
+           plugin, which long-polls conv_posts_wait, runs the turn in that thread's own session and reports conv_post_done.
+           The browser's request ID makes a repeated click or a reconnect one message; a post nobody picks up within two
+           minutes is answered "not run" and never run late, and one picked up but never answered is marked failed.
+
 Existing personal history (recall.py) stays Core-only and is not touched: nothing here reads it or infers old assignments.
 Owner-socket only, and off until `sudo procurator features on conversations` (features.py). Standard library only.
 """
+import hashlib
 import json
 import re
 import secrets
@@ -37,6 +44,12 @@ MAX_RESULT = 16000          # characters of JSON a provider may return
 SESSION_PREFIX = 'agent:main:conv-'
 SESSION = re.compile(r'^agent:main:conv-([0-9a-f]{16})$')
 THREAD = re.compile(r'^[0-9a-f]{16}$')
+POST_ID = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
+MAX_POST = 4000             # characters the owner may write in one dashboard message
+PICKUP_S = 120              # a dashboard post nobody picked up by then is "not run", and never runs late
+ANSWER_S = 900              # one picked up but not answered by then is "failed" (the gateway may have restarted)
+KEEP_POSTS_S = 7 * 86400
+DASH_ROLES = ('x', 'run')   # the owner's own Core conversation stays where it is (Telegram); the dashboard talks to X and runs
 OWNER = re.compile(r'^[a-z][a-z0-9-]{0,63}$')
 CHANNEL = re.compile(r'^[a-z][a-z0-9-]{0,20}$')
 TOKEN = re.compile(r'^[A-Za-z0-9._:@/+=-]{1,120}$')
@@ -57,7 +70,7 @@ ROLE_DEFAULTS = {
 }
 ACTIONS = ('conv_status', 'conv_scopes', 'conv_thread_ensure', 'conv_archive', 'conv_route_bind', 'conv_route_revoke',
            'conv_inbound', 'conv_session_bind', 'conv_session_revoke', 'conv_session_scope', 'conv_reply', 'conv_recent',
-           'conv_search', 'conv_context', 'conv_capacity')
+           'conv_search', 'conv_context', 'conv_capacity', 'conv_posts_wait', 'conv_post_done')
 ALWAYS = ('conv_status', 'conv_scopes', 'conv_capacity')     # answer while switched off (what is on; no sessions)
 WITHHELD = '(not kept: this message named a health connection, grant or effect)'
 OFF = 'Conversations are off on this server. To turn them on: sudo procurator features on conversations'
@@ -93,6 +106,7 @@ class Conversations:
         self.screen = screen              # text -> True when it must not be kept (the broker's health check, as for chat memory)
         self.provider_env = dict(provider_env or {})   # where a provider may read from: {'gateway_state': ..., 'state': ...}
         self._lock = threading.RLock()
+        self._posted = threading.Condition()   # wakes the plugin's long poll when the dashboard posts
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._migrate(installation)
 
@@ -160,6 +174,16 @@ class Conversations:
                   reply_to TEXT CHECK(reply_to IS NULL OR length(reply_to) <= 30),
                   refs TEXT NOT NULL DEFAULT '[]' CHECK(length(refs) <= 4000),
                   PRIMARY KEY(thread_id, seq), UNIQUE(thread_id, event_id));
+                CREATE TABLE IF NOT EXISTS posts(
+                  request_id TEXT PRIMARY KEY CHECK(length(request_id) BETWEEN 8 AND 64),
+                  thread_id TEXT NOT NULL REFERENCES threads(id),
+                  seq INTEGER NOT NULL CHECK(seq >= 1),
+                  digest TEXT NOT NULL CHECK(length(digest) = 64),
+                  state TEXT NOT NULL CHECK(state IN ('queued','answered','failed','not_run')),
+                  created REAL NOT NULL, delivered REAL, done REAL,
+                  answer_seq INTEGER,
+                  note TEXT CHECK(note IS NULL OR length(note) <= 300));
+                CREATE INDEX IF NOT EXISTS posts_by_thread ON posts(thread_id, seq);
                 CREATE TABLE IF NOT EXISTS sessions(
                   session_key TEXT PRIMARY KEY,
                   thread_id TEXT NOT NULL UNIQUE REFERENCES threads(id),
@@ -373,6 +397,154 @@ class Conversations:
                               [scope['thread']] + args + [max(1, min(int(limit or 10), 20))]).fetchall()
         return {'thread': scope['thread'], 'hits': [self._turn(r) for r in rows]}
 
+    # -- the dashboard (MA-05) ---------------------------------------------------------------------------------------------
+    def find_thread(self, owner, role, job_key=''):
+        """The existing thread for this role and job, or None. Never creates one: a page cannot start a run's conversation."""
+        if role not in ROLES:
+            return None
+        with self.db() as db:
+            row = db.execute('SELECT * FROM threads WHERE owner=? AND installation=? AND role=? AND job_key=?',
+                             (owner, self.installation, role, '' if job_key in (None, '') else str(job_key))).fetchone()
+        return self._thread(row) if row else None
+
+    def _sweep_posts(self, db):
+        t = self.now()
+        db.execute("UPDATE posts SET state='not_run', done=?, note=? WHERE state='queued' AND delivered IS NULL AND created<?",
+                   (t, 'Not answered: the assistant did not pick this up within two minutes (it may be restarting). Nothing was run; ask again.', t - PICKUP_S))
+        db.execute("UPDATE posts SET state='failed', done=?, note=? WHERE state='queued' AND delivered IS NOT NULL AND delivered<?",
+                   (t, 'No answer came back (the assistant may have restarted during the turn). Ask again.', t - ANSWER_S))
+        db.execute('DELETE FROM posts WHERE created<? AND state!=?', (t - KEEP_POSTS_S, 'queued'))
+
+    @staticmethod
+    def _post(row):
+        return {'request_id': row['request_id'], 'thread': row['thread_id'], 'seq': row['seq'], 'state': row['state'],
+                'answer_seq': row['answer_seq'], 'note': row['note'], 'created': row['created']}
+
+    def post(self, owner, thread_id, body, request_id):
+        """The owner's message from the dashboard, into the thread the page names. Stored now as an owner turn; queued for the
+        plugin. The same request ID with the same text is the same message (a second click, a reconnect); with other text or
+        another thread it is refused."""
+        if not self.on():
+            raise Refused(OFF)
+        if not isinstance(request_id, str) or not POST_ID.match(request_id):
+            raise Refused('Each message needs a request id (8-64 letters, digits, - or _). Reload the page.')
+        text = _clean(body, MAX_POST + 1).strip()
+        if not text:
+            raise Refused('Write a message first.')
+        if len(text) > MAX_POST:
+            raise Refused('A message is at most %d characters.' % MAX_POST)
+        digest = hashlib.sha256((str(thread_id) + '\n' + text).encode()).hexdigest()
+        with self._lock, self.db(write=True) as db:
+            row = self._owned(db, owner, thread_id)
+            if row['role'] not in DASH_ROLES:
+                raise Refused('Your own conversation with PROCURATOR stays in Telegram; this page talks to PROCURATOR-X and the runs.')
+            self._sweep_posts(db)
+            old = db.execute('SELECT * FROM posts WHERE request_id=?', (request_id,)).fetchone()
+            if old:
+                if old['thread_id'] != thread_id or old['digest'] != digest:
+                    raise Refused('That request id was already used for a different message. Reload the page.')
+                return dict(self._post(old), duplicate=True)
+            turn = self._append(db, owner, thread_id, 'dash:' + request_id, 'owner', text)
+            self._session_in(db, owner, thread_id)
+            db.execute('INSERT INTO posts(request_id, thread_id, seq, digest, state, created) VALUES(?,?,?,?,?,?)',
+                       (request_id, thread_id, turn['seq'], digest, 'queued', self.now()))
+            out = self._post(db.execute('SELECT * FROM posts WHERE request_id=?', (request_id,)).fetchone())
+        with self._posted:
+            self._posted.notify_all()
+        return dict(out, duplicate=False)
+
+    def posts_wait(self, timeout_s=20.0):
+        """The plugin's long poll: posts not yet picked up, each marked picked up as it is handed over (handed over once)."""
+        end = time.monotonic() + min(max(float(timeout_s or 0), 0.0), 25.0)
+        while True:
+            if not self.on():
+                return {'on': False, 'posts': []}
+            with self._lock, self.db(write=True) as db:
+                self._sweep_posts(db)
+                rows = db.execute("SELECT p.*, t.role, t.job_key, t.owner, u.body FROM posts p JOIN threads t ON t.id=p.thread_id "
+                                  "JOIN turns u ON u.thread_id=p.thread_id AND u.seq=p.seq WHERE p.state='queued' AND p.delivered IS NULL "
+                                  "AND t.installation=? ORDER BY p.created LIMIT 5", (self.installation,)).fetchall()
+                out = []
+                for r in rows:
+                    key, gen = self._session_in(db, r['owner'], r['thread_id'])
+                    db.execute('UPDATE posts SET delivered=? WHERE request_id=?', (self.now(), r['request_id']))
+                    out.append({'request_id': r['request_id'], 'thread': r['thread_id'], 'role': r['role'], 'job': r['job_key'] or None,
+                                'seq': r['seq'], 'session_key': key, 'body': r['body']})
+            if out:
+                return {'on': True, 'posts': out}
+            left = end - time.monotonic()
+            if left <= 0:
+                return {'on': True, 'posts': []}
+            with self._posted:
+                self._posted.wait(min(left, 1.0))
+
+    def post_done(self, request_id, state, answer_seq=None, note=None):
+        """The plugin's outcome for one post: answered (with the agent turn that answers it) or failed. The first one counts."""
+        if not isinstance(request_id, str) or not POST_ID.match(request_id):
+            raise Refused('request_id is not a post id')
+        if state not in ('answered', 'failed'):
+            raise Refused('state is answered or failed')
+        with self._lock, self.db(write=True) as db:
+            row = db.execute('SELECT * FROM posts WHERE request_id=?', (request_id,)).fetchone()
+            if not row:
+                raise Refused('No such post.')
+            if row['state'] != 'queued':
+                return dict(self._post(row), recorded=False)
+            seq = None
+            if state == 'answered':
+                try:
+                    seq = int(answer_seq)
+                except (TypeError, ValueError):
+                    raise Refused('an answered post names its answer turn (answer_seq)')
+                hit = db.execute("SELECT 1 FROM turns WHERE thread_id=? AND seq=? AND speaker='agent' AND seq>?",
+                                 (row['thread_id'], seq, row['seq'])).fetchone()
+                if not hit:
+                    raise Refused('answer_seq is not an answer in this conversation after the message')
+            db.execute('UPDATE posts SET state=?, done=?, answer_seq=?, note=? WHERE request_id=?',
+                       (state, self.now(), seq, None if note in (None, '') else _clean(note, 300), request_id))
+            return dict(self._post(db.execute('SELECT * FROM posts WHERE request_id=?', (request_id,)).fetchone()), recorded=True)
+
+    def _summary(self, db, row):
+        last = db.execute('SELECT seq, ts, speaker FROM turns WHERE thread_id=? ORDER BY seq DESC LIMIT 1', (row['id'],)).fetchone()
+        waiting = db.execute("SELECT COUNT(*) FROM posts WHERE thread_id=? AND state='queued'", (row['id'],)).fetchone()[0]
+        return dict(self._thread(row), updated=row['updated'], created=row['created'], last_seq=last['seq'] if last else 0,
+                    last_ts=last['ts'] if last else None, last_speaker=last['speaker'] if last else None, waiting=waiting)
+
+    def dash_threads(self, owner, query=None, limit=100):
+        """The owner's X and run conversations for the dashboard list: PROCURATOR-X first, then the newest. With a query, the
+        ones whose title, job, project or turns hold every word."""
+        words = [w for w in re.split(r'\s+', _short(query or '', 200, 'query').strip()) if w][:8]
+        sql = "SELECT * FROM threads WHERE owner=? AND installation=? AND role IN ('x','run')"
+        args = [owner, self.installation]
+        for w in words:
+            pat = '%' + w.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+            sql += (" AND (title LIKE ? ESCAPE '\\' OR job_key LIKE ? ESCAPE '\\' OR COALESCE(project,'') LIKE ? ESCAPE '\\' OR EXISTS("
+                    "SELECT 1 FROM turns u WHERE u.thread_id=threads.id AND u.body LIKE ? ESCAPE '\\'))")
+            args += [pat] * 4
+        sql += " ORDER BY (role='x') DESC, updated DESC LIMIT ?"
+        args.append(max(1, min(int(limit or 100), 200)))
+        with self._lock, self.db(write=True) as db:
+            self._sweep_posts(db)
+            return [self._summary(db, r) for r in db.execute(sql, args).fetchall()]
+
+    def dash_view(self, owner, thread_id, after=0, limit=200):
+        """One conversation for the dashboard: its turns after `after` (oldest first) and the state of its recent posts. Only
+        the thread the page names; another owner's thread or none gets the same refusal."""
+        try:
+            after = max(0, int(after or 0))
+        except (TypeError, ValueError):
+            after = 0
+        limit = max(1, min(int(limit or 200), 200))
+        with self._lock, self.db(write=True) as db:
+            row = self._owned(db, owner, thread_id)
+            self._sweep_posts(db)
+            rows = db.execute('SELECT * FROM turns WHERE thread_id=? AND seq>? ORDER BY seq LIMIT ?', (thread_id, after, limit)).fetchall()
+            posts = db.execute('SELECT * FROM posts WHERE thread_id=? AND (seq>? OR state=?) ORDER BY seq DESC LIMIT 50',
+                               (thread_id, max(0, after - 50), 'queued')).fetchall()
+            info = self._summary(db, row)
+        return {'thread': info, 'turns': [self._turn(r) for r in rows], 'posts': [self._post(p) for p in reversed(posts)],
+                'more': len(rows) == limit}
+
     # -- sessions ---------------------------------------------------------------------------------------------------------
     def _session_in(self, db, owner, thread_id):
         key = SESSION_PREFIX + thread_id
@@ -521,4 +693,8 @@ class Conversations:
             return self.recent_for(a.get('session_key'), a.get('limit') or 20)
         if action == 'conv_search':
             return self.search_for(a.get('session_key'), a.get('query'), a.get('limit') or 10)
+        if action == 'conv_posts_wait':
+            return self.posts_wait(a.get('timeout_s', 20))
+        if action == 'conv_post_done':
+            return self.post_done(a.get('request_id'), a.get('state'), a.get('answer_seq'), a.get('note'))
         return self.context(a.get('session_key'), a.get('provider'), a.get('ref'))
