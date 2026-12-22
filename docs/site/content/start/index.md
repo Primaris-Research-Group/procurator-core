@@ -17,7 +17,7 @@ Three things set it apart:
 
 | Area | In short | Guide |
 |---|---|---|
-| Email, calendar, contacts | Reads, searches and drafts Gmail and iCloud mail; sends only after your approval. Reads Yahoo and AOL mailboxes, and Outlook in your own signed-in browser. Calendar events, reminders, tasks | [Email](../use/email.md) |
+| Email, calendar, contacts | Reads, searches and drafts Gmail, iCloud, Yahoo and AOL mail, and replies or forwards in the same thread; sends only after your approval. Reads Outlook in your own signed-in browser. Calendar events, reminders, tasks | [Email](../use/email.md) |
 | Websites | Opens a real Chrome on your Mac or PC (or a cloud browser for non-sensitive pages), reads pages, fills forms and carts, and stops for you before anything final | [Browser](../use/browser.md), [Errands](../use/tasks.md) |
 | Sign-ins | Passwords sealed for one machine and typed there, never seen by the model; you approve each sign-in with Face ID. Import your logins from Chrome, Apple Passwords or your password manager | [Sign-ins and the vault](../use/signin.md) |
 | Phone calls | Places calls you approve, lets you listen in, and reports with a transcript. Answers the calls you miss as your voicemail | [Calls](../use/calls.md) |
@@ -25,6 +25,7 @@ Three things set it apart:
 | Research | Keeps every search and source, never searches a settled question twice, reads cases and regulations by citation, and can hand a matter to Claude, ChatGPT or Codex and check what comes back | [Research](../use/research.md), [Handover](../use/handover.md) |
 | Routines | A low-stakes step you have approved three times can be saved, with your passkey, to run with one card or none, inside fixed limits. Off by default | [Routines](../use/routines.md) |
 | Memory and documents | A searchable memory of your chats, files you send, and documents from Drive | [Memory](../use/memory.md) |
+| Languages | Writes to you in English or Spanish: chat, approval cards, setup, installers and dashboard | [PROCURATOR in Spanish](../setup/spanish.md) |
 | Dashboard | Usage and cost, machines, activity, agents, the vault, exports, and a Setup page that lists every part with its next step | [Dashboard](../use/dashboard.md), [Setup](../use/setup.md) |
 
 How well each of these is proven is on [What's proven](proven.md).
@@ -51,7 +52,7 @@ The full picture is in [Architecture](../engineering/architecture.md).
 | Edition | What it is | On this site |
 |---|---|---|
 | **PROCURATOR** | Everything above | Yes |
-| **PROCURATOR-X** | An add-on laid over a matching PROCURATOR release: code builds on your own Mac, PC or a separate workbench server, with build approvals by passkey. In preview, in its own repository | No: [its own pages](https://procurator.primaris-research.org/x/) |
+| **PROCURATOR-X** | An add-on laid over a matching PROCURATOR release: code builds on your own Mac, PC or a separate workbench server, with build approvals by passkey. In preview, in its own repository. Its next version adds [a second agent that shares context with your chat](../engineering/two-agents-shared-context.md) | No: [its own pages](https://procurator.primaris-research.org/x/) |
 
 An add-on reaches the core only through declared extension points, and the core never imports add-on files. See [Add-ons](../engineering/add-ons-and-layers.md).
 

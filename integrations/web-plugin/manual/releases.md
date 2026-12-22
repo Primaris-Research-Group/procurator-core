@@ -12,15 +12,16 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.58.9 | Dec 21 | The dashboard, sign-in, setup and installers in the look of the website; Settings › Appearance (dark, light) |
 | 0.58.8 (mail 0.9.13, voice 0.9.2) | Dec 21 | Spanish from the first step: installers, setup errors, passkey page, dashboard. Not proven live |
 | 0.58.7 (mail 0.9.12, voice 0.9.1) | Dec 21 | Spanish: `/language es`, approval cards, web pages |
 | 0.58.6 (mail 0.9.11) | Dec 21 | Long Google Docs corrected in place; every agent reads every research source; emails read in full; longer task notes. Email: reply, reply-all, forward, attachments, app-password mailboxes. `machine add … --builder` |
 | 0.58.5 | Dec 19 | Read-only tasks: rules such as "read only" or "stay on this site" are checked against what the task did; no review cards; dates and counts in search forms. A locked Mac pauses its task with one message. A "Search" label never makes a button a search. Long-text refusals name the field and its limit |
 | 0.58.4 | Dec 17 | Pilot fixes: read-only tasks start by themselves on any browser; an answer counts 10 min after its browser closed; your saved email on sign-up forms |
-| 0.58.3 | Dec 16 | Fewer approval cards on routine errands: the task card also covers saving your own edits, ordinary ticks and a repeated step it names (quiz answers); read-only tasks start by themselves; `/cards all` brings every card back |
+| 0.58.3 | Dec 16 | Fewer approval cards on routine errands: the task card also covers saving your own edits, ordinary ticks and a repeated step it names (quiz answers); `/cards all` brings every card back |
 | 0.58.2 (with 0.58.1) | Dec 16 | Chat on Haiku 5.5, medium (`/ai terra` back); `/budget` per reply; browser steps on the cheaper worker; tasks at medium effort unless "research this"; `/meter cache`. A waiting task borrows your idle browser in a new tab; one errand no longer cancels another; cards show names, not codes |
 | 0.58.0 | Dec 15 | Heavy research (likely $2+ on the API) waits for you: prepare it for your ChatGPT or Claude plan (`/handover prep ID`), run it here (`/job ID run`) or drop it; `/heavy` sets the limit (`/manual heavy`). `/job ID matter NAME` |
-| 0.57.10 | Dec 14 | `/handover send ID` posts a Handover pack into this chat as one Markdown file (or `zip`) to share into ChatGPT or Claude on your phone; `/handover brief ID` gives its handoff note and outside work as text (`/manual handover`) |
+| 0.57.10 | Dec 14 | `/handover send ID` posts a Handover pack into this chat as one Markdown file (or `zip`) to share into ChatGPT or Claude on your phone; `/handover brief ID` gives its note as text (`/manual handover`) |
 | 0.57.9 | Dec 13 | No site is put on the narrow layout automatically. The step worker goes on in new rounds and is told its browser. Shopping errands: products opened by their link, the cart checked once at the end. Step timings in the task report |
 | 0.57.8 | Dec 13 | A long errand keeps going on one approval: the gateway allows the step worker's model, the worker works in rounds until the list is done or a card is due; a run that goes quiet is told to you; `/jobs` says where an approved browser task stands |
 | 0.57.7 (worker 1.8.2) | Dec 12 | Saved logins work on every paired computer; the computer you name beats a `/weblane` pin; list errands up to 300 steps; faster page watch |

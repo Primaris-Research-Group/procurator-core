@@ -762,6 +762,14 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
             'off' if st.get('on') else 'on',
             ('Desactivar la traducción automática' if es else 'Turn automatic translation off') if st.get('on') else ('Activar la traducción automática' if es else 'Turn automatic translation on'))
 
+    def appearance_card(self, cookies):
+        """0.58.9: the colours of this device. Dark is the look of the landing page and the default; the choice is a cookie on the
+        device (brand.look), so a phone and a computer can differ. No request, nothing stored on the server."""
+        now = B.look_of(cookies)
+        return ('<section class="card" id="appearance"><h2>Appearance</h2><p class="small">The colours of these pages on this device.</p><div class="looks">%s</div></section>'
+                % ''.join('<button class="small" data-look="%s" aria-pressed="%s">%s</button>' % (k, 'true' if k == now else 'false', v)
+                          for k, v in (('dark', 'Dark'), ('light', 'Light'), ('auto', 'Match this device'))))
+
     def settings(self, sid=None):
         b = self.broker
         try:
@@ -1062,6 +1070,11 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
         # 0.44.1 (audit FE-06, FE-08): each route names itself in the title and marks its tab aria-current; below 720 px a menu
         # shows the current section by name and opens the sections in groups; a skip link reaches the content.
         label = dict(TABS).get(tab, 'PROCURATOR')
+        # 0.58.9: every page opens with its section and its name, as the landing page's sections do. An add-on's page may open with its
+        # own heading instead (PROCURATOR-X: its mark); it then starts with class="pagehead".
+        group = next((g for g, slugs in MENU_GROUPS if tab in slugs), '')
+        if not body.lstrip().startswith('<div class="pagehead"'):
+            body = '<div class="pagehead"><p class="kicker">%s</p><h1>%s</h1></div>%s' % (esc(group), esc(label), body)
         link = lambda slug, name: '<a href="%s/%s"%s>%s</a>' % (ROOT, slug, ' class="on" aria-current="page"' if slug == tab else '', esc(name))
         nav = ''.join(link(slug, name) for slug, name in TABS)
         groups = ''.join('<div class="grp"><h3>%s</h3>%s</div>' % (esc(g), ''.join(link(slug, dict(TABS)[slug]) for slug in slugs)) for g, slugs in MENU_GROUPS)
@@ -1473,7 +1486,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
         parts.append('<p class="sub">Estimates from published guidance (COACH-SPEC-0.1 and NUTR-SPEC-0.1, pending physician review). Not medical advice.</p></section>')
         return ''.join(parts)
 
-    def page_settings(self, sid):
+    def page_settings(self, sid, cookies=None):
         s = self.settings(sid)
         devices = ''.join('<li>%s <span class="sub">signed in %s · last seen %s</span> %s</li>' % (esc(d['device']), esc(d['signed_in']), esc(d['last_seen']), '<span class="chip">this device</span>' if d['this_device'] else '<button class="small" data-post="/devices/revoke" data-body=\'{"id":"%s"}\'>Sign out</button>' % esc(d['id'])) for d in s['devices'])
         ms = s.get('models') or {'composer': {'model': 'sonnet'}, 'packets': {'model': 'main'}, 'choices': {}}
@@ -1483,7 +1496,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                        '<div><label>Packet work sessions (packets without their own Model)</label><select name="packet_model" aria-label="Packet work model">%s</select></div><button class="primary">Save</button></form>'
                        '<p class="sub">Same as Telegram: <span class="tg">/ai composer MODEL</span> · <span class="tg">/ai packets MODEL</span>. A packet\'s own Model line (or <span class="tg">/mission model NAME MODEL</span>) always wins; '
                        'each Composer session can also pick its own model on its page.</p></section>') % (opts(ms['composer']['model']), opts(ms['packets']['model']))
-        return ('<div class="grid">' + self.language_card().replace('%', '%%') + '<section class="card"><h2>Chat model (now in use)</h2><div class="big">%s</div><div class="sub">fallback: %s</div><p class="sub">Read-only here. Switch in Telegram: <span class="tg">/ai</span> then /ai_sonnet · /ai_opus · /ai_sol · /ai_terra. Per-packet models are set on each packet\'s page.</p></section>%s'
+        return ('<div class="grid">' + self.language_card().replace('%', '%%') + self.appearance_card(cookies) + '<section class="card"><h2>Chat model (now in use)</h2><div class="big">%s</div><div class="sub">fallback: %s</div><p class="sub">Read-only here. Switch in Telegram: <span class="tg">/ai</span> then /ai_sonnet · /ai_opus · /ai_sol · /ai_terra. Per-packet models are set on each packet\'s page.</p></section>%s'
                 '<section class="card"><h2>Pause packet work (quiet mode)</h2><p class="small">No packet work session starts while this is on. Browser tasks, calls and builds that are already running finish; your chat and builds you approve keep working.</p><div class="actions"><button class="%s" data-post="/settings" data-body=\'{"quiet_mode":%s}\'>%s</button></div></section>'
                 '<section class="card"><h2>Daily budget (pauses packet work)</h2><form class="inline" data-post="/settings" data-msg="#msg"><div><label>Assistant spend per day ($, blank = none)</label><input type="text" name="daily_budget_usd" aria-label="Daily budget in dollars" value="%s" style="width:120px"></div><button class="primary">Save</button></form><p class="sub">Warns you in Telegram at 80%% and pauses packet work sessions at 100%% (chat, calls and approved tasks continue).</p></section>'
                 '<section class="card"><h2>Purchases</h2><div class="kv"><b>Per-purchase cap</b><span>%s</span><b>Saved cards</b><span>%s</span></div><p class="sub">Change with <span class="tg">/spendcap AMOUNT</span> and <span class="tg">/spendcard</span> in Telegram. Card details are never shown here.</p></section>'
@@ -2019,11 +2032,11 @@ def signed_out_page(nxt):
         '<p class="pc-sub">Opened from Telegram? Its built-in browser cannot use passkeys and does not share your sign-in with your browser. '
         'Tap <b>⋯</b> at the top right, open the page in Chrome or Safari, and sign in there.</p>'
         '<p class="pc-sub">Or send /panel in Telegram for a one-time link (reading and settings; approving builds and vault sign-ins still needs your passkey).</p>') % (ROOT, esc(q)),
-        PLAIN_NONCE, 'dashboard')
+        PLAIN_NONCE, 'Your dashboard')
 
 
 def message_page(text, title='PROCURATOR'):
-    return B.plain_page(ROOT, title, '<p>%s</p>' % esc(text), PLAIN_NONCE)
+    return B.plain_page(ROOT, title, '<p class="pc-msg">%s</p>' % esc(text), PLAIN_NONCE, 'Your dashboard' if title == 'PROCURATOR' else title)
 
 
 def login_page(action):
@@ -2032,7 +2045,7 @@ def login_page(action):
         '<h1>Sign in</h1><p>Sign in to your dashboard on this device. You stay signed in for 30 days.</p>'
         '<form method="post" action="%s"><button type="submit">Sign in</button></form>'
         '<p class="pc-sub">This link works once. It opens the dashboard for reading and settings. Approving a build needs your passkey (Sign in with a passkey); calls, emails and purchases are approved in Telegram.</p>') % esc(action),
-        PLAIN_NONCE, 'dashboard')
+        PLAIN_NONCE, 'Your dashboard')
 
 
 PLAIN_NONCE = B.PLAIN_NONCE   # 0.56.2: the plain pages above carry it in their style element; send() swaps in a fresh nonce
@@ -2057,6 +2070,8 @@ def handler_for(dash):
                 # 0.56.2: a plain branded page (sign-in, messages) gets a nonce for its one style element; still no scripts.
                 plain_nonce = secrets.token_urlsafe(16)
                 body = body.replace(PLAIN_NONCE, plain_nonce)
+            if ctype.startswith('text/html'):
+                body = B.look(body, self.headers.get('Cookie'))      # 0.58.9: this device's colours (Settings > Appearance)
             data = body.encode() if isinstance(body, str) else body
             self.send_response(code)
             self.send_header('Content-Type', ctype)
@@ -2247,12 +2262,12 @@ def handler_for(dash):
                 except (ValueError, AttributeError) as e:
                     return self.send(410, message_page(str(e) if isinstance(e, ValueError) else 'Not available.'))
                 nonce = secrets.token_urlsafe(16)
-                page = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Watching browser %s</title>'
-                        '<style nonce="%s">html,body{margin:0;height:100%%;background:#111;color:#ddd;font:14px -apple-system,system-ui,sans-serif}'
-                        '.bar{padding:8px 12px}.wrap{position:absolute;top:36px;left:0;right:0;bottom:0}iframe{width:100%%;height:100%%;border:0;pointer-events:none}</style></head>'
-                        '<body><div class="bar">Watching browser %s — view only. To act yourself, use /webtakeover in Telegram.</div>'
+                page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Watching browser %s</title>%s'
+                        '<style nonce="%s">%s*{box-sizing:border-box}html,body{margin:0;height:100%%;background:var(--bar);color:var(--bar-fg);font:14px/1.4 var(--sans)}body{display:flex;flex-direction:column}'
+                        '.bar{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--bar-line)}.wrap{flex:1;min-height:0}iframe{width:100%%;height:100%%;border:0;pointer-events:none}</style></head>'
+                        '<body><div class="bar">%s<span>Watching browser %s — view only. To act yourself, use /webtakeover in Telegram.</span></div>'
                         '<div class="wrap"><iframe src="%s" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div></body></html>') % (
-                            esc(w['session_id']), nonce, esc(w['session_id']), esc(w['live_view_url']))
+                            esc(w['session_id']), B.head(ROOT), nonce, B.css(ROOT), B.mark(ROOT, 30), esc(w['session_id']), esc(w['live_view_url']))
                 return self.send(200, page, nonce=nonce, frame_src='https://www.browserbase.com https://*.browserbase.com')
             if rest.startswith('/mock-ehr/'):
                 return self.raw(*mock_ehr_forward('GET', rest, qs, dict(self.headers), b''))
@@ -2304,11 +2319,8 @@ def handler_for(dash):
                     return self.send(410, message_page('This receipt link has expired or does not exist.'))
                 nonce = secrets.token_urlsafe(16)
                 body = '<br>'.join(esc(line) for line in str(r['body']).split('\n'))
-                page = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
-                        '<title>Health receipt</title>%s<style nonce="%s">%s%s.meta{color:var(--label);font:12px/1.5 var(--mono);margin-top:16px}</style></head>'
-                        '<body><header class="pc-bar"><div class="w">%s<b>PROCURATOR</b><span>private</span></div></header><main class="pc-main"><div class="pc-card"><h1>Private health receipt</h1><div>%s</div>'
-                        '<div class="meta">Receipt %s · written %s · this page is private to you and is not kept in the assistant\'s memory.</div></div></main></body></html>') % (
-                            B.head(ROOT), nonce, B.css(ROOT), B.PLAIN_CSS, B.mark(ROOT, 32), body, esc(r['id']), esc(when(r['created'])))
+                page = B.plain_page(ROOT, 'Health receipt', '<h1>Private health receipt</h1><div>%s</div><p class="pc-sub">Receipt %s · written %s · this page is private to you and is not kept in the assistant\'s memory.</p>'
+                                    % (body, esc(r['id']), esc(when(r['created']))), nonce, 'Private')
                 return self.send(200, page, nonce=nonce)
             sid = dash.sessions.session(self.cookie())
             if rest == '/logout':
@@ -2330,9 +2342,9 @@ def handler_for(dash):
                                               link=(PUBLIC + ROOT + '/passkey/enroll/' + m.group(1)) if m else '')
                 nonce = secrets.token_urlsafe(16)
                 page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">'
-                        '<meta name="csrf" content="%s"><title>%s · PROCURATOR</title>%s<style nonce="%s">%s</style></head><body>'
+                        '<meta name="csrf" content="%s"><title>%s · PROCURATOR</title>%s<style nonce="%s">%s</style></head><body class="plain">'
                         '<header><div class="bar"><a class="brand" href="%s/" aria-label="PROCURATOR">%s<b>PROCURATOR</b></a></div></header><main class="narrow">%s</main><script nonce="%s">%s</script></body></html>') % (
-                    esc(dash.sessions.csrf(sid) if sid else ''), esc(title), B.head(ROOT), nonce, B.fonts(ROOT) + A.CSS, ROOT, B.mark(ROOT, 30), body, nonce, DP.JS)
+                    esc(dash.sessions.csrf(sid) if sid else ''), esc(title), B.head(ROOT), nonce, B.fonts(ROOT) + A.CSS, ROOT, B.mark(ROOT, 36), body, nonce, DP.JS)
                 return self.send(200, page, nonce=nonce)
             if not sid:
                 return self.need_login()
@@ -2445,7 +2457,7 @@ def handler_for(dash):
                 elif rest == '/phone':
                     body, tab = dash.page_phone(sid), 'setup'   # 0.57.4 (Track E)
                 elif rest == '/settings':
-                    body, tab = dash.page_settings(sid), 'settings'
+                    body, tab = dash.page_settings(sid, self.headers.get('Cookie')), 'settings'
                 elif rest == '/vault':
                     body, tab = dash.page_vault(sid), 'vault'
                 elif re.fullmatch(r'/vault/approve/[a-f0-9]{16}', rest):

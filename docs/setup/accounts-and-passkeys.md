@@ -21,7 +21,7 @@ On the dashboard, **Accounts**. Each provider takes one address and one app pass
 |---|---|---|---|
 | Apple (iCloud) | An **app-specific password**: account.apple.com › Sign-In and Security › App-Specific Passwords | Mail, Calendar, Contacts | Proven |
 | Gmail | An **app password**: myaccount.google.com/apppasswords (2-Step Verification must be on; work and school accounts cannot make one) | Reading, drafting and sending | Proven |
-| Yahoo, AOL | An **app password** from the account's security page | Reading and searching (no sending in this release) | Tested |
+| Yahoo, AOL | An **app password** from the account's security page | Reading, drafting and sending (sending since 0.58.6; not run live yet) | Tested |
 
 The password is kept only in a mode-600 file on the server. It never appears in chat, logs or the model's context. Providers revoke app passwords when you change your account password; the account then shows **reconnect**.
 

@@ -1,7 +1,7 @@
 ---
 title: Download the installers
 product: core
-release: 0.57.5
+release: 0.58.8
 status: tested
 audience: owner
 ---
@@ -15,6 +15,8 @@ Each computer that should work for your assistant (a Mac, a Windows PC) gets one
 | **Windows PC** | [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd) | Windows 11, or Windows 10 21H2 or later, on a 64-bit Intel or AMD PC |
 
 Every file of a release, with its SHA-256 checksums: [the latest release on GitHub](https://github.com/Primaris-Research-Group/procurator-core/releases/latest). The installers are built from this repository by the `release` workflow.
+
+**They follow the language of your computer,** English or Spanish. In the first six seconds, press **E** for Spanish or **N** for English. Two short questions (*Paste the join line*, *Pairing code*) are still in English; the Spanish window explains them first.
 
 !!! warning "Not signed yet"
     These preview installers are not signed with an Apple or Microsoft certificate, so your computer asks you to confirm once:
@@ -41,4 +43,4 @@ Running the installer again later updates the computer and keeps its connection 
 The step-by-step pages, with the shell installers for people who prefer a terminal: [Add a Mac](add-a-mac.md) and [Add a Windows PC](add-a-windows-pc.md).
 
 ## Status
-**Tested** in release 0.57.5. The joining, the import page and the installers' own steps have automated tests; and the Mac package is built on a clean macOS machine by the `release` workflow for every release, which also checks the Node.js and Python it bundles. Neither installer has been proven on a new person's computer yet; those runs are under way. **The Windows installer has not yet been run on a real PC**: if it stops, the window says why, and running it again continues from where it stopped.
+**Tested** in release 0.58.8. The joining, the import page and the installers' own steps have automated tests; and the Mac package is built on a clean macOS machine by the `release` workflow for every release, which also checks the Node.js and Python it bundles. Neither installer has been proven on a new person's computer yet; those runs are under way. **The Windows installer has not yet been run on a real PC**: if it stops, the window says why, and running it again continues from where it stopped.

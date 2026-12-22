@@ -131,9 +131,9 @@ class XPagesTest(unittest.TestCase):
             self.assertEqual(re.findall(r'>\s*(Proven|Partly proven|Tested)\s*<', t), [], page)
 
     def test_pages_say_so_while_this_release_is_outside_the_add_ons_range(self):
-        # PROCURATOR-X 0.3.1 takes >=0.58.6 <0.59.0 (build.X_NEEDS); 0.58.5 is outside it now.
+        # PROCURATOR-X 0.3.2 takes >=0.58.8 <0.59.0 (build.X_NEEDS); 0.58.7 is outside it now.
         note = 'or newer, below 0.59: the current release is'
-        for release, shown in (('0.58.3', True), ('0.58.5', True), ('0.58.6', False), ('0.58.9', False), ('0.59.0', True)):
+        for release, shown in (('0.58.3', True), ('0.58.6', True), ('0.58.7', True), ('0.58.8', False), ('0.58.9', False), ('0.59.0', True)):
             built = Path(tempfile.mkdtemp())
             (built / 'assets').mkdir()
             b = build.Build(str(ROOT), False)
@@ -145,6 +145,19 @@ class XPagesTest(unittest.TestCase):
                 self.assertNotIn('xwait', t)
                 if shown:
                     self.assertIn('the current release is %s' % release, t)
+
+    def test_the_next_version_says_it_is_not_released(self):
+        # Two agents with shared context (X 0.4) is described ahead of its release, on the engineering page and nowhere as a
+        # thing to run: the section says so twice, and the user guide does not give its commands. When X 0.4 ships, this changes.
+        t = (self.out / 'x/index.html').read_text()
+        section = t[t.index('<section id="agents"'):t.index('<section id="catalog"')]
+        self.assertIn('not released', section)
+        self.assertIn('None of these commands work in 0.3.2', section)
+        for command in ('/xrun', '/shared'):
+            self.assertNotIn(command, t.replace(section, ''), command)
+            for page in ('index.html', 'x/guide/index.html'):
+                self.assertNotIn(command, (self.out / page).read_text(), (page, command))
+        self.assertIn('is not in a release yet', (self.out / 'index.html').read_text())
 
     def test_x_pages_carry_x_own_mark_and_the_red_x(self):
         red = 'PROCURATOR-<span style="color: #FF4B4B">X</span>'
