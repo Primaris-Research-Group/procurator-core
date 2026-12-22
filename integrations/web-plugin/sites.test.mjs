@@ -77,3 +77,20 @@ test('0.40.0 Outlook reader: one tool, main assistant only, passes only what the
  assert.deepEqual(outlookArgs({op:'list'}),{op:'list'});
  assert.match(OUTLOOK_TOOL,/cannot send, reply, move, flag or delete/);assert.match(OUTLOOK_TOOL,/untrusted/);assert.ok(OUTLOOK_TOOL.length<900);
 });
+
+import {composeArgs,OUTLOOK_COMPOSE} from './sites.mjs';
+test('hotfix 10 and 11 outlook_compose: main assistant only, the text passes whole, on the model socket; it says it cannot send',async()=>{
+ const tools=[],calls=[];
+ registerSitePolicy({registerTool:(make,opts)=>tools.push([make,opts]),registerCommand(){}},async(a,args,priv)=>{calls.push([a,args,priv??false]);return {id:'a'.repeat(16),status:'reviewed'};},()=>{});
+ const [make,opts]=tools.find(t=>t[1].name==='outlook_compose');
+ assert.deepEqual(opts,{optional:true,name:'outlook_compose'});
+ assert.equal(make({agentId:'phone'}),undefined);
+ const tool=make({agentId:'main'}),body='Dear all,\n\n1. First point.\n2. Second point.\n\nRegards';
+ assert.deepEqual(tool.parameters.required,['request_id']);assert.equal(tool.parameters.properties.body.maxLength,50000);
+ assert.deepEqual(tool.parameters.properties.mode.enum,['new','reply','reply_all','forward','open']);assert.equal(tool.parameters.properties.send,undefined);
+ await tool.execute('x',{request_id:'draft-0001',subject:'A subject',body,send:true,bcc:['x@example.org'],to:[],cc:['office@example.org']});
+ assert.deepEqual(calls[0],['outlook_compose',{request_id:'draft-0001',subject:'A subject',body,cc:['office@example.org']},false],'nothing the model adds on its own passes, and never the owner socket');
+ assert.deepEqual(composeArgs({request_id:'r',mode:'reply',message_id:'m',query:'q',press:'e7',body:'b',session_id:'s'}),{request_id:'r',id:'s',mode:'reply',body:'b',message_id:'m',query:'q',press:'e7'});
+ assert.match(OUTLOOK_COMPOSE,/It cannot send/);assert.match(OUTLOOK_COMPOSE,/never shorten, split or reword/);assert.match(OUTLOOK_COMPOSE,/never a browser task, a background task or New mail beside the message list/);
+ assert.match(OUTLOOK_COMPOSE,/never ask him to open a window or paste/);assert.ok(OUTLOOK_COMPOSE.length<1200);
+});

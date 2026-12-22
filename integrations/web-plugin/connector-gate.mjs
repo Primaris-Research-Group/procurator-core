@@ -131,7 +131,7 @@ export const DIRECT_TOOLS = new Set([
   // background work
   'work_start', 'work_status',
   // mail and calendar (the morning brief's own)
-  'outlook_mail', 'mail_icloud_search', 'mail_icloud_read', 'calendar_events',
+  'outlook_mail', 'outlook_compose', 'mail_icloud_search', 'mail_icloud_read', 'calendar_events',
   // dates (the guidance asks for it in every reply that states a deadline)
   'date_calc',
 ]);

@@ -125,6 +125,13 @@
    "risk": "read",
    "note": "Outlook reader: search, list, open in the signed-in browser; cannot send, move or delete"
   },
+  "outlook_compose": {
+   "risk": "external",
+   "outbound": true,
+   "destination": "session_id",
+   "audience": "person",
+   "note": "an Outlook message (new, reply, forward, or the open form): presses Outlook's own Reply or Forward to open the form, then sends the owner one review card with the exact text and recipients; typed only after /webapprove; cannot press Send"
+  },
   "web_vault_logins": {
    "risk": "read"
   },
@@ -153,6 +160,7 @@
    "lane_status",
    "look",
    "open",
+   "outlook_compose",
    "outlook_mail",
    "owner_fact_keys",
    "owner_screenshot",

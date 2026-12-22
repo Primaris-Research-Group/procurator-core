@@ -4,7 +4,7 @@ import time
 import uuid
 import re
 import urllib.parse
-from task_policy import normalize_task,preview,routine_allowed,autonomous_decision,STOP_GUIDANCE,HOME_TASK_HOURS,HOME_TASK_EXTEND_HOURS,HOME_TASK_MAX_HOURS,space
+from task_policy import normalize_task,preview,routine_allowed,autonomous_decision,STOP_GUIDANCE,long_entry,HOME_TASK_HOURS,HOME_TASK_EXTEND_HOURS,HOME_TASK_MAX_HOURS,space
 
 def site_of_spec(spec):
     import urllib.parse as _u
@@ -55,6 +55,7 @@ ROUND_FULL=20             # (0.57.8) a round that took this many steps stopped a
 ROUND_GO=3                # a round that took at least this many steps is followed by another
 ROUND_MIN=5               # a round cut by the clock goes again only after this many steps
 ROUNDS_MAX=24
+HANDBACK_FRESH_S=10*60    # hotfix 11: a failed turn of the conversation takes a task up again only when the task was stepped this recently
 HANDBACK_MAX=3            # times one task is handed back to the worker after a failed run of the conversation
 STALL_RUN_S=15*60         # a run is recorded as working on an active task, but no step for this long: the owner is told once
 STEP_FRESH_S=4*60         # a step this recent means the task is being worked on, whatever the run records say (see progress)
@@ -801,7 +802,10 @@ class Tasks:
         if kind=='main_failed':
             if backs>=HANDBACK_MAX:return no('handed back %d times already'%backs)
             if self.progress(r)['run_working']:return no('a run is already working on it')      # two reports of one failed turn
-            if time.time()-e['ts']>RUN_WINDOW_S:return no('no step in that run')
+            # 0.58.5 hotfix 11 (Dec 22): a draft task finished at 8:38; a turn about another mail failed at 9:06 (the prompt was too large),
+            # and the worker took the finished task up again and opened Drafts. A step within the run window (35 minutes) is not
+            # "this turn was working on it": only a step of the last ten minutes is.
+            if time.time()-e['ts']>min(RUN_WINDOW_S,HANDBACK_FRESH_S):return no('no step in that run')
             self.b.event(r['id'],'handback',{'n':backs+1,'steps_used':int(r.get('steps_used') or 0)})
             return {'again':True,'why':'the run of the conversation failed in the middle of ordinary steps','by':'worker' if lane['worker'] else 'main'}
         did=int(r.get('steps_used') or 0)-before if type(before) is int else 0
@@ -1483,6 +1487,7 @@ class Tasks:
                     plan['_granted']=[{'grant':'confirm','label':space((plan['steps'][0].get('control') or {}).get('label') or '')[:80]}]
                 granted=(plan.get('_granted') or []) if allowed else []
                 preapproved=allowed and reason=='final_preapproved'
+                if not allowed and reason=='value_not_approved' and long_entry(plan):reason='long_text'   # 0.58.5 hotfix 10
                 if not allowed:
                     # 0.53.0: the rule that sent this step to the owner is kept with the task, so over-asking can be seen afterwards
                     b.event(r['id'],'review_needed',{'reason':reason,'plan':p['id'],'labels':[space((x.get('control') or {}).get('label') or '')[:80] for x in plan.get('steps',[])][:8]})
@@ -1576,6 +1581,22 @@ class Tasks:
                     say='Kept as %s, not %s: %s. Tell the owner the answer was %s; do not call it %s.'%(
                         kept.replace('_',' ').upper(),sent.replace('_',' '),why,kept.replace('_',' '),sent.replace('_',' '))
                     done['next']=(str(done['next'])+' ' if done.get('next') else '')+say
+                return done
+            if args.get('finished') is True:
+                # 0.58.5 hotfix 11 (Dec 22): an errand with nothing to submit (a draft, recipients added, an edit saved as it went) could
+                # not be closed by the assistant: "A separately owner-approved final action has not completed". It stayed active for
+                # hours, later requests were stepped inside it, and a failed turn handed it to the worker. Closed here only when
+                # nothing final was pressed in it and nothing waits or is unsettled; the browser stays as it is.
+                if spec.get('mode')!='autonomous':raise ValueError('finished is for an errand task (mode autonomous) that had nothing to submit.')
+                if r['pending_action']:raise ValueError('A step of this task waits for the owner; it cannot be closed as finished.')
+                with b.db() as db:rows=db.execute("SELECT status,plan FROM plans WHERE task_id=? AND status IN ('completed','executing','uncertain','verification_pending','reviewed')",(r['id'],)).fetchall()
+                pressed=[x for x in rows if any((st.get('target_class') or {}).get('class') in ('final','commit') for st in json.loads(x['plan']).get('steps') or [])]
+                if pressed:raise ValueError('A final step was pressed or is waiting in this task, so it is closed the ordinary way: call web_task_complete without finished once the page shows the confirmation.')
+                outcome={'finished_without_final_step':True,'browser_session':spec['session_id']}
+                b.event(r['id'],'complete',{'confirmation':'finished, nothing submitted'})
+                with b.db() as db:db.execute("UPDATE web_tasks SET status='complete',result=? WHERE id=?",(json.dumps(outcome),r['id']))
+                done=self.public(self.row(r['id']))
+                done['next']='Closed: nothing was submitted in this task and its browser stays open. Tell the owner in one line what was done. A further request starts fresh (its own tool or a new task), never inside this one.'
                 return done
             if not spec['completion_text'] and spec.get('mode')!='autonomous':raise ValueError('This task has no approved completion marker; ask the owner to verify the result before stopping.')
             with b.db() as db:

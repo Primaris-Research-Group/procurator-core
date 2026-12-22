@@ -21,6 +21,13 @@ def free_value_ok(value):
     v=space(value)
     return bool(v) and len(v)<=300 and not SENSITIVE.search(v) and not CARD_LIKE.search(v) and not SSN_LIKE.search(v)
 
+def long_entry(plan):
+    """A step refused only because a task cannot hold its text: every entry with no approved fact is long or has several lines, and
+    none looks like a credential, a code, or a card or Social Security number (those keep the ordinary refusal)."""
+    texts=[str(st.get('value') or '') for st in plan.get('steps') or [] if st.get('kind')=='fill']
+    risky=lambda v:bool(SENSITIVE.search(v) or CARD_LIKE.search(v) or SSN_LIKE.search(v))
+    return any(len(v)>300 or '\n' in v.strip() for v in texts) and not any(risky(v) for v in texts)
+
 # Autonomous mode: the owner approves a whole task once. Ordinary browsing runs
 # without further approval; these classes always stop for the owner.
 FINAL = re.compile(r'\b(place\s+(?:my\s+|your\s+)?order|submit|confirm|complete\s+(?:my\s+|your\s+)?(?:order|purchase|booking|reservation|request|appointment)|purchase(?![\s-]+(?:history|histories|details|summary|records?|protection|dates?))|buy(?:\s+now)?|pay(?![\s/-]*(?:stubs?|slips?|statements?|history|periods?|dates?|rates?|grades?|scales?|checks?|cheques?|advices?|records?|summary|information|info)\b)(?:\s+now)?|send|apply|enroll|subscribe|authori[sz]e|finali[sz]e|sign\s*up|create\s+(?:an\s+)?account|register)\b',re.I)
@@ -772,6 +779,9 @@ STOP_GUIDANCE={
     'consent':'Terms, consent or marketing control. Send web_browser_review; never accept terms automatically.',
     'checkbox':'Checkbox outside the approved choices. Send web_browser_review if it is needed.',
     'value_not_approved':'This value is not one of the owner-approved facts (or, in a form-filling task, it looks like a credential, code, card/SSN number or is over 300 characters). Ask the owner in Telegram for the value; do not guess.',
+    # 0.58.5 hotfix 10 (Dec 22): a 3,429-character email inside an approved task was answered with "Ask the owner in Telegram for the
+    # value; do not guess", though the owner had just given it. The assistant told him that Outlook would not take the text.
+    'long_text':'This text is longer than a task approval can hold (300 characters, one line), so it needs one card of its own. The website did not refuse it. Send web_browser_review for action_id now: the owner gets the whole text as a file with the card, and it is typed whole once approved. Do not ask the owner for the text again, do not shorten or split it, and never tell the owner that the page will not take it.',
     'page_error':'The page shows an error or warning and this step would send or commit something. Read it. If it is only a site notice or banner, close it first (its X, Close or Dismiss, or Escape): closing notices, links and navigation run without approval. Adjust approved inputs if the fix is obvious, otherwise ask the owner.',
     'task_forbids':'The owner approved this task with a limit that rules this step out (see "never" in the task: no adding to the cart, or no checkout). It was not done and it is not offered for review on your initiative. Finish what the task does allow and tell the owner what you found; only if the owner now asks for this step, send web_browser_review for it.',
     'over_limit':'The cart/order total is above the owner spending limit. Stop and ask the owner whether to change the order or raise the limit.',
@@ -992,6 +1002,8 @@ def lifetime_line(spec):
                 'inside it extends it to %d hours from then (at most %d hours).' % (spec['home_browser'], HOME_TASK_HOURS, HOME_TASK_EXTEND_HOURS, HOME_TASK_MAX_HOURS))
     return 'Browser lifetime: '+str(spec.get('session_minutes',15))+' minutes from creation; metered browser usage applies.'
 
+LONG_FACT=('long_text: %s is %s characters; a task approval holds at most %s. Do not shorten or split it. Leave it out of the task and type it as one step: '
+    'the owner then gets one card with the whole text as a file. For a new Outlook message use outlook_compose and no task.')
 def normalize_task(args,session,validate_url,validate_text):
     if set(args)-{'request_id','session_id','title','goal','read_urls','fields','options','clicks','max_steps','completion_text','mode','facts','spend_limit_usd','limits','free_booking_auto_confirm','fill_form','partner_origins','upload_files','grid_entries','never','repeat_step','source_files','cards'}:
         raise ValueError('Unsupported task field.')
@@ -1023,6 +1035,7 @@ def normalize_task(args,session,validate_url,validate_text):
     for field in fields:
         if not isinstance(field,dict) or set(field)!={'label','kind','value'}:raise ValueError('Each field needs an exact label, kind, and value.')
         if not isinstance(field['label'],str):raise ValueError('Field labels must be text.')
+        if field['kind']=='fill' and isinstance(field['value'],str) and (len(field['value'])>500 or '\n' in field['value'].strip()):raise ValueError(LONG_FACT%('The value for "'+space(field['label'])[:60]+'"',format(len(field['value']),','),'500 characters on one line'))
         label=validate_text(space(field['label']),300);value=validate_text(field['value'],500)
         if not label or label in seen or SENSITIVE.search(label) or COMMIT.search(label):raise ValueError('Use distinct, non-sensitive field labels; consent and commitment fields need separate review.')
         if field['kind'] not in ('fill','select'):raise ValueError('Field kind must be fill or select.')
@@ -1079,6 +1092,8 @@ def normalize_task(args,session,validate_url,validate_text):
         return spec
     facts=args.get('facts',[])
     if not isinstance(facts,list) or len(facts)>20 or any(not isinstance(x,str) for x in facts):raise ValueError('Use at most twenty literal approved facts.')
+    for x in facts:
+        if len(space(x))>300:raise ValueError(LONG_FACT%('One of the facts',format(len(space(x)),','),'300 characters'))
     facts=[validate_text(space(x),300) for x in facts]
     for fact in facts:
         if not fact or SENSITIVE.search(fact) or CARD_LIKE.search(fact):
