@@ -291,7 +291,7 @@ class Wizard:
                 self.owner, self.state = owner, 'finishing'
             # The applier writes .env/owner.json, sets the allow-list, restarts the gateway, says hello, marks this link done and
             # then restarts the brokers (this process included); the page picks up "done" from the link record afterwards.
-            self.apply('finish', {'bot_token': bot['token'], 'owner': owner, 'timezone': self.timezone, 'language': self.lang}, 300)
+            self.apply('finish', {'bot_token': bot['token'], 'owner': owner, 'timezone': self.timezone, 'language': self.lang or self.box_language()}, 300)
             with self.lock:
                 self.state = 'done'
         except core.SetupError as e:
@@ -301,8 +301,19 @@ class Wizard:
             with self.lock:
                 self.state, self.error = 'error', 'Setup stopped unexpectedly. Reload the page and try step 3 again.'
 
+    @staticmethod
+    def box_language():
+        """0.58.8: the language chosen while installing, for an owner who never touched the page's own choice ('' when none was)."""
+        import i18n
+        return i18n.language() if i18n.installer_language() else ''
+
     # -- HTTP glue (called from dashboard.py)
     def handle(self, method, token, sub, body, origin_ok):
+        """0.58.8: the answer in the box's language: errors are written in English here and in setup_core, and translated once."""
+        code, out = self.answer(method, token, sub, body, origin_ok)
+        return code, spanish_error(out)
+
+    def answer(self, method, token, sub, body, origin_ok):
         rec, why = self.allowed(token)
         if not rec:
             return 410, {'ok': False, 'error': why}
@@ -349,6 +360,14 @@ class Wizard:
         except core.SetupError as e:
             return 400, {'ok': False, 'error': str(e)}
         return 404, {'ok': False, 'error': 'Not found.'}
+
+
+def spanish_error(out):
+    """The 'error' of an answer in the box's language. Commands, codes and addresses in it stay as they are (i18n.py)."""
+    import i18n
+    if isinstance(out, dict) and out.get('error') and i18n.language() != 'en':
+        out = {**out, 'error': i18n.strip_keep(i18n.tr(str(out['error'])))}
+    return out
 
 
 def run_applier(state_dir, box, opener=None):
@@ -420,6 +439,10 @@ def page(nonce, token, status, lang=None):
 def blocked_page(message):
     """Shown when the setup link cannot be used. It has no style element of its own beyond the brand's (the dashboard's send()
     gives the page a nonce for it)."""
+    import i18n
+    if i18n.language() == 'es':
+        return B.plain_page(ROOT, 'Configurar PROCURATOR', '<h1>Configurar PROCURATOR</h1><p>%s</p>' % esc(i18n.strip_keep(i18n.tr(message))),
+                            B.PLAIN_NONCE, 'configuración').replace('<html lang="en">', '<html lang="es">', 1)
     return B.plain_page(ROOT, 'PROCURATOR setup', '<h1>PROCURATOR setup</h1><p>%s</p>' % esc(message), B.PLAIN_NONCE, 'setup')
 
 

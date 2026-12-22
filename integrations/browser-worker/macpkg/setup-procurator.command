@@ -1,6 +1,7 @@
 #!/bin/bash
 # PROCURATOR for Mac (0.57.4): sets up this Mac's browser for your PROCURATOR server, as you (no administrator password).
 # The installer package opens this once; open it again any time from /Library/Application Support/PROCURATOR.
+# 0.58.8: in the language of this Mac (Spanish or English); one key switches it at the start.
 R="/Library/Application Support/PROCURATOR"
 export PROCURATOR_NODE="$R/runtime/current/node/bin/node"
 export PROCURATOR_PY3="$R/runtime/current/python/bin/python3"
@@ -9,11 +10,23 @@ export PROCURATOR_NODE_MODULES="$R/node_modules"
 export PROCURATOR_HOST="root@not-joined.invalid" PROCURATOR_KEEP_RELAY=1
 C="$HOME/Procurator/browser/config.json"
 if [ -f "$C" ] && grep -q '"relay"' "$C" && ! grep -q 'not-joined.invalid' "$C"; then export PROCURATOR_SKIP_JOIN=1; fi
+L="${PROCURATOR_LANG:-$(defaults read -g AppleLanguages 2>/dev/null | sed -n 's/^[^A-Za-z]*\([A-Za-z][A-Za-z]\).*/\1/p' | head -1)}"
+case "$L" in es*) L=es;; *) L=en;; esac
+p() { if [ "$L" = es ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
 clear
-echo "PROCURATOR for Mac $(cat "$R/VERSION" 2>/dev/null): setting up this Mac's browser"
+if [ -z "${PROCURATOR_LANG:-}" ] && [ -t 0 ]; then
+  p "Español: pulse la tecla E. (In English in 6 seconds, or press Enter.)" "English: press the N key. (En español en 6 segundos, o pulse Enter.)"
+  K=""; read -r -n 1 -t 6 K || true
+  case "$K" in e|E) L=es;; n|N) L=en;; esac
+  echo
+fi
+export PROCURATOR_LANG="$L"
+V="$(cat "$R/VERSION" 2>/dev/null)"
+p "PROCURATOR for Mac $V: setting up this Mac's browser" "PROCURATOR para Mac $V: configurando el navegador de esta Mac"
 echo
 bash "$R/worker/install-procurator-browser-mac.sh"
 rc=$?
 echo
-if [ $rc -eq 0 ]; then echo "Finished. You can close this window."; else echo "Setup stopped (above). Fix that, then open \"Set Up PROCURATOR\" again in $R."; fi
-read -r -p "Press Enter to close. " _ || true
+if [ $rc -eq 0 ]; then p "Finished. You can close this window." "Listo. Puede cerrar esta ventana."
+else p "Setup stopped (above). Fix that, then open \"Set Up PROCURATOR\" again in $R." "La configuración se detuvo (arriba). Resuélvalo y abra otra vez \"Set Up PROCURATOR\" en $R."; fi
+read -r -p "$(p "Press Enter to close. " "Pulse Enter para cerrar. ")" _ || true

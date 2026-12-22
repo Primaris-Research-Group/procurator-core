@@ -119,7 +119,40 @@
   "Ask for a fresh review.": "Pida una revisión nueva.",
   "Never send passwords or codes in chat.": "Nunca envíe contraseñas ni códigos por el chat.",
   "Only the authenticated Telegram owner can approve browser actions.": "Solo el propietario autenticado en Telegram puede aprobar acciones del navegador.",
-  "Owner only.": "Solo el propietario."
+  "Owner only.": "Solo el propietario.",
+  "That does not look like an Anthropic API key. It starts with \"sk-ant-\" — copy the whole key from console.anthropic.com › API keys.": "Eso no parece una clave de API de Anthropic. Empieza con \"sk-ant-\" — copie la clave completa desde console.anthropic.com › API keys.",
+  "Anthropic answered unexpectedly. Try again in a minute.": "Anthropic respondió algo inesperado. Inténtelo de nuevo en un minuto.",
+  "Anthropic did not accept that key. Make a new one at console.anthropic.com › API keys and paste all of it.": "Anthropic no aceptó esa clave. Cree una nueva en console.anthropic.com › API keys y péguela completa.",
+  "This server could not reach Anthropic to check the key. Check its internet connection and try again.": "Este servidor no pudo conectarse con Anthropic para comprobar la clave. Revise su conexión a internet e inténtelo de nuevo.",
+  "This server could not reach Telegram. Check its internet connection and try again.": "Este servidor no pudo conectarse con Telegram. Revise su conexión a internet e inténtelo de nuevo.",
+  "That does not look like a bot token. BotFather sends a line like 123456789:AA… — copy the whole thing.": "Eso no parece el token de un bot. BotFather envía una línea como 123456789:AA… — cópiela completa.",
+  "Telegram did not accept that token. In BotFather send /mybots › your bot › API Token, and paste it again.": "Telegram no aceptó ese token. En BotFather envíe /mybots › su bot › API Token, y péguelo de nuevo.",
+  "Refusing to write an unusual setting name or value.": "No se guardó: el nombre o el valor del ajuste no es normal.",
+  "Internal: bad pairing code.": "Error interno: código de vinculación incorrecto.",
+  "Internal: no owner id.": "Error interno: falta el id del propietario.",
+  "Another program is reading this bot (the assistant is already running with it).": "Otro programa está leyendo este bot (el asistente ya funciona con él).",
+  "Nobody pressed Start in time. Open the link again on your phone and tap Start.": "Nadie pulsó Iniciar a tiempo. Abra el enlace otra vez en su teléfono y toque Iniciar (Start).",
+  "Another setup step is still being applied. Wait a few seconds and try again.": "Todavía se está aplicando otro paso de la configuración. Espere unos segundos e inténtelo de nuevo.",
+  "That step did not work on the server.": "Ese paso no funcionó en el servidor.",
+  "The server did not apply the step in time. Check that the setup service is installed (sudo bash bin/install.sh again).": "El servidor no aplicó el paso a tiempo. Compruebe que el servicio de configuración está instalado (ejecute otra vez sudo bash bin/install.sh).",
+  "Unknown setup step.": "Paso de configuración desconocido.",
+  "That step failed on the server. See: journalctl -u procurator-setup -n 30": "Ese paso falló en el servidor. Vea: journalctl -u procurator-setup -n 30",
+  "This setup link has expired or was already used. On the server, run: sudo bash /opt/procurator/bin/install.sh --setup-link": "Este enlace de configuración venció o ya se usó. En el servidor, ejecute: sudo bash /opt/procurator/bin/install.sh --setup-link",
+  "This assistant already has an owner. Send /panel to your bot for the dashboard.": "Este asistente ya tiene propietario. Envíe /panel a su bot para abrir el panel.",
+  "Passkeys are not available on this server.": "Las llaves de acceso no están disponibles en este servidor.",
+  "A passkey is already on file. Sign in with it; to add another, use Settings › Sign-in and passkeys on the dashboard.": "Ya hay una llave de acceso registrada. Inicie sesión con ella; para añadir otra, use Ajustes › Inicio de sesión y llaves de acceso en el panel.",
+  "This setup page has made all the passkey links it can. On the server, run: sudo procurator passkey-link": "Esta página de configuración ya creó todos los enlaces de llave de acceso que puede. En el servidor, ejecute: sudo procurator passkey-link",
+  "Pairing is already in progress. Finish it on your phone, or reload this page to start over.": "La vinculación ya está en curso. Termínela en su teléfono, o recargue esta página para empezar de nuevo.",
+  "Add your bot first (step 2).": "Primero añada su bot (paso 2).",
+  "Add your model key first (step 1).": "Primero añada su clave del modelo (paso 1).",
+  "Setup stopped unexpectedly. Reload the page and try step 3 again.": "La configuración se detuvo de forma inesperada. Recargue la página e intente el paso 3 de nuevo.",
+  "Open the setup link directly and try again.": "Abra directamente el enlace de configuración e inténtelo de nuevo.",
+  "Language is en or es.": "El idioma es en o es.",
+  "Setup is already complete.": "La configuración ya está completa.",
+  "Finish steps 1 to 3 first.": "Primero termine los pasos 1 a 3.",
+  "Not found.": "No encontrado.",
+  "Too large.": "Demasiado grande.",
+  "Bad request.": "Solicitud incorrecta."
  },
  "heads": {
   "BROWSER TASK REVIEW": "REVISIÓN DE TAREA DEL NAVEGADOR",
@@ -722,6 +755,18 @@
   [
    "Pressed, but the page was slow to show the result (action {id}). I’m reading it now and will tell you; nothing will be pressed again.",
    "Se pulsó, pero la página tardó en mostrar el resultado (acción {id}). La estoy leyendo y le aviso; no se pulsará nada de nuevo."
+  ],
+  [
+   "Anthropic answered with an error (HTTP {code}). Try again in a minute.",
+   "Anthropic respondió con un error (HTTP {code}). Inténtelo de nuevo en un minuto."
+  ],
+  [
+   "A setup step failed on the server ({what}). Run \"sudo bash bin/install.sh\" again, or see the logs with \"docker compose logs --tail 50\".",
+   "Un paso de la configuración falló en el servidor ({what}). Ejecute otra vez \"sudo bash bin/install.sh\", o vea los registros con \"docker compose logs --tail 50\"."
+  ],
+  [
+   "A setup step did not finish on the server ({what}).",
+   "Un paso de la configuración no terminó en el servidor ({what})."
   ]
  ]
 }

@@ -50,6 +50,10 @@ case "$action" in
   admin-key)
     exec python3 bin/admin_key.py "$@"
     ;;
+  # 0.58.8: the owner's language, the same setting as /language in Telegram
+  language|idioma)
+    exec python3 integrations/web/language_cli.py "$@"
+    ;;
   version)
     exec python3 -c 'import json;print("PROCURATOR", json.load(open("integrations/web-plugin/package.json"))["version"])'
     ;;
@@ -65,6 +69,7 @@ Usage: sudo procurator <command>      (the same as ./bin/assistant <command> in 
   setup                         every part of this box (server, keys, Telegram, passkey, computers, vault, email, phone …) and the next step
   doctor                        the same with a live check of each part, and how to fix a failure
   admin-key add 'KEY label' | list | remove LABEL     the household admin's login key
+  language es | en              the language PROCURATOR writes to you in (idioma: español o inglés)
   status | start | stop         the gateway container
   version
   cli <OpenClaw arguments>

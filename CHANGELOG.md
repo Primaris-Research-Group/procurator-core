@@ -2,6 +2,21 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.8 — 2026-12-21 — Spanish from the first step: installers, setup errors, the passkey page and the dashboard (web 0.58.8, mail 0.9.13, voice 0.9.2)
+
+0.58.7 put Telegram, the approval cards and the setup page into Spanish. A Spanish-speaking new user still met English before and around them: the server installer, an error on the setup page, the page that creates the passkey, the installers on the Mac and the PC, and the dashboard.
+
+- **The server installer asks first.** `bin/install.sh` shows "1) English 2) Español" before anything else on a new server and goes on in that language; `--lang es` (or `en`) skips the question. The box keeps the choice (`PROCURATOR_LANGUAGE` in instance.env), so the setup page opens in it. A choice made while installing stands even when the browser is set to the other language; with nobody to ask (cloud-init, a pipe without a terminal) the installer runs in English and the setup page follows the browser, as before. An upgrade speaks the language the box has and asks nothing; `--lang es` on a box in use changes its language.
+- **`sudo procurator language es`** is the same setting as `/language es`, from the server's console.
+- **Setup errors** (a wrong key or token, a link that expired, a step that failed) are in the page's language, and so is the setup in the terminal (`bin/connect-accounts.py`, also `--lang`).
+- **The dashboard's pages (`page_i18n.py`, `i18n/pages_es.json`).** One function translates every page and answer on its way out: the passkey pages, sign-in, setup guide, accounts, machines, vault, phone, settings and the rest, about 1,070 of our own phrases and the messages of their scripts. Only words change: ids, addresses, form values, `data-post` and `data-body`, codes and scripts' own names do not, an `<option>` without a value keeps sending its English words, and a page in English is byte for byte what the code built. What the catalogue does not know stays in English.
+- **Mac and Windows installers** follow the computer's language; one key switches it at the start, and the terminal scripts take `--lang es`. The Mac package has its two screens in both languages. The browser worker is unchanged (1.9.0), so its own two questions while a computer is added are in English; the Spanish window explains them before they come.
+- **Add-ons bring their own words:** `i18n/es.<id>.json` and `i18n/pages_es.<id>.json`, read beside PROCURATOR's. PROCURATOR-X uses both.
+
+Not in this release: the browser worker's own questions (join, vault-pair) and its import page, `sudo procurator setup` and `doctor`, the manual and guides, and some rarely used parts of the dashboard. No fluent reviewer has signed off the wording yet, and nothing here has run on a real server, a real Mac or a real PC.
+
+Tests: `test_page_i18n.py` (13), `test_install_language_0588.py` (10), `test_installer_language.py` (7; the Windows file is parsed by PowerShell on GitHub's runners). The fresh-install gate runs the installer a third time with `--lang es` and opens the setup and passkey pages in Spanish.
+
 ## 0.58.7 — 2026-12-21 — Spanish: the owner's language, and Spanish web pages held to the same approval rules (web 0.58.7, mail 0.9.12, voice 0.9.1)
 
 The owner asked on Dec 21 for PROCURATOR in Spanish, chosen at setup and on the dashboard, working from Telegram. Reading the code for that showed a safety gap that had to close first: every rule that decides whether a click needs the owner is a list of English words.

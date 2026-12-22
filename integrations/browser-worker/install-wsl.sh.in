@@ -2,6 +2,7 @@
 # PROCURATOR home browser for a Windows PC (your own Windows account on it) — run INSIDE Ubuntu on WSL2, as your normal Ubuntu user.
 # Generated __DATE__ with browser worker __VERSION__ (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
 #   bash install-procurator-browser-wsl.sh            install or update (keeps your site profiles and sign-ins)
+#   bash install-procurator-browser-wsl.sh --lang es  en español (o --lang en, in English); without it, the language of Windows
 #   bash install-procurator-browser-wsl.sh --remove   stop it and remove this Windows account's scheduled task (profiles are kept)
 # What it does:
 #   1. installs what it needs inside Ubuntu: Google Chrome, Node.js 22, the Playwright driver library (no extra browsers)
@@ -13,6 +14,17 @@
 #   5. prints the one command that registers this PC with your server
 # Chrome windows appear on your Windows desktop through WSLg (Windows 11): that is where you sign in to a site once.
 set -euo pipefail
+# 0.58.8: the language of this window. "--lang es" (or en) first, or PROCURATOR_LANG; else Windows' own language. p prints
+# one of its two texts, English or Spanish. The browser worker's own questions (join, vault-pair) are in English, so the Spanish
+# window says what they ask before they come.
+if [ "${1:-}" = "--lang" ]; then PROCURATOR_LANG="${2:-}"; shift; [ $# -gt 0 ] && shift; fi
+if [ -z "${PROCURATOR_LANG:-}" ]; then
+  PROCURATOR_LANG="$({ powershell.exe -NoProfile -Command '(Get-UICulture).Name' 2>/dev/null </dev/null || true; } | tr -d '\r\n')"
+  [ -n "$PROCURATOR_LANG" ] || PROCURATOR_LANG="${LANG:-en}"
+fi
+case "$PROCURATOR_LANG" in es*|ES*|Es*) PROCURATOR_LANG=es;; *) PROCURATOR_LANG=en;; esac
+export PROCURATOR_LANG
+p() { if [ "$PROCURATOR_LANG" = es ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
 # The server this machine works for (Dec 3, distribution): PROCURATOR_HOST; else the one written in when this installer was made
 # (bundle.py, from config/local.env on the admin's computer); else the one this machine already uses (an update); else ask.
 HOST="${PROCURATOR_HOST:-__HOST__}"
@@ -20,19 +32,19 @@ if [ -z "$HOST" ] && [ -f "$HOME/Procurator/browser/config.json" ]; then
   HOST="$(sed -n 's/^ *"\([^" ]*@[^" ]*\)"$/\1/p' "$HOME/Procurator/browser/config.json" | tail -1)"
 fi
 if [ -z "$HOST" ] && [ -t 0 ]; then
-  read -r -p "Your PROCURATOR server (the address in your setup message, for example root@203.0.113.10): " HOST
+  read -r -p "$(p "Your PROCURATOR server (the address in your setup message, for example root@203.0.113.10): " "Su servidor PROCURATOR (la dirección en su mensaje de configuración, por ejemplo root@203.0.113.10): ")" HOST
 fi
-[ -n "$HOST" ] || { echo "Which server? Run it as:  PROCURATOR_HOST=root@<your server> bash $0"; exit 2; }
+[ -n "$HOST" ] || { p "Which server? Run it as:  PROCURATOR_HOST=root@<your server> bash $0" "¿Qué servidor? Ejecútelo así:  PROCURATOR_HOST=root@<su servidor> bash $0"; exit 2; }
 case "$HOST" in *@*) ;; *) HOST="root@$HOST";; esac
 NAME="${BROWSER_NAME:-home}"
 LABEL="${BROWSER_LABEL:-Home PC}"
 BASE="$HOME/Procurator/browser"
 KEY="$HOME/.ssh/procurator_browser"
-grep -qi microsoft /proc/version 2>/dev/null || { echo "Run this inside Ubuntu on WSL (open the Ubuntu app on Windows)."; exit 1; }
+grep -qi microsoft /proc/version 2>/dev/null || { p "Run this inside Ubuntu on WSL (open the Ubuntu app on Windows)." "Ejecute esto dentro de Ubuntu en WSL (abra la aplicación Ubuntu en Windows)."; exit 1; }
 # 0.57.5 (worker 1.8.1, the Windows installer PROCURATOR-for-Windows.cmd): --prepare-root runs as root and installs only the system
 # packages (the steps that asked for the Ubuntu password), so the setup that follows, as the normal user, needs no sudo.
 if [ "${1:-}" = "--prepare-root" ]; then
-  [ "$(id -u)" = 0 ] || { echo "--prepare-root runs as root."; exit 1; }
+  [ "$(id -u)" = 0 ] || { p "--prepare-root runs as root." "--prepare-root se ejecuta como root."; exit 1; }
   export DEBIAN_FRONTEND=noninteractive
   need=()
   command -v python3 >/dev/null || need+=(python3)
@@ -50,10 +62,10 @@ if [ "${1:-}" = "--prepare-root" ]; then
   if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
     curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null && apt-get install -y -qq nodejs >/dev/null
   fi
-  echo "  system packages ready: $(google-chrome --version 2>/dev/null) · Node $(node --version 2>/dev/null)"
+  p "  system packages ready: $(google-chrome --version 2>/dev/null) · Node $(node --version 2>/dev/null)" "  paquetes del sistema listos: $(google-chrome --version 2>/dev/null) · Node $(node --version 2>/dev/null)"
   exit 0
 fi
-[ "$(id -u)" != 0 ] || { echo "Run as your normal Ubuntu user, not root (no sudo)."; exit 1; }
+[ "$(id -u)" != 0 ] || { p "Run as your normal Ubuntu user, not root (no sudo)." "Ejecútelo con su usuario normal de Ubuntu, no como root (sin sudo)."; exit 1; }
 DISTRO="${WSL_DISTRO_NAME:-Ubuntu}"
 PS="powershell.exe -NoProfile -ExecutionPolicy Bypass -Command"
 LINUX_PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '^/mnt/' | paste -sd: -)
@@ -80,12 +92,12 @@ Unregister-ScheduledTask -TaskName '$TASK' -Confirm:\$false -ErrorAction Silentl
 if (Mine '$OLD_TASK') { Unregister-ScheduledTask -TaskName '$OLD_TASK' -Confirm:\$false -ErrorAction SilentlyContinue }" || true
   pkill -f "$BASE/run-worker.sh" 2>/dev/null || true
   pkill -f "$BASE/browser_worker.py run" 2>/dev/null || true
-  echo "Home browser stopped and this Windows account's task removed (profiles kept in $BASE/profiles)."
-  echo "On your Mac: bash bin/setup-builder.sh --uninstall-browser $NAME   (removes this PC's droplet key)"
+  p "Home browser stopped and this Windows account's task removed (profiles kept in $BASE/profiles)." "Navegador detenido y tarea de esta cuenta de Windows quitada (los perfiles se conservan en $BASE/profiles)."
+  p "On your Mac: bash bin/setup-builder.sh --uninstall-browser $NAME   (removes this PC's droplet key)" "En su Mac: bash bin/setup-builder.sh --uninstall-browser $NAME   (quita la clave de esta PC en el servidor)"
   exit 0
 fi
 
-echo "1/5 Installing Chrome, Node.js and the driver library inside Ubuntu (asks for your Ubuntu password)"
+p "1/5 Installing Chrome, Node.js and the driver library inside Ubuntu (asks for your Ubuntu password)" "1/5 Instalando Chrome, Node.js y la biblioteca del navegador dentro de Ubuntu (pide su contraseña de Ubuntu)"
 need=()
 [ -n "$(lin python3)" ] || need+=(python3)
 [ -n "$(lin ssh)" ] || need+=(openssh-client)
@@ -107,17 +119,17 @@ fi
 mkdir -p "$BASE/node" "$BASE/logs" "$BASE/profiles" "$BASE/inbox"; chmod 700 "$HOME/Procurator" "$BASE" "$BASE/profiles" "$BASE/inbox"
 (cd "$BASE/node" && { [ -f package.json ] || "$(lin npm)" init -y >/dev/null; } && "$(lin npm)" install --silent --no-audit --no-fund playwright-core@1 >/dev/null)
 # 1.7.6: pdf.js, so a PDF a site opens (a bill, a statement) can be read on this machine. Without it everything else works.
-(cd "$BASE/node" && "$(lin npm)" install --silent --no-audit --no-fund --omit=optional pdfjs-dist@4 >/dev/null 2>&1) || echo "  NOTE: the PDF reader (pdf.js) could not be installed. PDFs a site opens will be named but not read. Run this installer again while online."
+(cd "$BASE/node" && "$(lin npm)" install --silent --no-audit --no-fund --omit=optional pdfjs-dist@4 >/dev/null 2>&1) || p "  NOTE: the PDF reader (pdf.js) could not be installed. PDFs a site opens will be named but not read. Run this installer again while online." "  NOTA: no se pudo instalar el lector de PDF (pdf.js). Los PDF que abra un sitio se mencionarán pero no se leerán. Ejecute este instalador de nuevo con conexión a internet."
 echo "  $(google-chrome --version) · Node $("$NODE" --version) · Playwright driver $("$NODE" -p "require('$BASE/node/node_modules/playwright-core/package.json').version") · PDF reader $("$NODE" -p "try{require('$BASE/node/node_modules/pdfjs-dist/package.json').version}catch(e){'not installed'}")"
-[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && echo "  Chrome windows will show on your Windows desktop (WSLg)" || echo "  NOTE: no WSLg display here; tasks still run (hidden Chrome), but sign-in windows need Windows 11 WSLg (wsl --update)."
+[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && p "  Chrome windows will show on your Windows desktop (WSLg)" "  Las ventanas de Chrome aparecerán en su escritorio de Windows (WSLg)" || p "  NOTE: no WSLg display here; tasks still run (hidden Chrome), but sign-in windows need Windows 11 WSLg (wsl --update)." "  NOTA: aquí no hay pantalla WSLg; las tareas funcionan igual (Chrome oculto), pero las ventanas para iniciar sesión necesitan WSLg de Windows 11 (wsl --update)."
 
-echo "2/5 Browser key for this PC"
+p "2/5 Browser key for this PC" "2/5 Clave del navegador para esta PC"
 mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"
 [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N '' -C "procurator-browser-$NAME" -f "$KEY"
 chmod 600 "$KEY"
 PUB=$(awk '{print $1" "$2}' "$KEY.pub")
 
-echo "3/5 Installing the worker and driver in $BASE"
+p "3/5 Installing the worker and driver in $BASE" "3/5 Instalando el programa del navegador en $BASE"
 base64 -d > "$BASE/browser_worker.py.new" <<'WORKER_B64'
 __WORKER_B64__
 WORKER_B64
@@ -162,9 +174,9 @@ done
 KEEPER
 chmod 700 "$BASE/run-worker.sh"
 pkill -f "$BASE/run-worker.sh" 2>/dev/null || true
-pkill -f "$BASE/browser_worker.py run" 2>/dev/null && { echo "  stopped the running worker (restarting with the new version)"; sleep 2; } || true
+pkill -f "$BASE/browser_worker.py run" 2>/dev/null && { p "  stopped the running worker (restarting with the new version)" "  se detuvo el programa en marcha (se reinicia con la versión nueva)"; sleep 2; } || true
 
-echo "4/5 Windows: your scheduled task \"$TASK\" (starts the home browser when you sign in to Windows)"
+p "4/5 Windows: your scheduled task \"$TASK\" (starts the home browser when you sign in to Windows)" "4/5 Windows: su tarea programada \"$TASK\" (inicia el navegador cuando usted inicia sesión en Windows)"
 PY3=$(lin python3)
 # 1.7.28 (a PC more than one person uses): Windows passes its own localhost on to ports opened in this Ubuntu, and every
 # Windows account on the PC shares that localhost. Chrome's control port has no password. The worker does not use the
@@ -177,7 +189,7 @@ if [ -n "$WSLCONF" ] && [ -d "$WSLCONF" ]; then
   KEEPARG=""; [ "${PROCURATOR_LOCALHOST_FORWARDING:-off}" != "keep" ] || KEEPARG="--keep"
   "$PY3" "$BASE/browser_worker.py" wslconfig "$WSLCONF/.wslconfig" $KEEPARG || true
 else
-  echo "  NOTE: your Windows profile folder was not found from Ubuntu, so .wslconfig was not checked. On a PC more than one person uses, add localhostForwarding=false under [wsl2] in your Windows account's .wslconfig."
+  p "  NOTE: your Windows profile folder was not found from Ubuntu, so .wslconfig was not checked. On a PC more than one person uses, add localhostForwarding=false under [wsl2] in your Windows account's .wslconfig." "  NOTA: no se encontró su carpeta de usuario de Windows desde Ubuntu, así que no se revisó .wslconfig. En una PC que usa más de una persona, añada localhostForwarding=false bajo [wsl2] en el .wslconfig de su cuenta de Windows."
 fi
 ARGS="-d $DISTRO -u $(whoami) --cd $HOME -- bash $BASE/run-worker.sh"
 $PS "
@@ -208,37 +220,44 @@ if (Mine '$OLD_TASK') {
 }
 Start-ScheduledTask -TaskName '$TASK'
 Write-Output '  task registered and started'
-" | tr -d '\r' || { echo "  Task Scheduler refused. Start it by hand for now:  nohup bash $BASE/run-worker.sh >/dev/null 2>&1 &"; }
-$PS "powercfg /change standby-timeout-ac 0" >/dev/null 2>&1 && echo "  sleep while plugged in: never" || echo "  Set Windows Settings > System > Power > 'When plugged in, put my device to sleep after' to Never."
+" | tr -d '\r' || { p "  Task Scheduler refused. Start it by hand for now:  nohup bash $BASE/run-worker.sh >/dev/null 2>&1 &" "  El Programador de tareas no lo aceptó. Por ahora inícielo a mano:  nohup bash $BASE/run-worker.sh >/dev/null 2>&1 &"; }
+$PS "powercfg /change standby-timeout-ac 0" >/dev/null 2>&1 && p "  sleep while plugged in: never" "  suspensión con la PC enchufada: nunca" || p "  Set Windows Settings > System > Power > 'When plugged in, put my device to sleep after' to Never." "  En Windows abra Configuración > Sistema > Energía y ponga en Nunca la suspensión con el equipo enchufado."
 sleep 5
-pgrep -f "$BASE/browser_worker.py run" >/dev/null && echo "  home browser worker is running" || echo "  not running yet; it starts at your next Windows sign-in (or run the nohup command above)"
+pgrep -f "$BASE/browser_worker.py run" >/dev/null && p "  home browser worker is running" "  el navegador de esta PC está funcionando" || p "  not running yet; it starts at your next Windows sign-in (or run the nohup command above)" "  todavía no funciona; arranca la próxima vez que inicie sesión en Windows (o ejecute el comando nohup de arriba)"
 
 # 0.57.4 (worker 1.8.0): join with the dashboard's join line; one phone approval adds this PC and pairs its vault.
-echo "5/5 Add this PC to your PROCURATOR server (once)"
+p "5/5 Add this PC to your PROCURATOR server (once)" "5/5 Añadir esta PC a su servidor PROCURATOR (una sola vez)"
 JOINED=0
 if [ -n "${PROCURATOR_SKIP_JOIN:-}" ]; then
-  echo "  This PC is already added to your server; its connection is kept."; JOINED=1
+  p "  This PC is already added to your server; its connection is kept." "  Esta PC ya está añadida a su servidor; se conserva su conexión."; JOINED=1
 elif [ -z "${PROCURATOR_JOIN:-}" ] && ! grep -q 'not-joined.invalid' "$BASE/config.json" 2>/dev/null && python3 "$BASE/browser_worker.py" check >/dev/null 2>&1; then
   # 0.57.5 (Dec 12): an installer run again on a PC that is already added asked for a join line (a new join would add pc-2).
-  echo "  This PC is already added to your server (it answered just now); nothing to join."; JOINED=1
+  p "  This PC is already added to your server (it answered just now); nothing to join." "  Esta PC ya está añadida a su servidor (acaba de responder); no hay nada que añadir."; JOINED=1
 elif [ -n "${PROCURATOR_JOIN:-}" ] || [ -t 0 ]; then
-  echo "  On the dashboard: Machines > Add a computer > Make a join code, and paste the join line here."
+  p "  On the dashboard: Machines > Add a computer > Make a join code, and paste the join line here." "  En el panel: Computadoras > Añadir una computadora > Crear un código, y pegue aquí la línea que aparece."
+  [ "$PROCURATOR_LANG" != es ] || printf '%s\n' \
+    "  Las próximas preguntas salen en inglés:" \
+    "    'Paste the join line'  =  pegue la línea del panel (dirección del servidor y código)" \
+    "    'Pairing code'         =  código de vinculación: compárelo con el que muestra el panel en Computadoras;" \
+    "                              si es el mismo, toque 'Mismo código: añadir' en su teléfono (Face ID). Si es distinto, no lo apruebe."
   if python3 "$BASE/browser_worker.py" join ${PROCURATOR_JOIN:+"$PROCURATOR_JOIN"}; then
     JOINED=1
     pkill -f "$BASE/browser_worker.py run" 2>/dev/null || true      # the keeper loop starts it again with the new connection
   fi
 fi
 if [ $JOINED -eq 0 ]; then
-echo "  Without a join line: on your server's own console (the provider's web console works; no other computer needed):"
+p "  Without a join line: on your server's own console (the provider's web console works; no other computer needed):" "  Sin la línea del panel: en la consola de su propio servidor (sirve la consola web del proveedor; no necesita otra computadora):"
 echo
 echo "  sudo procurator machine add $NAME '$PUB'"
 echo
-echo "or on the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder:"
+p "or on the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder:" "o en la computadora que administra su servidor (la suya o la de quien administra su hogar), en su carpeta de PROCURATOR:"
 echo
 echo "  bash bin/setup-builder.sh --enroll-browser $NAME '$PUB'"
 echo
-echo "Sign-in vault (optional): to let this PC sign in with logins you save from your phone, pair it once, here:"
-echo "  python3 ~/Procurator/browser/browser_worker.py vault-pair   (have the dashboard's Vault page open on your phone)"
+p "Sign-in vault (optional): to let this PC sign in with logins you save from your phone, pair it once, here:" "Bóveda (opcional): para que esta PC inicie sesión con las cuentas que guarde desde su teléfono, vincúlela una vez, aquí:"
+p "  python3 ~/Procurator/browser/browser_worker.py vault-pair   (have the dashboard's Vault page open on your phone)" "  python3 ~/Procurator/browser/browser_worker.py vault-pair   (tenga abierta en su teléfono la página Bóveda del panel)"
 fi
-echo "Then, for each site you want on the home browser, send in Telegram:  /homesignin leaveco   (a Chrome window opens here;"
-echo "sign in, tick 'remember me' if offered), then  /homeready leaveco .  Check here:  python3 ~/Procurator/browser/browser_worker.py check"
+p "Then, for each site you want on the home browser, send in Telegram:  /homesignin leaveco   (a Chrome window opens here;" \
+  "Después, para cada sitio que quiera en este navegador, envíe en Telegram:  /homesignin leaveco   (se abre aquí una ventana de Chrome;"
+p "sign in, tick 'remember me' if offered), then  /homeready leaveco .  Check here:  python3 ~/Procurator/browser/browser_worker.py check" \
+  "inicie sesión y marque 'recordarme' si aparece), y luego  /homeready leaveco .  Compruebe aquí:  python3 ~/Procurator/browser/browser_worker.py check"

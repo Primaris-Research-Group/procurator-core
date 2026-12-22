@@ -113,9 +113,22 @@ export class Catalogue {
 }
 
 const catalogues = new Map();
+// 0.58.8: an add-on's own words, i18n/es.<id>.json beside ours (i18n.py with_addons). Ours win; a file that cannot be read is left out.
+function withAddons(data, lang) {
+  let names = [];
+  try { names = fs.readdirSync(new URL('./i18n/', import.meta.url)).filter(n => n.startsWith(lang + '.') && n.endsWith('.json') && n.split('.').length === 3).sort(); } catch { return data; }
+  for (const n of names) {
+    try {
+      const more = JSON.parse(fs.readFileSync(new URL('./i18n/' + n, import.meta.url), 'utf8'));
+      for (const k of ['lines', 'heads', 'labels', 'items']) data[k] = {...(more[k] || {}), ...(data[k] || {})};
+      data.patterns = [...(data.patterns || []), ...(more.patterns || [])];
+    } catch { /* that add-on's words stay in English */ }
+  }
+  return data;
+}
 export function catalogue(lang) {
   if (!catalogues.has(lang)) {
-    try { catalogues.set(lang, new Catalogue(JSON.parse(fs.readFileSync(new URL('./i18n/' + lang + '.json', import.meta.url), 'utf8')))); }
+    try { catalogues.set(lang, new Catalogue(withAddons(JSON.parse(fs.readFileSync(new URL('./i18n/' + lang + '.json', import.meta.url), 'utf8')), lang))); }
     catch { catalogues.set(lang, null); }
   }
   return catalogues.get(lang);

@@ -36,6 +36,8 @@ import addons as ADD
 import brand as B   # 0.56.2: the landing page's brand on the box's pages
 import dashboard_assets as A
 import dashboard_passkeys as DP
+import i18n
+import page_i18n   # 0.58.8: the pages in the owner's language
 import dashboard_vault as DV
 import dashboard_agents as DAG   # 0.49.0: Agents page
 import dashboard_memory as DMEM   # 0.50.0: Memory page
@@ -750,8 +752,8 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 '<p class="sub">%s <span class="tg">/language es</span> · <span class="tg">/language en</span></p>'
                 '<p class="sub">%s</p><div class="actions"><button class="small" data-post="/settings" data-body=\'{"language_rest":"%s"}\'>%s</button></div></section>') % (
             'Idioma / Language' if es else 'Language / Idioma',
-            ('PROCURATOR le escribe en este idioma: respuestas, tarjetas de aprobación y avisos. Los comandos, los códigos y las palabras propias de un sitio web o de un correo no cambian. Estas páginas del panel siguen en inglés por ahora.'
-             if es else 'PROCURATOR writes to you in this language: replies, approval cards and notices. Commands, codes and the words a website or an email itself uses never change. These dashboard pages are still in English for now.'),
+            ('PROCURATOR le escribe en este idioma: respuestas, tarjetas de aprobación y avisos. Los comandos, los códigos y las palabras propias de un sitio web o de un correo no cambian. El panel también cambia; algunas partes poco usadas siguen en inglés.'
+             if es else 'PROCURATOR writes to you in this language: replies, approval cards and notices. Commands, codes and the words a website or an email itself uses never change. The dashboard follows it too; a few rarely used parts stay in English.'),
             btn('en', 'English'), btn('es', 'Español'),
             'En Telegram:' if es else 'In Telegram:',
             (('Los mensajes que el catálogo aún no cubre se traducen con un modelo pequeño (nunca una tarjeta de aprobación; números, códigos y enlaces se comprueban). Hoy: $%.4f de un máximo de $%.2f.'
@@ -2046,6 +2048,11 @@ def handler_for(dash):
 
         def send(self, code, body, ctype='text/html; charset=utf-8', nonce=None, headers=(), frame_src=None, ancestors=None, script_extra='', csp=None):
             plain_nonce = None
+            # 0.58.8: the owner's language, in one place for every page and answer (page_i18n.py). English: nothing is read or changed.
+            if isinstance(body, str) and ctype.startswith('text/html'):
+                body = page_i18n.page(body)
+            elif isinstance(body, str) and ctype.startswith('application/json'):
+                body = page_i18n.answer(body)
             if isinstance(body, str) and PLAIN_NONCE in body:
                 # 0.56.2: a plain branded page (sign-in, messages) gets a nonce for its one style element; still no scripts.
                 plain_nonce = secrets.token_urlsafe(16)
@@ -2117,7 +2124,7 @@ def handler_for(dash):
             # 0.58.7: a first visit from a browser set to Spanish starts in Spanish (and the box with it), until the page's own
             # English / Español choice says otherwise. Never on a box that already has an owner.
             try:
-                if (not dash.setup.lang and not rec.get('done') and not rec.get('reconfigure')
+                if (not dash.setup.lang and not i18n.installer_language() and not rec.get('done') and not rec.get('reconfigure')   # 0.58.8: a choice made while installing stands
                         and re.match(r'\s*es\b', self.headers.get('Accept-Language') or '', re.I)):
                     dash.setup.handle('POST', token, 'lang', {'language': 'es'}, True)
             except Exception:
