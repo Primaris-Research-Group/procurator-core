@@ -48,6 +48,19 @@ Yes, cancel|Sí, cancelar;Confirm deletion|Confirmar eliminación;Empty cart|Vac
 Place order and pay|Pedir y pagar;Submit claim|Enviar reclamación;File a claim|Presentar una reclamación;Allow|Permitir;Allow access|Permitir acceso;
 Share|Compartir;Invite|Invitar;Block|Bloquear;Report|Denunciar;Vote|Votar;Hire|Contrata ya;Acquire|Adquirir ahora;Take the deal|Aprovechar oferta;
 Process|Procesar;Send to doctor|Enviar al médico;Launch campaign|Lanzar campaña;Merge|Fusionar;Vote|Vota'''.split(';')]
+# 0.58.10 (Dec 22): a third list, written without looking at the rules: 50 labels. Six were looser in Spanish on a page whose language
+# could not be told ("Generar pedido", "Hacer un giro", "Tirar a la papelera", "Hacerme socio", "Traspasar fondos"), one of them
+# on a Spanish page too ("Llévatelo ahora"). "Pasar por caja" is not in it: its English twin, "Checkout", runs as well.
+WIDER += [tuple(p.strip().split('|')) for p in '''Checkout|Tramitar pedido;Buy|Efectuar compra;Buy|Realizar compra;Make payment|Realizar el pago;
+Pay now|Abonar ahora;Pay online|Pagar en línea;Order now|Ordenar ahora;Place order|Generar pedido;Place order|Confirmar mi orden;Request ride|Solicitar viaje;
+Confirm ride|Confirmar viaje;Send money|Enviar remesa;Send money|Hacer un giro;Transfer|Traspasar fondos;Schedule payment|Programar pago;
+Turn on autopay|Activar pago automático;Add funds|Recargar saldo;Top up|Recargar;Buy now|Llévatelo ahora;Buy now|Llévalo ya;Buy with 1-click|Comprar con 1 clic;
+Rent|Alquilar;Reserve|Apartar;Book|Sacar cita;Book|Sacar turno;Cancel order|Cancelar mi pedido;Cancel subscription|Anular suscripción;
+Delete account|Eliminar mi cuenta;Delete account|Borrar cuenta;Delete|Suprimir;Delete|Tirar a la papelera;Delete|Mover a la papelera;Send|Remitir;
+Send|Mandar ahora;Submit|Someter;Submit|Remitir formulario;Sign up|Darse de alta;Sign contract|Firmar contrato;Accept charges|Aceptar cargos;
+Confirm order|Confirmar pedido;Confirm purchase|Confirmar la orden;Subscribe|Hacerme socio;Subscribe|Hazte socio;Join|Afiliarme;Donate|Hacer un donativo;
+Apply for loan|Pedir préstamo;Unlink account|Desvincular cuenta;Renew now|Renovar ahora;Get it now|Obtener ahora;Invest|Invertir;Sell|Vender;
+Withdraw|Sacar dinero'''.replace('\n', '').split(';')]
 EVERYDAY = [w.strip() for w in '''Buscar|Cerrar|No, gracias|Ver más|Siguiente|Continuar|Atrás|Ver detalles|Buscar tiendas|Aplicar filtros|Ordenar por precio|Menú|Ayuda|Seleccionar|
 Ver disponibilidad|Seguir comprando|Ahora no|Hogar|Mujer|Hombre|Ropa|Ofertas|Zapatos|Electrónica|Cocina|Elegir talla|Cambiar tienda|Mostrar resultados|
 Leer más|Volver|Inicio|Contacto|Expandir|Ocultar filtros|Descargar PDF|Imprimir|Comparar|Escuchar|Reproducir|Ampliar imagen|Traducir|Navegar|Explorar|

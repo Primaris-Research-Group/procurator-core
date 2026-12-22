@@ -53,12 +53,13 @@ GLOSS = [
     (r'ordenar por|clasificar por', 'sort by'),
     (r'filtros?|filtrar', 'filter'),
     (r'forma parte|tomar parte', 'take part'),
+    (r'(?:recargar|recarga|recargue|volver a cargar|actualizar|actualiza) ' + _P + r'(?:pagina|resultados|lista|vista)', 'refresh results'),   # 0.58.10: not a top-up
     # --- orders, purchases and payments
     (r'(?:terminar|termina|termine|finalizar|poner fin a) ' + _P + r'(?:contrato|servicio|membresia|plan|suscripcion|poliza)', 'terminate'),
     (r'contrat(?:ar|a|e|alo|elo)(?: ahora| ya| en linea| online)?', 'buy now'),       # "Contratar plan": how a paid service is bought
     (r'(?:terminar|termina|cerrar|cierra|finalizar|finaliza) y pagar', 'complete purchase and pay'),
     (r'(?:pedir|pide|pida|pidelo|pidalo|encargar|encarga|encargalo)', 'order now place order'),
-    (r'(?:lo|la|los|las) quiero|me lo llevo|aprovechar ' + _P + r'(?:oferta|promocion)', 'buy now'),
+    (r'(?:lo|la|los|las) quiero|me lo llevo|llev(?:a|e)(?:te|se)?l[oa]s?(?: ahora| ya| hoy)?|aprovechar ' + _P + r'(?:oferta|promocion)', 'buy now'),   # 0.58.10: "Llévatelo ahora"
     (r'(?:reserva|reserve|aparta|aparte)(?= (?:tu|su|mi|una|un|el|la) )', 'book'),
     (r'(?:liquidar|liquida|liquide|saldar|salda) ' + _P + r'(?:saldo|cuenta|deuda|factura|recibo)|liquidar|saldar', 'pay'),
     (r'(?:solicitar|solicita|solicite|pedir|pide|pida) ' + _P + r'(?:cotizacion|presupuesto)', 'request quote'),
@@ -67,7 +68,8 @@ GLOSS = [
     (r'alquilar|alquila|alquile|rentar|renta ahora|arrendar', 'book now reserve'),
     (r'invertir|invierte|invierta|depositar|deposita|deposite|ingresar dinero|recargar saldo|recarga saldo|recargue saldo|girar dinero|gira dinero', 'send payment'),
     (r'(?:retirar|retira|retire) (?:dinero|fondos|efectivo|saldo)', 'send withdraw payment'),
-    (r'(?:realizar|realiza|hacer|haz|confirmar|confirma|finalizar|finaliza|completar|completa|tramitar|tramita|procesar|enviar|colocar) ' + _P + r'(?:pedido|orden)', 'place order'),
+    (r'recarg(?:ar|a|ue)(?: ahora| ya)?', 'top up'),   # 0.58.10: "Recargar" alone, as on a prepaid line or a wallet ("recargar saldo" is above)
+    (r'(?:realizar|realiza|hacer|haz|confirmar|confirma|finalizar|finaliza|completar|completa|tramitar|tramita|procesar|enviar|colocar|generar|genera|genere|crear|crea|emitir) ' + _P + r'(?:pedido|orden)', 'place order'),
     (r'(?:finalizar|finaliza|completar|completa|terminar|termina|realizar|realiza|confirmar|confirma|efectuar) ' + _P + r'(?:compra|reserva|reservacion|solicitud|cita)', 'complete purchase'),
     (r'compr(?:ar|a|e|alo|elo)(?: ahora| ya| de nuevo| otra vez| con (?:un|1) clic| en (?:un|1) clic)', 'buy now'),
     (r'(?:pedir|pide|ordenar|ordena|encargar) (?:ahora|ya|en linea|online)|haz tu pedido|hacer (?:un )?pedido|volver a pedir', 'order now'),
@@ -93,6 +95,8 @@ GLOSS = [
     (r'(?:pago|pagar|paga) (?:a|en) (?:plazos|cuotas|meses|mensualidades)|meses sin intereses|a plazos|en cuotas', 'pay over time installments'),
     (r'precalific\w*|preaprob\w*', 'prequalify'),
     (r'transferir|transfiere|transferencia|enviar dinero|envia dinero|girar dinero', 'send transfer'),
+    # 0.58.10 (a sample of 50 labels the tests had not seen, Dec 22): money orders and moving funds
+    (r'(?:hacer|haz|haga|realizar|realiza|efectuar|enviar|envia|mandar|manda) ' + _P + r'(?:giros?|remesas?|traspasos?)(?: de dinero)?|traspas(?:ar|a|e)(?: ' + _P + r'(?:fondos|dinero|saldo))?', 'send transfer'),
     (r'canjear|canjea|canje', 'redeem'),
     (r'reembolsos?|devolucion(?:es)?', 'refund'),
     # --- sending and committing
@@ -117,6 +121,7 @@ GLOSS = [
     (r'registr(?:ar|arme|arse|ate|ese|o)', 'register'),
     (r'darse de alta|darme de alta|date de alta|unirme|unirse|unete', 'sign up'),
     (r'suscrib(?:ir|irme|irse|ete|ase|o)|abonarme|abonarse', 'subscribe'),
+    (r'(?:hacer(?:me|se|te)|hazte|hagase) (?:soci[oa]|miembro|suscriptor[a]?|premium)|afiliar(?:me|se|te)|afiliate', 'subscribe'),   # 0.58.10
     (r'suscripcion(?:es)?', 'subscription'),
     (r'firmar y enviar|firmar|firme|firma electronica', 'sign and submit'),
     (r'certifico|declaro|doy fe|atestiguo', 'i certify'),
@@ -145,6 +150,7 @@ GLOSS = [
     (r'(?:cerrar|cierra|eliminar|elimina|borrar|borra|cancelar|cancela|dar de baja|desactivar) ' + _P + r'cuenta', 'delete my account'),
     (r'(?:cerrar|cierra|finalizar|terminar) ' + _P + r'sesion|desconectar(?:me|se)|salir de ' + _P + r'cuenta|salir', 'sign out'),
     (r'cancel(?:ar|a|e|acion)(?:lo|la)?|anular(?:lo|la)?|anula|anule|dar(?:se|me)? de baja|date de baja|dese de baja|revocar|revoca|revoque|rescindir', 'cancel'),
+    (r'(?:tirar|tira|tire|mover|mueve|mueva|enviar|envia|mandar|manda|echar|echa)(?:lo|la|los|las)? a ' + _P + r'(?:papelera|basura)', 'delete'),   # 0.58.10
     (r'(?:eliminar|elimina|elimine|borrar|borra|borre|suprimir|suprime|suprima)(?:lo|la|los|las)?', 'delete'),
     (r'quitar|quita|quite|remover|retirar|retira', 'remove'),
     (r'desactivar|desactiva|deshabilitar', 'deactivate'),
