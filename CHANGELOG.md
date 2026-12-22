@@ -12,8 +12,9 @@ From T-153 (Dec 21): the follow-up to T-152 stopped before it started: "its agen
   - a non-Anthropic verifier goes to the usual Opus or Sonnet check;
   - each change carries its reason ("this task carries health data, so an Anthropic model: sonnet (instead of terra)"), and the replaced choice is kept as `owner.model_replaced`.
 - **The hard rule is unchanged:** a finished setup with a non-Anthropic model on a health task is still refused (`setup_problems`), and so is the model at session start (`agents.modelFor`).
+- **A health task can read the owner's own mail.** It runs under Health records, which lists no mailbox and takes no research floor: web search would carry health details to a search engine, and memory is off for health. So the rerun could not have searched or read iCloud. It now gets `HEALTH_FLOOR`: the read tools of the owner's mailboxes (Gmail, iCloud, app-password mailboxes) and the document reader. Nothing in it leaves the box.
 
-Tests: the T-153 path (agent and model hints, a non-Anthropic verifier), the chat's model on a health task, and a non-health task keeping its model. Against the old tuner the new test fails with the T-153 error.
+Tests: the T-153 path (agent and model hints, a non-Anthropic verifier), the chat's model on a health task, a non-health task keeping its model, and the health floor (mail and documents read, no web search, no memory, no drafts). Against the old tuner the new test fails with the T-153 error.
 
 ## 0.58.5 hotfix 8 — 2026-12-21 — records of any length, in date order, with attachment text (Google output connector 1.4.2; web 0.58.5)
 
