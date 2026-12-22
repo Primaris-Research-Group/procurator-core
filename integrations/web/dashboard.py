@@ -69,7 +69,7 @@ MAX_BODY = 2_600_000
 ONLINE_MS = 3 * 60000
 COOKIE = '__Host-procurator'          # 0.44.0: host-only, Path=/, Secure (Plan 2 serves untrusted pages on other origins)
 OLD_COOKIE = 'procurator_session'    # read once so devices stay signed in; replaced on the next sign-in
-NEXT_OK = re.compile(r'^(/compose/[a-f0-9]{16}|/accounts|/setup|/conversations|/conversations/[0-9a-f]{16}' + ADD.next_paths() + r')$')      # 0.24.0: /compose lands on the session; 0.30.0: setup lands on Accounts
+NEXT_OK = re.compile(r'^(/compose/[a-f0-9]{16}|/accounts|/setup|/conversations|/conversations/[0-9a-f]{16}|/conversations/x|/conversations/run/[a-f0-9]{16}' + ADD.next_paths() + r')$')      # 0.24.0: /compose lands on the session; 0.30.0: setup lands on Accounts
 MENU_GROUPS = [('Work', ('', 'live', 'packets', 'compose', 'agents', 'handover')), ('Records', ('memory', 'searches', 'library', 'health', 'usage', 'activity')),
                ('System', ('machines', 'accounts', 'vault', 'routines', 'setup', 'settings'))]
 TABS = [('', 'Overview'), ('live', 'Live'), ('packets', 'Packets'), ('compose', 'Compose'), ('agents', 'Agents'), ('handover', 'Handover'), ('memory', 'Memory'), ('searches', 'Searches'), ('library', 'Library'), ('health', 'Health'), ('usage', 'Usage'), ('machines', 'Machines'), ('activity', 'Activity'), ('accounts', 'Accounts'), ('vault', 'Vault'), ('routines', 'Routines'), ('setup', 'Setup'), ('settings', 'Settings')]

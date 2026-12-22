@@ -71,7 +71,7 @@ ROLE_DEFAULTS = {
 }
 ACTIONS = ('conv_status', 'conv_scopes', 'conv_thread_ensure', 'conv_archive', 'conv_route_bind', 'conv_route_revoke',
            'conv_inbound', 'conv_session_bind', 'conv_session_revoke', 'conv_session_scope', 'conv_reply', 'conv_recent',
-           'conv_search', 'conv_context', 'conv_capacity', 'conv_posts_wait', 'conv_post_done')
+           'conv_search', 'conv_context', 'conv_capacity', 'conv_posts_wait', 'conv_post_done', 'conv_threads', 'conv_thread_find')
 ALWAYS = ('conv_status', 'conv_scopes', 'conv_capacity')     # answer while switched off (what is on; no sessions)
 WITHHELD = '(not kept: this message named a health connection, grant or effect)'
 OFF = 'Conversations are off on this server. To turn them on: sudo procurator features on conversations'
@@ -700,6 +700,11 @@ class Conversations:
             return self.search_for(a.get('session_key'), a.get('query'), a.get('limit') or 10)
         if action == 'conv_posts_wait':
             return self.posts_wait(a.get('timeout_s', 20))
+        if action == 'conv_threads':            # MA-08: the run picker (/xrun with no ID), newest first
+            return {'threads': [{k: t[k] for k in ('id', 'role', 'job_key', 'title', 'project', 'lifecycle', 'last_ts')}
+                                for t in self.dash_threads(owner, None, 20)]}
+        if action == 'conv_thread_find':        # MA-08: an existing thread only; a message never creates a run's conversation
+            return {'thread': self.find_thread(owner, a.get('role'), a.get('job'))}
         if action == 'conv_post_done':
             return self.post_done(a.get('request_id'), a.get('state'), a.get('answer_seq'), a.get('note'))
         return self.context(a.get('session_key'), a.get('provider'), a.get('ref'))
