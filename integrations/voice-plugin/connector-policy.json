@@ -1042,6 +1042,16 @@
    "connector": "assistant-core",
    "risk": "read"
   },
+  "progress_update_handoff": {
+   "class": "general",
+   "connector": "conversations",
+   "risk": "own_write"
+  },
+  "progress_update_prepare": {
+   "class": "general",
+   "connector": "conversations",
+   "risk": "read"
+  },
   "project_sources": {
    "class": "general",
    "connector": "documents",
@@ -1050,6 +1060,16 @@
   "search_web": {
    "class": "general",
    "connector": "research",
+   "risk": "read"
+  },
+  "shared_context_save": {
+   "class": "general",
+   "connector": "conversations",
+   "risk": "own_write"
+  },
+  "shared_context_search": {
+   "class": "general",
+   "connector": "conversations",
    "risk": "read"
   },
   "sms_cancel": {

@@ -2,7 +2,10 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
-<<<<<<< HEAD
+## Unreleased — browser worker 1.9.2: the two pages on your computer in PROCURATOR's look
+
+- The password import and vault pairing pages, which the browser worker opens on the Mac or the PC, have the logo and the website's look (they were white pages with blue buttons and no logo). Nothing they do changed: the same steps, the same code to compare, the same words, and they still load nothing from elsewhere.
+- **Every connected computer will show "update" on the dashboard** once a server runs this, as with any new worker version. 1.9.1 is the number of the speed release, which was planned first; releasing both together asks for one update instead of two.
 ## 0.58.5 hotfix 11 — 2026-12-22 — Outlook replies, forwards and recipients in one step; no stale tasks (web 0.58.5; Correspondence agent 6)
 
 From the same morning, 8:30 to 9:30 AM. Seven recipients took an 18-step browser task. A reply inside a thread went to a background task whose agent could only read Outlook ("no tool for it yet"), then to a second browser task that could not type the text ("Outlook's editor isn't accepting my entry"; the owner was asked to open the reply in its own window). Two turns ended with the prompt too large, and after one of them the worker took up the recipients task, finished half an hour earlier, and opened Drafts.
@@ -30,12 +33,6 @@ From Dec 22, 8:00 to 8:27 AM: the owner gave the subject and body of an email (3
 - **A task says what is wrong with a long text.** A task approval holds values of up to 300 characters (500 for a named field), on one line. A longer one was answered with "Shorten it and send it again" when the task was prepared, and with "Ask the owner in Telegram for the value; do not guess" when it was typed. Both now say that the text needs one card of its own, that the website did not refuse it, and not to shorten it (`long_text`). What a task may type without a card is unchanged.
 
 Not established: why the boxes were not found beside the message list. In a likeness of that page the driver lists them (places 115 to 118 of 120).
-=======
-## Unreleased — browser worker 1.9.2: the two pages on your computer in PROCURATOR's look
-
-- The password import and vault pairing pages, which the browser worker opens on the Mac or the PC, have the logo and the website's look (they were white pages with blue buttons and no logo). Nothing they do changed: the same steps, the same code to compare, the same words, and they still load nothing from elsewhere.
-- **Every connected computer will show "update" on the dashboard** once a server runs this, as with any new worker version. 1.9.1 is the number of the speed release, which was planned first; releasing both together asks for one update instead of two.
->>>>>>> origin/brand/worker-pages
 
 ## 0.58.9 — 2026-12-21 — Every screen in the look of the website: dashboard, sign-in, setup, installers (web 0.58.9, mail 0.9.13, voice 0.9.2)
 

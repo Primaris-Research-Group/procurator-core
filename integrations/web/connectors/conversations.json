@@ -1,0 +1,35 @@
+{
+ "manifest_version": 2,
+ "id": "conversations",
+ "version": "1.0.0",
+ "title": "Conversations",
+ "description": "Shared context between PROCURATOR's conversations (the owner's chat, PROCURATOR-X and each Master Run): short facts saved with their source, and a search of the conversations a role may read; and the sources for a progress email (the runs' current evidence, the owner's decisions and the last confirmed update). Off until the conversations and shared_recall switches are on (progress emails: progress_drafts). Nothing here sends: a progress email goes through the usual mail review and /mailsend.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "local"
+ },
+ "tools": {
+  "shared_context_search": {
+   "risk": "read"
+  },
+  "shared_context_save": {
+   "risk": "own_write"
+  },
+  "progress_update_prepare": {
+   "risk": "read"
+  },
+  "progress_update_handoff": {
+   "risk": "own_write"
+  }
+ },
+ "actions": {
+  "web": [
+   "conv_shared_save",
+   "conv_shared_search",
+   "progress_prepare",
+   "progress_handoff"
+  ]
+ }
+}

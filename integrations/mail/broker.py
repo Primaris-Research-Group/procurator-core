@@ -865,6 +865,25 @@ class Provider:
             s.makefile('rb').readline(65536)
 
 
+# v0.4.0 (MA-06): a progress email is bound to the sources it was written from (Core's progress_drafts.py, over the web owner
+# socket). The handle, its material-state fingerprint and the one-line summary are part of the draft, so its hash and the
+# owner's /mailsend cover them. Before the send the state is checked again: a material change holds the send for good, a state
+# that cannot be read now holds it until /mailsend is sent again. Mail without a handle never calls Core.
+PROGRESS_HANDLE = re.compile(r'P[0-9a-f]{15}')
+PROGRESS_HELD = ('Not sent: since your review, %s. This draft will not be sent; ask PROCURATOR for a refreshed update, '
+                 'which gets its own review.')
+PROGRESS_UNSURE = ("Not sent: the runs' current state could not be confirmed right now (%s). Nothing was sent; send the same "
+                   '/mailsend line again in a minute.')
+
+
+def progress_summary(value):
+    if not isinstance(value, str) or not value.strip() or len(value) > 300 or '\n' in value:
+        raise ValueError('A progress email needs summary: one sentence (up to 300 characters) of what it tells the recipient.')
+    if any(ord(c) < 32 for c in value) or any(c in value for c in '\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069'):
+        raise ValueError('Unsupported control character in the summary.')
+    return value.strip()
+
+
 class Broker:
     def emit(self, kind, summary, task_id=None):
         fn = getattr(self.provider, 'stream', None)
@@ -909,6 +928,25 @@ class Broker:
         if row is None:
             raise ValueError('Draft not found.')
         return row
+
+    # ---------- v0.4.0 (MA-06): progress emails ----------
+    def progress_report(self, row, status=None):
+        """Tell Core what became of a progress draft (best effort: a lost word is said again by the next status check)."""
+        try:
+            p = json.loads(row['draft']).get('progress')
+            if p:
+                self.provider.web_owner('progress_outcome', {'handle': p['handle'], 'draft_id': row['id'], 'status': status or row['status'],
+                                                             'summary': p['summary']}, timeout=20)
+        except Exception as error:
+            print('[procurator-mail] progress outcome for %s not recorded yet: %s' % (row['id'], str(error)[:200]), file=sys.stderr, flush=True)
+
+    def progress_check(self, progress):
+        """(ok, changed lines, unverifiable) for a progress draft now."""
+        try:
+            r = self.provider.web_owner('progress_check', {'handle': progress['handle'], 'fingerprint': progress['fingerprint']}, timeout=30)
+        except Exception as error:
+            return False, [type(error).__name__ + ': ' + str(error)[:120]], True
+        return bool(r.get('ok')), [str(x)[:160] for x in (r.get('changed') or [])][:8], bool(r.get('unverifiable'))
 
     def auto_cc_rules(self):
         with self.db() as db:
@@ -956,6 +994,9 @@ class Broker:
                            'with the same content (mail_create_draft) and request a fresh review. This draft cannot be sent.')
         elif row['status'] == 'send_uncertain':
             out['note'] = 'Unconfirmed. Ask for its status again in a couple of minutes (mail_draft_status); never create a new copy to retry until it says not_sent.'
+        elif row['status'] == 'held_changed':
+            out['note'] = ('NOT sent: the runs it reports on changed after the owner reviewed it. It can never be sent. Prepare the update again '
+                           '(progress_update_prepare), draft it anew and request a fresh review.')
         return out
 
     # ---------- 0.56.3 (Dec 7): what the owner is shown after a draft is saved, and the version it replaces ----------
@@ -1291,7 +1332,17 @@ class Broker:
                     own = list(ACCOUNTS.values()) + [(self.assistant() or {}).get('address')]
                     fields, reply_meta, forwarded = compose_reply(mode, original, args, own, thread if source.get('account') == 'gmail' else None)
                     args = {**args, **fields}
-                draft = normalize({k: v for k, v in args.items() if k not in ('attachments', 'mode', 'source')}, self.assistant())
+                draft = normalize({k: v for k, v in args.items() if k not in ('attachments', 'mode', 'source', 'source_handle', 'summary')}, self.assistant())
+                if args.get('source_handle') is not None or args.get('summary') is not None:
+                    handle = args.get('source_handle')
+                    if not isinstance(handle, str) or not PROGRESS_HANDLE.fullmatch(handle):
+                        raise ValueError('source_handle is the handle progress_update_prepare returned (P and 15 characters).')
+                    summary = progress_summary(args.get('summary'))
+                    try:
+                        src = self.provider.web_owner('progress_source', {'handle': handle}, timeout=30)
+                    except Exception as error:
+                        raise ValueError('The sources of this update could not be confirmed (%s). Nothing was saved; try again.' % str(error)[:160])
+                    draft['progress'] = {'handle': handle, 'fingerprint': src['fingerprint'], 'summary': summary, 'jobs': src.get('jobs') or []}
                 if reply_meta:
                     draft['reply'] = {**reply_meta, 'source': {k: str(v)[:100] for k, v in source.items()
                                                                if k in ('account', 'message_id', 'mailbox', 'folder_id', 'uidvalidity', 'uid')}}
@@ -1359,6 +1410,8 @@ class Broker:
                                          'Send fewer or smaller files, or send it from gmail.' % (len(msg.as_bytes()) / 1e6))
                     db.execute('INSERT INTO drafts VALUES(?,?,?,?,?,?,?,?,?,?)',
                                (identifier, request_id, hashed, json.dumps(draft), msg.as_bytes(), message_id, 'draft', utc(), None, None))
+                if draft.get('progress'):
+                    self.progress_report(self.row(identifier), 'draft')
                 return self.public(self.row(identifier))
             if action in ('icloud_list', 'icloud_search'):
                 if set(args)-{'limit','folder_id','before_uid','uidvalidity','filters'}:
@@ -1572,6 +1625,8 @@ class Broker:
                     except Exception:
                         pass
                 result = self.public(row)
+                if json.loads(row['draft']).get('progress'):
+                    self.progress_report(row)
                 if account == 'icloud' and row['status'] in ('sent','partially_sent'):
                     result['sent_copy'] = self.save_copy(row,'Sent')
                 with self.db() as db:
@@ -1593,17 +1648,35 @@ class Broker:
                     raise ValueError('Gmail needs the additional send permission before a send review can be requested.')
                 if draft['account'].startswith('imap:'):
                     imap_path(draft['account'][5:])     # still connected
-                footer = ('\n\nCopy the ENTIRE line below, including both codes, and send it in this chat within 30 minutes:\n/mailsend ' + row['id'] + ' ' + row['hash'][:16] +
+                private = ''
+                if draft.get('progress'):
+                    ok, changed, unsure = self.progress_check(draft['progress'])
+                    if not ok:
+                        raise ValueError((PROGRESS_UNSURE % '; '.join(changed)).replace('send the same /mailsend line again', 'ask for the review again')
+                                         if unsure else 'The runs changed since this update was drafted (%s). No review was sent; prepare the update again.' % '; '.join(changed))
+                    try:
+                        lines = self.provider.web_owner('progress_source', {'handle': draft['progress']['handle']}, timeout=30).get('lines') or []
+                    except Exception:
+                        lines = ['(the sources could not be listed right now; the send is still checked against them)']
+                    sources = ('PROGRESS EMAIL SOURCES — ' + row['id'] + ' (private: not in the email)\nWritten from:\n' +
+                               '\n'.join('• ' + str(x)[:300] for x in lines[:20]))[:3500]
+                    private = ('\n\nAfter a confirmed send, your conversations record: ' + draft['progress']['summary'] +
+                               '\nIf the runs change before you approve, the send is held.')
+                footer = (private + '\n\nCopy the ENTIRE line below, including both codes, and send it in this chat within 30 minutes:\n/mailsend ' + row['id'] + ' ' + row['hash'][:16] +
                     '\n\nCancel: /mailcancel ' + row['id'] + '\nAny edit requires a new draft and approval.')
                 parts = review_parts(row['id'], preview(draft), footer)
                 if len(parts) > 1:
                     footer = '\n\nThis review is %d messages; read all %d before approving.' % (len(parts), len(parts)) + footer
                     parts = review_parts(row['id'], preview(draft), footer)
+                if draft.get('progress'):
+                    parts = [sources] + parts      # MA-06: the evidence first, as its own message (private, never in the email)
                 # mail 0.9.8: sent in order; if one part fails the draft is NOT marked reviewed, so /mailsend cannot approve half a review.
                 for text in parts:
                     self.provider.telegram(text)
                 with self.db() as db:
                     db.execute("UPDATE drafts SET status='reviewed', reviewed=? WHERE id=?", (time.time(), row['id']))
+                if draft.get('progress'):
+                    self.progress_report(self.row(row['id']), 'reviewed')
                 self.emit('waiting_approval', 'email review sent to the owner (draft %s, %d recipient%s)' % (row['id'], len(draft['to']) + len(draft['cc']) + len(draft['bcc']),
                                                                                                       '' if len(draft['to']) + len(draft['cc']) + len(draft['bcc']) == 1 else 's'), row['id'])
                 # 0.56.3 (Dec 6): the review is already on the owner's screen; a chat message pointing to it is noise.
@@ -1633,6 +1706,17 @@ class Broker:
                     imap_path(account[5:])
                 elif (account in ('gmail', 'assistant') and not self.provider.gmail_ready()) or (account == 'icloud' and not self.provider.icloud_send_ready()):
                     raise ValueError('Sending from this account is unavailable.')
+                progress = json.loads(row['draft']).get('progress')
+                if progress:
+                    ok, changed, unsure = self.progress_check(progress)
+                    if not ok and unsure:
+                        raise ValueError(PROGRESS_UNSURE % '; '.join(changed))
+                    if not ok:
+                        with self.db() as db:
+                            db.execute("UPDATE drafts SET status='held_changed', reviewed=NULL WHERE id=? AND status='reviewed'", (row['id'],))
+                        self.progress_report(self.row(row['id']), 'held_changed')
+                        self.emit('error', 'progress email held: the runs changed since the review (draft %s)' % row['id'], row['id'])
+                        raise ValueError(PROGRESS_HELD % '; '.join(changed))
                 with self.db() as db:
                     db.execute("UPDATE drafts SET status='sending' WHERE id=?", (row['id'],))
                 try:
@@ -1663,6 +1747,8 @@ class Broker:
                         pass
                 with self.db() as db:
                     db.execute('UPDATE drafts SET status=?, receipt=? WHERE id=?', (status, receipt, row['id']))
+                if progress:
+                    self.progress_report(self.row(row['id']), status)
                 result = self.public(self.row(row['id']))
                 self.emit('done' if status in ('sent', 'partially_sent') else 'error', 'email %s (draft %s, %s)' % (status.replace('_', ' '), row['id'], account), row['id'])
                 if account == 'icloud' and status in ('sent','partially_sent'):
