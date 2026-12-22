@@ -1030,6 +1030,16 @@
    "connector": "research",
    "risk": "read"
   },
+  "shared_context_save": {
+   "class": "general",
+   "connector": "conversations",
+   "risk": "own_write"
+  },
+  "shared_context_search": {
+   "class": "general",
+   "connector": "conversations",
+   "risk": "read"
+  },
   "sms_cancel": {
    "class": "general",
    "connector": "sms",
