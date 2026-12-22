@@ -33,6 +33,7 @@ MAX_BATCH = 1000
 SITE = re.compile(r'^[a-z0-9][a-z0-9-]{1,29}$')
 TWO_LEVEL = {'co.uk', 'org.uk', 'ac.uk', 'gov.uk', 'com.au', 'net.au', 'org.au', 'co.nz', 'co.jp', 'com.br', 'com.mx', 'com.ec', 'co.in',
              'com.ar', 'com.co', 'co.za', 'com.sg', 'com.tr', 'co.kr', 'com.cn', 'com.hk', 'com.tw'}
+TR = lambda line: line      # 1.9.2: browser_worker.tr, when this computer's language is Spanish
 FLAG_WORDS = {'no_url': 'no web address', 'app_only': 'app-only entry', 'not_https': 'not https', 'never': 'never-browsed site (bank, payments)',
               'no_password': 'no password', 'existing': 'already in the vault', 'second_login': 'another login for this site',
               'bad_site': 'no usable web address'}
@@ -418,8 +419,8 @@ def run_import(m, relay_call, data, never=lambda url: False, choose=None, say=pr
     text, items = manifest(machine, rows, chosen, targets)
     digest, batch = VM.sha(text), json.loads(text)['batch']
     relay_call('vimport', {'manifest': text})
-    say('Import of %d login%s prepared (%s file). Code: %s' % (len(items), '' if len(items) == 1 else 's', fmt, VM.show(digest)))
-    say('On your phone, open the dashboard > Vault. If it shows the same code, tap Approve (Face ID).')
+    say(TR('Import of %d login%s prepared (%s file). Code: %s') % (len(items), '' if len(items) == 1 else 's', fmt, VM.show(digest)))
+    say(TR('On your phone, open the dashboard > Vault. If it shows the same code, tap Approve (Face ID).'))
     deadline, approval = time.monotonic() + timeout_s, None
     while time.monotonic() < deadline:
         got = relay_call('vimported', {})
@@ -440,7 +441,7 @@ def run_import(m, relay_call, data, never=lambda url: False, choose=None, say=pr
     parts = list(chunks(sealed))
     for k, ch in enumerate(parts):
         relay_call('vimport_put', {'batch': batch, 'chunk': k, 'items': ch, 'last': k == len(parts) - 1})
-    say('Sealed and sent. Waiting for the dashboard to save them (keep the Vault page open on your phone)…')
+    say(TR('Sealed and sent. Waiting for the dashboard to save them (keep the Vault page open on your phone)…'))
     saved, deadline = None, time.monotonic() + 180
     while time.monotonic() < deadline:
         s = (relay_call('vimported', {}) or {}).get('saved')

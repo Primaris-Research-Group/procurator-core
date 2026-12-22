@@ -12,6 +12,7 @@ since: 0.20.0
 - Your logins are kept sealed in the vault. When a site asks you to sign in, the assistant calls the vault; **you approve on your phone with Face ID**; the vault opens the login on your machine and types it key by key into the site's own page.
 - The model never sees the password. The vault types only on the address saved with the login.
 - Extra fields some sites ask for (an institution, a company code) are saved per login.
+- **Spanish sign-in pages** go by the same rules as English ones, with browser worker 1.9.2 or newer on that computer (dashboard > Machines shows "update"). Tested on copies of pages, not yet proven on many real sites: when one stops, finish it with /webtakeover.
 - **The vault owns only the password.** Whatever the site asks after it (where to send a code, the code itself, "trust this device", "stay signed in?", a security question) the assistant finishes with you in the chat, on every site: it tells you what the site asks, presses the site's own buttons and types the code you send it. No approval card is needed for those steps, and it works with the ordinary browser tools too (0.56.1).
 - It does this only on a screen that is still part of the sign-in you approved, for up to two hours after your approval. It never types into a password box, never touches a human check, never presses anything that orders, pays, enrolls or changes the account.
 - If you ask for the same sign-in again while its verification screen is still showing, you are not asked to approve again: the first one is picked up.

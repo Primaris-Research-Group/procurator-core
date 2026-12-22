@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import signin_agent as SA          # noqa: E402
 import signin_map as SM            # noqa: E402
+import signin_words as W           # noqa: E402
 import signin_bench_pages as P     # noqa: E402
 
 CJS = os.path.join(HERE, '..', 'browser-worker', 'signin_map.cjs')
@@ -37,12 +38,12 @@ def _js_rule(name):
     try:
         src = open(CJS, encoding='utf-8').read()
         m = re.search(r'const %s = /(.+)/i;' % name, src)
-        return re.compile(m.group(1), re.I) if m else None
+        return W.bi(m.group(1)) if m else None
     except OSError:
         return None
 
 
-ALLOW_AFTER = _js_rule('ALLOW_AFTER') or re.compile(r'^(continue|next|submit|verify|sign ?in|log ?in|no|not now|use (your )?password)$', re.I)
+ALLOW_AFTER = _js_rule('ALLOW_AFTER') or W.bi(r'^(continue|next|submit|verify|sign ?in|log ?in|no|not now|use (your )?password)$', re.I)
 
 
 def M(kind, user_id=None, password=None, submit=None, extras=(), human=('none', 'background', 'box_a_person_ticks'), engine=None):

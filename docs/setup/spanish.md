@@ -52,18 +52,17 @@ Spanish needs PROCURATOR 0.58.7 for Telegram and 0.58.8 for the installers and t
 - **The card is translated; what it approves is not.** An approval is bound to a fingerprint of the exact content, never to the words around it. Commands, codes, addresses, amounts and the text of your emails are shown exactly as they are.
 - **Websites in Spanish get the same cards.** "Comprar ahora", "Pagar", "Enviar", "Eliminar cuenta" and "Acepto los términos" stop for you as their English twins do, and "1.284,20" is read as 1,284.20.
 - **A website in another language asks more often.** On a page that is neither English nor Spanish, no button counts as routine: each one comes to you.
+- **The vault signs in on Spanish sign-in pages** by the same rules as on English ones: it finds "Iniciar sesión" and "Siguiente", asks you where to send the code in the site's own words, and never presses "Crear cuenta", "Pagar" or "No soy un robot". This needs browser worker 1.9.2 on your computer. It is tested on copies of sign-in pages, not yet proven on many real sites. If one stops, finish it with `/webtakeover` and [tell us](https://github.com/Primaris-Research-Group/procurator-core/issues) what the page said.
 - **The emergency notice is in Spanish.** A message such as "Tengo dolor en el pecho" gets the fixed 911 and 988 notice in Spanish.
 
 How this is built: [Languages](../engineering/21-languages.md).
 
 ## Still in English
 
-- Two questions while a computer is added: *Paste the join line* and *Pairing code*. The Spanish window explains both before they appear.
-- The password import page on your computer.
 - `sudo procurator setup` and `sudo procurator doctor`.
 - This manual, except the guide below, and `/manual` in Telegram.
 - Some approval cards (calendar and health), and dashboard parts that are rarely used.
-- A vault sign-in on a website whose own sign-in page is in Spanish may need you to finish it by hand.
+- Two commands you type on the computer itself: `vault-passkey` and `owner-chrome`.
 
 ## Status
 

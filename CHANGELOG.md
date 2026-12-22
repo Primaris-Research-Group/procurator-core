@@ -2,7 +2,14 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
-## Unreleased — browser worker 1.9.2: the two pages on your computer in PROCURATOR's look
+## Unreleased — browser worker 1.9.2: the vault signs in on Spanish pages; the two pages on your computer in PROCURATOR's look
+
+- **The vault reads Spanish sign-in pages with the same rules as English ones.** The rules that find the form, choose the password way, read a refusal, ask where a code should go and recognise a human check were lists of English words. One table of Spanish phrases (`integrations/web/signin_words.json`) lets all of them read both languages, on the computer and on the server. The site's own words are still what the owner is shown.
+- **A safety gap on Spanish pages is closed.** On the way to a sign-in form the vault refuses to press "Buy", "Pay", "Register" or "Continue with Google". On a Spanish page it did not refuse "Comprar", "Pagar", "Registrarse" or "Continuar con Google". It does now, and tests hold every refused English label to a refused Spanish one.
+- **"Create account" and "Delete account" are refused in English too.** The rule let a button through when it also named a sign-in, and the word "account" counted as one. This is the only change to an English page.
+- **A sign-in's second screen** (a code, "trust this device?") is read in Spanish on the server, with the same limits on what the assistant may press or type there.
+- **The browser worker asks its own questions in Spanish** when the computer's language is Spanish: the join line, the pairing code, `vault-pair`, `vault-import`, and the import and pairing pages. "Sí" is an answer where "yes" was.
+- Tests: every sign-in test page also runs in Spanish, once as sites in Spain write and once as sites in Latin America do, and must give the English result. Not run on real Spanish websites yet.
 
 - The password import and vault pairing pages, which the browser worker opens on the Mac or the PC, have the logo and the website's look (they were white pages with blue buttons and no logo). Nothing they do changed: the same steps, the same code to compare, the same words, and they still load nothing from elsewhere.
 - **Every connected computer will show "update" on the dashboard** once a server runs this, as with any new worker version. 1.9.1 is the number of the speed release, which was planned first; releasing both together asks for one update instead of two.
