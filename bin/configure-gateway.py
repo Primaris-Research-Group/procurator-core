@@ -49,6 +49,29 @@ def agent_models(current=None):
     return out
 
 
+def memory_mb():
+    try:
+        return int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemTotal:'))) // 1024
+    except (OSError, StopIteration, ValueError):
+        return 0
+
+
+def max_concurrent(mem_mb=None, existing=None):
+    """0.59.0: how many model turns the gateway runs at once, sized to the server (it was 2 on every server, so a tester's two or
+    three agents queued behind each other): 2 under 5.5 GB, 4 under 7.5 GB, 6 from there (a "6 GB" or "8 GB" server reports a
+    little less than its name). PROCURATOR_MAX_CONCURRENT sets it outright; a higher number already in the config is kept."""
+    forced = os.environ.get('PROCURATOR_MAX_CONCURRENT', '').strip()
+    if forced.isdigit() and 1 <= int(forced) <= 16:
+        return int(forced)
+    mem = memory_mb() if mem_mb is None else mem_mb
+    sized = 2 if mem < 5500 else 4 if mem < 7500 else 6
+    try:
+        had = int((((existing or {}).get('agents') or {}).get('defaults') or {}).get('maxConcurrent') or 0)
+    except (TypeError, ValueError):
+        had = 0
+    return max(sized, had) if had <= 16 else sized
+
+
 def batch(timezone, with_voice=False, existing=None, ddg=True):
     plugins = PLUGINS + (['voice-plugin'] if with_voice else [])
     container_root = os.environ.get('PROCURATOR_CONTAINER_ROOT', str(ROOT))   # compose mounts the plugins at the same path
@@ -69,7 +92,7 @@ def batch(timezone, with_voice=False, existing=None, ddg=True):
         if item['path'] != 'agents.defaults.timeoutSeconds':
             out.append(item)
     out += [
-        {'path': 'agents.defaults.maxConcurrent', 'value': 2},
+        {'path': 'agents.defaults.maxConcurrent', 'value': max_concurrent(existing=existing)},
         {'path': 'agents.defaults.timeoutSeconds', 'value': 1800},
         {'path': 'agents.defaults.heartbeat', 'value': {'agentId': 'main', 'every': '0m'}},
         {'path': 'agents.defaults.systemAgent', 'value': {'agentId': 'main'}},

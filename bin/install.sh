@@ -254,6 +254,11 @@ if [[ $MEM_MB -lt 3500 && ! -f /swapfile ]]; then
   say "Adding 2 GB of swap (small box)" \
       "Añadiendo 2 GB de memoria de intercambio (servidor pequeño)"
   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
+elif [[ $MEM_MB -lt 7500 && ! -f /swapfile && $DISK_GB -ge 20 ]] && ! swapon --show=NAME --noheadings 2>/dev/null | grep -q .; then
+  # 0.59.0: a 4 to 6 GB server gets 4 GB of swap as a cushion (a new droplet has none), so a busy gateway is not killed mid-task.
+  say "Adding 4 GB of swap" \
+      "Añadiendo 4 GB de memoria de intercambio"
+  fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 
 # ---------- 1b. address ----------

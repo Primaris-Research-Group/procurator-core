@@ -40,6 +40,22 @@ class ConfigureTests(unittest.TestCase):
         self.assertNotIn('voice-plugin', text)
         self.assertIn('voice-plugin', json.dumps(cg.batch('UTC', with_voice=True)))
 
+    def test_turns_at_once_follow_the_servers_memory(self):
+        """0.59.0: 2 on every server made a tester's agents queue. Sized to memory; never lowered; the owner can set it."""
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('PROCURATOR_MAX_CONCURRENT', None)
+            self.assertEqual([cg.max_concurrent(m) for m in (1900, 3900, 5400, 5900, 7400, 7900, 15900)], [2, 2, 2, 4, 4, 6, 6])
+            self.assertEqual(cg.max_concurrent(3900, {'agents': {'defaults': {'maxConcurrent': 5}}}), 5)
+            self.assertEqual(cg.max_concurrent(7900, {'agents': {'defaults': {'maxConcurrent': 1}}}), 6)
+            self.assertEqual(cg.max_concurrent(3900, {'agents': {'defaults': {'maxConcurrent': 'x'}}}), 2)
+        with mock.patch.dict(os.environ, {'PROCURATOR_MAX_CONCURRENT': '3'}):
+            self.assertEqual(cg.max_concurrent(15900), 3)
+        with mock.patch.object(cg, 'memory_mb', return_value=5900):
+            by = {i['path']: i['value'] for i in cg.batch('UTC')}
+            self.assertEqual(by['agents.defaults.maxConcurrent'], 4)
+
     def test_existing_allow_list_is_kept(self):
         items = cg.batch('UTC', existing={'tools': {'alsoAllow': ['my_custom_tool']}})
         self.assertIn('my_custom_tool', next(i['value'] for i in items if i['path'] == 'tools.alsoAllow'))
