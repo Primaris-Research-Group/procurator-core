@@ -1439,6 +1439,14 @@
    "plugin": "web"
   },
   {
+   "name": "progress_update_handoff",
+   "plugin": "web"
+  },
+  {
+   "name": "progress_update_prepare",
+   "plugin": "web"
+  },
+  {
    "name": "project_sources",
    "plugin": "web"
   },
