@@ -92,6 +92,31 @@ export const SCOPE_KEY = Symbol.for('procurator.agentScope');
 // retypes a record. Offered, never awaited; a missing or failing hook changes nothing about the call.
 export const CAPTURE_KEY = Symbol.for('procurator.assetCapture');
 const SCOPED = /^agent:main:(?:deepwork-|mission-)/;
+// v0.4.0 (MA-01, conversations): a conversation session (agent:main:conv-<thread>: Core, PROCURATOR-X or one run) gets tools
+// and context only from its binding on the server (broker conversations.py; web-plugin conversations.mjs publishes the lookup
+// under CONV_KEY). The Core thread is the owner's own conversation: the chat's tools and context. Another role gets the tools
+// its add-on granted by name and no personal context. No lookup, no binding, a malformed key, a revoked or switched-off
+// binding: no tools from any plugin and nothing from any context hook but the conversation's own note. Fail closed.
+export const CONV_KEY = Symbol.for('procurator.convScope');
+export const CONV = /^agent:main:conv-/;
+export const CONV_OPEN_HOOKS = new Set(['procurator-conversation']);   // the conversation's own note and thread turns
+const CONV_BOUND_HOOKS = new Set(['procurator-identity', 'procurator-language']);   // who the assistant is, and the owner's language: any bound conversation
+export const ANY_TOOL = Object.freeze({has: () => true});
+export function convScope(sessionKey, registry = globalThis) {
+  const fn = registry[CONV_KEY];
+  if (typeof fn !== 'function') return null;
+  try { return fn(String(sessionKey || '')) || null; } catch { return null; }
+}
+// A context hook (before_prompt_build, before_agent_reply) as a conversation session may see it.
+export function convContext(fn, opts, registry = globalThis) {
+  const id = String(opts?.registrationId || '');
+  if (typeof fn !== 'function' || CONV_OPEN_HOOKS.has(id)) return fn;
+  return function (event, ctx, ...rest) {
+    if (!CONV.test(String(ctx?.sessionKey || ''))) return fn.call(this, event, ctx, ...rest);
+    const s = convScope(ctx.sessionKey, registry);
+    return s && (s.personal === true || CONV_BOUND_HOOKS.has(id)) ? fn.call(this, event, ctx, ...rest) : undefined;
+  };
+}
 // 0.51.7 (token economy): the browser-task worker (agent:main:webtask-ID, one model call per page step) uses only its task tools,
 // as its instructions say (web-plugin toolscope.mjs). The web plugin already hid the rest; here, every plugin does, so the mail and
 // phone tools (about 7,000 tokens of definitions) stop riding on each step.
@@ -100,6 +125,15 @@ export const WORKER_TOOLS = new Set(['web_task_get', 'web_task_step', 'web_task_
 const WORKER = /^agent:main:webtask-/;
 export function scopeFor(sessionKey, registry = globalThis) {
   const k = String(sessionKey || '');
+  if (CONV.test(k)) {
+    const look = registry[CONV_KEY];
+    if (typeof look !== 'function') return { tools: new Set(), agent: 'conversation', why: 'conversations are not loaded, so this conversation gets no tools' };
+    let s;
+    try { s = look(k); } catch { return { tools: new Set(), agent: 'conversation', why: 'the conversation scope could not be read' }; }
+    if (!s) return { tools: new Set(), agent: 'conversation', why: 'this conversation has no authorized binding' };
+    return { tools: s.tools === '*' ? ANY_TOOL : new Set(Array.isArray(s.tools) ? s.tools : []), agent: 'conversation: ' + String(s.role || '?'),
+      why: s.lifecycle === 'archived' ? 'this conversation is archived (questions only)' : 'its role was not granted this tool' };
+  }
   if (WORKER.test(k)) return { tools: WORKER_TOOLS, agent: 'browser-task worker', why: 'the browser-task worker uses only its task tools' };
   if (!SCOPED.test(k)) return null;
   const fn = registry[SCOPE_KEY];
@@ -131,7 +165,7 @@ export const DIRECT_TOOLS = new Set([
   // background work
   'work_start', 'work_status',
   // mail and calendar (the morning brief's own)
-  'outlook_mail', 'mail_icloud_search', 'mail_icloud_read', 'calendar_events',
+  'outlook_mail', 'outlook_compose', 'mail_icloud_search', 'mail_icloud_read', 'calendar_events',
   // dates (the guidance asks for it in every reply that states a deadline)
   'date_calc',
 ]);
@@ -172,6 +206,9 @@ export function withConnectorGate(api, { plugin = 'plugin', policy = loadPolicy(
         if (!name && typeof tool !== 'function') return target.registerTool(wrap(tool), opts);
         return target.registerTool(ctx => scoped(tool, opts, ctx, wrap, registry), name ? { ...(opts || {}), name } : opts);
       };
+      // v0.4.0 (MA-01): every context hook of every plugin passes the conversation fence (convContext above).
+      if (prop === 'on' && typeof target.on === 'function') return (name, fn, opts) =>
+        target.on(name, name === 'before_prompt_build' || name === 'before_agent_reply' ? convContext(fn, opts, registry) : fn, opts);
       const v = Reflect.get(target, prop);
       return typeof v === 'function' ? v.bind(target) : v;
     }

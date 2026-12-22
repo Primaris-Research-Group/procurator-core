@@ -236,6 +236,15 @@ class WholeMessages(unittest.TestCase):
         self.assertTrue(last['body_complete']);self.assertFalse(last['excerpt_only']);self.assertEqual(last['body_chars'],len(got))
         fetch=[c for c in s.calls if c[0]=='fetch'][0]
         self.assertIn('BODY.PEEK[]<0.%d>'%(8*1048576),fetch[1][-1])
+    def test_a_whole_read_carries_cc_and_the_full_address_lines(self):
+        # 0.58.5 hotfix 6 (T-150): a verbatim record needs Cc and every recipient (the lines were cut at 250 characters, Cc missing).
+        r,s=self.reader('Body.')
+        many=', '.join('Person %d <person%d@example.com>'%(i,i) for i in range(20))
+        s.raw=s.raw.replace(b'To: owner@example.com\r\n',('To: '+many+'\r\nCc: Kevin <kevin@example.com>\r\n').encode())
+        m=r.browse(message_uid='5',uidvalidity='55')['untrusted_email_data'][0]
+        self.assertEqual(m['cc'],'Kevin <kevin@example.com>');self.assertGreater(len(many),250);self.assertIn('person19@example.com',m['to'])
+        r2,s2=self.reader('Body.')
+        self.assertNotIn('cc',r2.browse(message_uid='5',uidvalidity='55')['untrusted_email_data'][0])
     def test_text_that_must_shrink_to_fit_loses_nothing(self):
         text='Señora Lentz — “quoted” ' * 3000     # non-ASCII: about 6 bytes per character in the JSON answer
         r,s=self.reader(text)

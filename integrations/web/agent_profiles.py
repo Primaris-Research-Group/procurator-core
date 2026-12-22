@@ -182,6 +182,10 @@ def models():
 # "off" in the agent stays off; health tasks, the verifier and the heavy-research collector get no floor; remove_tools still wins.
 RESEARCH_FLOOR = ('research', 'browser', 'documents', 'gmail', 'icloud-mail', 'imap-mail', 'google-calendar', 'google-contacts',
                   'core-accounts', 'library', 'matters', 'memory', 'places', 'npi-registry', 'phone', 'media')
+# 0.58.5 hotfix 9 (T-153, Dec 21): a health task runs under Health records, which lists no mailbox, and takes no research floor (web
+# search would carry health details to a search engine; memory is off for health). It still has to read the owner's own mail to
+# work on it: the read tools of the owner's mailboxes and the document reader, nothing that leaves the box.
+HEALTH_FLOOR = ('gmail', 'icloud-mail', 'imap-mail', 'documents')
 BROWSER_OPENERS = {'web_browser_open'}           # 0.56.3: the pair rule in resolve_tools
 BROWSER_CLOSERS = {'web_browser_close'}
 MODEL_WORDS = ('chat', 'other-family')     # the chat's current model; a model from another family than the lead's
@@ -485,7 +489,7 @@ class Agents:
         """For displays: whether a task led by this agent gets RESEARCH_FLOOR (never the verifier, never a health agent)."""
         return a.get('id') != 'verifier' and not health_agent(a, self.connector_classes())
 
-    def resolve_tools(self, a, role='lead', only_read=False, removed=(), research_floor=False):
+    def resolve_tools(self, a, role='lead', only_read=False, removed=(), research_floor=False, health_floor=False):
         """Exact tool names for a role: tools of each connector up to its level, plus add, minus remove, plus the role's engine tools.
         Read-only roles (helpers, the verifier) keep only read-class tools. research_floor: the lead and helpers also get the read
         tools of RESEARCH_FLOOR (callers pass it off for health tasks)."""
@@ -498,9 +502,10 @@ class Agents:
             for name, spec in (cm.get(cid, {}).get('tools') or {}).items():
                 if spec.get('risk') in allowed:
                     names.add(name)
-        if research_floor and role in ('lead', 'helper') and not (a.get('privacy') or {}).get('health'):
+        floor = RESEARCH_FLOOR if research_floor and not (a.get('privacy') or {}).get('health') else HEALTH_FLOOR if health_floor else ()
+        if floor and role in ('lead', 'helper'):
             listed = a['tools']['connectors']
-            for cid in RESEARCH_FLOOR:
+            for cid in floor:
                 if listed.get(cid) == 'off':
                     continue
                 for name, spec in (cm.get(cid, {}).get('tools') or {}).items():
@@ -720,10 +725,10 @@ class Agents:
         for cid in removed:
             if trimmed['tools']['connectors'].get(cid) == 'act':
                 trimmed['tools']['connectors'][cid] = 'draft'
-        setup['tools'] = self.resolve_tools(trimmed, 'lead', research_floor=not is_health)
+        setup['tools'] = self.resolve_tools(trimmed, 'lead', research_floor=not is_health, health_floor=is_health)
         helper_agent = self.effective('document-analyst') if a['helpers'].get('agent') == 'document-analyst' else trimmed
         lead_tools = set(setup['tools'])
-        setup['helper_tools'] = sorted((set(self.resolve_tools(helper_agent, 'helper', only_read=True, research_floor=not is_health)) & (lead_tools | set(ENGINE_TOOLS['helper']))) | set(ENGINE_TOOLS['helper']))
+        setup['helper_tools'] = sorted((set(self.resolve_tools(helper_agent, 'helper', only_read=True, research_floor=not is_health, health_floor=is_health)) & (lead_tools | set(ENGINE_TOOLS['helper']))) | set(ENGINE_TOOLS['helper']))
         ver = self.effective('verifier')
         if is_health:
             ver = copy.deepcopy(ver)

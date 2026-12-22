@@ -153,6 +153,14 @@ export function registerWeb(api,call=broker){
   const r=await call('purchase_cards',{cards},true);
   return {text:r.purchase_cards.length?`Done. The bot will only pay with cards ending ${r.purchase_cards.join(', ')}; any other card is refused before your review.`:'Card rule turned off.'};
  }catch(e){return {text:e.message};}}});
+ // 0.58.5 hotfix 7 (T-151, Dec 21): the owner decided their own records, health details included, may be kept in their own Google
+ // Drive (the assistant's folder there, or a private folder of theirs). On by default; this turns it off and on again.
+ api.registerCommand({name:'drivehealth',description:'Health and home details in your own Google Drive: /drivehealth · /drivehealth on · /drivehealth off',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
+  ownerContext(ctx);const arg=(ctx.args??'').trim().toLowerCase();
+  if(arg&&!['on','off'].includes(arg))return {text:'Use /drivehealth on or /drivehealth off.'};
+  const r=await call('labels_own_drive',arg?{set:arg}:{},true);
+  return {text:r.own_drive==='on'?'Health and home details may be saved in your own Google Drive (the assistant\'s folder, or a private folder of yours). They still never go to shared folders, public posts or other people without a grant. Turn off: /drivehealth off':'Health and home details are not saved to Google Drive: a doc that carries them is refused. Turn on: /drivehealth on'};
+ }catch(e){return {text:e.message};}}});
  api.registerCommand({name:'webshot',description:'A picture of a live browser in this chat: /webshot (every open one) · /webshot mac|pc|cloud · /webshot SESSION_ID · add "full" for the whole page.',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
   ownerContext(ctx);const a=parseWebshot(ctx.args);
   if(!a)return {text:'Use /webshot, /webshot mac, /webshot pc, /webshot cloud, /webshot all or /webshot SESSION_ID (add "full" for the whole page).'};

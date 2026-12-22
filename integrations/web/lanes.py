@@ -809,6 +809,8 @@ class Lanes:
         return {'machine': m['name'], 'machine_word': machine_word(m['name']), 'label': self.label(m), 'site': site, 'profile': profile, 'ready': bool(ready)}
 
 DRIVER_PROTO = 38   # 0.56.6: 38 asks driver 0.46.2 for the length and fingerprint of a long box (value_len, value_sha256)
+# 0.59.0 (speed S3): 39 also asks driver 0.48.0 to say when a read was taken while the page still waited for its own data (pending)
+DRIVER_PROTO = 39
 PROTO_OPERATIONS = ('init', 'snapshot', 'act', 'look')
 READ_OPERATIONS = ('snapshot', 'look', 'point', 'frame', 'screenshot')   # driver operations that only read the page
 

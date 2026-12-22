@@ -346,12 +346,45 @@ class RunSetup(unittest.TestCase):
 
     def test_health_setup_refuses_other_families(self):
         a = store(caller=answer('general'))
-        with self.assertRaises(ap.AgentError):
-            a.plan('T-1', 'Book my physical', kind='health', hints={'model': 'sol'})
+        # 0.58.5 hotfix 9 (T-153): a non-Anthropic model on a health task is replaced by an Anthropic one, with the reason,
+        # instead of refusing the whole task; the hard rule itself is unchanged (setup_problems still refuses a finished setup).
+        s1 = a.plan('T-1', 'Book my physical', kind='health', hints={'model': 'sol'})
+        self.assertEqual(ap.family(s1['lead']['model']), 'anthropic'); self.assertIn('health data', s1['reasons']['model'])
+        self.assertEqual(s1['owner'].get('model_replaced'), 'sol')
+        bad = dict(s1, lead={'model': 'sol', 'effort': 'medium'})
+        self.assertTrue(any('not an Anthropic model' in p for p in a.setup_problems(bad)))
         s = a.plan('T-2', 'Book my physical', kind='health')
         self.assertEqual(s['verifier']['model'], 'opus')
         self.assertEqual(s['privacy']['memory'], 'off')
         self.assertNotIn('memory_search', s['verifier_tools'])
+
+    def test_a_health_task_runs_on_an_anthropic_model_whatever_model_was_asked_for(self):
+        # 0.58.5 hotfix 9 (T-153, Dec 21): the chat (on GPT-6.1 Terra) started a follow-up with work_start agent document-analyst,
+        # model terra, as for T-152. The request mentioned the owner's health details, so the task ran under Health records (right),
+        # and the model hint put Terra on it: the whole task was refused at setup ("the lead model terra is not an Anthropic model,
+        # and this task carries health data"). Every role now moves to an Anthropic model, with the reason.
+        a = store(caller=answer('document-analyst'), taint=lambda t: True)
+        s = a.plan('T-153', 'Continue T-152 and keep adding my emails with Caitlin to the same draft; my health details may go to my own Drive',
+                   hints={'agent': 'document-analyst', 'model': 'terra', 'verifier': 'sol'})
+        self.assertTrue(s['health']); self.assertEqual(s['agent'], 'health-records')
+        for role in ('lead', 'helpers'):
+            self.assertEqual(ap.family(s[role]['model']), 'anthropic', (role, s[role]['model']))
+        self.assertIn(s['verifier']['model'], ('opus', 'sonnet'))
+        self.assertIn('health data', s['reasons']['model']); self.assertIn('terra', s['reasons']['model'])
+        self.assertEqual(s['owner'].get('model_replaced'), 'terra')
+        self.assertEqual(a.setup_problems(dict(s)), [])
+        # The chat's own model (General's default) is replaced the same way.
+        g = store(caller=answer('general'), taint=lambda t: True).plan('T-155', 'Summarize my lab letter', hints={'model': 'chat'})
+        self.assertEqual(ap.family(g['lead']['model']), 'anthropic')
+        # Its tools read the owner's own mail and documents (the health floor), and nothing that leaves the box.
+        for t in ('mail_icloud_read', 'mail_icloud_search', 'mail_icloud_attachment_read', 'mail_imap_read', 'drive_read_document', 'document_look', 'work_notes_read'):
+            self.assertIn(t, s['tools'], t)
+        self.assertIn('mail_icloud_read', s['helper_tools'])
+        for t in ('search_web', 'web_read', 'google_search', 'memory_search', 'mail_create_draft'):
+            self.assertNotIn(t, s['tools'], t)
+        # Not a health task: the model asked for stands.
+        n = store(caller=answer('document-analyst')).plan('T-154', 'Catalog the GME emails in my Outlook', hints={'model': 'terra'})
+        self.assertEqual(n['lead']['model'], 'terra'); self.assertFalse(n['health'])
 
     def test_setup_is_json_and_small(self):
         s = store(caller=answer('deep-research', sources=4)).plan('T-1', 'Compare three moving companies with prices and reviews')
@@ -440,7 +473,11 @@ class ResearchFloor(unittest.TestCase):
         hs = h.plan('T-147', 'Summarize the lab letters in my mail and put them in a Google Doc')
         self.assertTrue(hs['health'])
         plain = set(h.resolve_tools(h.effective(hs['agent']), 'lead'))
-        self.assertEqual(set(hs['tools']) - plain - ap.BROWSER_CLOSERS, set(), 'nothing from the floor in a health task')
+        # Hotfix 9: a health task reads the owner's own mailboxes and documents (HEALTH_FLOOR), and nothing else from the floor.
+        cm = h.connector_map()
+        health_floor = {n for cid in ap.HEALTH_FLOOR for n, spec in (cm.get(cid, {}).get('tools') or {}).items() if spec.get('risk') == 'read'}
+        self.assertEqual(set(hs['tools']) - plain - ap.BROWSER_CLOSERS - health_floor, set(), 'only the health floor in a health task')
+        self.assertIn('mail_icloud_read', hs['tools']); self.assertNotIn('search_web', hs['tools'])
 
     def test_the_agent_page_lists_what_a_task_gets(self):
         self.assertIn('outlook_mail', self.a.call('agent_get', {'id': 'document-analyst'})['tools'])

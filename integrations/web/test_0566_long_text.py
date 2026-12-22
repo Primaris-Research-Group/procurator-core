@@ -281,7 +281,7 @@ class ALongTextAlreadyInTheForm(Base):
         self.prepare([{'kind': 'fill', 'ref': 'e1', 'value': self.text}])              # typing a long text does not need the new driver
 
     def test_the_server_asks_the_driver_for_the_new_fields(self):
-        self.assertEqual(DRIVER_PROTO, 38)
+        self.assertGreaterEqual(DRIVER_PROTO, 38)   # 0.59.0 (S3) asks with 39, which includes these fields
 
 
 if __name__ == '__main__':

@@ -14,6 +14,19 @@ export function outlookArgs(a={}){
  for(const k of ['query','folder','message_id','limit','whole_conversation','max_chars'])if(a[k]!==undefined&&a[k]!==null&&a[k]!=='')out[k]=a[k];
  return out;
 }
+// 0.58.5 hotfix 10 (Dec 22): writing in Outlook had no step of its own. The assistant pressed New mail beside the message list,
+// did not find the form's boxes there three times, and told the owner that Outlook would not take the text.
+export const OUTLOOK_COMPOSE='Write in the owner\'s Outlook, in the browser already signed in to it: ONE call makes ONE card with the exact text (whole, as a file); once approved it is typed and Outlook keeps it as a draft. '+
+ 'mode "new": subject and body, optional to and cc. mode "reply", "reply_all" or "forward": message_id (a row from outlook_mail search or list; pass its query too) and the body; when the conversation has several messages the answer lists their buttons, and you call again with press. '+
+ 'mode "open": type into the form that is open now (a draft, or to change a line: each line you send replaces that line). to and cc take email addresses only; look a person\'s address up with outlook_mail first. '+
+ 'Pass the owner\'s words exactly, line breaks included: never shorten, split or reword them. It cannot send: Send is its own card, only when the owner asks. '+
+ 'Use this for every Outlook draft, reply and forward, in the chat: never a browser task, a background task or New mail beside the message list. If it says a part was not found, follow its instructions; never tell the owner that Outlook refuses the text, and never ask him to open a window or paste.';
+export function composeArgs(a={}){
+ const out={request_id:a.request_id};
+ if(a.session_id)out.id=a.session_id;
+ for(const k of ['mode','subject','body','to','cc','message_id','query','press'])if(a[k]!==undefined&&a[k]!==null&&a[k]!==''&&!(Array.isArray(a[k])&&!a[k].length))out[k]=a[k];
+ return out;
+}
 export function pageArgs(args){
  if(args?.arguments_json===undefined||args.arguments_json==='')return {};
  let v;try{v=JSON.parse(args.arguments_json);}catch{throw new Error('arguments_json is not valid JSON; send a JSON object string, e.g. {"query":"x"}.');}
@@ -54,6 +67,20 @@ export function registerSitePolicy(api,call,ownerContext){
     session_id:{type:'string',maxLength:40,description:'Optional. Without it, the open Outlook browser is used.'}},required:['op'],additionalProperties:false},
   async execute(_id,args){try{ctx.assertInvocationCurrent?.();STEP_MEMORY.clear();return text(await call('outlook_mail',outlookArgs(args)));}catch(e){return {...text({error:String(e?.message||e)}),isError:true};}}
  }:undefined,{optional:true,name:'outlook_mail'});
+ api.registerTool(ctx=>ctx.agentId==='main'?{name:'outlook_compose',label:'outlook_compose',
+  description:OUTLOOK_COMPOSE,
+  parameters:{type:'object',properties:{request_id:{type:'string',maxLength:100,description:'A stable ID for this exact text (8 characters or more); the same ID never makes a second card.'},
+    mode:{type:'string',enum:['new','reply','reply_all','forward','open'],description:'Default new.'},
+    subject:{type:'string',maxLength:255,description:'new or open: the subject, one line, without the word "Subject:". Never for a reply or forward.'},
+    body:{type:'string',maxLength:50000,description:'The whole text, exactly as the owner gave it, with its line breaks.'},
+    to:{type:'array',maxItems:25,items:{type:'string',maxLength:254},description:'Email addresses for the To line (new, forward, open). The whole line: it replaces what To holds.'},
+    cc:{type:'array',maxItems:25,items:{type:'string',maxLength:254},description:'Email addresses for the Cc line; it must be showing on the form.'},
+    message_id:{type:'string',maxLength:240,description:'reply, reply_all, forward: the id of the message\'s row from outlook_mail.'},
+    query:{type:'string',maxLength:200,description:'The outlook_mail search that row came from, so it can be found again.'},
+    press:{type:'string',maxLength:8,description:'Only after an answer that lists buttons: the ref of the button of the message to answer.'},
+    session_id:{type:'string',maxLength:40,description:'Optional. Without it, the open Outlook browser is used.'}},required:['request_id'],additionalProperties:false},
+  async execute(_id,args){try{ctx.assertInvocationCurrent?.();STEP_MEMORY.clear();return text(await call('outlook_compose',composeArgs(args)));}catch(e){return {...text({error:String(e?.message||e)}),isError:true};}}
+ }:undefined,{optional:true,name:'outlook_compose'});
  // 0.54.2 (Dec 1, owner: "loosen the security particularly with the browser tools ... while I test and develop"): relaxed mode.
  api.registerCommand({name:'webrelaxed',description:'Open browser (any website, screenshots anywhere, up to 4 tabs; off on new installs): /webrelaxed (show) · /webrelaxed on|off',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
   ownerContext(ctx);const state=(ctx.args||'').trim().toLowerCase();

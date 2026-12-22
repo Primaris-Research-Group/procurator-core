@@ -1,6 +1,6 @@
 {
   "name": "openclaw-plugin-procurator-web",
-  "version": "0.58.9",
+  "version": "0.59.0",
   "private": true,
   "type": "module",
   "files": [
@@ -8,6 +8,7 @@
     "brief.mjs",
     "calculators.mjs",
     "capabilities.mjs",
+    "conversations.mjs",
     "dashboard.mjs",
     "agents.mjs",
     "quality.mjs",

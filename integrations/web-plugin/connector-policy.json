@@ -116,6 +116,20 @@
    "outbound": true,
    "risk": "own_write"
   },
+  "workspace_draft_add": {
+   "audience": "store",
+   "class": "general",
+   "connector": "google-output-mcp",
+   "outbound": true,
+   "risk": "own_write"
+  },
+  "workspace_draft_create": {
+   "audience": "store",
+   "class": "general",
+   "connector": "google-output-mcp",
+   "outbound": true,
+   "risk": "own_write"
+  },
   "workspace_edit_document": {
    "audience": "store",
    "class": "general",
@@ -932,6 +946,14 @@
    "connector": "npi-registry",
    "risk": "read"
   },
+  "outlook_compose": {
+   "audience": "person",
+   "class": "general",
+   "connector": "browser",
+   "destination": "session_id",
+   "outbound": true,
+   "risk": "external"
+  },
   "outlook_mail": {
    "class": "general",
    "connector": "browser",
@@ -1020,6 +1042,16 @@
    "connector": "assistant-core",
    "risk": "read"
   },
+  "progress_update_handoff": {
+   "class": "general",
+   "connector": "conversations",
+   "risk": "own_write"
+  },
+  "progress_update_prepare": {
+   "class": "general",
+   "connector": "conversations",
+   "risk": "read"
+  },
   "project_sources": {
    "class": "general",
    "connector": "documents",
@@ -1028,6 +1060,16 @@
   "search_web": {
    "class": "general",
    "connector": "research",
+   "risk": "read"
+  },
+  "shared_context_save": {
+   "class": "general",
+   "connector": "conversations",
+   "risk": "own_write"
+  },
+  "shared_context_search": {
+   "class": "general",
+   "connector": "conversations",
    "risk": "read"
   },
   "sms_cancel": {

@@ -186,3 +186,26 @@ test('an attachment from iCloud, an IMAP mailbox or Gmail is copied into the fil
   assert.equal(calls.length, 3);
   assert.ok(DOC_TOOLS.includes('mail_attachment_to_media'));
 });
+
+// 0.58.5 hotfix 6 (T-150, Dec 21): a picture attached to an iCloud or IMAP email is looked at by the vision model, fetched from the
+// mail service and checked by sha256 like any attachment; bad identifiers and damaged transfers never reach the look.
+test('document_look looks at a picture attached to an iCloud or IMAP email', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mail-look-'));
+  const crypto = await import('node:crypto');
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('scanned letter')]);
+  const asked = [], calls = [];
+  const mail = async (action, args) => { asked.push([action, args]); return {filename: 'image008.png', content_type: 'image/png', sha256: crypto.createHash('sha256').update(png).digest('hex'), data_b64: png.toString('base64')}; };
+  const call = async (action, args) => { calls.push([action, args, fs.readFileSync(path.join(dir, args.file))]); return {page: 1, answer: 'It reads: notice of hearing.'}; };
+  const r = new DocReader(call, async () => { throw new Error('no gog'); }, {inbox: dir, mail});
+  const out = await r.look({source: 'icloud', uid: '61955', uidvalidity: '1', folder_id: 'inbox', index: 2, page: 1, question: 'Transcribe all text in this picture.'});
+  assert.deepEqual(asked[0], ['icloud_attachment', {uid: '61955', uidvalidity: '1', folder_id: 'inbox', index: 2}]);
+  assert.equal(calls[0][0], 'doc_look'); assert.equal(calls[0][1].page, 1); assert.deepEqual(calls[0][2], png, 'the vision model sees the mailbox bytes');
+  assert.equal(out.source, 'icloud'); assert.equal(out.name, 'image008.png'); assert.match(out.answer, /notice of hearing/);
+  await r.look({source: 'imap', mailbox: 'yahoo-main', uid: '9', uidvalidity: '3', index: 1, page: 1, question: 'What does this picture show?'});
+  assert.equal(asked[1][0], 'imap_attachment'); assert.equal(asked[1][1].mailbox, 'yahoo-main');
+  const bad = new DocReader(call, async () => {}, {inbox: dir, mail: async () => ({filename: 'x.png', sha256: '0'.repeat(64), data_b64: png.toString('base64')})});
+  await assert.rejects(bad.look({source: 'icloud', uid: '1', uidvalidity: '1', index: 1, page: 1, question: 'What does it show?'}), /did not arrive intact/);
+  await assert.rejects(r.look({source: 'imap', mailbox: 'BAD BOX', uid: '1', uidvalidity: '1', index: 1, page: 1, question: 'What does it show?'}), /mailbox is the id/);
+  await assert.rejects(r.look({source: 'icloud', uid: '0', uidvalidity: '1', index: 1, page: 1, question: 'What does it show?'}), /uid and uidvalidity/);
+  assert.equal(asked.length, 2); assert.equal(calls.length, 2);
+});

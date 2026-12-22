@@ -1,7 +1,7 @@
 """Automatic tuning (web 0.49.0): the run setup of one task, from its agent and what selection learned about the task.
 
 A table in code, no model call (design section 5). It never leaves the agent's ranges, never adds a tool, never puts a
-non-Anthropic model on a health task, and gives a one-line reason for every value it sets. The owner's choices for the task
+non-Anthropic model on a health task (anthropic_for_health, after the owner's choices), and gives a one-line reason for every value it sets. The owner's choices for the task
 (hints) come after it and win, except over the hard rules.
 """
 import math
@@ -119,7 +119,36 @@ class Tuner:
                  'verifier': {'on': ver, 'model': a['verifier']['model'], 'checks': a['verifier']['checks'], 'mode': mode, 'stakes': stakes},
                  'budget_usd': budget, 'base_budget': base, 'max_legs': a['limits']['max_legs'], 'reasons': why, 'drafting': bool(pick.get('drafting')), '_removed_connectors': trimmed, 'owner': {}}
         apply_hints(setup, a, hints, models, health)
+        if health:
+            anthropic_for_health(setup, tu, models)
         return setup
+
+
+def anthropic_for_health(setup, tu, models):
+    """0.58.5 hotfix 9 (T-153, Dec 21): a health task runs on Anthropic models only. The tuner kept the agent's default lead model
+    when it chose no other, so an agent whose default is an OpenAI model (Document analyst and Correspondence on Terra), or the
+    chat's model, reached the hard check and the whole task was refused ("terra is not an Anthropic model"). Now each role is
+    moved to an Anthropic model this agent allows (the first in its list, else Sonnet), with the reason, and the task runs."""
+    anth = lambda m: (models.get(m) or {}).get('provider') == 'anthropic'
+    allowed = [m for m in tu.get('lead_models', []) if anth(m)]
+    first = allowed[0] if allowed else ('sonnet' if anth('sonnet') else next((m for m in models if anth(m)), None))
+    if not first:
+        return setup
+    lead = setup['lead']['model']
+    if not anth(lead):
+        setup['lead']['model'] = first
+        setup['reasons']['model'] = 'this task carries health data, so an Anthropic model: %s (instead of %s)' % (first, 'the chat\'s model' if lead == 'chat' else lead)
+        if 'model' in setup.get('owner', {}):
+            setup['owner']['model_replaced'] = setup['owner'].pop('model')
+    helpers = setup['helpers'].get('model')
+    if helpers and helpers != 'other-family' and not anth(helpers):
+        setup['helpers']['model'] = 'sonnet' if anth('sonnet') else first
+        setup['reasons']['helpers'] = setup['reasons'].get('helpers', '') + ' (on an Anthropic model: this task carries health data)'
+    ver = setup['verifier'].get('model')
+    if ver and ver != 'other-family' and not anth(ver):
+        setup['verifier']['model'] = 'other-family'   # agent_profiles.setup_problems then picks Opus or Sonnet for a health task
+        setup['reasons']['verifier'] = setup['reasons'].get('verifier', '') + ' (an Anthropic model checks it: health data)'
+    return setup
 
 
 def apply_hints(setup, a, hints, models, health):

@@ -2,6 +2,18 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.0 — 2026-12-22 — the first release for the tester pilot: every hotfix, the speed sprint, browser worker 1.9.2, and the Core side of two agents (web 0.59.0, mail 0.9.14, voice 0.9.2, worker 1.9.2, driver 0.48.0)
+
+One release that gathers what was built on separate branches since 0.58.5. Each part keeps its own entry below.
+
+- **The 0.58.5 hotfixes 6 to 11**, which 0.58.6 to 0.58.9 did not carry: attachments on iCloud and app-password mailboxes read and looked at; word-for-word email records of any length in Google Docs, in date order, with attachment text; the owner's own records in their own Drive (`/drivehealth`); a health task moved to an Anthropic model instead of refused, and able to read the owner's mail; Outlook drafts, replies, reply-all and forwards with recipients in one tool (`outlook_compose`).
+- **The speed sprint, S1 to S5** (browser driver 0.48.0): a control past the first 120 on a long page can be pressed; a click on a control the page had just drawn again is retried or reported; shorter fixed waits after a press; a same-site tab settled in 0.3 s.
+- **Browser worker 1.9.2**: the vault signs in on Spanish pages by the rules it uses on English ones, the worker's own questions in Spanish, its two pages (password import, pairing) in PROCURATOR's look, and the speed driver. A new worker version, so the dashboard asks each connected computer to update once.
+- **Spanish web pages:** seven more phrases held to their English twins' approval rules ("Llévatelo ahora", "Generar pedido", "Hacer un giro", "Traspasar fondos", "Tirar a la papelera", "Hacerme socio", "Recargar"), found with a third list of 50 labels the tests had not used; 56 pairs added to the test.
+- **Two agents with shared context, Core side** (MA-00 to MA-08 part 1): conversations, shared facts, the turn gate, dashboard conversations, progress emails, proposed run changes, `/xrun`. Every switch is off; PROCURATOR-X 0.4.0 turns `conversations` and `shared_recall` on when it is installed, and `sudo procurator features off conversations` turns them off again.
+
+Not in this release: the Apple Companion; Outlook attachments (mail Part B); MA-09 (archive, forgetting across summaries, recovery) and Telegram topics.
+
 ## Unreleased — browser worker 1.9.2: the vault signs in on Spanish pages; the two pages on your computer in PROCURATOR's look
 
 - **The vault reads Spanish sign-in pages with the same rules as English ones.** The rules that find the form, choose the password way, read a refusal, ask where a code should go and recognise a human check were lists of English words. One table of Spanish phrases (`integrations/web/signin_words.json`) lets all of them read both languages, on the computer and on the server. The site's own words are still what the owner is shown.
@@ -10,9 +22,35 @@ All notable changes to PROCURATOR. The project was built as one owner's assistan
 - **A sign-in's second screen** (a code, "trust this device?") is read in Spanish on the server, with the same limits on what the assistant may press or type there.
 - **The browser worker asks its own questions in Spanish** when the computer's language is Spanish: the join line, the pairing code, `vault-pair`, `vault-import`, and the import and pairing pages. "Sí" is an answer where "yes" was.
 - Tests: every sign-in test page also runs in Spanish, once as sites in Spain write and once as sites in Latin America do, and must give the English result. Not run on real Spanish websites yet.
-
 - The password import and vault pairing pages, which the browser worker opens on the Mac or the PC, have the logo and the website's look (they were white pages with blue buttons and no logo). Nothing they do changed: the same steps, the same code to compare, the same words, and they still load nothing from elsewhere.
 - **Every connected computer will show "update" on the dashboard** once a server runs this, as with any new worker version. 1.9.1 is the number of the speed release, which was planned first; releasing both together asks for one update instead of two.
+## 0.58.5 hotfix 11 — 2026-12-22 — Outlook replies, forwards and recipients in one step; no stale tasks (web 0.58.5; Correspondence agent 6)
+
+From the same morning, 8:30 to 9:30 AM. Seven recipients took an 18-step browser task. A reply inside a thread went to a background task whose agent could only read Outlook ("no tool for it yet"), then to a second browser task that could not type the text ("Outlook's editor isn't accepting my entry"; the owner was asked to open the reply in its own window). Two turns ended with the prompt too large, and after one of them the worker took up the recipients task, finished half an hour earlier, and opened Drafts.
+
+- **`outlook_compose` writes every kind of Outlook message**, one card each: `mode` new, reply, reply_all, forward, or open (the form that is open now).
+  - A reply or forward opens the message (`message_id` from `outlook_mail`) and presses Outlook's own Reply, Reply all or Forward: an ordinary press, checked by the server's own classing, no card. One message in the conversation: pressed at once. Several: the answer lists each button with the text beside it (about 1,600 characters, never the page), and the next call names one with `press`. Never a guess.
+  - `to` and `cc` take email addresses and go on the same card, typed after the text. A name is refused with how to find the address.
+  - What it returns is short: no page read comes back into the conversation.
+- **A step on a page of more than 120 controls reaches its control** (the server half of speed S1, which works with driver 0.47.1 as deployed): a read with `find` is remembered, `prepare` reads with it, the plan carries it and the step sends it. Without it the deployed driver answers "Control changed", or, for an ordinary press, presses the one look-alike a plain read lists (in the stand-in: the toolbar's Reply, which answers another message).
+- **The Correspondence agent can write in Outlook** (version 6: `outlook_compose` added by name; its browser access is otherwise still read).
+- **A finished errand can be closed.** `web_task_complete finished=true` closes an errand task in which nothing final was pressed (a draft, recipients, an edit); its browser stays open. Before, such a task could not be completed at all and stayed active for hours.
+- **A failed turn takes a task up again only when the task was stepped in the last ten minutes** (was: the 35-minute run window).
+- **The capability card is no longer than before hotfix 10** (7,530 characters; 7,531 before): hotfix 10's wording had made it 41 longer, which with PROCURATOR-X laid over passes the 8,100 limit.
+
+Not changed here: the gateway's own messages ("no final summary was produced", "couldn't confirm the reply reached Telegram"), which followed the over-large prompts; the Send card, which shows the form's subject but not its recipients; attachments.
+
+## 0.58.5 hotfix 10 — 2026-12-22 — a new Outlook draft in one step, whatever its length (web 0.58.5)
+
+From Dec 22, 8:00 to 8:27 AM: the owner gave the subject and body of an email (3,429 characters, 19 lines) and asked for a draft in Outlook. It took five requests. The assistant pressed New mail beside the message list, did not find the form's boxes there, and answered three times that Outlook "won't let me enter the subject or body". The same text went in at once on Outlook's own full-page form.
+
+- **New tool `outlook_compose`** (main assistant): subject and body in, one card out.
+  - It opens Outlook's full-page form (`/mail/deeplink/compose`), waits for it, and finds the two boxes by their own labels (English and Spanish Outlook), never by position. Two alike, or none, is "not found": nothing is typed and the answer says how to go on.
+  - Both entries are frozen with the exact text in the ordinary browser review: same card, same `/webapprove`, the whole text as a file. There is no other approval.
+  - It has no code path that presses Send or fills recipients.
+- **A task says what is wrong with a long text.** A task approval holds values of up to 300 characters (500 for a named field), on one line. A longer one was answered with "Shorten it and send it again" when the task was prepared, and with "Ask the owner in Telegram for the value; do not guess" when it was typed. Both now say that the text needs one card of its own, that the website did not refuse it, and not to shorten it (`long_text`). What a task may type without a card is unchanged.
+
+Not established: why the boxes were not found beside the message list. In a likeness of that page the driver lists them (places 115 to 118 of 120).
 
 ## 0.58.9 — 2026-12-21 — Every screen in the look of the website: dashboard, sign-in, setup, installers (web 0.58.9, mail 0.9.13, voice 0.9.2)
 
@@ -74,6 +112,72 @@ The release new users install. It gathers what the owner's server has run since 
 - **Builders from the server console.** `sudo procurator machine add NAME 'ssh-ed25519 …' --builder` registers a PROCURATOR-X builder (the workbench box, or a Windows PC's WSL builder) from the line its installer prints. It checks the relay in builder mode (a hello is answered; a shell command and browser commands are refused), prepares `state/procurator-build`, adds one restricted line to root's `authorized_keys` (the same line `bin/setup-builder.sh --enroll` writes; no shell, no forwarding; the file is copied first and every other line is kept) and waits for the builder's first check-in. `machine list` shows builders; `machine remove NAME --builder` removes one. A browser of the same name is a separate line and is never touched. On an install outside `/opt/procurator` it stops before changing anything, because the relay looks for the build folder there. Before this, registering a builder needed `bin/setup-builder.sh --enroll` from a procurator-core checkout on a computer with root SSH to the server.
 
 Tests: 10 new machine tests (line parity with `setup-builder.sh`, the relay's default folder, browser and builder lines kept apart, relay refusals in builder mode, add, list and remove end to end, a stale check-in, bad input and a wrong install folder changing nothing, a failed self-test registering nothing). No new tables or columns: a state folder made by 0.58.3 to 0.58.5 opens as it is.
+## 0.58.5 hotfix 9 — 2026-12-21 — a health task runs on an Anthropic model instead of being refused (web 0.58.5)
+
+From T-153 (Dec 21): the follow-up to T-152 stopped before it started: "its agent setup could not be prepared (Refused: the lead model terra is not an Anthropic model, and this task carries health data)". The chat, on GPT-6.1 Terra, started it with `model: terra`, as it had T-152. The owner's request mentioned his health details, so the task ran under Health records (right), and the model it was given was applied on top. The hard check then refused the whole task.
+
+- **The tuner moves every role of a health task to an Anthropic model**, after the agent's defaults and after any model the task was given (`anthropic_for_health`):
+  - the lead goes to the first Anthropic model the agent allows, else Sonnet;
+  - helpers go to Sonnet;
+  - a non-Anthropic verifier goes to the usual Opus or Sonnet check;
+  - each change carries its reason ("this task carries health data, so an Anthropic model: sonnet (instead of terra)"), and the replaced choice is kept as `owner.model_replaced`.
+- **The hard rule is unchanged:** a finished setup with a non-Anthropic model on a health task is still refused (`setup_problems`), and so is the model at session start (`agents.modelFor`).
+- **A health task can read the owner's own mail.** It runs under Health records, which lists no mailbox and takes no research floor: web search would carry health details to a search engine, and memory is off for health. So the rerun could not have searched or read iCloud. It now gets `HEALTH_FLOOR`: the read tools of the owner's mailboxes (Gmail, iCloud, app-password mailboxes) and the document reader. Nothing in it leaves the box.
+
+Tests: the T-153 path (agent and model hints, a non-Anthropic verifier), the chat's model on a health task, a non-health task keeping its model, and the health floor (mail and documents read, no web search, no memory, no drafts). Against the old tuner the new test fails with the T-153 error.
+
+## 0.58.5 hotfix 8 — 2026-12-21 — records of any length, in date order, with attachment text (Google output connector 1.4.2; web 0.58.5)
+
+From T-152 (Dec 21): the record reached 119 emails and stopped. The draft was 2,678 characters short of the old 900,000-character limit, with later emails and attachments still to go. The emails were in the order they were added, so the agent had written two "chronology correction" notes. PDF text could not go in. The agent also kept a five-email batch out: an earlier refusal had said "never", and it would not try again even after the owner allowed health details in his Drive (hotfix 7).
+
+- **Any length.** A draft holds 6,000,000 characters. `workspace_draft_create` makes as many Google Docs as it needs, split between emails:
+  - each part is at most 850,000 characters, under Google's limit of about 1,020,000;
+  - each is titled "Part 1 of N", opens with which emails it holds, is read back and checked, and goes into the owner's folder;
+  - each part is recorded as it is made, so a call that stops part-way is finished by calling again, and nothing is made twice.
+- **Date order.** The agent's sections come first, then every email in order of its Date header, whatever order it was added in. Undated emails go last. `order: "added"` keeps the old behavior.
+- **Attachment text.** `include_attachments: true` on an email copies the text of each attachment after its body:
+  - the text is read by the same document reader as `mail_icloud_attachment_read` (PDF including scans, Word, Excel), using the copy already read when there is one;
+  - otherwise the bytes come from the mail service, checked by sha256;
+  - pictures are named; a scan still in text recognition adds nothing yet and says to call again.
+- **Health details: an owner setting, not a rule.**
+  - The draft tool's description says the owner's own records, health details included, may go into the owner's own Drive (`/drivehealth`), and to add again what was refused before.
+  - When the owner has turned it off, the refusal names the setting. It no longer says "never".
+
+Tests: connector 41 (date order, three emails in two parts with a failed upload resumed, attachment text with a picture and a scan, the 6,000,000 limit), label check.
+
+## 0.58.5 hotfix 7 — 2026-12-21 — the owner's own records, health details included, may be kept in their own Drive (web 0.58.5; Google output connector 1.4.1)
+
+From T-151 (Dec 21): the word-for-word record of the owner's attorney correspondence stopped. A batch of the owner's own emails carried health details, and every write to Google Drive with a labeled detail was refused ("never written to a third-party store"). The owner decided (Dec 21) that their own records, health details included, may be kept in their own Drive.
+
+- **New label audience `own_drive`.** The Google output connector writes only to the owner's own Drive (the assistant's folder there, or a private folder of the owner's own; shared folders are refused by `workspace_deliver_file` and `workspace_draft_create`). It now asks the label check for `own_drive`, where health and home-presence details are allowed.
+- **`/drivehealth on|off`.** On by default. `off` refuses labeled details to Drive exactly as before (setting `labels_own_drive`, owner-only).
+- **Unchanged:** public, workspace and third-party `store` audiences still refuse labeled details. Mail and messages to other people still need a grant. A label check that cannot run still writes nothing.
+
+Tests: own-Drive allowed and switched off, other audiences unchanged, the setting owner-only, the connector asking for `own_drive`, and the new command counted and documented.
+
+## 0.58.5 hotfix 6 — 2026-12-21 — iCloud attachments read and looked at, and a word-for-word record of emails in one Google Doc (web 0.58.5; Google output connector 1.4.0; mail broker)
+
+From T-150 (Dec 21): a privileged record of the owner's iCloud correspondence stopped and asked for "a private iCloud-to-document export and attachment-reading route". Two PDFs had returned "Bad document key", and there was no way to put the emails into a doc: one email alone held 65,365 characters, and a new doc took 60,000 characters retyped by the model in one call.
+
+- **iCloud and IMAP attachments are read.** The server's document reader accepted only `drive:`, `gmail:` and `file:` keys. The plugin has sent `icloud:` and `imap:` keys since 0.57.4, so every iCloud, Yahoo, AOL or app-password Gmail attachment failed with "Bad document key". The plugin's test used a fake server and never saw it; a server test now reads both keys through the real reader.
+- **Pictures in email are looked at.** `document_look` takes an iCloud or IMAP attachment (`source`, `uid`, `uidvalidity`, `folder_id`, `index`, and `mailbox` for IMAP), fetched read-only and checked by sha256. PNG, JPEG, GIF and WebP go to the vision model with a question. A picture read as a document answers `status: picture` with how to look at it; a very small one is named as a likely logo or signature image. HEIC (iPhone camera format) and pictures over 4.5 MB are refused with what to do: the server has no image converter.
+- **Long documents and word-for-word email records.** Two new Google Docs tools:
+  - `workspace_draft_add` builds a document on the server in parts that last across work sessions: the agent's own sections, and up to 6 emails a call whose whole text the server copies from the mail service (iCloud, or an app-password mailbox).
+    - Each email gets a numbered heading and From, To, Cc, Date, Subject, attachment names and its source.
+    - A retry adds nothing twice, and an email already in the draft is skipped.
+    - Labeled text is refused in pieces the label check takes whole.
+    - A read that fails, or that does not add up to the message's length, adds nothing.
+  - `workspace_draft_create` makes the Google Doc (up to 900,000 characters), reads it back, and checks every part in order. A part it cannot find is reported, not hidden. It can file the doc straight into a private folder of the owner's own, with the same checks as `workspace_deliver_file`.
+  - The 60,000-character refusal now points to them. gog gets 3 minutes and a 16 MB buffer for these two calls; the 1 MB buffer had failed any doc read back over about 500,000 characters.
+- **Whole address lines.** A message read in full (`mail_icloud_read`, `mail_imap_read`) now carries Cc and the whole From and To lines. They had been cut at 250 characters, and Cc was missing.
+
+Tests:
+- Google output connector: 3 new tests (one email of 65,365 characters in four pages, an IMAP email, retries, the label check, filing, read-back, every refusal).
+- Document reader and look: 4 server tests.
+- Plugin: 1 test.
+- Reader: 1 test.
+
+Deploy with both scripts (web, then mail).
 
 ## Mail release Part A — 2026-12-21 — reply and forward in the same thread, any file from a received email, sending from every connected mailbox (mail broker; web 0.58.5 hotfix 5)
 

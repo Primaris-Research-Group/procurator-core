@@ -35,6 +35,10 @@ if memory_info.exists():
             "ASSISTANT_MEMORY_SWAP_LIMIT=3g\n"
             "NODE_OPTIONS=--max-old-space-size=1024\n"
         )
+    elif memory_kib >= 7500 * 1024:      # 0.59.0: a larger server gives the gateway more than the 3 GB default (an "8 GB" server)
+        content += "ASSISTANT_MEMORY_LIMIT=5g\nASSISTANT_MEMORY_SWAP_LIMIT=8g\n"
+    elif memory_kib >= 5500 * 1024:      # a "6 GB" server
+        content += "ASSISTANT_MEMORY_LIMIT=4g\nASSISTANT_MEMORY_SWAP_LIMIT=7g\n"
 with env_path.open("x") as handle:
     handle.write(content)
 print("Private .env and state created. Credentials were not printed.")

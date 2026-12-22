@@ -46,6 +46,7 @@ import dashboard_routines as DRT   # 0.57.0: Routines (learned approvals)
 import dashboard_handover as DCW   # 0.57.2: Handover and the research trail and ledger
 import dashboard_setup as DSU   # 0.57.4: the Install Manager's setup guide
 import dashboard_phone as DPH   # 0.57.4: Phone page (Twilio, number, voicemail forwarding)
+import dashboard_conversations as DCV   # v0.4.0 MA-05: talk to PROCURATOR-X and the runs
 import dashboard_keys as DK     # 0.57.5: Settings › API keys and owner facts (no terminal)
 import dashboard_export as DEX   # 0.56.1: task-log export (CSV and Excel) on Activity
 import model_catalog
@@ -68,11 +69,14 @@ MAX_BODY = 2_600_000
 ONLINE_MS = 3 * 60000
 COOKIE = '__Host-procurator'          # 0.44.0: host-only, Path=/, Secure (Plan 2 serves untrusted pages on other origins)
 OLD_COOKIE = 'procurator_session'    # read once so devices stay signed in; replaced on the next sign-in
-NEXT_OK = re.compile(r'^(/compose/[a-f0-9]{16}|/accounts|/setup' + ADD.next_paths() + r')$')      # 0.24.0: /compose lands on the session; 0.30.0: setup lands on Accounts
+NEXT_OK = re.compile(r'^(/compose/[a-f0-9]{16}|/accounts|/setup|/conversations|/conversations/[0-9a-f]{16}|/conversations/x|/conversations/run/[a-f0-9]{16}' + ADD.next_paths() + r')$')      # 0.24.0: /compose lands on the session; 0.30.0: setup lands on Accounts
 MENU_GROUPS = [('Work', ('', 'live', 'packets', 'compose', 'agents', 'handover')), ('Records', ('memory', 'searches', 'library', 'health', 'usage', 'activity')),
                ('System', ('machines', 'accounts', 'vault', 'routines', 'setup', 'settings'))]
 TABS = [('', 'Overview'), ('live', 'Live'), ('packets', 'Packets'), ('compose', 'Compose'), ('agents', 'Agents'), ('handover', 'Handover'), ('memory', 'Memory'), ('searches', 'Searches'), ('library', 'Library'), ('health', 'Health'), ('usage', 'Usage'), ('machines', 'Machines'), ('activity', 'Activity'), ('accounts', 'Accounts'), ('vault', 'Vault'), ('routines', 'Routines'), ('setup', 'Setup'), ('settings', 'Settings')]
 MENU_GROUPS, TABS = ADD.with_tabs(MENU_GROUPS, TABS)   # 0.46.1: add-on sections (Builds on PROCURATOR-X), placed by their manifest
+if ADD.conversation_roles_offered():   # v0.4.0 MA-05: Conversations, when an add-on brings one (PROCURATOR-X and its runs)
+    TABS = TABS[:TABS.index(('agents', 'Agents')) + 1] + [('conversations', 'Conversations')] + TABS[TABS.index(('agents', 'Agents')) + 1:]
+    MENU_GROUPS = [(g, tuple(x for s in slugs for x in ((s, 'conversations') if s == 'agents' else (s,)))) for g, slugs in MENU_GROUPS]
 MODEL_LABELS = {**model_catalog.LEGACY_LABELS, **{p['ref']: p['label'] for p in model_catalog.PRESETS.values()}}   # 0.42.0: from model-catalog.json
 esc = A.esc
 # 0.56.0: where model usage came from (web-plugin/usage.mjs source()), in display order.
@@ -274,7 +278,7 @@ class Sessions:
         return bool(r and r['expires'] >= self.now())
 
 
-class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
+class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DCV.ConversationViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
     def __init__(self, broker, state_dir, db_path, vitals=None, now=time.time):
         self.broker, self.state, self.now = broker, Path(state_dir), now
         self.sessions = Sessions(db_path, now)
@@ -825,6 +829,8 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 r = self.phone_api(method, parts, body, sid)   # 0.57.4: Phone page
             if r is None:
                 r = self.keys_api(method, parts, body, sid)    # 0.57.5: Settings › API keys, owner facts
+            if r is None:
+                r = self.conversations_api(method, parts, body, sid)   # v0.4.0 MA-05
         except PermissionError as e:
             raise ValueError(str(e))
         if r is not None:
@@ -1089,8 +1095,8 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 '<details class="menu"><summary><span class="sr">Section: </span><span aria-current="page">%s</span><span aria-hidden="true"> ▾</span></summary><nav aria-label="All sections">%s</nav></details></header>'
                 '<div class="shell"><nav aria-label="Sections" class="strip side">%s</nav><div class="col">'
                 '<main id="main" tabindex="-1"><div id="msg" class="msg" role="status" aria-live="polite" tabindex="-1" hidden></div>%s</main><footer>Private page · ' + ('builds and ' if ADD.has('x') else '') + 'vault sign-ins are approved here with your passkey; calls, emails, purchases and submissions stay Telegram approvals.</footer>'
-                '</div></div><script nonce="%s">%s</script></body></html>') % (esc(csrf), esc(title), B.head(ROOT), nonce, B.fonts(ROOT) + A.CSS + DV.CSS, ROOT, B.mark(ROOT, 30), esc(when(self.now())), ROOT,
-                                                                               esc(label), groups, side, body, nonce, A.JS + DP.JS + ADD.dashboard_js() + DV.JS + DRT.JS + DSU.JS + DPH.JS)
+                '</div></div><script nonce="%s">%s</script></body></html>') % (esc(csrf), esc(title), B.head(ROOT), nonce, B.fonts(ROOT) + A.CSS + DV.CSS + DCV.CSS, ROOT, B.mark(ROOT, 30), esc(when(self.now())), ROOT,
+                                                                               esc(label), groups, side, body, nonce, A.JS + DP.JS + ADD.dashboard_js() + DV.JS + DRT.JS + DSU.JS + DPH.JS + DCV.JS)
 
     def page_overview(self):
         o = self.overview()
@@ -2412,6 +2418,8 @@ def handler_for(dash):
                 addon_page = None
                 for name in ADD.dashboard_hooks('pages'):   # 0.46.1: add-on pages (builds on PROCURATOR-X)
                     addon_page = addon_page or getattr(dash, name)(rest, query, sid)
+                if not addon_page and (rest == '/conversations' or rest.startswith('/conversations/')):
+                    addon_page = dash.page_conversations(rest, query, sid)   # v0.4.0 MA-05
                 if not addon_page and (rest == '/agents' or rest.startswith('/agents/')):
                     addon_page = dash.page_agents(rest, query, sid)   # 0.49.0
                 if not addon_page and (rest == '/memory' or rest.startswith('/memory/')):

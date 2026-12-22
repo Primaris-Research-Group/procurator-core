@@ -5,7 +5,8 @@ const context={channel:'telegram',isAuthorizedSender:true,senderId:'100000001'};
 test('browser tools never expose execution or takeover',async()=>{
  const tools=[],commands=[];registerWeb({registerTool:t=>tools.push(t),registerCommand:c=>commands.push(c)},async()=>({}));
  assert.equal(tools.length,26);   // 0.51.15: web_owner_screenshot; 0.54.0: web_task_requirements; 0.54.3: web_browser_tab
- assert(tools.some(t=>t.name==='web_vault_extra'));assert(!tools.filter(t=>t.name!=='web_send_takeover_link').some(t=>/approve|execute|takeover|evaluate|connect/.test(t.name)));assert(tools.some(t=>t.name==='web_send_signin_link'));assert.equal(commands.length,20);   /* 0.56.1: /keyexpiry; 0.58.3: /cards */ assert(commands.some(c=>c.name==='webtrace')&&commands.some(c=>c.name==='webguard'));
+ assert(tools.some(t=>t.name==='web_vault_extra'));assert(!tools.filter(t=>t.name!=='web_send_takeover_link').some(t=>/approve|execute|takeover|evaluate|connect/.test(t.name)));assert(tools.some(t=>t.name==='web_send_signin_link'));assert.equal(commands.length,21);   // hotfix 7: /drivehealth
+   /* 0.56.1: /keyexpiry; 0.58.3: /cards */ assert(commands.some(c=>c.name==='webtrace')&&commands.some(c=>c.name==='webguard'));
 });
 test('only actual Telegram owner can invoke exact browser approval',async()=>{
  let calls=[];const commands=[];registerWeb({registerTool(){},registerCommand:c=>commands.push(c)},async(...args)=>{calls.push(args);return {id:'a'.repeat(16),status:'completed'}});

@@ -558,6 +558,11 @@
    "description": "Setup: what is set up on this server and the next step for each part \u00b7 /setup check (live check)"
   },
   {
+   "name": "shared",
+   "plugin": "web",
+   "description": "What your conversations share: /shared (list) \u00b7 /shared forget F12"
+  },
+  {
    "name": "siteauto",
    "plugin": "web",
    "description": "Let browser tasks on a saved login start without /webtask (final submit still reviewed): /siteauto \u00b7 /siteauto leaveco on|off"
@@ -596,6 +601,11 @@
    "name": "spendcap",
    "plugin": "web",
    "description": "Show or set the most the bot may spend on one purchase: /spendcap or /spendcap 500"
+  },
+  {
+   "name": "drivehealth",
+   "plugin": "web",
+   "description": "Health and home details in your own Google Drive: /drivehealth \u00b7 /drivehealth on \u00b7 /drivehealth off"
   },
   {
    "name": "spendcard",
@@ -736,6 +746,26 @@
    "name": "idioma",
    "plugin": "web",
    "description": "Cambiar el idioma de PROCURATOR: /idioma es (Espa\u00f1ol) o /idioma en (English)."
+  },
+  {
+   "name": "xconfirm",
+   "plugin": "web",
+   "description": "Apply a proposed change from a conversation: /xconfirm OP CODE (the line in the CHANGE REVIEW)"
+  },
+  {
+   "name": "x",
+   "plugin": "web",
+   "description": "Talk to the PROCURATOR-X agent (its own conversation; it shares decisions with this chat): /x <message>"
+  },
+  {
+   "name": "xrun",
+   "plugin": "web",
+   "description": "Talk to one Master Run's own conversation: /xrun ID <message>"
+  },
+  {
+   "name": "xproposals",
+   "plugin": "web",
+   "description": "Changes proposed in conversations, and their state: /xproposals [RUN]"
   }
  ],
  "tools": [
@@ -1356,6 +1386,10 @@
    "plugin": "web"
   },
   {
+   "name": "outlook_compose",
+   "plugin": "web"
+  },
+  {
    "name": "outlook_mail",
    "plugin": "web"
   },
@@ -1424,7 +1458,19 @@
    "plugin": "web"
   },
   {
+   "name": "progress_update_handoff",
+   "plugin": "web"
+  },
+  {
+   "name": "progress_update_prepare",
+   "plugin": "web"
+  },
+  {
    "name": "project_sources",
+   "plugin": "web"
+  },
+  {
+   "name": "run_change_propose",
    "plugin": "web"
   },
   {
@@ -1446,6 +1492,14 @@
   {
    "name": "sms_status",
    "plugin": "mail"
+  },
+  {
+   "name": "shared_context_save",
+   "plugin": "web"
+  },
+  {
+   "name": "shared_context_search",
+   "plugin": "web"
   },
   {
    "name": "social_accounts",

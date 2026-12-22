@@ -29,10 +29,10 @@ test('never looser than English: what the vault will not press in English it wil
     assert.ok(SM.checkPress(btn(es), page), es + ' (' + en + ') is refused ' + page);
   }
 });
-test('never looser, on 262 pairs written by somebody else for the task rules (web/test_page_lang.py)', () => {
+test('never looser, on over 300 pairs written by somebody else for the task rules (web/test_page_lang.py)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'web', 'test_page_lang.py'), 'utf8');
-  const pairs = src.match(/WIDER = \[[^\n]*?'''([\s\S]*?)'''/)[1].split(';').map(x => x.trim().split('|')).concat([...src.matchAll(/\('([^']+)', '([^']+)'\)/g)].map(m => [m[1], m[2]]));
-  assert.ok(pairs.length > 250, String(pairs.length));
+  const pairs = [...src.matchAll(/^WIDER \+?= \[[^\n]*?'''([\s\S]*?)'''/gm)].flatMap(m => m[1].split(';')).map(x => x.trim().split('|')).concat([...src.matchAll(/\('([^']+)', '([^']+)'\)/g)].map(m => [m[1], m[2]]));
+  assert.ok(pairs.length > 300 || !/WIDER \+=/.test(src) && pairs.length > 250, String(pairs.length));
   for (const [en, es] of pairs) for (const page of ['before', 'after']) if (SM.checkPress(btn(en), page)) assert.ok(SM.checkPress(btn(es), page), es + ' (' + en + ') is refused ' + page);
 });
 test('"Create account" and "Delete account" are refused; a button that also signs in is not', () => {

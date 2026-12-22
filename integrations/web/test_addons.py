@@ -82,6 +82,58 @@ class Manifests(unittest.TestCase):
             r = subprocess.run([sys.executable, str(HERE / 'addons.py'), 'accepts', str(Path(d, 'demo.json'))], capture_output=True, text=True)
             self.assertEqual(r.returncode, 1)
 
+    def test_capabilities_an_add_on_needs_are_checked_before_anything_is_copied(self):
+        """v0.4.0 MA-00: an add-on names the Core capabilities it needs; a Core without one refuses it with a message that names
+        the capability and says to upgrade, through the same accepts check install-x.sh runs before copying anything."""
+        import features
+        ver = json.loads((INTEGRATIONS / 'web-plugin' / 'package.json').read_text())['version']
+        req = {'core': '>=' + ver, 'layer_api': ADD.LAYER_API}
+        have = manifest(requires=req, capabilities={'requires': ['features.v1']})
+        self.assertEqual(self.load(have)[0]['capabilities'], {'requires': ['features.v1']})
+        self.assertIsNone(ADD.requirement_problem(have, ver))
+        lacking = manifest(requires=req, capabilities={'requires': ['features.v1', 'conversations.v9']})
+        why = ADD.requirement_problem(lacking, ver)
+        self.assertIn('needs PROCURATOR capability conversations.v9', why)
+        self.assertIn('upgrade PROCURATOR', why)
+        self.assertIsNone(ADD.requirement_problem(lacking, ver, capabilities=features.CAPABILITIES + ('conversations.v9',)))
+        self.assertIsNone(ADD.requirement_problem(manifest(requires=req), ver), 'a manifest without the key needs nothing extra')
+        for bad in ({'requires': 'conversations.v1'}, {'requires': ['Conversations']}, {'requires': ['conversations']},
+                    {'requires': ['a.v1'], 'other': []}, {'provides': [1]}, []):
+            with self.assertRaises(ADD.AddonError, msg=repr(bad)):
+                self.load(manifest(requires=req, capabilities=bad))
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, 'demo.json').write_text(json.dumps(lacking))
+            r = subprocess.run([sys.executable, str(HERE / 'addons.py'), 'accepts', str(Path(d, 'demo.json'))], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1, r.stdout)
+            self.assertIn('conversations.v9', r.stdout)
+            self.assertTrue(any('conversations.v9' in p for p in ADD.problems([lacking], root=d)), 'addons.py check refuses it too')
+
+    def test_context_providers_and_role_grants_come_from_manifests_only(self):
+        """v0.4.0 MA-01: an add-on registers contextual reads ("x.run_context": "module:function") and grants its own
+        conversation roles (x, run) tools and providers by name. It can never widen the Core thread, and Core alone has none."""
+        good = manifest(context_providers={'demo.run_context': 'json:dumps'},
+                        conversation_roles={'run': {'tools': ['build_status'], 'providers': ['demo.run_context']}, 'x': {'tools': ['build_list']}})
+        self.assertEqual(self.load(good)[0]['context_providers'], {'demo.run_context': 'json:dumps'})
+        saved = ADD.INSTALLED
+        try:
+            ADD.INSTALLED = []
+            self.assertIsNone(ADD.context_provider('demo.run_context'), 'Core alone registers no provider')
+            self.assertEqual(ADD.conversation_grants('run'), {'tools': [], 'providers': []})
+            ADD.INSTALLED = [good]
+            self.assertIs(ADD.context_provider('demo.run_context'), json.dumps)
+            self.assertIsNone(ADD.context_provider('demo.other'))
+            self.assertEqual(ADD.conversation_grants('run'), {'tools': ['build_status'], 'providers': ['demo.run_context']})
+            self.assertEqual(ADD.conversation_grants('x'), {'tools': ['build_list'], 'providers': []})
+            self.assertEqual(ADD.conversation_grants('core'), {'tools': [], 'providers': []}, 'an add-on never grants the Core thread')
+        finally:
+            ADD.INSTALLED = saved
+        for bad in ({'context_providers': {'NoDot': 'json:dumps'}}, {'context_providers': {'demo.x': 'not a ref'}},
+                    {'context_providers': ['demo.x']}, {'conversation_roles': {'core': {'tools': ['web_read']}}},
+                    {'conversation_roles': {'run': {'tools': ['Bad Tool']}}}, {'conversation_roles': {'run': {'tools': ['a'], 'secrets': []}}},
+                    {'conversation_roles': {'run': {'providers': ['nodot']}}}, {'conversation_roles': {'run': []}}):
+            with self.assertRaises(ADD.AddonError, msg=repr(bad)):
+                self.load(manifest(**bad))
+
     def test_tabs_land_after_their_slug_and_in_their_group(self):
         groups, tabs = [('Work', ('', 'compose')), ('Records', ('library',))], [('', 'Overview'), ('compose', 'Compose'), ('library', 'Library'), ('usage', 'Usage')]
         saved = ADD.INSTALLED
