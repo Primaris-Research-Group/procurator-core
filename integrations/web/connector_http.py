@@ -1047,8 +1047,8 @@ $('#no').addEventListener('click',async e=>{e.target.disabled=true;try{const j=a
 # 0.56.2: the brand (brand.py): fonts and tokens served by the dashboard, the ink bar with the mark, the amber approve button.
 BRAND_ROOT = '/assistant/dashboard'
 CSS = (B.css(BRAND_ROOT) + B.PLAIN_CSS +
-       '.box{border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem;margin:1rem 0;background:var(--card)}ul{padding-left:1.2rem}h1{font-size:1.45rem;letter-spacing:-.02em;font-weight:600}'
-       'button{font:500 15px var(--sans);height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--fg);margin-right:.5rem;cursor:pointer}'
+       '.pc-main{max-width:640px}.box{border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin:1.2rem 0;background:var(--card)}ul{padding-left:1.2rem}h1{font-size:32px;line-height:1.12;letter-spacing:-.03em;font-weight:600;margin:0 0 12px}'
+       'button{font:500 16px var(--sans);height:48px;padding:0 22px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--fg);margin:0 .5rem .5rem 0;cursor:pointer}'
        'button.primary{background:var(--btn-bg);color:var(--btn-fg);border-color:var(--btn-bg);font-weight:600}.warn{background:var(--warn-bg);border-color:var(--warn-fg);color:var(--fg)}'
        '.msg{min-height:1.4em;margin-top:1rem}.msg.bad{color:var(--bad-fg)}.sub{color:var(--muted);font-size:.9rem}')
 
@@ -1059,8 +1059,8 @@ def consent_page(pid, info, nonce):
             'connecting PROCURATOR from Claude Code, Gemini CLI or another program you trust.</div>' % e(info['redirect_host'])) if info['loopback'] else ''
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="referrer" content="no-referrer"><title>Connect %s to PROCURATOR</title>%s<style nonce="%s">%s</style></head><body>'
-            '<header class="pc-bar"><div class="w">%s<b>PROCURATOR</b><span>connect</span></div></header><main class="pc-main">'
-            '<h1>Connect <b>%s</b> to PROCURATOR?</h1><p>Returning to: <b>%s</b></p>%s'
+            '<header class="pc-bar"><div class="w">%s<b>PROCURATOR</b></div></header><main class="pc-main">'
+            '<p class="pc-kicker">Connections</p><h1>Connect <b>%s</b> to PROCURATOR?</h1><p>Returning to: <b>%s</b></p>%s'
             '<div class="box"><b>It will be able to</b><ul><li>search and read PROCURATOR\'s memory: your chats with the assistant, task results, '
             'notes, kept pages and documents, saved AI conversations</li><li>save a conversation into PROCURATOR when you ask it to</li>'
             '<li>queue a task, which waits until you start it with /mcprun in Telegram</li></ul>'
@@ -1070,14 +1070,12 @@ def consent_page(pid, info, nonce):
             'Settings on the dashboard.</p></div>'
             '<div id="c" data-pending="%s"><button id="ok" class="primary">Approve with passkey</button><button id="no">Decline</button></div>'
             '<div id="msg" class="msg" role="status"></div></main><script nonce="%s">%s</script></body></html>') % (
-        e(info['app']), B.head(BRAND_ROOT), nonce, CSS, B.mark(BRAND_ROOT, 32), e(info['app']), e(info['redirect_host']), warn, e(pid), nonce, CONSENT_JS)
+        e(info['app']), B.head(BRAND_ROOT), nonce, CSS, B.mark(BRAND_ROOT, 36), e(info['app']), e(info['redirect_host']), warn, e(pid), nonce, CONSENT_JS)
 
 
 def plain_page(title, text):
     e = html.escape
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>%s</title></head><body style="font:16px/1.45 system-ui,sans-serif;max-width:34rem;margin:2rem auto;padding:0 1rem">'
-            '<h1 style="font-size:1.3rem">%s</h1><p>%s</p></body></html>') % (e(title), e(title), e(text))
+    return B.plain_page(BRAND_ROOT, title, '<h1>%s</h1><p>%s</p>' % (e(title), e(text)), B.PLAIN_NONCE, 'Connections')
 
 
 # ---------------------------------------------------------------------- HTTP
@@ -1213,9 +1211,10 @@ def handler_for(conn):
                     uri, state = e.redirect
                     go = conn.store.redirect_with(uri, {'error': e.error, 'error_description': e.description, 'state': state}, conn.issuer)
                     return self.send(302, b'', 'text/plain', headers=[('Location', go)])
-                return self.send(400, plain_page('PROCURATOR could not connect this app', e.description), 'text/html',
-                                 headers=[('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")])
-            self.send(200, consent_page(pid, info, nonce), 'text/html', headers=[('Content-Security-Policy', csp), ('X-Frame-Options', 'DENY')])
+                page = plain_page('PROCURATOR could not connect this app', e.description).replace(B.PLAIN_NONCE, nonce)
+                return self.send(400, B.look(page, self.headers.get('Cookie')), 'text/html',
+                                 headers=[('Content-Security-Policy', "default-src 'none'; style-src 'nonce-%s'; img-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'" % nonce)])
+            self.send(200, B.look(consent_page(pid, info, nonce), self.headers.get('Cookie')), 'text/html', headers=[('Content-Security-Policy', csp), ('X-Frame-Options', 'DENY')])
 
         def do_DELETE(self):
             self.send(405, {'error': 'Sessions are not used.'}, headers=[('Allow', 'POST')])

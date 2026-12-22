@@ -18,6 +18,11 @@ function T([string]$en, [string]$es) { if ($L -eq 'es' -and $es) { return $es } 
 function Say([string]$en, [string]$es) { Write-Host (T $en $es) }
 function Stop-Setup([string]$en, [string]$es) { Write-Host ''; Write-Host ((T 'STOPPED: ' 'DETENIDO: ') + (T $en $es)) -ForegroundColor Red; exit 1 }
 
+# 0.58.9: the top of the window: the wordmark and, under it in the brand's yellow, what this window does.
+Write-Host ''
+Write-Host '  PROCURATOR' -ForegroundColor White
+Write-Host (T '  Windows setup' '  Configuración de Windows') -ForegroundColor Yellow
+Write-Host ''
 if (-not $asked) {
   Say 'Español: pulse la tecla E. (In English in 6 seconds, or press Enter.)' 'English: press the N key. (En español en 6 segundos, o pulse Enter.)'
   try {
