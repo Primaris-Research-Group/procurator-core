@@ -44,10 +44,13 @@ def in_a_terminal(args, typed=None, env=None):
     return out.decode()
 
 
-@unittest.skipIf(os.path.exists('/etc/procurator/instance.env'), 'PROCURATOR is installed on this machine')
 class TheQuestion(unittest.TestCase):
-    @unittest.skipUnless(os.geteuid() == 0, 'the question comes to root only, as the installer runs')
     def test_asked_first_and_followed(self):
+        if os.geteuid() != 0:                    # it installs as root only: anyone else is not asked, just refused
+            out = in_a_terminal(['--edition', 'bogus'])
+            self.assertNotIn('1) English', out)
+            self.assertIn('--edition is standard', out)
+            return
         es = in_a_terminal(['--edition', 'bogus'], '2')
         self.assertIn('2) Español', es)
         self.assertIn('ALTO:', es)

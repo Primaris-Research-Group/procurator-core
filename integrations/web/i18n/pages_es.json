@@ -1068,7 +1068,46 @@
   "OpenAI key": "Clave de OpenAI",
   "SimpleFIN Bridge key": "Clave de SimpleFIN Bridge",
   "Travelpayouts key": "Clave de Travelpayouts",
-  "YouTube Data key": "Clave de YouTube Data"
+  "YouTube Data key": "Clave de YouTube Data",
+  "and": "y",
+  "or": "o",
+  "Read-only here. Switch in Telegram:": "Aquí solo se ve. Cámbielo en Telegram:",
+  "to turn it on.": "para activarlo.",
+  "Prompt": "Texto",
+  "On.": "Activado.",
+  "Off.": "Desactivado.",
+  "What you need": "Lo que necesita",
+  "Open one": "Abra uno",
+  "Chosen on the page": "Elegido en la página",
+  "· dashboard (passkey session)": "· panel (sesión con llave de acceso)",
+  "· address not set": "· sin dirección definida",
+  "· Calendar and Tasks": "· Calendario y Tareas",
+  "· Drafts in iCloud": "· Borradores en iCloud",
+  "· Mark read, junk, trash": "· Marcar leído, no deseado, papelera",
+  "· Send": "· Enviar",
+  "· owner": "· propietario",
+  "via mac or relay": "por la Mac o el servidor intermedio",
+  "device · passkey": "dispositivo · llave de acceso",
+  "task list": "lista de tareas",
+  "email trash": "papelera del correo",
+  "run start": "inicio de la ejecución",
+  "run end": "fin de la ejecución",
+  "maintenance estimate (activity level) · partial day": "estimación de mantenimiento (nivel de actividad) · día incompleto",
+  "exercise": "ejercicio",
+  "It needs you. Answer it in Telegram, or close it here once it is handled. · today": "Le necesita. Responda en Telegram, o ciérrelo aquí cuando esté resuelto. · hoy",
+  "radio (a page with any other kind of field gets a card)": "opción única (una página con otro tipo de campo recibe una tarjeta)",
+  "(confirmation lines hidden). Collection for those:": "(líneas de confirmación ocultas). Colección para esas:",
+  ". Collection for those:": ". Colección para esas:",
+  "Hide confirmations": "Ocultar confirmaciones",
+  "Show confirmations": "Mostrar confirmaciones",
+  "on the Settings tab: provider": "en Ajustes: proveedor",
+  ". Encrypts the stored originals with a key kept in a separate file on this server (protects a copied library folder or backup; not the search text).": ". Cifra los originales con una clave guardada en otro archivo de este servidor (protege una copia de la biblioteca; no el texto de búsqueda).",
+  ". Your server is the library; this adds a copy of each original in a \"PROCURATOR Library\" folder in your own Google Drive (PROCURATOR sees only the files it created). Needs Google connected under Settings › Connections. Turn on with": ". Su servidor es la biblioteca; esto añade una copia de cada original en una carpeta \"PROCURATOR Library\" de su propio Google Drive (PROCURATOR ve solo los archivos que creó). Necesita Google conectado en Ajustes › Conexiones. Actívelo con",
+  "myaccount.google.com/apppasswords (2-Step Verification must be on). 16 letters, shown once. Not your Google password. Work/school (Workspace) accounts cannot make app passwords — use \"Sign in with Google\" instead.": "myaccount.google.com/apppasswords (la verificación en dos pasos debe estar activada). 16 letras, se muestran una vez. No es su contraseña de Google. Las cuentas de trabajo o escuela (Workspace) no pueden crearlas: use \"Iniciar sesión con Google\".",
+  "account.apple.com › Sign-In and Security › App-Specific Passwords › + . Looks like xxxx-xxxx-xxxx-xxxx. Never your Apple Account password.": "account.apple.com › Inicio de sesión y seguridad › Contraseñas específicas de apps › + . Tiene la forma xxxx-xxxx-xxxx-xxxx. Nunca la contraseña de su cuenta de Apple.",
+  "Yahoo Account Security › External connections › Create app password. Shown once. Not your Yahoo password.": "Seguridad de la cuenta de Yahoo › Conexiones externas › Crear contraseña de aplicación. Se muestra una vez. No es su contraseña de Yahoo.",
+  "AOL Account Security › Generate app password. Shown once. Not your AOL password.": "Seguridad de la cuenta de AOL › Generar contraseña de aplicación. Se muestra una vez. No es su contraseña de AOL.",
+  "Every task in a date range: your chat (the main agent), background tasks, their helpers and verifiers, browser tasks, packet sessions and the activity record, one row per task or session. Eastern days, both included; at most 400 days and 20000 rows a file. Never passwords, codes or card numbers, health details, email bodies or page text.": "Todas las tareas entre dos fechas: su chat (el agente principal), tareas en segundo plano, sus ayudantes y verificadores, tareas del navegador, sesiones de paquetes y el registro de actividad, una fila por tarea o sesión. Días de la hora del Este, ambos incluidos; como máximo 400 días y 20000 filas por archivo. Nunca contraseñas, códigos ni números de tarjeta, datos de salud, textos de correos ni de páginas."
  },
  "patterns": [
   [
@@ -1522,6 +1561,50 @@
   [
    "checked {t} · mailbox id",
    "comprobado {t} · id del buzón"
+  ],
+  [
+   "{n} GB of {m} GB",
+   "{n} GB de {m} GB"
+  ],
+  [
+   "{a} free of {b}",
+   "{a} libres de {b}"
+  ],
+  [
+   "cost + {x} builds",
+   "costo + {x} de builds"
+  ],
+  [
+   "Google Chrome {n} (windows visible)",
+   "Google Chrome {n} (ventanas visibles)"
+  ],
+  [
+   "({a} of {b} today, {c} of {d}; {n} waiting).",
+   "({a} de {b} hoy, {c} de {d}; {n} en espera)."
+  ],
+  [
+   "Fields it was learned with: {f} · runs today: {n} of {m} · expires {d}",
+   "Campos con los que se aprendió: {f} · ejecuciones hoy: {n} de {m} · vence el {d}"
+  ],
+  [
+   "Today: {a} of at most {b}. On.",
+   "Hoy: {a} de un máximo de {b}. Activado."
+  ],
+  [
+   "Today: {a} of at most {b}. Off.",
+   "Hoy: {a} de un máximo de {b}. Desactivado."
+  ],
+  [
+   "{n} items · {a} of text · {b} of originals · {c} pinned · limits: {r}",
+   "{n} elementos · {a} de texto · {b} de originales · {c} fijados · límites: {r}"
+  ],
+  [
+   "Newest: {x}",
+   "Lo más nuevo: {x}"
+  ],
+  [
+   "Assistant's own address: {a}",
+   "Dirección propia del asistente: {a}"
   ]
  ],
  "html": [

@@ -12,9 +12,9 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
-| 0.58.8 (mail 0.9.13, voice 0.9.2) | Dec 21 | Spanish from the first step: the server installer asks English or Español (`--lang es`), setup errors, passkey page, dashboard, Mac and Windows installers. Not proven live |
-| 0.58.7 (mail 0.9.12, voice 0.9.1) | Dec 21 | Spanish: `/language es`, setup and Settings; approval cards and Spanish web pages. Not proven live |
-| 0.58.6 (mail 0.9.11) | Dec 21 | Long Google Docs corrected in place; docs copied and filed in your folder; every agent reads every research source; emails read in full, in pages; long tasks keep more notes. Email: reply, reply-all and forward in the thread, any file from a received email, more file types, sending from app-password mailboxes. `machine add … --builder` registers a PROCURATOR-X workbench box |
+| 0.58.8 (mail 0.9.13, voice 0.9.2) | Dec 21 | Spanish from the first step: installers, setup errors, passkey page, dashboard. Not proven live |
+| 0.58.7 (mail 0.9.12, voice 0.9.1) | Dec 21 | Spanish: `/language es`, approval cards, web pages |
+| 0.58.6 (mail 0.9.11) | Dec 21 | Long Google Docs corrected in place; every agent reads every research source; emails read in full; longer task notes. Email: reply, reply-all, forward, attachments, app-password mailboxes. `machine add … --builder` |
 | 0.58.5 | Dec 19 | Read-only tasks: rules such as "read only" or "stay on this site" are checked against what the task did; no review cards; dates and counts in search forms. A locked Mac pauses its task with one message. A "Search" label never makes a button a search. Long-text refusals name the field and its limit |
 | 0.58.4 | Dec 17 | Pilot fixes: read-only tasks start by themselves on any browser; an answer counts 10 min after its browser closed; your saved email on sign-up forms |
 | 0.58.3 | Dec 16 | Fewer approval cards on routine errands: the task card also covers saving your own edits, ordinary ticks and a repeated step it names (quiz answers); read-only tasks start by themselves; `/cards all` brings every card back |

@@ -57,7 +57,8 @@ class Engine(unittest.TestCase):
                          '<option value="Main model">Modelo principal</option><option value="m">Modelo principal</option><option selected>opus</option>')
 
     def test_placeholders_hold_data(self):
-        self.assertEqual(self.p.page('<i>added Dec 1 · last used never</i>'), '<i>añadida Dec 1 · último uso nunca</i>')
+        self.assertEqual(self.p.page('<i>added Dec 1 · last used never</i>'), '<i>añadida 1 dic · último uso nunca</i>')
+        self.assertEqual(self.p.page('<i>Mon Dec 21, 7:05 PM</i><i>Dec 1, 2026</i><i>May 5 trip</i>'), '<i>lun 21 dic, 7:05 PM</i><i>1 dic 2026</i><i>May 5 trip</i>')
         self.assertEqual(self.p.page('<i>30 days</i><i>My plan for 30 days</i>'), '<i>30 días</i><i>My plan for 30 days</i>', '{n} is a number: the end of a sentence of the owner is not ours')
         self.assertEqual(self.p.page('<i>added &lt;b&gt; · last used &amp;x</i>'), '<i>añadida &lt;b&gt; · último uso &amp;x</i>', 'what was escaped stays escaped')
 

@@ -31,6 +31,17 @@ ATTR = re.compile(r'(\s(?:%s)=)("([^"]*)"|\'([^\']*)\')' % '|'.join(ATTRS))
 PLACE = re.compile(r'\{(\w+)\}')
 WORD = re.compile(r'[A-Za-z]{2}')
 LONGEST = 900
+DATE = re.compile(r'(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})(, \d{4})?((?:, \d{1,2}:\d\d [AP]M)?)')
+DAYS = dict(zip('Mon Tue Wed Thu Fri Sat Sun'.split(), 'lun mar mié jue vie sáb dom'.split()))
+MONTHS = dict(zip('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(), 'ene feb mar abr may jun jul ago sep oct nov dic'.split()))
+
+
+def date_es(s):
+    """A date the dashboard wrote ("Mon Dec 21, 7:05 PM") as "lun 21 dic, 7:05 PM"; anything else: None."""
+    m = DATE.fullmatch(s)
+    if not m:
+        return None
+    return ((DAYS[m.group(1)] + ' ') if m.group(1) else '') + m.group(3) + ' ' + MONTHS[m.group(2)] + (m.group(4) or '').replace(', ', ' ') + (m.group(5) or '')
 
 
 class Pages:
@@ -67,11 +78,12 @@ class Pages:
             m = rx.fullmatch(k)
             if m:
                 return PLACE.sub(lambda g: self.inner(m.group(g.group(1))), es)
-        return None
+        return date_es(k)
 
     def inner(self, x):
-        """What a {placeholder} held: data, as it is, unless it is one of our own phrases ("last used {when}" with "never")."""
-        return self.text.get(self.key(x), x)
+        """What a {placeholder} held: data, as it is, unless it is one of our own phrases ("last used {when}" with
+        "never") or a date the dashboard wrote."""
+        return self.text.get(self.key(x)) or date_es(x) or x
 
     def words(self, raw):
         """Plain text or a sentence of it, escaped as it was found."""
