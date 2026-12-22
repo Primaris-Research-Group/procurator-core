@@ -33,6 +33,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 DB = os.environ.get('RELAY_DB', '/var/lib/procurator-oauth-relay/relay.sqlite3')
 PORT = int(os.environ.get('RELAY_PORT', '3360'))
@@ -130,9 +131,21 @@ class Relay:
         return 302, origin + BACK_PATH + '?' + q
 
 
+# 0.58.9: PROCURATOR's look (the landing page's). The page is whole in itself: this server serves no files, so the mark is written into
+# it (mark.svg, installed beside this program) and the fonts are the device's own.
+try:
+    MARK = (Path(__file__).resolve().parent / 'mark.svg').read_text().replace('<svg ', '<svg width="36" height="36" aria-hidden="true" ', 1)
+except OSError:
+    MARK = ''
 PAGE = ('<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">'
-        '<title>PROCURATOR sign-in</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 20px">'
-        '<h1 style="font-size:20px">PROCURATOR sign-in</h1><p>%s</p></body></html>')
+        '<title>PROCURATOR sign-in</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#EDEFF3;font:16px/1.55 Montserrat,-apple-system,"Segoe UI",sans-serif;'
+        'background:#0A0C12 radial-gradient(#1B2030 1px,transparent 1px) 0 0/28px 28px}header{background:#0A0C12;border-bottom:1px solid #1A1F2C}'
+        'header div{max-width:1200px;margin:0 auto;padding:0 32px;min-height:72px;display:flex;align-items:center;gap:12px}header b{font-weight:600;letter-spacing:.1em}'
+        'main{max-width:560px;margin:0 auto;padding:9vh 20px 60px}section{background:#141824;border:1px solid #1F2534;border-radius:14px;padding:32px}'
+        '.k{font:500 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:#F1A429;margin:0 0 14px}'
+        'h1{font-size:30px;line-height:1.12;letter-spacing:-.03em;font-weight:600;margin:0 0 12px}p{margin:0}</style>'
+        '<body><header><div>' + MARK.replace('%', '%%') + '<b>PROCURATOR</b></div></header><main><section><p class="k">Connections</p>'
+        '<h1>PROCURATOR sign-in</h1><p>%s</p></section></main></body></html>')
 
 
 def handler_for(relay):

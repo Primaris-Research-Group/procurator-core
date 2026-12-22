@@ -2,6 +2,23 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.58.9 — 2026-12-21 — Every screen in the look of the website: dashboard, sign-in, setup, installers (web 0.58.9, mail 0.9.13, voice 0.9.2)
+
+The owner asked for the installers, the dashboard, the sign-in page and everything else PROCURATOR shows to have the design of the landing page, with the official logos. The colours, fonts and logo had been on the box's pages since 0.56.2; a review of every screen found what still differed.
+
+- **Dark, like the landing page.** The box's pages used to follow the device, so on a light device they looked unlike the website. They are dark now, on every device. **Settings › Appearance** has Dark, Light and Match this device; the choice is a cookie on that device (`pc_look`), so a phone and a computer can differ, and nothing is sent to the server or stored there. Rules left from before 0.56.2 that followed the device by themselves are gone.
+- **Every page opens with a heading:** a small amber label with its section, then its name. An add-on's page may bring its own heading (it starts with `class="pagehead"`), which PROCURATOR-X uses for its logo.
+- **Sign-in, passkey, expired-link and message pages** sit on the landing page's dotted ground, with the logo, one card, a large heading and fields and buttons of full size. The passkey's name, which was a tiny unstyled box, is a field.
+- **Screens that had no design at all** have it: the messages of the private sign-in, upload and activity pages, the page of an app that could not connect, the live view opened from Telegram, the page Telegram opens for the dashboard, the sign-in relay's page, and the public pages for Google's consent screen (only their style; their words are the owner's).
+- **Fields and lists.** File buttons, search, date and unnamed fields are styled; numbered steps show their numbers again; cards no longer touch; the setup guide's steps line up. On a phone, tables no longer break words into one letter a line (a wide one scrolls inside its card), and the Handover, Library and Memory forms stack.
+- **Installers.** The server, Mac and Windows windows open with PROCURATOR's name and what the window does, in the brand's amber when they are in a terminal and in plain text when they are not (`NO_COLOR` is respected). The Mac package shows the logo, on a light and on a dark Mac, and its two screens can be read in dark mode, where their text used to be black.
+
+No function, permission, approval or address changed. The browser worker is unchanged (1.9.0), so no computer needs an update; its own two pages (password import, vault pairing) follow with its next version.
+
+Not in this release: the Mac package has not been built and opened with the new screens yet. The sign-in relay and the public Google pages change when their own servers are updated.
+
+Tests: `test_brand_0589.py` (every tab's heading, both looks and their contrast, the page policies), `tests/test_brand_installers_0589.py`.
+
 ## 0.58.8 — 2026-12-21 — Spanish from the first step: installers, setup errors, the passkey page and the dashboard (web 0.58.8, mail 0.9.13, voice 0.9.2)
 
 0.58.7 put Telegram, the approval cards and the setup page into Spanish. A Spanish-speaking new user still met English before and around them: the server installer, an error on the setup page, the page that creates the passkey, the installers on the Mac and the PC, and the dashboard.

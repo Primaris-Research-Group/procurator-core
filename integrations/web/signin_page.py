@@ -47,9 +47,9 @@ h2{{font-size:15px;margin:0 0 6px}}p.hint{{margin:6px 0 0;color:var(--muted);fon
 #siteerror{{margin-top:8px;color:var(--bad);font-weight:600}}
 .notice{{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:14px}}
 #cmd{{display:flex;gap:8px;align-items:center;margin-top:8px}}#cmd code{{flex:1;font:15px var(--mono);padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow-wrap:anywhere}}
-input{{width:100%;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);margin-top:8px}}
-button{{font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)}}
-button{{font-family:var(--sans);border-radius:8px}}button.primary{{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);font-weight:600}}.wide{{width:100%;margin-top:10px}}
+input{{width:100%;font:17px var(--sans);padding:12px;border:1px solid var(--line2);border-radius:8px;background:var(--field);color:var(--fg);margin-top:8px}}
+button{{font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--fg)}}
+button{{font-family:var(--sans)}}button.primary{{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg);font-weight:600}}.wide{{width:100%;margin-top:10px}}
 button:disabled{{opacity:.55}}button.link{{border:0;background:none;color:var(--accent);padding:8px 0 0;font-size:14px}}
 .opts{{display:flex;flex-direction:column;gap:8px;margin-top:4px}}.opts button{{text-align:left}}
 .row{{display:flex;gap:8px;align-items:flex-end}}.row input{{flex:1}}
@@ -157,8 +157,7 @@ post('/login',{{op:'state'}},true);
 
 
 def message_page(text):
-    return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Private sign-in</title><p style="font:17px -apple-system,system-ui,sans-serif;padding:20px">' + html.escape(text) + '</p>')
+    return B.plain_page(B_ROOT, 'Private sign-in', '<p class="pc-msg">' + html.escape(text) + '</p>', B.PLAIN_NONCE, 'Private sign-in')
 
 
 def handler_for(broker):
@@ -170,6 +169,9 @@ def handler_for(broker):
             pass
 
         def send(self, status, body, ctype, nonce=None):
+            if ctype.startswith('text/html'):       # 0.58.9: a message page gets a nonce here; every page, this device's colours
+                body, own = B.seal(body)
+                nonce, body = nonce or own, B.look(body, self.headers.get('Cookie'))
             data = body.encode()
             self.send_response(status)
             self.send_header('Content-Type', ctype)
@@ -221,7 +223,7 @@ def handler_for(broker):
             live = info['live_view_url'] + ('&' if '?' in info['live_view_url'] else '?') + 'navbar=false'
             nonce = secrets.token_urlsafe(16)
             takeover = info.get('kind') == 'takeover'
-            page = PAGE.format(nonce=nonce, brand=B.css(B_ROOT), mark=B.mark(B_ROOT, 28), public_host=html.escape(urllib.parse.urlsplit(ORIGIN).hostname or ''), site=html.escape(info['site']), live=html.escape(live, quote=True),
+            page = PAGE.format(nonce=nonce, brand=B.css(B_ROOT), mark=B.mark(B_ROOT, 32), public_host=html.escape(urllib.parse.urlsplit(ORIGIN).hostname or ''), site=html.escape(info['site']), live=html.escape(live, quote=True),
                                heading='Private browser' if takeover else 'Private sign-in', done='I’m done' if takeover else 'I’m signed in')
             self.send(200, page, 'text/html; charset=utf-8', nonce)
 

@@ -47,6 +47,12 @@ set -euo pipefail
 pick() { if [[ "${ILANG:-en}" == es && -n "${2:-}" ]]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 tell() { printf '%s\n' "$(pick "$@")"; }
 say()  { printf '\033[1;38;5;214m==>\033[0m %s\n' "$(pick "$@")"; }   # 0.56.2: the brand's amber (256-colour 214)
+# 0.58.9: the top of a PROCURATOR window: the wordmark and, under it in amber, what this window does. Colour only in a terminal.
+brand() {
+  local b='' a='' r=''
+  if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then b=$'\033[1m'; a=$'\033[38;5;214m'; r=$'\033[0m'; fi
+  printf '\n  %sPROCURATOR%s\n  %s%s%s\n\n' "$b" "$r" "$a" "$(pick "$@")" "$r"
+}
 fail() { printf '\033[1;31m%s\033[0m %s\n' "$(pick STOP: ALTO:)" "$(pick "$@")" >&2; exit 1; }
 lang_code() { case "${1,,}" in es|es[-_.]*|esp|spa|spanish|espa*ol) echo es;; en|en[-_.]*|eng|english|ingl*s) echo en;; esac; }
 
@@ -100,7 +106,7 @@ RELEASE_PUBKEY=""
 REPO=""; BRANCH="main"; DOMAIN=""; LOCAL=0; TZ_NAME="${TZ:-America/New_York}"; DEST=/opt/procurator; EDITION=""
 LINK_ONLY=0; RECONFIGURE=0; NO_PROXY=0; WEB_STATE=/var/lib/procurator-web
 CLAIM_HASH=""; HOUSEHOLD=0; ADMIN_KEY=""; FIREWALL=1; RELEASE_URL=""
-ILANG=en; LANG_SET=0          # LANG_SET=1: somebody chose the language (--lang, or the question below), so it is kept for the box
+BRANDED=0; ILANG=en; LANG_SET=0          # LANG_SET=1: somebody chose the language (--lang, or the question below), so it is kept for the box
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --repo) REPO="$2"; shift 2;;
@@ -136,7 +142,8 @@ if [[ $LANG_SET -eq 0 ]]; then
   if [[ -n "$(lang_code "$SAVED")" ]]; then
     ILANG=$(lang_code "$SAVED")
   elif [[ $LINK_ONLY -eq 0 && ! -f /etc/procurator/instance.env && $EUID -eq 0 && -r /dev/tty && -t 1 ]]; then
-    printf '\n  PROCURATOR\n\n    1) English\n    2) Español\n\n  Type 1 or 2 and press Enter / Escriba 1 o 2 y pulse Enter: '
+    brand "Server setup / Instalación del servidor"; BRANDED=1
+    printf '    1) English\n    2) Español\n\n  Type 1 or 2 and press Enter / Escriba 1 o 2 y pulse Enter: '
     CHOICE=""
     read -r -t 300 CHOICE </dev/tty || true
     echo
@@ -172,6 +179,7 @@ if [[ $LINK_ONLY -eq 1 ]]; then
              "Abra este enlace en su navegador para configurar PROCURATOR (vale 24 horas y sirve una sola vez):"; echo; echo "    $(mint_link)"; echo
   exit 0
 fi
+[[ $BRANDED -eq 1 ]] || brand "Server setup" "Instalación del servidor"
 . /etc/os-release 2>/dev/null || fail "Cannot read /etc/os-release." \
       "No se puede leer /etc/os-release."
 [[ "${ID:-}" == "ubuntu" && "${VERSION_ID:-}" =~ ^(22\.04|24\.04)$ ]] || fail "PROCURATOR boxes run Ubuntu 22.04 or 24.04 (this is ${PRETTY_NAME:-unknown})." \
@@ -567,21 +575,19 @@ fi
 
 if [[ -n "$CLAIM_HASH" && -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then
   python3 "$DEST/integrations/web/setup_wizard.py" claim-register --hash "$CLAIM_HASH" --state-dir "$WEB_STATE" >/dev/null
-  echo "=========================================================================================="
+  brand "Installed" "Instalado"
   tell "  PROCURATOR is installed. Go back to the start page and press 'Open my setup'." \
        "  PROCURATOR está instalado. Vuelva a la página de inicio y pulse 'Open my setup' (abrir mi configuración)."
   tell "  (Server address: $DOMAIN. The start link works once, within 48 hours." \
        "  (Dirección del servidor: $DOMAIN. El enlace de inicio sirve una sola vez, durante 48 horas."
   tell "   Lost it? On this server: sudo procurator setup-link)" "   ¿Lo perdió? En este servidor: sudo procurator setup-link)"
-  echo "=========================================================================================="
+  echo
   exit 0
 fi
 if [[ -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then
   LINK=$(mint_link)
+  brand "Installed" "Instalado"
   if [[ "$ILANG" == es ]]; then cat <<EOF
-------------------------------------------------------------------------------------------
-  PROCURATOR  ·  instalado
-------------------------------------------------------------------------------------------
   Falta un paso — abra este enlace en su navegador:
 
       $LINK
@@ -589,12 +595,9 @@ if [[ -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then
   Le guía con su clave de IA, su bot de Telegram, un toque en su teléfono
   y su llave de acceso (paso 4: créela en el teléfono con el que va a iniciar sesión).
   El enlace sirve una sola vez y vence en 24 horas (uno nuevo: sudo bash $DEST/bin/install.sh --setup-link).
-------------------------------------------------------------------------------------------
+
 EOF
   else cat <<EOF
-------------------------------------------------------------------------------------------
-  PROCURATOR  ·  installed
-------------------------------------------------------------------------------------------
   One step left — open this link in your browser:
 
       $LINK
@@ -602,7 +605,7 @@ EOF
   It walks you through your AI key, your Telegram bot, one tap on your phone,
   and your passkey (step 4: create it on the phone you will sign in with).
   The link works once and expires in 24 hours (new one: sudo bash $DEST/bin/install.sh --setup-link).
-------------------------------------------------------------------------------------------
+
 EOF
   fi
   # 0.57.4: the same link as a QR code, to open it on the phone that will hold the passkey. Never paste it into a chat.
