@@ -27,17 +27,17 @@ PAGE = '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 *{{box-sizing:border-box}}body{{margin:0;font:16px/1.5 var(--sans);background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased}}
 .pcbar{{background:var(--bar);color:var(--bar-fg);border-bottom:1px solid var(--bar-line)}}.pcbar div{{max-width:640px;margin:0 auto;padding:0 16px;min-height:60px;display:flex;align-items:center;gap:11px}}
 .pcbar b{{font-weight:600;font-size:15px;letter-spacing:.1em}}
-main{{max-width:640px;margin:0 auto;padding:16px 16px 48px}}h1{{font-size:20px;margin:6px 0 2px}}p.sub{{margin:0 0 12px;color:var(--muted)}}
-section{{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}}
-label{{display:block;font-weight:600;font-size:15px;margin:10px 0 4px}}.hint{{color:var(--muted);font-size:14px;margin:4px 0 0}}
-input[type=text]{{width:100%;font-size:17px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}}
-input[type=file]{{width:100%;font-size:16px;padding:10px 0}}
+main{{max-width:640px;margin:0 auto;padding:32px 16px 56px}}.kicker{{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--signal);margin:0 0 12px}}h1{{font-size:32px;line-height:1.1;letter-spacing:-.03em;font-weight:600;margin:0 0 10px}}p.sub{{margin:0 0 20px;color:var(--muted)}}
+section{{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:12px}}
+label{{display:block;font:500 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--label);margin:18px 0 8px}}.hint{{color:var(--muted);font-size:14px;margin:4px 0 0}}
+input[type=text]{{width:100%;font:16px var(--sans);padding:12px;border:1px solid var(--line2);border-radius:8px;background:var(--field);color:var(--fg)}}input::placeholder{{color:var(--label)}}
+input[type=file]{{width:100%;font:15px var(--sans);color:var(--muted);padding:4px 0}}input[type=file]::file-selector-button{{font:500 15px var(--sans);margin-right:12px;padding:11px 18px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--fg)}}
 ol{{margin:8px 0 0;padding-left:22px}}li{{margin:2px 0;word-break:break-word}}li small{{color:var(--muted)}}
-.check{{display:flex;gap:10px;align-items:flex-start;margin-top:12px}}.check input{{width:22px;height:22px;margin-top:2px}}
-button{{width:100%;font:600 17px var(--sans);padding:13px;border-radius:8px;border:1px solid var(--btn-bg);background:var(--btn-bg);color:var(--btn-fg);margin-top:14px}}
-button:disabled{{opacity:.5}}label.plain{{margin:0;font-weight:400}}#status{{min-height:1.4em;margin-top:12px}}.bad{{color:var(--bad)}}
+.check{{display:flex;gap:10px;align-items:flex-start;margin-top:12px}}.check input{{width:22px;height:22px;margin-top:2px;accent-color:var(--btn-bg)}}
+button{{width:100%;font:600 17px var(--sans);padding:14px;border-radius:10px;border:1px solid var(--btn-bg);background:var(--btn-bg);color:var(--btn-fg);margin-top:14px}}
+button:disabled{{opacity:.5}}label.plain{{margin:0;font:15px/1.5 var(--sans);letter-spacing:0;text-transform:none;color:var(--fg)}}#status{{min-height:1.4em;margin-top:12px}}.bad{{color:var(--bad)}}
 </style></head><body><header class="pcbar"><div>{mark}<b>PROCURATOR</b></div></header><main>
-<h1>Upload task packets</h1>
+<p class="kicker">Task packets</p><h1>Upload task packets</h1>
 <p class="sub">{heading}</p>
 <section>
 <label for="files">Packet files (.md or .txt, up to 25)</label>
@@ -90,10 +90,8 @@ save.addEventListener('click',async()=>{{
 </script></body></html>'''
 
 
-def message_page(text):
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Upload task packets</title></head><body style="font:17px/1.5 -apple-system,system-ui,sans-serif;padding:24px">'
-            + html.escape(text) + '</body></html>')
+def message_page(text, title='Upload task packets', label='Task packets'):
+    return B.plain_page('/assistant/dashboard', title, '<p class="pc-msg">' + html.escape(text) + '</p>', B.PLAIN_NONCE, label)
 
 
 def handler_for(broker):
@@ -105,6 +103,9 @@ def handler_for(broker):
             pass
 
         def send(self, code, body, ctype, nonce=None):
+            if ctype.startswith('text/html'):       # 0.58.9: a message page gets a nonce here; every page, this device's colours
+                body, own = B.seal(body)
+                nonce, body = nonce or own, B.look(body, self.headers.get('Cookie'))
             data = body.encode()
             self.send_response(code)
             self.send_header('Content-Type', ctype)
@@ -133,7 +134,7 @@ def handler_for(broker):
             heading = ('New revision for mission %s: %s (now %s, %s).' % (ex['slug'], ex['title'], ex['revision'], ex['status'])) if ex else \
                 'Private page for your assistant. The files become instructions for one mission; they cannot change approvals.'
             nonce = secrets.token_urlsafe(16)
-            page = PAGE.format(nonce=nonce, brand=B.css('/assistant/dashboard'), mark=B.mark('/assistant/dashboard', 28), heading=html.escape(heading), mission=html.escape(info.get('mission') or ''),
+            page = PAGE.format(nonce=nonce, brand=B.css('/assistant/dashboard'), mark=B.mark('/assistant/dashboard', 32), heading=html.escape(heading), mission=html.escape(info.get('mission') or ''),
                                lock='readonly' if info.get('mission') else '')
             self.send(200, page, 'text/html; charset=utf-8', nonce)
 

@@ -1107,7 +1107,19 @@
   "account.apple.com › Sign-In and Security › App-Specific Passwords › + . Looks like xxxx-xxxx-xxxx-xxxx. Never your Apple Account password.": "account.apple.com › Inicio de sesión y seguridad › Contraseñas específicas de apps › + . Tiene la forma xxxx-xxxx-xxxx-xxxx. Nunca la contraseña de su cuenta de Apple.",
   "Yahoo Account Security › External connections › Create app password. Shown once. Not your Yahoo password.": "Seguridad de la cuenta de Yahoo › Conexiones externas › Crear contraseña de aplicación. Se muestra una vez. No es su contraseña de Yahoo.",
   "AOL Account Security › Generate app password. Shown once. Not your AOL password.": "Seguridad de la cuenta de AOL › Generar contraseña de aplicación. Se muestra una vez. No es su contraseña de AOL.",
-  "Every task in a date range: your chat (the main agent), background tasks, their helpers and verifiers, browser tasks, packet sessions and the activity record, one row per task or session. Eastern days, both included; at most 400 days and 20000 rows a file. Never passwords, codes or card numbers, health details, email bodies or page text.": "Todas las tareas entre dos fechas: su chat (el agente principal), tareas en segundo plano, sus ayudantes y verificadores, tareas del navegador, sesiones de paquetes y el registro de actividad, una fila por tarea o sesión. Días de la hora del Este, ambos incluidos; como máximo 400 días y 20000 filas por archivo. Nunca contraseñas, códigos ni números de tarjeta, datos de salud, textos de correos ni de páginas."
+  "Every task in a date range: your chat (the main agent), background tasks, their helpers and verifiers, browser tasks, packet sessions and the activity record, one row per task or session. Eastern days, both included; at most 400 days and 20000 rows a file. Never passwords, codes or card numbers, health details, email bodies or page text.": "Todas las tareas entre dos fechas: su chat (el agente principal), tareas en segundo plano, sus ayudantes y verificadores, tareas del navegador, sesiones de paquetes y el registro de actividad, una fila por tarea o sesión. Días de la hora del Este, ambos incluidos; como máximo 400 días y 20000 filas por archivo. Nunca contraseñas, códigos ni números de tarjeta, datos de salud, textos de correos ni de páginas.",
+  "Your dashboard": "Su panel",
+  "Private sign-in": "Inicio de sesión privado",
+  "Private": "Privado",
+  "Appearance": "Apariencia",
+  "The colours of these pages on this device.": "Los colores de estas páginas en este dispositivo.",
+  "Dark": "Oscuro",
+  "Light": "Claro",
+  "Match this device": "Como este dispositivo",
+  "Task packets": "Paquetes de tareas",
+  "Assistant activity": "Actividad del asistente",
+  "Private health receipt": "Recibo de salud privado",
+  "Health receipt": "Recibo de salud"
  },
  "patterns": [
   [

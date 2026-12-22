@@ -1,7 +1,7 @@
 ---
 title: Code map
 product: core
-release: 0.57.5
+release: 0.58.8
 status: reference
 audience: engineer
 ---
@@ -11,6 +11,7 @@ audience: engineer
 |---|---|
 | `integrations/web/` | The web broker: browsing and tasks, the dashboard (`dashboard*.py`), the vault's server side (`signin_vault.py`, `signin_vault_import.py`), agents (`agent_*.py`, `agents/builtin/`), memory and library, health, connectors (`connectors/*.json`), add-ons (`addons.py`), the work engine |
 | `integrations/web/setup_*.py`, `machine_join.py`, `api_keys.py`, `phone_setup.py` | Setup without a terminal: the first-run setup page (`setup_wizard.py`), the Setup guide's fifteen parts and live checks (`setup_guide.py`), the root applier that makes the few changes needing root (`setup_core.py`), join codes, the API keys page, the Phone page |
+| `integrations/web/i18n.py`, `page_i18n.py`, `page_lang.py`, `lang_rest.py`, `i18n/` | The owner's language: messages, web pages, approval rules on pages in Spanish, and the catalogues ([Languages](21-languages.md)). `i18n.mjs` is the same engine for the plugins |
 | `integrations/web-plugin/` | The gateway plugin for the web broker: tools, owner commands, the browser driver (`runner.cjs`), the manual (`manual/`) |
 | `integrations/browser-worker/` | The worker for your Mac or PC, the vault's machine side and password import (`vault_machine.py`, `vault_import.py`), the installers (`dist/`), `bundle.py`, the Mac package (`macpkg/`) and the Windows installer's source (`winpkg/`) |
 | `integrations/mail/`, `integrations/mail-plugin/` | Gmail and iCloud: the mail broker and its plugin |

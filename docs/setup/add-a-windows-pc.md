@@ -1,7 +1,7 @@
 ---
 title: Add a Windows PC
 product: core
-release: 0.57.5
+release: 0.58.8
 status: proven
 audience: owner
 ---
@@ -12,7 +12,7 @@ On Windows the browser worker runs inside **Ubuntu on WSL2**, in **your own Wind
 ## The quick way: the installer (Tested)
 
 1. On your dashboard, open **Machines › Add a computer** and press **Make a join code** (it works once, for 15 minutes).
-2. On the PC, in the Windows account the worker should belong to, download [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd) and double-click it. If the PC has no Ubuntu on WSL yet, Windows asks for permission to install it and may want a restart: restart, then double-click the file again. It then sets up Chrome and Node.js inside Ubuntu.
+2. On the PC, in the Windows account the worker should belong to, download [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd) and double-click it. If the PC has no Ubuntu on WSL yet, Windows asks for permission to install it and may want a restart: restart, then double-click the file again. It then sets up Chrome and Node.js inside Ubuntu. The window follows the language of Windows (press **E** for Spanish, **N** for English).
 3. Paste the join line when the window asks for it.
 4. The PC and your dashboard show the same **pairing code**. If they match, tap **Same code: add it** on your phone.
 
@@ -31,6 +31,8 @@ Open the **Ubuntu** app, copy the file into your Ubuntu home folder, and run:
 ```bash
 bash install-procurator-browser-wsl.sh
 ```
+
+Add `--lang es` or `--lang en` to choose its language.
 
 It asks for **your server** the first time. Then it installs Google Chrome, Node.js 22 and the driver library inside Ubuntu, makes this PC's own key, installs `~/Procurator/browser`, and adds a Windows scheduled task of your own, **PROCURATOR browser (your Windows user)**, that starts the worker when you sign in to Windows. It also asks Windows not to sleep while plugged in. Last, it asks for a **join line** from **Machines › Add a computer**: paste one and the PC is added after one approval on your phone; press Enter instead and it prints the command for step 2.
 
