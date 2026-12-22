@@ -78,7 +78,6 @@ class Relay(unittest.TestCase):
         self.assertIn('Not found.', page)
         self.assertIn('viewBox="0 0 761 761"', page, 'the logo')
         self.assertIsNone(re.search(r'(src|href)=|url\(|@import', page), 'the relay serves no files and its policy allows none')
-        self.assertEqual((ROOT / 'integrations' / 'oauth-relay' / 'mark.svg').read_bytes(), (ROOT / 'integrations' / 'web' / 'assets' / 'procurator-mark.svg').read_bytes())
 
 
 if __name__ == '__main__':

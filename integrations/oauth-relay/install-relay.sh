@@ -29,7 +29,6 @@ main() {
   fi
   install -d -m 755 /opt/procurator-oauth-relay
   install -m 644 "$HERE/relay.py" /opt/procurator-oauth-relay/relay.py
-  [[ -f "$HERE/mark.svg" ]] && install -m 644 "$HERE/mark.svg" /opt/procurator-oauth-relay/mark.svg   # 0.58.9: the logo on its page
   python3 -c "import ast,sys;ast.parse(open('/opt/procurator-oauth-relay/relay.py').read())"
   cat > /etc/systemd/system/procurator-oauth-relay.service <<'UNIT'
 [Unit]

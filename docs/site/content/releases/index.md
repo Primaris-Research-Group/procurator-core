@@ -15,6 +15,7 @@ This site documents release **@RELEASE@** of PROCURATOR core (browser worker @WO
 
 ## New in the latest releases
 
+- **One look everywhere (0.58.9).** The dashboard, sign-in and passkey pages, the setup page and the installers have the design of this website, with the logo. The dashboard is dark on every device; **Settings › Appearance** has Dark, Light and Match this device, for each device by itself. Forms, numbered steps and tables work better on a phone.
 - **Spanish (0.58.7, 0.58.8).** Telegram, approval cards, the server, Mac and Windows installers, setup and the dashboard, chosen once. Websites in Spanish get the same approval cards as websites in English. [PROCURATOR in Spanish](../setup/spanish.md)
 - **Installers (0.58.6 to 0.58.8).** The server installer asks for your language first, and the Mac and Windows installers follow the computer's. A PROCURATOR-X builder is registered with one line on the server's console, with no second computer. [Install on a server](../setup/install.md)
 - **Email (0.58.6).** Reply, reply all and forward in the same thread, attach any file from a received email, and send from Gmail, Yahoo and AOL mailboxes connected with an app password. [Email](../use/email.md)

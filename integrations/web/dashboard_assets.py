@@ -177,7 +177,7 @@ svg.gauge .g-ok{stroke:var(--key)}svg.gauge .g-warn{stroke:var(--signal)}svg.gau
 .kicker{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--signal);margin:0 0 12px}
 .pagehead h1{font-size:34px;line-height:1.1;letter-spacing:-.03em;font-weight:600;margin:0}
 section.card{border-radius:14px;padding:20px 22px}
-section.card+section.card,.grid+.grid,.grid+section.card,section.card+.grid,main>section.card+div,main>div+section.card,.plog+section.card{margin-top:16px}.grid>*{margin-top:0}
+section.card+section.card,.grid+.grid,.grid+section.card,section.card+.grid,main>section.card+div,main>div+section.card,.plog+section.card{margin-top:16px}.grid>*{margin-top:0!important}
 section.card h3{font-size:17px;letter-spacing:-.01em;font-weight:600;margin:18px 0 8px}
 section.card ol{list-style:decimal;margin:8px 0 12px;padding-left:24px}section.card ol>li{margin:6px 0;padding-left:4px}section.card ol>li::marker{color:var(--signal);font:500 13px var(--mono)}
 ol.steps:not(.setup-guide)>li{display:list-item}
@@ -205,6 +205,7 @@ main>.msg{margin:0 0 16px}
 form.kv{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}form.kv>label{margin:0}form.kv>label>input:not([type=checkbox]),form.kv>label>select{display:block;width:100%!important;margin-top:5px}form.kv>button{justify-self:start}
 /* a word is never cut to a letter a line: a table that needs the room scrolls inside its card */
 td{word-break:normal;overflow-wrap:break-word}button,.btn{overflow-wrap:normal}
+#att-age{margin:0}.attention>ul{list-style:none;margin:0;padding:0}.attention>ul>li{padding:10px 0;border-bottom:1px solid var(--line)}.attention>ul>li:first-child{padding-top:0}.attention>ul>li:last-child{border-bottom:0;padding-bottom:0}
 .looks{display:flex;flex-wrap:wrap;gap:8px}.looks button[aria-pressed=true]{border-color:var(--signal);color:var(--signal)}
 body.plain{background-color:var(--bg);background-image:radial-gradient(var(--dots) 1px,transparent 1px);background-size:28px 28px}
 body.plain header .bar{max-width:1200px;margin:0 auto;min-height:72px;padding:0 32px}body.plain header .brand b{font-size:16px}
