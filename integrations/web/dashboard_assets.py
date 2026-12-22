@@ -9,7 +9,7 @@ import math
 
 import brand as B
 
-CSS = '''img.live{width:100%;border-radius:8px;border:1px solid #ddd;min-height:60px;background:#f4f4f4}
+CSS = '''img.live{width:100%;border-radius:8px;border:1px solid var(--line);min-height:60px;background:var(--chip)}
 
 ''' + B.TOKENS + '''
 :root{--accent2:var(--key);--warn:var(--signal);--bad:var(--bad-fg)}
@@ -36,9 +36,7 @@ td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top;word-b
 ol.steps{margin:6px 0 10px;padding-left:22px}ol.steps li{margin:4px 0;color:var(--muted)}
 .chip.needed{background:#fff1d1;color:#7a4b00}
 .chip.attention{background:#fde3e1;color:#8c1d16}.chip.waiting{background:#eceef2;color:#4a5160}ol.setup-guide li{margin:.5rem 0}ol.setup-guide li.next{outline:2px solid #2f6fd6;outline-offset:4px;border-radius:6px}
-@media (prefers-color-scheme:dark){.chip.attention{background:#4a1612;color:#ffb3ab}.chip.waiting{background:#2a2e36;color:#b9c0cc}}
 .chip.failed,.chip.offline,.chip.cancelled,.chip.rejected,.chip.expired,.chip.bad{background:#fde3e1;color:#8c1d16}.chip.ok,.chip.passed,.chip.all_gates_passed,.chip.approve{background:#dff5ea;color:#0f6b46}.chip.warn,.chip.open_items,.chip.missing,.chip.timed_out,.chip.request_changes,.chip.waiting_owner{background:#fff1d6;color:#7a4a00}.chip.running,.chip.in_progress,.chip.claimed,.chip.preparing,.chip.testing,.chip.pushing,.chip.queued{background:#dde9fb;color:#114a8f}
-@media (prefers-color-scheme:dark){.chip.bad{background:#4a1612;color:#ffb3ab}.chip.ok,.chip.passed,.chip.all_gates_passed,.chip.approve{background:#143b2b;color:#7fe0b3}.chip.warn,.chip.open_items,.chip.missing,.chip.timed_out,.chip.request_changes,.chip.waiting_owner{background:#3f2d0c;color:#f3c777}.chip.active,.chip.done,.chip.online,.chip.completed,.chip.ready{background:#143b2b;color:#7fe0b3}.chip.paused,.chip.blocked,.chip.over_budget,.chip.uncertain,.chip.waiting_for_owner,.chip.waiting_for_approval,.chip.awaiting_owner{background:#3f2d0c;color:#f3c777}.chip.failed,.chip.offline,.chip.cancelled,.chip.rejected,.chip.expired{background:#4a1612;color:#ffb3ab}.chip.running,.chip.in_progress,.chip.claimed,.chip.preparing,.chip.testing,.chip.pushing,.chip.queued{background:#13304f;color:#9cc4ff}}
 button,.btn{font:inherit;font-size:14px;padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.danger{border-color:var(--bad);color:var(--bad)}button:disabled{opacity:.5;cursor:default}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -51,7 +49,6 @@ pre{font-family:var(--mono);font-size:12px;background:var(--chip);padding:10px;b
 ul.plain{list-style:none;margin:0;padding:0}ul.plain li{padding:6px 0;border-bottom:1px solid var(--line)}ul.plain li:last-child{border-bottom:0}
 .steps li{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}.steps .evid{font-size:12px;color:var(--muted)}
 .msg{margin:8px 0;padding:9px 12px;border-radius:10px;font-size:14px}.msg.bad{background:#fde3e1;color:#8c1d16}.msg.warn{background:#fff1d6;color:#7a4a00}.msg.ok{background:#dff5ea;color:#0f6b46}
-@media (prefers-color-scheme:dark){.msg.bad{background:#4a1612;color:#ffb3ab}.msg.warn{background:#3f2d0c;color:#f3c777}.msg.ok{background:#143b2b;color:#7fe0b3}}
 svg.chart{width:100%;height:auto;display:block}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .empty{color:var(--muted);font-style:italic}.right{text-align:right}.small{font-size:13px}details summary{cursor:pointer;color:var(--accent)}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:16px}
@@ -59,7 +56,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:16px}
 .chat{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-bottom:8px}
 .chat .m{padding:8px 11px;border-radius:12px;max-width:92%;white-space:pre-wrap;font-size:14px}.chat .owner{align-self:flex-end;background:var(--accent);color:#fff}
 .chat .assistant{align-self:flex-start;background:var(--chip)}.chat .m ul{margin:6px 0 0 18px;padding:0}
-.gaps li.missing{color:#8c1d16}@media (prefers-color-scheme:dark){.gaps li.missing{color:#ffb3ab}}
+.gaps li.missing{color:#8c1d16}
 /* 0.24.3 (B16): a wide table scrolls inside its card instead of widening the page (Usage was 826 px wide at 390). */
 .grid{grid-template-columns:minmax(0,1fr)}@media(min-width:720px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .grid>*,.card{min-width:0}.card{overflow-x:auto;-webkit-overflow-scrolling:touch}pre{max-width:100%;overflow-x:auto}
@@ -68,7 +65,6 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:16px}
 /* 0.44.1 (dashboard frontend audit): contrast tokens, keyboard focus, a compact section menu, content that wraps instead of
    pushing cards sideways (only data tables, charts, logs and code scroll), and list rows for builds and passkeys. */
 :root{--primary-bg:#0b63ce;--primary-fg:#fff}
-@media (prefers-color-scheme:dark){:root{--primary-bg:#1f5fbf;--primary-fg:#fff}}
 button.primary,a.button{background:var(--primary-bg);border:1px solid var(--primary-bg);color:var(--primary-fg)}
 a.button{display:inline-block;font-size:14px;line-height:1.45;padding:8px 13px;border-radius:10px;font-weight:600;text-decoration:none}a.button:hover{text-decoration:none;filter:brightness(1.08)}
 button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -100,7 +96,7 @@ form.inline>div{min-width:0;flex:1 1 180px}form.inline>button{flex:0 0 auto}inpu
 
 /* 0.56.2 (aesthetic release): the landing page's brand. Montserrat for text, Geist Mono for labels and figures (served by the box,
    brand.py); the ink bar with the colour mark; at 1000 px and wider the sections are a sidebar in their groups. Colours are tokens
-   (brand.TOKENS), so light and dark follow the device. */
+   (brand.TOKENS): the landing page's own dark look; a device can choose light in Settings (0.58.9). */
 body{font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 a{color:var(--accent)}
 .skip:focus{background:var(--btn-bg);color:var(--btn-fg);border:0;font-weight:600}
@@ -150,7 +146,7 @@ td{border-bottom-color:var(--line)}td.num{font-variant-numeric:tabular-nums}
 .chip.active,.chip.done,.chip.online,.chip.completed,.chip.ready,.chip.ok,.chip.passed,.chip.all_gates_passed,.chip.approve{background:var(--ok-bg);color:var(--ok-fg)}
 .chip.paused,.chip.blocked,.chip.over_budget,.chip.uncertain,.chip.waiting_for_owner,.chip.waiting_for_approval,.chip.awaiting_owner,.chip.needed,
 .chip.warn,.chip.open_items,.chip.missing,.chip.timed_out,.chip.request_changes,.chip.waiting_owner{background:var(--warn-bg);color:var(--warn-fg)}
-.chip.failed,.chip.offline,.chip.cancelled,.chip.rejected,.chip.expired,.chip.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.chip.failed,.chip.offline,.chip.cancelled,.chip.rejected,.chip.expired,.chip.bad,.chip.attention{background:var(--bad-bg);color:var(--bad-fg)}
 .chip.running,.chip.in_progress,.chip.claimed,.chip.preparing,.chip.testing,.chip.pushing,.chip.queued{background:transparent;color:var(--run-fg);box-shadow:inset 0 0 0 1px currentColor}
 .msg{border-radius:8px}.msg.ok{background:var(--ok-bg);color:var(--ok-fg)}.msg.warn{background:var(--warn-bg);color:var(--warn-fg)}.msg.bad{background:var(--bad-bg);color:var(--bad-fg)}
 .gaps li.missing{color:var(--bad-fg)}
@@ -173,6 +169,58 @@ svg.chart .l1{stroke:var(--s1)}svg.chart .l2{stroke:var(--s2)}svg.chart .l3{stro
 .legend i.s1{background:var(--s1)}.legend i.s2{background:var(--s2)}.legend i.s3{background:var(--s3)}.legend i.s4{background:var(--s4)}.legend i.s5{background:var(--s5)}.legend i.s6{background:var(--s6)}
 .legend{font-size:12px;color:var(--muted)}
 svg.gauge .g-ok{stroke:var(--key)}svg.gauge .g-warn{stroke:var(--signal)}svg.gauge .g-bad{stroke:var(--bad-fg)}svg.gauge text{font-family:var(--mono)}
+
+/* 0.58.9 (second aesthetic release): every page opens like a section of the landing page (a small amber label over a heading), every
+   field and file button is ours, steps keep their numbers, cards never touch, and the pages without navigation (sign-in, passkeys)
+   sit on the landing page's dotted ground. */
+.pagehead{margin:4px 0 24px}
+.kicker{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--signal);margin:0 0 12px}
+.pagehead h1{font-size:34px;line-height:1.1;letter-spacing:-.03em;font-weight:600;margin:0}
+section.card{border-radius:14px;padding:20px 22px}
+section.card+section.card,.grid+.grid,.grid+section.card,section.card+.grid,main>section.card+div,main>div+section.card,.plog+section.card{margin-top:16px}.grid>*{margin-top:0!important}
+section.card h3{font-size:17px;letter-spacing:-.01em;font-weight:600;margin:18px 0 8px}
+section.card ol{list-style:decimal;margin:8px 0 12px;padding-left:24px}section.card ol>li{margin:6px 0;padding-left:4px}section.card ol>li::marker{color:var(--signal);font:500 13px var(--mono)}
+ol.steps:not(.setup-guide)>li{display:list-item}
+section.card ol.setup-guide{list-style:none;padding:0;margin:14px 0 0}
+section.card ol.setup-guide>li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:12px 14px;margin:0;border:1px solid transparent;border-top-color:var(--line)}
+section.card ol.setup-guide>li:first-child{border-top-color:transparent}ol.setup-guide>li>div{flex:1 1 100%}ol.setup-guide>li>b{color:var(--fg)}
+section.card ol.setup-guide>li.next{border:1px solid var(--signal);border-radius:10px;outline:0;background:var(--bg)}
+.chip.waiting{background:var(--chip);color:var(--muted)}
+input:not([type]),input[type=text],input[type=number],input[type=date],input[type=time],input[type=url],input[type=tel],input[type=search],input[type=password],input[type=email],select,textarea{
+ font:15px/1.4 var(--sans);min-height:42px;padding:9px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--field);color:var(--fg)}
+textarea{min-height:88px}
+input::placeholder,textarea::placeholder{color:var(--label);opacity:1}
+input:hover,select:hover,textarea:hover{border-color:var(--label)}
+input[type=checkbox],input[type=radio]{accent-color:var(--btn-bg);width:17px;height:17px;min-height:0;vertical-align:-3px}
+input[type=file]{font:14px var(--sans);color:var(--muted);max-width:100%}
+input[type=file]::file-selector-button{font:500 14px var(--sans);margin-right:12px;padding:9px 16px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--fg);cursor:pointer}
+input[type=file]::file-selector-button:hover{border-color:var(--label)}
+button,.btn{min-height:40px}button.small,.btn.small{min-height:32px}
+button.primary,a.button{border-radius:10px}
+nav.side a.on{box-shadow:inset 2px 0 0 var(--signal)}
+form.inline{gap:12px}form.inline>div{max-width:460px}form.inline>div:has(textarea){flex:1 1 100%!important;max-width:none}
+form.inline>div>input:not([type=checkbox]):not([type=radio]):not([type=file]),form.inline>div>select{width:100%}
+main>.msg{margin:0 0 16px}
+/* the memory search: a form laid out as a .kv list; its fields get their own columns */
+form.kv{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}form.kv>label{margin:0}form.kv>label>input:not([type=checkbox]),form.kv>label>select{display:block;width:100%!important;margin-top:5px}form.kv>button{justify-self:start}
+/* a word is never cut to a letter a line: a table that needs the room scrolls inside its card */
+td{word-break:normal;overflow-wrap:break-word}button,.btn{overflow-wrap:normal}
+#att-age{margin:0}.attention>ul{list-style:none;margin:0;padding:0}.attention>ul>li{padding:10px 0;border-bottom:1px solid var(--line)}.attention>ul>li:first-child{padding-top:0}.attention>ul>li:last-child{border-bottom:0;padding-bottom:0}
+.looks{display:flex;flex-wrap:wrap;gap:8px}.looks button[aria-pressed=true]{border-color:var(--signal);color:var(--signal)}
+body.plain{background-color:var(--bg);background-image:radial-gradient(var(--dots) 1px,transparent 1px);background-size:28px 28px}
+body.plain header .bar{max-width:1200px;margin:0 auto;min-height:72px;padding:0 32px}body.plain header .brand b{font-size:16px}
+body.plain main{max-width:600px;padding:clamp(24px,8vh,84px) 20px 60px}
+body.plain section.card{padding:32px}
+body.plain section.card>h1{font-size:30px;line-height:1.12;letter-spacing:-.03em;font-weight:600;margin:0 0 14px}
+body.plain section.card input:not([type=checkbox]){display:block;width:100%;margin:0 0 14px;min-height:46px}
+body.plain section.card label{display:block;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--label);margin:18px 0 8px}
+body.plain button.primary{min-height:48px;padding:0 22px;font-size:16px}
+body.plain section.card .msg{margin:16px 0}
+#qr{display:inline-block;margin:12px 0 0;border-radius:10px;overflow:hidden}
+@media (max-width:600px){.kv{grid-template-columns:fit-content(40%) minmax(0,1fr)}form.kv{grid-template-columns:minmax(0,1fr)}form.inline>div{flex:1 1 100%!important;max-width:none}
+ td{min-width:72px}td.num{white-space:normal}section.card{padding:18px 16px}}
+@media (max-width:999px){.pagehead{margin:2px 0 18px}.pagehead h1{font-size:28px}body.plain section.card{padding:24px 20px}body.plain section.card>h1{font-size:26px}
+ body.plain header .bar{min-height:60px;padding:0 20px}}
 '''
 
 JS = r'''
@@ -205,6 +253,9 @@ document.addEventListener('click',async e=>{
  catch(err){say(out,err.message,'bad');b.disabled=false;out&&out.focus&&out.focus();}
  finally{delete b.dataset.busy;b.removeAttribute('aria-busy');}
 });
+// 0.58.9: the colours of this device (Settings > Appearance). A cookie on this device only; the server puts the colours into the page.
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-look]');if(!b)return;const v=b.dataset.look;
+ document.cookie='pc_look='+v+';Path=/;Max-Age='+(v==='dark'?0:31536000)+';Secure;SameSite=Lax';location.reload();});
 // Settings forms: <form data-post="/packets/bg/settings"> with named inputs
 document.addEventListener('submit',async e=>{
  const f=e.target.closest('form[data-post]');if(!f)return;e.preventDefault();

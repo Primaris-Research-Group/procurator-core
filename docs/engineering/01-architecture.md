@@ -50,5 +50,5 @@ Long tasks run as background sessions with their own limits (time, steps, cost),
 | Vault logins | Sealed per computer; the server stores and relays sealed data only |
 | Chrome profiles and sign-ins | On each computer, under `~/Procurator/browser` |
 
-The next chapters go deeper: [Approvals and risk classes](08-approvals-and-risk-classes.md), [Browsing and the vault](09-browsing-and-the-vault.md), [Agents and background work](10-agents-and-background-work.md), [Data and retention](11-data-and-retention.md).
+The next chapters go deeper: [Approvals and risk classes](08-approvals-and-risk-classes.md), [Browsing and the vault](09-browsing-and-the-vault.md), [Agents and background work](10-agents-and-background-work.md), [Data and retention](11-data-and-retention.md), [Languages](21-languages.md). The next version adds a second agent beside your chat: [Two agents, shared context](22-two-agents-shared-context.md).
 

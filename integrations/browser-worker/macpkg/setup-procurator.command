@@ -13,7 +13,11 @@ if [ -f "$C" ] && grep -q '"relay"' "$C" && ! grep -q 'not-joined.invalid' "$C";
 L="${PROCURATOR_LANG:-$(defaults read -g AppleLanguages 2>/dev/null | sed -n 's/^[^A-Za-z]*\([A-Za-z][A-Za-z]\).*/\1/p' | head -1)}"
 case "$L" in es*) L=es;; *) L=en;; esac
 p() { if [ "$L" = es ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+# 0.58.9: the top of the window: the wordmark and, under it in amber, what this window does.
+B=''; A=''; N=''; if [ -t 1 ]; then B=$(printf '\033[1m'); A=$(printf '\033[38;5;214m'); N=$(printf '\033[0m'); fi
 clear
+printf '\n  %sPROCURATOR%s\n' "$B" "$N"
+printf '  %s%s%s\n\n' "$A" "$(p "Mac setup" "Configuración de la Mac")" "$N"
 if [ -z "${PROCURATOR_LANG:-}" ] && [ -t 0 ]; then
   p "Español: pulse la tecla E. (In English in 6 seconds, or press Enter.)" "English: press the N key. (En español en 6 segundos, o pulse Enter.)"
   K=""; read -r -n 1 -t 6 K || true

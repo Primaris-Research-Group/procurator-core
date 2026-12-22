@@ -11,9 +11,14 @@ import socketserver
 import threading
 import urllib.parse
 
-from mission_page import message_page
+import brand as B
+import mission_page
 
 PATH = re.compile(r'^/assistant/activity/([A-Za-z0-9_-]{40,64})$')
+
+
+def message_page(text):
+    return mission_page.message_page(text, 'Assistant activity', 'Activity')
 
 
 def handler_for(broker):
@@ -25,6 +30,8 @@ def handler_for(broker):
             pass
 
         def send(self, code, body, nonce=None):
+            body, own = B.seal(body)       # 0.58.9: a message page gets a nonce here; every page, this device's colours
+            nonce, body = nonce or own, B.look(body, self.headers.get('Cookie'))
             data = body.encode()
             self.send_response(code)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
