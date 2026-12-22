@@ -128,7 +128,7 @@ export function threadText(recent) {
 
 export function registerConversations(api, call, {scopes = new ConvScopes(call), blocks = turnBlocks(), every = 15000,
   setTimer = (f, ms) => setInterval(f, ms), registry = globalThis, gateway = null, ownerContext = () => {}, owner = null,
-  quickMs = 90000, turnGate = null} = {}) {
+  quickMs = 25000, turnGate = null} = {}) {   // /x answers inline within 25 s; a longer turn's answer follows as its own message
   scopes.publish(registry);
   void scopes.refreshAll();
   const timer = setTimer(() => void scopes.refreshAll(), every); timer?.unref?.();

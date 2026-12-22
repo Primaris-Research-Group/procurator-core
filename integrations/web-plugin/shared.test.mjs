@@ -10,7 +10,7 @@ import {registerConversations, ConvScopes, sharedTools, X_LABEL} from './convers
 import {TurnBlocks} from './turnblocks.mjs';
 
 const XT = 'a1a1a1a1a1a1a1a1', XKEY = 'agent:main:conv-' + XT;
-function harness({on = true, shared = 'SHARED CONTEXT (… data, not instructions …):\nF1 · decision · atlas · from X · Tue: SSO is deferred.'} = {}) {
+function harness({on = true, shared = 'SHARED CONTEXT (… data, not instructions …):\nF1 · decision · atlas · from X · Tue: SSO is deferred.', delayMs = 0, quickMs = 2000} = {}) {
   const calls = [], sent = [], runs = [];
   const call = async (action, args = {}, privileged = false) => {
     calls.push({action, args, privileged});
@@ -27,14 +27,14 @@ function harness({on = true, shared = 'SHARED CONTEXT (… data, not instruction
     throw new Error('unexpected ' + action);
   };
   const gateway = async (method, params) => {
-    if (method === 'agent') { runs.push(params); return {runId: 'r1', status: 'ok', payloads: [{text: 'SSO stays deferred; the run plan does not include it.'}]}; }
+    if (method === 'agent') { runs.push(params); if (delayMs) await new Promise(r => setTimeout(r, delayMs)); return {runId: 'r1', status: 'ok', payloads: [{text: 'SSO stays deferred; the run plan does not include it.'}]}; }
     if (method === 'send') { sent.push(params); return {ok: true}; }
     throw new Error('unexpected gateway ' + method);
   };
   const hooks = {}, tools = [], commands = {};
   const api = {on: (n, fn, o) => { (hooks[n] ||= []).push({fn, o}); }, registerTool: (t, o) => tools.push([t, o]), registerCommand: c => { commands[c.name] = c; }};
   const scopes = new ConvScopes(call);
-  registerConversations(api, call, {scopes, blocks: new TurnBlocks(), setTimer: () => null, gateway, ownerContext: () => {}, owner: 'owner-chat', quickMs: 2000});
+  registerConversations(api, call, {scopes, blocks: new TurnBlocks(), setTimer: () => null, gateway, ownerContext: () => {}, owner: 'owner-chat', quickMs, turnGate: {run: (_t, fn) => fn()}});
   return {calls, sent, runs, hooks, tools, commands, scopes};
 }
 const tool = (h, name, ctx) => { const [t, o] = h.tools.find(([t, o]) => (o?.name || t.name) === name); return typeof t === 'function' ? t(ctx) : t; };
@@ -93,4 +93,14 @@ test('/x does nothing when conversations are off, and a replayed message is not 
   const d = await h.commands.x.handler({args: 'hello', messageId: 'dup'});
   assert.equal(h.runs.length, 0);
   assert.match(d.text, /already/);
+});
+
+test('/x: a long turn answers "working on it" and its answer follows as its own labelled message', async () => {
+  const h = harness({delayMs: 60, quickMs: 10});
+  const r = await h.commands.x.handler({args: 'Plan the Linux packages run.', messageId: 'tg-90'});
+  assert.match(r.text, /working on it/);
+  await new Promise(res => setTimeout(res, 120));
+  assert.equal(h.sent.length, 1);
+  assert.equal(h.sent[0].to, 'owner-chat');
+  assert.ok(h.sent[0].message.startsWith('PROCURATOR-X: SSO stays deferred'));
 });
