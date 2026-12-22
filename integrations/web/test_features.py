@@ -32,7 +32,7 @@ class Switches(unittest.TestCase):
     def test_only_the_parts_this_core_builds_can_be_switched_on(self):
         """MA-00 shipped the switches only; MA-01 builds conversations (and add-on context providers). The rest stay refused
         until their assignment adds the capability."""
-        self.assertEqual(F.CAPABILITIES, ('features.v1', 'conversations.v1', 'context-providers.v1', 'shared-recall.v1'))
+        self.assertEqual(F.CAPABILITIES, ('features.v1', 'conversations.v1', 'context-providers.v1', 'shared-recall.v1', 'dashboard-conversations.v1'))
         f = F.Features(self.path)
         for name in sorted(set(F.SWITCHES) - {'conversations', 'shared_recall'}):
             with self.assertRaisesRegex(F.FeatureError, 'not built into this PROCURATOR yet|needs'):

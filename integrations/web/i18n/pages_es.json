@@ -1107,7 +1107,41 @@
   "account.apple.com › Sign-In and Security › App-Specific Passwords › + . Looks like xxxx-xxxx-xxxx-xxxx. Never your Apple Account password.": "account.apple.com › Inicio de sesión y seguridad › Contraseñas específicas de apps › + . Tiene la forma xxxx-xxxx-xxxx-xxxx. Nunca la contraseña de su cuenta de Apple.",
   "Yahoo Account Security › External connections › Create app password. Shown once. Not your Yahoo password.": "Seguridad de la cuenta de Yahoo › Conexiones externas › Crear contraseña de aplicación. Se muestra una vez. No es su contraseña de Yahoo.",
   "AOL Account Security › Generate app password. Shown once. Not your AOL password.": "Seguridad de la cuenta de AOL › Generar contraseña de aplicación. Se muestra una vez. No es su contraseña de AOL.",
-  "Every task in a date range: your chat (the main agent), background tasks, their helpers and verifiers, browser tasks, packet sessions and the activity record, one row per task or session. Eastern days, both included; at most 400 days and 20000 rows a file. Never passwords, codes or card numbers, health details, email bodies or page text.": "Todas las tareas entre dos fechas: su chat (el agente principal), tareas en segundo plano, sus ayudantes y verificadores, tareas del navegador, sesiones de paquetes y el registro de actividad, una fila por tarea o sesión. Días de la hora del Este, ambos incluidos; como máximo 400 días y 20000 filas por archivo. Nunca contraseñas, códigos ni números de tarjeta, datos de salud, textos de correos ni de páginas."
+  "Every task in a date range: your chat (the main agent), background tasks, their helpers and verifiers, browser tasks, packet sessions and the activity record, one row per task or session. Eastern days, both included; at most 400 days and 20000 rows a file. Never passwords, codes or card numbers, health details, email bodies or page text.": "Todas las tareas entre dos fechas: su chat (el agente principal), tareas en segundo plano, sus ayudantes y verificadores, tareas del navegador, sesiones de paquetes y el registro de actividad, una fila por tarea o sesión. Días de la hora del Este, ambos incluidos; como máximo 400 días y 20000 filas por archivo. Nunca contraseñas, códigos ni números de tarjeta, datos de salud, textos de correos ni de páginas.",
+  "Conversations": "Conversaciones",
+  "PROCURATOR-X and each approved Master Run keep their own conversation, here and in Telegram (/x, /xrun). They share your decisions with each other and with your chat. Your own conversation with PROCURATOR stays in Telegram.": "PROCURATOR-X y cada ejecución maestra aprobada tienen su propia conversación, aquí y en Telegram (/x, /xrun). Comparten sus decisiones entre sí y con su chat. Su propia conversación con PROCURATOR sigue en Telegram.",
+  "Search conversations": "Buscar en las conversaciones",
+  "all your projects": "todos sus proyectos",
+  "no messages yet": "todavía sin mensajes",
+  "new": "nuevo",
+  "last message just now": "último mensaje ahora mismo",
+  "archived": "archivada",
+  "Your conversations": "Sus conversaciones",
+  "What changed?": "¿Qué cambió?",
+  "Archive": "Archivar",
+  "All conversations": "Todas las conversaciones",
+  "You": "Usted",
+  "Talking here does not change the run: approvals, notes and answers to its questions stay on the Builds page and in Telegram.": "Conversar aquí no cambia la ejecución: las aprobaciones, las notas y las respuestas a sus preguntas siguen en la página de Builds y en Telegram.",
+  "Archive this conversation? It stays readable and you can still ask it questions.": "¿Archivar esta conversación? Se puede seguir leyendo y todavía puede hacerle preguntas.",
+  "archived: questions only": "archivada: solo preguntas",
+  "Waiting for the answer…": "Esperando la respuesta…",
+  "No answer": "Sin respuesta",
+  "Not run": "No se ejecutó",
+  "Nothing matches.": "Nada coincide.",
+  "What changed so far": "Qué cambió hasta ahora",
+  "1 new answer in this conversation.": "1 respuesta nueva en esta conversación.",
+  "No new decisions, preferences or results were recorded for this conversation.": "No se registraron decisiones, preferencias ni resultados nuevos para esta conversación.",
+  "Recorded in your conversations:": "Registrado en sus conversaciones:",
+  "Now:": "Ahora:",
+  "Conversations are off on this server. To turn them on: sudo procurator features on conversations (and shared_recall, so they share context).": "Las conversaciones están desactivadas en este servidor. Para activarlas: sudo procurator features on conversations (y shared_recall, para que compartan el contexto).",
+  "its own conversation, across your projects (not started yet)": "su propia conversación, en todos sus proyectos (todavía no empezada)",
+  "No add-on on this server brings a PROCURATOR-X conversation.": "Ningún complemento de este servidor trae una conversación con PROCURATOR-X.",
+  "This run has no conversation. A Master Run gets one when you approve it.": "Esta ejecución no tiene conversación. Una ejecución maestra recibe una cuando usted la aprueba.",
+  "Archived. It stays readable here, and you can still ask it questions.": "Archivada. Se puede seguir leyendo aquí y todavía puede hacerle preguntas.",
+  "Write a message first.": "Escriba primero un mensaje.",
+  "Your own conversation with PROCURATOR stays in Telegram; this page talks to PROCURATOR-X and the runs.": "Su propia conversación con PROCURATOR sigue en Telegram; esta página habla con PROCURATOR-X y con las ejecuciones.",
+  "That request id was already used for a different message. Reload the page.": "Ese identificador de solicitud ya se usó para otro mensaje. Recargue la página.",
+  "No such conversation.": "No existe esa conversación."
  },
  "patterns": [
   [
@@ -1605,6 +1639,58 @@
   [
    "Assistant's own address: {a}",
    "Dirección propia del asistente: {a}"
+  ],
+  [
+   "Run {title}",
+   "Ejecución {title}"
+  ],
+  [
+   "project {name}",
+   "proyecto {name}"
+  ],
+  [
+   "run {job}",
+   "ejecución {job}"
+  ],
+  [
+   "last message {n} min ago",
+   "último mensaje hace {n} min"
+  ],
+  [
+   "last message {n} h ago",
+   "último mensaje hace {n} h"
+  ],
+  [
+   "last message {n} days ago",
+   "último mensaje hace {n} días"
+  ],
+  [
+   "{n} waiting for an answer",
+   "{n} esperando respuesta"
+  ],
+  [
+   "Conversation with {who}",
+   "Conversación con {who}"
+  ],
+  [
+   "Message to {who}",
+   "Mensaje para {who}"
+  ],
+  [
+   "Messages with {who}",
+   "Mensajes con {who}"
+  ],
+  [
+   "{n} new answers in this conversation.",
+   "{n} respuestas nuevas en esta conversación."
+  ],
+  [
+   "What changed since you last opened it ({when})",
+   "Qué cambió desde la última vez que la abrió ({when})"
+  ],
+  [
+   "A message is at most {n} characters.",
+   "Un mensaje tiene como máximo {n} caracteres."
   ]
  ],
  "html": [
@@ -1727,6 +1813,12 @@
   "Fix first: ": "Corrija primero: ",
   "Save this as a DRAFT packet? Nothing runs until you activate it on the packet page.": "¿Guardar esto como BORRADOR? Nada se ejecuta hasta que lo active en la página del paquete.",
   "Discard this session? The conversation and draft are deleted.": "¿Descartar esta sesión? Se borran la conversación y el borrador.",
-  " in Telegram.": " en Telegram."
+  " in Telegram.": " en Telegram.",
+  "Waiting for the answer…": "Esperando la respuesta…",
+  "Answered": "Respondido",
+  "No answer": "Sin respuesta",
+  "Not run": "No se ejecutó",
+  " is answering…": " está respondiendo…",
+  "You": "Usted"
  }
 }

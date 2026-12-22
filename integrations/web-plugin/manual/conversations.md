@@ -3,7 +3,7 @@ id: conversations
 title: Conversations with PROCURATOR-X and Master Runs, and what they share
 audience: both
 status: tested
-keywords: [x, procurator-x, conversation, conversations, agent, agents, run agent, master run conversation, shared, share, shared context, decision, decisions, preference, what did x say, forget fact]
+keywords: [x, procurator-x, conversation, conversations, agent, agents, run agent, master run conversation, shared, share, shared context, decision, decisions, preference, what did x say, forget fact, dashboard conversations, open agent, what changed]
 commands: [/x, /xrun, /shared]
 tools: [shared_context_save, shared_context_search]
 since: 0.59.0
@@ -17,6 +17,14 @@ since: 0.59.0
 - `/x <message>`: the PROCURATOR-X agent answers, labelled **PROCURATOR-X:**. A long answer follows as its own message.
 - `/xrun ID <message>`: one Master Run's conversation (the ID from /buildstatus). It explains progress and evidence and steers nothing.
 - Your normal chat stays Core. Ask it "what did X and I decide about SSO?" and it searches what was said to X.
+
+## On the dashboard
+- **Conversations** (in Work, with PROCURATOR-X installed): the PROCURATOR-X conversation first, then each run's, newest first. Search finds a title, a run ID, a project or words said. **new** marks an answer you have not opened.
+- Open one to read it and write to it. It is the same conversation as /x or /xrun: what you write on one shows on the other. The page shows only its own conversation, so an answer stays there even if you switch tabs while it is written.
+- A message is sent once: a second click, a reload or a dropped connection does not send it twice. If the assistant does not pick it up within two minutes it says **Not run** and never runs late. If no answer comes back, it says **No answer**; ask again.
+- **What changed?** lists the answers and the decisions, preferences and results recorded since you last opened it, and for a run its current state. It reads the server only; no model is asked.
+- **Archive**: the conversation stays readable and still takes questions; it gets no tools.
+- A run's page header (from PROCURATOR-X) shows its repository, last report, whether the builder is working and an open question. Talking there does not change the run: approvals, notes and answers stay on the Builds page and in Telegram.
 
 ## What each one sees
 | Conversation | Sees |
@@ -39,8 +47,9 @@ since: 0.59.0
 - One turn per conversation at a time. More than three waiting messages are refused, and a message that waits 10 minutes is dropped and says so. An idle conversation costs nothing.
 
 ## Status
-Tested (0.59.0 candidate): unit tests on the broker store and sharing rules, the plugin's tools, prompts, /x and the turn gate, and an end-to-end test of the real plugin against the real store with a stand-in model. Not yet run on a live server.
+Tested (0.59.0 candidate): unit tests on the broker store and sharing rules, the plugin's tools, prompts, /x and the turn gate, the dashboard pages and their message queue, and end-to-end tests of the real plugin against the real store with a stand-in model (/x, and two dashboard tabs on two runs). Not yet run on a live server or in a browser.
 
 ## Limits
-- No dashboard page and no Telegram topics for these conversations yet: use /x and /xrun.
+- No Telegram topics for these conversations yet: use /x and /xrun in your chat, or the dashboard.
+- Your own conversation with PROCURATOR (Core) stays in Telegram; the dashboard talks to PROCURATOR-X and the runs.
 - A run conversation does not steer its builder. Steering stays with PROCURATOR-X's own owner commands (build notes, pause, cancel).
