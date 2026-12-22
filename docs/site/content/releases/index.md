@@ -13,6 +13,15 @@ This site documents release **@RELEASE@** of PROCURATOR core (browser worker @WO
 - [Known issues](../troubleshoot/known-issues.md): open defects and limits of this release.
 - [Versions](../reference/versions.md): what one release is made of.
 
+## New in the latest releases
+
+- **Spanish (0.58.7, 0.58.8).** Telegram, approval cards, the server, Mac and Windows installers, setup and the dashboard, chosen once. Websites in Spanish get the same approval cards as websites in English. [PROCURATOR in Spanish](../setup/spanish.md)
+- **Installers (0.58.6 to 0.58.8).** The server installer asks for your language first, and the Mac and Windows installers follow the computer's. A PROCURATOR-X builder is registered with one line on the server's console, with no second computer. [Install on a server](../setup/install.md)
+- **Email (0.58.6).** Reply, reply all and forward in the same thread, attach any file from a received email, and send from Gmail, Yahoo and AOL mailboxes connected with an app password. [Email](../use/email.md)
+- **PROCURATOR-X 0.3.2.** In your server's language; it needs PROCURATOR 0.58.8. [Its pages](https://procurator.primaris-research.org/x/)
+
+These pass automated tests; most have not run live yet. [What's proven](../start/proven.md) says which.
+
 ## A public preview
 
 PROCURATOR has been in daily use on its maintainer's own accounts since November 2026, and its source has been public since December 2026. Releases below 1.0 are a **public preview**: the safety kernel (approvals, the vault, the never-list) is the most mature part; the installers and setup pages are the newest. Every feature carries the proof level it has earned, and nothing on these pages is a support promise.
@@ -30,6 +39,8 @@ PROCURATOR has been in daily use on its maintainer's own accounts since November
 
 What is planned next is listed on the pages where you would look for it, marked **Not in this release**:
 
+- **Agents:** two agents with shared context, for PROCURATOR-X 0.4. Its code is in open pull requests; [the design](../engineering/two-agents-shared-context.md) is published ahead of it.
+- **Languages:** a fluent reviewer's pass over the Spanish, and the parts still in English.
 - **Setup:** signed installers, an **Update** button and `procurator upgrade`, first-time phone activation from the dashboard, a support bundle.
 - **Households:** a household layer on the admin's server (add a member in one step, upgrades in order).
 - **Browsing:** platform kits beyond Salesforce, the rerun of the live benchmark after the browsing rework, the overnight live suite.

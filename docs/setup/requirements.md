@@ -11,6 +11,7 @@ audience: owner
 - **Ubuntu 24.04**, with a public address. Any provider works; the reference box is a DigitalOcean droplet.
 - **Size:** 4 GB of memory works; **8 GB is recommended** (the reference box has 2 vCPUs and 8 GB, and runs several agents at once).
 - **Disk:** 50 GB or more. Browser traces and page archives are kept for a while; the dashboard shows how much.
+- **English or Spanish:** the installer asks which language to use ([PROCURATOR in Spanish](spanish.md)).
 - **A domain is optional.** Without one, the installer gives the server a free HTTPS name (`<your-ip>.sslip.io`).
 - **Ports 80 and 443** must be reachable from the internet: the installer puts HTTPS in front of the dashboard and the certificate is issued on the first visit.
 

@@ -7,7 +7,8 @@ a switch inside one tree and not a second full copy.
 |---|---|---|
 | Everything in the README feature list | ✓ | ✓ |
 | Coding orchestrator: `build_prepare` (BUILD.md, model), `build_status`, `build_cancel`, `/buildapprove`, `/buildnote`, `/buildlog`, the Builds tab with its live log, Composer "coding" packets | — | ✓ |
-| Builder worker for your Mac or Windows PC (Claude Code or Codex) | — | ✓ |
+| Builder worker for your Mac, your Windows PC or a separate workbench server (Claude Code or Codex) | — | ✓ |
+| English and Spanish | ✓ | ✓, in the language the server already has |
 | Box size | 8 GB | 8 GB |
 
 ## Installing
@@ -15,7 +16,7 @@ a switch inside one tree and not a second full copy.
 1. Install PROCURATOR first (`bin/install.sh` from the `procurator-core` repository), and finish its setup page.
 2. Check out a PROCURATOR-X release on the box, and run `sudo bash install-x.sh` from it. It first asks PROCURATOR whether it
    takes this add-on (`python3 integrations/web/addons.py accepts ...`): the add-on names the core releases it works with
-   (for example `>=0.56.1 <0.58.0`) and the layer interface it was written for (`layer_api`, 1 today), and core says yes or
+   (for example `>=0.58.8 <0.59.0`, the range of 0.3.2) and the layer interface it was written for (`layer_api`, 1 today), and core says yes or
    no. It then saves the files it replaces, copies the add-on's files, and re-runs the PROCURATOR installer in place so
    services restart with the add-on loaded. `install-x.sh --undo` puts back what the last install changed; `--remove` takes
    the add-on off.

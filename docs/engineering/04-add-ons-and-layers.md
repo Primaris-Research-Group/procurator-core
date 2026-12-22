@@ -1,7 +1,7 @@
 ---
 title: Add-ons and layers
 product: core
-release: 0.57.5
+release: 0.58.8
 status: tested
 audience: engineer
 ---
@@ -15,12 +15,14 @@ PROCURATOR core carries no add-on code. An add-on (PROCURATOR-X today, PROCURATO
 | Field | Meaning |
 |---|---|
 | `id`, `title` | The add-on's name; `id` matches the file name |
-| `requires` | `{"core": ">=0.56.1 <0.58.0", "layer_api": 1}`: the core releases it works with, and the layer interface it was written for. The older form, one release such as `"0.56.1"`, still means exactly that release |
+| `requires` | `{"core": ">=0.58.8 <0.59.0", "layer_api": 1}`: the core releases it works with, and the layer interface it was written for. The older form, one release such as `"0.56.1"`, still means exactly that release |
 | `files` | Every file the add-on owns, relative to the repository root |
 | `connectors` | Connector manifests it ships (its tools, with their risk classes) |
 | `plugin.modules` | Plugin modules, each exporting `addon` with `register`, card lines, boundary lines and manual sections |
 | `broker.actions` | Owner-socket actions it handles (`"module:function"`) |
 | `dashboard.*` | A views class, its hooks (init, API, pages, Overview items, attention items), a page script, menu tabs, sign-in return paths |
+
+An add-on's own words in Spanish are two of its files, `i18n/es.<id>.json` and `i18n/pages_es.<id>.json`, read beside PROCURATOR's ([Languages](21-languages.md)).
 
 Core reads the manifests present and nothing else; it never imports an add-on module by name. `integrations/web-plugin/addons.mjs` is generated from the manifests (`python3 integrations/web/addons.py generate`) and is empty in core.
 
@@ -46,4 +48,5 @@ It answers `ok: …` (exit 0), or the reason it does not fit (exit 1): a release
 Core's suites pass with every add-on file absent. Where a built-in agent would use an add-on's tools (Coding and PROCURATOR-X's builds), the agent lists them under `tools.layer_connectors`: present where the layer is installed, simply absent elsewhere. A check fails if a core file imports a file an add-on owns.
 
 ## Not in this release
-Add-on API v1: more hooks, a fixture layer for tests, and signed add-on releases.
+- **Capabilities, context providers and conversation roles.** An add-on will name what it needs from core and is refused when it is missing, offer a view for a conversation to read, and say which tools each kind of conversation gets. They come with [two agents and shared context](22-two-agents-shared-context.md).
+- **Add-on API v1:** more hooks, a fixture layer for tests, and signed add-on releases.

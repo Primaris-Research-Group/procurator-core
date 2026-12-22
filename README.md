@@ -10,7 +10,7 @@ PROCURATOR is an open-source, self-hosted AI agent that does the administrative 
 
 It is built on one rule: **the model can do the work, but it cannot commit you.** Anything that leaves your hands (an email, a form submission, a purchase, a phone call) comes to your phone first as an exact receipt. Your approval is bound to a hash of that content and checked by code the model cannot reach. If the content changes, the approval is void.
 
-▶ **[Watch PROCURATOR file a real claim in 74 seconds](https://procurator.primaris-research.org/#watch)** · [Home page](https://procurator.primaris-research.org/) · [Documentation](https://docs.primaris-research.org/procurator/docs/) · [Download the installers](https://docs.primaris-research.org/procurator/setup/downloads/)
+▶ **[Watch PROCURATOR file a real claim in 74 seconds](https://procurator.primaris-research.org/#watch)** · [Home page](https://procurator.primaris-research.org/) · [Documentation](https://docs.primaris-research.org/procurator/docs/) · [Download the installers](https://docs.primaris-research.org/procurator/setup/downloads/) · [En español](https://docs.primaris-research.org/procurator/setup/spanish/)
 
 ## Why it is different
 
@@ -22,7 +22,7 @@ It is built on one rule: **the model can do the work, but it cannot commit you.*
 | **Every capability carries its evidence** | Each feature is marked Proven, Partly proven, Tested or Not proven, with the date and what ran. [The test record](https://docs.primaris-research.org/procurator/start/proven/) is published as it is, failures included |
 | **Yours, end to end** | A $12–24/month Ubuntu server, your own model keys, the open-source [OpenClaw](https://github.com/openclaw) gateway. No PROCURATOR cloud, no account with us, no telemetry, no training on your data |
 
-> **Status:** public preview (0.58.3). PROCURATOR has been in daily use on its maintainer's own accounts since November 2026. The safety kernel and its roughly 3,400 automated tests are the mature part; the installers and the no-terminal setup are new and are being proven on other people's machines now. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited: see [SECURITY.md](SECURITY.md).
+> **Status:** public preview (0.58.8). PROCURATOR has been in daily use on its maintainer's own accounts since November 2026. The safety kernel and its roughly 3,800 automated tests are the mature part; the installers, the no-terminal setup and the Spanish version are new and are being proven on other people's machines now. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited: see [SECURITY.md](SECURITY.md).
 
 ## What it looks like
 
@@ -46,13 +46,15 @@ Illustrations with demo data in a generic chat app, modeled on a live run of Dec
 
 ## PROCURATOR and the PROCURATOR-X add-on
 
-PROCURATOR is the assistant. PROCURATOR-X is an add-on from its own repository that adds code builds on your own Mac or PC (Claude Code or Codex): a BUILD.md becomes a verified draft pull request you approve. It is installed after PROCURATOR by its `install-x.sh`, which asks PROCURATOR whether it takes that release (each add-on names the core releases and the layer interface it works with). A box without it carries none of its code. See [docs/editions.md](docs/editions.md).
+PROCURATOR is the assistant. PROCURATOR-X is an add-on from [its own repository](https://github.com/Primaris-Research-Group/procurator-x) that adds code builds on your own Mac, PC or a separate workbench server (Claude Code or Codex): a BUILD.md becomes a draft pull request that says what was checked. It is installed after PROCURATOR by its `install-x.sh`, which asks PROCURATOR whether it takes that release (each add-on names the core releases and the layer interface it works with). A box without it carries none of its code. See [docs/editions.md](docs/editions.md).
+
+**Next: two agents with shared context.** Your chat stays as it is, PROCURATOR-X becomes a second agent for engineering work, and each master run gets its own conversation. A decision you make in one is known to the others, under rules enforced on your server. It is being built in open pull requests and is **not in this release**: [the design](docs/engineering/22-two-agents-shared-context.md).
 
 ## What it does
 
 **Your accounts and errands**
 
-- **Email** (Gmail, iCloud; Yahoo and AOL read-only; Outlook read in your own browser): read, search, draft, and send after you approve the exact message.
+- **Email** (Gmail, iCloud, Yahoo and AOL; Outlook read in your own browser): read, search, draft, reply and forward in the same thread, and send after you approve the exact message.
 - **Web errands on signed-in sites**: claims, carts, bookings, portal paperwork. It reads the page, fills the form, and stops for your card before anything final. Real runs: a pet-insurance claim filed end to end; carts built at three retailers; a patient portal read at home.
 - **A vault for sign-ins**: logins sealed per computer and typed there after your Face ID; one-time codes finished with you in chat. Import your logins from Chrome, Apple Passwords, 1Password, Bitwarden and seven other managers.
 - **Phone calls** (your own Twilio number): approved calls to businesses and agencies with a brief you set, phone-menu navigation, listen-in and takeover, a transcript afterwards. Voicemail for your cell: the calls you miss are answered and each message is sent to you ([setup](docs/setup/voicemail.md); not proven yet).
@@ -67,6 +69,7 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from its own repository t
 
 **Control**
 
+- **English or Spanish.** Chat, approval cards, setup, installers and dashboard, chosen once in the installer or with `/language es`. Websites in Spanish get the same approval cards ([how](docs/setup/spanish.md); tested, not proven yet).
 - **Approvals, by design.** Six risk classes (`read`, `draft`, `own_write`, `owner`, `external`, `public`). A never-list (banks, brokerages, payment apps, credit applications, purchases above your cap) is enforced in code, not prompts.
 - **Routines**: a low-stakes step you approved three times in a clean run can be saved, with your passkey, to run with one card a run or none. Never for money, messages, sign-ins, deletions, filings, health, banks, government or payroll ([how](integrations/web-plugin/manual/routines.md)).
 - **A dashboard on your server**: what is waiting for you, what it is doing now, cost and tokens by day, source and model, your machines, 90 days of activity with CSV and Excel export, and a Setup page that lists every part with its next step.
@@ -78,25 +81,25 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from its own repository t
 - **PROCURATOR-X** (an add-on from its own repository): code builds on your own Mac or PC with Claude Code or Codex. A Markdown packet becomes a verified draft pull request that the other agent reviewed and you approve ([editions](docs/editions.md)).
 - **Remote MCP connector, dashboard API, custom agents, connector manifests**: [the engineering guide](docs/engineering/README.md).
 
-Counted from the code (0.58.3): **228 model tools** across **41 connector manifests**, **137 owner commands**, **12 built-in agents**, about **3,500 automated tests** in **364 test files**. CI runs every suite, and a fresh install on a new machine, on every push.
+Counted from the code (0.58.8): **230 model tools** across **41 connector manifests**, **139 owner commands**, **12 built-in agents**, about **3,800 automated tests** in **383 test files**. CI runs every suite, and a fresh install on a new machine, on every push.
 
 ## Install
 
 About 20 minutes. You paste two lines once; everything after that is on web pages, on your phone and in an installer you double-click.
 
 1. **Rent an Ubuntu 24.04 server** (for example a $24/month 4 GB DigitalOcean droplet; 8 GB for PROCURATOR-X). No domain needed.
-2. **Paste two lines** into its console:
+2. **Paste two lines** into its console (the server's, not your own computer's Terminal):
    ```bash
    curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh -o install.sh
    sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
    ```
-   It installs everything, turns on HTTPS (on your domain with `--domain`, or a free `<ip>.sslip.io` name), and prints a **one-time setup link**.
+   It first asks for your language, **English or Español** (`--lang es` skips the question). Then it installs everything, turns on HTTPS (on your domain with `--domain`, or a free `<ip>.sslip.io` name), and prints a **one-time setup link**.
 3. **Open the link.** Paste your Anthropic key, paste the token @BotFather gives you, then tap **Open my bot** on your phone and press **Start**. That is the pairing: no codes, no user ids. The last step makes your **passkey** on the phone you will sign in with.
 4. **Add your computers.** On the dashboard, **Machines › Add a computer** makes a join code. Download the installer, run it and paste the join line; one approval on your phone adds the computer and pairs its vault:
    - Mac: [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg) (macOS 12+, Apple silicon or Intel)
    - Windows: [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd) (Windows 11, or 10 21H2+, 64-bit)
 
-   Both are preview builds, not yet signed: macOS asks for **Open Anyway** once (System Settings › Privacy & Security), Windows for **More info › Run anyway**. See [docs/setup/downloads.md](docs/setup/downloads.md).
+   Both follow your computer's language, English or Spanish. They are preview builds, not yet signed: macOS asks for **Open Anyway** once (System Settings › Privacy & Security), Windows for **More info › Run anyway**. See [docs/setup/downloads.md](docs/setup/downloads.md).
 5. **Finish from the dashboard's Setup page.** It lists every part (email, Google, your passwords, service keys, phone, voicemail) with its one next step, and **Check everything** tests each live.
 
 Full guide: [docs/install.md](docs/install.md). Prefer a terminal? Every step has one, listed there. What is still ahead (signed installers, an Update button): [docs/roadmap.md](docs/roadmap.md).
