@@ -72,6 +72,28 @@ class TheQuestion(unittest.TestCase):
         self.assertIn('--edition is standard', r.stderr)
 
 
+class TheWrongComputer(unittest.TestCase):
+    def test_on_a_mac_it_says_where_to_run_it_and_does_nothing(self):
+        """Dec 21: the two lines were pasted into the Mac's own Terminal and stopped with "bad substitution". uname is a stand-in here."""
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'uname').write_text('#!/bin/sh\necho Darwin\n')
+            (Path(d) / 'uname').chmod(0o755)
+            env = dict(os.environ, PATH=d + ':' + os.environ['PATH'])
+            for args in ([], ['--lang', 'es'], ['--repo', 'https://example.com/x.git', '--lang', 'es']):
+                r = subprocess.run(['bash', str(INSTALL), *args], env=env, capture_output=True, text=True, timeout=30)
+                self.assertEqual((r.returncode, r.stdout), (1, ''))
+                self.assertIn('Nothing was changed here.', r.stderr)
+                self.assertIn('Abra la consola de su servidor', r.stderr)
+                self.assertNotIn('==>', r.stderr)
+
+    def test_nothing_newer_than_the_macs_bash_comes_before_it(self):
+        """macOS has bash 3.2: what runs before the check (function bodies are only read) must not use later syntax."""
+        text = INSTALL.read_text()
+        before = text[text.index('main() {'):text.index('RELEASE_PUBKEY=""')]
+        self.assertIn('case "$(uname -s)" in', before)
+        self.assertNotRegex(before, r',,\}|\^\^\}|declare -A|mapfile|readarray|&>>')
+
+
 class TheWords(unittest.TestCase):
     def test_every_message_is_written_twice(self):
         text = INSTALL.read_text().replace('\\\n', ' ')

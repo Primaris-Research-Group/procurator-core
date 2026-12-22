@@ -54,7 +54,7 @@ brand() {
   printf '\n  %sPROCURATOR%s\n  %s%s%s\n\n' "$b" "$r" "$a" "$(pick "$@")" "$r"
 }
 fail() { printf '\033[1;31m%s\033[0m %s\n' "$(pick STOP: ALTO:)" "$(pick "$@")" >&2; exit 1; }
-lang_code() { case "${1,,}" in es|es[-_.]*|esp|spa|spanish|espa*ol) echo es;; en|en[-_.]*|eng|english|ingl*s) echo en;; esac; }
+lang_code() { case "$(printf '%s' "$1" | tr 'A-Z' 'a-z')" in es|es[-_.]*|esp|spa|spanish|espa*ol) echo es;; en|en[-_.]*|eng|english|ingl*s) echo en;; esac; }
 
 # 0.57.0: an upgrade must not die on a file somebody edited by hand on the server (the Dec 3 install left a hand-edited
 # compose.private.yaml on a member's box, and this release changes that file). Called before the pull, in $1 = the checkout,
@@ -100,6 +100,20 @@ settle_local_edits() {
 }
 
 main() {
+# Run on the wrong computer (Dec 21: pasted into a Mac's Terminal, it stopped with "bad substitution"). This comes before anything
+# else and is written for the Mac's old bash 3.2. Nothing has been read, asked or changed yet.
+case "$(uname -s)" in
+  Linux) ;;
+  *) case " $* " in *" -h "*|*" --help "*) ;; *)
+    printf '%s\n' "" \
+      "STOP: this installs PROCURATOR on your SERVER (Ubuntu), and this computer is not one. Nothing was changed here." \
+      "  Open your server's console (DigitalOcean: your droplet > Console) and paste the same lines there." \
+      "  To add this computer to PROCURATOR, use its own installer: PROCURATOR-for-Mac.pkg or PROCURATOR-for-Windows.cmd." "" \
+      "ALTO: esto instala PROCURATOR en su SERVIDOR (Ubuntu), y esta computadora no lo es. Aquí no se cambió nada." \
+      "  Abra la consola de su servidor (DigitalOcean: su droplet > Console) y pegue allí las mismas líneas." \
+      "  Para añadir esta computadora a PROCURATOR, use su propio instalador: PROCURATOR-for-Mac.pkg o PROCURATOR-for-Windows.cmd." "" >&2
+    exit 1;; esac;;
+esac
 # 0.57.4 (plan A5): the public half of the Primaris Research Group release key. Set when the first signed release is published
 # (python3 bin/release_files.py keygen prints it). Empty: --release is refused and the git route is used.
 RELEASE_PUBKEY=""
