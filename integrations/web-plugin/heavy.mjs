@@ -256,16 +256,30 @@ export class HeavySide {
 }
 
 // ---------------------------------------------------------------- whole-message replies and the return file
+// 0.58.5 hotfix 12 (Dec 22: "Prepare the chatGPT pack for 0.40" was answered "I can't start the pack from here"): the choice is read
+// from a short message made only of the words of the choice itself (the app, "pack", the price just quoted), not from two exact phrases.
+const PREP_WORDS = new Set(['prep', 'prepare', 'handoff', 'hand', 'off', 'a', 'the', 'my', 'chatgpt', 'chat', 'gpt', 'claude', 'codex', 'pack', 'packet', 'package', 'file', 'for', 'with', 'in', 'to', 'instead', 'option', 'one', 'cents', 'dollars', 'usd', 'cheap', 'cheaper', 'version', 'at', 'most']);
+const RUN_WORDS = new Set(['run', 'use', 'here', 'on', 'the', 'api', 'procurator', 'procurators', 'for', 'at', 'most', 'dollars', 'cents', 'usd', 'anyway', 'now', 'option', 'two', 'instead', 'to']);
+// 0.59.2: the same in Spanish.
+const PREP_ES = new Set(['prepara', 'prepare', 'preparar', 'preparalo', 'preparelo', 'preparame', 'prepareme', 'de', 'al', 'su', 'traspasa', 'traspaso', 'traspasar', 'un', 'una', 'el', 'la', 'mi', 'chatgpt', 'gpt', 'claude', 'codex', 'paquete', 'archivo', 'para', 'por', 'con', 'en', 'a', 'opcion', 'uno', 'centavos', 'dolares', 'usd', 'barato', 'barata', 'mejor', 'version', 'maximo']);
+const RUN_ES = new Set(['ejecuta', 'ejecute', 'ejecutar', 'ejecutalo', 'ejecutala', 'corre', 'correlo', 'hazlo', 'hagalo', 'usa', 'use', 'usar', 'aqui', 'en', 'la', 'api', 'procurator', 'por', 'con', 'centavos', 'dolares', 'usd', 'ahora', 'opcion', 'dos', 'mejor', 'maximo', 'de', 'a']);
 export function choiceIntent(text) {
-  const raw = String(text ?? ''); if (!raw || raw.length > 60 || raw.includes('\n')) return null;
+  const raw = String(text ?? ''); if (!raw || raw.length > 80 || raw.includes('\n')) return null;
   const t = raw.toLowerCase().replace(/[^a-z0-9\- ]+/g, ' ').replace(/\b(please|pls|ok|okay|yes|go ahead and|just|it|this|that|the task)\b/g, ' ').replace(/\s+/g, ' ').trim();
   const m = /\bt-?(\d{1,6})\b/.exec(t), id = m ? 'T-' + m[1] : null, w = t.replace(/\bt-?\d{1,6}\b/, '').replace(/\s+/g, ' ').trim();
-  if (/^(1|prep|prepare|prepare pack|prepare a pack|hand off|handoff)$/.test(w)) return {choice: 'prep', id};
-  if (/^(2|run|run here|run on api|use api|use the api)$/.test(w)) return {choice: 'run', id};
+  if (w === '1') return {choice: 'prep', id};
+  if (w === '2') return {choice: 'run', id};
+  const only = (list, set) => list.every(x => set.has(x) || /^[\d-]+$/.test(x)), words = w.split(' ').filter(Boolean);
+  const app = /\bclaude\b/.test(w) ? 'claude' : /\bcodex\b/.test(w) ? 'codex' : /\b(?:chatgpt|gpt)\b/.test(w) ? 'chatgpt' : null, named = app ? {app} : {};
+  if (['prep', 'prepare', 'handoff', 'hand'].includes(words[0]) && only(words, PREP_WORDS) && (words[0] !== 'hand' || words[1] === 'off')) return {choice: 'prep', id, ...named};
+  if (['run', 'use'].includes(words[0]) && only(words, RUN_WORDS) && (words[0] !== 'use' || words.includes('api'))) return {choice: 'run', id};
   // 0.58.7: the same two answers in Spanish
   const e = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\- ]+/g, ' ').replace(/\b(por favor|porfa|ok|vale|si|la tarea|esto|eso)\b/g, ' ').replace(/\bt-?\d{1,6}\b/, '').replace(/\s+/g, ' ').trim();
-  if (/^(prepara|preparar|prepara el paquete|preparar paquete|traspaso|traspasar)$/.test(e)) return {choice: 'prep', id};
-  if (/^(ejecuta|ejecutar|ejecutalo|corre|correlo|hazlo aqui|ejecutar aqui|usa la api|usar la api)$/.test(e)) return {choice: 'run', id};
+  const es = e.split(' ').filter(Boolean);
+  if (/^(?:prepar|traspas)/.test(es[0] || '') && only(es, PREP_ES)) return {choice: 'prep', id, ...named};
+  if (/^(?:ejecut|corr)/.test(es[0] || '') && only(es, RUN_ES)) return {choice: 'run', id};
+  if (/^(?:hazlo|hagalo)$/.test(es[0] || '') && es.includes('aqui') && only(es, RUN_ES)) return {choice: 'run', id};
+  if (/^(?:usa|use|usar)$/.test(es[0] || '') && es.includes('api') && only(es, RUN_ES)) return {choice: 'run', id};
   return null;
 }
 const RETURN_NOTE = '\n[HANDOVER] The file attached to this message is the return for a task PROCURATOR prepared. PROCURATOR attaches it to that task by itself and tells the owner what happened in its own line. ' +
@@ -294,7 +308,7 @@ export function registerHeavy(api, {dw, call, ownerContext, options = {}} = {}) 
         const waiting = side.waitingChoice();
         const id = it.id || (waiting.length === 1 ? waiting[0].id : null);
         if (!id || !waiting.some(j => j.id === id)) return;
-        return {handled: true, reply: {text: await side.choose(id, it.choice)}};
+        return {handled: true, reply: {text: await side.choose(id, it.choice, it.app ? {app: it.app} : {})}};
       } catch (e) { side.log('a choice was left to the assistant: ' + String(e?.message || e).slice(0, 120)); return; }
     }, {eligibleTriggers: ['user'], priority: 91, registrationId: 'procurator-heavy-choice'});
   } catch (e) { console.warn('[procurator-web] heavy choices not registered: ' + (e?.message || e)); }

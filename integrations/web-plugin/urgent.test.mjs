@@ -62,10 +62,10 @@ test('first-person statements still fire inside a long employment-law message',(
  assert.equal(urgentMatch(long),true,'DIRECT must outrank the employment-context filter');
 });
 
-// 0.48.1 (Nov 22): the owner asked for his symptoms at the time to be folded into a draft to GME; the notice fired and the
+// 0.48.1 (Nov 22): an owner asked for past symptoms to be folded into a draft letter; the notice fired and the
 // turn was lost. Past symptoms and writing about them do not fire; a sign happening now still does, whatever else is said.
 test('past symptoms and drafts about them do not match; a sign happening now still does',()=>{
- const owner='Okay also explain my symptoms at the time of chest pain, sweatiness, palpitations, nausea and lack of appetite. These symptoms were severely exacerbated due to GME prompting an investigation on me for taking the 15 break. I had to go to the hospital and returned to work on Nov 19th (I already provided hospital work excuse and was cleared to return). Explain that right now, I am working and feeling relatively okay in terms of anxiety and physical manifestations to anxiety. Fold this into the draft let me check it before you send';
+ const owner='Also describe how I felt that day: chest pain, sweating, palpitations and nausea. It got much worse after the building manager shouted at me about the parking space. I went to the hospital and was back at work on March 3rd (I already sent the hospital note and was cleared to return). Say that right now I am working and feeling fairly well, anxiety included. Fold this into the draft letter and let me check it before you send';
  for(const t of[owner,'Add to the letter that I had chest pain at the time and went to the ER','Last week I went to the hospital for chest pain; I was cleared to return.',
   'Please draft an email to my manager: I had chest tightness that morning and was seen in urgent care'])
   assert.equal(urgentMatch(t),false,t);

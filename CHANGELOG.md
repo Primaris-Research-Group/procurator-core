@@ -214,7 +214,7 @@ Tests: 8 reply and forward tests, 3 SMTP tests, contract, Gmail API and document
 
 ## 0.58.5 hotfix 5 — 2026-12-21 — a long task no longer runs out of notes (web 0.58.5)
 
-From T-148 (Dec 21): a task cataloguing about 60 GME emails from Outlook saved one note per email and, at note 60, `work_note` answered that the task's notes were full (60,000 characters) and told it to finish with what it had. It stopped before half the searches and before the Google Doc.
+From T-148 (Dec 21): a task cataloguing about 60 HOA emails from Outlook saved one note per email and, at note 60, `work_note` answered that the task's notes were full (60,000 characters) and told it to finish with what it had. It stopped before half the searches and before the Google Doc.
 
 - **Room for big catalogues.** A task's notes hold 400,000 characters and 1,500 notes. Notes are stored with the task; a work session still sees only the newest ones in full (40,000 characters), so a bigger store does not make each session dearer.
 - **Older notes can be read back.** New engine tool `work_notes_read` (lead and helper agents; risk read): the task's own notes in full, in pages of 15,000 characters, from a note number or matching words. Notes beyond the session's 40,000 characters show their number and "work_notes_read from=N", and the session is told to read them before writing the deliverable. They used to say "see /job", which only the owner can do.

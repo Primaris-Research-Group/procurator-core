@@ -73,6 +73,7 @@
     "research.mjs",
     "handover.mjs",
     "heavy.mjs",
+    "workguard.mjs",
     "i18n.mjs",
     "lang.mjs",
     "i18n/es.json"

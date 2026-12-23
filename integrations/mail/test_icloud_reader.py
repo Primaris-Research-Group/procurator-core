@@ -240,9 +240,9 @@ class WholeMessages(unittest.TestCase):
         # 0.58.5 hotfix 6 (T-150): a verbatim record needs Cc and every recipient (the lines were cut at 250 characters, Cc missing).
         r,s=self.reader('Body.')
         many=', '.join('Person %d <person%d@example.com>'%(i,i) for i in range(20))
-        s.raw=s.raw.replace(b'To: owner@example.com\r\n',('To: '+many+'\r\nCc: Kevin <kevin@example.com>\r\n').encode())
+        s.raw=s.raw.replace(b'To: owner@example.com\r\n',('To: '+many+'\r\nCc: Lee <lee@example.com>\r\n').encode())
         m=r.browse(message_uid='5',uidvalidity='55')['untrusted_email_data'][0]
-        self.assertEqual(m['cc'],'Kevin <kevin@example.com>');self.assertGreater(len(many),250);self.assertIn('person19@example.com',m['to'])
+        self.assertEqual(m['cc'],'Lee <lee@example.com>');self.assertGreater(len(many),250);self.assertIn('person19@example.com',m['to'])
         r2,s2=self.reader('Body.')
         self.assertNotIn('cc',r2.browse(message_uid='5',uidvalidity='55')['untrusted_email_data'][0])
     def test_text_that_must_shrink_to_fit_loses_nothing(self):

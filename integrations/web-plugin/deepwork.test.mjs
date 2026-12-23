@@ -234,13 +234,13 @@ test('a chat turn that runs out of time is moved to background work with what it
   t += 420000;
   p.hooks.agent_end({success: false, error: 'Request timed out before a response was generated', messages: [
     {role: 'user', content: 'Review the most recent events for this week including the ER visit on Nov 17th and fold it into the long version'},
-    {role: 'assistant', content: [{type: 'toolCall', name: 'icloud_search', arguments: {q: 'GME'}}]},
-    {role: 'toolResult', toolName: 'icloud_search', content: [{type: 'text', text: 'Nov 15 Gill: the 15 minute accommodation will be considered'}]}]}, ctx);
+    {role: 'assistant', content: [{type: 'toolCall', name: 'icloud_search', arguments: {q: 'HOA'}}]},
+    {role: 'toolResult', toolName: 'icloud_search', content: [{type: 'text', text: 'Nov 15 Reed: the garden gate request will be considered'}]}]}, ctx);
   await new Promise(r => setTimeout(r, 20));
   const j = p.h.dw.get('T-1');
   assert.equal(j.origin, 'rescue');
   assert.match(j.request, /^Review the most recent events/);
-  assert.match(j.notes[0].text, /CALLED icloud_search \{"q":"GME"\}\nRESULT of icloud_search: Nov 15 Gill: the 15 minute accommodation/);
+  assert.match(j.notes[0].text, /CALLED icloud_search \{"q":"HOA"\}\nRESULT of icloud_search: Nov 15 Reed: the garden gate request/);
   const msg = p.h.sent.find(([m]) => /moved it to background work: task T-1/.test(m));
   assert.ok(msg, 'the owner is told, instead of a dead end');
 });
@@ -516,7 +516,7 @@ test('0.49.3: a task finished over a week ago is archived, not deleted; /job and
 test('a large catalog keeps saving notes, and older notes can be read back in full by the task itself', async () => {
   const {NOTES_MAX_CHARS: CAP, NOTES_READ_PAGE: PAGE, legText: leg} = await import('./deepwork.mjs');
   const h = harness({script: async () => new Promise(() => { })});
-  h.dw.start({title: 'GME catalog', request: 'Catalog my GME emails from Outlook into a Google Doc'});
+  h.dw.start({title: 'HOA catalog', request: 'Catalog my HOA emails from Outlook into a Google Doc'});
   await new Promise(r => setTimeout(r, 20));
   const key = 'agent:main:deepwork-1-l1';
   const body = i => `Email ${i}: Mon 11/${(i % 28) + 1}/2026 9:${String(i % 60).padStart(2, '0')} AM, From Brazell, subject Recap ${i}. ` + 'Exact sentence quoted. '.repeat(40);
@@ -546,7 +546,7 @@ test('a large catalog keeps saving notes, and older notes can be read back in fu
   await assert.rejects(h.dw.readNotes('agent:main:main', {}), /only inside a background task/);
   await assert.rejects(h.dw.readNotes('agent:main:deepwork-9-l1', {}), /Unknown task T-9/);
   // A follow-up that continues T-1 reads T-1's notes in full (the prompt used to point at work_get, a chat-only tool); no other task's.
-  const {job: next} = h.dw.start({title: 'GME catalog, continued', request: 'Continue T-1 and write the Google Doc', continues: 'T-1'});
+  const {job: next} = h.dw.start({title: 'HOA catalog, continued', request: 'Continue T-1 and write the Google Doc', continues: 'T-1'});
   const other = h.dw.start({title: 'Unrelated', request: 'Some other request for this test'}).job;
   await new Promise(r => setTimeout(r, 20));
   const k2 = `agent:main:deepwork-${next.n}-l1`;

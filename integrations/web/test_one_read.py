@@ -30,7 +30,7 @@ class OneReadTests(PauseTests):
 
     def test_a_ref_means_the_control_the_model_was_shown_even_if_the_page_renumbered_since(self):
         self.go()                                                    # the model is now shown e1..e3 = Message 1..3
-        self.provider.snap['controls'] = [row('e1', 'A new message that arrived'), row('e2', 'Message 1 from GME'), row('e3', 'Message 2 from GME')]
+        self.provider.snap['controls'] = [row('e1', 'A new message that arrived'), row('e2', 'Message 1 from HOA'), row('e3', 'Message 2 from HOA')]
         seen = {}
         inner = self.real
         def run(s, op, **kw):
@@ -38,7 +38,7 @@ class OneReadTests(PauseTests):
             return inner(s, op, **kw)
         self.provider.run = run
         self.go('e1')
-        self.assertEqual(seen['label'], 'Message 1 from GME', 'the row the model chose, not whatever now sits at e1')
+        self.assertEqual(seen['label'], 'Message 1 from HOA', 'the row the model chose, not whatever now sits at e1')
 
     def test_a_step_that_did_not_run_is_followed_by_a_fresh_read(self):
         self.go()

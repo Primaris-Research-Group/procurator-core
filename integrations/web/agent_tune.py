@@ -6,8 +6,10 @@ non-Anthropic model on a health task (anthropic_for_health, after the owner's ch
 """
 import math
 
+import work_shape
+
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
-# 0.58.2 (Dec 16, owner): background tasks think at medium at most. A request that says "research this" (pick['research'],
+# 0.58.2 (Dec 3, owner): background tasks think at medium at most. A request that says "research this" (pick['research'],
 # set from the owner's words in agent_profiles.plan) keeps the agent's own effort and its step-ups. An effort the owner names for the
 # task ("at high effort", /job T-7 effort high, the dashboard) still wins: apply_hints runs after the cap.
 TASK_EFFORT_CAP = 'medium'
@@ -111,11 +113,35 @@ class Tuner:
         if drafting or (pick.get('deep') and lead != a['lead']['model']):
             budget = bhi
             why['budget'] = 'the top of this agent\'s range ($%.2f): %s' % (budget, 'a draft on the draft model' if drafting else 'a deeper model')
+        # 0.58.5 hotfix 12 (T-157, Dec 22): the shape of the task, read from the owner's words in code (work_shape.py).
+        # TRANSFER (copy, transcribe, export, package the owner's own records; no reasoning asked): one session on the agent's
+        # routine model at low effort finds and opens the records, code copies them, no helpers, no verifier, a small cap.
+        # ANALYSIS with helpers: the helpers only gather, so they run on the routine model; the lead reasons on its own model.
+        routine = a.get('routine_model') or a.get('economy_model') or 'haiku'
+        routine_ok = (not models or routine in models) and (not health or not models or (models.get(routine) or {}).get('provider') == 'anthropic')
+        hmodel, heffort = a['helpers']['model'], _cap(a['helpers']['effort'], cap)
+        transfer = pick.get('shape') == 'transfer' and not health and not drafting and not pick.get('deep') and not pick.get('research')
+        if transfer:
+            if routine_ok:
+                lead, why['model'] = routine, 'moving your records needs no reasoning: the routine model finds and opens them, code copies them'
+            eff, why['effort'], cap = 'low', 'low: nothing is concluded', 'low'
+            helpers, why['helpers'] = 0, 'none: one session opens the records'
+            ver, why['verifier'] = False, 'off: your records are copied by code and nothing is concluded'
+            budget = work_shape.TRANSFER_BUDGET
+            why['budget'] = 'the cap for moving records ($%.2f)' % budget
+        elif helpers and routine_ok and routine != hmodel and not pick.get('helpers_owner'):
+            hmodel, heffort = routine, 'low'
+            why['helpers'] += '; they gather on the routine model, the lead reasons'
+            # helpers on the routine model cost about a twentieth of the lead's: the budget no longer grows a quarter for each
+            mult = 1 + 0.25 * max(0, cx - 3) + 0.05 * helpers + ((0.4 if stakes == 'high' else 0.2) if ver else 0)
+            if not (drafting or (pick.get('deep') and lead != a['lead']['model'])):
+                budget = min(bhi, max(blo, math.ceil(base * mult * 2) / 2))
+                why['budget'] = 'about %s for complexity %d, %d helper%s on the routine model%s' % ('$%.2f' % budget, cx, helpers, '' if helpers == 1 else 's', ', a verifier' if ver else '')
         # Tools: action connectors the request did not call for are trimmed to drafts for this task.
         trimmed = [c for c, lvl in a['tools']['connectors'].items() if lvl == 'act' and ACTION_CONNECTORS.get(c) and ACTION_CONNECTORS[c] not in acts]
         why['tools'] = ('action tools of %s left out (the request does not ask for them; /job ID tools full restores them)' % ', '.join(trimmed)) if trimmed else 'every tool of the agent'
         setup = {'lead': {'model': lead, 'effort': eff}, 'economy_model': a.get('economy_model'), 'routine_model': a.get('routine_model'),
-                 'helpers': {'max': helpers, 'model': a['helpers']['model'], 'effort': _cap(a['helpers']['effort'], cap)}, 'effort_cap': cap,
+                 'helpers': {'max': helpers, 'model': hmodel, 'effort': heffort}, 'effort_cap': cap, 'shape': 'transfer' if transfer else 'analysis',
                  'verifier': {'on': ver, 'model': a['verifier']['model'], 'checks': a['verifier']['checks'], 'mode': mode, 'stakes': stakes},
                  'budget_usd': budget, 'base_budget': base, 'max_legs': a['limits']['max_legs'], 'reasons': why, 'drafting': bool(pick.get('drafting')), '_removed_connectors': trimmed, 'owner': {}}
         apply_hints(setup, a, hints, models, health)

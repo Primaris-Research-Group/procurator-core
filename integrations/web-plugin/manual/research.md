@@ -32,6 +32,12 @@ A request about a matter whose last task finished in the last 14 days **continue
 - **Spend**: `/research` shows the last 30 days by matter; `/research MATTER` shows each task's cost.
 - Your own saved settings for Legal (dashboard › Agents) override these defaults; resetting Legal restores them.
 
+## Records, notes and cost limits (0.58.5 hotfix 12)
+- A task keeps every email and file it opens in full, **by code**, as R1, R2, …; its notes are pointers, never copies.
+- Asking only to move records ("transcribe this thread", "export my mail with X into a packet") runs a **records task**: one session on the cheapest model, then code builds `T-7-packet.md`. No helpers, no verifier, at most $0.75.
+- `/job T-7 notes` (or the message "show me the notes"), `/job T-7 packet`, `/job T-7 draft`: what a task saved, as files, with no model and no cost. `/job T-7 records 80` raises its record limit (30; 60; 120 for "research this").
+- Each session is charged as it runs (helpers 60%, verifier 15%, stopped at 110%). A task that reaches its budget sends the answer or packet it had.
+
 ## Commands
 | Command | Does |
 |---|---|

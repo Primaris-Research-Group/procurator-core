@@ -75,6 +75,8 @@ import {agentText, verifierText, parseVerdict, applyReplaces, setupLine, reasons
 import {gateFinish, openItems, gapText, BLOCKED} from './quality.mjs';
 import {loadPolicy} from './connector-gate.mjs';
 import {prepText, finishText} from './heavy.mjs';   // 0.58.0: the session texts of a prep and a finish run
+import {transferText, scopeLine, NOTE_RULE, recordsBlock} from './workguard.mjs';   // 0.58.5 hotfix 12: work guardrails
+import {parseReplaces} from './agents.mjs';
 
 export const OWNER = ownerId();   // 0.46.2: from PROCURATOR_OWNER_ID / config/owner.json (owner-config.mjs)
 export const LEG_TIMEOUT_S = 1200;          // one leg: 20 minutes of work at most
@@ -146,7 +148,7 @@ export function waitNotice(job, w, locks) {
   const on = list.filter(x => !w.machine || String(x.machine || '').toLowerCase() === w.machine);
   const other = on.find(x => x.holder && x.holder !== job.id), mine = on.find(x => !x.holder);
   const where = w.machine ? 'the ' + machineWord(w.machine) + ' browser' : 'a browser';
-  // 0.58.2 (H1, Dec 16: "your chat is using it" while a browser task waited hours for the owner's identity check): name what keeps it
+  // 0.58.2 (H1, Dec 3: "your chat is using it" while a browser task waited hours for the owner's identity check): name what keeps it
   const wt = mine && !other && mine.web_task;
   if (wt) return `Task ${job.id} is waiting for ${where}: browser task ${wt.id} "${String(wt.title || '').slice(0, 60)}" keeps it` +
     (['needs_attention', 'awaiting_approval'].includes(wt.status) ? ' and waits for you' : wt.status === 'paused' ? ' (paused)' : wt.status === 'reviewed' ? ' (its card waits for your approval)' : '') +
@@ -210,6 +212,7 @@ export const GUIDANCE = 'BACKGROUND WORK: a chat turn that runs too long is cut 
   'exactly what to gather): helpers then work on them at the same time and a final session combines their findings. Keep work that needs the ' +
   'browser in one part: each machine (the Mac, the PC, the cloud) runs one browser at a time, and tasks take turns with it. ' +
   'Quick questions and single lookups stay in chat. When they ask about a task, use work_status; for its full result, work_get. ' +
+  'Asked to show, send or export what a task SAVED (its notes, its answer, its records): never start a task or a pack for that and never redo its work; it is stored. Tell them /job T-N notes sends every note as one file and /job T-N packet the records it kept, at no cost. ' +
   'A [PROCURATOR ROUTING] note means the harness already started this request as a task: do not do it here and do not start it again. ' +
   'IN EVERY REPLY: state a deadline as a date and say whether it has passed (date_calc does the arithmetic; never compute dates yourself). ' +
   'When a fact or document is missing, do the work with marked [blanks] and one short list of what you need, instead of stopping. ' +
@@ -228,7 +231,7 @@ const BUSY_RULE = 'If a browser tool answers RESOURCE BUSY, another task has tha
 
 // 0.42.0: an effort for task sessions only (/effort jobs LEVEL) rides as OpenClaw's inline directive at the start of the message.
 export const effortPrefix = effort => effort ? `/think:${effort}\n` : '';
-// 0.58.2 (Dec 16, owner): a task's setup carries effort_cap ('medium', or null when the request said "research this"); /effort jobs
+// 0.58.2 (Dec 3, owner): a task's setup carries effort_cap ('medium', or null when the request said "research this"); /effort jobs
 // does not lift a task above it. An effort the owner set for the task (setup.owner.effort) is not capped.
 export const capEffort = (effort, cap) => effort && cap && EFFORT_LEVELS.indexOf(effort) > EFFORT_LEVELS.indexOf(cap) ? cap : effort;
 export const TASK_EFFORT_NOTE = 'Background tasks think at medium at most; a request that says "research this…" gets the agent\'s full effort. An effort you name for a task still wins.';
@@ -245,19 +248,22 @@ export const legText = (job, n, maxLegs = MAX_LEGS, legTimeoutS = LEG_TIMEOUT_S,
   // 0.58.0 (heavy-research gate, heavy.mjs): a prep run only gathers the owner's records; a finish run checks the work an app sent back.
   if (job.heavy?.phase === 'prep') return effortPrefix(effort) + prepText(job, n, {legTimeoutS, notes: notesForPrompt((job.notes || []).filter(x => x.leg > 0), 12000), sheet});
   if (job.heavy?.phase === 'finishing') return effortPrefix(effort) + finishText(job, n, {legTimeoutS, notes: notesForPrompt((job.notes || []).filter(x => x.leg > 0).slice(-12), 12000), sheet});
+  // 0.58.5 hotfix 12: a request to move records is not research. One session finds and opens them; code copies them and builds the packet.
+  if (job.setup?.shape === 'transfer' && job.setup?.guard) return effortPrefix(effort) + transferText(job, n, {legTimeoutS, notes: notesForPrompt((job.notes || []).filter(x => x.leg > 0), 12000), sheet});
   const notes = notesForPrompt(job.notes || []);
+  const guarded = !!job.setup?.guard;
   return `${effortPrefix(effort)}DEEP WORK — background task ${job.id}, leg ${n} of at most ${maxLegs}: "${job.title}".
 The owner asked for this in their Telegram chat at ${job.created_local || job.created}. They are not reading this session; your final reply here is not sent to them.
 
 OWNER'S REQUEST (their words):
 ${job.request}
-${job.context ? '\nCONTEXT FROM THEIR CONVERSATION (' + (job.origin === 'routed' ? 'the turns before the request, copied by PROCURATOR' : 'written by the assistant that started this task') + '):\n' + job.context + '\n' : ''}${job.outside ? '\n' + job.outside + '\n' : ''}${job.deliverable ? '\nDELIVERABLE: ' + job.deliverable + '\n' : ''}${sheet ? '\n' + sheet + '\n' : ''}${helpersSection(job)}${waitedLine(job.waited_for)}
+${job.context ? '\nCONTEXT FROM THEIR CONVERSATION (' + (job.origin === 'routed' ? 'the turns before the request, copied by PROCURATOR' : 'written by the assistant that started this task') + '):\n' + job.context + '\n' : ''}${job.outside ? '\n' + job.outside + '\n' : ''}${job.deliverable ? '\nDELIVERABLE: ' + job.deliverable + '\n' : ''}${guarded ? '\n' + scopeLine(job) + '\n' : ''}${sheet ? '\n' + sheet + '\n' : ''}${helpersSection(job)}${waitedLine(job.waited_for)}
 ${notes ? 'NOTES SAVED SO FAR (checkpoints from earlier legs; trust them and do not redo that work):\n' + notes : 'NOTES SAVED SO FAR: none, this is the first leg.'}
 
 HOW TO WORK
 1. Continue from the notes. Read the sources and do the analysis yourself in this session.
 2. One source at a time: read a long document a few pages at a time, and save the note before you open the next source. This session's window is limited; reading that is not in a note can be dropped without warning.
-2a. After each source or finding, save it with work_note (a heading and a few lines, with references: message IDs, Drive file IDs, chat URLs, dates). This leg can end at any moment (about ${Math.round(legTimeoutS / 60)} minutes, or a restart); work that is not in a note is lost and will be redone.
+2a. ${guarded ? NOTE_RULE(legTimeoutS) + ' Your own findings and conclusions go in notes as before, with references (message IDs, Drive file IDs, chat URLs, dates).' : `After each source or finding, save it with work_note (a heading and a few lines, with references: message IDs, Drive file IDs, chat URLs, dates). This leg can end at any moment (about ${Math.round(legTimeoutS / 60)} minutes, or a restart); work that is not in a note is lost and will be redone.`}
 2b. When you settle a research question (a statute, bill, case, firm, fee or rule), add it to the note as findings (resolved with the answer and sources; dead_end with what you tried). A RESEARCH LEDGER above lists what earlier tasks settled: build on it and do not search those again. On a matter with a RESEARCH LEDGER, search with google_search (it knows the ledger); use search_web (also guarded) when google_search answers available:false.
 3. Same rules as the chat. Outbound actions (email, upload, form submit, call, post) only through their normal approval; never claim something was sent. Do not start another background task.
 4. Health lab results never go into notes or the result: if the request needs them, finish with status needs_owner (blocked out_of_scope) and say it must be done in chat.
@@ -287,12 +293,12 @@ ${part.request}
 
 OTHER PARTS (not yours; do not do them):
 ${others}
-${sheet ? '\n' + sheet + '\n' : ''}${waitedLine(part.waited_for)}
+${job.setup?.guard ? '\n' + scopeLine(job) + ' Your part gets its share of that.\n' : ''}${sheet ? '\n' + sheet + '\n' : ''}${waitedLine(part.waited_for)}
 ${notes ? 'NOTES YOU SAVED IN AN EARLIER SESSION OF THIS PART (trust them; do not redo that work):\n' + notes : 'NOTES SO FAR: none, this is your first session.'}
 
 HOW TO WORK
 1. Gather what your part needs: read the sources yourself in this session.
-2. After each source or finding, save it with work_note (a heading and a few lines with references: message IDs, Drive file IDs, chat URLs, dates). This session can end at any moment (about ${Math.round(legTimeoutS / 60)} minutes, or a restart); work that is not in a note is lost.
+2. ${job.setup?.guard ? NOTE_RULE(legTimeoutS) + ' A record another part already opened is answered with its R number: cite it and move on.' : `After each source or finding, save it with work_note (a heading and a few lines with references: message IDs, Drive file IDs, chat URLs, dates). This session can end at any moment (about ${Math.round(legTimeoutS / 60)} minutes, or a restart); work that is not in a note is lost.`}
 3. Gather only. Do not send, upload, submit, book, buy or call, and do not draft the owner's final answer: the final session does that. Do not start another background task.
 4. ${BUSY_RULE}
 5. Health lab results never go into notes or your report: if your part needs them, finish with status needs_owner and say so.
@@ -498,6 +504,16 @@ export class DeepWork {
   // Write-through: the copy here changes at once; the store gets the latest version, in order, per task.
   save(job) {
     job.updated = this.now();
+    // hotfix 12: what a task has spent, per session, and the records it keeps only ever grow. A writer holding an older copy (a note
+    // being saved while another helper's model call is charged) no longer writes those back down: with three helpers at work the
+    // task's spend was undercounted, and the budget check read the low figure.
+    const cur = this.cache.get(job.id);
+    if (cur) {
+      if ((cur.spent_usd || 0) > (job.spent_usd || 0)) job.spent_usd = cur.spent_usd;
+      if (cur.spent_by) { const by = {...(job.spent_by || {})}; for (const [k, v] of Object.entries(cur.spent_by)) if (!(by[k] >= v)) by[k] = v; job.spent_by = by; }
+      if ((cur.records || 0) > (job.records || 0)) job.records = cur.records;
+      if (cur.hard_stop && !job.hard_stop) job.hard_stop = cur.hard_stop;
+    }
     this.cache.set(job.id, clone(job));
     const prev = this.chain.get(job.id) || Promise.resolve();
     const next = prev.then(async () => {
@@ -595,6 +611,7 @@ export class DeepWork {
     const refused = await this.allowed(heading + '\n' + text, 'work_note'); if (refused) throw new Error(refused);
     const job = this.get(where.id); if (!job) throw new Error('Unknown task ' + where.id + '.');
     if (job.status !== 'running') throw new Error('Task ' + job.id + ' is ' + job.status + '; stop working on it now.');
+    { const copy = this.guard?.noteProblem(job, heading, text); if (copy) throw new Error(copy); }   // hotfix 12: a note is a pointer, not a copy of a record
     const used = job.notes.reduce((s, x) => s + x.text.length + x.heading.length, 0);
     if (used + text.length > NOTES_MAX_CHARS || job.notes.length >= NOTES_MAX_COUNT) throw new Error(`This task's notes are full (${NOTES_MAX_CHARS.toLocaleString('en-US')} characters or ${NOTES_MAX_COUNT} notes). Write the deliverable now from them (read older ones with work_notes_read), then finish; say in the result what is still to do.`);
     const srcs = cleanSources(sources);
@@ -662,7 +679,7 @@ export class DeepWork {
       return {finished: true, job: job.id, part: part.k, status, note: 'Your report goes to the final session that writes the owner\'s answer. Reply DONE.'};
     }
     // 0.49.1: the finish gate (quality.mjs). Each rule sends the session back once; the second call goes through.
-    if (this.gate) {
+    if (this.gate && !(job.setup?.shape === 'transfer' && job.setup?.guard)) {
       const g = gateFinish(job, {status, result, blocked});
       if (g) { job.gate = {bounced: {...(job.gate?.bounced || {}), [g.rule]: this.now()}}; this.save(job); await this.flush(job.id); throw new Error(g.message); }
     }
@@ -972,6 +989,8 @@ export class DeepWork {
       const open = part.legs[part.legs.length - 1];
       if (open && open.outcome === 'running') { open.outcome = 'lost (the gateway restarted)'; open.ended = new Date(this.now()).toISOString(); this.save(job); }
       if (counted(part.legs) >= this.partLegs) { Object.assign(part, {status: 'stopped', summary: part.summary || `used its ${this.partLegs} work sessions without reporting; its notes are kept`}); this.save(job); return; }
+      // hotfix 12 (T-157: helpers were never checked against the budget): a helper that used its share of the budget stops here
+      if (part.legs.length && this.guard?.partOver(job, k)) { Object.assign(part, {status: 'stopped', summary: part.summary || 'it used its share of the task\'s budget; its notes and the records it opened are kept'}); this.save(job); return; }
       if (this.agents) {
         if (!(await this.ensurePlan(id))) return;
         job = this.get(id); if (!job || job.status !== 'running') return;
@@ -1132,6 +1151,8 @@ export class DeepWork {
       return false;
     }
     if (job.settled || !['done', 'needs_owner'].includes(job.status)) { if (FINAL.includes(job.status) && !job.delivered) await this.deliver(job); return false; }
+    // hotfix 12: a records task ends with its packet, built and posted in code from the records it kept (no gap round, no verifier)
+    if (this.guard && job.setup?.shape === 'transfer' && job.setup?.guard && !job.heavy?.phase) { await this.guard.finishTransfer(job); return false; }
     if (job.status === 'done' && job.gap_pending) job.gap_pending = false;
     // 0.49.1: an answer that leaves items open gets one session to close them (quality.mjs), before the verifier.
     if (job.status === 'done' && this.gate && job.setup && !job.gap_rounds && !job.heavy?.phase) {
@@ -1143,6 +1164,12 @@ export class DeepWork {
         this.save(job);
         return true;
       }
+    }
+    if (job.status === 'done' && this.agents && job.setup?.verifier?.on && needsVerify(job) && this.guard?.noRoomToVerify(job)) {
+      // hotfix 12: the check is paid from the same budget. With none left the answer goes out unchecked, and says so.
+      job.verify_runs = (job.verify_runs || 0) + 1;
+      job.verify = {status: 'not run', reason: `the task had used its budget (${'$' + (job.spent_usd || 0).toFixed(2)} of ${'$' + Number(job.setup.budget_usd).toFixed(2)}); /job ${job.id} verifier on with a higher budget checks it`};
+      this.save(job);
     }
     if (job.status === 'done' && this.agents && job.setup?.verifier?.on && needsVerify(job)) {
       Object.assign(job, {phase: 'verifying', phase_since: this.now()}); this.save(job);
@@ -1427,16 +1454,40 @@ export class DeepWork {
     if (!m || !(c > 0)) return false;
     const id = 'T-' + m[1]; const j = this.cache.get(id); if (!j) return false;
     j.spent_usd = Math.round(((j.spent_usd || 0) + Math.min(c, 49)) * 10000) / 10000;   // the copy here; saved with the next write
+    try { this.guard?.onSpend(j, String(sessionKey), Math.min(c, 49)); } catch { }       // hotfix 12: charged to its session; stopped at 110%
     return true;
   }
   overBudget(job) { return !!(job.setup?.budget_usd && (job.spent_usd || 0) >= job.setup.budget_usd); }
   async budgetStop(job) {
     if (this.heavy && job.heavy?.phase === 'prep') return this.heavy.prepDone(job, {partial: 'it reached the cap for gathering records'});   // 0.58.0
     delete job.waiting;
-    Object.assign(job, {status: 'needs_owner', budget_stop: true, settled: true, result: `It reached its budget of $${Number(job.setup.budget_usd).toFixed(2)} (spent about $${(job.spent_usd || 0).toFixed(2)}) before finishing. Its ${job.notes.length} notes are kept. To continue with more: /job ${job.id} budget AMOUNT.`,
+    // hotfix 12 (T-157, Dec 22): the lead HAD finished; the verifier found issues, the answer was set aside for a fix round, and this
+    // stop then replaced it with "reached its budget before finishing". An answer that exists is delivered, with the verifier's issues.
+    if (job.draft_result && !job.result && (job.gap_pending || job.fix_rounds))
+      return this.deliverSetAside(job, `it reached its budget of $${Number(job.setup.budget_usd).toFixed(2)} (spent about $${(job.spent_usd || 0).toFixed(2)}) before ${job.fix_rounds ? 'the verifier\'s fixes' : 'its open items'} could be worked in`);
+    if (this.guard && job.setup?.shape === 'transfer' && job.setup?.guard) { job.budget_stop = true; this.save(job); return this.guard.finishTransfer(job, {partial: `it reached its cap of $${Number(job.setup.budget_usd).toFixed(2)}`}); }
+    Object.assign(job, {status: 'needs_owner', budget_stop: true, settled: true, result: `It reached its budget of $${Number(job.setup.budget_usd).toFixed(2)} (spent about $${(job.spent_usd || 0).toFixed(2)}) before finishing. Its ${job.notes.length} notes are kept${this.guard ? `: /job ${job.id} notes sends them as one file` + (job.records ? `, /job ${job.id} packet the ${job.records} record${job.records === 1 ? '' : 's'} it opened` : '') : ''}. To continue with more: /job ${job.id} budget AMOUNT.`,
       result_status: 'needs_owner', finished: new Date(this.now()).toISOString(), finished_ms: this.now()});
     this.save(job);
     return this.deliver(job);
+  }
+  // hotfix 12: the answer a task had written and set aside (for a gap round or the verifier's fixes) is delivered as its result. The
+  // verifier's exact corrections are applied in code, each only where its text occurs once, as when no fix round is left (0.57.3).
+  async deliverSetAside(job, why) {
+    const j = this.get(job.id) || job; if (!j.draft_result) return false;
+    let text = j.draft_result, applied = 0;
+    if (j.verify?.status === 'issues' && j.verify.report) {
+      const r = applyReplaces(text, parseReplaces(j.verify.report));
+      if (r.applied && !(await this.allowed(r.text, 'work_note'))) { text = r.text; applied = r.applied; }
+    }
+    delete j.waiting; delete j.budget_stop; delete j.blocked;
+    Object.assign(j, {status: 'done', result: text, result_status: 'done', gap_pending: false, settled: true, delivered: false, finished: new Date(this.now()).toISOString(), finished_ms: this.now(),
+      unfinished_round: clean(why + (applied ? `; ${applied} of the verifier's exact corrections were applied in code` : ''), 300)});
+    if (applied && j.verify) j.verify = {...j.verify, applied};
+    for (const k of ['delivered_parts', 'delivery_sig', 'delivery_error']) delete j[k];
+    this.save(j);
+    await this.deliver(j);
+    return true;
   }
   // 0.57.2: Handover. A running task handed off to the owner's own AI apps stops at its next session boundary (the same place a
   // budget stop happens), closes the browsers it opened, and waits as "handed off" until the owner brings it back.
@@ -1507,7 +1558,7 @@ export class DeepWork {
     const round = job.fix_rounds || 0;
     logRun(job, {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', round});
     if (job.status !== 'done') { job.verify = {status: v.verdict === 'pass' ? 'pass' : v.verdict === 'issues' ? 'issues' : 'unclear', model: m.label, ...fb, report: v.report, round}; this.save(job); return false; }
-    if (v.verdict === 'issues' && round < maxFixRounds(job)) {
+    if (v.verdict === 'issues' && round < maxFixRounds(job) && !this.guard?.noRoomToFix(job)) {   // hotfix 12: no fix round without budget for it; the exact corrections below are applied in code
       Object.assign(job, {status: 'running', fix_rounds: round + 1, draft_result: job.result, result: null, result_status: null, idle_legs: 0, verify: {status: 'issues', model: m.label, report: v.report, round}});
       delete job.finished; delete job.finished_ms;
       job.notes.push({at: this.now(), leg: job.legs.length, heading: round ? 'Verifier issues to fix (second round)' : 'Verifier issues to fix', text: clean(v.report, NOTE_MAX_CHARS)});
@@ -1533,8 +1584,11 @@ export class DeepWork {
     // 0.57.2: the research ledger and the searches already run on the matter (and by this task), rebuilt for every session.
     let research = '';
     try { const r = await this.agents.call('research_pack', {matter: job.matter || null, request: job.request, task: job.id}, true); research = clean(r?.text, 8000); } catch { }
+    // hotfix 12: the records this task keeps in full (R#, what, who opened it), so no session opens or retypes one again
+    let records = '';
+    if (job.setup?.guard) { try { records = clean(recordsBlock(await this.agents.call('handover_record_index', {id: job.id}, true)), 7000); } catch { } }
     // 0.50.0: the task's memory pack rides with the sheet in every session (lead, helpers, verifier).
-    return [sheet, research, clean(job.memory?.text, 6000)].filter(Boolean).join('\n\n');
+    return [sheet, research, records, clean(job.memory?.text, 6000)].filter(Boolean).join('\n\n');
   }
   // A lead that needs another agent or a tool it does not have says so; the owner decides (nothing switches by itself).
   // 0.56.3 (T-72): every tool name PROCURATOR declares (plugin tools and MCP tools), to tell "this agent lacks it" from "nothing does it".
@@ -1684,6 +1738,9 @@ export class DeepWork {
         ...(job.origin === 'routed' && job.route ? [`Started by itself for your message (${job.route}). Start a message with "here:" to keep it in chat; /routing off stops this.`] : []),
         ...(!FINAL.includes(job.status) ? [`Change it: /job ${job.id} agent NAME · model NAME · effort LEVEL · verifier off · budget N · tools full (applies at its next session). /jobcancel ${job.id} stops it.`] : []));
     }
+    if (job.spent_by && Object.keys(job.spent_by).length) lines.push('Cost by session: ' + Object.entries(job.spent_by).map(([k, v]) => `${k === 'lead' ? 'lead' : k === 'verifier' ? 'verifier' : 'helper ' + k.slice(1)} $${Number(v).toFixed(2)}`).join(' · ') +
+      (job.hard_stop ? ' · stopped in mid-session at 110% of the budget' : ''));
+    if (job.setup?.guard) lines.push(`Records kept in full: ${job.records || 0} of at most ${job.records_cap || job.setup.guard.records_cap}${job.records ? ` (/job ${job.id} packet sends them as one file)` : ''} · every note as a file: /job ${job.id} notes`);
     if (job.error) lines.push('Stopped because ' + job.error);
     const shown = full ? job.notes : job.notes.slice(-6);
     if (shown.length) lines.push('', ...shown.map(x => `- ${x.heading}: ${x.text.slice(0, full ? 1500 : 200)}${x.text.length > (full ? 1500 : 200) ? '…' : ''}`));
@@ -1936,7 +1993,7 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
     return (chat ? chat + '\n\n' : '') + groups.join('\n\n') + (browser ? '\n\n' + browser : '') +
       `\n\nUp to ${dw.maxActive} work session${dw.maxActive === 1 ? '' : 's'} at the same time, task packets included${dw.lane ? ` (the server runs ${dw.lane} at once; one stays free for this chat and one for browser-task steps)` : ''}. Effort: ${dw.effortLabel()}.\nDetails: /job ID · stop: /jobcancel ID`;
   });
-  command('job', 'One background task: progress, notes, result. /job T-7 · /job T-7 full · /job T-7 pin|unpin · /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE · /job T-7 auto · /job T-7 close (a task waiting for you) · /job T-7 run (heavy research: run it here) · /job T-7 matter NAME', async a => {
+  command('job', 'One background task: progress, notes, result. /job T-7 · /job T-7 full · /job T-7 notes (every note as a file) · /job T-7 packet (the records it kept) · /job T-7 draft · /job T-7 records N · /job T-7 pin|unpin · /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE · /job T-7 auto · /job T-7 close (a task waiting for you) · /job T-7 run (heavy research: run it here) · /job T-7 matter NAME', async a => {
     const [id, mode, ...rest] = a.split(/\s+/);
     if (/^(?:pin|unpin)$/i.test(mode || '')) {
       const tid = jobIdOf(id); if (!tid || !dw.store.pin) return 'Use /job T-7 pin (or unpin).';
@@ -1951,6 +2008,17 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
       if (j.kind === 'packet' || j.status !== 'needs_owner') return `${j.id} is ${statusWord(j)}; only a task waiting for you can be closed${['queued', 'running'].includes(j.status) ? ` (/jobcancel ${j.id} stops it)` : ''}.`;
       const c = await dw.closeWaiting(j.id, {by: 'owner'});
       return c ? `${j.id} closed. It had waited for you since ${local(j.finished_ms || j.created_ms)}; its notes and result are kept (/job ${j.id}).` : `${j.id} could not be closed now; try again in a moment.`;
+    }
+    if (['notes', 'packet', 'draft', 'records'].includes(field)) {   // hotfix 12: what a task saved, handed over in code (no model, no cost)
+      if (!dw.guard) return 'The work guardrails are not loaded on this gateway.';
+      if (j.kind === 'packet') return 'Task packets keep their own notes (/mission).';
+      if (field === 'notes') return dw.guard.sendNotes(j.id);
+      if (field === 'packet') return dw.guard.sendPacket(j.id);
+      if (field === 'draft') return dw.guard.deliverDraft(j.id);
+      const n = parseInt(rest[0], 10);
+      if (!(n >= 1 && n <= 200)) return `Use /job ${j.id} records N (1 to 200): how many records this task may open. Now: ${j.records_cap || j.setup?.guard?.records_cap || 'no limit'}; it has opened ${j.records || 0}.`;
+      const cur = dw.get(j.id); cur.records_cap = n; dw.save(cur); await dw.flush(cur.id);
+      return `${cur.id} may now open up to ${n} records (it has opened ${cur.records || 0}).`;
     }
     if (field === 'run') {   // 0.58.0: the owner's choice for a task that stopped as heavy research
       if (!dw.heavy) return 'The heavy-research gate is not loaded on this gateway.';

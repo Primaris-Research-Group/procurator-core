@@ -364,7 +364,7 @@ class RunSetup(unittest.TestCase):
         # and the model hint put Terra on it: the whole task was refused at setup ("the lead model terra is not an Anthropic model,
         # and this task carries health data"). Every role now moves to an Anthropic model, with the reason.
         a = store(caller=answer('document-analyst'), taint=lambda t: True)
-        s = a.plan('T-153', 'Continue T-152 and keep adding my emails with Caitlin to the same draft; my health details may go to my own Drive',
+        s = a.plan('T-153', 'Continue T-152 and keep adding my emails with Dana to the same draft; my health details may go to my own Drive',
                    hints={'agent': 'document-analyst', 'model': 'terra', 'verifier': 'sol'})
         self.assertTrue(s['health']); self.assertEqual(s['agent'], 'health-records')
         for role in ('lead', 'helpers'):
@@ -383,7 +383,7 @@ class RunSetup(unittest.TestCase):
         for t in ('search_web', 'web_read', 'google_search', 'memory_search', 'mail_create_draft'):
             self.assertNotIn(t, s['tools'], t)
         # Not a health task: the model asked for stands.
-        n = store(caller=answer('document-analyst')).plan('T-154', 'Catalog the GME emails in my Outlook', hints={'model': 'terra'})
+        n = store(caller=answer('document-analyst')).plan('T-154', 'Catalog the HOA emails in my Outlook', hints={'model': 'terra'})
         self.assertEqual(n['lead']['model'], 'terra'); self.assertFalse(n['health'])
 
     def test_setup_is_json_and_small(self):
@@ -462,7 +462,7 @@ class ResearchFloor(unittest.TestCase):
 
     def test_a_planned_task_gets_the_floor_and_a_health_task_does_not(self):
         a = store(caller=answer('document-analyst', stakes='high', sources=2))
-        setup = a.plan('T-146', 'Catalog the GME emails in my Outlook on the Mac and save them in a Google Doc in my Scion Case folder')
+        setup = a.plan('T-146', 'Catalog the HOA emails in my Outlook on the Mac and save them in a Google Doc in my Harbor Case folder')
         self.assertEqual(setup['agent'], 'document-analyst')
         for t in ('outlook_mail', 'web_browser_open', 'web_browser_close', 'search_web', 'web_read'):
             self.assertIn(t, setup['tools'], t)

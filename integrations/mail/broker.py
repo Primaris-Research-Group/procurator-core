@@ -201,7 +201,7 @@ def normalize(data, assistant=None):
     return result
 
 
-# mail 0.9.8 (Dec 1, the Kevin email: "body: must not have more than 2200 characters"): a long email is reviewed in up to
+# mail 0.9.8 (Dec 1, a long reply: "body: must not have more than 2200 characters"): a long email is reviewed in up to
 # REVIEW_PARTS_MAX consecutive Telegram messages, every character exactly as it will be sent; /mailsend only in the last part.
 BODY_MAX = 12000
 REVIEW_PARTS_MAX = 4

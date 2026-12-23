@@ -54,6 +54,7 @@ import {registerGoogleSearch} from './gsearch.mjs';
 import {registerResearch} from './research.mjs';
 import {registerHandover} from './handover.mjs';
 import {registerHeavy} from './heavy.mjs';
+import {registerWorkGuard} from './workguard.mjs';
 import {registerQuick} from './quickcmd.mjs';
 import {registerTurnBlocks} from './turnblocks.mjs';
 import {withCommandLines} from './cmdlines.mjs';
@@ -141,6 +142,10 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // 0.58.0: the heavy-research gate (heavy.mjs; broker heavy.py): research likely to cost more than the owner's limit does not start by itself;
  // PROCURATOR prepares a work-order pack for his own ChatGPT or Claude plan, takes the return file back, and checks and summarizes it (/heavy).
  registerHeavy(api,{dw,call:broker,ownerContext});
+ // 0.58.5 hotfix 12: work guardrails (workguard.mjs; broker work_shape.py). Records a task opens are kept and moved by code, never retyped
+ // by a model; a note is a pointer; a helper does not reread a kept record; each session is charged to the task's budget as it runs; a
+ // task that reaches its budget delivers what it has. Registered after the heavy gate: its capture hook wraps the prep run's.
+ registerWorkGuard(api,{dw,call:broker,ownerContext});
  // 0.51.7: "close the browser", "close all browsers", "what's running" as the whole message are answered in code, no model call (quickcmd.mjs; /quick off).
  registerQuick(api,{call:broker,ownerContext,dw,dir:'/home/node/.openclaw/procurator-admin'});
  registerSigninWake(broker,(text,key,reason)=>brief.wake(text,key,reason));

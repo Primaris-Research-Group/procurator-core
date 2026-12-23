@@ -63,7 +63,7 @@ test('fileMeta reads the common gog JSON shapes; tools are registered for the ma
  assert.deepEqual(JSON.parse((await tools[0][0]({agentId:'main'}).execute('1',{file_id:'x'})).content[0].text),{ok:1});
 });
 
-// 0.32.3 (Nov 9): three GME .eml files sent in Telegram came through as a raw-MIME preview the bot could not open.
+// 0.32.3 (Nov 9): three HOA .eml files sent in Telegram came through as a raw-MIME preview the bot could not open.
 function media(){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'media-'));const inbound=path.join(root,'media','inbound');fs.mkdirSync(inbound,{recursive:true});
  const ws=path.join(root,'workspace');fs.mkdirSync(ws);
@@ -109,9 +109,9 @@ test('owner_files_recent lists newest first and skips old, empty and linked file
  const recent=tools.find(t=>t[1].name==='owner_files_recent')[0]({agentId:'main'});
  const listed=JSON.parse((await recent.execute('1',{})).content[0].text);assert.equal(listed.files.length,3);
  const [name,hook]=hooks[0];assert.equal(name,'before_prompt_build');
- for(const t of ['Good, here are the emails from GME, I put them in this chat','Tell me if you are able to open these files','[media attached: /home/node/.openclaw/media/inbound/x.eml (message/rfc822)]'])
+ for(const t of ['Good, here are the emails from HOA, I put them in this chat','Tell me if you are able to open these files','[media attached: /home/node/.openclaw/media/inbound/x.eml (message/rfc822)]'])
   assert.equal(hook({prompt:t},{agentId:'main'})?.appendContext,FILE_GUIDANCE,t);
- for(const t of ['What is on my calendar tomorrow?','Check my emails from GME','Draft emails and send them'])assert.equal(hook({prompt:t},{agentId:'main'}),undefined,t);
+ for(const t of ['What is on my calendar tomorrow?','Check my emails from HOA','Draft emails and send them'])assert.equal(hook({prompt:t},{agentId:'main'}),undefined,t);
  assert.equal(hook({prompt:'here is the pdf'},{agentId:'phone'}),undefined);
  assert.ok(FILE_HINT.test('Workflow Request.eml'));
 });

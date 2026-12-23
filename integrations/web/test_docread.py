@@ -114,11 +114,11 @@ class Tests(unittest.TestCase):
         html_only['Subject'] = 'HTML only'; html_only.set_content('<html><style>p{}</style><p>Line&nbsp;one</p><p>Line two &amp; more</p></html>', subtype='html')
         r = self.call('doc_ingest', key='drive:1EmlHtmlOnly01@v1', kind='auto', file=self.drop(html_only.as_bytes()), name='x.eml')
         self.assertIn('Line one\nLine two & more', r['content']); self.assertNotIn('<p>', r['content'])
-        r = self.call('doc_ingest', key='drive:1OutlookMsg001@v1', kind='auto', file=self.drop(docread.OLE + b'\x00' * 100), name='GME.msg')
+        r = self.call('doc_ingest', key='drive:1OutlookMsg001@v1', kind='auto', file=self.drop(docread.OLE + b'\x00' * 100), name='HOA.msg')
         self.assertEqual(r['status'], 'file_not_extractable'); self.assertIn('Outlook .msg', r['note'])
 
     def test_files_the_owner_sent_protected_mail_and_pdf_attachments(self):
-        """0.32.3 (Nov 9): three GME emails sent in Telegram. Files the owner sends have their own key space; a Microsoft
+        """0.32.3 (Nov 9): three HOA emails sent in Telegram. Files the owner sends have their own key space; a Microsoft
         rights-protected email says plainly that it is locked and what the owner can send instead; a PDF attached to a saved
         email is read inline; an old .doc gets its own note."""
         from email.message import EmailMessage

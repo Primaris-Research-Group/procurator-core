@@ -380,7 +380,7 @@
   {
    "name": "job",
    "plugin": "web",
-   "description": "One background task: progress, notes, result. /job T-7 \u00b7 /job T-7 full \u00b7 /job T-7 pin|unpin \u00b7 /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE \u00b7 /job T-7 auto \u00b7 /job T-7 close (a task waiting for you) \u00b7 /job T-7 run (heavy research: run it here) \u00b7 /job T-7 matter NAME"
+   "description": "One background task: progress, notes, result. /job T-7 \u00b7 /job T-7 full \u00b7 /job T-7 notes (every note as a file) \u00b7 /job T-7 packet (the records it kept) \u00b7 /job T-7 draft \u00b7 /job T-7 records N \u00b7 /job T-7 pin|unpin \u00b7 /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE \u00b7 /job T-7 auto \u00b7 /job T-7 close (a task waiting for you) \u00b7 /job T-7 run (heavy research: run it here) \u00b7 /job T-7 matter NAME"
   },
   {
    "name": "jobcancel",

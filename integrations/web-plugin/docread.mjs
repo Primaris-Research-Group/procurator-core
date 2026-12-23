@@ -37,7 +37,7 @@ export function mailSocket(action, args = {}, {sock = MAIL_SOCK, timeoutMs = 900
     s.on('error', reject);
   });
 }
-// 0.32.3 (Nov 9, day-7 test: three GME .eml files sent in Telegram came out "encoded" or not at all). Files the owner sends in
+// 0.32.3 (Nov 9, day-7 test: three HOA .eml files sent in Telegram came out "encoded" or not at all). Files the owner sends in
 // Telegram are saved by the gateway under its media folder; the gateway only shows the model a preview (plain text and PDF; a saved
 // email comes through as raw MIME) and the messaging profile has no file tools. These roots are where such files live.
 export const FILE_ROOTS = (process.env.PROCURATOR_FILE_ROOTS || '/home/node/.openclaw/media/,/home/node/.openclaw/workspace/').split(',').filter(Boolean);

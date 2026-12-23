@@ -105,7 +105,7 @@ export class UsageMeter{
   // 0.56.0: one bucket per model and day (before, the whole day was shown under the day's last model).
   const mk=modelKey(model);if(mk){t.by_model??={};buckets.push(t.by_model[mk]??=ZERO());
    // 0.58.1: the same per model AND source, so /meter cache can say which kind of session sends input the cache does not serve
-   // (Dec 16, OpenAI console: 21% of GPT-6.2 Sol's input was billed uncached, 0.5% of Terra's, and no page says from which sessions).
+   // (Dec 3, OpenAI console: 21% of GPT-6.2 Sol's input was billed uncached, 0.5% of Terra's, and no page says from which sessions).
    t.by_model_src??={};buckets.push(t.by_model_src[mk+'|'+src]??=ZERO());}
   for(const bucket of buckets){bucket.calls++;for(const f of ['input','output','cacheRead','cacheWrite','cost'])bucket[f]+=u[f];if(est)bucket.est=(bucket.est||0)+est;}
   if(model)t.model=String(model).slice(0,60);
@@ -219,7 +219,8 @@ export function registerUsage(api,meter,ownerContext,{call}={}){
   const u=meter.add(event?.usage??event?.lastAssistant?.usage??event?.message?.usage,src,event?.model??event?.lastAssistant?.model,mission,event?.runId??ctx?.runId??ctx?.sessionKey);
   if(u&&mission&&u.cost>0&&call)call('mission_spend',{mission,cost_usd:u.cost},true).catch(()=>{});
   // 0.49.0: a background task's sessions count toward its budget (deepwork.mjs spend; checked at the next session boundary).
-  if(u&&u.cost>0)try{globalThis[Symbol.for('procurator.deepwork')]?.spend?.(c.sessionKey,u.cost);}catch{}
+  // hotfix 12: a model whose cost the gateway does not report (its verifier, a stand-in) is charged at list price, so a budget counts it too.
+  if(u&&(u.cost>0||u.est>0))try{globalThis[Symbol.for('procurator.deepwork')]?.spend?.(c.sessionKey,u.cost>0?u.cost:u.est);}catch{}
   // Per-task model cost (0.17.0): replies in a conversation that is working a browser task are charged to that task.
   const task=u&&call?taskFor(c.sessionKey):null;
   // 0.56.0: an estimate (marked) where the gateway reports no cost, so the Usage tab's cost per completed task is not blank.

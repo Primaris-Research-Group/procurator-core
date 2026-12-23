@@ -61,9 +61,11 @@ class Gate(unittest.TestCase):
         s = plan(self.b)
         for change, why in (({'health': True}, 'health'), ({'agent': 'browser-workflow'}, 'not research'), ({'origin': 'custom'}, 'not research'),
                             ({'pick': {**s['pick'], 'actions': ['mail']}}, 'only PROCURATOR can take')):
-            c = self.h.check('T-1', {**s, **change}, LEGAL)
+            # hotfix 12: an action exempts a task only when the owner's own words ask for one (reading mail is not an action)
+            c = self.h.check('T-1', {**s, **change}, LEGAL + (' Then send it to the clerk by email.' if 'pick' in change else ''))
             self.assertFalse(c['heavy'], change)
             self.assertIn(why, c['why'])
+        self.assertTrue(self.h.check('T-1', {**s, 'pick': {**s['pick'], 'actions': ['mail']}}, LEGAL)['heavy'])
         self.h.configure({'on': False})
         self.assertFalse(self.h.check('T-1', s, LEGAL)['heavy'])
 

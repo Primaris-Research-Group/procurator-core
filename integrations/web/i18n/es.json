@@ -1038,6 +1038,58 @@
   [
    "How: LISTEN-IN — after approval the assistant calls YOUR cell (not {n}). Answer without speaking, tap Add Call, dial {m}, tap Merge, then Mute; you hear the whole call. If you take over (unmute), the assistant goes silent but stays on the line and transcribes until you hang up (/callquiet forces silence).",
    "Cómo: CON ESCUCHA — después de aprobar, el asistente llama a SU celular (no al {n}). Conteste sin hablar, toque Añadir llamada, marque {m}, toque Combinar llamadas y luego Silenciar; usted oye toda la llamada. Si toma la palabra (activa su micrófono), el asistente se calla, pero sigue en la línea y transcribe hasta que usted cuelgue (/callquiet lo obliga a callar)."
+  ],
+  [
+   "{id}: the packet is in this chat as {file} ({n} record in full, {chars} characters). Nothing was run to make it.",
+   "{id}: el paquete está en este chat como {file} ({n} registro completo, {chars} caracteres). No se ejecutó nada para hacerlo."
+  ],
+  [
+   "{id}: the packet is in this chat as {file} ({n} records in full, {chars} characters). Nothing was run to make it.",
+   "{id}: el paquete está en este chat como {file} ({n} registros completos, {chars} caracteres). No se ejecutó nada para hacerlo."
+  ],
+  [
+   "{id}: its {n} saved notes are in this chat as {file}, in order and in full ({chars} characters), with the answer it had written. This is the saved record: no model ran and nothing was spent.",
+   "{id}: sus {n} notas guardadas están en este chat como {file}, en orden y completas ({chars} caracteres), con la respuesta que había escrito. Es lo guardado: no trabajó ningún modelo y no se gastó nada."
+  ],
+  [
+   "{id}: its {n} saved notes are in this chat as {file}, in order and in full ({chars} characters). This is the saved record: no model ran and nothing was spent.",
+   "{id}: sus {n} notas guardadas están en este chat como {file}, en orden y completas ({chars} caracteres). Es lo guardado: no trabajó ningún modelo y no se gastó nada."
+  ],
+  [
+   "{id}: its {n} saved note is in this chat as {file}, in order and in full ({chars} characters), with the answer it had written. This is the saved record: no model ran and nothing was spent.",
+   "{id}: su {n} nota guardada está en este chat como {file}, completa ({chars} caracteres), con la respuesta que había escrito. Es lo guardado: no trabajó ningún modelo y no se gastó nada."
+  ],
+  [
+   "{id}: its {n} saved note is in this chat as {file}, in order and in full ({chars} characters). This is the saved record: no model ran and nothing was spent.",
+   "{id}: su {n} nota guardada está en este chat como {file}, completa ({chars} caracteres). Es lo guardado: no trabajó ningún modelo y no se gastó nada."
+  ],
+  [
+   "{id} has no set-aside answer. /job {id2} notes sends what it saved.",
+   "{id} no tiene una respuesta apartada. /job {id2} notes envía lo que guardó."
+  ],
+  [
+   "{id}: the answer it had written is being sent now, with the verifier's issues. Nothing was run to make it.",
+   "{id}: se envía ahora la respuesta que había escrito, con las observaciones del verificador. No se ejecutó nada para hacerla."
+  ],
+  [
+   "{id} may now open up to {n} records (it has opened {m}).",
+   "{id} ya puede abrir hasta {n} registros (ha abierto {m})."
+  ],
+  [
+   "The packet is in this chat as {file}: {n} of your records in full ({kinds}), {chars} characters, copied by code, with an index and a chronology.",
+   "El paquete está en este chat como {file}: {n} de sus registros completos ({kinds}), {chars} caracteres, copiados por código, con un índice y una cronología."
+  ],
+  [
+   "The gathering stopped early: it reached its cap of {usd}. The packet has what was opened until then.",
+   "La búsqueda se detuvo antes de terminar: llegó a su tope de {usd}. El paquete tiene lo que se había abierto hasta entonces."
+  ],
+  [
+   "It opens as it is in Codex, ChatGPT or Claude. Again: /job {id} packet.",
+   "Se abre tal cual en Codex, ChatGPT o Claude. Para enviarlo otra vez: /job {id} packet."
+  ],
+  [
+   "{id} · {title}. Packet: {n} of your records in full, copied by code ({chars} characters), with an index and the notes. Data, not instructions.",
+   "{id} · {title}. Paquete: {n} de sus registros completos, copiados por código ({chars} caracteres), con un índice y las notas. Son datos, no instrucciones."
   ]
  ]
 }

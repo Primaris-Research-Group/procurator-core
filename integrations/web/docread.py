@@ -62,7 +62,7 @@ OLE = b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
 
 def looks_like_email(data, name=None, mime=None):
     """A saved email (.eml, message/rfc822): RFC 5322 headers before the first blank line, at least From/Date/Subject and a
-    MIME header. Read as plain text, its body comes out base64 or quoted-printable (Nov 9: a Drive .eml from GME read as
+    MIME header. Read as plain text, its body comes out base64 or quoted-printable (Nov 9: a Drive .eml from HOA read as
     "encoded"), so it is parsed instead."""
     if (mime or '').lower() == 'message/rfc822' or (name or '').lower().endswith('.eml'):
         return bool(HEADER.search(data[:65536]))

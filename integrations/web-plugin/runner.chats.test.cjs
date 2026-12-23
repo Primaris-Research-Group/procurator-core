@@ -65,7 +65,7 @@ function convoData(){
   let prev='root',t=1761900000;
   const add=(id,role,content,metadata={})=>{mapping[id]={id,parent:prev,children:[],message:{author:{role},create_time:t+=60,content,metadata}};mapping[prev].children.push(id);prev=id;};
   add('sys','system',{content_type:'text',parts:['You are ChatGPT']},{is_visually_hidden_from_conversation:true});
-  add('u1','user',{content_type:'text',parts:['Please analyse the attached GME email.']},{attachments:[{id:'file-1',name:'GME Nov 2.eml',mime_type:'message/rfc822',size:4096}]});
+  add('u1','user',{content_type:'text',parts:['Please analyse the attached HOA email.']},{attachments:[{id:'file-1',name:'HOA Nov 2.eml',mime_type:'message/rfc822',size:4096}]});
   add('a1tool','assistant',{content_type:'code',text:'search("probation")'});
   add('a1','assistant',{content_type:'text',parts:['Part one of the analysis.']});
   add('a1b','assistant',{content_type:'text',parts:['Part two after a tool call.']});
@@ -73,35 +73,35 @@ function convoData(){
   // an abandoned edit branch off u2 that must NOT appear
   mapping.ghost={id:'ghost',parent:'u2',children:[],message:{author:{role:'assistant'},create_time:t,content:{content_type:'text',parts:['ABANDONED BRANCH']},metadata:{}}};
   mapping.u2.children.push('ghost');
-  return {title:'Analyze GME Email',create_time:1761900000,update_time:t,current_node:prev,mapping};
+  return {title:'Analyze HOA Email',create_time:1761900000,update_time:t,current_node:prev,mapping};
 }
 async function gptData(t){
  const browser=await chromium.launch({executablePath:process.env.PROCURATOR_TEST_CHROME,headless:true});t.after(()=>browser.close());
  const page=await browser.newPage();
  await page.route('https://chatgpt.com/**',route=>{const u=new URL(route.request().url());
   if(u.pathname==='/backend-api/conversation/'+CONVO_ID)return route.fulfill({contentType:'application/json',body:JSON.stringify(convoData())});
-  if(u.pathname.includes('/c/'))return route.fulfill({contentType:'text/html',body:`<title>Analyze GME Email | ChatGPT</title><main><article><div data-message-author-role="assistant"><p>Answer number 60 only</p></div></article></main>${composer}<script>fetch('/backend-api/conversation/${CONVO_ID}')</script>`});
+  if(u.pathname.includes('/c/'))return route.fulfill({contentType:'text/html',body:`<title>Analyze HOA Email | ChatGPT</title><main><article><div data-message-author-role="assistant"><p>Answer number 60 only</p></div></article></main>${composer}<script>fetch('/backend-api/conversation/${CONVO_ID}')</script>`});
   route.fulfill({contentType:'text/html',body:`<main><h1>Home</h1>${composer}</main>`});});
  return {page,input:{connectUrl:'unused',origin:'https://chatgpt.com',read_url:'https://chatgpt.com/c/'+CONVO_ID,project_scope:true,wait_seconds:0},connect:async()=>({contexts:()=>browser.contexts(),close:async()=>{}})};
 }
 test('0.32.2: conversation data gives the whole current branch, in order, with times and attached files',()=>{
  const c=conversationTurns(convoData());
- assert.equal(c.title,'Analyze GME Email');assert.equal(c.turns.length,120);
- assert.equal(c.turns[0].role,'User');assert.match(c.turns[0].text,/^Please analyse the attached GME email\.\n\[Attached file: GME Nov 2\.eml \(message\/rfc822\)\]$/);
+ assert.equal(c.title,'Analyze HOA Email');assert.equal(c.turns.length,120);
+ assert.equal(c.turns[0].role,'User');assert.match(c.turns[0].text,/^Please analyse the attached HOA email\.\n\[Attached file: HOA Nov 2\.eml \(message\/rfc822\)\]$/);
  assert.equal(c.turns[1].text,'Part one of the analysis.\n\nPart two after a tool call.','assistant parts around a tool call are one answer; the tool call itself is left out');
  assert.match(c.turns[119].text,/^Answer number 60 y+\n\[image\]$/);
  assert(!JSON.stringify(c).includes('ABANDONED')&&!JSON.stringify(c).includes('You are ChatGPT'));
- assert.deepEqual(c.attachments.map(a=>a.name),['GME Nov 2.eml']);assert.match(c.turns[0].when,/^2025-\d\d-\d\d \d\d:\d\d UTC$/);
+ assert.deepEqual(c.attachments.map(a=>a.name),['HOA Nov 2.eml']);assert.match(c.turns[0].when,/^2025-\d\d-\d\d \d\d:\d\d UTC$/);
  assert.deepEqual(conversationTurns({}).turns,[]);assert.deepEqual(conversationTurns({mapping:{a:{id:'a',parent:'a',message:null}},current_node:'a'}).turns,[],'a loop ends');
 });
 test('0.32.2: read_chat on a long chat returns all of it from the data ChatGPT loads, not the one turn on screen',async t=>{
  const {page,input,connect}=await gptData(t);
  const r=await run({...input,operation:'chatgpt_chat',full:true},()=>{},connect);
  assert.equal(r.ok,true,JSON.stringify(r).slice(0,400));
- assert.equal(r.chat.extraction,'conversation_data');assert.equal(r.chat.complete,true);assert.equal(r.chat.turns,120);assert.equal(r.chat.title,'Analyze GME Email');
- assert.match(r.chat.text,/^Chat: Analyze GME Email\nStarted: .+\nLast activity: .+\nTurns: 120\nFiles attached in this chat \(names only; their contents are not in this transcript\): GME Nov 2\.eml \(/);
+ assert.equal(r.chat.extraction,'conversation_data');assert.equal(r.chat.complete,true);assert.equal(r.chat.turns,120);assert.equal(r.chat.title,'Analyze HOA Email');
+ assert.match(r.chat.text,/^Chat: Analyze HOA Email\nStarted: .+\nLast activity: .+\nTurns: 120\nFiles attached in this chat \(names only; their contents are not in this transcript\): HOA Nov 2\.eml \(/);
  assert.match(r.chat.text,/\[User · \d{4}-\d\d-\d\d \d\d:\d\d UTC\]\nQuestion number 2 /);assert.match(r.chat.text,/Answer number 60 /);
- assert.deepEqual(r.chat.attachments.map(a=>a.name),['GME Nov 2.eml']);
+ assert.deepEqual(r.chat.attachments.map(a=>a.name),['HOA Nov 2.eml']);
  const paged=await run({...input,operation:'chatgpt_chat',max_chars:1000},()=>{},connect);
  assert.equal(paged.chat.next_offset,1000);assert.equal(paged.chat.visible_text_chars,r.chat.text.length,'the paged path sees the same whole text');
  assert.equal(await untouched(page),undefined);

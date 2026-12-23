@@ -37,6 +37,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import model_catalog
+import work_shape
 
 HERE = Path(__file__).resolve().parent
 BUILTIN_DIR = HERE / 'agents' / 'builtin'
@@ -60,7 +61,7 @@ PACKET_KINDS = ('administrative', 'research', 'legal', 'coding', 'engineering', 
 DRAFT_RE = re.compile(r'\b(?:draft|write|prepare|build|redo|revise)\b[^.\n]{0,60}?\b(?:complaint|petition|pleading|motion|demand(?: letter)?|'
                       r'statement of claim|claim|answer to|brief|filing|counterclaim|affidavit)\b', re.I)
 DEEP_RE = re.compile(r'\b(?:go deep|deep[- ]dive|in[- ]depth|exhaustive(?:ly)?|leave no stone|full(?:est)? analysis)\b', re.I)
-# 0.58.2 (Dec 16, owner): "research this…" in the owner's request lifts the tasks' effort limit (agent_tune.TASK_EFFORT_CAP).
+# 0.58.2 (Dec 3, owner): "research this…" in the owner's request lifts the tasks' effort limit (agent_tune.TASK_EFFORT_CAP).
 RESEARCH_RE = re.compile(r'\bresearch\s+th(?:is|ese)\b(?!\s+(?:week|month|year|morning|afternoon|evening|weekend|time)\b)', re.I)
 STEP_TYPES = ('research', 'browse', 'mail', 'calendar', 'call', 'write', 'build', 'ask', 'wait', 'work', 'appointment', 'refill',
               'portal_read', 'health_log')
@@ -704,7 +705,19 @@ class Agents:
         a = self.effective(pick['agent'])
         cc = self.connector_classes()
         is_health = health or health_agent(a, cc) or pick['agent'] == 'health-records'
+        # 0.58.5 hotfix 12 (T-157): the task's shape and scope, from the owner's own words, in code (work_shape.py). A task packet keeps
+        # its own budgets and a health task its own rules: neither gets a shape or the guardrails.
+        shape = work_shape.classify(request, research=pick['research'], drafting=pick['drafting'], deep=pick['deep'], health=is_health or packet)
+        # A helpers setting the owner made (the dashboard's agent settings, or an agent of his own) is his: it is not moved to the routine model.
+        helpers_owner = a.get('origin') == 'custom' or (a['id'] in self.builtins and 'helpers' in self.settings_of(a['id'])[0])
+        pick = {**pick, 'shape': shape['shape'], 'helpers_owner': helpers_owner}
         setup = self.tuner.tune(a, pick, hints=hints, health=is_health, models=models(), free_helpers=4)
+        if not (is_health or packet):
+            setup['guard'] = {'v': 1, 'shape': setup.get('shape') or 'analysis', 'why': shape['why'], 'window': shape['window'],
+                              'records_cap': work_shape.RECORD_CAPS['transfer' if setup.get('shape') == 'transfer' else 'research' if (pick['research'] or pick['deep']) else 'analysis'],
+                              'verifier_records': work_shape.VERIFIER_RECORDS, 'note_chars': work_shape.NOTE_POINTER_CHARS,
+                              'gather_share': 0.6, 'verify_share': 0.15, 'hard': 1.1}
+            setup['reasons']['shape'] = ('moving records: %s' if setup.get('shape') == 'transfer' else 'analysis: %s') % shape['why']
         # Tools for each role.
         removed = setup.pop('_removed_connectors', [])
         trimmed = copy.deepcopy(a)
@@ -739,7 +752,7 @@ class Agents:
                       'instructions': (a['instructions'] + ('\n\n' + a['extra_instructions'] if a.get('extra_instructions') else ''))[:8000],
                       'rules': (a['rules'] + a.get('extra_rules', []))[:30], 'read_first': a['read_first'], 'health': is_health,
                       'privacy': a['privacy'] if not is_health else {**a['privacy'], 'health': True, 'memory': 'off', 'machines': 'home', 'branch_chats': False},
-                      'model_notes': a.get('model_notes', {}), 'pick': {k: pick.get(k) for k in ('by', 'confidence', 'complexity', 'stakes', 'sources', 'leaves_box', 'actions', 'reason', 'drafting', 'deep', 'research')},
+                      'model_notes': a.get('model_notes', {}), 'pick': {k: pick.get(k) for k in ('by', 'confidence', 'complexity', 'stakes', 'sources', 'leaves_box', 'actions', 'reason', 'drafting', 'deep', 'research', 'shape')},
                       'planned_at': self.now(), 'connectors_trimmed': removed})
         problems = self.setup_problems(setup)
         if problems:

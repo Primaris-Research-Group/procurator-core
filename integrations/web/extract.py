@@ -140,7 +140,7 @@ class Extractor:
             record = self._read(sha + '.json')
             if record and (record['status'] != 'running' or sha in self.jobs):
                 return record
-        # 0.38.5: a saved email. docread has parsed these since 0.32.3 (a Drive .eml from GME read as "encoded"
+        # 0.38.5: a saved email. docread has parsed these since 0.32.3 (a Drive .eml from HOA read as "encoded"
         # when taken as plain text), so the same reader is used here rather than a second implementation.
         if kind == 'eml':
             import docread

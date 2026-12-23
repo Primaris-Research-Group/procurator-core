@@ -33,7 +33,7 @@ conv_status conv_scopes conv_thread_ensure conv_archive conv_route_bind conv_rou
 conv_session_scope conv_reply conv_recent conv_search conv_context conv_shared_block conv_shared_list conv_shared_forget conv_capacity conv_posts_wait conv_post_done progress_source progress_check progress_outcome conv_threads conv_thread_find
 answer_cases answer_case_get answer_case_add answer_case_remove answer_grade
 web_confirmations research_record research_findings research_pack research_status research_ledger research_set research_seed research_last_task research_trail
-handover_status handover_set handover_handoff handover_end handover_summary handover_return_owner handover_outside handover_perms handover_send handover_brief handover_asset_add handover_prep_open handover_prep_state handover_return_file heavy_check heavy_set heavy_setup heavy_status research_link_task connector_perms'''.split()),   # 0.38.0 owner commands: /emailsite /healthsite /healthrecords; 0.47.0 the work store (plugin plumbing on the owner socket)
+handover_status handover_set handover_handoff handover_end handover_summary handover_return_owner handover_outside handover_perms handover_send handover_brief handover_asset_add handover_prep_open handover_prep_state handover_return_file handover_packet_send handover_notes_send handover_record_index heavy_check heavy_set heavy_setup heavy_status research_link_task connector_perms'''.split()),   # 0.38.0 owner commands: /emailsite /healthsite /healthrecords; 0.47.0 the work store (plugin plumbing on the owner socket)
     'mail': {'assistant_address_set', 'cal_approve', 'send', 'trash', 'sms_send', 'auto_cc_set', 'mail_name', 'mail_name_set'},   # mail 0.9.7: /mailname
 }
 

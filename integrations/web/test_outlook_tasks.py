@@ -15,7 +15,7 @@ REQ = lambda b, tid, rc: b.call('task_requirements', {'id': tid, 'runtime_contex
 OUTLOOK = 'https://outlook.cloud.microsoft'
 MAIL = OUTLOOK + '/mail/'
 SEARCH_LABEL = 'Search for email, meetings, files and more.'
-GOAL = "Read-only: search the owner's Outlook mailbox for emails in which he asked GME to sign his Alabama medical license paperwork."
+GOAL = "Read-only: search the owner's Outlook mailbox for emails in which he asked HOA to sign his Alabama medical license paperwork."
 
 
 def spec(**extra):
@@ -34,7 +34,7 @@ def plan(kind, ctl, value):
 class SearchBoxTests(unittest.TestCase):
     def test_outlooks_search_box_takes_words_about_the_task_without_listing_them(self):
         self.assertTrue(search_box(field(SEARCH_LABEL)))
-        for words in ['Alabama', 'Alabama medical license', 'license GME', 'Alabama Board of Medical Examiners']:
+        for words in ['Alabama', 'Alabama medical license', 'license HOA', 'Alabama Board of Medical Examiners']:
             self.assertEqual(research_decision(spec(), plan('fill', field(SEARCH_LABEL), words)), (True, None), words)
         # As the Nov 19 report recorded it: a combobox labelled just "Search", its long text only in the hint.
         real = field('Search') | {'placeholder': SEARCH_LABEL}
@@ -85,8 +85,8 @@ class PauseTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.provider = Provider(); self.b = Broker(Path(self.tmp.name) / 't.sqlite3', self.provider)
         self.s = self.b.call('open', {'request_id': 'outlook-open-1', 'url': 'practice'})
         with self.b.db() as db: db.execute('UPDATE sessions SET origin=?,url=?,practice=0 WHERE id=?', (OUTLOOK, MAIL, self.s['id']))
-        self.provider.snap.update({'url': MAIL, 'title': 'Mail', 'text': 'Inbox', 'controls': [row('e%d' % i, 'Message %d from GME' % i) for i in range(1, 4)]})
-        t = self.b.call('task_prepare', {'request_id': 'outlook-task-1', 'session_id': self.s['id'], 'title': 'Read GME mail', 'goal': 'Read the GME messages.', 'mode': 'research', 'facts': []})
+        self.provider.snap.update({'url': MAIL, 'title': 'Mail', 'text': 'Inbox', 'controls': [row('e%d' % i, 'Message %d from HOA' % i) for i in range(1, 4)]})
+        t = self.b.call('task_prepare', {'request_id': 'outlook-task-1', 'session_id': self.s['id'], 'title': 'Read HOA mail', 'goal': 'Read the HOA messages.', 'mode': 'research', 'facts': []})
         self.b.call('task_review', {'id': t['id']})
         r = self.b.tasks.row(t['id']); self.b.call('task_activate', {'id': t['id'], 'hash': r['hash'][:16], 'context': CONTEXT}, True)
         self.t, self.n, self.real = t['id'], 0, self.provider.run

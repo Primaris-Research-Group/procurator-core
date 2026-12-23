@@ -31,6 +31,18 @@ COLLECT_DROP = ('work_suggest_agent', 'document_look', 'project_sources')
 KEEP_RISKS = ('read', 'own_write')
 HISTORY_DAYS = 90
 MIN_HISTORY = 5
+# 0.58.5 hotfix 12 (T-157, Dec 22): a $4.50 Document analyst task started by itself. The gate skips "an action only PROCURATOR can
+# take", and the selection model names mail or browser for a request that only READS mail ("transcribe this email conversation").
+# Reading is not an action: a research task is exempt only when the owner's own words ask for something to be sent, booked,
+# submitted, bought or signed in to.
+OUTWARD_WORDS = re.compile(r"\b(?:send|sends|sending|reply|replies|respond|forward|text (?:him|her|them|me)|call|phone|ring|book|reserve|schedule|"
+                           r"submit|file (?:it|this|the|a|an|my)|post|order|buy|purchase|pay|sign (?:me )?(?:in|up)|log ?in|fill (?:out|in)|upload|apply|"
+                           r"cancel|renew|enroll|register"
+                           # 0.59.2: the same in Spanish (stems with their endings; "llame", "llámalos", "envíeselo")
+                           r"|env[ií](?:a|e|ar|ale|ele|alo|elo|aselo|eselo|[aá]rselo)|mand(?:a|e|ar|ale|ele|alo|elo|aselo|eselo)|respond(?:e|a|er|ele|ale)|contest(?:a|e|ar|ale|ele)|reenv[ií](?:a|e|ar|ale|ele)"
+                           r"|ll[aá]m(?:a|e|ar|alo|ala|alos|elo|ela|elos)|reserv(?:a|e|ar|ame|eme)|agend(?:a|e|ar|ame|eme)|present(?:a|e|ar|alo|elo)|public(?:a|ar)|publique|ped(?:ir)|pid(?:e|a|eme|ame)"
+                           r"|compr(?:a|e|ar|ame|eme|alo|elo)|pag(?:a|ar|alo)|pague(?:lo)?|inici(?:a|e|ar)\s+sesi[oó]n|llen(?:a|e|ar)|rellen(?:a|e|ar)|sub(?:e|a|ir)|cancel(?:a|e|ar|alo|elo)"
+                           r"|renuev(?:a|e)|renovar|inscrib(?:e|a|ir|eme|ame)|registr(?:a|e|ar|ame|eme))\b", re.I)
 RUN_HERE = re.compile(r"\b(?:run (?:it|this|that)(?: task| research)? here|run here|use (?:the |procurator'?s? |your (?:own )?)api|"
                       r"on (?:the |procurator'?s? )api|do(?: not|n'?t) hand (?:it|this) off|no hand-?off)\b", re.I)
 
@@ -173,7 +185,7 @@ class Heavy:
             out['why'] = 'health work never leaves PROCURATOR'
         elif setup.get('origin') == 'custom' or setup.get('agent') not in RESEARCH_AGENTS:
             out['why'] = 'not research another app could do'
-        elif acts:
+        elif acts and OUTWARD_WORDS.search(str(request or '')):
             out['why'] = 'it asks for an action only PROCURATOR can take (%s)' % ', '.join(acts[:3])
         elif est['high'] >= s['usd'] or lead in BIG_LEADS:
             out['heavy'] = True

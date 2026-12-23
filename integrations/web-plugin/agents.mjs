@@ -375,7 +375,7 @@ export function resultHead(job, {took = 0, verb = 'done'} = {}) {
 
 export function reasonsLine(setup) {
   const r = setup?.reasons || {}, pick = setup?.pick || {};
-  return [`agent: ${pick.reason || pick.by || '?'}`, r.effort && `effort: ${r.effort}`, r.helpers && `helpers: ${r.helpers}`, r.verifier && `verifier: ${r.verifier}`,
+  return [`agent: ${pick.reason || pick.by || '?'}`, r.shape && `shape: ${r.shape}`, r.model && r.model !== 'the agent\'s default' && `model: ${r.model}`, r.effort && `effort: ${r.effort}`, r.helpers && `helpers: ${r.helpers}`, r.verifier && `verifier: ${r.verifier}`,
     r.tools && r.tools !== 'every tool of the agent' && `tools: ${r.tools}`].filter(Boolean).join('; ');
 }
 

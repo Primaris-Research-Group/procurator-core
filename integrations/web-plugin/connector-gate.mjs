@@ -91,6 +91,10 @@ export const SCOPE_KEY = Symbol.for('procurator.agentScope');
 // (heavy.mjs). A prep run's full reads of the owner's records are copied into the work-order pack by code, so the model never
 // retypes a record. Offered, never awaited; a missing or failing hook changes nothing about the call.
 export const CAPTURE_KEY = Symbol.for('procurator.assetCapture');
+// 0.58.5 hotfix 12 (work guardrails, workguard.mjs): before a tool runs in a task session, the web plugin's guard is asked. It may
+// refuse the call (the task's budget share is used, its record limit is reached) or answer it in code (a record this task already
+// keeps is not read twice). {refuse: text} or {answer: text}; anything else, a missing hook or a hook that throws: the call runs.
+export const GUARD_KEY = Symbol.for('procurator.taskGuard');
 const SCOPED = /^agent:main:(?:deepwork-|mission-)/;
 // v0.4.0 (MA-01, conversations): a conversation session (agent:main:conv-<thread>: Core, PROCURATOR-X or one run) gets tools
 // and context only from its binding on the server (broker conversations.py; web-plugin conversations.mjs publishes the lookup
@@ -185,6 +189,12 @@ export function scoped(tool, opts, ctx, wrap, registry = globalThis) {
   const guard = t => (!t || typeof t.execute !== 'function') ? t : { ...t, async execute(...args) {
     const now = scopeFor(ctx?.sessionKey, registry);
     if (now && !now.tools.has(t.name)) return refuse(`Tool ${t.name} is not part of this task's agent${now.agent ? ' (' + now.agent + ')' : ''}${now.why ? ': ' + now.why : ''}. Nothing was done. If the task needs it, say so with work_suggest_agent.`);
+    try {
+      const g = registry[GUARD_KEY];
+      const v = typeof g === 'function' ? await g(ctx?.sessionKey, t.name, args[1]) : null;
+      if (v && typeof v.refuse === 'string' && v.refuse) return refuse(v.refuse);
+      if (v && typeof v.answer === 'string' && v.answer) return { content: [{ type: 'text', text: v.answer }] };
+    } catch { }
     const out = await t.execute(...args);
     try { const cap = registry[CAPTURE_KEY]; if (typeof cap === 'function') cap(ctx?.sessionKey, t.name, args[1], out); } catch { }
     return out;

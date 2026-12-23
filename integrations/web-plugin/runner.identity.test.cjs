@@ -63,9 +63,9 @@ test('the defect, measured: the positional path matches 2-3 elements on web-comp
 test('typing reaches the reviewed search box and only it (light DOM under a component)',async t=>{
   const o=await open(t,SHELL);if(!o)return;
   const s=await snapshot(o.page);
-  const r=await o.act(s,[{kind:'fill',control:by(s,'Search'),value:'GME'}]);
+  const r=await o.act(s,[{kind:'fill',control:by(s,'Search'),value:'HOA'}]);
   assert.equal(r.ok,true,JSON.stringify(r).slice(0,300));
-  assert.deepEqual(await o.page.evaluate(()=>[document.querySelector('input').value,document.querySelector('app-shell').shadowRoot.querySelector('input').value]),['GME','']);
+  assert.deepEqual(await o.page.evaluate(()=>[document.querySelector('input').value,document.querySelector('app-shell').shadowRoot.querySelector('input').value]),['HOA','']);
   const s2=await snapshot(o.page);
   const r2=await o.act(s2,[{kind:'fill',control:by(s2,'Shell filter'),value:'inbox'}]);
   assert.equal(r2.ok,true,JSON.stringify(r2).slice(0,300));
@@ -130,21 +130,21 @@ test('an element that only moved down the list (a new row arrived above it) is s
 
 test('a rebuilt list: a routine click finds the one row with that name; two alike, or a final step, do not',async t=>{
   const rows=names=>names.map(n=>`<div role="option" tabindex="0" aria-label="${n}" onclick="log.textContent+='${n};'">${n}</div>`).join('');
-  const o=await open(t,`<p id="log"></p><div id="list" role="listbox">${rows(['From GME: schedule','From Leaveco: claim'])}</div>`);if(!o)return;
-  const s=await snapshot(o.page);const gme=by(s,'From GME: schedule');
-  await o.page.evaluate(h=>{document.getElementById('list').innerHTML=h;},rows(['From IT: password','From GME: schedule','From Leaveco: claim']));   // every row is a new element
+  const o=await open(t,`<p id="log"></p><div id="list" role="listbox">${rows(['From HOA: schedule','From Leaveco: claim'])}</div>`);if(!o)return;
+  const s=await snapshot(o.page);const gme=by(s,'From HOA: schedule');
+  await o.page.evaluate(h=>{document.getElementById('list').innerHTML=h;},rows(['From IT: password','From HOA: schedule','From Leaveco: claim']));   // every row is a new element
   const now=await snapshot(o.page);
-  assert.notEqual(by(now,'From GME: schedule').stable_id,gme.stable_id,'a new element');
+  assert.notEqual(by(now,'From HOA: schedule').stable_id,gme.stable_id,'a new element');
   assert.equal(findLive(now,gme,'click','full'),null,'never for a final, commit or protected step');
-  assert.equal(findLive(now,gme,'click','page').label,'From GME: schedule');
+  assert.equal(findLive(now,gme,'click','page').label,'From HOA: schedule');
   const r=await o.act(s,[{kind:'click',control:gme}],'page');
   assert.equal(r.ok,true,JSON.stringify(r).slice(0,300));
-  assert.equal(await o.page.locator('#log').textContent(),'From GME: schedule;');
+  assert.equal(await o.page.locator('#log').textContent(),'From HOA: schedule;');
   const s2=await snapshot(o.page);const leaveco=by(s2,'From Leaveco: claim');
   await o.page.evaluate(h=>{document.getElementById('list').innerHTML=h;},rows(['From Leaveco: claim','From Leaveco: claim']));
   const twice=await o.act(s2,[{kind:'click',control:leaveco}],'page');
   assert.equal(twice.ok,false);assert.equal(twice.reason,'page_changed','two rows with the same name: not guessed');
-  assert.equal(await o.page.locator('#log').textContent(),'From GME: schedule;');
+  assert.equal(await o.page.locator('#log').textContent(),'From HOA: schedule;');
 });
 
 // A web app that never stops talking to its server: a ping every 400 ms and a long-poll that is always open.
@@ -190,7 +190,7 @@ test('speed: typing in a search box waits for the debounced results, without wai
   const o=await open(t,html);if(!o)return;
   await o.page.waitForTimeout(500);
   let took=Infinity;
-  for(const word of ['GME','Leaveco']){
+  for(const word of ['HOA','Leaveco']){
     const s=await snapshot(o.page);
     const t0=Date.now();
     const r=await o.act(s,[{kind:'fill',control:by(s,'Search'),value:word}]);
@@ -235,9 +235,9 @@ test('one process per operation: it ends when it has answered, and the next proc
   assert.ok(read.exited-read.answered<1500,`the process stayed ${read.exited-read.answered} ms after its answer (0.38.6: 2,500 ms on every operation)`);
   const box=read.out.snapshot.controls.find(c=>c.label==='Search');
   // A DIFFERENT process acts on what the first one listed: the numbers live in the page, not in the driver.
-  const act=await driverProcess({...base,operation:'act',expected_mode:'page',expected_page:crypto.createHash('sha256').update(origin).digest('hex'),steps:[{kind:'fill',control:box,value:'GME'}]});
+  const act=await driverProcess({...base,operation:'act',expected_mode:'page',expected_page:crypto.createHash('sha256').update(origin).digest('hex'),steps:[{kind:'fill',control:box,value:'HOA'}]});
   assert.equal(act.out.ok,true,JSON.stringify(act.out).slice(0,300));
-  assert.equal(act.out.snapshot.title,'typed:GME');
+  assert.equal(act.out.snapshot.title,'typed:HOA');
   assert.ok(act.exited-act.answered<1500);
 });
 
