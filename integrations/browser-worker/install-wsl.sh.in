@@ -136,12 +136,12 @@ WORKER_B64
 base64 -d > "$BASE/runner.cjs.new" <<'RUNNER_B64'
 __RUNNER_B64__
 RUNNER_B64
-# 1.3.0: the sign-in vault's machine side (vault_machine.py, webauthn.py, vault_driver.cjs; 1.5.0: okta_flow.cjs, okta_steps.cjs; 1.7.0: signin_map.cjs). It does nothing until this
+# 1.3.0: the sign-in vault's machine side (vault_machine.py, webauthn.py, vault_driver.cjs; 1.5.0: okta_flow.cjs, okta_steps.cjs; 1.7.0: signin_map.cjs; 1.9.2: signin_words). It does nothing until this
 # machine is paired (browser_worker.py vault-pair).
 base64 -d <<'VAULT_B64' | tar -xzf - -C "$BASE"
 __VAULT_B64__
 VAULT_B64
-chmod 600 "$BASE/vault_machine.py" "$BASE/webauthn.py" "$BASE/vault_driver.cjs" "$BASE/signin_map.cjs" "$BASE/okta_flow.cjs" "$BASE/okta_steps.cjs"
+chmod 600 "$BASE/vault_machine.py" "$BASE/webauthn.py" "$BASE/vault_driver.cjs" "$BASE/signin_map.cjs" "$BASE/signin_words.cjs" "$BASE/signin_words.json" "$BASE/okta_flow.cjs" "$BASE/okta_steps.cjs"
 chmod 700 "$BASE/browser_worker.py.new"; mv "$BASE/browser_worker.py.new" "$BASE/browser_worker.py"; chmod 600 "$BASE/runner.cjs.new"; mv "$BASE/runner.cjs.new" "$BASE/runner.cjs"
 KEEPRELAY="${PROCURATOR_KEEP_RELAY:-0}" HOSTARG="$HOST" KEYARG="$KEY" LABELARG="$LABEL" CHROME="$(lin google-chrome)" NODEARG="$NODE" python3 - "$BASE/config.json" "$BASE" <<'PY'
 import json,os,sys
@@ -235,11 +235,6 @@ elif [ -z "${PROCURATOR_JOIN:-}" ] && ! grep -q 'not-joined.invalid' "$BASE/conf
   p "  This PC is already added to your server (it answered just now); nothing to join." "  Esta PC ya está añadida a su servidor (acaba de responder); no hay nada que añadir."; JOINED=1
 elif [ -n "${PROCURATOR_JOIN:-}" ] || [ -t 0 ]; then
   p "  On the dashboard: Machines > Add a computer > Make a join code, and paste the join line here." "  En el panel: Computadoras > Añadir una computadora > Crear un código, y pegue aquí la línea que aparece."
-  [ "$PROCURATOR_LANG" != es ] || printf '%s\n' \
-    "  Las próximas preguntas salen en inglés:" \
-    "    'Paste the join line'  =  pegue la línea del panel (dirección del servidor y código)" \
-    "    'Pairing code'         =  código de vinculación: compárelo con el que muestra el panel en Computadoras;" \
-    "                              si es el mismo, toque 'Mismo código: añadir' en su teléfono (Face ID). Si es distinto, no lo apruebe."
   if python3 "$BASE/browser_worker.py" join ${PROCURATOR_JOIN:+"$PROCURATOR_JOIN"}; then
     JOINED=1
     pkill -f "$BASE/browser_worker.py run" 2>/dev/null || true      # the keeper loop starts it again with the new connection

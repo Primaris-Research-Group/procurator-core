@@ -56,6 +56,17 @@ The rules that decide whether a click needs the owner are lists of words. `page_
 
 The screens for hidden instructions, emergencies and saved preferences read Spanish too.
 
+## Sign-in pages in Spanish
+
+The vault's driver runs on the owner's computer and has its own lists of words: which button is the form's own, which must never be pressed, what a wrong password looks like, where a code can be sent. `signin_words.json` holds the Spanish phrases of sign-in pages and the English words those rules already use. Two readers use the one table: `signin_words.cjs` on the computer and `signin_words.py` on the server.
+
+- **Only what a rule reads is translated.** What the driver reports, shows the owner or looks for again is the site's own text.
+- **Never looser.** Every label the vault refuses in English is refused in Spanish, before and after the password. "Aceptar" counts as accepting, never as OK. "Salir" alone is not proof of being signed in.
+- **A word with two meanings takes the stricter one.** "Clave" is a password, "clave dinámica" and "clave temporal" are codes, "clave de acceso" is a passkey, and "ClaveÚnica" is another service's sign-in.
+- **English text comes back unchanged,** so an English page takes the path it took before.
+
+The tests turn every sign-in test page into Spanish, in two ways of speaking, and expect the English result (`spanish_twins.cjs`). To add a phrase, put it in `signin_words.json` before any shorter phrase that starts the same way, add a case to `signin_words_cases.json`, and run `node --test signin_words.test.cjs` in `integrations/browser-worker` and `python3 -m unittest test_signin_words` in `integrations/web`. The table travels inside the computer's installer: run `bundle.py` after a change.
+
 ## An add-on's words
 
 An add-on brings `i18n/es.<id>.json` and `i18n/pages_es.<id>.json`, lists them among its files, and they are read beside PROCURATOR's own. PROCURATOR-X uses both. See [Add-ons and layers](04-add-ons-and-layers.md).
@@ -73,4 +84,4 @@ An add-on brings `i18n/es.<id>.json` and `i18n/pages_es.<id>.json`, lists them a
 
 ## Not in this release
 
-The browser worker's own two questions and its import page, `procurator setup` and `procurator doctor`, the manual, a vault sign-in on a sign-in page in Spanish, and any third language.
+The browser worker's `vault-passkey` and `owner-chrome` commands, `procurator setup` and `procurator doctor`, the manual, and any third language.

@@ -16,20 +16,22 @@ import hashlib
 import json
 import re
 
+import signin_words as W      # 0.59.0: every word rule below reads Spanish too, from the same table as the computer's
+
 V = 1
 PATH_KINDS = ('press_entry', 'press_tab', 'dismiss_popup')
 SCREEN_KINDS = ('identify', 'identify_password', 'password')
 HUMAN = ('none', 'box_a_person_ticks', 'background', 'challenge')
 ROLES = ('user_id', 'password', 'extra')
 STOPS = ('site_blocks_automation', 'already_signed_in', 'sign_up_only', 'no_password_way', 'not_a_sign_in_page')
-SECRET_LIKE = re.compile(r'\b(pin|passcode|pass ?word|password|ssn|social security|date of birth|birth ?date|dob|birthday|security (question|answer|code)|'
+SECRET_LIKE = W.strict(r'\b(pin|passcode|pass ?word|password|ssn|social security|date of birth|birth ?date|dob|birthday|security (question|answer|code)|'
                          r'answer|mother\'?s?|maiden|account (number|no|#)|routing|member (id|number|no)|card|cvv|cvc|tax id|ein|tin|last ?(4|four)|'
-                         r'zip|postal|verification)\b', re.I)
-DENY = re.compile(r'\b(create( an| your| a| my| new)? account|join|register|sign ?up|buy|purchase|pay|checkout|check out|place order|subscribe|delete|remove|'
-                  r'cancel (my )?account|accept( all)?|agree|i am human|not a robot|verify (that )?you are (a )?human|book now|reserve)\b', re.I)
-SIGNIN_WORDS = re.compile(r'\b(sign ?in|log ?in|login|welcome back|returning|existing (customer|member|user)|my account|account)\b', re.I)
-SOCIAL = re.compile(r'\b(with|via|using) (apple|google|facebook|microsoft|amazon|paypal|twitter|x|linkedin|github|yahoo)\b|'
-                    r'^(apple|google|facebook|microsoft|amazon|paypal|twitter|linkedin|github|yahoo)$', re.I)
+                         r'zip|postal|verification)\b', box=True)
+DENY = W.strict(r'\b(create( an| your| a| my| new)? account|join|register|sign ?up|buy|purchase|pay|checkout|check out|place order|subscribe|delete|remove|'
+              r'cancel (my )?account|accept( all)?|agree|i am human|not a robot|verify (that )?you are (a )?human|book now|reserve)\b')
+SIGNIN_WORDS = W.bi(r'\b(sign ?in|log ?in|login|welcome back|returning|existing (customer|member|user))\b')   # 0.59.0: no longer "account": it is in the very labels DENY names ("Delete account")
+SOCIAL = W.strict(r'\b(with|via|using) (apple|google|facebook|microsoft|amazon|paypal|twitter|x|linkedin|github|yahoo)\b|'
+                    r'^(apple|google|facebook|microsoft|amazon|paypal|twitter|linkedin|github|yahoo)$')
 PRESSABLE_TAGS, PRESSABLE_ROLES = ('button', 'a', 'summary'), ('button', 'tab', 'link', 'menuitem')
 LOC_KEYS = ('tag', 'type', 'role', 'id', 'name', 'label', 'placeholder', 'in_dialog')
 

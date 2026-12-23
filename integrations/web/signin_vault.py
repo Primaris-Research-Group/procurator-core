@@ -43,6 +43,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import signin_map as SM
+import page_lang as PL
+import signin_words as W      # 0.59.0: a sign-in's second screen is read in Spanish too
 from lanes import machine_name, machine_word
 from site_logins import site_domain
 from signin_agent import SigninAgent
@@ -66,7 +68,7 @@ SECOND_STEP_S = 600          # ten minutes from the hand-over
 # no second step was open, the ordinary tools refused Submit as a sign-in step, and the owner's yes had nowhere to go). A sign-in the
 # machine calls finished also opens the second step, but it acts only on a page of the site that still asks to verify: a verification
 # screen, where to send a code, a code box. On any other page (the account itself) it reads and does nothing.
-SS_STILL_ASKS = re.compile(r"verify (?:your )?(?:identity|account|it.?s (?:really )?you)|verification (?:code|method)|one.?time (?:code|pass)|passcode|security code|"
+SS_STILL_ASKS = W.bi(r"verify (?:your )?(?:identity|account|it.?s (?:really )?you)|verification (?:code|method)|one.?time (?:code|pass)|passcode|security code|"
                            r"send (?:a |the |your |my )?(?:verification |security )?code|enter (?:the |your )?(?:\d.digit )?code|code (?:we )?sent|confirm (?:your identity|it.?s (?:really )?you)|"
                            r"two.?step|2.?step|two.?factor|multi.?factor|receive (?:a |the |your )?code|send code via|"
                            # 0.56.1 (F14): the other screens a site puts between the password and the account
@@ -89,13 +91,13 @@ SECOND_STEP_REASONS = ('another_screen_after_password', 'another_screen_after_co
                        'no_code_box_after_choice', 'choice_not_offered', 'choice_screen_gone', 'choice_press_failed', 'choice_unreadable',
                        'too_many_choice_screens', 'consult_limit_reached')
 SECOND_STEP_SCREENS = ('after_password', 'after_choice')     # unknown screens the machine reports once the password is in
-SS_BOT = re.compile(r"captcha|not\s+a\s+robot|i\s*(?:am|'m|’m)\s+(?:a\s+)?human|press\s*(?:&|and)\s*hold|verify\s+(?:that\s+)?you(?:'re|’re|\s+are)\s+(?:a\s+)?human|human\s+verification", re.I)
-SS_ACCOUNT = re.compile(r"\b(?:create|open|register)\b.{0,24}\baccount\b|\bsign\s*up\b|\bregister\b|\bforgot\b|\breset\b|\bunlock\b|"
+SS_BOT = W.strict(r"captcha|not\s+a\s+robot|i\s*(?:am|'m|’m)\s+(?:a\s+)?human|press\s*(?:&|and)\s*hold|verify\s+(?:that\s+)?you(?:'re|’re|\s+are)\s+(?:a\s+)?human|human\s+verification", re.I)
+SS_ACCOUNT = W.strict(r"\b(?:create|open|register)\b.{0,24}\baccount\b|\bsign\s*up\b|\bregister\b|\bforgot\b|\breset\b|\bunlock\b|"
                         r"\b(?:change|update|new|edit)\s+(?:your\s+|my\s+)?(?:password|e-?mail|phone|number|username|user\s*id)\b|\b(?:delete|close|deactivate)\b.{0,24}\baccount\b", re.I)
-SS_PRIVATE = re.compile(r"\b(?:card\s*number|credit\s*card|debit\s*card|cvv|cvc|csc|ssn|social\s*security|routing|account\s*number|bank)\b", re.I)
-SS_PASSWORD = re.compile(r"pass\s*word|passphrase", re.I)
-SS_TERMS = re.compile(r"\b(?:i\s+)?(?:agree|accept|consent)\b|\bterms\b", re.I)
-SS_LEAVE = re.compile(r"\b(?:log|sign)\s*out\b|\bcancel\b|\bdelete\b|\bremove\b", re.I)
+SS_PRIVATE = W.strict(r"\b(?:card\s*number|credit\s*card|debit\s*card|cvv|cvc|csc|ssn|social\s*security|routing|account\s*number|bank)\b", re.I)
+SS_PASSWORD = W.bi(r"pass\s*word|passphrase", box=True)      # not the wider list: "clave dinámica" is a code, and the owner gives it
+SS_TERMS = W.strict(r"\b(?:i\s+)?(?:agree|accept|consent)\b|\bterms\b", re.I)
+SS_LEAVE = W.strict(r"\b(?:log|sign)\s*out\b|\bcancel\b|\bdelete\b|\bremove\b", re.I)
 SS_RESTART = 'call web_vault_signin for the site again'
 SECOND_STEP_NOTE = ('The site took the password and now shows ONE MORE SCREEN (a verification step, a question, a notice). YOU finish it with the owner, in this same '
                     'browser, with this tool: web_vault_signin request=ID step={...}. 1) step {op:"look"} reads the screen (controls have refs like e14). '
@@ -124,14 +126,14 @@ def asks_page(snap):
         path = urllib.parse.unquote(urllib.parse.urlsplit(str(snap.get('url') or '')).path)
     except ValueError:
         return False
-    if SS_SHOP_PATH.search(path):
+    if SS_SHOP_PATH.search(path) or SS_SHOP_PATH.search(PL.gloss_path(path)):
         return False
     from task_policy import order_totals, name_words, SIGNIN_CODE
     for c in snap.get('controls') or []:
         # a page with a password box is the vault's, never a second step (a code box the site hides like a password is not one)
         if isinstance(c, dict) and (c.get('type') or '').lower() == 'password':
             words = ' '.join([str(c.get('label') or ''), str(c.get('placeholder') or ''), name_words(c.get('name')), name_words(c.get('id'))])
-            if SS_PASSWORD.search(words) or not SIGNIN_CODE.search(words):
+            if SS_PASSWORD.search(words) or not (SIGNIN_CODE.search(words) or SIGNIN_CODE.search(W.es(words, True))):
                 return False
     return order_totals(text)[0] is None
 

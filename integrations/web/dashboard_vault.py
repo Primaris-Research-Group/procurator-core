@@ -353,6 +353,9 @@ async function seal(machineKey,aad,data){
  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc(canon(aad))},key,enc(JSON.stringify(data)));
  return JSON.stringify({v:1,eph:b2u(ephRaw),iv:b2u(iv),ct:b2u(ct),aad});}
 window.__procuratorVaultSeal=seal;   // the browser test battery seals with the page's own code
+// 0.57.4: the Machines page's join buttons (dashboard_setup.JS) and the Phone page's (dashboard_phone.JS) use these. 0.59.0: set here, before
+// anything below can return: it stood on the last line, which only a page with a sign-in to approve (#vault-approve) ever reached.
+window.procuratorVault={post,pubGet,asResp};
 function pubGet(o){const p=o.publicKey;return{publicKey:{...p,challenge:u2b(p.challenge),allowCredentials:(p.allowCredentials||[]).map(c=>({...c,id:u2b(c.id)}))}};}
 function asResp(c){const r=c.response;return{credential_id:b2u(c.rawId),response:{clientDataJSON:b2u(r.clientDataJSON),authenticatorData:b2u(r.authenticatorData),signature:b2u(r.signature),userHandle:r.userHandle?b2u(r.userHandle):undefined}};}
 const originOf=u=>{const x=new URL(u);if(x.protocol!=='https:'&&!/^(127\.0\.0\.1|localhost)$/.test(x.hostname))throw new Error('Addresses must start with https://');return x.origin;};

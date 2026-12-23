@@ -69,9 +69,11 @@ const SCAN=SM.withSeen((extra)=>{
   const pwL=inputs.filter(e=>e.type==='password');           // a password box below the window is brought into view for the test
   const pw0=pwL.filter(e=>vis(e,true));
   const pw=hp&&hp.type==='password'&&vis(hp,true)?[hp,...pw0.filter(e=>e!==hp)]:pw0;
-  const words=e=>[e.name,e.id,e.placeholder,e.autocomplete,e.getAttribute('aria-label'),...[...(e.labels||[])].map(l=>l.textContent)].join(' ').toLowerCase();
+  // 1.9.2: a box's words in Spanish are read as the English ones (es, signin_words.cjs); an English box's words are what they were
+  const words=e=>{const w=[e.name,e.id,e.placeholder,e.autocomplete,e.getAttribute('aria-label'),...[...(e.labels||[])].map(l=>l.textContent)].join(' '),t=es(w,true);return t===w?w.toLowerCase():t;};
   const texty=inputs.filter(e=>['text','email','tel',''].includes(e.type));
-  const userish=[e=>/username|email/.test(e.autocomplete||''),e=>e.type==='email',e=>/user|email|login|account|member|\bid\b/.test(words(e))];
+  const userish=[e=>/username|email/.test(e.autocomplete||''),e=>e.type==='email',e=>/user|email|login|account|member|\bid\b/.test(words(e)),
+    e=>/identitydocument/.test(words(e))];   // 1.9.2: RUT, DNI, cédula: the user ID of many Spanish sites, when no box names a user or an e-mail
   const user=(hu&&['text','email','tel',''].includes(hu.type)&&vis(hu)?hu:null)||userish.map(t=>texty.find(e=>t(e)&&vis(e))).find(Boolean);
   const cells=texty.concat(inputs.filter(e=>e.type==='number')).filter(e=>e.maxLength===1&&vis(e));
   // 1.7.4 (N3, sandbox Nov 26): a box is a code box by its own marks (one-time-code, cells), or by words only when the words are about
@@ -89,7 +91,7 @@ const SCAN=SM.withSeen((extra)=>{
   const shown=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none';
   // 1.7.4 (N1): also an old form's message line (.msg / .message, ref-old-form) and an [aria-live=polite] status.
   const notes=deep('[role=alert],[aria-live=assertive],[aria-live=polite],.alert,.error,.errors,.invalid-feedback,.text-danger,.form-error,.field-error,.validation-summary-errors,.msg,.message,.messages,[class*="error" i],[class*="alert" i]')
-    .filter(e=>shown(e)&&e.tagName!=='INPUT'&&e.tagName!=='LABEL'&&e.tagName!=='BUTTON').map(e=>(e.innerText||'').slice(0,300)).join(' ').toLowerCase();
+    .filter(e=>shown(e)&&e.tagName!=='INPUT'&&e.tagName!=='LABEL'&&e.tagName!=='BUTTON').map(e=>es((e.innerText||'').slice(0,300))).join(' ').toLowerCase();
   // 1.7.4 (F2, N1, sandbox Nov 26). 'wrong' only when the words are about the user ID or password: before, a bare "wrong" matched
   // "Something went wrong. Please try again." and the owner was told the password was wrong, and a try was spent. Such an error is
   // 'site_error' now (not a try). New wrong wordings: "does not match our records", "Please check your username and password".
@@ -112,7 +114,7 @@ const SCAN=SM.withSeen((extra)=>{
   if(user&&user!==pw[0])user.setAttribute('data-procurator-vault','username');
   if(otp&&!pw.length)otp.setAttribute('data-procurator-vault','code');
   // 1.6.1: the buttons. Social sign-in buttons (Apple, Google, Facebook...) are never candidates.
-  const label=e=>String(e.innerText||e.value||e.getAttribute('aria-label')||e.getAttribute('title')||'').replace(/\s+/g,' ').trim();
+  const label=e=>es(String(e.innerText||e.value||e.getAttribute('aria-label')||e.getAttribute('title')||'').replace(/\s+/g,' ').trim());   // read by rules only
   const SOCIAL=/\b(apple|google|facebook|microsoft|amazon|paypal|twitter|linkedin|github|yahoo|passkey|phone)\b/i;
   const SUBMIT=/^(sign ?in|log ?in|login|log ?in now|sign ?in now|continue|next|submit|verify|go|sign ?on|log ?on|sign ?in securely|log ?in securely)$/i;
   const SIGNUP=/^(continue to create( an)? account|create( an| your| my| new| a new)? account|join( now| free| for free)?|register( now)?|sign ?up( now| free| for free)?|get started|create)$/i;
@@ -122,7 +124,10 @@ const SCAN=SM.withSeen((extra)=>{
   const below=e=>{if(!field)return 0;const a=field.getBoundingClientRect(),b=e.getBoundingClientRect();return b.top-a.bottom;};
   const inForm=e=>!!form&&e.closest('form')===form;
   const submit=(hs&&!SOCIAL.test(label(hs))&&(hs.tagName==='BUTTON'||hs.getAttribute('role')==='button'||['submit','button'].includes(hs.type))?hs:null)||(field?buttons.filter(e=>SUBMIT.test(label(e))&&(inForm(e)||below(e)>-10))
-    .sort((a,b)=>(inForm(b)-inForm(a))||(Math.abs(below(a))-Math.abs(below(b))))[0]:null);
+    .sort((a,b)=>(inForm(b)-inForm(a))||(Math.abs(below(a))-Math.abs(below(b))))[0]:null)||
+    // 1.9.2: "Aceptar" is what many Spanish forms call their own button (the English "OK"). It is read as "accept" everywhere else and never
+    // pressed; here only as the submit button of the very form that holds the one password box, which Enter in that box would press too.
+    (form&&pw.length===1&&!/new-password/.test(pw[0].autocomplete||'')?buttons.find(e=>inForm(e)&&e.type==='submit'&&/^aceptar$/i.test(String(e.innerText||e.value||'').trim())):null)||null;
   if(submit)submit.setAttribute('data-procurator-vault','submit');
   const signup=!!field&&!submit&&buttons.some(e=>SIGNUP.test(label(e)));
   const enabled=!!submit&&!submit.disabled&&submit.getAttribute('aria-disabled')!=='true';
@@ -131,7 +136,7 @@ const SCAN=SM.withSeen((extra)=>{
     ||deep('.frc-captcha,.g-recaptcha:not([data-size=invisible]),.h-captcha,.cf-turnstile,[class*="friendly-captcha" i]').some(box);
   // 1.7.3: a tick box counts when it or its label shows (sites draw their own over an invisible real one: Okta, Intuit, Atlassian)
   const shownTick=e=>box(e)||[...(e.labels||[])].some(l=>{const r=l.getClientRects();return r.length&&r[0].width>4&&r[0].height>4&&getComputedStyle(l).visibility!=='hidden';});
-  const remember=deep('input[type=checkbox]').filter(e=>shownTick(e)&&!e.disabled).find(e=>/remember me|keep me (signed|logged) in|stay (signed|logged) in|trust this (device|computer|browser)|remember (this |my )?(device|computer|browser)/.test(words(e)+' '+String(e.closest('label')?.innerText||'').toLowerCase()));
+  const remember=deep('input[type=checkbox]').filter(e=>shownTick(e)&&!e.disabled).find(e=>/remember me|keep me (signed|logged) in|stay (signed|logged) in|trust this (device|computer|browser)|remember (this |my )?(device|computer|browser)/.test(words(e)+' '+es(String(e.closest('label')?.innerText||'')).toLowerCase()));
   if(remember)remember.setAttribute('data-procurator-vault','remember');
   return {passwords:pw.length,new_password:pw.some(e=>/new-password/.test(e.autocomplete||'')),user:!!user,user_empty:!!user&&!user.value,
     otp:!!otp&&!pw.length,otp_cells:!!otp&&otp.maxLength===1&&cells.length>=4,pw_action:action(pw[0]&&pw[0].form),user_action:action(user&&user.form),
@@ -151,51 +156,52 @@ const SCAN=SM.withSeen((extra)=>{
 //   dismiss       a pop-up with no sign-in in it: its close / not now / necessary-cookies-only button (never "accept all", never terms)
 //   entry         the site's own Sign in / Log in / Sign In / Register / My account button on a landing page
 // and two stops: signed_in (a Sign out / Log out control and no form) and blocked (the site says automated or AI access is refused).
-const NAV=(want)=>{
+const NAV=SM.withWords((want)=>{
   const deep=sel=>{const out=[],seen=new Set(),roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const e of r.querySelectorAll(sel))if(!seen.has(e)){seen.add(e);out.push(e);}for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(document);return out;};
   for(const e of deep('[data-procurator-nav]'))e.removeAttribute('data-procurator-nav');
   const box=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&Number(s.opacity)>0.01&&r[0].width>2&&r[0].height>2;};
   const label=e=>String(e.innerText||e.value||e.getAttribute('aria-label')||e.getAttribute('title')||'').replace(/\s+/g,' ').trim().slice(0,80);
+  const lab=e=>es(label(e));           // 1.9.2: what a rule reads; label(e) is what the page says
   const SOCIAL=/\b(with|via|using) (apple|google|facebook|microsoft|amazon|paypal|twitter|x|linkedin|github|yahoo)\b|^(apple|google|facebook|microsoft|amazon|paypal)$/i;
-  const ctl=deep('a,button,[role=button],[role=tab],[role=link],[role=menuitem],input[type=button],input[type=submit]').filter(e=>box(e)&&!e.disabled&&!SOCIAL.test(label(e)));
+  const ctl=deep('a,button,[role=button],[role=tab],[role=link],[role=menuitem],input[type=button],input[type=submit]').filter(e=>box(e)&&!e.disabled&&!SOCIAL.test(lab(e)));
   const go=(e,why)=>{e.setAttribute('data-procurator-nav','go');return {go:why,label:label(e).slice(0,40)};};
   const fields=deep('input[type=password],input[type=email],input[autocomplete~=username]').some(box);
-  const text=String(document.body&&document.body.innerText||'').slice(0,5000);
+  const text=es(String(document.body&&document.body.innerText||'').slice(0,5000));
   if(!fields&&/unauthori[sz]ed (ai |automated )?agent|automated (access|requests?|queries)|are you a robot|access (is )?(denied|restricted)|request (was |has been )?blocked|unusual traffic|pardon (our|the) interruption/i.test(text))return {blocked:true};
-  if(!fields&&ctl.some(e=>/^(sign ?out|log ?out)$/i.test(label(e))))return {signed_in:true};
+  if(!fields&&ctl.some(e=>/^(sign ?out|log ?out)$/i.test(lab(e))))return {signed_in:true};
   const ENTRY=/^(sign ?in|log ?in|login|login now|log ?in now|sign ?in now|sign ?in \/ register|sign ?in or (create|register|join)\b.*|log ?in or (sign ?up|join|register)\b.*|log ?in \/ (sign ?up|register|join)|sign ?in \/ (join|sign ?up)|my account|account|member log ?in|customer log ?in|account log ?in|(sign|log) ?in to (your |my )?account|hello,? sign ?in\b.*|(sign|log) ?in again|(return|back|go) to (the )?(sign|log) ?in( page)?|(sign|log) ?in to (the )?(patient )?portal)$/i;   // 1.7.8: a portal's timed-out page
   const TAB=/^(welcome back|sign ?in|log ?in|login|returning (customer|user|member|shopper)s?|existing (customer|user|member)s?|i (already )?have an account|already (a member|have an account)\??)$/i;
   const DISMISS=/^(close|×|✕|✖|x|no,? thanks|not now|maybe later|skip|dismiss|i understand|got it|ok|okay|continue to (the )?site|reject all|decline all|reject|decline|(reject|decline|refuse) (all )?(non-?essential|optional|non-?necessary|additional)( cookies)?|continue without accepting|necessary only|only necessary|essential only|(use |allow )?(only )?(necessary|essential) cookies( only)?|close (dialog|modal|this|banner))$/i;
   const dialogs=deep('[role=dialog],[role=alertdialog],[aria-modal="true"],dialog[open]').filter(box);
   for(const d of dialogs){
     const inside=ctl.filter(e=>d.contains(e));
-    const entry=inside.find(e=>ENTRY.test(label(e)));if(entry)return go(entry,'dialog_entry');
+    const entry=inside.find(e=>ENTRY.test(lab(e)));if(entry)return go(entry,'dialog_entry');
   }
   const selected=e=>e.getAttribute('aria-selected')==='true'||e.getAttribute('aria-current')==='true'||e.getAttribute('aria-current')==='page';
-  if(want==='tab'||!fields){const tab=ctl.find(e=>TAB.test(label(e))&&!selected(e)&&(e.getAttribute('role')==='tab'||e.tagName==='BUTTON'||want==='tab'));if(tab)return go(tab,'tab');}
+  if(want==='tab'||!fields){const tab=ctl.find(e=>TAB.test(lab(e))&&!selected(e)&&(e.getAttribute('role')==='tab'||e.tagName==='BUTTON'||want==='tab'));if(tab)return go(tab,'tab');}
   for(const d of dialogs){
     const inside=ctl.filter(e=>d.contains(e));
-    const close=inside.find(e=>DISMISS.test(label(e)))||inside.find(e=>/close|dismiss/i.test(e.getAttribute('aria-label')||''));if(close)return go(close,'dismiss');
+    const close=inside.find(e=>DISMISS.test(lab(e)))||inside.find(e=>/close|dismiss/i.test(es(e.getAttribute('aria-label')||'')));if(close)return go(close,'dismiss');
   }
   if(!fields){
-    const exact=ctl.find(e=>/^(sign ?in|log ?in|login)$/i.test(label(e)));if(exact)return go(exact,'entry');
-    const entry=ctl.find(e=>ENTRY.test(label(e)));if(entry)return go(entry,'entry');
+    const exact=ctl.find(e=>/^(sign ?in|log ?in|login)$/i.test(lab(e)));if(exact)return go(exact,'entry');
+    const entry=ctl.find(e=>ENTRY.test(lab(e)));if(entry)return go(entry,'entry');
     // 1.7.10 (sandbox batch 9; a practice portal whose only way in is "Log in with athenahealth"): a button that signs in with a shared
     // account of the site's own network, when it is the only one. Never a social company (filtered above), a passkey, a code, a phone,
     // a link or a single-sign-on way. Pressing it types nothing; the shared address must still be saved with the login.
     const WITH=/^(log ?in|sign ?in|continue) with (the |your |an? |my )?[a-z0-9][\w .&'-]{1,30}?( account| id)?$/i,NOTWITH=/passkey|security key|face ?id|touch ?id|fingerprint|biometric|\bqr\b|\bcode\b|phone|text|e-?mail|link|\bsso\b|single sign|smart ?card|guest/i;
-    const withs=ctl.filter(e=>WITH.test(label(e))&&!NOTWITH.test(label(e)));if(withs.length===1)return go(withs[0],'entry_shared_account');
+    const withs=ctl.filter(e=>WITH.test(lab(e))&&!NOTWITH.test(lab(e)));if(withs.length===1)return go(withs[0],'entry_shared_account');
   }
   return {};
-};
+});
 
 // 1.6.1: after the user ID, sites that offer several ways in (Walmart, Best Buy, Costco, Microsoft): the password way, never a code,
 // a link, a passkey or another company's sign-in. Marks it and says whether one was found.
-const PICK_PASSWORD=()=>{
+const PICK_PASSWORD=SM.withWords(()=>{
   const deep=sel=>{const out=[],seen=new Set(),roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const e of r.querySelectorAll(sel))if(!seen.has(e)){seen.add(e);out.push(e);}for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(document);return out;};
   for(const e of deep('[data-procurator-nav]'))e.removeAttribute('data-procurator-nav');
   const box=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>2&&r[0].height>2;};
-  const label=e=>String(e.innerText||e.value||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim();
+  const label=e=>es(String(e.innerText||e.value||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim());
   const RX=/^((use|enter|type|sign in with|log in with|continue with|login with) (your |a |my )?password( instead)?|password|sign in another way|other ways to sign in|use another (way|method)|try another (way|method))$/i;
   // 1.7.2: a choice in a list may carry a line of explanation under its name ("Password - use your account password").
   const CHOICE=/^((use|enter|sign in with|log in with|continue with) (your |a |my )?)?password\b.{0,80}$/i,NOT=/passwordless|reset|forgot|create|new password|code|link|passkey/i;
@@ -203,17 +209,17 @@ const PICK_PASSWORD=()=>{
   const all=deep('a,button,[role=button],[role=link],[role=radio],label').filter(box);
   const e=all.find(x=>RX.test(label(x)))||all.find(x=>choice(x)&&CHOICE.test(label(x))&&!NOT.test(label(x)));
   if(!e)return false;e.setAttribute('data-procurator-nav','go');return choice(e)?'choice':'press';
-};
+});
 
 // 1.7.2 (Nov 25, Walmart): on a page of ways in built as a list to choose from (a texted code preselected, Password another choice)
 // with one button to go on, choosing Password is not enough. The button is pressed only when the password choice is the ONE
 // selected choice on the page: with a code still selected, Continue would send the owner a code nobody asked for.
-const PICK_CONTINUE=()=>{
+const PICK_CONTINUE=SM.withWords(()=>{
   const deep=sel=>{const out=[],seen=new Set(),roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const e of r.querySelectorAll(sel))if(!seen.has(e)){seen.add(e);out.push(e);}for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(document);return out;};
   for(const e of deep('[data-procurator-nav]'))e.removeAttribute('data-procurator-nav');
   const box=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>2&&r[0].height>2;};
-  const label=e=>String(e.innerText||e.value||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim();
-  const name=e=>{const l=e.labels&&e.labels.length?[...e.labels].map(label).join(' '):'';return (l||label(e)||e.getAttribute('aria-label')||'').trim();};
+  const label=e=>es(String(e.innerText||e.value||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim());
+  const name=e=>{const l=e.labels&&e.labels.length?[...e.labels].map(label).join(' '):'';return (l||label(e)||es(e.getAttribute('aria-label')||'')).trim();};
   const shown=e=>box(e)||(e.labels&&[...e.labels].some(box));
   const on=e=>e.matches('input[type=radio]')?e.checked:e.getAttribute('aria-checked')==='true';
   const sel=deep('input[type=radio],[role=radio]').filter(e=>shown(e)&&on(e));
@@ -223,7 +229,7 @@ const PICK_CONTINUE=()=>{
   for(let n=sel[0].parentElement;n&&!b;n=n.parentElement)b=btns.find(e=>n.contains(e))||null;
   if(!b&&btns.length===1)b=btns[0];
   if(!b)return false;b.setAttribute('data-procurator-nav','go');return true;
-};
+});
 
 // 1.7.2 (Nov 25, Walmart live test): a human check that takes the WHOLE page (identity.walmart.com/blocked "Robot or human? PRESS &
 // HOLD"; Cloudflare, DataDome, Imperva and Akamai pages of the same kind). No box of the sign-in is left on it, so before 1.7.2 the
@@ -238,7 +244,7 @@ const WALL=SM.withSeen(()=>{
   if(deep('input[type=password],input[type=email],input[autocomplete~=username],input[autocomplete~="one-time-code"]').some(e=>box(e)&&seen(e).ok))return '';
   const shadowText=()=>{const out=[],roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const h of r.querySelectorAll('*'))if(h.shadowRoot){for(const c of h.shadowRoot.children)if(c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')out.push(c.innerText||'');walk(h.shadowRoot);}};walk(document);return out.join(' ');};   // 1.7.5
   const all=(String(document.body&&document.body.innerText||'')+' '+shadowText()).replace(/\s+/g,' ').trim();
-  const text=all.slice(0,4000)+' '+String(document.title||'').slice(0,200);
+  const text=es(all.slice(0,4000))+' '+es(String(document.title||'').slice(0,200));
   const thin=all.length<1500;
   const HUMAN=/select all (the )?(squares|images|tiles|pictures|boxes|photos)|drag the (slider|piece|puzzle|handle)|slide (to|the) (unlock|fit|right|piece)|fit the (puzzle )?piece|puzzle piece|correct way up|rotate the (image|picture|object|animal)|robot or human|human or robot|press (&|and) hold|activate and hold|verify(ing)? (that )?you(['’]re| are) (a )?human|verify (that )?you(['’]re| are) not a (robot|bot)|confirm (that )?you(['’]re| are) (a |not a )?(human|robot|person)|prove (that )?you(['’]re| are) (a )?(human|not a robot)|i(['’]m| am) not a robot|are you a (robot|human)|let['’]?s confirm you are human|human verification|complete the (security check|captcha|challenge)|checking (if the site connection is secure|your browser before)|unusual traffic|pardon (our|the) interruption|slide to (verify|complete the puzzle)|solve (the|this) (puzzle|captcha)/i;
   const widget=deep('#px-captcha,.px-captcha-container,#challenge-form,#challenge-stage,#cf-challenge-running,.cf-turnstile,.g-recaptcha,.h-captcha,#captcha-container,#captcha-box').some(e=>{
@@ -257,12 +263,12 @@ const WALL=SM.withSeen(()=>{
 // 1.7.4 (Nov 25 reference pages): "Trust this browser?" and "Is this your device?" follow the owner's remember-this-device choice,
 // not the stay-signed-in one, and their real labels ("Yes, trust it", "No, other people use this device"). When the chosen answer
 // is not there, the answer that changes nothing (No / Not now) is pressed; before, nothing was pressed and the run said signed in.
-const AFTER=(pref)=>{const keep=!!(pref&&pref.keep),trust=!!(pref&&pref.trust);
+const AFTER=SM.withWords((pref)=>{const keep=!!(pref&&pref.keep),trust=!!(pref&&pref.trust);
   const deep=sel=>{const out=[],seen=new Set(),roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const e of r.querySelectorAll(sel))if(!seen.has(e)){seen.add(e);out.push(e);}for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(document);return out;};
   for(const e of deep('[data-procurator-nav]'))e.removeAttribute('data-procurator-nav');
   const box=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>2&&r[0].height>2;};
-  const label=e=>String(e.innerText||e.value||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim();
-  const text=String(document.body&&document.body.innerText||'').slice(0,3000);
+  const label=e=>es(String(e.innerText||e.value||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim());
+  const text=es(String(document.body&&document.body.innerText||'').slice(0,3000));
   if(deep('input[type=password]').some(box))return '';
   const ctl=deep('a,button,[role=button],input[type=button],input[type=submit]').filter(box);
   const pick=(want,yes,no)=>ctl.find(x=>(want?yes:no).test(label(x)))||ctl.find(x=>no.test(label(x)));
@@ -280,7 +286,7 @@ const AFTER=(pref)=>{const keep=!!(pref&&pref.keep),trust=!!(pref&&pref.trust);
     if(e){e.setAttribute('data-procurator-nav','go');return 'optional_prompt';}
   }
   return '';
-};
+});
 
 // 1.6.1: a hostname's website (registrable domain, approximately): account.aldi.us and www.aldi.us are both aldi.us. Shared hosting
 // names (github.io, azurewebsites.net...) and addresses are their own website. Used only to decide whether a sign-in button may be
@@ -428,7 +434,7 @@ async function fillExtras(page,fields,values,onlyEmpty){
         return {ok:true,picked:hit[0].text.trim().slice(0,80)};},v).catch(()=>({ok:false,count:0,sample:[]}));
       if(!res.ok)return {ok:false,reason:res.count?'extra_value_ambiguous':'extra_value_not_found',name:f.name,sample:res.sample};
       if(!f.secret)picked[f.name]=res.picked;
-    }else if(r.info.type==='checkbox'){if(/^(1|true|yes|on|checked)$/i.test(v))await tick(el);}
+    }else if(r.info.type==='checkbox'){if(/^(1|true|yes|on|checked)$/i.test(SM.es(v)))await tick(el);}
     else if(r.info.role==='combobox'){
       await el.click({timeout:5000,...(await look(page,el))});await page.keyboard.type(v,{delay:KEY_DELAY});   // 1.7.1: key by key; no Tab (it would close the list). 1.7.3: only a box a person could see
       let pick={count:0,sample:[]};for(let k=0;k<12;k++){await sleep(300);pick=await page.evaluate(OPTION_PICK,v).catch(()=>pick);if(pick.ok)break;}
@@ -474,8 +480,9 @@ async function codeChooser(page,origins,rp,keep,peek){
   return asked?{asks:true,ways:[]}:null;
 }
 // 1.7.13: when a screen asks how to verify and no way was read, what it is made of goes to this machine's log (structure only)
+const ASKS_CODE=SM.withWords(()=>{const t=String((document.body&&document.body.innerText)||'').slice(0,5000);return [t,es(t)].some(x=>/verif|send (the |a |your )?(one.?time |security )?code|receive (the |a |your )?code/i.test(x));});
 async function chooserDiag(page){
-  const asks=await page.evaluate(()=>/verif|send (the |a |your )?(one.?time |security )?code|receive (the |a |your )?code/i.test(String((document.body&&document.body.innerText)||'').slice(0,5000))).catch(()=>false);
+  const asks=await page.evaluate(ASKS_CODE).catch(()=>false);
   return asks?String(await page.evaluate(SM.CHOOSER_DIAG).catch(()=>'')||''):'';
 }
 // 1.7.18: after the password box went away, wait for the page to settle; stop at once when a screen that asks shows.
@@ -692,12 +699,12 @@ const TICK_LABEL=(e)=>[...(e.labels||[])].find(l=>{const r=l.getClientRects();re
 // device" chosen by the site): on the screen where the code is chosen or typed, a remember-this-device choice follows the owner's
 // saved choice, never the site's. A tick box is set to it; of a pair of round choices (remember / don't remember) the one that matches
 // is selected. Marks what must change (data-procurator-trust="on|off|pick") and the label it can be pressed by; changes nothing itself.
-const TRUST_MARK=(want)=>{
+const TRUST_MARK=SM.withWords((want)=>{
   const deep=sel=>{const out=[],seen=new Set(),roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const e of r.querySelectorAll(sel))if(!seen.has(e)){seen.add(e);out.push(e);}for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(document);return out;};
   for(const e of deep('[data-procurator-trust],[data-procurator-trust-label]')){e.removeAttribute('data-procurator-trust');e.removeAttribute('data-procurator-trust-label');}
   const shown=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>2&&r[0].height>2;};
   const labelOf=e=>{let l=(e.labels&&e.labels[0])||e.closest('label');if(!l&&e.id){const r=e.getRootNode();l=r.querySelector&&r.querySelector('label[for="'+CSS.escape(e.id)+'"]');}return l||null;};
-  const text=e=>{const l=labelOf(e);return String((l&&l.innerText)||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim();};
+  const text=e=>{const l=labelOf(e);return es(String((l&&l.innerText)||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim());};
   const TRUST=/remember (this |my )?(device|browser|computer)|remember (verification|me) on this (device|browser|computer)|trust this (device|browser|computer)|don.?t (ask|verify) (me )?(again|on this)|skip (verification|this step) .{0,25}(device|browser)|keep (me )?(verified|signed in) on this (device|browser)/i;
   const NO=/\b(don.?t|do not|never|not)\b/i;
   let n=0;
@@ -709,7 +716,7 @@ const TRUST_MARK=(want)=>{
   if(radios.length>=2){const yes=radios.find(e=>!NO.test(text(e))),no=radios.find(e=>NO.test(text(e)));const pick=want?yes:no;
     if(pick&&!(pick.checked===true||pick.getAttribute('aria-checked')==='true'))mark(pick,'pick');}
   return n;
-};
+});
 // 1.7.10 (sandbox batch 9: a shared identity site that, after the password, lists organisations, or takes 6 s to send the visitor
 // back): the password (or code) went in on an address that is not the login's first one, the identity site of a hop. Until the
 // page moves away from it, or shows a Sign out, the visitor is not signed in. Waits up to ms; false = still there.
@@ -762,22 +769,22 @@ async function focusTab(page){if(process.env.PROCURATOR_VAULT_FOCUS==='0')return
 // 1.7.1 (Nov 24, ALDI live test): a cookie banner across the page (not a pop-up in front of the form) can cover the form's button.
 // Its privacy-preserving answer is pressed: reject non-essential, necessary only. Never "accept all", never preferences, and only
 // a button whose surroundings speak of cookies or tracking.
-const CONSENT=()=>{
+const CONSENT=SM.withWords(()=>{
   const deep=sel=>{const out=[],seen=new Set(),roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const e of r.querySelectorAll(sel))if(!seen.has(e)){seen.add(e);out.push(e);}for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(document);return out;};
   for(const e of deep('[data-procurator-nav]'))e.removeAttribute('data-procurator-nav');
   const box=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&Number(s.opacity)>0.01&&r[0].width>2&&r[0].height>2;};
   const label=e=>String(e.innerText||e.value||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim().slice(0,80);
   const NO=/^(reject|decline|refuse|deny)( all)?( non-?essential| optional| non-?necessary| additional| unnecessary)?( cookies)?$|^(use |allow |accept )?(only )?(strictly )?(necessary|essential|required)( cookies)?( only)?$|^continue without accepting$/i;
   const ABOUT=/cookie|consent|tracking technolog|privacy (choices|preferences|settings)/i;
-  for(const b of deep('button,[role=button],a,input[type=button],input[type=submit]').filter(e=>box(e)&&!e.disabled&&NO.test(label(e)))){
+  for(const b of deep('button,[role=button],a,input[type=button],input[type=submit]').filter(e=>box(e)&&!e.disabled&&NO.test(es(label(e))))){
     const f=b.closest('form');if(f&&f.querySelector('input[type=password]'))continue;
     let n=b,ok=false;
-    for(let i=0;i<8&&n;i++){const t=String(n.innerText||'');if(t.length>40&&ABOUT.test(t)){ok=true;break;}n=n.parentElement||(n.getRootNode&&n.getRootNode().host)||null;}
+    for(let i=0;i<8&&n;i++){const t=String(n.innerText||'');if(t.length>40&&(ABOUT.test(t)||ABOUT.test(es(t.slice(0,4000))))){ok=true;break;}n=n.parentElement||(n.getRootNode&&n.getRootNode().host)||null;}
     if(!ok)continue;
     b.setAttribute('data-procurator-nav','go');return label(b).slice(0,40);
   }
   return '';
-};
+});
 async function dismissConsent(page){const l=await page.evaluate(CONSENT).catch(()=>'');return l?await pressMarked(page):false;}
 
 // 1.7.3: the stop for a box nobody could see or click. No key went into THAT box; if no password is anywhere on the page either,
@@ -831,7 +838,7 @@ const CHALLENGE=()=>{const deep=sel=>{const out=[],seen=new Set(),roots=new Set(
 // unticked box whose own label says "I am human / I'm not a robot / verify you are human"; puzzle = puzzle instructions in a
 // dialog, in a frame of their own, or on a page with no sign-in box. A line such as "protected by a check service" is neither.
 // The vault still never ticks, drags, holds or solves anything: it names the check and stops, and it is never a try.
-const PUZZLE=()=>{
+const PUZZLE=SM.withWords(()=>{
   const deep=sel=>{const out=[],seen=new Set(),roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const e of r.querySelectorAll(sel))if(!seen.has(e)){seen.add(e);out.push(e);}for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(document);return out;};
   const box=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&Number(s.opacity)>0.01&&r[0].width>2&&r[0].height>2;};
   const txt=e=>String(e&&e.innerText||'').replace(/\s+/g,' ').trim();
@@ -839,16 +846,16 @@ const PUZZLE=()=>{
   const PUZZW=/select all (the )?(squares|images|tiles|pictures|boxes|photos)|(click|tap) (on )?(all|each|every) (of the )?(squares|images|tiles|pictures|photos)|drag the (slider|piece|puzzle|handle|arrow)|slide (to|the) (verify|unlock|complete|fit|right|piece|puzzle)|fit the (puzzle )?piece|puzzle piece|pick the (image|picture|object|animal)|correct way up|rotate the (image|picture|object|animal)|press (and|&) hold|solve (the|this) (puzzle|captcha|challenge)|complete the (puzzle|captcha|challenge)/i;
   const on=e=>e.checked===true||e.getAttribute('aria-checked')==='true';
   const lab=e=>[...(e.labels||[])].map(txt).join(' ')+' '+(e.getAttribute('aria-label')||'')+' '+txt(e)+' '+txt(e.closest('label'));
-  const tick=deep('input[type=checkbox],[role=checkbox]').some(e=>(box(e)||[...(e.labels||[])].some(box))&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&!on(e)&&TICKW.test(lab(e).slice(0,300)));
+  const tick=deep('input[type=checkbox],[role=checkbox]').some(e=>(box(e)||[...(e.labels||[])].some(box))&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&!on(e)&&TICKW.test(es(lab(e).slice(0,300))));
   // text inside shadow roots too (a check built from components shows none of its words in the document's own text)
   const shadowText=()=>{const out=[],roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const h of r.querySelectorAll('*'))if(h.shadowRoot){for(const c of h.shadowRoot.children)if(c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')out.push(c.innerText||'');walk(h.shadowRoot);}};walk(document);return out.join(' ');};
   const body=(txt(document.body)+' '+shadowText()).replace(/\s+/g,' ').trim().slice(0,4000);
   const name=e=>(txt(e)+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('title')||'')).slice(0,3000);
-  const inDialog=deep('[role=dialog],[role=alertdialog],[aria-modal="true"],dialog[open]').some(d=>box(d)&&PUZZW.test(name(d)));
+  const inDialog=deep('[role=dialog],[role=alertdialog],[aria-modal="true"],dialog[open]').some(d=>box(d)&&PUZZW.test(es(name(d))));
   const framed=window!==window.top;
   const fields=deep('input[type=password],input[type=email],input[autocomplete~=username]').some(box);
-  return {tick,puzzle:inDialog||(PUZZW.test(body)&&body.length<1500&&(framed||!fields))};
-};
+  return {tick,puzzle:inDialog||(PUZZW.test(es(body))&&body.length<1500&&(framed||!fields))};
+});
 // '' | 'tick' | 'puzzle', over the page and every frame a person can see in it (a frame smaller than a button is not a check)
 async function checkSeen(page){
   let kind='';
@@ -981,19 +988,19 @@ async function capture(context,input){
 }
 
 // Visible controls whose words say "passkey" (Uber's key icon, Amazon's "Sign in with a passkey"), and the site's own sign-in link.
-const FIND=()=>{
+const FIND=SM.withWords(()=>{
   for(const e of document.querySelectorAll('[data-procurator-pk]'))e.removeAttribute('data-procurator-pk');
   const vis=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>2&&r[0].height>2&&!e.disabled;};
-  const words=e=>[e.innerText,e.getAttribute('aria-label'),e.getAttribute('title'),e.getAttribute('data-testid'),e.id,e.name].filter(Boolean).join(' ').toLowerCase();
+  const words=e=>[e.innerText,e.getAttribute('aria-label'),e.getAttribute('title'),e.getAttribute('data-testid'),e.id,e.name].filter(Boolean).join(' ');
   const ctl=[...document.querySelectorAll('button,a,[role=button],[role=link],input[type=button],input[type=submit]')].filter(vis);
-  const pk=ctl.find(e=>/pass ?key/.test(words(e)));
+  const pk=ctl.find(e=>/pass ?key/.test(es(words(e)).toLowerCase()));
   if(pk)pk.setAttribute('data-procurator-pk','passkey');
-  const signin=!pk&&ctl.find(e=>/^\s*(sign|log) ?in\b/.test((e.innerText||e.getAttribute('aria-label')||'').toLowerCase()));
+  const signin=!pk&&ctl.find(e=>/^\s*(sign|log) ?in\b/.test(es(e.innerText||e.getAttribute('aria-label')||'').toLowerCase()));
   if(signin)signin.setAttribute('data-procurator-pk','signin');
-  const user=[...document.querySelectorAll('input')].filter(vis).find(e=>['text','email','tel',''].includes(e.type)&&(/username|email/.test(e.autocomplete||'')||e.type==='email'||/user|email|phone|login|mobile/.test(words(e)+' '+(e.placeholder||'').toLowerCase())));
+  const user=[...document.querySelectorAll('input')].filter(vis).find(e=>['text','email','tel',''].includes(e.type)&&(/username|email/.test(e.autocomplete||'')||e.type==='email'||/user|email|phone|login|mobile|identitydocument/.test(es(words(e)+' '+(e.placeholder||''),true).toLowerCase())));
   if(user)user.setAttribute('data-procurator-pk','user');
   return {passkey:!!pk,signin:!!signin,user:!!user,user_empty:!!user&&!user.value};
-};
+});
 
 // Remote sign-in with a saved site passkey. Only after the owner's approval was checked on this machine (vault_machine.py).
 async function passkeySignin(page,origins,input,secret,st){
@@ -1066,10 +1073,10 @@ const GOOGLE='https://accounts.google.com';
 const googleOrigin=()=>{const t=process.env.PROCURATOR_VAULT_TEST_GOOGLE||'';return t&&TEST.has(t)?t:GOOGLE;};
 // The site's page: its Google button (Google's own button frame, or the site's own control named for Google and for nothing
 // else), a sign-out control, and whether a sign-in box is still shown.
-const GBTN=(G)=>{
+const GBTN=SM.withWords((G)=>{
   for(const e of document.querySelectorAll('[data-procurator-g]'))e.removeAttribute('data-procurator-g');
   const vis=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&Number(s.opacity)>0.05&&r[0].width>8&&r[0].height>8&&!e.disabled;};
-  const label=e=>String(e.innerText||e.getAttribute('aria-label')||e.title||e.value||(e.querySelector&&e.querySelector('img[alt]')||{alt:''}).alt||'').replace(/\s+/g,' ').trim();
+  const label=e=>es(String(e.innerText||e.getAttribute('aria-label')||e.title||e.value||(e.querySelector&&e.querySelector('img[alt]')||{alt:''}).alt||'').replace(/\s+/g,' ').trim());
   let frame=false;
   for(const f of document.querySelectorAll('iframe')){let u;try{u=new URL(f.src);}catch{continue;}
     if(u.origin===G&&u.pathname.startsWith('/gsi/button')&&vis(f)){f.setAttribute('data-procurator-g','frame');frame=true;break;}}
@@ -1080,12 +1087,12 @@ const GBTN=(G)=>{
   const signout=ctl.some(e=>/^(sign|log) ?out\b/i.test(label(e)));
   const form=[...document.querySelectorAll('input')].some(e=>vis(e)&&(e.type==='password'||e.type==='email'||/username|email/.test(e.getAttribute('autocomplete')||'')));
   return {frame,btn:!!btn,signout,form};
-};
+});
 // Google's page: which screen it is. Only the saved account's tile is ever marked.
-const GSCREEN=(account)=>{
+const GSCREEN=SM.withWords((account)=>{
   for(const e of document.querySelectorAll('[data-procurator-g]'))e.removeAttribute('data-procurator-g');
   const vis=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>8&&r[0].height>8;};
-  const text=String(document.body&&document.body.innerText||'').replace(/\s+/g,' ').slice(0,4000);
+  const text=es(String(document.body&&document.body.innerText||'').replace(/\s+/g,' ').slice(0,4000));
   const tiles=[...document.querySelectorAll('[data-identifier]')].filter(vis);
   if(tiles.length){const mine=tiles.filter(e=>String(e.getAttribute('data-identifier')||'').trim().toLowerCase()===account);
     if(mine.length===1)mine[0].setAttribute('data-procurator-g','tile');
@@ -1095,7 +1102,7 @@ const GSCREEN=(account)=>{
   if(inputs.some(e=>e.type==='email'||e.id==='identifierId'||e.type==='tel'))return {kind:'identifier'};
   if(/wants (to )?access|wants additional access|google will share|by continuing, google|to continue, google will share/i.test(text))return {kind:'consent'};
   return {kind:'other'};
-};
+});
 async function googleSignin(page,origins,input){
   const G=googleOrigin(),account=String(input.account||'').trim().toLowerCase(),here=originOf(page.url());
   if(account)MASK.push(account,String(input.account));
@@ -1201,7 +1208,7 @@ const DRAFT=SM.withSeen(()=>{const deep=sel=>{const out=[],seen=new Set(),roots=
       const isSel=e.tagName==='SELECT';if(!isSel&&!(box(e)&&e.getAttribute('aria-hidden')!=='true'&&e.tabIndex>=0&&seen(e).ok))continue;   // 1.7.3: never a box set for robots (Workday)
       if(isSel?(e.selectedIndex>0&&e.value):e.value)continue;
       if(!isSel&&e.closest('.select2-container,[class*="select2" i]'))continue;          // the search box inside a list widget
-      if(/remember|keep me|stay signed/i.test(label(e)))continue;
+      if(/remember|keep me|stay signed/i.test(es(label(e))))continue;
       extras.push({label:label(e).slice(0,80)||e.getAttribute('name')||'field',control:isSel?'select':'text',options_count:isSel?[...e.options].filter(o=>o.value!=='').length:0,
         sample:isSel?[...e.options].slice(1,6).map(o=>text(o).slice(0,60)):[],loc:loc(e),required:!!(e.required||e.getAttribute('aria-required')==='true')});
       if(extras.length>=4)break;}}
@@ -1242,7 +1249,7 @@ async function continueStep(page,origins,input,secret,prefs,values){
       // The button may wait for the boxes just filled (or an "I am human" box the owner ticks): up to 10 s for it to be enabled.
       let r=await waitLoc(page,st.press,'kp',5000);const until=Date.now()+10000;
       while(r.info.found===1&&!r.info.enabled&&Date.now()<until){await sleep(400);r=await resolveLoc(page,st.press,'kp');}
-      const keep=r.info.found===1&&SM.KEEP.test(String(r.info.label||'').trim());
+      const keep=r.info.found===1&&SM.keepsSignedIn(r.info.label);
       let why=keep?(prefs.keep_signed_in?(r.info.visible&&r.info.enabled?null:'press_target_not_usable'):'press_refused_keep_signed_in'):SM.checkPress(r.info,'after');
       if(why){const cleared=typedPw?await clearPassword(page,origins):true;return {status:'refused',reason:'step_refused',detail:why,typed:typedPw,cleared};}
       await pressWith(page,r.frame.locator('[data-procurator-map="kp"]').first());

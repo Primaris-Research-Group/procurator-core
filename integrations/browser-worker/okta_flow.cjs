@@ -289,20 +289,21 @@ async function run(page, ctx, mode) {
         let kind = view.kind === 'phone' ? '' : view.kind;
         if (sc.engine === 'idx') {
           const offered = net && net.step === 'send_code' && net.options.length ? net.options.map(o => o.kind) : [];
-          const primary = /voice call/i.test(sc.sub[0] || '') ? 'call' : /sms|text/i.test(sc.sub[0] || '') ? 'text' : /email/i.test(sc.sub[0] || '') ? 'email' : (view.kind === 'email' ? 'email' : 'text');
+          const say = SM.es(sc.sub[0] || '');      // 1.9.2: the widget's button in Spanish ("Recibir un código por SMS")
+          const primary = /voice call|^call me$/i.test(say) ? 'call' : /sms|text/i.test(say) ? 'text' : /email/i.test(say) ? 'email' : (view.kind === 'email' ? 'email' : 'text');
           const other = primary === 'text' ? 'call' : primary === 'call' ? 'text' : '';
           const kinds = offered.length ? offered : [primary].concat(other && sc.links.includes('phone-authenticator-challenge__link') ? [other] : []);
           kind = pick(kinds, prefs, false) || primary;
           if (kind === other && sc.links.includes('phone-authenticator-challenge__link')) {
             await press(page, '#okta-sign-in [data-se="phone-authenticator-challenge__link"]');
           } else {
-            if (!SEND_WORDS.test(sc.sub[0] || '')) return {status: 'refused', reason: 'okta_unexpected_button', typed};
+            if (!SEND_WORDS.test(SM.es(sc.sub[0] || ''))) return {status: 'refused', reason: 'okta_unexpected_button', typed};
             await press(page, SUBMIT);
           }
         } else {
           const sel = kind === 'text' || (!kind && sc.links.includes('sms-send-code')) ? '[data-se="sms-send-code"]' : kind === 'call' || sc.links.includes('make-call') ? '[data-se="make-call"]' : null;
           if (sel) await press(page, '#okta-sign-in ' + sel);
-          else { if (!SEND_WORDS.test(sc.sub[0] || '')) return {status: 'refused', reason: 'okta_unexpected_button', typed}; await press(page, SUBMIT); }
+          else { if (!SEND_WORDS.test(SM.es(sc.sub[0] || ''))) return {status: 'refused', reason: 'okta_unexpected_button', typed}; await press(page, SUBMIT); }
           kind = kind || (sel === '[data-se="make-call"]' ? 'call' : 'text');
         }
         sentCode = kind;
@@ -355,7 +356,7 @@ async function run(page, ctx, mode) {
       if (step === 'skip_optional') {
         if (sc.links.includes('skip')) await press(page, '#okta-sign-in [data-se="skip"]');
         else if (sc.skipAll) await press(page, '#okta-sign-in .skip-all');
-        else if (/device-assurance-grace-period/.test(sc.view) && /continue/i.test(sc.sub[0] || '')) await press(page, SUBMIT);
+        else if (/device-assurance-grace-period/.test(sc.view) && /continue/i.test(SM.es(sc.sub[0] || ''))) await press(page, SUBMIT);
         else return {status: 'refused', reason: 'okta_setup_required', typed};
         await settled(page, st, seq, before, 12000);
         continue;

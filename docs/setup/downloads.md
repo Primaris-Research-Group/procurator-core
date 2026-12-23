@@ -16,7 +16,7 @@ Each computer that should work for your assistant (a Mac, a Windows PC) gets one
 
 Every file of a release, with its SHA-256 checksums: [the latest release on GitHub](https://github.com/Primaris-Research-Group/procurator-core/releases/latest). The installers are built from this repository by the `release` workflow.
 
-**They follow the language of your computer,** English or Spanish. In the first six seconds, press **E** for Spanish or **N** for English. Two short questions (*Paste the join line*, *Pairing code*) are still in English; the Spanish window explains them first.
+**They follow the language of your computer,** English or Spanish. In the first six seconds, press **E** for Spanish or **N** for English. The questions while the computer is added, and the password import page, are in that language too.
 
 !!! warning "Not signed yet"
     These preview installers are not signed with an Apple or Microsoft certificate, so your computer asks you to confirm once:

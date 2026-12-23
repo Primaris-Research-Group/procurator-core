@@ -10,6 +10,9 @@
 // This file holds what runs in the page (OUTLINE, RESOLVE, AFTER_STATE: self-contained, serialized into the browser) and the
 // rules (checkPress, checkField, DENY, SOCIAL, ALLOW_AFTER). vault_driver.cjs uses them.
 
+// Every rule reads English and, since 1.9.2, Spanish (signin_words.cjs).
+const W = require('./signin_words.cjs');
+
 // ---------------------------------------------------------------- in the page
 // 1.7.3 (Nov 25; survey of about 80 sign-in pages read live): ONE test for "could a person see this box and click it", used
 // wherever the vault chooses a box to type into, and once more just before the first key. Most sign-in pages that ask for the user
@@ -92,15 +95,19 @@ const SEEN = function (e, o) {
   let by = 'other';
   for (let n = first || null, i = 0; n && n.nodeType === 1 && i < 10 && n !== e.ownerDocument.body; n = up(n), i++) {
     const t = String(n.innerText || '');
-    if (n.matches && n.matches('[role=dialog],[role=alertdialog],[aria-modal="true"],dialog[open]')) { by = /cookie|consent|tracking|privacy/i.test(t.slice(0, 2000)) ? 'consent' : 'dialog'; break; }
-    if (t.length > 40 && t.length < 4000 && /cookie|consent|tracking technolog|privacy (choices|preferences|settings)/i.test(t)) { by = 'consent'; break; }
+    if (n.matches && n.matches('[role=dialog],[role=alertdialog],[aria-modal="true"],dialog[open]')) { by = /cookie|consent|tracking|privacy|privacidad/i.test(t.slice(0, 2000)) ? 'consent' : 'dialog'; break; }
+    if (t.length > 40 && t.length < 4000 && /cookie|consent|tracking technolog|privacy (choices|preferences|settings)|de privacidad/i.test(t)) { by = 'consent'; break; }
   }
   return no('covered', by);
 };
 // A function that runs in the page, given `seen` (the test above) and `typable` (the boxes it applies to). Built here, in Node, so
 // that nothing is evaluated from a string inside the page and nothing is left on the page's window.
 const TYPABLE = function (e) { return e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !['checkbox', 'radio', 'submit', 'button', 'image', 'reset', 'file', 'range', 'color', 'hidden'].includes(e.type)); };
-const withSeen = fn => new Function('a', 'b', 'const seen = ' + SEEN.toString() + ';\nconst typable = ' + TYPABLE.toString() + ';\nreturn (' + fn.toString() + ')(a, b);');
+// 1.9.2: and `es` / `esPath`, the reader of Spanish sign-in pages (signin_words.cjs), for a function that names them. es(x) is x itself on
+// an English page. A rule reads es(label); what is reported, shown to the owner or looked for again stays the site's own words.
+const WORDS = fn => /\bes(Path)?\(/.test(fn.toString()) ? W.SOURCE : '';
+const withSeen = fn => new Function('a', 'b', WORDS(fn) + 'const seen = ' + SEEN.toString() + ';\nconst typable = ' + TYPABLE.toString() + ';\nreturn (' + fn.toString() + ')(a, b);');
+const withWords = fn => new Function('a', 'b', W.SOURCE + 'return (' + fn.toString() + ')(a, b);');
 // What the sign-in agent may see of a page: every visible control with its tag, type, role, label, name, id, placeholder,
 // autocomplete hint, whether it is enabled, required, checked or selected, whether it sits in a pop-up, a form or a shadow root,
 // its position; select lists with their option count and up to 50 option texts; headings; a masked excerpt of the visible text;
@@ -229,22 +236,23 @@ const RESOLVE = withSeen((args) => {
 });
 
 // After a step: does the page look signed in, or is it another screen of the sign-in (a choice, an extra box, a notice)?
-const AFTER_STATE = () => {
+const AFTER_STATE = withWords(() => {
   const deep = sel => { const out = [], seen = new Set(), roots = new Set(); const walk = r => { if (roots.has(r)) return; roots.add(r); for (const e of r.querySelectorAll(sel)) if (!seen.has(e)) { seen.add(e); out.push(e); } for (const h of r.querySelectorAll('*')) if (h.shadowRoot) walk(h.shadowRoot); }; walk(document); return out; };   // a root reached twice (synthetic shadow DOM, e.g. Salesforce sites such as ALDI) is read once
   const box = e => { const r = e.getClientRects(); if (!r.length) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && r[0].width > 2 && r[0].height > 2; };
   const label = e => String(e.innerText || e.value || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+  const lab = e => es(label(e));      // 1.9.2: what a rule reads
   const ctl = deep('a,button,[role=button],[role=link],[role=menuitem],input[type=submit],input[type=button]').filter(box);
-  const signout = ctl.some(e => /^(sign ?out|log ?out|logout|signout)$/i.test(label(e)) || /sign.?out|log.?out/i.test(e.getAttribute('href') || ''));
-  const inputs = deep('input,select,textarea').filter(e => box(e) && !['hidden', 'search', 'submit', 'button', 'image', 'reset'].includes(e.type) && !/search/i.test((e.name || '') + (e.id || '') + (e.getAttribute('placeholder') || '') + (e.getAttribute('aria-label') || '')));
+  const signout = ctl.some(e => /^(sign ?out|log ?out|logout|signout)$/i.test(lab(e)) || /sign.?out|log.?out/i.test(es(e.getAttribute('href') || '')));
+  const inputs = deep('input,select,textarea').filter(e => box(e) && !['hidden', 'search', 'submit', 'button', 'image', 'reset'].includes(e.type) && !/search/i.test((e.name || '') + (e.id || '') + (e.getAttribute('placeholder') || '') + (e.getAttribute('aria-label') || '')) && !/search/i.test(es([e.name, e.id, e.getAttribute('placeholder'), e.getAttribute('aria-label')].filter(Boolean).join(' '), true)));
   const choices = deep('[role=radio],[role=option],input[type=radio]').filter(box).length;
-  const primary = ctl.find(e => /^(continue|next|submit|confirm|verify|ok|done|save|sign ?in|log ?in|login|proceed|skip|not now)$/i.test(label(e)));
-  const loginish = /log.?in|sign.?in|signon|auth|sso|identity|account\/login|session/i.test(location.pathname + location.hostname.split('.')[0]);
+  const primary = ctl.find(e => /^(continue|next|submit|confirm|verify|ok|done|save|sign ?in|log ?in|login|proceed|skip|not now)$/i.test(lab(e)));
+  const loginish = /log.?in|sign.?in|signon|auth|sso|identity|account\/login|session/i.test(location.pathname + location.hostname.split('.')[0]) || esPath(location.pathname);
   // 1.7.2 (sandbox, Nov 24): an app asking for consent after the password ("Crm Connector wants to access your account" with
   // Allow / Deny) is not signed in: it is one more screen, and only the owner may answer it.
   // 1.7.5: with the text inside shadow roots (an app built from components shows none of it in the document's own text)
   const shadowText=()=>{const out=[],roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const h of r.querySelectorAll('*'))if(h.shadowRoot){for(const c of h.shadowRoot.children)if(c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')out.push(c.innerText||'');walk(h.shadowRoot);}};walk(document);return out.join(' ');};
-  const words = (String((document.body && document.body.innerText) || '') + ' ' + shadowText()).slice(0, 4000);
-  const decide = ctl.some(e => /^(allow|allow access|accept|authori[sz]e|approve|grant( access)?|agree|i agree|deny|decline|don.?t allow)$/i.test(label(e)));
+  const said = (String((document.body && document.body.innerText) || '') + ' ' + shadowText()).slice(0, 4000), long = said.replace(/\s+/g, ' ').length, words = es(said);
+  const decide = ctl.some(e => /^(allow|allow access|accept|authori[sz]e|approve|grant( access)?|agree|i agree|deny|decline|don.?t allow)$/i.test(lab(e)));
   const consent = !signout && decide && (/authori[sz]e|consent|oauth|grant|approve/i.test(location.pathname) ||
     /wants? to (access|use)|would like to (access|use)|is requesting (access|permission)|access your (account|data|profile)|allow .{1,60} to (access|use)/i.test(words));
   // 1.7.4 (F1, sandbox Nov 25-26): screens after the password that are not the account: an approval waiting on the owner's phone,
@@ -257,11 +265,11 @@ const AFTER_STATE = () => {
   // site would not handle the request.
   const unanswered = !signout && /we didn'?t hear from you|send another request|you denied|denied the (sign.?in|log ?in|request|attempt)|(request|approval|sign.?in attempt) (was |has been )?(denied|declined|rejected|not approved)|that took too long|didn'?t (approve|respond)/.test(text);
   const phone = !signout && /check your (phone|device)|tap yes|(sent|pushed) (a |you a )?(notification|push|request)|(sent|pushed) .{0,30}(notification|push|request) to (it|your)|approve (the |this )?(sign.?in|request|notification|log ?in)|open (the |your )?.{0,40}app (and|to) (approve|confirm|tap|enter)|waiting for (your )?(approval|confirmation)|enter (the|this) number (shown|in|on)/.test(text);
-  const refused = !signout && text.length < 900 && /(can'?t|cannot|could ?n[o']t|unable to) (process|complete|handle) (your|this|the) request|request (was |has been |is )?(blocked|denied|refused|rejected)|access (is |was |has been )?(denied|blocked|restricted)|we'?re unable to (sign|log) you in/.test(text);
+  const refused = !signout && long < 900 && /(can'?t|cannot|could ?n[o']t|unable to) (process|complete|handle) (your|this|the) request|request (was |has been |is )?(blocked|denied|refused|rejected)|access (is |was |has been )?(denied|blocked|restricted)|we'?re unable to (sign|log) you in/.test(text);
   const spin = deep('[aria-busy="true"],[role=progressbar],.spinner,.loading,[class*="spinner" i],.animate-spin').some(box);
-  const busy = !signout && (spin && text.length < 600 || text.length < 200 && /\b(loading|signing (you )?in|logging (you )?in|one moment|please wait|just a moment|redirecting|verifying|taking you|returning you|sending you back|bringing you back|opening your|connecting you|almost (there|done))\b/.test(text));   // 1.7.10: 'Returning you to your organisation...' (sandbox batch 9)
+  const busy = !signout && (spin && long < 600 || long < 200 && /\b(loading|signing (you )?in|logging (you )?in|one moment|please wait|just a moment|redirecting|verifying|taking you|returning you|sending you back|bringing you back|opening your|connecting you|almost (there|done))\b/.test(text));   // 1.7.10: 'Returning you to your organisation...' (sandbox batch 9)
   return {signout, inputs: inputs.length, choices, primary: primary ? label(primary).slice(0, 40) : '', loginish, consent, waiting: waiting || unanswered, busy, phone, refused, path: location.pathname.slice(0, 80)};
-};
+});
 
 // 1.7.9 (Nov 27; MyChart Central "How would you like to receive the code?" with "Text to my phone" / "Send to my email", and
 // Verizon's "Select how you want to verify" with a list of numbers and "Send notification"): a screen that asks WHERE a one-time
@@ -269,7 +277,7 @@ const AFTER_STATE = () => {
 // own words for the owner's phone page; a list of choices that needs a separate send button marks that button "send".
 // CODE_CHOOSER() -> null | {ways: [{id, kind: text|email|call|app|push|other, label, how: 'button'|'radio'}], send: label|'', remember: bool, question}
 // Never a screen with a code box, a password box, or a sign-out control. At most six ways.
-const CODE_CHOOSER = () => {
+const CODE_CHOOSER = withWords(() => {
   // 1.7.12 (Nov 28, Verizon live on the Mac): rewritten. Verizon asks "Select how you want to verify" with a DROPDOWN of numbers, two
   // remember-this-device choices (none selected) and a "Send notification" button that stays grey until one is; 1.7.9 found no
   // list, then took three items of Verizon's site menu ("Mobile", "Bring your phone") for ways, and one was pressed. Now: only the
@@ -282,8 +290,9 @@ const CODE_CHOOSER = () => {
   const label = e => { if (e.tagName === 'OPTION') return clean(e.textContent);
     if (e.matches && e.matches('input[type=radio],input[type=checkbox]')) { const l = (e.labels && e.labels[0]) || e.closest('label'); return clean(l ? l.innerText : e.getAttribute('aria-label') || e.value); }
     return clean(e.innerText || e.value || e.getAttribute('aria-label')); };
+  const lab = e => es(label(e));      // 1.9.2: what a rule reads; the owner is shown label(e), the site's own words
   for (const a of ['data-procurator-choice', 'data-procurator-choice-label', 'data-procurator-choice-open']) for (const e of deep('[' + a + ']')) e.removeAttribute(a);
-  const text = clean(((document.body && document.body.innerText) || '')).toLowerCase().slice(0, 5000);
+  const said = clean(((document.body && document.body.innerText) || '')).toLowerCase().slice(0, 5000), text = es(said);
   const ASK = /(how|where) (would|do|should|can|shall) (you|we) (like to )?(receive|get|send|deliver)|(how|where) (do you want|would you like) (us )?to (receive|get|send|verify)|(choose|select|pick) (how|where|a (method|way|option|device|number|phone|destination)|your (method|preferred))|send (the |a |your )?(one.?time |security |verification )?(pass)?code to|(receive|get) (the |a |your )?(one.?time |security |verification )?(pass)?code|verification method|verify (your identity|it'?s you)|how you want to verify|where should we send|how (do|would) you (want|like) to verify|select how you want to|which (phone |mobile |e-?mail )?(number|address|e-?mail|phone|device) (should|do|would|can|shall) (we|you)|confirm (your identity|it.?s (really )?you)|where can we reach you|(select|choose|pick) (an option|one of the)/i;
   if (!ASK.test(text)) return null;
   // no box to type a code into, no password box, not signed in
@@ -291,8 +300,8 @@ const CODE_CHOOSER = () => {
   if (inputs.length) return null;
   // 1.7.18 (Nov 30, pet insurance, twice): a sign-out control means signed in, unless the question sits in a dialog or a box laid over
   // the page: pet insurance asks "Please verify your identity" over its account page, whose header already shows Log Out.
-  const signedOut = deep('a,button,[role=button],[role=menuitem]').filter(box).some(e => /^(sign ?out|log ?out|logout)$/i.test(label(e)));
-  const kindOf = t => { const l = t.toLowerCase();
+  const signedOut = deep('a,button,[role=button],[role=menuitem]').filter(box).some(e => /^(sign ?out|log ?out|logout)$/i.test(lab(e)));
+  const kindOf = t => { const l = es(t).toLowerCase();
     if (/sign ?up|create|register|social|google|facebook|apple|microsoft|cancel|back|help|learn more|terms|privacy|not you|use (a )?password|try (a )?password|sign ?out|log ?out|passkey|security key|face ?id|touch ?id|fingerprint|biometric|remember|trust|don.?t ask|^edit\b|resend|send (a )?new|didn.?t (get|receive)/.test(l)) return '';
     if (/authenticat|(use|open) (the |your |an? )?app|totp/.test(l)) return 'app';
     if (/\b(call|voice|phone call)\b/.test(l) && !/\btext\b|\bsms\b/.test(l)) return 'call';
@@ -319,7 +328,7 @@ const CODE_CHOOSER = () => {
     memo.set(n, f); return f; };
   const inFurniture = e => { for (let n = e; n; n = up(n)) if (n.nodeType === 1 && furniture(n)) return true; return false; };
   const inChrome = e => inFurniture(e) || inAny(e, '[role=menu]');
-  const cand = deep('h1,h2,h3,h4,h5,h6,p,label,legend,span,div,strong,b,li').filter(box).filter(e => { const t = clean(e.innerText); return t && t.length <= 400 && ASK.test(t); });
+  const cand = deep('h1,h2,h3,h4,h5,h6,p,label,legend,span,div,strong,b,li').filter(box).filter(e => { const t = clean(e.innerText); return t && t.length <= 400 && ASK.test(es(t)); });
   // the innermost elements that carry the question; the question is the anchor: if it sits only inside what was taken for
   // furniture, that part of the page is not furniture
   const inner = cand.filter(e => !cand.some(o => o !== e && within(e, o)));
@@ -334,8 +343,8 @@ const CODE_CHOOSER = () => {
   const TAP = 'button,a,[role=button],[role=link],input[type=submit],input[type=button]';
   const inR = (R, sel) => deep(sel).filter(e => within(R, e) && !inChrome(e));
   const there = e => { const r = e.getClientRects(); if (!r.length) return false; const st = getComputedStyle(e); return st.visibility !== 'hidden' && st.display !== 'none' && r[0].width > 2 && r[0].height > 2; };
-  const hasWay = R => inR(R, PICK).some(e => box(e) || (e.tagName === 'SELECT' && there(e)) || (e.labels && e.labels[0] && box(e.labels[0]))) || inR(R, TAP).some(e => box(e) && !SEND.test(label(e)) && kindOf(label(e)));
-  const sendIn = R => inR(R, 'button,input[type=submit],[role=button]').filter(box).find(e => SEND.test(label(e))) || null;
+  const hasWay = R => inR(R, PICK).some(e => box(e) || (e.tagName === 'SELECT' && there(e)) || (e.labels && e.labels[0] && box(e.labels[0]))) || inR(R, TAP).some(e => box(e) && !SEND.test(lab(e)) && kindOf(label(e)));
+  const sendIn = R => inR(R, 'button,input[type=submit],[role=button]').filter(box).find(e => SEND.test(lab(e))) || null;
   const top = n => !n || n === document.body || n === document.documentElement;
   let R = q;
   for (let i = 0; R && i < 14 && !hasWay(R); i++) { R = up(R); if (R && R.nodeType !== 1) R = up(R); if (top(R)) R = null; }
@@ -346,10 +355,10 @@ const CODE_CHOOSER = () => {
   const ways = [];
   // (3) a dropdown of the browser's own: each choice is a way; the site's own first choice stays where it is
   for (const s of all('select').filter(e => (box(e) || there(e)) && !e.disabled))
-    for (const o of [...s.options].filter(o => !o.disabled && !o.hidden)) { const t = label(o), k = kindOf(t); if (k && t.length <= 120 && !/^[\s-]*(select|choose|pick|please)\b/i.test(t)) ways.push({e: o, kind: k, label: t, how: 'option'}); }
+    for (const o of [...s.options].filter(o => !o.disabled && !o.hidden)) { const t = label(o), k = kindOf(t); if (k && t.length <= 120 && !/^[\s-]*(select|choose|pick|please)\b/i.test(es(t))) ways.push({e: o, kind: k, label: t, how: 'option'}); }
   // (4) a drawn dropdown: its choices exist only while it is open. Closed: the driver opens it, reads and closes it again.
   let open = false;
-  const combo = ways.length ? null : all(DROPS).filter(e => box(e) && !e.matches('select,input') && !/help|language|idioma|country|region/i.test(label(e)))[0] || null;
+  const combo = ways.length ? null : all(DROPS).filter(e => box(e) && !e.matches('select,input') && !/help|language|idioma|country|region/i.test(lab(e)))[0] || null;
   if (combo) {
     combo.setAttribute('data-procurator-choice-open', '1');
     // its rows are often drawn at the end of the page, outside the part that asks; never inside the site's menus or footer
@@ -376,7 +385,7 @@ const CODE_CHOOSER = () => {
     const shown = [];
     for (const s of all('select')) { const o = s.selectedOptions && s.selectedOptions[0]; if (o) shown.push([s, label(o)]); }
     for (const e of all('div,span,p,button,li,strong,b,input[readonly],[role=button],[role=textbox]').filter(box)) { if (e === send || e === q || within(e, q) || [...e.children].some(c => clean(c.innerText))) continue; shown.push([e, label(e)]); }
-    for (const [e, t] of shown) { if (!t || t.length > 80 || !/\d|@/.test(t) || !/ending (in|with)|\*{2,}|x{2,}\d|•{2,}|@/i.test(t)) continue; const k = kindOf(t); if (k) { ways.push({e, kind: k, label: t, how: 'shown'}); break; } }
+    for (const [e, t] of shown) { if (!t || t.length > 80 || !/\d|@/.test(t) || !/ending (in|with)|\*{2,}|x{2,}\d|•{2,}|@/i.test(es(t))) continue; const k = kindOf(t); if (k) { ways.push({e, kind: k, label: t, how: 'shown'}); break; } }
   }
   const uniq = []; for (const w of ways) if (!uniq.some(u => u.e === w.e || (u.label === w.label && u.how === w.how))) uniq.push(w);
   uniq.splice(6);
@@ -387,31 +396,35 @@ const CODE_CHOOSER = () => {
     // a round choice a person picks through its label (the round box itself takes no clicks on many sites)
     const l = w.how === 'radio' && ((w.e.labels && w.e.labels[0]) || (w.e.closest && w.e.closest('label'))); if (l) l.setAttribute('data-procurator-choice-label', 'c' + (i + 1)); });
   if (send && uniq.some(w => w.how !== 'button')) send.setAttribute('data-procurator-choice', 'send');
-  const remember = deep('input[type=checkbox],input[type=radio],[role=checkbox]').some(e => /remember|trust|don.?t ask (again|me)|this (device|browser|computer)/i.test(label(e)));
-  const qt = (q && clean(q.innerText)) || (text.match(/(how|where)[^.?]{0,80}\?/) || [''])[0];
+  const remember = deep('input[type=checkbox],input[type=radio],[role=checkbox]').some(e => /remember|trust|don.?t ask (again|me)|this (device|browser|computer)/i.test(lab(e)));
+  const qt = (q && clean(q.innerText)) || (said.match(/(how|where)[^.?]{0,80}\?/) || said.match(/\u00bf[^.?]{0,100}\?/) || [''])[0];
   return {asks: !!q, ways: uniq.map((w, i) => ({id: 'c' + (i + 1), kind: w.kind, label: w.label.slice(0, 120), how: w.how})), send: send ? label(send).slice(0, 40) : '', open, remember, question: qt.slice(0, 120)};
-};
+});
 
 // ---------------------------------------------------------------- rules (Node side)
 // Presses before the password is sent (the path to the form): never create an account, buy, pay, accept terms, delete; a label
 // that also says sign in / log in is a sign-in entry ("Sign In / Register"), not a sign-up.
 const DENY = /\b(create( an| your| a| my| new)? account|join|register|sign ?up|buy|purchase|pay|checkout|check out|place order|subscribe|delete|remove|cancel (my )?account|accept( all)?|agree|i am human|not a robot|verify (that )?you are (a )?human|book now|reserve)\b/i;
-const SIGNIN_WORDS = /\b(sign ?in|log ?in|login|welcome back|returning|existing (customer|member|user)|my account|account)\b/i;
+// 1.9.2: "account" and "my account" are no longer sign-in words here. They are in the very labels DENY names, so "Create account",
+// "Delete account" and "Cancel my account" were allowed on the way to the form.
+const SIGNIN_WORDS = /\b(sign ?in|log ?in|login|welcome back|returning|existing (customer|member|user))\b/i;
 const SOCIAL = /\b(with|via|using) (apple|google|facebook|microsoft|amazon|paypal|twitter|x|linkedin|github|yahoo)\b|^(apple|google|facebook|microsoft|amazon|paypal|twitter|linkedin|github|yahoo)$/i;
 const PRESS_TAGS = new Set(['button', 'a', 'summary']), PRESS_ROLES = new Set(['button', 'tab', 'link', 'menuitem']);
 // Presses during a sign-in that is already approved (the consult): only these labels, and "Stay signed in" by the owner's choice.
 const ALLOW_AFTER = /^(continue|next|submit|verify|confirm|sign ?in|log ?in|login|ok|okay|done|proceed|not now|skip|skip for now|maybe later|remind me later|no,? thanks|no|use (your |my |a )?password( instead)?|password|sign in with (a |your )?password|log in with (a |your )?password|other ways to sign in|sign in another way|use another (way|method)|try another (way|method)|send( me)?( a)? code|text me( a code)?|email me( a code)?|call me|i understand|got it|go to (my )?account|continue to (the )?site)$/i;
 const KEEP = /^(yes|stay signed in|keep me signed in|remember( me)?|trust( this (device|browser))?)$/i;
 
+const keepsSignedIn = label => KEEP.test(W.es(String(label || '')).trim());   // "Stay signed in", in either language
 function checkPress(info, page = 'before') {
   if (!info || info.found !== 1) return info && info.found > 1 ? 'press_target_ambiguous' : 'press_target_not_found';
   if (!info.visible || !info.enabled) return 'press_target_not_usable';
   if (!(PRESS_TAGS.has(info.tag) || PRESS_ROLES.has(info.role) || (info.tag === 'input' && ['submit', 'button'].includes(info.type)))) return 'press_target_not_a_button';
   const l = String(info.label || '');
   if (!l) return 'press_target_has_no_label';
-  if (SOCIAL.test(l)) return 'press_refused_social_sign_in';
-  if (page === 'before') { if (DENY.test(l) && !SIGNIN_WORDS.test(l)) return 'press_refused_label'; return null; }
-  if (ALLOW_AFTER.test(l.trim())) return null;
+  const t = W.es(l);                      // 1.9.2: "Pagar" is read as "pay", "Continuar con Google" as "continue with google"
+  if (SOCIAL.test(l) || SOCIAL.test(t)) return 'press_refused_social_sign_in';
+  if (page === 'before') { if ((DENY.test(l) || DENY.test(t)) && !SIGNIN_WORDS.test(t)) return 'press_refused_label'; return null; }
+  if (ALLOW_AFTER.test(t.trim())) return null;
   return 'press_not_on_allow_list';
 }
 // What may be typed where. user_id: a visible text/email/phone box; password: one visible password box that is not for a new
@@ -469,7 +482,7 @@ function validateMap(m) {
 
 // 1.7.13: what the "where should the code go" screen is made of, for the worker's own log when no way could be read: tags, roles,
 // sizes and class names only; every digit is masked; no values. One line, at most 900 characters.
-const CHOOSER_DIAG = () => {
+const CHOOSER_DIAG = withWords(() => {
   const deep = sel => { const out = [], seen = new Set(), roots = new Set(); const walk = r => { if (roots.has(r)) return; roots.add(r); for (const e of r.querySelectorAll(sel)) if (!seen.has(e)) { seen.add(e); out.push(e); } for (const h of r.querySelectorAll('*')) if (h.shadowRoot) walk(h.shadowRoot); }; walk(document); return out; };
   const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
   const m = (t, n) => clean(t).replace(/\d/g, '#').replace(/[^A-Za-z#_ .-]/g, '').slice(0, n || 24);
@@ -483,14 +496,14 @@ const CHOOSER_DIAG = () => {
   const dd = deep('[role=combobox],[aria-haspopup],[role=listbox]');
   out.push('drop=' + dd.length + dd.slice(0, 2).map(e => ' [' + vis(e) + ' ' + path(e, 3) + ']').join(''));
   out.push('radio=' + deep('input[type=radio],[role=radio]').length);
-  const btn = deep('button,input[type=submit],[role=button],a').filter(e => /^(send|continue|next|verify|submit)/i.test(clean(e.innerText || e.value)));
+  const btn = deep('button,input[type=submit],[role=button],a').filter(e => /^(send|continue|next|verify|submit)/i.test(es(clean(e.innerText || e.value))));
   out.push('send=' + btn.length + btn.slice(0, 2).map(e => ' [' + m(e.innerText || e.value, 20) + (e.disabled || e.getAttribute('aria-disabled') === 'true' ? ' dis' : '') + ' ' + vis(e) + ' ' + tag(e) + ']').join(''));
-  const dest = deep('*').filter(e => /ending (in|with)|\*{3}/i.test(own(e)) || (e.tagName === 'OPTION' && /ending (in|with)|\*{3}/i.test(e.textContent)));
+  const dest = deep('*').filter(e => /ending (in|with)|\*{3}/i.test(es(own(e))) || (e.tagName === 'OPTION' && /ending (in|with)|\*{3}/i.test(es(e.textContent))));
   out.push('dest=' + dest.length + dest.slice(0, 2).map(e => ' [' + (e.tagName === 'OPTION' ? 'option' : vis(e)) + ' ' + path(e, 4) + ']').join(''));
-  const ask = deep('label,legend,p,span,div,h1,h2,h3,h4').filter(e => /how (you|do you|would you) (want|like) to (verify|receive|get)|where should we send/i.test(own(e)));
+  const ask = deep('label,legend,p,span,div,h1,h2,h3,h4').filter(e => /how (you|do you|would you) (want|like) to (verify|receive|get)|where should we send/i.test(es(own(e))));
   out.push('ask=' + ask.length + ask.slice(0, 1).map(e => ' [' + vis(e) + ' ' + path(e, 9) + ']').join(''));
   out.push('body=' + tag(document.body) + ' html=' + tag(document.documentElement) + ' frames=' + window.frames.length);
   return out.join(' | ').slice(0, 900);
-};
+});
 
-module.exports = {SEEN, withSeen, OUTLINE, RESOLVE, AFTER_STATE, CODE_CHOOSER, CHOOSER_DIAG, checkPress, checkField, validateMap, DENY, SOCIAL, ALLOW_AFTER, KEEP, SIGNIN_WORDS};
+module.exports = {SEEN, withSeen, withWords, es: W.es, keepsSignedIn, OUTLINE, RESOLVE, AFTER_STATE, CODE_CHOOSER, CHOOSER_DIAG, checkPress, checkField, validateMap, DENY, SOCIAL, ALLOW_AFTER, KEEP, SIGNIN_WORDS};
