@@ -77,3 +77,21 @@ test('standard edition: the card has no code-builds line and is shorter',async()
  assert.ok(!STD.includes('build_prepare')&&!STD.includes('/buildapprove'));
  if(X)assert.ok(STD.length<CARD.length);else assert.equal(STD.length,CARD.length);
 });
+
+test('0.60.0: a server with the panel sign-in names its mailboxes and Google features, and a stale status is checked again first',async()=>{
+ const mail={gmail_send_authorized:false,gmail_modify_authorized:false,google_calendar_tasks_authorized:false,mailboxes:[{mailbox:'gmail-carla',provider:'gmail',email:'carla@example.com'},{mailbox:'gmail-c-2',provider:'gmail',email:'c@uni.example.edu'}],
+  google:{by:'signin',connected:false,address:null,features:{}}};
+ const s=statusLines(mail,null,null);
+ assert.match(s,/Connected mailboxes, read-only .*carla@example\.com = gmail-carla, c@uni\.example\.edu = gmail-c-2/);
+ assert.match(s,/Google Calendar and Tasks: NOT yet/);assert.match(s,/Gmail sending: NOT yet — the owner connects Google on the dashboard/);assert.doesNotMatch(s,/droplet console/);
+ assert.match(s,/Google Drive and Docs: NOT yet/);assert.equal(configLines({mcp:{servers:{google:{args:['google-mcp.cjs']}}}},mail),'','the tool servers are always there; the sign-in decides');
+ const on=statusLines({...mail,gmail_send_authorized:true,google_calendar_tasks_authorized:true,google:{by:'signin',connected:true,address:'carla@example.com',features:{contacts:true,drive:true}}},null,null);
+ assert.match(on,/Google Contacts: ready/);assert.match(on,/Google Drive and Docs \(carla@example\.com\): ready/);assert.match(on,/Calendar and Tasks: ready/);
+ // the first server (gog): as before
+ assert.match(statusLines({...mail,mailboxes:[],google:{by:'gog'}},null,null),/connect-google\.py/);
+ const hooks=[];let n=0;const c=registerCapabilities({on:(_,f)=>hooks.push(f),registerTool(){}},async a=>a==='status'?{purchase_cap_usd:++n}:{sources:[]},async()=>mail);
+ assert.match((await hooks[0]({}, {agentId:'main'})).appendContext,/cap: \$1\.00[^]*|gmail-carla/,'the first turn does not start with "not checked yet"');
+ const real=Date.now;const fresh=hooks[0]({}, {agentId:'main'});assert.equal(typeof fresh.then,'undefined','a fresh status costs nothing');
+ Date.now=()=>real()+61000;try{assert.match((await hooks[0]({}, {agentId:'main'})).appendContext,/cap: \$2\.00/);}finally{Date.now=real;}
+ clearInterval(globalThis[Symbol.for('procurator.capabilities.refresh')]);
+});

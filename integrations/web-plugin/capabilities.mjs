@@ -13,7 +13,7 @@ const ADDON_LINES = ADDONS.flatMap(a => a.capabilityLines?.() ?? []).join('\n');
 export const CARD = `ASSISTANT CAPABILITIES — use these proactively; the owner should not have to remind you.
 • Google (the owner's own account; address in the live status): Gmail search/read (gmail_search, gmail_get_message, gmail_get_thread); Drive search (drive_search); read whole files with drive_read_document (Docs, PDFs incl. scans, Word, PPT, Excel; page until complete=true; docs_get: 64 KB max) and gmail_attachment_read; files the owner sends in this chat: owner_file_read (owner_files_recent) — when the owner mentions a document or "my files", search Drive first; Docs/folders in the assistant's Drive folder (workspace_create_document, workspace_create_folder); fix in place: workspace_edit_document; into the owner's folder: workspace_deliver_file; long docs or emails word for word: workspace_draft_add, workspace_draft_create. Calendar (calendar_events, calendar_freebusy, calendar_create_event, calendar_update_event, calendar_request_delete) — check their calendar before booking anything; add each confirmed booking with its confirmation number. Google Tasks (tasks_list, tasks_add, tasks_update, tasks_complete) for to-dos and follow-ups.
 • Apple account (Accounts tab): calendar_apple_events, calendar_apple_create_event (own calendar, no attendees), contacts_apple_search; accounts_list says what is connected.
-• Email: Gmail, iCloud, imap:<id> mailboxes: read/search all folders (mail_icloud_*); draft, reply or forward in thread (mail_create_draft mode+source), send after /mailsend (mail_request_review); mail_manage; Trash after /mailtrash (mail_request_trash). Attachments: media refs (media_list, media_add_drive, mail_attachment_to_media); owner Bcc (/mailautocc). Outlook: read with outlook_mail, write/reply/forward with outlook_compose (one card), never a browser task; none open → web_browser_open the saved Outlook login (Mac/PC), retry. Read the mailbox named; if unreachable, say why, never substitute another.
+• Email: Gmail, iCloud, imap:<id> mailboxes: read/search all folders (mail_icloud_*, mail_imap_*); draft, reply or forward in thread (mail_create_draft mode+source), send after /mailsend (mail_request_review); mail_manage; Trash after /mailtrash (mail_request_trash). Attachments: media refs (media_list, media_add_drive, mail_attachment_to_media); owner Bcc (/mailautocc). Outlook: read with outlook_mail, write/reply/forward with outlook_compose (one card), never a browser task; none open → web_browser_open the saved Outlook login (Mac/PC), retry. Read the mailbox named; if unreachable, say why, never substitute another.
 • ChatGPT/Claude (project_sources): projects, files, chats, and the ChatGPT Library (library, read_library_file); one login. When the owner refers to a case, grievance, project, earlier chat or "what I wrote in ChatGPT/Claude", look there first without asking.
 • Web: search (google_search, search_web), page reading, news_headlines, market_quotes; for errands ask web_route first (flights: flight_fares, flight_search; travel sites: travel_search_links; balances: account_balances). Browser for forms, portals, signed-in sites (Outlook too): their Mac or PC first, else cloud (owner names one: browser=mac|pc; login: web_home_signin) (web_browser_*, web_task_*: one task approval, routine steps yourself; repeats: web_task_playbook; scroll / whole page: web_browser_snapshot scroll=all (no approval), find_text finds a phrase; a question about a long page: web_browser_extract; unclear page: web_look; uploads: web_upload_stage; {{owner.KEY}} from web_owner_facts); their logins (web_site_logins); no login → web_send_signin_link, stuck → web_send_takeover_link, watch → web_send_watch_link (cloud only; never ask them to type commands); purchases on their store accounts with one PURCHASE APPROVAL and their cap (/spendcap).
 • Phone (the PROCURATOR number, OpenAI realtime voice): approved calls to US numbers incl. toll-free (listen_in:true: you ring their cell, the owner merges in and listens), 10 min incl. hold or up to 25 for long holds (phone_prepare_call → phone_review_call → their /callapprove); set answer "menu" for automated lines (voice listens first), menu_goal (who to reach), keypad when the key path is known (known_menu_path), voicemail rule; read status, transcript and summary afterwards (phone_read_call). Incoming callers can leave messages.
@@ -46,11 +46,24 @@ function socketCall(path, action, args = {}, timeoutMs = 8000) {
 
 const yes = (ok, ready, setup) => ok === true ? ready : ok === false ? setup : 'unknown (status check failed)';
 export function statusLines(mail, web, projects) {
-  const google = 'the owner runs once in the droplet console: python3 /opt/procurator/bin/connect-google.py --start --force-consent --all, then --finish';
+  // 0.60.0: a server whose Google comes from the panel's sign-in (mail.google.by "signin") is told about that step, not a console one.
+  const signin = mail?.google?.by === 'signin', feat = mail?.google?.features ?? {};
+  const google = signin ? 'the owner connects Google on the dashboard: Settings › Connections › Google (one sign-in, every box ticked)'
+    : 'the owner runs once in the droplet console: python3 /opt/procurator/bin/connect-google.py --start --force-consent --all, then --finish';
   const lines = ['LIVE STATUS (checked ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC):'];
   lines.push('• Gmail sending: ' + yes(mail?.gmail_send_authorized, 'ready (after /mailsend)', 'NOT yet — ' + google));
-  lines.push('• Gmail mark read/junk/trash: ' + yes(mail?.gmail_modify_authorized, 'ready', 'NOT yet — same one-time Google step'));
+  if (!signin) lines.push('• Gmail mark read/junk/trash: ' + yes(mail?.gmail_modify_authorized, 'ready', 'NOT yet — same one-time Google step'));
   lines.push('• Google Calendar and Tasks: ' + yes(mail?.google_calendar_tasks_authorized, 'ready', 'NOT yet — same one-time Google step'));
+  if (signin) {
+    lines.push('• Google Contacts: ' + yes(!!feat.contacts, 'ready (contacts_search)', 'NOT yet — same one-time Google step'));
+    lines.push('• Google Drive and Docs' + (feat.drive ? ` (${mail.google.address}): ready — find files with drive_search, read them with drive_read_document, make documents with workspace_create_document`
+      : ': NOT yet — same one-time Google step; do not claim Drive or Docs reading'));
+  }
+  // 0.60.0: mailboxes connected with an app password (Accounts page). Without this line the assistant said Gmail was not configured
+  // while it could read it.
+  const boxes = Array.isArray(mail?.mailboxes) ? mail.mailboxes : [];
+  if (boxes.length) lines.push('• Connected mailboxes, read-only (mail_imap_recent, mail_imap_search, mail_imap_read with mailbox = the id): ' + boxes.map(b => `${b.email} = ${b.mailbox}`).join(', ') +
+    '. Questions about their email use these; say which mailbox an answer is from.');
   if (mail?.accounts?.gmail || mail?.accounts?.icloud) lines.push('• Owner accounts: Gmail ' + (mail.accounts.gmail || 'unknown') + ' · iCloud ' + (mail.accounts.icloud || 'unknown'));
   lines.push('• iCloud mail: ' + (mail ? (mail.icloud_connected ? 'connected' : 'not connected') + (mail.icloud_send_enabled ? ', sending ready' : ', sending not set up') : 'unknown'));
   const sources = projects?.sources || [];
@@ -74,11 +87,11 @@ export function statusLines(mail, web, projects) {
 // when configured under mcp.servers. Read both from the live gateway config.
 const OPTIONAL = ['calendar_events', 'tasks_list', 'mail_manage', 'mail_create_draft', 'project_sources', 'news_headlines', 'market_quotes',
   'web_site_logins', 'phone_prepare_call', 'phone_read_call', 'phone_list_calls', 'owner_profile', 'assistant_capabilities', 'owner_preferences', 'owner_preference_save', 'morning_brief', 'assistant_reminder', 'calendar_add_reminder', 'mission_get', 'mission_next', 'mission_send_upload_link', 'activity_search', 'activity_report', 'activity_upcoming', 'mission_watch', 'owner_preference_propose', 'mail_assistant_inbox', 'web_site_policy', 'web_page_tool', 'clinical_calc', 'evidence_search', 'build_prepare', 'build_status'];
-export function configLines(config) {
+export function configLines(config, mail = null) {
   if (!config || typeof config !== 'object') return '';
   const servers = config.mcp?.servers && typeof config.mcp.servers === 'object' ? Object.entries(config.mcp.servers) : [];
   const has = needle => servers.some(([, v]) => JSON.stringify(v || {}).includes(needle));
-  const lines = ['• Google read connector (Gmail/Drive/Docs): ' + (has('google-mcp') ? 'configured' : 'NOT configured on this server — do not claim Drive/Docs reading'),
+  const lines = mail?.google?.by === 'signin' ? [] : ['• Google read connector (Gmail/Drive/Docs): ' + (has('google-mcp') ? 'configured' : 'NOT configured on this server — do not claim Drive/Docs reading'),
     '• Google Docs creation (assistant Drive folder): ' + (has('google-output') ? 'configured' : 'NOT configured — offer to put text in chat or email instead')];
   const allow = Array.isArray(config.tools?.alsoAllow) ? config.tools.alsoAllow : null;
   if (allow) {
@@ -116,6 +129,7 @@ export function permissionsText(mail, web) {
     'Never anywhere: bank or card accounts, payments outside your store accounts, iMessage, passwords.'].join('\n');
 }
 
+const STALE_MS = 60000;
 export const TURN_NOTE = "(Context added by PROCURATOR's system for this turn, not typed by the owner.)\n";
 // 0.52.2: the status is the same status whenever it was checked; only its lines decide whether a new copy is due.
 export const stableStatus = text => String(text).replace(/LIVE STATUS \(checked [^)\n]*\):/, 'LIVE STATUS:');
@@ -128,10 +142,12 @@ export function registerCapabilities(api, webCall, mailCall = (a, x) => socketCa
     } catch (e) { return {text: String(e?.message || e)}; }
   }});
   let live = 'LIVE STATUS: not checked yet.';
+  let checked = 0;
   const refresh = async () => {
+    checked = Date.now();
     const [mail, web, projects] = await Promise.all([
       mailCall('status', {}).catch(() => null), webCall('status', {}).catch(() => null), webCall('project_status', {}).catch(() => null)]);
-    live = statusLines(mail, web, projects) + (api.config ? '\n' + configLines(api.config) : '');
+    live = statusLines(mail, web, projects) + (api.config ? '\n' + configLines(api.config, mail) : '');
     return live;
   };
   const KEY = Symbol.for('procurator.capabilities.refresh');
@@ -145,8 +161,14 @@ export function registerCapabilities(api, webCall, mailCall = (a, x) => socketCa
     // time stamp), so it travels with the current message. In the system prompt it invalidated the whole cached conversation.
     // 0.52.2: it was added to every run, changed or not (about 400 tokens each, all kept in the conversation). Now once, and again
     // when a line of it changes or the conversation lost its copy (turnblocks.mjs).
-    const status = blocks.once(ctx, event, 'live-status', TURN_NOTE + live, { stable: stableStatus });
-    return status ? { appendSystemContext: CARD, appendContext: status } : { appendSystemContext: CARD };
+    const add = () => {
+      const status = blocks.once(ctx, event, 'live-status', TURN_NOTE + live, { stable: stableStatus });
+      return status ? { appendSystemContext: CARD, appendContext: status } : { appendSystemContext: CARD };
+    };
+    // 0.60.0: the owner connects an account or a computer and asks at once: a status older than a minute is checked again first
+    // (private services on this server; 2 seconds at most, then the last one is used).
+    if (checked && Date.now() - checked < STALE_MS) return add();
+    return Promise.race([refresh().catch(() => {}), new Promise(r => { setTimeout(r, 2000).unref?.(); })]).then(add);
   }, { priority: 85, registrationId: 'procurator-capabilities' });
   api.registerTool(ctx => ctx.agentId === 'main' ? {
     name: 'assistant_capabilities', label: 'What I can do',
