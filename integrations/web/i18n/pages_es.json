@@ -1916,12 +1916,12 @@
    "· {n} libretas de direcciones"
   ],
   [
-   "{when} · to {to}, with Google sign-in",
-   "{when} · a {to}, con el inicio de sesión de Google"
+   "{when} · sent to {to}, with Google sign-in",
+   "{when} · enviado a {to}, con el inicio de sesión de Google"
   ],
   [
-   "{when} · to {to}",
-   "{when} · a {to}"
+   "{when} · sent to {to}",
+   "{when} · enviado a {to}"
   ]
  ],
  "html": [

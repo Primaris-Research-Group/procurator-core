@@ -69,4 +69,23 @@ function item(r,k,open){
 setTimeout(()=>show(location.pathname.includes('sentitems')?'sentitems':'inbox',DATA[location.pathname.includes('sentitems')?'sentitems':'inbox']),700);   // the rows arrive after the frame, as on the live page
 </script>`;
 const IDS={inbox:Array.from({length:30},(_,i)=>id('inbox',i)),sentitems:Array.from({length:12},(_,i)=>id('sent',i)),search:Array.from({length:40},(_,i)=>id('search',i))};
-module.exports={PAGE:PAGE.replace('__IDS__',JSON.stringify(IDS)),IDS};
+const EN=PAGE.replace('__IDS__',JSON.stringify(IDS));
+// 0.59.2: the same page as a Spanish Outlook shows it. The words are Outlook's Spanish ones as far as they are known; they have
+// not been read from a live Spanish page yet.
+const ES_WORDS=[["'Mark as read':'Mark as unread'","'Marcar como leído':'Marcar como no leído'"],["'Unread '","'No leído '"],["'Collapsed '","'Contraído '"],["'Has attachments '","'Tiene datos adjuntos '"],
+  ["'Expand conversation'","'Expandir conversación'"],["'aria-label':'Exit search',title:'Exit search'","'aria-label':'Salir de la búsqueda',title:'Salir de la búsqueda'"],['aria-label="Message list"','aria-label="Lista de mensajes"'],
+  ["'aria-label':'Results',text:'Results'","'aria-label':'Resultados',text:'Resultados'"],["'From: '","'De: '"],["'To: Rivera, Ana; board@example.org'","'Para: Rivera, Ana; board@example.org'"],["'Cc: gme@example.org'","'CC: gme@example.org'"],
+  ["title:'Show message history','aria-label':'Show message history'","title:'Mostrar historial de mensajes','aria-label':'Mostrar historial de mensajes'"],["'Message body'","'Cuerpo del mensaje'"],
+  ['<!doctype html><title>Mail - Test, Owner - Outlook</title>','<!doctype html><html lang="es"><title>Correo: Test, Owner - Outlook</title>']];
+let ES=EN;
+for(const [a,b] of ES_WORDS){if(!ES.includes(a))throw new Error('the stand-in has no '+a);ES=ES.split(a).join(b);}
+// Whose mailbox it is, the ways Outlook shows it. `accounts`: one or two addresses at the top of the folder list, or an account button.
+const who=(page,{button='',tree=[],lang='',title=''}={})=>{
+  let p=page;
+  if(title)p=p.replace(/<title>[^<]*<\/title>/,'<title>'+title+'</title>');
+  if(lang)p=p.replace('<!doctype html>','<!doctype html><html lang="'+lang+'">');
+  const extra=(button?'<button id="O365_MainLink_Me" aria-label="Account manager for '+button+'" title="Account manager for '+button+'">A</button>':'')+
+    (tree.length?'<div role="tree">'+tree.map(a=>'<div role="treeitem" aria-level="1" title="'+a+'">'+a+'</div>').join('')+'</div>':'');
+  return extra?p.replace('<div id="wrap">',extra+'<div id="wrap">'):p;
+};
+module.exports={PAGE:EN,PAGE_ES:ES,IDS,who};

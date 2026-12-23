@@ -805,6 +805,12 @@ class Lanes:
             if state != 'ok':
                 raise ValueError(self.no_answer_text(m))
             profile = profile_name(site)
+            # 0.59.2: signed in to its own profile, it keeps it when the owner goes back to /homeprofile shared. It used to fall back to
+            # the shared profile, so a second Outlook account set up this way showed the first one again.
+            done = self.shared_ready(m['name'])
+            if ready and site in done:
+                done.discard(site)
+                self._put_ready(m['name'], done)
         self.signing.pop(site, None)
         return {'machine': m['name'], 'machine_word': machine_word(m['name']), 'label': self.label(m), 'site': site, 'profile': profile, 'ready': bool(ready)}
 

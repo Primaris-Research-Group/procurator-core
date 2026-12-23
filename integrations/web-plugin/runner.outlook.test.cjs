@@ -6,15 +6,15 @@ const http=require('node:http');
 const {chromePath}=require('./driver-test-env.cjs');
 const pw=require(process.env.PROCURATOR_PLAYWRIGHT_PATH);
 const {run,OUTLOOK_HOST,allowOutlookStandIn}=require('./runner.cjs');
-const {PAGE,IDS}=require('./outlook.mock.cjs');
+const {PAGE,PAGE_ES,IDS,who}=require('./outlook.mock.cjs');
 
-async function open(t,pathname='/mail/'){
+async function open(t,pathname='/mail/',body=()=>PAGE){
   const exe=chromePath();
   if(!exe||typeof pw.chromium?.launch!=='function'){t.skip('no Chrome or no real driver library on this machine');return null;}
   let browser;
   try{browser=await pw.chromium.launch({executablePath:exe,headless:true});}
   catch(e){t.skip('Chrome did not start here: '+String(e.message).split('\n')[0].slice(0,120));return null;}
-  const server=http.createServer((q,s)=>{s.setHeader('content-type','text/html');s.end(PAGE);});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const server=http.createServer((q,s)=>{s.setHeader('content-type','text/html; charset=utf-8');s.end(body(q.url));});await new Promise(r=>server.listen(0,'127.0.0.1',r));
   t.after(async()=>{await browser.close();server.closeAllConnections?.();server.close();});
   const origin='http://127.0.0.1:'+server.address().port;
   const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage();
@@ -116,4 +116,72 @@ test('only on Outlook: on any other site the reader refuses; and it never runs a
   assert.deepEqual((await o.state()).log,[]);
   for(const h of ['outlook.cloud.microsoft','outlook.office.com','outlook.office365.com','outlook.live.com'])assert.ok(OUTLOOK_HOST.test(h));
   for(const h of ['outlook.cloud.microsoft.evil.example','evil-outlook.office.com','login.microsoftonline.com'])assert.ok(!OUTLOOK_HOST.test(h));
+});
+
+// ---------------------------------------------------------------- 0.59.2: a Spanish Outlook, and whose mailbox it is
+test('a Spanish Outlook: unread mail, the search and the opened mail read the same as in English',async t=>{
+  const o=await open(t,'/mail/',()=>PAGE_ES);if(!o)return;
+  const inbox=await o.tool('outlook_list',{limit:5});
+  assert.equal(inbox.ok,true,JSON.stringify(inbox).slice(0,300));
+  assert.deepEqual(inbox.result.results.map(x=>!!x.unread),[true,false,false,false,true]);
+  assert.equal(inbox.result.results[0].conversation,true);assert.equal(inbox.result.language_note,undefined);
+  const found=await o.tool('outlook_search',{query:'Alabama',limit:5});
+  assert.equal(found.ok,true,JSON.stringify(found).slice(0,300));assert.equal(found.result.count,5);
+  const r=await o.tool('outlook_open',{id:IDS.search[2]});
+  assert.equal(r.ok,true,JSON.stringify(r).slice(0,300));
+  const last=r.result.messages[2];
+  assert.equal(last.from,'Rivera, Ana 2');assert.equal(last.to,'Rivera, Ana; board@example.org');assert.equal(last.cc,'gme@example.org');
+  assert.equal(last.earlier_messages_quoted_below,true);assert.equal(r.result.folded,0);
+  assert.equal(r.result.mailbox.name,'Test, Owner');
+  assert.deepEqual((await o.state()).danger,[]);
+});
+
+test('another language is said, not guessed: the mail is read and the answer says which language to set',async t=>{
+  const o=await open(t,'/mail/',()=>who(PAGE,{lang:'fr'}));if(!o)return;
+  const r=await o.tool('outlook_list',{limit:3});
+  assert.equal(r.ok,true);assert.match(r.result.language_note,/another language \("fr"\)/);
+});
+
+test('every answer says whose mailbox it is; the one the server does not expect is refused before anything is read or opened',async t=>{
+  const o=await open(t,'/mail/',()=>who(PAGE,{tree:['ana@school.example']}));if(!o)return;
+  const r=await o.tool('outlook_list',{limit:3});
+  assert.deepEqual(r.result.mailbox,{address:'ana@school.example',source:'folder list',name:'Test, Owner'});
+  const other=await o.tool('outlook_open',{id:IDS.inbox[0],expect:{by:{'folder list':'ana@home.example'}}});
+  assert.equal(other.ok,false);assert.equal(other.kind,'other_mailbox');assert.match(other.error,/ana@school\.example, not ana@home\.example\. Nothing was read/);
+  assert.deepEqual((await o.state()).log,[],'no mail was opened');
+  // an address read from another part of the page may be an alias of the same mailbox: not refused
+  assert.equal((await o.tool('outlook_list',{limit:1,expect:{by:{'account button':'alias@home.example'}}})).ok,true);
+  assert.equal((await o.tool('outlook_search',{query:'x',expect:{address:'alias@home.example'}})).kind,'other_mailbox');
+  assert.equal((await o.tool('outlook_who',{})).result.mailbox.address,'ana@school.example');
+});
+
+test('two accounts at the top of the folder list and nothing else to go by: both are listed and none is claimed',async t=>{
+  const o=await open(t,'/mail/',()=>who(PAGE,{tree:['ana@home.example','ana@school.example']}));if(!o)return;
+  const m=(await o.tool('outlook_list',{limit:1})).result.mailbox;
+  assert.equal(m.address,'');assert.deepEqual(m.accounts,['ana@home.example','ana@school.example']);
+});
+
+test('an address inside a mail is never taken for the mailbox',async t=>{
+  const o=await open(t);if(!o)return;
+  await o.tool('outlook_open',{id:IDS.inbox[0]});
+  assert.equal((await o.tool('outlook_list',{limit:1})).result.mailbox.address,'');
+});
+
+test('a second account keeps its own folders: /mail/1/ never goes back to the first account',async t=>{
+  const page=url=>who(PAGE,{button:/^\/mail\/1\//.test(url)?'second@home.example':'first@home.example'});
+  const o=await open(t,'/mail/1/',page);if(!o)return;
+  const inbox=await o.tool('outlook_list',{limit:2});
+  assert.equal(inbox.ok,true,JSON.stringify(inbox).slice(0,300));assert.match(inbox.url,/\/mail\/1\/$/);assert.equal(inbox.result.mailbox.address,'second@home.example');
+  const sent=await o.tool('outlook_list',{folder:'sentitems',limit:2});
+  assert.match(sent.url,/\/mail\/1\/sentitems\/$/);assert.equal(sent.result.mailbox.address,'second@home.example');
+  await o.tool('outlook_search',{query:'Alabama',limit:2});
+  const back=await o.tool('outlook_list',{limit:2});
+  assert.match(back.url,/\/mail\/1\/inbox\/$/);assert.equal(back.result.mailbox.address,'second@home.example');
+});
+
+test('Outlook that jumps to the other account on the way to a folder is caught',async t=>{
+  let first=true;
+  const o=await open(t,'/mail/1/',url=>{const p=who(PAGE,{button:first?'second@home.example':'first@home.example'});if(url.startsWith('/mail'))first=false;return p;});if(!o)return;
+  const r=await o.tool('outlook_list',{folder:'sentitems',limit:2});
+  assert.equal(r.ok,false);assert.equal(r.kind,'other_mailbox');assert.match(r.error,/moved from the mailbox second@home\.example to first@home\.example/);
 });

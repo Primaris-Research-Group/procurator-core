@@ -2352,8 +2352,9 @@ const OUTLOOK_ROWS=()=>{
     if(/^[^\s@]+@[^\s@]+$/.test(address))out.from_address=address;
     if(tag&&clean(tag.textContent))out.folder=clean(tag.textContent);
     if(files.length)out.attachments=files.slice(0,8);
-    if(r.querySelector('button[title="Mark as read"]')||/^(?:\S+ ){0,3}Unread\b/.test(label))out.unread=true;
-    if(r.querySelector('button[aria-label="Expand conversation"],button[aria-label="Collapse conversation"]'))out.conversation=true;
+    // 0.59.2: Outlook's own words in English and in Spanish (a Spanish Outlook: every mail read as "not unread", Dec 22)
+    if(r.querySelector('button[title="Mark as read" i],button[title="Marcar como leído" i],button[title="Marcar como leída" i]')||/^(?:\S+ ){0,3}(?:Unread|No le[ií]d[oa]s?|Sin leer)(?![\wáéíóúñ])/.test(label))out.unread=true;
+    if(r.querySelector('button[aria-label="Expand conversation" i],button[aria-label="Collapse conversation" i],button[aria-label="Expandir conversación" i],button[aria-label="Contraer conversación" i]'))out.conversation=true;
     if(!out.from||!out.subject)out.label=label.slice(0,300);       // the page changed shape: what Outlook itself says of the row
     return out;
   });
@@ -2363,7 +2364,12 @@ const OUTLOOK_STATE=()=>{
   const sc=document.querySelector('#MailList [data-testid="virtuoso-scroller"]');
   const rows=Array.from(document.querySelectorAll('#MailList [role="option"][data-convid]')).filter(r=>r.getClientRects().length);
   const box=document.querySelector('#topSearchInput');
-  return {box:!!box,search:!!document.querySelector('button[aria-label="Exit search"]')||Array.from(document.querySelectorAll('[aria-label="Message list"] [role="heading"]')).some(h=>/^results$/i.test((h.textContent||'').trim())),
+  // A search is showing: its "leave the search" button or its heading, in English or Spanish; or, in any language, rows that Outlook
+  // numbers 0 of 0, as it does only for search results (the live page, Nov 19).
+  const search=!!document.querySelector('button[aria-label="Exit search" i],button[aria-label="Salir de la búsqueda" i],button[aria-label="Salir de búsqueda" i],button[aria-label="Cerrar búsqueda" i]')||
+    Array.from(document.querySelectorAll('[aria-label="Message list" i] [role="heading"],[aria-label="Lista de mensajes" i] [role="heading"],[data-app-section="MessageList"] [role="heading"]')).some(h=>/^(?:results|resultados)$/i.test((h.textContent||'').trim()))||
+    (rows.length>0&&rows.every(r=>r.getAttribute('aria-setsize')==='0'));
+  return {box:!!box,search,lang:String(document.documentElement.getAttribute('lang')||'').slice(0,2).toLowerCase(),
     rows:rows.length,first:rows[0]?rows[0].getAttribute('data-convid'):null,list:!!document.querySelector('#MailList'),
     top:sc?Math.round(sc.scrollTop):0,end:sc?sc.scrollTop+sc.clientHeight>=sc.scrollHeight-4:true,
     sign_in:!!document.querySelector('input[type="password"],input[name="loginfmt"]')};
@@ -2386,7 +2392,7 @@ const OUTLOOK_POINT=id=>{
     const b=t.getBoundingClientRect();if(b.width<4||b.height<4)continue;
     const x=Math.round(b.left+Math.min(b.width/2,60)),y=Math.round(b.top+b.height/2);
     const at=document.elementFromPoint(x,y);
-    if(at&&row.contains(at)&&!at.closest('button,a,input,[role="checkbox"],[role="button"],[title="Delete"]'))return {x,y,selected:row.getAttribute('aria-selected')==='true'};
+    if(at&&row.contains(at)&&!at.closest('button,a,input,[role="checkbox"],[role="button"],[title="Delete" i],[title="Eliminar" i]'))return {x,y,selected:row.getAttribute('aria-selected')==='true'};
   }
   return {blocked:true};
 };
@@ -2395,7 +2401,7 @@ const OUTLOOK_UNFOLD=()=>{
   const pane=document.querySelector('#ReadingPaneContainerId')||document;
   const folded=Array.from(pane.querySelectorAll('[data-itempart-id] > [aria-expanded="false"]'));
   if(!folded.length)return 0;
-  const head=folded[0].querySelector('[aria-label^="From:"]');
+  const head=folded[0].querySelector('[aria-label^="From:" i],[aria-label^="De:" i]');
   ((head&&head.closest('div[tabindex]'))||folded[0]).click();
   return folded.length;
 };
@@ -2407,19 +2413,20 @@ const OUTLOOK_MESSAGE=o=>{
   const head=pane.querySelector('[id^="CONV_"][role="heading"]')||pane.querySelector('[role="heading"][title]');
   const parts=Array.from(pane.querySelectorAll('[data-itempart-id]'));
   const items=parts.length?parts:[pane];
-  const who=(root,prefix)=>{const e=root.querySelector('[aria-label^="'+prefix+'"]');return e?clean(e.getAttribute('aria-label').slice(prefix.length)):'';};
+  // The line's own label, in English or Spanish, outside the mail's text (a mail may carry any label it likes).
+  const who=(root,prefixes,body)=>{for(const p of prefixes){const e=Array.from(root.querySelectorAll('[aria-label^="'+p+'" i]')).find(x=>!body||!body.contains(x));if(e)return clean(e.getAttribute('aria-label').slice(p.length));}return '';};
   const each=Math.max(1500,Math.floor(o.maxChars/items.length));
   const messages=items.map(it=>{
     const body=it.querySelector('[id^="UniqueMessageBody"]');
     const time=it.querySelector('[data-testid="SentReceivedSavedTime"]');
-    const m={from:who(it,'From:'),date:time?clean(time.textContent):''};
-    for(const [k,p] of [['to','To:'],['cc','Cc:'],['bcc','Bcc:']]){const v=who(it,p);if(v)m[k]=v.slice(0,600);}
+    const m={from:who(it,['From:','De:'],body),date:time?clean(time.textContent):''};
+    for(const [k,p] of [['to',['To:','Para:']],['cc',['Cc:']],['bcc',['Bcc:','CCO:']]]){const v=who(it,p,body);if(v)m[k]=v.slice(0,600);}
     const files=Array.from(new Set(Array.from(it.querySelectorAll('[title]')).filter(e=>!body||!body.contains(e)).map(e=>clean(e.getAttribute('title'))).filter(t=>t.length<200&&/\.[A-Za-z0-9]{2,5}$/.test(t)&&!/@/.test(t))));
     if(files.length)m.attachments=files.slice(0,12);
     if(body){
       const text=String(body.innerText||'').replace(/ /g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
       m.body=text.slice(0,each);if(text.length>each){m.truncated=true;m.body_chars=text.length;}
-      if(it.querySelector('button[aria-label="Show message history"]'))m.earlier_messages_quoted_below=true;
+      if(it.querySelector('button[aria-label="Show message history" i],button[aria-label="Mostrar historial de mensajes" i],button[aria-label="Mostrar el historial de mensajes" i]'))m.earlier_messages_quoted_below=true;
     }else{
       m.folded=true;
       const rest=clean(it.textContent);m.preview=rest.slice(0,240);
@@ -2427,6 +2434,25 @@ const OUTLOOK_MESSAGE=o=>{
     return m;
   });
   return {subject:head?clean(head.getAttribute('title')||head.textContent):'',messages,folded:messages.filter(m=>m.folded).length,bodies:pane.querySelectorAll('[id^="UniqueMessageBody"]').length};
+};
+// Runs in the page (0.59.2). Whose mailbox this is, as Outlook shows it: the account button, else the one account at the top of the
+// folder list, else the address in the page's own address or title. `source` says which, so two readings can be compared like
+// with like. Two accounts in the folder list and nothing else to go by: no guess, both are listed.
+const OUTLOOK_WHO=()=>{
+  const MAIL=/[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,6}/;
+  const one=v=>{const m=MAIL.exec(String(v||''));return m?m[0].toLowerCase():'';};
+  const attrs=e=>[e.getAttribute('title'),e.getAttribute('aria-label')];
+  const out={address:'',source:'',name:''};
+  const title=String(document.title||'').replace(/\s+/g,' ').trim(),t=/^(?:\(\d+\)\s*)?(?:Mail|Correo|Email|Correo electrónico)(?:\s[-–]\s|:\s)(.{2,80}?)\s[-–]\sOutlook\b/i.exec(title);
+  if(t)out.name=t[1].trim();
+  const set=(address,source)=>{if(!out.address&&address){out.address=address;out.source=source;}};
+  for(const b of document.querySelectorAll('#O365_MainLink_Me,#mectrl_main_trigger,button[aria-label^="Account manager" i],button[aria-label^="Administrador de cuentas" i],button[aria-label^="Administrador de la cuenta" i]'))
+    for(const e of [b,...b.querySelectorAll('[title],[aria-label]')])for(const v of attrs(e))set(one(v),'account button');
+  const tops=[...new Set(Array.from(document.querySelectorAll('[role="tree"] [role="treeitem"][aria-level="1"],[role="tree"]>[role="treeitem"]')).flatMap(e=>attrs(e)).map(v=>{const a=one(v);return a&&String(v).trim().toLowerCase().replace(/^\S+:\s*/,'')===a?a:'';}).filter(Boolean))];
+  if(tops.length===1)set(tops[0],'folder list');else if(tops.length>1)out.accounts=tops.slice(0,6);
+  try{set(one(decodeURIComponent(location.pathname.split('/')[2]||'')),'page address');}catch(_){}
+  set(one(title),'page title');
+  return out;
 };
 async function outlookWait(page,done,ms){
   const until=Date.now()+ms;let st=null;
@@ -2469,39 +2495,63 @@ async function outlookSearchRun(page,query,deadline){
     if(s.rows>0&&(s.first!==was.first||!was.search||Date.now()-t0>2500))return same>=2;
     return s.rows===0&&Date.now()-t0>6000;
   },Math.max(3000,Math.min(18000,deadline-Date.now()-12000)));
-  if(!st||!st.search)throw new Error('Outlook did not show search results.');
+  if(!st||!st.search)throw new Error('Outlook did not show search results.'+(outlookKnows(st&&st.lang)?'':' '+outlookOther(st.lang)));
   return st;
 }
+const outlookKnows=lang=>['','en','es'].includes(String(lang||''));
+const outlookOther=lang=>'Outlook on that computer is set to another language ("'+lang+'"), and this reader knows its English and Spanish pages. The owner can change it in Outlook: Settings > General > Language and time.';
 async function outlookTool(page,name,args,deadline){
   const fail=(error,kind='page_tool_failed')=>({ok:false,kind,error});
   let host='';try{host=new URL(page.url()).hostname;}catch{}
   if(!OUTLOOK_HOST.test(host)&&host!==outlookTestHost)return fail('The open page is not Outlook.');
   const origin=new URL(page.url()).origin;
+  if(name==='outlook_who'){   // whose mailbox, on whatever page of Outlook is open (a compose page has no list); a short wait, then what is known
+    let who=null;const until=Date.now()+Math.min(6000,Math.max(500,deadline-Date.now()-15000));
+    do{who=await page.evaluate(OUTLOOK_WHO).catch(()=>null);if(who&&(who.address||who.accounts))break;await page.waitForTimeout(400);}while(Date.now()<until);
+    return {ok:true,url:page.url(),result:{mailbox:who||{address:'',source:'',name:''}}};
+  }
   const ready=await outlookWait(page,s=>s.sign_in||(s.box&&s.list),Math.min(20000,deadline-Date.now()-20000));
   if(!ready||ready.sign_in)return fail('Outlook is asking to sign in. The owner signs in; then try again.','sign_in_required');
   if(!ready.box||!ready.list)return fail('Outlook\'s mail page did not finish loading.');
   // The frame of the page comes first and the mail rows seconds later (7 s on the live page): give them time before reading
   // or looking for a row. A search does not need them.
   if(name!=='outlook_search'&&!ready.rows)await outlookWait(page,s=>s.rows>0,Math.min(12000,Math.max(0,deadline-Date.now()-25000)));
+  // 0.59.2 (two accounts in one Chrome could be mixed up without a word): every answer says whose mailbox it is, and when the server
+  // expects one, another is refused before a mail is listed or opened.
+  let who=await page.evaluate(OUTLOOK_WHO).catch(()=>null)||{address:'',source:'',name:''};
+  const want=args.expect&&typeof args.expect==='object'?args.expect:null;
+  // The address asked for, or the one this login showed in the same place before (an alias elsewhere on the page is not another mailbox).
+  const due=want?String(want.address||(want.by&&typeof want.by==='object'?want.by[who.source]:'')||'').toLowerCase():'';
+  if(due&&who.address&&due!==who.address)
+    return {ok:false,kind:'other_mailbox',error:'That browser is showing the mailbox '+who.address+', not '+due+'. Nothing was read.',mailbox:who};
+  const answer=result=>({ok:true,url:page.url(),result:{...result,mailbox:who,...(outlookKnows(ready.lang)?{}:{language_note:outlookOther(ready.lang)})}});
   const limit=Math.max(1,Math.min(Number(args.limit)||20,50));
   if(name==='outlook_search'){
     const query=String(args.query||'').replace(/\s+/g,' ').trim();
     if(!query||query.length>200)return fail('Give the words to search for (up to 200 characters).');
     await outlookSearchRun(page,query,deadline);
     const got=await outlookCollect(page,limit,deadline-9000);
-    return {ok:true,url:page.url(),result:{query,count:got.results.length,more:got.more,results:got.results}};
+    return answer({query,count:got.results.length,more:got.more,results:got.results});
   }
   if(name==='outlook_list'){
     const folder=String(args.folder||'inbox').toLowerCase();
     if(!OUTLOOK_FOLDERS.includes(folder))return fail('Folders: '+OUTLOOK_FOLDERS.join(', ')+'.');
-    const here=new URL(page.url()).pathname.toLowerCase();
-    if(ready.search||!(here.startsWith('/mail/'+folder)||(folder==='inbox'&&/^\/mail\/(0\/)?$/.test(here)))){
-      await page.goto(origin+'/mail/'+folder+'/',{waitUntil:'domcontentloaded',timeout:25000});
+    const here=new URL(page.url()).pathname;
+    // A second account of the same browser lives under its own number or address (/mail/1/, /mail/name@school.edu/). Its folders are
+    // under that too: /mail/inbox/ is always the first account's (0.59.2).
+    const own=/^\/mail\/(\d{1,2}|[^\/]{1,80}(?:@|%40)[^\/]{1,80})(?:\/|$)/i.exec(here),base='/mail/'+(own?own[1]+'/':'');
+    const rest=here.toLowerCase().slice(base.length);
+    if(ready.search||!(here.toLowerCase().startsWith(base.toLowerCase())&&(rest.startsWith(folder)||(folder==='inbox'&&/^\/?$/.test(rest))))){
+      await page.goto(origin+base+folder+'/',{waitUntil:'domcontentloaded',timeout:25000});
       const st=await outlookWait(page,s=>s.sign_in||(s.box&&s.list&&s.rows>0),Math.min(20000,deadline-Date.now()-15000));
       if(st&&st.sign_in)return fail('Outlook is asking to sign in. The owner signs in; then try again.','sign_in_required');
+      const now=await page.evaluate(OUTLOOK_WHO).catch(()=>null);
+      if(now&&now.address&&who.address&&now.source===who.source&&now.address!==who.address)
+        return {ok:false,kind:'other_mailbox',error:'Outlook moved from the mailbox '+who.address+' to '+now.address+' when its '+folder+' was opened. Nothing was read.',mailbox:now};
+      if(now&&now.address)who=now;
     }
     const got=await outlookCollect(page,limit,deadline-9000);
-    return {ok:true,url:page.url(),result:{folder,count:got.results.length,more:got.more,results:got.results}};
+    return answer({folder,count:got.results.length,more:got.more,results:got.results});
   }
   if(name==='outlook_open'){
     const id=String(args.id||'');
@@ -2551,7 +2601,7 @@ async function outlookTool(page,name,args,deadline){
     const full=await page.evaluate(OUTLOOK_MESSAGE,{maxChars});
     if(!full)return fail('The message closed before it could be read.');
     delete full.bodies;
-    return {ok:true,url:page.url(),result:{id,...full,message_count:full.messages.length}};
+    return answer({id,...full,message_count:full.messages.length});
   }
   return fail('Unknown Outlook operation.');
 }

@@ -218,6 +218,8 @@ class SiteLogins:
     def mark(self, name, status):
         with self.b.db() as db:
             db.execute('UPDATE site_logins SET status=?,updated=? WHERE name=?', (status, time.time(), name))
+        if status == 'owner_connected' and hasattr(self.b, 'outlook_boxes'):
+            self.b.outlook_boxes.forget(name)   # 0.59.2: signed in again, perhaps to another account
         if status == 'owner_connected' and hasattr(self.b, 'log'):
             self.b.log({'key': 'signin-%s-%d' % (''.join(c for c in name if c.isalnum() or c in '-_.')[:40], int(time.time() // 60)), 'kind': 'signin', 'status': 'completed',
                         'title': 'You signed in to ' + name + '; saved login ready for signed-in browsing',
@@ -854,5 +856,7 @@ class SiteLogins:
                 pass
             with self.b.db() as db:
                 db.execute('DELETE FROM site_logins WHERE name=?', (name,))
+            if hasattr(self.b, 'outlook_boxes'):
+                self.b.outlook_boxes.forget(name)   # 0.59.2
             return {'site': name, 'status': 'removed', 'note': 'The saved login was deleted. Signing out on the website itself also ends its server session.'}
         raise ValueError('Unknown saved-login operation.')

@@ -1705,7 +1705,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.Va
             sd = t.get('send')
             if sd:
                 out.append('<li><b>Test send</b> %s <span class="sub">%s%s</span>%s</li>' % (
-                    A.chip('passed' if sd.get('ok') else 'failed'), esc(when(sd.get('at'))), (' · to %s%s' % (esc(sd.get('to') or ''), ', with Google sign-in' if sd.get('route') == 'google' else '')) if sd.get('ok') else '',
+                    A.chip('passed' if sd.get('ok') else 'failed'), esc(when(sd.get('at'))), (' · sent to %s%s' % (esc(sd.get('to') or ''), ', with Google sign-in' if sd.get('route') == 'google' else '')) if sd.get('ok') else '',
                     ('<div class="sub">%s</div>' % esc(sd.get('error') or '')) if not sd.get('ok') else ''))
             return ('<ul class="plain">%s</ul>' % ''.join(out)) if out else ''
 
