@@ -431,10 +431,6 @@ if(add)add.addEventListener('submit',async e=>{e.preventDefault();if(add.dataset
  }catch(err){say(out,err.message,'bad');}
  finally{delete add.dataset.busy;btn.disabled=false;}});
 
-// 0.57.4: the Machines page's join buttons (dashboard_setup.JS) and the Phone page (dashboard_phone.JS) use these. 0.59.0: set before
-// the approval part below, which returns on every page without an approval box; set after it, those buttons had no post at all.
-window.procuratorVault={post,pubGet,asResp};
-
 // ---- approve one sign-in
 const box=$('#vault-approve');if(!box)return;
 const R=JSON.parse(box.dataset.request),msg=$('#vault-msg'),form=$('#vault-approve-form'),codeForm=$('#vault-code-form');
