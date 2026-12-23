@@ -159,6 +159,22 @@ class OAuthStore:
         except (OSError, ValueError):
             return None
 
+    def save_client(self, provider, client_id, client_secret):
+        """0.60.0: from the dashboard or `sudo procurator google-client` (it was a script that ran from a Mac over SSH)."""
+        cid, sec = str(client_id or '').strip(), str(client_secret or '').strip()
+        if provider == 'google' and not re.fullmatch(r'[0-9]{6,30}-[a-z0-9]{10,60}\.apps\.googleusercontent\.com', cid):
+            raise OAuthError('A Google client ID ends in .apps.googleusercontent.com. Copy it again from Google Cloud › Clients.')
+        if not re.fullmatch(r'[A-Za-z0-9_.:@/-]{8,300}', cid) or not re.fullmatch(r'[A-Za-z0-9_.~-]{8,300}', sec) or sec == cid:
+            raise OAuthError('That does not look like a client ID and its secret. Nothing was saved.')
+        d = self.secrets / 'oauth'
+        d.mkdir(mode=0o700, parents=True, exist_ok=True)
+        tmp = d / ('.%s-client.tmp' % provider)
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w') as f:
+            json.dump({'client_id': cid, 'client_secret': sec}, f)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, d / (provider + '-client.json'))
+
     def own_client_id(self, provider):
         p = self.providers.get(provider) or {}
         return (p.get('client_id') or os.environ.get('PROCURATOR_OAUTH_%s_CLIENT_ID' % provider.upper().replace('-', '_'))

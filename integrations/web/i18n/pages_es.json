@@ -124,7 +124,7 @@
   "Private page · vault sign-ins are approved here with your passkey; calls, emails, purchases and submissions stay Telegram approvals.": "Página privada · los inicios de sesión de la bóveda se aprueban aquí con su llave de acceso; las llamadas, los correos, las compras y los envíos se siguen aprobando en Telegram.",
   "Private page · builds and vault sign-ins are approved here with your passkey; calls, emails, purchases and submissions stay Telegram approvals.": "Página privada · los builds y los inicios de sesión de la bóveda se aprueban aquí con su llave de acceso; las llamadas, los correos, las compras y los envíos se siguen aprobando en Telegram.",
   "Needs your attention": "Necesita su atención",
-  "Open": "Abrir",
+  "Open": "Abra",
   "Close": "Cerrar",
   "Save": "Guardar",
   "Delete": "Eliminar",
@@ -1213,7 +1213,58 @@
   "T-Mobile (also Metro, Mint and other brands on its network)": "T-Mobile (también Metro, Mint y otras marcas de su red)",
   "Three codes: when you do not answer, when you are on another call, when the phone is off. ##004# puts forwarding back to T-Mobile voicemail.": "Tres códigos: cuando no contesta, cuando está en otra llamada y cuando el teléfono está apagado. ##004# devuelve el desvío al buzón de T-Mobile.",
   "AT&T or another carrier": "AT&T u otra compañía",
-  "This server has no public https address yet, and Twilio needs one. Run the installer again with --domain.": "Este servidor todavía no tiene una dirección https pública y Twilio la necesita. Ejecute de nuevo el instalador con --domain."
+  "This server has no public https address yet, and Twilio needs one. Run the installer again with --domain.": "Este servidor todavía no tiene una dirección https pública y Twilio la necesita. Ejecute de nuevo el instalador con --domain.",
+  "One sign-in turns on Calendar, Tasks, Contacts, Drive, Docs and sending from Gmail. Reading Gmail uses an app password instead (Accounts page).": "Un solo inicio de sesión activa Calendario, Tareas, Contactos, Drive, Documentos y el envío desde Gmail. Para leer Gmail se usa una contraseña de aplicación (página Cuentas).",
+  "1. This server's Google client": "1. El cliente de Google de este servidor",
+  "2. Connect": "2. Conectar",
+  "saved": "guardado",
+  "allowed": "permitido",
+  "not ticked": "sin marcar",
+  "works": "funciona",
+  "problem": "problema",
+  "Google Cloud ↗": "Google Cloud ↗",
+  "with the Google account that will own it, and make a project.": "con la cuenta de Google que será su dueña y cree un proyecto.",
+  "Switch on the six services it uses ↗": "Active los seis servicios que usa ↗",
+  "(Calendar, Tasks, People, Gmail, Drive, Docs).": "(Calendar, Tasks, People, Gmail, Drive, Docs).",
+  "Google Auth Platform › Get started: any app name, audience": "Google Auth Platform › Get started: cualquier nombre de app, público (Audience)",
+  ". Then Audience ›": ". Después, Audience ›",
+  "Publish app": "Publish app (Publicar app)",
+  ". If it stays in testing, Google ends the connection after 7 days.": ". Si se queda en modo de prueba, Google termina la conexión a los 7 días.",
+  "Clients › Create client ›": "Clients › Create client ›",
+  ". Under Authorized redirect URIs paste this address:": ". En Authorized redirect URIs pegue esta dirección:",
+  "Paste the client ID and the client secret here. The secret is kept only on this server and is not shown again.": "Pegue aquí el Client ID y el Client secret. El secreto se guarda solo en este servidor y no se vuelve a mostrar.",
+  "Client secret": "Client secret",
+  "Save the client": "Guardar el cliente",
+  "Sign in with your passkey to save it.": "Inicie sesión con su llave de acceso para guardarlo.",
+  "Google may show \"Google hasn't verified this app\". It is your own app: press Advanced, then \"Go to …\". Leave every box ticked, or that part will not work.": "Google puede mostrar «Google no ha verificado esta app». Es su propia app: pulse «Configuración avanzada» y luego «Ir a …». Deje marcadas todas las casillas, o esa parte no funcionará.",
+  "Connect Google": "Conectar Google",
+  "Connect again": "Conectar de nuevo",
+  "Test Google": "Probar Google",
+  "Sending Gmail": "Envío de Gmail",
+  "Google Contacts": "Contactos de Google",
+  "Google Calendar": "Google Calendar",
+  "Google Tasks": "Google Tasks",
+  "Google Drive": "Google Drive",
+  "Google Docs": "Google Docs",
+  "Some boxes were not ticked. Connect again and leave every box ticked.": "Quedaron casillas sin marcar. Conecte de nuevo y deje marcadas todas.",
+  "Disconnect Google? Calendar, Tasks, Contacts, Drive, Docs and sending from Gmail stop.": "¿Desconectar Google? Dejan de funcionar Calendario, Tareas, Contactos, Drive, Documentos y el envío desde Gmail.",
+  "Open it ↗": "Abrirlo ↗",
+  "Allowed. Try it with \"Send a test message\" (to yourself).": "Permitido. Pruébelo con «Enviar un mensaje de prueba» (a usted mismo).",
+  "Google is already connected on this server by its own program (bin/connect-google.py). Nothing to do here.": "Google ya está conectado en este servidor con su propio programa (bin/connect-google.py). Aquí no hay nada que hacer.",
+  "Saved. Now press Connect Google.": "Guardado. Ahora pulse Conectar Google.",
+  "Google works: every check passed.": "Google funciona: todas las comprobaciones pasaron.",
+  "Some Google checks did not pass; the card says why.": "Algunas comprobaciones de Google no pasaron; la tarjeta dice por qué.",
+  "A Google client ID ends in .apps.googleusercontent.com. Copy it again from Google Cloud › Clients.": "Un Client ID de Google termina en .apps.googleusercontent.com. Cópielo de nuevo en Google Cloud › Clients.",
+  "That does not look like a client ID and its secret. Nothing was saved.": "Eso no parece un Client ID con su secreto. No se guardó nada.",
+  "Google did not accept the sign-in any more. Connect Google again: Settings › Connections › Google.": "Google ya no acepta el inicio de sesión. Conecte Google de nuevo: Ajustes › Conexiones › Google.",
+  "Google is not connected yet: Settings › Connections › Google. Nothing was looked up or changed.": "Google todavía no está conectado: Ajustes › Conexiones › Google. No se consultó ni se cambió nada.",
+  "Google says this item was not found (or the account cannot see it).": "Google dice que no se encontró (o que la cuenta no puede verlo).",
+  "Google asked to slow down. Try again in a minute.": "Google pidió ir más despacio. Inténtelo de nuevo en un minuto.",
+  "This server could not reach Google. Try again shortly.": "Este servidor no pudo llegar a Google. Inténtelo de nuevo en un momento.",
+  "Calendar, Tasks, Contacts, Drive, Docs and sending": "Calendario, Tareas, Contactos, Drive, Documentos y envío",
+  "These use one Google sign-in instead of a password:": "Usan un solo inicio de sesión de Google en lugar de una contraseña:",
+  "Settings › Connections › Google": "Ajustes › Conexiones › Google",
+  ". It is never used to read your mailbox; that is what the app password above is for. Most new servers cannot reach Gmail's outgoing server, so the sign-in is also how Gmail is sent.": ". Nunca se usa para leer su buzón; para eso es la contraseña de aplicación de arriba. La mayoría de los servidores nuevos no pueden llegar al servidor de salida de Gmail, así que el inicio de sesión también sirve para enviar desde Gmail."
  },
  "patterns": [
   [
@@ -1807,6 +1858,22 @@
   [
    "AT&T and many other carriers do not publish a code for this. Ask your carrier for \"conditional call forwarding\" (also called no answer / busy transfer) to {x}, or look in your phone's call settings. Do not use \"forward all calls\": your phone would stop ringing.",
    "AT&T y muchas otras compañías no publican un código para esto. Pida a su compañía «conditional call forwarding» (desvío condicional, también llamado «no answer / busy transfer») a {x}, o búsquelo en los ajustes de llamadas de su teléfono. No use «desviar todas las llamadas»: su teléfono dejaría de sonar."
+  ],
+  [
+   "{x} was not ticked when Google was connected. Connect Google again (Settings › Connections › Google) and leave every box ticked.",
+   "{x} no se marcó al conectar Google. Conecte Google de nuevo (Ajustes › Conexiones › Google) y deje marcadas todas las casillas."
+  ],
+  [
+   "{x} is switched off in your Google Cloud project. Switch it on, wait a minute and try again:",
+   "{x} está desactivado en su proyecto de Google Cloud. Actívelo, espere un minuto e inténtelo de nuevo:"
+  ],
+  [
+   "{x} is switched off in your Google Cloud project. Switch it on, wait a minute and try again: {y}",
+   "{x} está desactivado en su proyecto de Google Cloud. Actívelo, espere un minuto e inténtelo de nuevo: {y}"
+  ],
+  [
+   "{x} refused the request (HTTP {n}).",
+   "{x} rechazó la solicitud (HTTP {n})."
   ]
  ],
  "html": [

@@ -46,6 +46,7 @@ import dashboard_routines as DRT   # 0.57.0: Routines (learned approvals)
 import dashboard_handover as DCW   # 0.57.2: Handover and the research trail and ledger
 import dashboard_setup as DSU   # 0.57.4: the Install Manager's setup guide
 import dashboard_phone as DPH   # 0.57.4: Phone page (Twilio, number, voicemail forwarding)
+import dashboard_google as DGO  # 0.60.0: the Google card (Settings › Connections)
 import dashboard_conversations as DCV   # v0.4.0 MA-05: talk to PROCURATOR-X and the runs
 import dashboard_keys as DK     # 0.57.5: Settings › API keys and owner facts (no terminal)
 import dashboard_export as DEX   # 0.56.1: task-log export (CSV and Excel) on Activity
@@ -278,7 +279,7 @@ class Sessions:
         return bool(r and r['expires'] >= self.now())
 
 
-class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DCV.ConversationViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
+class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DCV.ConversationViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
     def __init__(self, broker, state_dir, db_path, vitals=None, now=time.time):
         self.broker, self.state, self.now = broker, Path(state_dir), now
         self.sessions = Sessions(db_path, now)
@@ -827,6 +828,8 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 r = self.join_api(method, parts, body, sid)    # 0.57.4: computers joining by code
             if r is None:
                 r = self.phone_api(method, parts, body, sid)   # 0.57.4: Phone page
+            if r is None:
+                r = self.google_api_views(method, parts, body, sid)   # 0.60.0: the Google card
             if r is None:
                 r = self.keys_api(method, parts, body, sid)    # 0.57.5: Settings › API keys, owner facts
             if r is None:
@@ -1509,7 +1512,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                 '<section class="card"><h2>Saved logins and standing permission</h2><ul class="plain">%s</ul><p class="sub">Standing permission (tasks start without /webtask): %s. Change with <span class="tg">/siteauto NAME on</span> · <span class="tg">/siteauto NAME off</span>. Final submits are always reviewed.</p></section>'
                 '<section class="card"><h2>Defaults</h2><div class="kv"><b>Packet cadence</b><span>%d min</span><b>Waking hours</b><span>%s ET</span><b>Packets ticking at once</b><span>%d</span></div></section>'
                 '<section class="card wide"><h2>Dashboard devices (up to %d)</h2><ul class="plain">%s</ul><p class="sub">Sign out everywhere: <span class="tg">/panel logout</span> in Telegram.</p></section>'
-                + self.routines_settings_card().replace('%', '%%') + self.passkeys_html(sid).replace('%', '%%') + self.connections_card().replace('%', '%%') + self.remote_connector_card().replace('%', '%%') + self.handover_settings_card().replace('%', '%%') + self.keys_card(sid).replace('%', '%%') + self.facts_card(sid).replace('%', '%%') + '</div>') % (
+                + self.routines_settings_card().replace('%', '%%') + self.passkeys_html(sid).replace('%', '%%') + self.google_card(sid).replace('%', '%%') + self.connections_card().replace('%', '%%') + self.remote_connector_card().replace('%', '%%') + self.handover_settings_card().replace('%', '%%') + self.keys_card(sid).replace('%', '%%') + self.facts_card(sid).replace('%', '%%') + '</div>') % (
             esc(s['model']['label']), esc(', '.join(s['model']['fallbacks']) or 'none'), models_card, 'primary' if not s['quiet_mode'] else 'danger', 'false' if s['quiet_mode'] else 'true', 'Turn quiet mode off' if s['quiet_mode'] else 'Turn quiet mode on',
             ('%g' % s['daily_budget_usd']) if s['daily_budget_usd'] else '', ('$%.2f' % s['purchase_cap_usd']) if isinstance(s['purchase_cap_usd'], (int, float)) else 'not set', s['purchase_cards'],
             ''.join('<li><b>%s</b> %s</li>' % (esc(l['site']), A.chip(l['status'])) for l in s['logins']) or '<li class="empty">none saved</li>', esc(', '.join(s['siteauto']) or 'none'),
@@ -1739,9 +1742,8 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
                         esc(', '.join(labels.get(s, s) for s in p['services'])), short.get(p['id'], p['title']), esc(p['not_here']))
             google_extra = ''
             if p['id'] == 'gmail':
-                google_extra = ('<h3>Calendar, Contacts, Tasks, Drive and sending</h3><p class="sub">These need Google sign-in rather than a password. Use <b>Connections</b> on the Settings tab: '
-                                'provider <span class="tg">Google</span> › Connect. PROCURATOR asks only for calendar, contacts, tasks, sending mail and files it creates — never to read your mailbox, '
-                                'which is why mail reading uses the app password above. On a server that cannot reach Gmail\'s outgoing server (most new cloud servers), the sign-in is also how Gmail is sent.</p>')
+                google_extra = ('<h3>Calendar, Tasks, Contacts, Drive, Docs and sending</h3><p class="sub">These use one Google sign-in instead of a password: <a href="%s/settings#google">Settings › Connections › Google</a>. '
+                                'It is never used to read your mailbox; that is what the app password above is for. Most new servers cannot reach Gmail\'s outgoing server, so the sign-in is also how Gmail is sent.</p>' % ROOT)
             none_here = ('<p class="sub">Connected on this server (above), not through this form. Add one here only for another account.</p>' if p['id'] in on_server
                          else '<p class="sub">No %s account connected yet.</p>' % short.get(p['id'], p['title']))
             cards.append('<section class="card wide"><h2>%s</h2>%s<h3>Add an account</h3>%s%s</section>' % (esc(p['title']), connected or none_here, form, google_extra))
@@ -1928,7 +1930,7 @@ class Dashboard(*ADD.dashboard_mixins(), DP.PasskeyViews, DV.VaultViews, DAG.Age
         provs = ''.join('<li><b>%s</b> %s %s<div class="sub">%s</div></li>' % (
             esc(p['title']), A.chip(p['status']),
             '<button class="small" data-post="/oauth/begin" data-body=\'{"provider":"%s"}\'>Connect</button>' % esc(p['id']) if p['status'] in ('ready', 'test') else '',
-            esc(p.get('note') or ', '.join(p['scopes']))) for p in c['providers'])
+            esc(p.get('note') or ', '.join(p['scopes']))) for p in c['providers'] if p['id'] != 'google')   # 0.60.0: Google has its own card, above
         grants = ''.join('<li><b>%s</b> · %s %s <span class="sub">connected %s%s</span> <button class="small" data-post="/oauth/disconnect" data-body=\'{"grant":"%s"}\' '
                          'data-confirm="Disconnect %s? Its tokens are deleted.">Disconnect</button></li>' % (
                              esc(g['provider']), esc(g['display']), A.chip(g['status']), esc(when(g['connected'])), (' · ' + esc(g['last_error'])) if g.get('last_error') else '',
