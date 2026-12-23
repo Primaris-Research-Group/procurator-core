@@ -12,6 +12,8 @@ One release that gathers what was built on separate branches since 0.58.5. Each 
 - **Spanish web pages:** seven more phrases held to their English twins' approval rules ("Llévatelo ahora", "Generar pedido", "Hacer un giro", "Traspasar fondos", "Tirar a la papelera", "Hacerme socio", "Recargar"), found with a third list of 50 labels the tests had not used; 56 pairs added to the test.
 - **Two agents with shared context, Core side** (MA-00 to MA-08 part 1): conversations, shared facts, the turn gate, dashboard conversations, progress emails, proposed run changes, `/xrun`. Every switch is off; PROCURATOR-X 0.4.0 turns `conversations` and `shared_recall` on when it is installed, and `sudo procurator features off conversations` turns them off again.
 
+- **Adding a computer works on a new server.** On a page with no sign-in waiting, `Create a code` answered "post is not a function" and `Same code: add` failed the same way, and the Phone page's number buttons only said "Reload the page": the page script handed its functions over on its last line, after an early return. Found in the first tester install (Dec 22); a test now presses the buttons.
+
 Not in this release: the Apple Companion; Outlook attachments (mail Part B); MA-09 (archive, forgetting across summaries, recovery) and Telegram topics.
 
 ## Unreleased — browser worker 1.9.2: the vault signs in on Spanish pages; the two pages on your computer in PROCURATOR's look
