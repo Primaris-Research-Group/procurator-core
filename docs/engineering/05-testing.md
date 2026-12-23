@@ -21,7 +21,7 @@ Every change ships with its tests, and a defect fixed gets a test that fails wit
 | iCloud relay | `cd integrations/icloud-relay && python3 -m unittest` | 13 pass |
 | Repository checks | `python3 -m unittest discover -s tests` | 149 pass (4 skipped) |
 
-About 3,800 tests in all, in 383 test files. `testrun.py` runs the web modules four at a time and lists any module that fails. The `tests` workflow runs every suite on every push; the figures are its counts for this release, with Chrome and the browser library installed. A few whole-page reading tests in a real Chrome fail now and then on the hosted runners and pass when run again; the cause is not known yet.
+About 3,800 tests in all, in 425 test files. `testrun.py` runs the web modules four at a time and lists any module that fails. The `tests` workflow runs every suite on every push; the figures are its counts for this release, with Chrome and the browser library installed. A few whole-page reading tests in a real Chrome fail now and then on the hosted runners and pass when run again; the cause is not known yet.
 
 ## What the browser tests need
 - **Google Chrome**, and its path in `PROCURATOR_TEST_CHROME` (the workers drive real Chrome; a few tests depend on it).
