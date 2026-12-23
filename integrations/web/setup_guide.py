@@ -549,7 +549,7 @@ def _google(f):
     g = f.google or {}
     mail = f.mail if isinstance(f.mail, dict) else {}
     if g.get('accounts') or g.get('status') == 'connected' or mail.get('google_calendar_tasks_authorized'):
-        return {'status': 'done', 'summary': 'Signed in with Google (Calendar, Tasks, Drive files you pick, sending).'}
+        return {'status': 'done', 'summary': 'Signed in with Google (Calendar, Tasks, Contacts, Drive, Docs, sending).'}
     return {'status': 'optional', 'summary': 'Not signed in with Google.',
             'next': nxt('Sign in with Google (Settings › Connections › Google).', href='/settings')}
 
@@ -561,6 +561,9 @@ def _phone(f):
                 'next': nxt('Connect your Twilio account and choose a number (Phone page).', href='/phone')}
     line = f.instance.get('PROCURATOR_VOICE_LINE', '')
     if not line:
+        if (_json(f.voice_state / 'twilio.json', {}) or {}).get('from_number'):      # 0.60.0: chosen, calls not on yet
+            return {'status': 'attention', 'summary': 'The number is chosen; calls are not on yet.',
+                    'next': nxt('Press Turn on calls (Phone page, step 3).', href='/phone')}
         return {'status': 'attention', 'summary': 'Twilio is connected, but no number is chosen for the assistant.',
                 'next': nxt('Choose or buy a number (Phone page).', href='/phone')}
     return {'status': 'done', 'summary': 'Phone line %s.' % ('…' + line[-4:])}

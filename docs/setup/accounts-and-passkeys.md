@@ -29,12 +29,21 @@ The password is kept only in a mode-600 file on the server. It never appears in 
 
 ## Google Calendar, Contacts and Tasks
 
-These need a Google sign-in, through a Google sign-in client (an OAuth client).
+One Google sign-in turns on Calendar, Tasks, Contacts (search), Drive (find and read files), Docs (make documents and correct them) and sending from Gmail. All of it is on one card: dashboard › **Settings › Connections › Google**.
 
-1. **Once per server (administrator).** In Google Cloud, create an OAuth client of type *Web application* with the redirect URI `https://<your-domain>/assistant/dashboard/oauth/callback`, publish its consent screen to *production* (in testing mode Google expires the tokens after 7 days), then run `bash bin/set-oauth-client.sh google` on the server. Until Google verifies the client, its consent screen shows an "unverified app" warning. A group of servers can share one client through a small relay that only forwards the sign-in back to the server that started it and never sees a token (`integrations/oauth-relay`); a server set up that way skips this step.
-2. **You.** Dashboard › Settings › Connections › Google › Connect, sign in, approve.
+1. **This server's Google client, once per server.** The card has the steps and the links:
+    1. In Google Cloud, make a project and switch on six services: Google Calendar API, Google Tasks API, People API, Gmail API, Google Drive API and Google Docs API.
+    2. In Google Auth Platform, fill in the app name, choose the audience **External**, then **Publish app**. In testing mode Google ends the connection after 7 days.
+    3. Make a client of the type **Web application** and paste the card's address under **Authorized redirect URIs**: `https://<your-domain>/assistant/dashboard/oauth/callback`.
+    4. Paste the client ID and the client secret into the card. In the console: `sudo procurator google-client`.
+2. **Connect Google.** Google may say it has not verified the app. It is your own: press **Advanced**, then **Go to …**. Leave every box ticked. A box left out is named on the card, and the rest works.
+3. **Test Google** checks each part and says what is missing, for example a service that is still switched off, with its link.
 
-The client asks only for calendar, contacts (read), tasks, sending mail and files it creates in Drive. Gmail itself is read with the app password above, so no restricted Gmail scope is ever requested.
+One Google Cloud project can serve several servers: add each server's address to the same client. A group of servers can also share one client through a small relay that only forwards the sign-in back to the server that started it and never sees a token (`integrations/oauth-relay`); that shared client does not ask for Drive.
+
+**What it may do.** Your own events and tasks change at once. Invitations, changes that notify guests, deletions and every email wait for your approval in Telegram. New documents go to a folder named PROCURATOR in your Drive. It never deletes or shares a Drive file, and it does not read Gmail through this sign-in: reading uses the app password above.
+
+**Status: not proven.** It passes its tests against a stand-in for Google; it has not run with a real Google account yet.
 
 ## Outlook (work mail) (Proven), read only
 

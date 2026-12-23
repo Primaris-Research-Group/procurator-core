@@ -49,13 +49,15 @@ Caller: …
 
 ## What you need
 
-- **Phone calls set up:** your own Twilio number connected, with realtime voice on. The dashboard's **Setup › Phone** page connects your Twilio account, lists or buys the number (the price is shown and bound to your passkey approval) and points it at your server; its **Voicemail** card shows your carrier's forwarding code. Turning the phone service on for the first time on a new server is not a button yet ([Install, Status](../install.md#status)).
+- **Phone calls set up:** your own Twilio number connected, with realtime voice on. The dashboard's **Setup › Phone** page connects your Twilio account, lists or buys the number (the price is shown and bound to your passkey approval) and points it at your server; its **Voicemail** card shows your carrier's forwarding code. Then press **Turn on calls** on the same page: it turns voicemail on too, so step 1 below is only for a server set up before that button existed.
 - **Your name and pronoun** in `config/owner.json` (`"short_name"` and `"pronoun"`: `he`, `she` or `they`). The greeting says *Alex's AI assistant* and *they*. Without them it says *the owner's*.
 - **A carrier that supports conditional call forwarding.** Most US carriers do.
 
 ## 1. Turn it on at the server
 
-On the server, after updating to a release with voice 0.9.0:
+**New servers:** nothing to do; **Turn on calls** did it. After changing the assistant's language or your name, press **Save and restart calls** on the same page, and the greeting follows.
+
+On a server whose calls were set up by hand, after updating to a release with voice 0.9.0:
 
 ```bash
 cd /opt/procurator

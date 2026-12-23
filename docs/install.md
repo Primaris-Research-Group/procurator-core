@@ -86,11 +86,11 @@ Nothing below needs a terminal unless the row says so.
 | Part | Where | What you need |
 |---|---|---|
 | Email | **Accounts** | iCloud: an app-specific password. Gmail, Yahoo, AOL: an app password. Each card has **Test read** and **Test send**. Details: [Connect accounts](setup/accounts-and-passkeys.md) |
-| Google Calendar, Contacts, Tasks and the Drive files you pick | **Settings › Connections › Google › Connect** | A Google sign-in. The server's administrator sets up the sign-in client once ([how](setup/accounts-and-passkeys.md#google-calendar-contacts-and-tasks)) |
+| Google Calendar, Tasks, Contacts, Drive, Docs and sending from Gmail | **Settings › Connections › Google** | A Google sign-in. The server's administrator sets up the sign-in client once ([how](setup/accounts-and-passkeys.md#google-calendar-contacts-and-tasks)) |
 | Your passwords | **Vault › Import on …** | An export file from Chrome, Apple Passwords or your password manager, on a paired computer. It is read on that computer only; you approve once with your passkey |
 | A second model provider, Google Search, the cloud browser and other service keys | **Settings › API keys** | The key from each provider. It is checked where the provider allows a free check, saved on the server, and never shown again |
 | Your details for forms | **Settings › Your details for forms** | Phone, address, date of birth, insurance IDs. The assistant sees only their names; the values are filled in on the server and never shown to the model |
-| Phone calls, text messages and voicemail | **Setup › Phone** | Your own Twilio account and number, and an OpenAI key for the call's voice. Turning the phone service on for the first time on a new server is not a button yet: see [Status](#status) |
+| Phone calls, text messages and voicemail | **Setup › Phone** | Your own Twilio account (not a trial) and number, an OpenAI key for the call's voice, and your own cell number. Then **Turn on calls**, about 5 minutes. Not proven yet: see [Status](#status) |
 | Claude and ChatGPT working with your assistant | In the AI app: add a custom connector with your server's address | You approve the connection with your passkey. [Remote MCP connector](engineering/13-remote-mcp-connector.md) |
 | PROCURATOR-X (code builds) | Its own repository | [Editions](editions.md) |
 | Health and other experimental modules | Off by default | [Modules](modules.md) |
@@ -125,7 +125,8 @@ Every step above has one:
 - **Proven once, by hand.** On Dec 3, 2026 another person's server was installed from this repository (release 0.56.1, a fresh 4 GB server) and has been in daily use since: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. That run needed four fixes by hand.
 - **Tested on every push.** Release 0.57.0 removed all four, and a fresh-install gate (`bin/install-gate.sh`, the `install-gate` workflow) now runs the whole installer, piped, on a new Ubuntu 24.04 machine on every push, checks the setup link, the gateway and the `procurator` command, runs the installer again as an upgrade, and a third time in Spanish.
 - **Tested, not yet proven.** The Setup guide, joining a computer with a code, the Mac package, the Windows installer, the password import and the API keys page (0.57.4 and 0.57.5) have automated tests and are deployed on the maintainer's server. The installers, setup and dashboard in Spanish (0.58.8) have automated tests only. None of these has been used end to end by a second person on a new server and new computers yet; the Windows installer has not yet run on a real PC.
-- **Not in this release.** Turning phone calls on for the first time on a new server, a test-call button, and an **Update** button. Phone calls and voicemail are proven on the maintainer's server only.
+- **Not proven.** Turning phone calls on for the first time on a new server, and Google Calendar, Tasks, Contacts, Drive and Docs through the dashboard's Google sign-in: both pass their tests and have not run with a real number or a real Google account. Phone calls, voicemail and Google are proven on the maintainer's server only.
+- **Not in this release.** A test-call button and an **Update** button.
 
 Everything after the setup link is the same software that runs the maintainers' own servers every day.
 

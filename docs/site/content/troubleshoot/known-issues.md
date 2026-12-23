@@ -15,7 +15,7 @@ The no-terminal setup is new. These are its known limits; each has a way round.
 |---|---|---|---|
 | S-2 | macOS says it cannot check **PROCURATOR-for-Mac.pkg**; Windows shows **Windows protected your PC** for **PROCURATOR-for-Windows.cmd** | Expected | The preview installers are not signed yet. Confirm once: [Download the installers](../setup/downloads.md). Check the file against `SHA256SUMS.txt` on the release page |
 | S-3 | The Windows installer has not yet been run on a real PC | Needs its first run | If it stops, the window says why; running it again continues. The terminal way is proven: [Add a Windows PC](../setup/add-a-windows-pc.md#the-terminal-way-proven) |
-| S-4 | Phone calls cannot be switched on from the dashboard on a new server | Limit | The Phone page connects Twilio, the number, text messages and voicemail forwarding; first-time activation of the phone service follows in a later release |
+| S-4 | Phone calls cannot be switched on from the dashboard on a new server | Fixed in the next release, not proven | **Setup › Phone › Turn on calls**. Tested with the real phone engine and a stand-in for Twilio and OpenAI; the first real call on a new server is still to be made |
 | S-5 | No **Update** button | Limit | Run the two installer lines again, then each computer's installer: [Upgrade](../setup/upgrade-and-backup.md) |
 | S-7 | The two server lines, pasted into a Mac's own Terminal, stop with `bad substitution` | Harmless | Nothing was installed or changed. The lines install a server: paste them into the server's console |
 

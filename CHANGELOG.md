@@ -2,6 +2,22 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## Unreleased — phone calls and Google on a new server
+
+Found while installing the first tester's server: both worked only where they had been set up by hand in November.
+
+- **Turn on calls** (Setup › Phone, or `sudo procurator calls on`). Checks Twilio, the number, the OpenAI key and its voice before changing anything; installs the phone service; writes the settings with the same scripts the first server uses; restarts; checks that a request Twilio did not sign is refused; then points the number here. A failure at any step puts everything back. **Turn calls off** gives the number its earlier settings.
+- **Running the installer again no longer switches calls off**, and a restart from the page keeps the end-of-call fix. That fix now finds the phone service where a new server keeps it, and needs no Node on the server.
+- **The assistant on a call can read its brief again:** `phone_line_info` was missing from the connector list, so every use was refused.
+- The voicemail greeting starts in Spanish for an owner who chose Spanish. In English nothing changed.
+- **Google in one card** (Settings › Connections › Google): save the server's client, connect, test. One sign-in gives Calendar, Tasks, Contacts, Drive, Docs and sending, with no other program (`google_api.py`). Servers with the older setup keep using it.
+- **The assistant knows which mailboxes are connected.** It said Gmail was not set up while it could read it. Its status is also checked again when it is more than a minute old, so a computer or account connected a moment ago works at once.
+- **The buttons on Machines and Phone work** (`post is not a function`; "Reload the page").
+- Calendar times use the owner's own time zone (they were Eastern for everyone).
+- The rest of the Phone page is in Spanish.
+
+Not proven: no real call and no real Google account yet. Not included: marking Gmail read, junk or trash through the new sign-in; more than one Google account for Calendar and Drive.
+
 ## 0.59.0 — 2026-12-22 — the first release for the tester pilot: every hotfix, the speed sprint, browser worker 1.9.2, and the Core side of two agents (web 0.59.0, mail 0.9.14, voice 0.9.2, worker 1.9.2, driver 0.48.0)
 
 One release that gathers what was built on separate branches since 0.58.5. Each part keeps its own entry below.

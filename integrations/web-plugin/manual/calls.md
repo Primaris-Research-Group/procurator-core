@@ -20,13 +20,13 @@ The assistant calls a business for you, follows a brief you approved (what to as
 - **Listen-in:** on listen-in calls `/callquiet` makes the assistant stop talking and only transcribe while you take over.
 - `/callstatus ID` shows where a call stands; `/callend ID` hangs up.
 - **Line test** (owner only): `/calltest` prepares a short private test call; it comes as a call card like any other.
-- **Phone page (0.57.4):** Dashboard › Setup › Phone connects your own Twilio account (Account SID and Auth Token, checked with Twilio, kept on the server only), lists or buys the assistant's number (price shown, passkey approval) and points it at the server. Its Voicemail card shows your carrier's forwarding code to type on your cell (Verizon, T-Mobile; others get general steps).
+- **Phone page (0.57.4):** Dashboard › Setup › Phone connects your own Twilio account (Account SID and Auth Token, checked with Twilio, kept on the server only), lists or buys the assistant's number (price shown, passkey approval) and chooses it. **Turn on calls** (needs your own cell number and an OpenAI key) checks everything, installs the phone service, restarts the assistant and points the number at the server, in about 5 minutes; if a step fails, everything goes back as it was. The same page turns calls off. The greeting is in your language. In the console: `sudo procurator calls on`. Its Voicemail card shows your carrier's forwarding code to type on your cell (Verizon, T-Mobile; others get general steps).
 - **Voicemail** (new in voice 0.9.0): when your own phone forwards calls you do not answer to the assistant's line, it takes the message and sends it here (name, number, message, URGENT when the caller says so). `/voicemail` lists recent ones; `/voicemail CODE` shows one with what was said. Hang-ups and robocalls come as one list in the evening.
 
 ## Status
 - Proven: approved outbound calls with summaries and transcripts; listen-in calls.
 - Tested: phone menus (keypad presses), `/callquiet`, call screening (voice 0.8.11, 0.8.12).
-- Not proven: voicemail (built and lab-tested; first live calls pending); the Phone page (0.57.4), which also does not yet turn the phone service on for the first time on a new server.
+- Not proven: voicemail (built and lab-tested; first live calls pending); **Turn on calls** on a new server (tested with the real phone engine and stand-ins for Twilio and OpenAI; no real call yet).
 - Known (Dec 7): a caller who hangs up without a message can also produce the gateway's general call report ("no per-call brief"); it is noise, and the missed call is in the evening list with its number, time and length.
 
 ## Troubleshooting

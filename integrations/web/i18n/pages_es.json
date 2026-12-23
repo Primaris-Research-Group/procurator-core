@@ -1264,7 +1264,10 @@
   "Calendar, Tasks, Contacts, Drive, Docs and sending": "Calendario, Tareas, Contactos, Drive, Documentos y envío",
   "These use one Google sign-in instead of a password:": "Usan un solo inicio de sesión de Google en lugar de una contraseña:",
   "Settings › Connections › Google": "Ajustes › Conexiones › Google",
-  ". It is never used to read your mailbox; that is what the app password above is for. Most new servers cannot reach Gmail's outgoing server, so the sign-in is also how Gmail is sent.": ". Nunca se usa para leer su buzón; para eso es la contraseña de aplicación de arriba. La mayoría de los servidores nuevos no pueden llegar al servidor de salida de Gmail, así que el inicio de sesión también sirve para enviar desde Gmail."
+  ". It is never used to read your mailbox; that is what the app password above is for. Most new servers cannot reach Gmail's outgoing server, so the sign-in is also how Gmail is sent.": ". Nunca se usa para leer su buzón; para eso es la contraseña de aplicación de arriba. La mayoría de los servidores nuevos no pueden llegar al servidor de salida de Gmail, así que el inicio de sesión también sirve para enviar desde Gmail.",
+  "The number is chosen; calls are not on yet.": "El número está elegido; las llamadas todavía no están activadas.",
+  "Press Turn on calls (Phone page, step 3).": "Pulse Activar llamadas (página Teléfono, paso 3).",
+  "Signed in with Google (Calendar, Tasks, Contacts, Drive, Docs, sending).": "Sesión iniciada con Google (Calendario, Tareas, Contactos, Drive, Documentos, envío)."
  },
  "patterns": [
   [
