@@ -21,6 +21,7 @@
     "followup.mjs",
     "stop.mjs",
     "sent.mjs",
+    "delivery.mjs",
     "health.mjs",
     "index.mjs",
     "addons.mjs",

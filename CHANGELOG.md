@@ -21,6 +21,10 @@ On December 22 a new owner installed PROCURATOR in Spanish on a new server, with
 - No example of a website the new owner does not have; the remaining English lines of the Spanish install and of the Accounts page are translated.
 - The guides say which step belongs on which screen: the server's console, the phone, or the computer being added.
 
+**Chat**
+
+- **An answer Telegram did not confirm is sent again.** The pinned gateway (OpenClaw 2026.10.9) answers a failed or unconfirmed final send with "I couldn't confirm the reply reached Telegram. Check OpenClaw chat history …" and never resends, so the answer stayed in the session only. `delivery.mjs` keeps each chat turn's answer in memory, watches what the gateway reports after a send, and on that line (either wording, or the "won't resend it automatically" notice before the next reply) sends the answer once more under "Telegram did not confirm my last answer, so here it is again": through the gateway, then through the broker, then again after Telegram's own wait. An answer the gateway reported delivered is never resent. Failed sends are written with Telegram's reason to `delivery-log.jsonl` and the gateway's log, without any words of an answer. The gateway's own line still appears first; it goes away only with a newer gateway.
+
 **Email**
 
 - **Outlook and Hotmail in Spanish**: unread mail, searches and the sender of an opened mail are read as on English pages. Another language is named in the answer.

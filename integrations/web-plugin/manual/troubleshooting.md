@@ -14,6 +14,7 @@ Find your symptom; each row names the topic with the details (`/manual TOPIC`). 
 | Symptom | Likely cause | What to do | Topic |
 |---|---|---|---|
 | No reply | A long turn is running, or the gateway restarted | Wait a minute; `/stop` ends the turn; `/jobs` shows what runs | start |
+| "I couldn't confirm the reply reached Telegram" (or "couldn't send the reply") | Telegram did not confirm that the answer arrived. The line is the chat system's own | Nothing: within seconds the answer is sent again under "Telegram did not confirm my last answer" (it may then show twice). If it does not come, ask again. Administrator: the reason is in `delivery-log.jsonl` | start |
 | It says it did something you cannot see | It may have only prepared it | `/activity`; `/job T-N`; a send needs your approval line | approvals |
 | Approval line refused: "does not match" | The action changed or the line was cut | Ask for a fresh review; copy with the button | approvals |
 | Approval refused: "expired" | Too late (10 or 30 minutes) | Ask for the review again | approvals |

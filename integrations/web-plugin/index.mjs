@@ -23,6 +23,7 @@ import {registerSetup} from './setup.mjs';
 import {registerFollowups} from './followup.mjs';
 import {registerRemindCheck} from './remindcheck.mjs';
 import {registerStop} from './stop.mjs';
+import {registerDeliveryGuard} from './delivery.mjs';
 import {SPEED as TASK_SPEED} from './tasks.mjs';
 import {registerCalculators} from './calculators.mjs';
 import {registerEvidence} from './evidence.mjs';
@@ -49,7 +50,7 @@ import {registerCoach} from './coach.mjs';
 import {DeepWork,TurnClock,withTurnClock,registerDeepWork,brokerStore} from './deepwork.mjs';
 import {withWorkHolder} from './workholder.mjs';
 import {AgentsSide,registerAgents} from './agents.mjs';
-import {registerQuality,markSystemText} from './quality.mjs';
+import {registerQuality,markSystemText,isSystemText} from './quality.mjs';
 import {registerGoogleSearch} from './gsearch.mjs';
 import {registerResearch} from './research.mjs';
 import {registerHandover} from './handover.mjs';
@@ -59,7 +60,7 @@ import {registerQuick} from './quickcmd.mjs';
 import {registerTurnBlocks} from './turnblocks.mjs';
 import {withCommandLines} from './cmdlines.mjs';
 import {TurnBudget,withTurnBudget,registerEconomy} from './economy.mjs';
-import {withLanguage,sendInLanguage} from './i18n.mjs';
+import {withLanguage,sendInLanguage,keep} from './i18n.mjs';
 import {registerLanguage} from './lang.mjs';
 export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and Administrative Workflows',description:'Private workflow checkpoints, bounded owner-approved browser tasks and exact final-action approvals.',register(api){
  // 0.20.0: record every tool and command this plugin registers, for the manual (support.mjs).
@@ -157,6 +158,9 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerRemindCheck(api,{reminders,brief,wake:(text,key,reason)=>brief.wake(text,key,reason),notify:(message,key)=>TASK_SPEED.notify?.(message,key),ownerContext});
  // 0.51.21: what the gateway's own /stop leaves running is said and cleaned up; /stopall; the chat's own turn in /jobs (stop.mjs).
  registerStop(api,{call:broker,dw,ownerContext,gateway,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
+ // 0.59.2: an answer whose delivery the gateway could not confirm ("I couldn't confirm the reply reached Telegram", Dec 10, 14 and 23)
+ // is sent again, once, with a heading; failed sends are logged with Telegram's reason (delivery.mjs).
+ registerDeliveryGuard(api,{call:broker,keep,isSystemText,dir:'/home/node/.openclaw/procurator-admin',notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
  registerActivity(api,broker,ownerContext);
  // 0.58.2: the turn meter, the hard stop, the activity record of a chat turn written in code, and /budget (economy.mjs).
  registerEconomy(api,{budget,call:broker,gateway,ownerContext,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-budget:'+key})});

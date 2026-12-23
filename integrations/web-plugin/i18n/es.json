@@ -211,7 +211,9 @@
   "Permitted commitments: None. Gather information and take a message only.": "Compromisos permitidos: ninguno. Solo reunir información y tomar un mensaje.",
   "Phone menu: May press menu keys live to reach a person who can help; never to confirm payments, purchases, cancellations or account changes.": "Menú telefónico: puede marcar teclas del menú para llegar a una persona que ayude; nunca para confirmar pagos, compras, cancelaciones ni cambios en cuentas.",
   "Nobody has pressed Start yet. Open the link in step 3 first.": "Todavía nadie ha pulsado Iniciar. Primero abra el enlace del paso 3.",
-  "Answer yes or no.": "Responda sí o no."
+  "Answer yes or no.": "Responda sí o no.",
+  "Telegram did not confirm my last answer, so here it is again (you may see it twice):": "Telegram no confirmó mi última respuesta, así que aquí va de nuevo (puede que la vea dos veces):",
+  "Telegram did not confirm my last answer, and its text is no longer at hand to send again. Please ask me again.": "Telegram no confirmó mi última respuesta y ya no tengo su texto a mano para enviarla de nuevo. Por favor, pregúnteme otra vez."
  },
  "heads": {
   "BROWSER TASK REVIEW": "REVISIÓN DE TAREA DEL NAVEGADOR",
