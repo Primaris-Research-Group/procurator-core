@@ -1877,6 +1877,17 @@ ES = {
     'Paste the join line from the dashboard (server address and code): ': 'Pegue la línea del panel (dirección del servidor y código): ',
     'That is not a join line. It looks like: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH': 'Esa no es la línea del panel. Es parecida a: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH',
     'That server address does not look right: %s': 'Esa dirección de servidor no parece correcta: %s',
+    'Nothing was pasted.': 'No se pegó nada.',
+    'That is only the code. Copy the whole line: the server address, a space, then the code. It looks like: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH':
+        'Eso es solo el código. Copie la línea completa: la dirección del servidor, un espacio y el código. Es parecida a: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH',
+    'That is only the server address. The code is missing after it. The line looks like: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH':
+        'Eso es solo la dirección del servidor. Falta el código después. La línea es parecida a: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH',
+    # what the server answers (machine_join.py)
+    'That is not a join code. Copy the line from Dashboard › Machines › Add a computer.': 'Ese no es un código válido. Copie la línea de Panel › Computadoras › Añadir una computadora.',
+    'No join code is active. Make a new one: Dashboard › Machines › Add a computer.': 'No hay ningún código activo. Cree uno nuevo: Panel › Computadoras › Añadir una computadora.',
+    'That join code is not the one on the dashboard (it may have expired). Check it and try again.': 'Ese código no es el del panel (puede que haya vencido). Revíselo e inténtelo de nuevo.',
+    'Too many tries from this address. Wait an hour.': 'Demasiados intentos desde esta dirección. Espere una hora.',
+    'Three computers are already waiting to be added. Approve or decline them first.': 'Ya hay tres computadoras esperando. Primero apruébelas o recházelas en el panel.',
     'This computer has no browser key yet. Run its installer first.': 'Esta computadora todavía no tiene su clave. Ejecute primero el instalador.',
     'Could not join: %s': 'No se pudo añadir: %s',
     'The server computed a different pairing code than this computer. Stop: nothing was added.':
@@ -2051,16 +2062,29 @@ def join_http(url, body=None, timeout=25):
         raise RuntimeError(out.get('error') or 'the server refused (HTTP %s)' % code)
     return out
 
+JOIN_TRIES = 5
+JOIN_CODE = re.compile(r'^[A-Za-z0-9]{4}(-?[A-Za-z0-9]{4}){1,3}$')
+
+def join_line(line):
+    """('host', 'code', '') of a pasted join line, or (None, None, what is wrong with it)."""
+    parts = str(line or '').replace('https://', '').split()
+    if not parts:
+        return None, None, tr('Nothing was pasted.')
+    host, code = parts[0].strip('/').lower(), ''.join(parts[1:])
+    if len(parts) == 1 or not HOSTNAME.match(host):
+        if JOIN_CODE.match(''.join(parts)) and '.' not in line:
+            return None, None, tr('That is only the code. Copy the whole line: the server address, a space, then the code. It looks like: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH')
+        if len(parts) == 1 and HOSTNAME.match(host):
+            return None, None, tr('That is only the server address. The code is missing after it. The line looks like: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH')
+        if len(parts) > 1:
+            return None, None, tr('That server address does not look right: %s') % host[:80]
+        return None, None, tr('That is not a join line. It looks like: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH')
+    return host, code, ''
+
 def cmd_join(argv, ask=input, wait=time.sleep, http=join_http, timeout_s=900):
     """Add this computer to a PROCURATOR server with the join line from Dashboard > Machines > Add a computer. One approval on the
     phone adds this computer's browser key and pairs its vault; this computer checks that approval itself."""
-    line = ' '.join(a for a in argv if not a.startswith('--')).strip() or ask(tr('Paste the join line from the dashboard (server address and code): ')).strip()
-    parts = line.replace('https://', '').split()
-    if len(parts) < 2:
-        print(tr('That is not a join line. It looks like: 203-0-113-10.sslip.io K7Q4-9MZD-2WXH')); return 1
-    host, code = parts[0].strip('/').lower(), ''.join(parts[1:])
-    if not HOSTNAME.match(host):
-        print(tr('That server address does not look right: %s') % host); return 1
+    line = ' '.join(a for a in argv if not a.startswith('--')).strip()
     c = load_config()
     m = vault_machine()
     if not m:
@@ -2072,11 +2096,35 @@ def cmd_join(argv, ask=input, wait=time.sleep, http=join_http, timeout_s=900):
         pub = open(key + '.pub').read().split()
     except (ValueError, IndexError, OSError):
         print(tr('This computer has no browser key yet. Run its installer first.')); return 1
-    base = 'https://%s/assistant/dashboard' % host
     want = os.environ.get('BROWSER_NAME') or c.get('name') or ('mac' if platform.system() == 'Darwin' else 'pc')
+    # 1.9.3 (first tester install, Dec 22): the line was asked for once. With only the code typed, the installer printed two server
+    # commands, "relay FAILED" and still "Finished". A line that does not work is now explained and asked for again, up to five times.
+    o = None
+    for left in range(JOIN_TRIES - 1, -1, -1):
+        if not line:
+            if ask is input and not sys.stdin.isatty():
+                break
+            try:
+                line = ask(tr('Paste the join line from the dashboard (server address and code): ')).strip()
+            except EOFError:
+                break
+        host, code, why = join_line(line)
+        line = ''
+        if not why:
+            base = 'https://%s/assistant/dashboard' % host
+            try:
+                o = http(base + '/join', {'code': code, 'name': want, 'label': c.get('label') or want, 'ssh_key': ' '.join(pub[:2]),
+                                          'platform': 'Mac' if platform.system() == 'Darwin' else 'Windows (WSL)'})
+                break
+            except RuntimeError as e:
+                why = tr('Could not join: %s') % tr(str(e))
+                left = 0 if 'Wait an hour' in str(e) else left
+        print(why)
+        if not left:
+            break
+    if not o:
+        return 1
     try:
-        o = http(base + '/join', {'code': code, 'name': want, 'label': c.get('label') or want, 'ssh_key': ' '.join(pub[:2]),
-                                  'platform': 'Mac' if platform.system() == 'Darwin' else 'Windows (WSL)'})
         machine = o['machine']
         vpub, fp = m.pair_offer(machine, {'origin': o['origin'], 'passkeys': o['passkeys']})
         v = http(base + '/join/%s/vault' % o['offer'], {'secret': o['secret'], 'vault_key': vpub})

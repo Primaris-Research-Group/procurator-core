@@ -460,6 +460,110 @@ class Browser(unittest.TestCase):
             finally:
                 self.dash.broker.set_language('en')
 
+    def setup_page(self, phone, pk):
+        """The real setup page and wizard with a stand-in Telegram, on a computer or on a phone."""
+        import setup_core as core
+        import setup_wizard as wiz
+        import test_setup as TS
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        root = Path(td.name)
+        (root / 'box').mkdir()
+        net, box, links = TS.FakeNet(), TS.FakeBox(root / 'box'), wiz.SetupLinks(root / 'state')
+        net.photo = b'\xff\xd8\xff' + b'j' * 60
+
+        def apply(action, payload, timeout_s=0):
+            time.sleep(0.3 if action == 'finish' else 0)
+            out = core.apply_request({'action': action, **payload}, box, opener=net)
+            if action == 'finish':
+                links.complete(out.get('owner_first'), out.get('bot'))
+            return out
+        w = wiz.Wizard(links, box, apply=apply, opener=net, login_link=lambda n: BASE + '/login/x', passkeys=lambda: pk, public='http://localhost:%d' % PORT)
+        old, self.dash.setup = getattr(self.dash, 'setup', None), w
+        self.addCleanup(lambda: setattr(self.dash, 'setup', old))
+        url = links.mint('https://box.example.com').replace('https://box.example.com', 'http://localhost:%d' % PORT)
+        ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+        ctx = self.browser.new_context(viewport={'width': 390 if phone else 1280, 'height': 900}, **({'user_agent': ua, 'has_touch': True, 'is_mobile': True} if phone else {}))
+        self.addCleanup(ctx.close)
+        page = ctx.new_page()
+        page.set_default_timeout(8000)
+        page.on('pageerror', lambda e: self.errors.append(str(e)))
+        page.goto(url)
+        page.fill('#key', TS.KEY)
+        page.click('#b1')
+        page.wait_for_selector('#s1.done')
+        page.fill('#tok', TS.TOKEN)
+        page.click('#b2')
+        page.wait_for_selector('#s2.done')
+        page.click('#b3')
+        page.wait_for_selector('#pairbox', state='visible')
+        return page, net, box, core
+
+    def test_setup_asks_who_it_is_and_waits_for_the_passkey(self):
+        """0.59.2, bugs 8, 9 and 10 of the first tester install."""
+        class Keys:
+            on = False
+            def enrolled(self): return self.on
+            def enroll_link(self): return 'e' * 43
+        pk = Keys()
+        page, net, box, core = self.setup_page(False, pk)
+        # a computer without Telegram: the code to scan comes first, and what to send by hand is written out
+        self.assertTrue(page.is_visible('#pairqr svg'))
+        self.assertFalse(page.is_visible('#plink'))
+        self.assertEqual(page.text_content('#pbot'), '@alex_assistant_bot')
+        send = page.text_content('#ptext')
+        self.assertRegex(send, r'^/start [A-Za-z0-9_-]{8,}$')
+        net.press_start(send, uid=666, first='Stranger')
+        page.wait_for_selector('#whobox', state='visible')
+        self.assertEqual((page.text_content('#wname'), page.text_content('#wuser')), ('Stranger Example', '@alexex'))
+        self.assertTrue(page.get_attribute('#wpic', 'src').startswith('data:image/jpeg;base64,'))
+        self.assertFalse(page.is_visible('#pairbox'))
+        page.click('#bno')
+        page.wait_for_selector('#m3:has-text("Nothing was connected")')
+        self.assertFalse(core.owner_configured(box.owner_file))
+        page.click('#b3')
+        end = time.time() + 8
+        while page.text_content('#ptext') == send and time.time() < end:
+            page.wait_for_timeout(100)
+        self.assertNotEqual(page.text_content('#ptext'), send)      # the first link is dead
+        net.press_start(page.text_content('#ptext'))
+        page.wait_for_selector('#whobox', state='visible')
+        page.click('#byes')
+        page.wait_for_selector('#s5', state='visible')
+        # not "You're set up" yet: the passkey is still missing, and the page says so
+        self.assertTrue(core.owner_configured(box.owner_file))
+        self.assertFalse(page.is_visible('#s4'))
+        self.assertTrue(page.is_visible('#onemore'))
+        page.click('#b4')
+        page.wait_for_selector('#pkqr svg')
+        pk.on = True                                              # made on the phone
+        page.wait_for_selector('#s4', state='visible', timeout=12000)
+        self.assertFalse(page.is_visible('#onemore'))
+        self.assertFalse(page.is_visible('#nopk'))
+
+    def test_setup_on_a_phone_in_spanish_and_finishing_without_a_passkey(self):
+        class Keys:
+            def enrolled(self): return False
+            def enroll_link(self): return 'e' * 43
+        import i18n
+        with mock.patch.object(i18n, 'language', return_value='es'):
+            page, net, box, core = self.setup_page(True, Keys())
+            self.assertTrue(page.is_visible('#plink'))               # on the phone the button comes first, and no code to scan
+            self.assertFalse(page.is_visible('#pairqr'))
+            net.press_start(page.text_content('#ptext'))
+            page.wait_for_selector('#whobox', state='visible')
+            self.assertIn('¿Es usted?', page.text_content('#whobox'))
+            self.assertEqual(page.evaluate('document.documentElement.scrollWidth<=innerWidth'), True)
+            self.assertIn('vuelva a la página', net.sent[-1]['text'])
+            page.click('#byes')
+            page.wait_for_selector('#s5', state='visible')
+            self.assertFalse(page.is_visible('#s4'))
+            self.assertIn('Falta un paso', page.text_content('#onemore'))
+            page.click('#pkskip')
+            self.assertTrue(page.is_visible('#s4'))
+            self.assertIn('Todavía no tiene una llave de acceso', page.text_content('#nopk'))
+            self.assertTrue(page.is_visible('#nopk'))
+
     def test_the_google_card_saves_the_client_and_opens_google(self):
         self.signed_in_with_a_passkey()
         self.page.goto(BASE + '/settings')

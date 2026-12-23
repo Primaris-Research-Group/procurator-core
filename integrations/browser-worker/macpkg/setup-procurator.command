@@ -7,7 +7,7 @@ export PROCURATOR_NODE="$R/runtime/current/node/bin/node"
 export PROCURATOR_PY3="$R/runtime/current/python/bin/python3"
 export PROCURATOR_NODE_MODULES="$R/node_modules"
 # A new Mac has no server yet: the join line names it. A Mac that already joined keeps its connection.
-export PROCURATOR_HOST="root@not-joined.invalid" PROCURATOR_KEEP_RELAY=1
+export PROCURATOR_HOST="root@not-joined.invalid" PROCURATOR_KEEP_RELAY=1 PROCURATOR_WRAPPED=1
 C="$HOME/Procurator/browser/config.json"
 if [ -f "$C" ] && grep -q '"relay"' "$C" && ! grep -q 'not-joined.invalid' "$C"; then export PROCURATOR_SKIP_JOIN=1; fi
 L="${PROCURATOR_LANG:-$(defaults read -g AppleLanguages 2>/dev/null | sed -n 's/^[^A-Za-z]*\([A-Za-z][A-Za-z]\).*/\1/p' | head -1)}"
@@ -32,5 +32,6 @@ bash "$R/worker/install-procurator-browser-mac.sh"
 rc=$?
 echo
 if [ $rc -eq 0 ]; then p "Finished. You can close this window." "Listo. Puede cerrar esta ventana."
+elif [ $rc -eq 3 ]; then p "Not finished: this Mac is not added yet (above). To try again, open \"Set Up PROCURATOR\" in $R." "Falta un paso: esta Mac no se añadió todavía (vea arriba). Para intentarlo otra vez, abra \"Set Up PROCURATOR\" en $R."
 else p "Setup stopped (above). Fix that, then open \"Set Up PROCURATOR\" again in $R." "La configuración se detuvo (arriba). Resuélvalo y abra otra vez \"Set Up PROCURATOR\" en $R."; fi
 read -r -p "$(p "Press Enter to close. " "Pulse Enter para cerrar. ")" _ || true

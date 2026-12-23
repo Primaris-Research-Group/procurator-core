@@ -188,8 +188,8 @@ class LocalEditTests(unittest.TestCase):
 
     def test_the_installer_calls_it_before_the_pull(self):
         text = INSTALL.read_text()
-        self.assertLess(text.index('settle_local_edits "$DEST" "$BRANCH" || exit 1'), text.index('pull -q --ff-only origin "$BRANCH"'))
-        self.assertLess(text.index('fetch -q origin "$BRANCH"'), text.index('settle_local_edits "$DEST" "$BRANCH" || exit 1'))
+        self.assertLess(text.index('settle_local_edits "$DEST" "$BRANCH" ||'), text.index('pull -q --ff-only origin "$BRANCH"'))
+        self.assertLess(text.index('fetch -q origin "$BRANCH"'), text.index('settle_local_edits "$DEST" "$BRANCH" ||'))
 
 
 class ServerCommandTests(unittest.TestCase):

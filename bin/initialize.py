@@ -41,5 +41,9 @@ if memory_info.exists():
         content += "ASSISTANT_MEMORY_LIMIT=4g\nASSISTANT_MEMORY_SWAP_LIMIT=7g\n"
 with env_path.open("x") as handle:
     handle.write(content)
-print("Private .env and state created. Credentials were not printed.")
-print("The container uses UID 1000. On Linux, initialize as root or verify directory ownership.")
+if os.environ.get("PROCURATOR_LANG") == "es":      # set by bin/install.sh
+    print("  Se crearon los datos privados (.env y state/). Las claves no se muestran.")
+else:
+    print("  Private .env and state created. Credentials were not printed.")
+if hasattr(os, "geteuid") and os.geteuid() != 0:      # by hand, without root: the container's user must own the folders
+    print("The container uses UID 1000. On Linux, initialize as root or verify directory ownership.")

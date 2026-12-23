@@ -63,6 +63,30 @@ lang_code() { case "$(printf '%s' "$1" | tr 'A-Z' 'a-z')" in es|es[-_.]*|esp|spa
 #     hand fix this release makes itself. The edited copy is kept beside it and the release's file is used.
 #   - any other edited file the update also changes: stop, name it, and say how to keep a copy. Nothing is discarded silently.
 #   - edited files the update does not touch: left alone, listed once.
+# 0.59.2: an add-on (PROCURATOR-X) names the releases it works with. That was checked only after the new code was in place, so a
+# server with an older X stopped halfway through an upgrade. Now it is read before anything changes. $1 the box's folder, $2 what
+# is about to be installed (a git ref). Prints one line per add-on that does not fit: name, tab, its range, tab, the new release.
+addons_that_do_not_fit() {
+  compgen -G "$1/integrations/web/addons/*.json" >/dev/null || return 0
+  git -C "$1" show "$2:RELEASE.json" 2>/dev/null | python3 -c 'if True:
+    import glob, json, os, sys
+    box = sys.argv[1] + "/integrations/web"
+    os.environ["PROCURATOR_ADDONS_DIR"] = box + "/none"      # only its version rules are wanted, not the add-ons themselves
+    sys.path.insert(0, box)
+    import addons
+    new = json.load(sys.stdin)["version"]
+    for f in sorted(glob.glob(box + "/addons/*.json")):
+        m = json.load(open(f)); r = m.get("requires"); spec = r.get("core") if isinstance(r, dict) else r
+        if spec and not addons.satisfies(new, spec):
+            print("%s\t%s\t%s" % (str(m.get("title") or m.get("id") or f).split(":")[0], spec, new))
+  ' "$1" 2>/dev/null || true
+}
+regenerate_addons() {   # the add-on list, the plugin's declared tools and the connector policy, for exactly the add-ons present
+  python3 integrations/web/addons.py generate >/dev/null
+  python3 integrations/web/connectors.py policy integrations/web-plugin/connector-policy.json >/dev/null
+  cp integrations/web-plugin/connector-policy.json integrations/mail-plugin/connector-policy.json
+  cp integrations/web-plugin/connector-policy.json integrations/voice-plugin/connector-policy.json
+}
 settle_local_edits() {
   local dest="$1" branch="$2" f changed incoming clash="" kept="" stamp lines other
   git -C "$dest" config core.fileMode false
@@ -182,6 +206,18 @@ mint_link() {   # prints the one-time setup URL (integrations/web/setup_wizard.p
   [[ $RECONFIGURE -eq 1 ]] && args+=(--reconfigure)
   python3 "$DEST/integrations/web/setup_wizard.py" "${args[@]}"
 }
+show_link() {   # 0.59.2: the setup link and its QR code, the warning first (Dec 22: both were photographed, twice). $1 = the link
+  tell "  !! Whoever opens this link becomes the owner of this server. Do not photograph it, screenshot it or send it to anyone." \
+       "  !! Quien abra este enlace será el propietario de este servidor. No le haga fotos ni capturas, y no se lo envíe a nadie."
+  tell "     It is for the person who will use PROCURATOR. It works once, in the next 24 hours." \
+       "     Es para la persona que usará PROCURATOR. Sirve una sola vez, en las próximas 24 horas."
+  echo; echo "      $1"; echo
+  python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import qr; print(qr.terminal(sys.argv[2], ansi=sys.stdout.isatty()))' "$DEST/integrations/web" "$1" 2>/dev/null || true
+  tell "  Scan the code with your phone's camera, or open the link on your computer." \
+       "  Escanee el código con la cámara de su teléfono, o abra el enlace en su computadora."
+  tell "  Did somebody else see it? Make a new one, and this one stops working:  sudo procurator setup-link" \
+       "  ¿Lo vio alguien más? Cree uno nuevo, y este deja de servir:  sudo procurator setup-link"
+}
 if [[ $LINK_ONLY -eq 1 ]]; then
   [[ -f /etc/procurator/instance.env ]] || fail "PROCURATOR is not installed on this box yet. Run the installer without --setup-link first." \
       "PROCURATOR todavía no está instalado en este servidor. Primero ejecute el instalador sin --setup-link."
@@ -189,11 +225,19 @@ if [[ $LINK_ONLY -eq 1 ]]; then
   [[ -n "$DOMAIN" ]] || fail "No domain is configured, so there is no setup page. Use the terminal instead: sudo python3 $DEST/bin/connect-accounts.py" \
       "No hay un dominio configurado, así que no hay página de configuración. Use la terminal: sudo python3 $DEST/bin/connect-accounts.py"
   [[ $LANG_SET -eq 1 ]] && keep_language "$ILANG"
-  echo; tell "Open this link in your browser to set up PROCURATOR (valid 24 hours, works once):" \
-             "Abra este enlace en su navegador para configurar PROCURATOR (vale 24 horas y sirve una sola vez):"; echo; echo "    $(mint_link)"; echo
+  LINK=$(mint_link)
+  echo; tell "Your new PROCURATOR setup link (the earlier one no longer works):" \
+             "Su nuevo enlace de configuración de PROCURATOR (el anterior ya no sirve):"; echo
+  show_link "$LINK"; echo
   exit 0
 fi
 [[ $BRANDED -eq 1 ]] || brand "Server setup" "Instalación del servidor"
+# 0.59.2: one installer at a time. A second one (the lines pasted again in another window) stops here and changes nothing.
+LOCK="${PROCURATOR_INSTALL_LOCK:-/run/lock/procurator-install.lock}"
+if command -v flock >/dev/null 2>&1 && { exec 9>"$LOCK"; } 2>/dev/null; then
+  flock -n 9 || fail "The PROCURATOR installer is already running on this server. Wait for it to finish; nothing was done here." \
+      "El instalador de PROCURATOR ya está trabajando en este servidor. Espere a que termine; aquí no se hizo nada."
+fi
 . /etc/os-release 2>/dev/null || fail "Cannot read /etc/os-release." \
       "No se puede leer /etc/os-release."
 [[ "${ID:-}" == "ubuntu" && "${VERSION_ID:-}" =~ ^(22\.04|24\.04)$ ]] || fail "PROCURATOR boxes run Ubuntu 22.04 or 24.04 (this is ${PRETTY_NAME:-unknown})." \
@@ -348,11 +392,20 @@ else
   if [[ -d "$DEST/.git" ]]; then
     say "Updating the code in $DEST" \
       "Actualizando el código en $DEST"
+    git -C "$DEST" fetch -q origin "$BRANCH"
+    UNFIT=$(addons_that_do_not_fit "$DEST" "origin/$BRANCH")
+    if [[ -n "$UNFIT" ]]; then
+      while IFS=$'\t' read -r A_NAME A_RANGE A_NEW; do
+        say "$A_NAME on this server works with PROCURATOR $A_RANGE. The release about to be installed is $A_NEW." \
+      "$A_NAME, en este servidor, funciona con PROCURATOR $A_RANGE. La versión que se iba a instalar es la $A_NEW."
+      done <<<"$UNFIT"
+      fail "Nothing was changed. In this order: 1. take the add-on off (in its folder, install-x.sh with --remove); 2. run this installer again; 3. install the add-on's new release." \
+      "No se cambió nada. En este orden: 1. quite el complemento (en su carpeta, install-x.sh con --remove); 2. ejecute otra vez este instalador; 3. instale la versión nueva del complemento."
+    fi
     # 0.46.1: files this installer regenerates for the add-ons present go back to the release copy first, so the pull is clean
     git -C "$DEST" checkout -q -- integrations/web-plugin/addons.mjs integrations/web-plugin/openclaw.plugin.json integrations/web-plugin/connector-policy.json \
       integrations/mail-plugin/connector-policy.json integrations/voice-plugin/connector-policy.json 2>/dev/null || true
-    git -C "$DEST" fetch -q origin "$BRANCH"
-    settle_local_edits "$DEST" "$BRANCH" || exit 1
+    settle_local_edits "$DEST" "$BRANCH" || { (cd "$DEST" && regenerate_addons) || true; exit 1; }   # 0.59.2: "nothing was changed" holds for the add-on's files too
     git -C "$DEST" checkout -q "$BRANCH" && git -C "$DEST" pull -q --ff-only origin "$BRANCH"
   else
     say "Cloning $REPO ($BRANCH) into $DEST" \
@@ -380,10 +433,7 @@ if [[ -n "$EDITION" && "$EDITION" != "$FOUND" ]]; then
       "El complemento PROCURATOR-X está en este servidor; --edition standard lo dejaría a medias (vea docs/editions.md)."
 fi
 EDITION=$FOUND
-python3 integrations/web/addons.py generate >/dev/null
-python3 integrations/web/connectors.py policy integrations/web-plugin/connector-policy.json >/dev/null
-cp integrations/web-plugin/connector-policy.json integrations/mail-plugin/connector-policy.json
-cp integrations/web-plugin/connector-policy.json integrations/voice-plugin/connector-policy.json
+regenerate_addons
 python3 integrations/web/addons.py check >/dev/null || { python3 integrations/web/addons.py check || true; fail "An add-on on this box does not match this PROCURATOR release (above). Install the matching release of both." \
       "Un complemento de este servidor no corresponde a esta versión de PROCURATOR (arriba). Instale versiones que correspondan entre sí."; }
 [[ "$EDITION" == x ]] && say "PROCURATOR-X add-on found: edition x" \
@@ -393,7 +443,7 @@ python3 integrations/web/addons.py check >/dev/null || { python3 integrations/we
 if [[ ! -f .env ]]; then
   say "Creating private state (.env, state/, auth-profiles/)" \
       "Creando los datos privados (.env, state/, auth-profiles/)"
-  python3 bin/initialize.py
+  PROCURATOR_LANG="$ILANG" python3 bin/initialize.py
 else
   say "Keeping the existing .env" \
       "Se conserva el .env existente"
@@ -607,29 +657,19 @@ if [[ -n "$DOMAIN" && $NO_PROXY -eq 0 ]]; then
   LINK=$(mint_link)
   brand "Installed" "Instalado"
   if [[ "$ILANG" == es ]]; then cat <<EOF
-  Falta un paso — abra este enlace en su navegador:
-
-      $LINK
-
+  Falta un paso — abra el enlace de abajo en su navegador.
   Le guía con su clave de IA, su bot de Telegram, un toque en su teléfono
   y su llave de acceso (paso 4: créela en el teléfono con el que va a iniciar sesión).
-  El enlace sirve una sola vez y vence en 24 horas (uno nuevo: sudo bash $DEST/bin/install.sh --setup-link).
 
 EOF
   else cat <<EOF
-  One step left — open this link in your browser:
-
-      $LINK
-
+  One step left — open the link below in your browser.
   It walks you through your AI key, your Telegram bot, one tap on your phone,
   and your passkey (step 4: create it on the phone you will sign in with).
-  The link works once and expires in 24 hours (new one: sudo bash $DEST/bin/install.sh --setup-link).
 
 EOF
   fi
-  # 0.57.4: the same link as a QR code, to open it on the phone that will hold the passkey. Never paste it into a chat.
-  python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import qr; print(qr.terminal(sys.argv[2], ansi=sys.stdout.isatty()))' "$DEST/integrations/web" "$LINK" 2>/dev/null || true
-  tell "  Scan it with your phone's camera. Do not paste the link into a chat." "  Escanéelo con la cámara de su teléfono. No pegue el enlace en un chat."
+  show_link "$LINK"      # 0.57.4: also as a QR code, to open it on the phone that will hold the passkey
 else
   tell "PROCURATOR is installed. Finish setup in this terminal:  sudo python3 $DEST/bin/connect-accounts.py" \
        "PROCURATOR está instalado. Termine la configuración en esta terminal:  sudo python3 $DEST/bin/connect-accounts.py"
@@ -637,6 +677,11 @@ fi
 
 # Prefer the terminal? Offer it when someone is at the keyboard (works with curl | bash: we read from the terminal, not the pipe).
 if [[ -r /dev/tty && -t 1 ]]; then
+  # 0.59.2: install lines pasted twice wait in the terminal. They would answer this question and then install all over again.
+  EXTRA=0
+  while [[ $EXTRA -lt 200 ]] && IFS= read -r -t 0.2 _ </dev/tty; do EXTRA=$((EXTRA + 1)); done
+  [[ $EXTRA -eq 0 ]] || say "Lines pasted while this was working were ignored ($EXTRA)." \
+      "Se ignoraron las líneas pegadas mientras esto trabajaba ($EXTRA)."
   printf '\n%s ' "$(pick 'Press Enter to finish here and use the link, or type T then Enter to set up in this terminal instead:' \
                           'Pulse Enter para terminar aquí y usar el enlace, o escriba T y pulse Enter para configurar en esta terminal:')"
   CHOICE=""

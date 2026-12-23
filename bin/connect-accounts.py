@@ -52,6 +52,45 @@ EXPIRY_HINT_ES = ('Si esta clave tiene fecha de vencimiento, dígasela a su bot 
                   '  /keyexpiry anthropic AAAA-MM-DD')
 
 
+def pair(box, bot, timeout_s):
+    """Step 3: a link, whoever presses Start, and the question "is this you?" (0.59.2). None: it was somebody else; try again."""
+    code = core.new_code()
+    link = core.pair_link(bot['username'], code)
+    print(t('  Open this link ON YOUR PHONE and press Start:\n\n      %s\n', '  Abra este enlace EN SU TELÉFONO y pulse Iniciar (Start):\n\n      %s\n') % link)
+    try:
+        import qr
+        print(qr.terminal(link, ansi=sys.stdout.isatty()))
+        print(t('  Or scan this code with your phone\'s camera.', '  O escanee este código con la cámara de su teléfono.'))
+    except Exception:
+        pass
+    print(t('  If the link does not open: in Telegram, search for @%s and send it exactly:  /start %s', '  Si el enlace no se abre: en Telegram, busque @%s y envíele exactamente:  /start %s') % (bot['username'], code))
+    print(t('  Waiting…', '  Esperando…'), flush=True)
+    try:
+        try:
+            owner = core.wait_for_start(bot['token'], code, timeout_s=timeout_s, lang=LANG[0])
+        except core.GatewayBusy:
+            print(t('  The assistant is currently reading this bot; pausing it for a moment…', '  El asistente está leyendo este bot; se pausa un momento…'), flush=True)
+            box.stop_gateway()
+            owner = core.wait_for_start(bot['token'], code, timeout_s=timeout_s, lang=LANG[0])
+    except core.SetupError as e:
+        raise SystemExit('  ' + why(e) + t(' No changes saved.', ' No se guardó ningún cambio.'))
+    lang = 'es' if LANG[0] == 'es' else 'en'
+    core.say_hello(bot['token'], owner['id'], core.ASK_TERMINAL[lang])
+    name = ' '.join(x for x in (owner.get('first_name'), owner.get('last_name')) if x) or t('(no name)', '(sin nombre)')
+    user = '@' + owner['username'] if owner.get('username') else t('no username', 'sin nombre de usuario')
+    print(t('\n  This Telegram account pressed Start:  %s  (%s)', '\n  Esta cuenta de Telegram pulsó Iniciar:  %s  (%s)') % (name, user))
+    print(t('  It becomes the only person the assistant listens to. If it is not you (a new phone number can open the account of whoever had it before), answer no.',
+            '  Será la única persona a la que el asistente obedece. Si no es usted (un número nuevo puede abrir la cuenta de quien lo tenía antes), responda no.'))
+    while True:
+        a = input(t('  Is this you? yes / no: ', '  ¿Es usted? sí / no: ')).strip().lower()
+        if a in ('y', 'yes', 's', 'si', 'sí'):
+            return owner
+        if a in ('n', 'no'):
+            core.say_hello(bot['token'], owner['id'], core.NOT_CONNECTED[lang])
+            print(t('  Nothing was connected. Here is a new link.\n', '  No se conectó nada. Aquí tiene un enlace nuevo.\n'))
+            return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     mode = ap.add_mutually_exclusive_group()
@@ -105,18 +144,9 @@ def main(argv=None):
     print(t('  Found your bot: @%s', '  Encontré su bot: @%s') % bot['username'])
 
     print(t('\nStep 3 of 3 — connect your phone', '\nPaso 3 de 3 — conecte su teléfono'))
-    code = core.new_code()
-    print(t('  Open this link ON YOUR PHONE and press Start:\n\n      %s\n', '  Abra este enlace EN SU TELÉFONO y pulse Iniciar (Start):\n\n      %s\n') % core.pair_link(bot['username'], code))
-    print(t('  (Whoever presses Start with this link becomes the only person the assistant listens to.)', '  (Quien pulse Iniciar con este enlace será la única persona a la que el asistente obedece.)'))
-    print(t('  Waiting…', '  Esperando…'), flush=True)
-    try:
-        owner = core.wait_for_start(bot['token'], code, timeout_s=a.timeout)
-    except core.GatewayBusy:
-        print(t('  The assistant is currently reading this bot; pausing it for a moment…', '  El asistente está leyendo este bot; se pausa un momento…'), flush=True)
-        box.stop_gateway()
-        owner = core.wait_for_start(bot['token'], code, timeout_s=a.timeout)
-    except core.SetupError as e:
-        raise SystemExit('  ' + why(e) + t(' No changes saved.', ' No se guardó ningún cambio.'))
+    owner = None
+    while owner is None:
+        owner = pair(box, bot, a.timeout)
     who = ' '.join(x for x in (owner.get('first_name'), owner.get('last_name')) if x) or t('you', 'usted')
     print(t('  Paired with %s.', '  Vinculado con %s.') % who)
 

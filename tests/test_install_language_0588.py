@@ -108,7 +108,7 @@ class TheWords(unittest.TestCase):
             data = lambda s: sorted(re.findall(r'\$\{?[A-Za-z_]+', s))
             self.assertEqual(data(m.group(2)), data(es.group(1)), 'the same data in both: ' + m.group(2)[:90])
         self.assertGreater(n, 55)
-        self.assertEqual(text.count('  Falta un paso — abra este enlace en su navegador:'), 1)
+        self.assertEqual(text.count('  Falta un paso — abra el enlace de abajo en su navegador.'), 1)
 
     def test_the_last_lines_the_gate_looks_for(self):
         text = INSTALL.read_text()

@@ -184,9 +184,10 @@ class Wizard:
     def reset(self):
         self.bot = None
         self.code = None
-        self.state = 'idle'        # idle -> waiting -> finishing -> done | error
+        self.state = 'idle'        # idle -> waiting -> confirm -> finishing -> done | error
         self.error = ''
         self.owner = None
+        self.photo = self.pair_qr = ''
         self.thread = None
 
     # -- guards
@@ -216,8 +217,24 @@ class Wizard:
                     'bot': ('@' + self.bot['username']) if self.bot else '',
                     'state': self.state, 'error': self.error,
                     'owner': (self.owner or {}).get('first_name', ''),
-                    'link': core.pair_link(self.bot['username'], self.code) if (self.bot and self.code and self.state == 'waiting') else '',
+                    **self.pairing(),
+                    # 0.59.2: who pressed Start, for "is this you?". Nothing is saved until the person at this page says yes.
+                    'who': {'name': ' '.join(x for x in (self.owner.get('first_name'), self.owner.get('last_name')) if x)[:80],
+                            'username': str(self.owner.get('username') or '')[:40], 'photo': self.photo} if (self.state == 'confirm' and self.owner) else None,
                     'next': ''}
+
+    def pairing(self):
+        """The link of step 3, its QR code (for a phone, when this page is open on a computer), and what to send by hand."""
+        if not (self.bot and self.code and self.state == 'waiting'):
+            return {'link': ''}
+        link = core.pair_link(self.bot['username'], self.code)
+        if not self.pair_qr:
+            try:
+                import qr
+                self.pair_qr = qr.svg(link, 220, 'QR code that opens your bot in Telegram')
+            except Exception:
+                self.pair_qr = ''
+        return {'link': link, 'pair_qr': self.pair_qr, 'send': '/start ' + self.code}
 
     # -- step 4 (0.57.0)
     def _pk(self):
@@ -261,7 +278,7 @@ class Wizard:
     def save_bot(self, token):
         bot = core.verify_bot(token, opener=self.opener)
         with self.lock:
-            if self.state in ('waiting', 'finishing'):
+            if self.state in ('waiting', 'confirm', 'finishing'):
                 raise core.SetupError('Pairing is already in progress. Finish it on your phone, or reload this page to start over.')
             self.bot, self.code, self.state, self.error = bot, None, 'idle', ''
         return {'bot': '@' + bot['username']}
@@ -272,23 +289,61 @@ class Wizard:
                 raise core.SetupError('Add your bot first (step 2).')
             if not core.ANTHROPIC_KEY.fullmatch(core.read_env(self.box.env).get('ANTHROPIC_API_KEY', '')):
                 raise core.SetupError('Add your model key first (step 1).')
-            if self.state in ('waiting', 'finishing'):
-                return {'link': core.pair_link(self.bot['username'], self.code)}
-            self.code, self.state, self.error = core.new_code(), 'waiting', ''
+            if self.state in ('waiting', 'confirm', 'finishing'):
+                return self.pairing()
+            self.code, self.state, self.error, self.owner, self.photo, self.pair_qr = core.new_code(), 'waiting', '', None, '', ''
             self.thread = threading.Thread(target=self._pair, daemon=True)
             self.thread.start()
-            return {'link': core.pair_link(self.bot['username'], self.code)}
+            return self.pairing()
 
     def _pair(self):
         bot, code = self.bot, self.code
+        lang = self.speaks()
         try:
             try:
-                owner = core.wait_for_start(bot['token'], code, opener=self.opener)
+                owner = core.wait_for_start(bot['token'], code, opener=self.opener, lang=lang)
             except core.GatewayBusy:
                 self.apply('stop_gateway', {}, 120)       # an earlier install is reading the bot; stop it and listen ourselves
-                owner = core.wait_for_start(bot['token'], code, opener=self.opener)
+                owner = core.wait_for_start(bot['token'], code, opener=self.opener, lang=lang)
+            # 0.59.2 (Dec 22): a phone number somebody else had used before opened that person's Telegram account, and it became the
+            # server's owner without a word. Now the page shows who pressed Start and asks; nothing is written before the yes.
+            photo = core.owner_photo(bot['token'], owner['id'], opener=self.opener)
             with self.lock:
-                self.owner, self.state = owner, 'finishing'
+                self.owner, self.photo, self.state = owner, photo, 'confirm'
+            core.say_hello(bot['token'], owner['id'], core.ASK_PAGE[lang], opener=self.opener)
+        except core.SetupError as e:
+            with self.lock:
+                self.state, self.error = 'error', str(e)
+        except Exception:
+            with self.lock:
+                self.state, self.error = 'error', 'Setup stopped unexpectedly. Reload the page and try step 3 again.'
+
+    def speaks(self):
+        """'es' or 'en': what the bot's own lines are written in while it pairs."""
+        import i18n
+        return 'es' if (self.lang or i18n.language()) == 'es' else 'en'
+
+    def confirm(self, yes):
+        """The answer to "is this you?". Yes finishes setup; no forgets that account, and step 3 starts again with a new link."""
+        with self.lock:
+            if self.state in ('finishing', 'done'):
+                return {'state': self.state}
+            if self.state != 'confirm' or not self.owner:
+                raise core.SetupError('Nobody has pressed Start yet. Open the link in step 3 first.')
+            if not yes:
+                bot, who = self.bot, self.owner
+                self.state, self.owner, self.photo, self.code, self.pair_qr = 'idle', None, '', None, ''
+            else:
+                self.state = 'finishing'
+                self.thread = threading.Thread(target=self._finish, daemon=True)
+                self.thread.start()
+                return {'state': 'finishing'}
+        core.say_hello(bot['token'], who['id'], core.NOT_CONNECTED[self.speaks()], opener=self.opener)
+        return {'state': 'idle'}
+
+    def _finish(self):
+        bot, owner = self.bot, self.owner
+        try:
             # The applier writes .env/owner.json, sets the allow-list, restarts the gateway, says hello, marks this link done and
             # then restarts the brokers (this process included); the page picks up "done" from the link record afterwards.
             self.apply('finish', {'bot_token': bot['token'], 'owner': owner, 'timezone': self.timezone, 'language': self.lang or self.box_language()}, 300)
@@ -352,6 +407,10 @@ class Wizard:
                 return 200, {'ok': True, **self.save_bot(body.get('token'))}
             if sub == 'pair':
                 return 200, {'ok': True, **self.start_pairing()}
+            if sub == 'confirm':
+                if (body or {}).get('yes') not in (True, False):
+                    return 400, {'ok': False, 'error': 'Answer yes or no.'}
+                return 200, {'ok': True, **self.confirm(body['yes'])}
             if sub == 'restart':
                 with self.lock:
                     if self.state == 'error':
@@ -472,6 +531,7 @@ button:hover,.btn:hover{background:var(--btn-hover)}
 button[disabled]{opacity:.5;cursor:wait}.btn.big{font-size:17px;height:54px;padding:0 26px;border-radius:10px}
 .ok{color:var(--ok-fg);font-weight:600}.bad{color:var(--bad-fg);font-weight:600}.sub{color:var(--muted);font-size:15px}
 .msg{margin-top:10px;min-height:1px;font-size:15px}
+.who{display:flex;gap:14px;align-items:center;margin:14px 0 4px}.who img,.who .face{width:56px;height:56px;border-radius:50%;flex:0 0 auto;object-fit:cover}.who .face{background:var(--chip);display:grid;place-items:center;font:600 22px var(--sans)}.who b{display:block;font-size:18px}.btns{display:flex;flex-wrap:wrap;gap:12px}.btn2{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--line2)}.btn2:hover{background:var(--chip)}#pairqr svg{display:block;margin:12px 0;border-radius:8px;max-width:100%;height:auto}
 .wait{display:flex;gap:10px;align-items:center;margin-top:14px;color:var(--muted)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--key);animation:p 1.2s infinite}@keyframes p{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.dot{animation:none}}
@@ -497,14 +557,23 @@ a{color:var(--accent)}.final{background:#0A0C12;color:#EDEFF3;border-color:#2B32
 <button id="b2">Check bot</button><div class="msg" id="m2"></div></section>
 
 <section class="step locked" id="s3"><h2><span class="n"><span>3</span></span>Connect your phone</h2>
-<p class="sub">Tap the button <b>on your phone</b>. Telegram opens your bot — press <b>Start</b>. Whoever presses Start with this link becomes the only person the assistant listens to.</p>
+<p class="sub">Do this <b>on your phone</b>, where you have Telegram. Your bot opens: press <b>Start</b>. Then this page asks if it is you. The person you confirm here becomes the only one the assistant listens to.</p>
 <button id="b3">Get my link</button>
-<div id="pairbox" hidden><a class="btn big" id="plink" href="#" target="_blank" rel="noopener">Open my bot in Telegram</a>
-<p class="sub">Doing this on a computer? Tap the button in Telegram Desktop, or open this same setup page on your phone. The link: <span id="ptext"></span></p>
+<div id="pairbox" hidden>
+<div id="pairpc" hidden><p class="sub"><b>Scan this with your phone's camera</b>, then press Start in Telegram.</p><div id="pairqr"></div>
+<p class="sub">Is Telegram installed on this computer? <a href="#" id="plink2" target="_blank" rel="noopener">Open my bot here</a>. If nothing happens, it is not installed: use your phone.</p></div>
+<a class="btn big" id="plink" href="#" target="_blank" rel="noopener">Open my bot in Telegram</a>
+<p class="sub">If the link does not open: in Telegram, search for <b id="pbot"></b> and send it exactly this: <code id="ptext"></code></p>
 <div class="wait" id="pwait"><span class="dot"></span><span id="pstate">Waiting for you to press Start…</span></div></div>
+<div id="whobox" hidden><p class="sub"><b>Is this you?</b> This Telegram account pressed Start:</p>
+<div class="who"><img id="wpic" alt="" hidden><span class="face" id="wface" aria-hidden="true"></span><div><b id="wname"></b><span class="sub" id="wuser"></span></div></div>
+<p class="sub">If the name or the picture is someone else's, press No. A new phone number that another person used before can open that person's Telegram account.</p>
+<div class="btns"><button id="byes">Yes, this is me</button><button id="bno" class="btn2">No, this is not me</button></div></div>
+<div class="wait" id="fwait" hidden><span class="dot"></span><span id="fstate"></span></div>
 <div class="msg" id="m3"></div></section>
 
 <section class="step" id="s5" hidden><h2><span class="n"><span>4</span></span>Your passkey</h2>
+<p id="onemore" hidden><b>One step left.</b> Your assistant already answers in Telegram, but without a passkey you cannot sign in to your dashboard from a new device or approve anything from your vault.</p>
 <p class="sub" id="pkwhy">A passkey (Face ID, a fingerprint or your screen lock) signs you in to your dashboard and approves the sign-ins your assistant makes from your vault. <b>Create it on the phone you will sign in with.</b> A passkey lives on the device, and in the password manager, where it was made: one made on a computer is not offered on your phone.</p>
 <button id="b4">Make my passkey link</button>
 <div id="pkbox" hidden><a class="btn big" id="pklink" href="#" target="_blank" rel="noopener">Create my passkey on this device</a>
@@ -512,11 +581,12 @@ a{color:var(--accent)}.final{background:#0A0C12;color:#EDEFF3;border-color:#2B32
 <div id="pkqr"></div>
 <p class="sub">The link works once, for 10 minutes. Open it in Chrome or Safari, not inside Telegram. <a href="#" id="pkagain">Make a new link</a></p></div>
 <p class="sub" id="pkdone" hidden><b class="ok">Your passkey is on file.</b> You were shown recovery codes with it: keep them somewhere only you can open.</p>
-<p class="sub" id="pklater" hidden>You can also do this later: on the server, <code>sudo procurator passkey-link</code> makes a new link.</p>
+<p class="sub" id="pklater" hidden>No phone with you? <a href="#" id="pkskip">Finish without a passkey</a>. You can make it later: on the server, <code>sudo procurator passkey-link</code> gives you a new link.</p>
 <div class="msg" id="m4"></div></section>
 
 <section class="step final" id="s4" hidden><h2><span class="n"><span>✓</span></span>You're set up</h2>
 <p class="sub" id="donetext">Your assistant just messaged you on Telegram.</p>
+<p class="sub" id="nopk" hidden><b>You still have no passkey.</b> Your dashboard and your vault need it. When you are ready, run this on the server: <code>sudo procurator passkey-link</code></p>
 <p class="sub">Say hi to it there: it asks a few quick questions — what to call you, he/she/they, and what you want help with.</p>
 <a class="btn big" id="dash" href="#">Next: connect your Apple and Google accounts</a>
 <p class="sub">That opens your dashboard. Later, send <code>/panel</code> to your bot whenever you want it again.</p></section>
@@ -526,6 +596,7 @@ a{color:var(--accent)}.final{background:#0A0C12;color:#EDEFF3;border-color:#2B32
 (function(){
 var BASE="__BASE__", st=JSON.parse(document.getElementById('boot').textContent);
 function $(i){return document.getElementById(i)}
+var onPhone=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function msg(id,t,ok){var m=$(id);m.textContent=t||'';m.className='msg '+(ok?'ok':'bad')}
 function post(sub,body,btn,mid){btn.disabled=true;msg(mid,'Checking…',true);
  return fetch(BASE+'/'+sub,{method:'POST',headers:{'Content-Type':'application/json','X-Procurator-Setup':'1'},body:JSON.stringify(body||{}),credentials:'same-origin'})
@@ -534,34 +605,46 @@ function post(sub,body,btn,mid){btn.disabled=true;msg(mid,'Checking…',true);
 function paint(s){
  if(s.model){$('s1').classList.add('done');$('s2').classList.remove('locked');msg('m1','Saved and working.',true)}
  if(s.bot){$('s2').classList.add('done');$('s3').classList.remove('locked');msg('m2','Found your bot: '+s.bot,true)}
- if(s.link){$('pairbox').hidden=false;$('plink').href=s.link;$('ptext').textContent=s.link;$('b3').hidden=true}
- if(s.state==='finishing'){$('pstate').textContent='Paired'+(s.owner?' with '+s.owner:'')+'. Finishing — restarting your assistant (about a minute)…'}
+ if(s.link){$('pairbox').hidden=false;$('plink').href=s.link;$('plink2').href=s.link;$('pbot').textContent=s.bot||'';$('ptext').textContent=s.send||'';$('b3').hidden=true;
+  if(!onPhone&&s.pair_qr){$('pairpc').hidden=false;$('plink').hidden=true;if(qrOf!==s.link){qrOf=s.link;$('pairqr').innerHTML=s.pair_qr}}}
+ $('whobox').hidden=s.state!=='confirm';
+ if(s.state==='confirm'&&s.who){$('pairbox').hidden=true;$('b3').hidden=true;msg('m3','',true);
+  $('wname').textContent=s.who.name||'(no name)';$('wuser').textContent=s.who.username?'@'+s.who.username:'(no username)';
+  var pic=/^data:image\/(jpeg|png);base64,/.test(s.who.photo||'');$('wpic').hidden=!pic;$('wface').hidden=pic;if(pic&&$('wpic').src!==s.who.photo)$('wpic').src=s.who.photo;$('wface').textContent=(s.who.name||'?').charAt(0)}
+ $('fwait').hidden=s.state!=='finishing';
+ if(s.state==='finishing'){$('pairbox').hidden=true;$('b3').hidden=true;$('fstate').textContent='Paired'+(s.owner?' with '+s.owner:'')+'. Finishing — restarting your assistant (about a minute)…'}
  if(s.state==='error'){msg('m3',s.error,false);$('b3').hidden=false;$('b3').textContent='Try again';$('pairbox').hidden=true}
- if(s.state==='done'){$('s3').classList.add('done');$('pairbox').hidden=true;$('s4').hidden=false;
+ if(s.state==='done'){$('s3').classList.add('done');$('pairbox').hidden=true;
   if(s.next){$('dash').href=s.next}else{$('dash').hidden=true;$('donetext').textContent='Your assistant just messaged you on Telegram. Send /panel there for your dashboard.'}
   if(s.owner)$('donetext').textContent='Welcome, '+s.owner+'. Your assistant just messaged you on Telegram.';
   paintPasskey(s.passkey)}
 }
+// 0.59.2: "You're set up" waits for the passkey (Dec 22: it was shown while step 4 was still open, and the step was missed).
+function finished(without){$('onemore').hidden=true;$('s4').hidden=false;$('nopk').hidden=!without}
 // Step 4 (0.57.0): the passkey. 'ready' shows the button; a made link shows the button to use it here and its QR code for the phone;
 // the page then watches for the passkey to arrive (it is created in another tab, or on the phone).
-var pkTimer=null,pkShown=false;
+var pkTimer=null,pkShown=false,pkSkipped=false,qrOf='';
 function paintPasskey(p){
- if(!p||p==='off')return;
+ if(!p||p==='off'){finished(false);return}
  $('s5').hidden=false;
- if(p==='enrolled'){$('s5').classList.add('done');$('pkbox').hidden=true;$('pkdone').hidden=false;$('pklater').hidden=true;msg('m4','',true);clearTimeout(pkTimer);return}
- $('pklater').hidden=false;
+ if(p==='enrolled'){finished(false);$('s5').classList.add('done');$('pkbox').hidden=true;$('pkdone').hidden=false;$('pklater').hidden=true;msg('m4','',true);clearTimeout(pkTimer);return}
+ $('pklater').hidden=pkSkipped;if(!pkSkipped)$('onemore').hidden=false;
  if(p==='spent'&&!pkShown){$('b4').hidden=true;msg('m4','This page has made all the passkey links it can. On the server, run: sudo procurator passkey-link',false)}
 }
 function pkWatch(){clearTimeout(pkTimer);pkTimer=setTimeout(function(){fetch(BASE+'/status',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){if(j.ok){paintPasskey(j.passkey);if(j.passkey!=='enrolled')pkWatch()}}).catch(pkWatch)},4000)}
 function makePasskey(){post('passkey',{},$('b4'),'m4').then(function(j){pkShown=true;msg('m4','',true);$('b4').hidden=true;$('pkbox').hidden=false;$('pklink').href=j.url;
-  $('pkqr').innerHTML=j.qr||'';if(/iPhone|iPad|iPod|Android/.test(navigator.userAgent)){$('pkqr').hidden=true;$('pkscan').hidden=true}
+  $('pkqr').innerHTML=j.qr||'';if(onPhone){$('pkqr').hidden=true;$('pkscan').hidden=true}
   if(j.left<1)$('pkagain').hidden=true;pkWatch()}).catch(function(){})}
-$('b4').onclick=makePasskey;$('pkagain').onclick=function(e){e.preventDefault();makePasskey()};
-var timer=null;function poll(){fetch(BASE+'/status',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){if(j.ok){paint(j);if(j.state==='waiting'||j.state==='finishing'){timer=setTimeout(poll,2000)}}else{msg('m3',j.error,false)}}).catch(function(){timer=setTimeout(poll,4000)})}
+$('b4').onclick=makePasskey;$('pkskip').onclick=function(e){e.preventDefault();pkSkipped=true;$('pklater').hidden=true;finished(true)};
+$('pkagain').onclick=function(e){e.preventDefault();makePasskey()};
+var timer=null;function poll(){fetch(BASE+'/status',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){if(j.ok){paint(j);if(j.state==='waiting'||j.state==='confirm'||j.state==='finishing'){timer=setTimeout(poll,2000)}}else{msg('m3',j.error,false)}}).catch(function(){timer=setTimeout(poll,4000)})}
 $('b1').onclick=function(){post('model',{key:$('key').value.trim()},$('b1'),'m1').then(function(){$('key').value='';paint({model:true})}).catch(function(){})};
 $('b2').onclick=function(){post('bot',{token:$('tok').value.trim()},$('b2'),'m2').then(function(j){$('tok').value='';paint({model:true,bot:j.bot})}).catch(function(){})};
 $('b3').onclick=function(){post('restart',{},$('b3'),'m3').then(function(){return post('pair',{},$('b3'),'m3')}).then(function(){msg('m3','',true);clearTimeout(timer);poll()}).catch(function(){})};
-paint(st);if(st.state==='waiting'||st.state==='finishing')poll();
+function answer(yes,b){post('confirm',{yes:yes},b,'m3').then(function(){msg('m3','',true);$('whobox').hidden=true;
+  if(!yes){$('b3').hidden=false;$('b3').textContent='Get a new link';msg('m3','Nothing was connected. Open the new link with your own Telegram account.',true);return}clearTimeout(timer);poll()}).catch(function(){})}
+$('byes').onclick=function(){answer(true,$('byes'))};$('bno').onclick=function(){clearTimeout(timer);answer(false,$('bno'))};
+paint(st);if(st.state==='waiting'||st.state==='confirm'||st.state==='finishing')poll();
 })();
 </script>
 </body></html>'''

@@ -157,7 +157,8 @@ c.update(label=os.environ['LABELARG'],chrome=os.environ['CHROME'],node=os.enviro
          playwright=os.path.join(base,'node','node_modules','playwright-core'))
 c.setdefault('headed',True);c.setdefault('profiles',{})
 tmp=p+'.tmp';json.dump(c,open(tmp,'w'),indent=2);os.chmod(tmp,0o600);os.replace(tmp,p)
-print('  config: %s (site profiles: %s)'%(p,', '.join(sorted(c['profiles'])) or 'none yet'))
+es=os.environ.get('PROCURATOR_LANG')=='es'
+print(('  configuración: %s (sitios con sesión: %s)' if es else '  config: %s (signed-in sites: %s)')%(p,', '.join(sorted(c['profiles'])) or ('ninguno todavía' if es else 'none yet')))
 PY
 # 1.0.2: a small keeper loop restarts the worker 15 s after any exit; flock keeps it to one copy.
 cat > "$BASE/run-worker.sh" <<KEEPER
@@ -240,19 +241,28 @@ elif [ -n "${PROCURATOR_JOIN:-}" ] || [ -t 0 ]; then
     pkill -f "$BASE/browser_worker.py run" 2>/dev/null || true      # the keeper loop starts it again with the new connection
   fi
 fi
-if [ $JOINED -eq 0 ]; then
-p "  Without a join line: on your server's own console (the provider's web console works; no other computer needed):" "  Sin la línea del panel: en la consola de su propio servidor (sirve la consola web del proveedor; no necesita otra computadora):"
-echo
-echo "  sudo procurator machine add $NAME '$PUB'"
-echo
-p "or on the computer that manages your server (yours, or your household admin's), in its PROCURATOR folder:" "o en la computadora que administra su servidor (la suya o la de quien administra su hogar), en su carpeta de PROCURATOR:"
-echo
-echo "  bash bin/setup-builder.sh --enroll-browser $NAME '$PUB'"
-echo
-p "Sign-in vault (optional): to let this PC sign in with logins you save from your phone, pair it once, here:" "Bóveda (opcional): para que esta PC inicie sesión con las cuentas que guarde desde su teléfono, vincúlela una vez, aquí:"
-p "  python3 ~/Procurator/browser/browser_worker.py vault-pair   (have the dashboard's Vault page open on your phone)" "  python3 ~/Procurator/browser/browser_worker.py vault-pair   (tenga abierta en su teléfono la página Bóveda del panel)"
+ADDED=0
+if CHECK_OUT=$(python3 "$BASE/browser_worker.py" check 2>&1); then
+  ADDED=1
+  p "  Connection check with the new worker: ok (the droplet answered)" "  Comprobación de la conexión: bien (el servidor respondió)"
+elif [ $JOINED -eq 1 ]; then
+  p "  !! The new worker could NOT reach the droplet:" "  !! El navegador NO pudo conectarse con el servidor:"
+  printf '%s\n' "$CHECK_OUT" | grep -E "relay|MISSING" | sed 's/^/     /' || true
+  p "     The assistant cannot use this PC until this is fixed. Send $BASE/logs/worker.log to whoever helps you with PROCURATOR." "     El asistente no puede usar esta PC hasta que esto se resuelva. Envíe $BASE/logs/worker.log a quien le ayuda con PROCURATOR."
 fi
-p "Then, for each site you want on the home browser, send in Telegram:  /homesignin leaveco   (a Chrome window opens here;" \
-  "Después, para cada sitio que quiera en este navegador, envíe en Telegram:  /homesignin leaveco   (se abre aquí una ventana de Chrome;"
-p "sign in, tick 'remember me' if offered), then  /homeready leaveco .  Check here:  python3 ~/Procurator/browser/browser_worker.py check" \
-  "inicie sesión y marque 'recordarme' si aparece), y luego  /homeready leaveco .  Compruebe aquí:  python3 ~/Procurator/browser/browser_worker.py check"
+# 1.9.3 (first tester install, Dec 22): a computer that was never added ended with server commands and "Finished".
+if [ $JOINED -eq 0 ] && [ $ADDED -eq 0 ]; then
+  echo
+  p "NOT FINISHED: this PC is not added to your server yet, so your assistant cannot use it." "FALTA UN PASO: esta PC todavía no está añadida a su servidor, así que su asistente no puede usarla."
+  p "  1. On your dashboard: Machines > Add a computer > Make a join code." "  1. En su panel: Computadoras > Añadir una computadora > Crear un código."
+  p "  2. Run this installer again and paste the whole line (address, space, code)." "  2. Ejecute otra vez este instalador y pegue la línea completa (dirección, espacio y código)."
+  p "  No dashboard? On the server's console:" "  ¿Sin panel? En la consola del servidor:"
+  echo
+  echo "  sudo procurator machine add $NAME '$PUB'"
+  echo
+  [ -z "${PROCURATOR_WRAPPED:-}" ] || exit 3      # the Windows window says it too, instead of "Finished"
+  exit 0
+fi
+MACHINE=$(sed -n 's/^ *"name": "\([a-z0-9-]*\)".*/\1/p' "$BASE/config.json" 2>/dev/null | tail -1); MACHINE="${MACHINE:-$NAME}"      # the name the server gave it
+p "This PC is ready. Try it in Telegram: ask your assistant to open a page on your PC." "Esta PC está lista. Pruébela en Telegram: pida a su asistente que abra una página en su PC."
+p "Later, for a site where you have an account (optional), send for example:  /homesignin hotmail https://outlook.live.com/mail/ $MACHINE" "Más adelante, para un sitio donde tenga cuenta (opcional), envíe por ejemplo:  /homesignin hotmail https://outlook.live.com/mail/ $MACHINE"

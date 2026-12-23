@@ -2625,7 +2625,7 @@ def handler_for(dash):
                     return self.send(413, '{"error":"too_large"}', 'application/json')
                 st, out = health_post(dash.broker, path[len(ROOT):], dict(self.headers), self.rfile.read(n) if n else b'')
                 return self.send(st, json.dumps(out), 'application/json')
-            m = re.fullmatch(re.escape(ROOT) + r'/setup/([A-Za-z0-9_-]{40,64})/(model|bot|pair|restart|passkey|lang)', path)
+            m = re.fullmatch(re.escape(ROOT) + r'/setup/([A-Za-z0-9_-]{40,64})/(model|bot|pair|confirm|restart|passkey|lang)', path)
             if m:
                 return self.setup_post(m.group(1), m.group(2))
             m = re.fullmatch(re.escape(ROOT) + r'/join(?:/([a-f0-9]{16})/(vault))?', path)

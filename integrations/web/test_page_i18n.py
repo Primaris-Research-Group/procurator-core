@@ -187,5 +187,35 @@ class SetupErrors(unittest.TestCase):
                 i18n._cache['at'] = None
 
 
+class TheAccountsPage(unittest.TestCase):
+    """0.59.2, bug 16 of the first tester install: a connected mailbox said "Live" and "Sign in with Google to send" on a Spanish panel."""
+
+    def test_nothing_a_person_reads_is_left_in_english(self):
+        import html
+        import types
+        import accounts as AC
+        import dashboard as D
+        ok, at = {'state': 'ok'}, 1798000000
+
+        def acct(p, services, status='connected', **k):
+            return {'id': p + '-1', 'provider': p, 'email': 'a@example.com', 'status': status, 'checked': at, 'services': services, **k}
+        rows = [acct('gmail', {'mail': {**ok, 'messages': 9}, 'send': {'state': 'blocked'}}),
+                acct('icloud', {'mail': {**ok, 'messages': 1}, 'send': {'state': 'blocked'}, 'calendar': {**ok, 'calendars': ['Casa']}, 'contacts': {**ok, 'addressbooks': 2}},
+                     tests={'read': {'ok': True, 'at': at, 'messages': 9, 'subjects': ['Hola']}, 'send': {'ok': True, 'at': at, 'to': 'a@example.com', 'route': 'google'}}),
+                acct('yahoo', {'mail': {'state': 'bad', 'error': 'The server refused the password.'}, 'contacts': {**ok, 'addressbooks': 1}}, 'reconnect',
+                     tests={'read': {'ok': False, 'at': at, 'error': 'no'}, 'send': {'ok': False, 'at': at, 'error': 'no'}})]
+        with tempfile.TemporaryDirectory() as d:
+            providers = AC.Accounts(d + '/accounts.sqlite3').list()['providers']
+        me = types.SimpleNamespace(accounts=types.SimpleNamespace(list=lambda: {'accounts': rows, 'providers': providers}, default_send=lambda: 'icloud'),
+                                   server_accounts=lambda: {'accounts': []}, google_send=lambda: False, server_accounts_card=lambda: '', mail_status=lambda: True,
+                                   mail_owner=lambda *a: {'name': 'Pat'})
+        page = P.page('<html lang="en">' + D.Dashboard.page_accounts(me), 'es')
+        english = re.compile(r'\b(the|your|this|and|open|sign|send|live|working|via|inbox|address|connected|failed|passed|checked|not|with|from)\b', re.I)
+        left = [' '.join(html.unescape(m.group(0)).split()) for m in P.TOKEN.finditer(page) if not m.group(0).startswith('<') and english.search(m.group(0))]
+        self.assertEqual(left, [])
+        self.assertIn('>activo<', page)
+        self.assertIn('>para enviar, inicie sesión con Google<', page)
+
+
 if __name__ == '__main__':
     unittest.main()

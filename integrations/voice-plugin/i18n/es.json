@@ -209,7 +209,9 @@
   "Maximum: 60 seconds. Audio recording: off. Speech is processed by Twilio and OpenAI realtime voice; private text summaries use the existing Anthropic API.": "Máximo: 60 segundos. Sin grabación de audio. Twilio y la voz en tiempo real de OpenAI procesan lo que se habla; los resúmenes privados usan la API de Anthropic que ya tiene.",
   "Maximum: 60 seconds. Audio recording: off. Speech is processed by Twilio and the existing Anthropic API.": "Máximo: 60 segundos. Sin grabación de audio. Twilio y la API de Anthropic que ya tiene procesan lo que se habla.",
   "Permitted commitments: None. Gather information and take a message only.": "Compromisos permitidos: ninguno. Solo reunir información y tomar un mensaje.",
-  "Phone menu: May press menu keys live to reach a person who can help; never to confirm payments, purchases, cancellations or account changes.": "Menú telefónico: puede marcar teclas del menú para llegar a una persona que ayude; nunca para confirmar pagos, compras, cancelaciones ni cambios en cuentas."
+  "Phone menu: May press menu keys live to reach a person who can help; never to confirm payments, purchases, cancellations or account changes.": "Menú telefónico: puede marcar teclas del menú para llegar a una persona que ayude; nunca para confirmar pagos, compras, cancelaciones ni cambios en cuentas.",
+  "Nobody has pressed Start yet. Open the link in step 3 first.": "Todavía nadie ha pulsado Iniciar. Primero abra el enlace del paso 3.",
+  "Answer yes or no.": "Responda sí o no."
  },
  "heads": {
   "BROWSER TASK REVIEW": "REVISIÓN DE TAREA DEL NAVEGADOR",

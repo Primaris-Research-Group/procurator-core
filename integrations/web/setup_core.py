@@ -15,6 +15,7 @@ How the owner is paired, with no code to copy:
 Secrets are only ever written to .env (0600) and are never printed, logged or returned. Every network call goes through an
 injectable `opener` so tests run without the internet.
 """
+import base64
 import json
 import os
 import re
@@ -199,9 +200,25 @@ class GatewayBusy(SetupError):
     """Telegram says another process is reading this bot's updates (the gateway): stop it and retry."""
 
 
-def wait_for_start(token, code, timeout_s=900, opener=_urlopen, sleep=time.sleep, clock=time.monotonic, poll_s=25):
+# 0.59.2 (first tester install, Dec 22): what the bot itself says while it waits. A plain /start got no answer at all, and nobody
+# could tell why nothing happened. NOT_THE_LINK answers it; ASK_PAGE sends the person back to say "yes, this is me".
+NOT_THE_LINK = {'en': 'Almost there. I can only be connected from the setup page: open it and press "Open my bot in Telegram" (or scan its code with '
+                      'this phone), then press Start here. A plain /start does not connect us.',
+                'es': 'Ya casi. Solo puedo conectarme desde la página de configuración: ábrala y pulse "Abrir mi bot en Telegram" (o escanee su código '
+                      'con este teléfono), y luego pulse Iniciar aquí. Un /start escrito a mano no nos conecta.'}
+ASK_PAGE = {'en': 'I see you. One more step: go back to the setup page and confirm that this Telegram account is yours.',
+            'es': 'Ya le veo. Falta un paso: vuelva a la página de configuración y confirme que esta cuenta de Telegram es suya.'}
+ASK_TERMINAL = {'en': 'I see you. One more step: go back to the server console and confirm that this Telegram account is yours.',
+                'es': 'Ya le veo. Falta un paso: vuelva a la consola del servidor y confirme que esta cuenta de Telegram es suya.'}
+NOT_CONNECTED = {'en': 'This Telegram account was not connected. If it should be, open the link on the setup page again.',
+                 'es': 'Esta cuenta de Telegram no se conectó. Si debía conectarse, abra otra vez el enlace de la página de configuración.'}
+
+
+def wait_for_start(token, code, timeout_s=900, opener=_urlopen, sleep=time.sleep, clock=time.monotonic, poll_s=25, lang='en', wall=time.time):
     """Long-poll getUpdates until "/start <code>" arrives in a private chat. Returns {id, first_name, last_name, username}.
-    Acknowledges every update it reads so the gateway does not replay them. Raises SetupError on timeout."""
+    Acknowledges every update it reads so the gateway does not replay them. Raises SetupError on timeout.
+    0.59.2: a person who writes anything else is told, once, to come from the setup page (at most five people, recent messages only)."""
+    told = set()
     if not CODE.fullmatch(code or ''):
         raise SetupError('Internal: bad pairing code.')
     telegram(token, 'deleteWebhook', {'drop_pending_updates': 'false'}, opener=opener)
@@ -226,7 +243,33 @@ def wait_for_start(token, code, timeout_s=900, opener=_urlopen, sleep=time.sleep
                 telegram(token, 'getUpdates', {'offset': str(offset), 'timeout': '0'}, opener=opener)   # acknowledge
                 return {'id': str(frm['id']), 'first_name': frm.get('first_name') or '', 'last_name': frm.get('last_name') or '',
                         'username': frm.get('username') or ''}
+            who, sent = str(frm.get('id') or ''), m.get('date')
+            if (chat.get('type') == 'private' and who and not frm.get('is_bot') and who not in told and len(told) < 5
+                    and (not isinstance(sent, (int, float)) or wall() - sent < 600)):
+                told.add(who)
+                say_hello(token, who, NOT_THE_LINK['es' if lang == 'es' else 'en'], opener=opener)
     raise SetupError('Nobody pressed Start in time. Open the link again on your phone and tap Start.')
+
+
+def owner_photo(token, owner_id, opener=_urlopen):
+    """0.59.2: the profile picture of the person who pressed Start, as a data: address for the setup page's "is this you?", or ''.
+    Small (Telegram's smallest copy, at most 200 KB), never saved, and any problem simply means no picture."""
+    try:
+        r = telegram(token, 'getUserProfilePhotos', {'user_id': str(owner_id), 'limit': '1'}, opener=opener, timeout=8)
+        sizes = ((r.get('result') or {}).get('photos') or [[]])[0]
+        if not r.get('ok') or not sizes:
+            return ''
+        best = min(sizes, key=lambda s: abs(int(s.get('width') or 0) - 160))
+        f = telegram(token, 'getFile', {'file_id': str(best.get('file_id') or '')}, opener=opener, timeout=8)
+        path = str((f.get('result') or {}).get('file_path') or '')
+        if not f.get('ok') or not re.fullmatch(r'[A-Za-z0-9_./-]{1,200}', path) or '..' in path:
+            return ''
+        with opener(urllib.request.Request('https://api.telegram.org/file/bot%s/%s' % (token, path)), 8) as resp:
+            data = resp.read()
+        kind = 'jpeg' if data[:3] == b'\xff\xd8\xff' else 'png' if data[:8] == b'\x89PNG\r\n\x1a\n' else ''
+        return 'data:image/%s;base64,%s' % (kind, base64.b64encode(data).decode()) if kind and len(data) <= 200000 else ''
+    except Exception:
+        return ''
 
 
 def telegram_batch(owner_id):

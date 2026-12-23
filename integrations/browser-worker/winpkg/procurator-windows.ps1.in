@@ -117,12 +117,14 @@ if (-not $U -or $U -eq 'root') {
 
 Say '3/4 Installing the browser worker, then adding this PC to your server' '3/4 Instalando el programa del navegador y añadiendo esta PC a su servidor'
 Say '    When it asks, make a join code on your dashboard (Machines > Add a computer) and paste the join line here (right-click pastes).' '    Cuando lo pida, cree un código en su panel (Computadoras > Añadir una computadora) y pegue aquí la línea (clic derecho pega).'
-& wsl.exe -d $D -u $U -e env 'PROCURATOR_HOST=root@not-joined.invalid' 'PROCURATOR_KEEP_RELAY=1' ('PROCURATOR_LANG=' + $L) ('BROWSER_LABEL=' + $env:COMPUTERNAME) bash $lin
+& wsl.exe -d $D -u $U -e env 'PROCURATOR_HOST=root@not-joined.invalid' 'PROCURATOR_KEEP_RELAY=1' 'PROCURATOR_WRAPPED=1' ('PROCURATOR_LANG=' + $L) ('BROWSER_LABEL=' + $env:COMPUTERNAME) bash $lin
 $rc = $LASTEXITCODE
 Remove-Item -Force $win -ErrorAction SilentlyContinue
 Say '' ''
 if ($rc -eq 0) {
   Say '4/4 Finished. The browser worker starts by itself when you sign in to Windows. You can close this window.' '4/4 Listo. El navegador arranca solo cuando usted inicia sesión en Windows. Puede cerrar esta ventana.'
+} elseif ($rc -eq 3) {
+  Stop-Setup 'This PC is installed but not added to your server yet. Make a join code on your dashboard (Machines > Add a computer), then double-click PROCURATOR-for-Windows again and paste the whole line.' 'Esta PC está instalada, pero todavía no está añadida a su servidor. Cree un código en su panel (Computadoras > Añadir una computadora), haga doble clic otra vez en PROCURATOR-for-Windows y pegue la línea completa.'
 } else {
   Stop-Setup 'The setup inside Ubuntu stopped (see above). Fix that, then double-click PROCURATOR-for-Windows again; it keeps what is done.' 'La configuración dentro de Ubuntu se detuvo (vea arriba). Resuélvalo y vuelva a hacer doble clic en PROCURATOR-for-Windows; se conserva lo que ya está hecho.'
 }

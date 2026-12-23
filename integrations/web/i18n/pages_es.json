@@ -1281,7 +1281,26 @@
   "Orders by phone are off. Calls from your cell are answered as voicemail.": "Los pedidos por teléfono están desactivados. Las llamadas desde su celular se contestan como buzón de voz.",
   "Saved. The voicemail greeting now offers both languages.": "Guardado. El saludo del buzón de voz ahora ofrece los dos idiomas.",
   "Saved. The voicemail greeting is in your language only.": "Guardado. El saludo del buzón de voz está solo en su idioma.",
-  "Turn on calls first (step 3).": "Primero active las llamadas (paso 3)."
+  "Turn on calls first (step 3).": "Primero active las llamadas (paso 3).",
+  "live": "activo",
+  "not working": "no funciona",
+  "sign in with google to send": "para enviar, inicie sesión con Google",
+  "via google sign-in": "con inicio de sesión de Google",
+  "not in chat": "no se usa en el chat",
+  "use chat": "se usa en el chat",
+  "use packets": "se usa en paquetes",
+  "packets": "paquetes",
+  "pinned": "fijado",
+  "locked": "bloqueada",
+  "ask": "pregunta",
+  "since": "desde",
+  "Mail, Send mail, Calendar, Contacts": "Correo, Envío de correo, Calendario y Contactos",
+  "Mail, Send mail": "Correo y Envío de correo",
+  "Shown with your address on mail the assistant sends from Gmail and iCloud:": "Se muestra con su dirección en el correo que el asistente envía desde Gmail e iCloud:",
+  "The server refused the password.": "El servidor rechazó la contraseña.",
+  "Reminders, Notes and iMessage live only on a Mac: install the PROCURATOR Companion there to add them.": "Recordatorios, Notas e iMessage solo existen en una Mac: para añadirlos hace falta PROCURATOR Companion en esa Mac.",
+  "Calendar, Contacts, Tasks and Drive use \"Sign in with Google\" below (no password to copy).": "Calendario, Contactos, Tareas y Drive usan \"Iniciar sesión con Google\", más abajo (sin contraseña que copiar).",
+  "Read only in this release: PROCURATOR reads and searches this mailbox; it sends from Gmail or iCloud.": "En esta versión, solo lectura: PROCURATOR lee y busca en este buzón; envía desde Gmail o iCloud."
  },
  "patterns": [
   [
@@ -1891,6 +1910,18 @@
   [
    "{x} refused the request (HTTP {n}).",
    "{x} rechazó la solicitud (HTTP {n})."
+  ],
+  [
+   "· {n} address books",
+   "· {n} libretas de direcciones"
+  ],
+  [
+   "{when} · to {to}, with Google sign-in",
+   "{when} · a {to}, con el inicio de sesión de Google"
+  ],
+  [
+   "{when} · to {to}",
+   "{when} · a {to}"
   ]
  ],
  "html": [

@@ -42,10 +42,15 @@ class FakeNet:
         self.good_key, self.good_token = KEY, TOKEN
         self.updates, self.sent, self.acked, self.calls = [], [], [], []
         self.busy = False
+        self.photo, self.fetched = b'', []
         self.lock = threading.Lock()
 
     def __call__(self, req, timeout):
         url = req.full_url
+        if url.startswith('https://api.telegram.org/file/bot'):
+            self.fetched.append(url.rsplit('/', 1)[1])
+            r = Resp({}); r.body = self.photo
+            return r
         self.calls.append(url.split('/bot')[0] + ('/bot<token>/' + url.rsplit('/', 1)[1] if '/bot' in url else ''))
         if url.startswith('https://api.anthropic.com/'):
             if req.get_header('X-api-key') != self.good_key:
@@ -73,6 +78,10 @@ class FakeNet:
         if method == 'sendMessage':
             self.sent.append(params)
             return Resp({'ok': True, 'result': {}})
+        if method == 'getUserProfilePhotos' and self.photo:
+            return Resp({'ok': True, 'result': {'total_count': 1, 'photos': [[{'file_id': 'small', 'width': 160}, {'file_id': 'big', 'width': 640}]]}})
+        if method == 'getFile' and self.photo:
+            return Resp({'ok': True, 'result': {'file_path': 'photos/%s.jpg' % params['file_id']}})
         return Resp({'ok': False, 'error_code': 404})
 
     def press_start(self, text, uid=OWNER_ID, chat='private', is_bot=False, first='Alex'):
@@ -133,6 +142,29 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(owner['id'], '555')
         self.assertEqual(owner['first_name'], 'Alex')
         self.assertTrue(self.net.acked and self.net.acked[-1] == 1005, 'the start update is acknowledged so the gateway never replays it')
+
+    def test_someone_who_does_not_come_from_the_page_is_told_so_once(self):        # 0.59.2, bug 7: a plain /start got silence
+        code = core.new_code()
+        for text in ('/start', 'hola?', '/start'):
+            self.net.press_start(text, uid=77)
+        self.net.press_start('/start', uid=78, chat='group')
+        self.net.press_start('/start', uid=79, is_bot=True)
+        self.net.press_start('/start', uid=80)
+        self.net.updates[-1]['message']['date'] = time.time() - 3600                # pressed an hour ago, before this page was open
+        self.net.press_start('/start ' + code, uid=555)
+        self.assertEqual(core.wait_for_start(TOKEN, code, timeout_s=5, opener=self.net, lang='es')['id'], '555')
+        self.assertEqual([m['chat_id'] for m in self.net.sent], ['77'])
+        self.assertIn('página de configuración', self.net.sent[0]['text'])
+        self.assertNotIn(code, json.dumps(self.net.sent), 'the pairing code is never told to anyone')
+
+    def test_the_picture_is_small_checked_and_optional(self):
+        self.assertEqual(core.owner_photo(TOKEN, 5, opener=self.net), '')
+        self.net.photo = b'\xff\xd8\xff' + b'j' * 50
+        self.assertTrue(core.owner_photo(TOKEN, 5, opener=self.net).startswith('data:image/jpeg;base64,'))
+        self.assertEqual(self.net.fetched, ['small.jpg'])
+        for bad in (b'<svg onload=1>', b'\xff\xd8\xff' + b'j' * 200001):
+            self.net.photo = bad
+            self.assertEqual(core.owner_photo(TOKEN, 5, opener=self.net), '')
 
     def test_pairing_times_out_and_reports_a_busy_gateway(self):
         with self.assertRaisesRegex(core.SetupError, 'Nobody pressed Start'):
@@ -286,7 +318,16 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(st['state'], 'waiting')
         self.assertNotIn(TOKEN, json.dumps(st))
         self.assertNotIn(KEY, json.dumps(st))
+        self.assertIn('<svg', st['pair_qr'])
+        self.assertEqual(st['send'], '/start ' + out['link'].rsplit('=', 1)[1])
         self.net.press_start('/start ' + out['link'].rsplit('=', 1)[1])
+        who = self.wait_state('confirm')                     # 0.59.2: nothing is saved before the person at the page says yes
+        self.assertEqual((who['who']['name'], who['who']['username'], who['link']), ('Alex Example', 'alexex', ''))
+        self.assertEqual(self.applied, ['save_model'])
+        self.assertFalse(core.owner_configured(self.box.owner_file))
+        self.assertIn('confirm that this Telegram account is yours', self.net.sent[-1]['text'])
+        self.assertEqual(self.post('confirm', {'yes': 'maybe'})[0], 400)
+        self.assertEqual(self.post('confirm', {'yes': True})[1]['state'], 'finishing')
         self.wait_state('done')
         # Read the status again: wait_state may have caught "done" in the moment between the applier marking the link record
         # done and the wizard's own state, when the page's next poll would fill in the sign-in link (seen once on CI, Dec 4).
@@ -328,8 +369,38 @@ class WizardTests(unittest.TestCase):
         link = self.post('pair')[1]['link']
         time.sleep(0.1)
         self.net.press_start('/start ' + link.rsplit('=', 1)[1])
+        self.wait_state('confirm')
+        self.post('confirm', {'yes': True})
         self.wait_state('done')
         self.assertIn('stop_gateway', self.applied)
+
+    def test_the_wrong_person_never_becomes_the_owner(self):
+        """Bug 9 (Dec 22): a reused phone number opened a stranger's Telegram account, and it became the server's owner."""
+        self.post('model', {'key': KEY})
+        self.post('bot', {'token': TOKEN})
+        self.assertIn('Nobody has pressed Start', self.post('confirm', {'yes': True})[1]['error'])
+        self.net.photo = b'\x89PNG\r\n\x1a\n' + b'p' * 40
+        first = self.post('pair')[1]['link']
+        self.net.press_start('/start ' + first.rsplit('=', 1)[1], uid=666, first='Stranger')
+        st = self.wait_state('confirm')
+        self.assertEqual(st['who']['name'], 'Stranger Example')
+        self.assertTrue(st['who']['photo'].startswith('data:image/png;base64,'))
+        self.assertIn('already in progress', self.post('bot', {'token': TOKEN})[1]['error'])
+        self.assertEqual(self.post('confirm', {'yes': False})[1]['state'], 'idle')
+        self.assertEqual((self.net.sent[-1]['chat_id'], 'was not connected' in self.net.sent[-1]['text']), ('666', True))
+        self.assertIsNone(self.w.status(self.links.check(self.tok))['who'])
+        self.assertFalse(core.owner_configured(self.box.owner_file))
+        self.assertNotIn('finish', self.applied)
+        second = self.post('pair')[1]['link']
+        self.assertNotEqual(first, second)                    # the stranger's link is dead
+        self.net.press_start('/start ' + first.rsplit('=', 1)[1], uid=666, first='Stranger')
+        time.sleep(0.2)
+        self.assertEqual(self.w.status(self.links.check(self.tok))['state'], 'waiting')
+        self.net.press_start('/start ' + second.rsplit('=', 1)[1])
+        self.wait_state('confirm')
+        self.post('confirm', {'yes': True})
+        self.wait_state('done')
+        self.assertEqual(core.read_env(self.box.env)['PROCURATOR_OWNER_ID'], str(OWNER_ID))
 
     def test_page_embeds_no_secret_and_escapes_status(self):
         html = wiz.page('NONCE', self.tok, {'bot': '</script><b>', 'state': 'idle'})
@@ -451,6 +522,8 @@ class DashboardRouteTests(unittest.TestCase):
                 self.assertTrue(json.loads(out)['model'])
                 self.assertNotIn(KEY, out)
                 self.assertEqual(req('GET', '/assistant/dashboard/setup')[0], 401, 'the Setup tab itself needs a session')
+                for step in sorted(set(__import__('re').findall(r"sub == '([a-z]+)'", Path(wiz.__file__).read_text())) - {'status'}):   # 0.59.2: every step the wizard answers has a route
+                    self.assertNotEqual(req('POST', '/assistant/dashboard/setup/%s/%s' % (tok, step), {}, h)[0], 404, step)
                 # 0.57.4 (A1): the no-terminal start. Only the hash is on the server; the token works once and goes to a fresh setup link.
                 import hashlib
                 claim = 'C' * 43
