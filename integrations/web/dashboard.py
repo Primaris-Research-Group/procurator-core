@@ -46,7 +46,7 @@ import dashboard_routines as DRT   # 0.57.0: Routines (learned approvals)
 import dashboard_handover as DCW   # 0.57.2: Handover and the research trail and ledger
 import dashboard_setup as DSU   # 0.57.4: the Install Manager's setup guide
 import dashboard_phone as DPH   # 0.57.4: Phone page (Twilio, number, voicemail forwarding)
-import dashboard_google as DGO  # 0.60.0: the Google card (Settings › Connections)
+import dashboard_google as DGO  # 0.59.1: the Google card (Settings › Connections)
 import dashboard_conversations as DCV   # v0.4.0 MA-05: talk to PROCURATOR-X and the runs
 import dashboard_keys as DK     # 0.57.5: Settings › API keys and owner facts (no terminal)
 import dashboard_export as DEX   # 0.56.1: task-log export (CSV and Excel) on Activity
@@ -829,7 +829,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.Va
             if r is None:
                 r = self.phone_api(method, parts, body, sid)   # 0.57.4: Phone page
             if r is None:
-                r = self.google_api_views(method, parts, body, sid)   # 0.60.0: the Google card
+                r = self.google_api_views(method, parts, body, sid)   # 0.59.1: the Google card
             if r is None:
                 r = self.keys_api(method, parts, body, sid)    # 0.57.5: Settings › API keys, owner facts
             if r is None:
@@ -1930,7 +1930,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.Va
         provs = ''.join('<li><b>%s</b> %s %s<div class="sub">%s</div></li>' % (
             esc(p['title']), A.chip(p['status']),
             '<button class="small" data-post="/oauth/begin" data-body=\'{"provider":"%s"}\'>Connect</button>' % esc(p['id']) if p['status'] in ('ready', 'test') else '',
-            esc(p.get('note') or ', '.join(p['scopes']))) for p in c['providers'] if p['id'] != 'google')   # 0.60.0: Google has its own card, above
+            esc(p.get('note') or ', '.join(p['scopes']))) for p in c['providers'] if p['id'] != 'google')   # 0.59.1: Google has its own card, above
         grants = ''.join('<li><b>%s</b> · %s %s <span class="sub">connected %s%s</span> <button class="small" data-post="/oauth/disconnect" data-body=\'{"grant":"%s"}\' '
                          'data-confirm="Disconnect %s? Its tokens are deleted.">Disconnect</button></li>' % (
                              esc(g['provider']), esc(g['display']), A.chip(g['status']), esc(when(g['connected'])), (' · ' + esc(g['last_error'])) if g.get('last_error') else '',

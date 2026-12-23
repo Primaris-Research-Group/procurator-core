@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.59.0)
+title: What is proven, tested and not proven (release 0.59.1)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -15,17 +15,17 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 |---|---|---|
 | Chat in Telegram, review cards, copy buttons | Proven | Daily use since Nov |
 | Dashboard usage: tokens | Proven | Within 3% of the provider consoles, Nov 26 to Dec 2 |
-| Dashboard cost with estimates, sources, per-model split | Tested | 0.56.0 |
+| Dashboard cost: estimates, sources, per model | Tested | 0.56.0 |
 | Dashboard (guide: /manual dashboard) | Partly proven | Dec 3 battery, findings fixed; security rows not run |
 | Approval fingerprints (full hash), owner-socket check | Tested | 0.55.2 |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
 | PRESS AGAIN card; the page read again 5, 15 and 45 s after a press | Tested | 0.56.1: lab page in real Chrome; not live |
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
-| Research reuse (0.57.2); Legal costs, site dialogs, credit wait (0.57.3); Install Manager, `/setup` (0.57.4); dashboard API keys, Windows installer (0.57.5); waiting tasks close (0.57.6); heavy research asked first (0.58.0); fewer approval cards (0.58.3); pilot fixes (0.58.4); read-only rules and no cards, search buttons, locked-Mac pause (0.58.5) | Tested | Not live; the lock pause simulated |
-| Page vision: figure mode reads a picture at full size | Tested | 0.57.0, real Chrome; no live medical image yet |
+| 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, Install Manager, Windows installer, heavy research asked first, fewer cards, read-only rules, locked-Mac pause | Tested | Not live; the lock pause simulated |
+| Page vision: a picture read at full size | Tested | 0.57.0, real Chrome; no live medical image |
 | Routines: an approved step runs with fewer cards (`/manual routines`) | Tested | 0.57.0: test pages and a software passkey; none learned or run live |
-| A machine that goes offline: last check-in and what was using it | Tested | 0.57.0 |
+| Offline machine: last check-in, what was using it | Tested | 0.57.0 |
 | After the vault's password, verification finishes in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not live |
 | The vault opens its own browser without a first page read | Tested | 0.56.1; not yet live |
 | Page watch on the Mac and PC: a page that runs away is stopped and reloaded | Tested | 0.56.1: lab pages; not yet live |
@@ -46,6 +46,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Phone calls after `/callapprove` (summary, transcript) | Proven | Real calls in Nov |
 | Listen-in calls | Proven | Live by Nov 11 |
 | Phone menus (keypad presses) | Tested | |
+| Turn on calls (new server); orders by phone; calls in Spanish | Tested | 0.59.1: real phone engine, stand-in line and voice; no real call yet |
 | Background tasks (`/jobs`), restart resume | Proven | Work-engine live gate passed (three tasks) |
 | Twelve agents, routing to background tasks | Tested | Runs inside every background task |
 | Spanish (`/language es`): chat, cards, installers, setup, dashboard; Spanish websites | Tested | 0.58.8; not live, no fluent review |
@@ -55,6 +56,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Reading ChatGPT and Claude project files | Proven | Live Nov 4 |
 | Library autosave (files you send) | Proven | Live by Nov 11 |
 | Google Drive documents (whole-document reading) | Proven | Live reads in Nov |
+| Google by one sign-in (new server) | Tested | 0.59.1: stand-in Google; no real account yet |
 | Google Search (`/gsearch`) | Proven | Deploy test runs a live search |
 | ChatGPT and Claude mirror (`/sync`), remote connector | Not proven | First live sync not recorded |
 | Library extras (Drive mirror, captions, encryption) | Tested | No real Drive mirror run recorded |

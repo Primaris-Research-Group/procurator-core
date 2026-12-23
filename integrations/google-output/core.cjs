@@ -843,7 +843,7 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck, mailC
   return { call };
 }
 
-// 0.60.0: a server without the gog program: the same commands go to the web service, which holds the owner's Google sign-in
+// 0.59.1: a server without the gog program: the same commands go to the web service, which holds the owner's Google sign-in
 // (integrations/web/google_api.py), and nothing else than these commands is accepted there. The folder is the assistant's own, made
 // in the owner's Drive the first time it is needed. A prepared page travels through the shared inbox folder, by name.
 const hasGog = () => { try { return fs.statSync(path.join(BASE, 'vendor/gog-0.47.1')).isFile(); } catch { return false; } };

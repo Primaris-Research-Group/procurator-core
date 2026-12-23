@@ -110,7 +110,7 @@ export function gogEnv(base = BASE, read = p => fs.readFileSync(p, 'utf8')) {
 }
 
 // run(args, {encoding}) -> stdout. Fixed binary, no shell, bounded output and time.
-// 0.60.0: a server without the gog program asks the broker, which holds the owner's Google sign-in (integrations/web/google_api.py):
+// 0.59.1: a server without the gog program asks the broker, which holds the owner's Google sign-in (integrations/web/google_api.py):
 // the same fixed commands, read-only. A file comes back by its name in the shared inbox folder and is removed once read.
 const hasGog = base => { try { return fs.statSync(`${base}/vendor/gog-0.47.1`).isFile(); } catch { return false; } };
 function askBroker(args, timeout) {

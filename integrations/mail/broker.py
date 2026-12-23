@@ -509,7 +509,7 @@ def google_error_reason(text, write=False):
 
 
 def google_status(provider):
-    """0.60.0: what one Google sign-in turned on, for the live status and the pages. Servers with gog answer as before."""
+    """0.59.1: what one Google sign-in turned on, for the live status and the pages. Servers with gog answer as before."""
     if getattr(provider, 'has_gog', lambda: True)():
         return {'by': 'gog', 'contacts': provider.contacts_ready() if hasattr(provider, 'contacts_ready') else None}
     st = provider.google_features()
@@ -517,7 +517,7 @@ def google_status(provider):
 
 
 class Provider:
-    # 0.60.0: a server without the gog program (every server the installer sets up) reaches Calendar, Tasks and Contacts with the
+    # 0.59.1: a server without the gog program (every server the installer sets up) reaches Calendar, Tasks and Contacts with the
     # owner's "Sign in with Google", which the web service holds (integrations/web/google_api.py). Same commands, same answers. The
     # approvals stay here, in google_pim.py.
     def has_gog(self):

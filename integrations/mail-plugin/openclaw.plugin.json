@@ -1,7 +1,7 @@
 {
   "id": "procurator-mail",
   "name": "PROCURATOR Mail",
-  "version": "0.9.14",
+  "version": "0.9.15",
   "description": "Email (Gmail + iCloud), Google Calendar and Google Tasks with exact owner approval in Telegram.",
   "activation": {
     "onStartup": true

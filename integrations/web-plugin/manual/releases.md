@@ -12,13 +12,14 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
-| 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing; Outlook drafts, replies and forwards in one step; attachments on every mailbox; long email records in Docs; more Spanish buttons; ready for PROCURATOR-X 0.4 |
+| 0.59.1 (mail 0.9.15, voice 0.10.0) | Dec 22 | Calls and Google on a new server; orders by phone (`/callme`); calls in Spanish |
+| 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing; Outlook writing in one step; attachments on every mailbox; long email records in Docs; ready for PROCURATOR-X 0.4 |
 | 0.58.9 | Dec 21 | The dashboard, sign-in, setup and installers in the look of the website; Settings › Appearance (dark, light) |
 | 0.58.8 (mail 0.9.13, voice 0.9.2) | Dec 21 | Spanish from the first step: installers, setup errors, passkey page, dashboard. Not proven live |
 | 0.58.7 (mail 0.9.12, voice 0.9.1) | Dec 21 | Spanish: `/language es`, approval cards, web pages |
-| 0.58.6 (mail 0.9.11) | Dec 21 | Long Google Docs corrected in place; every agent reads every research source; emails read in full; longer task notes. Email: reply, reply-all, forward, attachments, app-password mailboxes. `machine add … --builder` |
-| 0.58.5 | Dec 19 | Read-only tasks: "read only" or "stay on this site" is checked against what the task did; no review cards; dates and counts in search forms. A locked Mac pauses its task. Long-text refusals name the field |
-| 0.58.4 | Dec 17 | Pilot fixes: read-only tasks start by themselves on any browser; an answer counts 10 min after its browser closed; your saved email on sign-up forms |
+| 0.58.6 (mail 0.9.11) | Dec 21 | Long Google Docs corrected in place; every agent reads every research source; emails read in full. Email: reply, reply-all, forward, attachments, app-password mailboxes |
+| 0.58.5 | Dec 19 | Read-only tasks: "read only" or "stay on this site" is checked against what the task did; no review cards. A locked Mac pauses its task |
+| 0.58.4 | Dec 17 | Pilot fixes: read-only tasks start by themselves on any browser; your saved email on sign-up forms |
 | 0.58.3 | Dec 16 | Fewer approval cards on routine errands: the task card also covers saving your own edits, ordinary ticks and a repeated step it names (quiz answers); `/cards all` brings every card back |
 | 0.58.2 (with 0.58.1) | Dec 16 | Chat on Haiku 5.5 (`/ai terra` back); `/budget` per reply; browser steps on the cheaper worker; `/meter cache`. A waiting task borrows your idle browser; one errand no longer cancels another |
 | 0.58.0 | Dec 15 | Heavy research (likely $2+ on the API) waits for you: prepare it for your ChatGPT or Claude plan (`/handover prep ID`), run it here (`/job ID run`) or drop it; `/heavy` sets the limit (`/manual heavy`). `/job ID matter NAME` |

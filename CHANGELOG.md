@@ -2,7 +2,7 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
-## Unreleased — phone calls and Google on a new server
+## 0.59.1 — 2026-12-22 — phone calls and Google on a new server, orders by phone, calls in English and Spanish (web 0.59.1, mail 0.9.15, voice 0.10.0, worker 1.9.2, driver 0.48.0)
 
 Found while installing the first tester's server: both worked only where they had been set up by hand in November.
 
@@ -19,7 +19,7 @@ Found while installing the first tester's server: both worked only where they ha
 - **Calls in English and Spanish, with the same functions in both.** An approved call has a language on its card (a Spanish opening was refused before, because it does not contain "AI"); menus, hold, voicemail, call screening and closed offices are recognised in Spanish; the voice follows the other side when it changes language; reports and voicemail messages come in the owner's language; the test call speaks Spanish to a Spanish owner. The voicemail greeting offers the other language in one short sentence (it can be turned off).
 - The end-of-call fix now also adds the owner's line to the phone service, on servers that had the first fix too, and restarts the assistant so that it takes effect.
 
-Not proven: no real call and no real Google account yet. Not included: marking Gmail read, junk or trash through the new sign-in; more than one Google account for Calendar and Drive.
+**Not proven:** tested with the real assistant, phone engine and call bridge, and stand-ins for Twilio, OpenAI and Google; no real call and no real Google account yet. Calls and Google stay off until the owner turns them on. Not included: marking Gmail read, junk or trash through the new sign-in; more than one Google account for Calendar and Drive.
 
 ## 0.59.0 — 2026-12-22 — the first release for the tester pilot: every hotfix, the speed sprint, browser worker 1.9.2, and the Core side of two agents (web 0.59.0, mail 0.9.14, voice 0.9.2, worker 1.9.2, driver 0.48.0)
 

@@ -13,7 +13,7 @@ if (extra.length && !(extra.length === 1 && extra[0] === '--list-tools')) {
   process.stderr.write('Unsupported Google connector option.\n');
   process.exit(2);
 }
-// 0.60.0: a server without the gog program. Drive search, a file's details and a Doc's text, with the owner's Google sign-in, which the
+// 0.59.1: a server without the gog program. Drive search, a file's details and a Doc's text, with the owner's Google sign-in, which the
 // web service holds (integrations/web/google_api.py). Mail is not here: connected mailboxes are read with the mail_imap_* tools.
 if (!(() => { try { return fs.statSync(`${base}/vendor/gog-0.47.1`).isFile(); } catch { return false; } })()) {
   const { askWeb } = require('../integrations/google-output/core.cjs');
@@ -45,7 +45,7 @@ if (!(() => { try { return fs.statSync(`${base}/vendor/gog-0.47.1`).isFile(); } 
     let m; try { m = JSON.parse(line); } catch { return; }
     if (!m || m.id === undefined) return;
     queue = queue.then(async () => {
-      if (m.method === 'initialize') return say(m.id, { protocolVersion: m.params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'procurator-google', version: '0.60.0' } });
+      if (m.method === 'initialize') return say(m.id, { protocolVersion: m.params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'procurator-google', version: '0.59.1' } });
       if (m.method === 'ping') return say(m.id, {});
       if (m.method === 'tools/list') return say(m.id, { tools: list });
       if (m.method !== 'tools/call' || !list.some(t => t.name === m.params?.name)) return say(m.id, null, { code: -32601, message: 'Method not found' });

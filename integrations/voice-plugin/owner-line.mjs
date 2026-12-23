@@ -1,4 +1,4 @@
-// The owner's own line (0.60.0): they call the assistant, or it calls them, and they give orders by voice as in Telegram.
+// The owner's own line (0.59.1): they call the assistant, or it calls them, and they give orders by voice as in Telegram.
 //
 // How an order travels: the voice hears it, passes the words to order() below, and they go to the owner's own assistant ("main"),
 // into the same conversation as Telegram: same tools, same memory, same approval cards. The answer is said on the call and the whole
@@ -54,7 +54,7 @@ export function ownerInstructions({lang='en',origin='owner_called',name=ownerNam
 }
 export const CALL_BACK_INSTRUCTIONS=text=>`You are an AI assistant on a phone call. Say exactly this one sentence, in the language it is written in, and then end the call at once with your end-call tool: "${text}" Say nothing else, answer no question and take no request on this call.`;
 
-// Every other call (0.60.0): both languages, with the same functions in either. Added after the instructions in openclaw.json, so a
+// Every other call (0.59.1): both languages, with the same functions in either. Added after the instructions in openclaw.json, so a
 // server set up earlier needs no new settings for it.
 export const LANGUAGES='LANGUAGES (overrides everything above about language): you speak English and Spanish equally well and do the same work in both. On a call you placed, start in the language the brief names (English when it names none) and say everything in it, the opening and the short replies included ("Claro, gracias.", "Entendido.", "Sí, aquí sigo."). If the person answers in the other one of the two, or asks for it, switch at once and stay in it. On an automated line, take the option for the brief\'s language when one is offered ("para español, marque dos") and answer it in that language ("representante", "una factura"). On a call someone made to you, speak the caller\'s language from their first words. In Spanish use neutral Latin American Spanish and "usted".';
 export const BOTH={en:' Si prefiere español, hable en español.',es:' For English, just speak English.'};

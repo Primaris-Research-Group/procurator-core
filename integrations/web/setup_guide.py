@@ -561,7 +561,7 @@ def _phone(f):
                 'next': nxt('Connect your Twilio account and choose a number (Phone page).', href='/phone')}
     line = f.instance.get('PROCURATOR_VOICE_LINE', '')
     if not line:
-        if (_json(f.voice_state / 'twilio.json', {}) or {}).get('from_number'):      # 0.60.0: chosen, calls not on yet
+        if (_json(f.voice_state / 'twilio.json', {}) or {}).get('from_number'):      # 0.59.1: chosen, calls not on yet
             return {'status': 'attention', 'summary': 'The number is chosen; calls are not on yet.',
                     'next': nxt('Press Turn on calls (Phone page, step 3).', href='/phone')}
         return {'status': 'attention', 'summary': 'Twilio is connected, but no number is chosen for the assistant.',

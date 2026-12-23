@@ -847,7 +847,7 @@ class TouchingProvider:
         return self.inner.run(session,operation,**kwargs)
 
 
-# 0.60.0 (google_api.ACTIONS, written out so that this file does not load the module to answer everything else)
+# 0.59.1 (google_api.ACTIONS, written out so that this file does not load the module to answer everything else)
 GOOGLE_ACTIONS=frozenset(('google_status','google_pim','google_read','google_docs','google_docs_info','google_test'))
 
 
@@ -4097,7 +4097,7 @@ class Broker:
             # 0.28.0 (B4): physical-world policy (home_policy.py); the bridge is the mock home in the test profile, none otherwise.
             return self.home_call(action,args if isinstance(args,dict) else {},privileged)
         if action in GOOGLE_ACTIONS:
-            # 0.60.0: Calendar, Tasks, Contacts, Drive and Docs with the owner's Google sign-in (google_api.py). Outside the browser lock.
+            # 0.59.1: Calendar, Tasks, Contacts, Drive and Docs with the owner's Google sign-in (google_api.py). Outside the browser lock.
             import google_api
             return google_api.GoogleApi(self.social_parts()['oauth'],tz=owner_timezone()).call(action,args if isinstance(args,dict) else {},privileged)
         if action in ('gmail_api_ready','gmail_api_send'):

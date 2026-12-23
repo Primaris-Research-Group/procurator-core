@@ -1,4 +1,4 @@
-"""0.60.0: turning phone calls on for the first time (voice_setup.py). The settings it builds, the order of its steps, and that a
+"""0.59.1: turning phone calls on for the first time (voice_setup.py). The settings it builds, the order of its steps, and that a
 failure at any step leaves the server and Twilio as they were. The same steps were also run against the real OpenClaw 2026.10.9 and
 its phone plugin while this was built; here the gateway is a fake, so the test needs nothing but Python."""
 import copy
@@ -87,7 +87,7 @@ class Settings(unittest.TestCase):
         self.assertEqual(VS.audit(c, LINE), ['Twilio\'s signature is not checked'])
 
     def test_the_installer_keeps_calls_on(self):
-        spec = importlib.util.spec_from_file_location('cg_0600', REPO / 'bin' / 'configure-gateway.py')
+        spec = importlib.util.spec_from_file_location('cg_0591', REPO / 'bin' / 'configure-gateway.py')
         cg = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cg)
         at = lambda items, p: next((i['value'] for i in items if i['path'] == p), None)
@@ -269,7 +269,7 @@ class Run(unittest.TestCase):
         late = VS.status(web=SC.STATE_WEB, root=h.root, now=lambda: h.now() + VS.STALE_AFTER + 1)
         self.assertIn('did not finish', late['error'], 'a run cut off by a restart does not lock the page')
 
-    # 0.60.0: orders by phone and the greeting in both languages
+    # 0.59.1: orders by phone and the greeting in both languages
     def test_the_switches_are_on_and_change_without_a_restart(self):
         h, run, tw = self.server()
         with self.assertRaisesRegex(SC.SetupError, 'Turn on calls first'):

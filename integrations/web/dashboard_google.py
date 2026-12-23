@@ -1,4 +1,4 @@
-"""Dashboard › Accounts and Settings › Connections: one Google card (0.60.0). It takes the owner from nothing to a working Google in
+"""Dashboard › Accounts and Settings › Connections: one Google card (0.59.1). It takes the owner from nothing to a working Google in
 three steps on one page: the server's Google client (once per server), Connect, Test Google. It was a console script for the first step,
 a bare "Connect" in a list for the second, and nothing at all for the third.
 

@@ -129,7 +129,7 @@ VOICEMAIL = ('INCOMING CALLS ARE VOICEMAIL (overrides everything above whenever 
              'action: take them as a message. For an emergency, say this is a message line and to call 911. If after your greeting '
              'nobody speaks for about ten seconds, say once "If you\'d like to leave a message, please go ahead."; if still nothing, '
              'or it is a recording or a sales call, end the call. Keep the whole call under two minutes.') % (cap(WHO), POSS, POSS, WHO, WHO, SUBJ, SUBJ, IS)
-# 0.60.0: an owner who chose Spanish has callers who mostly speak Spanish: the greeting and the voicemail rule start in Spanish and
+# 0.59.1: an owner who chose Spanish has callers who mostly speak Spanish: the greeting and the voicemail rule start in Spanish and
 # follow the caller. The wording names no gender. For an English owner nothing here runs and every text above stays as it was.
 def owner_language(path=os.environ.get('PROCURATOR_OWNER_FILE', '/opt/procurator/config/owner.json')):
     try:
@@ -222,7 +222,7 @@ if rt.get('enabled'):
 # 0.9.0: the voicemail greeting replaces the message-taking one (a greeting the owner wrote himself is left alone).
 greeting = v.get('inboundGreeting') or ''
 if greeting != GREETING:
-    # 0.60.0: also the greeting this script wrote in the other language, or before the owner gave a name
+    # 0.59.1: also the greeting this script wrote in the other language, or before the owner gave a name
     ours = re.match(r"Hi, you've reached .{1,60} AI assistant\. |Hola, le atiende (?:el|un) asistente de inteligencia artificial", greeting)
     if not greeting or ours or (greeting.startswith("Hello. I'm ") and 'I can take a message' in greeting):
         v['inboundGreeting'] = GREETING; changes.append('incoming-call greeting: voicemail greeting')

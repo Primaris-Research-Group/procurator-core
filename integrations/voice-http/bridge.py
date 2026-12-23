@@ -27,7 +27,7 @@ MAX_BODY = 16384
 OVER_LIMIT = ("Sorry, no one can take your call right now, and this voicemail is not taking more messages today. "
               "Please send a text or try again tomorrow.")
 CONNECTING = "Connecting you to the owner's AI assistant."
-# 0.60.0: the same two lines for an owner who chose Spanish (settings.json "language", written when calls are turned on).
+# 0.59.1: the same two lines for an owner who chose Spanish (settings.json "language", written when calls are turned on).
 SPOKEN_ES = {OVER_LIMIT: ('Lo sentimos, en este momento nadie puede contestar su llamada y este buzón ya no recibe más mensajes hoy. '
                           'Por favor, envíe un mensaje de texto o intente de nuevo mañana.'),
              CONNECTING: 'Le comunico con el asistente de inteligencia artificial.'}
@@ -104,7 +104,7 @@ def process(target, body, signature, settings, send=upstream, admission=None):
     if settings.get('receptionEnabled', False) and can_answer:
         if admission is None:
             return 200, 'application/xml', b'<Response><Reject reason="busy"/></Response>'
-        own = value('From') == settings['testNumber'] and settings.get('ownerOrders', True) is not False      # 0.60.0: orders by phone
+        own = value('From') == settings['testNumber'] and settings.get('ownerOrders', True) is not False      # 0.59.1: orders by phone
         if not admission.allow(value('CallSid'), value('From'), **({'owner': True} if own else {})):
             over = ET.Element('Response')
             say(over, OVER_LIMIT, settings)

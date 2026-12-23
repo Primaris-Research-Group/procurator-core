@@ -22,7 +22,7 @@ REMINDER = re.compile(r'(popup|email):\d{1,4}[mhd]')
 
 
 def owner_tz():
-    """0.60.0: the owner's own time zone (config/owner.json, then the installer's choice). It was Eastern for everybody."""
+    """0.59.1: the owner's own time zone (config/owner.json, then the installer's choice). It was Eastern for everybody."""
     import os
     from pathlib import Path
     from zoneinfo import ZoneInfo
@@ -48,7 +48,7 @@ TZ = owner_tz()
 
 
 def not_connected(provider, what, console):
-    """How the owner connects it: on the panel (0.60.0), or in the console on the first server, which has gog."""
+    """How the owner connects it: on the panel (0.59.1), or in the console on the first server, which has gog."""
     if getattr(provider, 'has_gog', lambda: True)():
         return what + ' not connected yet. The owner runs, in the droplet console: ' + console
     return what + ' not connected yet. The owner connects it on the dashboard: Settings › Connections › Google (one sign-in, every box ticked).'

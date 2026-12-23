@@ -112,7 +112,7 @@ test('the wait is capped', { skip: !FILE }, async () => {
   assert.match(patch(original), /binding\.waitForPlayout\(15000\)/);
 });
 
-// ---- 0.60.0: the owner's own line, the second change to the same file
+// ---- 0.59.1: the owner's own line, the second change to the same file
 test('the owner\'s line goes in with the end-of-call fix, and on top of it on a server that already has that one', { skip: !FILE }, () => {
   assert.equal(inspectLine(original), 'patchable');
   const both = patch(original);

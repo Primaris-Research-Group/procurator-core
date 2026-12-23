@@ -1,4 +1,4 @@
-"""Turning phone calls and voicemail on for the first time on a server (0.60.0). Root only.
+"""Turning phone calls and voicemail on for the first time on a server (0.59.1). Root only.
 
 Until now a new server had every part of the phone service except the settings, and nothing that wrote them: the Phone page could
 connect Twilio and buy a number, but "Use this number" asks the phone service to answer first, and the phone service could not

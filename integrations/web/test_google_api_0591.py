@@ -1,4 +1,4 @@
-"""0.60.0: Google Calendar, Tasks, Contacts, Drive and Docs with the owner's own sign-in (google_api.py), against a stand-in Google that
+"""0.59.1: Google Calendar, Tasks, Contacts, Drive and Docs with the owner's own sign-in (google_api.py), against a stand-in Google that
 keeps state and checks token and permission (fake_google.py). The mail service's own rules (approvals, request ids) run on top, unchanged."""
 import importlib.util
 import json
@@ -154,7 +154,7 @@ class Mail(Base):
 
     def pim(self, a):
         mail = REPO / 'integrations' / 'mail'
-        spec = importlib.util.spec_from_file_location('google_pim_0600', mail / 'google_pim.py')
+        spec = importlib.util.spec_from_file_location('google_pim_0591', mail / 'google_pim.py')
         m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(m)
         import sqlite3

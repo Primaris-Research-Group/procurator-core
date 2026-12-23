@@ -1,4 +1,4 @@
-// 0.60.0: orders by phone (owner-line.mjs) and calls in two languages. No network: Twilio's answer, the gateway and the assistant are stand-ins.
+// 0.59.1: orders by phone (owner-line.mjs) and calls in two languages. No network: Twilio's answer, the gateway and the assistant are stand-ins.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

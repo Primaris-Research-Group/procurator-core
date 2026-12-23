@@ -14,7 +14,7 @@ previous settings, and reads the settings back from Twilio.
 Voicemail forwarding is the owner's own carrier setting. CARRIERS holds the codes, each taken from the carrier's own page on the
 date shown. iPhone does not dial codes with * or # from a link, so the page shows them to type on the keypad.
 
-Turning the phone service on for the first time on a new server is voice_setup.py (0.60.0): "Turn on calls" on the page. It
+Turning the phone service on for the first time on a new server is voice_setup.py (0.59.1): "Turn on calls" on the page. It
 uses wire() here as its last step, once the phone service answers. choose() only remembers which number that will be.
 """
 import base64
@@ -260,7 +260,7 @@ def wire(number, public_base, state=None, opener=None, probe=None, gateway_line=
 
 
 def choose(number, state=None, opener=None):
-    """0.60.0: remember the assistant's number without touching Twilio's settings. Turning calls on points it here."""
+    """0.59.1: remember the assistant's number without touching Twilio's settings. Turning calls on points it here."""
     if not US_NUMBER.fullmatch(str(number or '')):
         raise PhoneError('Choose one of your numbers.')
     n = {x['number']: x for x in client(state, opener).numbers()}.get(number)
@@ -273,7 +273,7 @@ def choose(number, state=None, opener=None):
 
 
 def unwire(number, public_base, state=None, opener=None):
-    """0.60.0: calls off. The number gets back the settings it had before it was pointed here (kept by wire). When it had none, or
+    """0.59.1: calls off. The number gets back the settings it had before it was pointed here (kept by wire). When it had none, or
     they already pointed here, they are emptied. A number that points somewhere else by now is left alone."""
     t = client(state, opener)
     n = {x['number']: x for x in t.numbers()}.get(number)

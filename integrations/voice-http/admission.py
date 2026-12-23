@@ -14,7 +14,7 @@ class Admission:
         self.owner_daily = owner_daily
 
     def allow(self, call_sid, caller, owner=False):
-        """owner (0.60.0): the owner's own number, for orders by phone. It has its own, larger limit and takes nothing from the
+        """owner (0.59.1): the owner's own number, for orders by phone. It has its own, larger limit and takes nothing from the
         voicemail's; a faked number gets a short call and no more (owner-line.mjs asks Twilio who is really calling)."""
         day = datetime.datetime.fromtimestamp(self.now(), datetime.timezone.utc).date().isoformat()
         # Retain a digest for caller throttling, never message content or signatures.

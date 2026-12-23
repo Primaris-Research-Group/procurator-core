@@ -160,7 +160,7 @@ class OAuthStore:
             return None
 
     def save_client(self, provider, client_id, client_secret):
-        """0.60.0: from the dashboard or `sudo procurator google-client` (it was a script that ran from a Mac over SSH)."""
+        """0.59.1: from the dashboard or `sudo procurator google-client` (it was a script that ran from a Mac over SSH)."""
         cid, sec = str(client_id or '').strip(), str(client_secret or '').strip()
         if provider == 'google' and not re.fullmatch(r'[0-9]{6,30}-[a-z0-9]{10,60}\.apps\.googleusercontent\.com', cid):
             raise OAuthError('A Google client ID ends in .apps.googleusercontent.com. Copy it again from Google Cloud › Clients.')
@@ -301,7 +301,7 @@ class OAuthStore:
 
     # ---------- the flow ----------
     def scopes(self, provider):
-        """0.60.0: a provider may ask for more with the server's own client than with the shared one ('own_scopes')."""
+        """0.59.1: a provider may ask for more with the server's own client than with the shared one ('own_scopes')."""
         p = self.providers[provider]
         return p['own_scopes'] if p.get('own_scopes') and self.own_client_id(provider) else p['scopes']
 

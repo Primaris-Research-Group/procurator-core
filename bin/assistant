@@ -54,11 +54,11 @@ case "$action" in
   features)
     exec python3 integrations/web/features.py "$@"
     ;;
-  # 0.60.0: this server's Google client, the same as Settings › Connections › Google › step 1
+  # 0.59.1: this server's Google client, the same as Settings › Connections › Google › step 1
   google-client)
     exec python3 bin/google_client.py "$@"
     ;;
-  # 0.60.0: phone calls and voicemail, the same as Phone › Turn on calls
+  # 0.59.1: phone calls and voicemail, the same as Phone › Turn on calls
   calls)
     exec python3 integrations/web/voice_setup.py "$@"
     ;;

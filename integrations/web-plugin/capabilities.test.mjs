@@ -78,7 +78,7 @@ test('standard edition: the card has no code-builds line and is shorter',async()
  if(X)assert.ok(STD.length<CARD.length);else assert.equal(STD.length,CARD.length);
 });
 
-test('0.60.0: a server with the panel sign-in names its mailboxes and Google features, and a stale status is checked again first',async()=>{
+test('0.59.1: a server with the panel sign-in names its mailboxes and Google features, and a stale status is checked again first',async()=>{
  const mail={gmail_send_authorized:false,gmail_modify_authorized:false,google_calendar_tasks_authorized:false,mailboxes:[{mailbox:'gmail-carla',provider:'gmail',email:'carla@example.com'},{mailbox:'gmail-c-2',provider:'gmail',email:'c@uni.example.edu'}],
   google:{by:'signin',connected:false,address:null,features:{}}};
  const s=statusLines(mail,null,null);

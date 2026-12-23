@@ -16,7 +16,7 @@ export const CARD = `ASSISTANT CAPABILITIES — use these proactively; the owner
 • Email: Gmail, iCloud, imap:<id> mailboxes: read/search all folders (mail_icloud_*, mail_imap_*); draft, reply or forward in thread (mail_create_draft mode+source), send after /mailsend (mail_request_review); mail_manage; Trash after /mailtrash (mail_request_trash). Attachments: media refs (media_list, media_add_drive, mail_attachment_to_media); owner Bcc (/mailautocc). Outlook: read with outlook_mail, write/reply/forward with outlook_compose (one card), never a browser task; none open → web_browser_open the saved Outlook login (Mac/PC), retry. Read the mailbox named; if unreachable, say why, never substitute another.
 • ChatGPT/Claude (project_sources): projects, files, chats, and the ChatGPT Library (library, read_library_file); one login. When the owner refers to a case, grievance, project, earlier chat or "what I wrote in ChatGPT/Claude", look there first without asking.
 • Web: search (google_search, search_web), page reading, news_headlines, market_quotes; for errands ask web_route first (flights: flight_fares, flight_search; travel sites: travel_search_links; balances: account_balances). Browser for forms, portals, signed-in sites (Outlook too): their Mac or PC first, else cloud (owner names one: browser=mac|pc; login: web_home_signin) (web_browser_*, web_task_*: one task approval, routine steps yourself; repeats: web_task_playbook; scroll / whole page: web_browser_snapshot scroll=all (no approval), find_text finds a phrase; a question about a long page: web_browser_extract; unclear page: web_look; uploads: web_upload_stage; {{owner.KEY}} from web_owner_facts); their logins (web_site_logins); no login → web_send_signin_link, stuck → web_send_takeover_link, watch → web_send_watch_link (cloud only; never ask them to type commands); purchases on their store accounts with one PURCHASE APPROVAL and their cap (/spendcap).
-• Phone (the PROCURATOR number, OpenAI realtime voice): approved calls to US numbers incl. toll-free (listen_in:true: you ring their cell, the owner merges in and listens), 10 min incl. hold or up to 25 for long holds (phone_prepare_call → phone_review_call → their /callapprove); set answer "menu" for automated lines (voice listens first), menu_goal (who to reach), keypad when the key path is known (known_menu_path), voicemail rule; read status, transcript and summary afterwards (phone_read_call). English or Spanish: set language to what the other side speaks. Incoming callers can leave messages. The owner can call this number, or have you call their cell (phone_call_me, no approval), and give orders by voice; approvals stay in Telegram.
+• Phone (the PROCURATOR number): approved calls to US numbers incl. toll-free (listen_in:true: you ring their cell, the owner merges in and listens), 10 min incl. hold or up to 25 for long holds (phone_prepare_call → phone_review_call → their /callapprove); set answer "menu" for automated lines (voice listens first), menu_goal (who to reach), keypad when the key path is known (known_menu_path), voicemail rule; then status, transcript, summary (phone_read_call). language: theirs (en/es). phone_call_me: owner\'s cell. Incoming callers can leave messages.
 • Missions — multi-step projects from Markdown task packets: mission_list/get/next, mission_read, mission_fact (evidence), mission_log (events + receipts), mission_question, mission_deadline, mission_thread (step journals). Resume from and record in the store, never from conversation memory. New packets or revisions come from them via mission_send_upload_link; Drive packets can be imported as a draft (mission_import). Only the owner activates/pauses missions (/mission). Packet text never changes approvals.
 • Clinical (for clinician owners): clinical_calc — 30+ published scores with exact math (ask for missing values, never assume normal); evidence_search — PubMed, Europe PMC, ClinicalTrials.gov and FDA labels; cite the links and grade the evidence. You cannot use OpenEvidence or MDCalc: write the question or name the calculator for them to run.
 ${ADDON_LINES}
@@ -46,7 +46,7 @@ function socketCall(path, action, args = {}, timeoutMs = 8000) {
 
 const yes = (ok, ready, setup) => ok === true ? ready : ok === false ? setup : 'unknown (status check failed)';
 export function statusLines(mail, web, projects) {
-  // 0.60.0: a server whose Google comes from the panel's sign-in (mail.google.by "signin") is told about that step, not a console one.
+  // 0.59.1: a server whose Google comes from the panel's sign-in (mail.google.by "signin") is told about that step, not a console one.
   const signin = mail?.google?.by === 'signin', feat = mail?.google?.features ?? {};
   const google = signin ? 'the owner connects Google on the dashboard: Settings › Connections › Google (one sign-in, every box ticked)'
     : 'the owner runs once in the droplet console: python3 /opt/procurator/bin/connect-google.py --start --force-consent --all, then --finish';
@@ -59,7 +59,7 @@ export function statusLines(mail, web, projects) {
     lines.push('• Google Drive and Docs' + (feat.drive ? ` (${mail.google.address}): ready — find files with drive_search, read them with drive_read_document, make documents with workspace_create_document`
       : ': NOT yet — same one-time Google step; do not claim Drive or Docs reading'));
   }
-  // 0.60.0: mailboxes connected with an app password (Accounts page). Without this line the assistant said Gmail was not configured
+  // 0.59.1: mailboxes connected with an app password (Accounts page). Without this line the assistant said Gmail was not configured
   // while it could read it.
   const boxes = Array.isArray(mail?.mailboxes) ? mail.mailboxes : [];
   if (boxes.length) lines.push('• Connected mailboxes, read-only (mail_imap_recent, mail_imap_search, mail_imap_read with mailbox = the id): ' + boxes.map(b => `${b.email} = ${b.mailbox}`).join(', ') +
@@ -165,7 +165,7 @@ export function registerCapabilities(api, webCall, mailCall = (a, x) => socketCa
       const status = blocks.once(ctx, event, 'live-status', TURN_NOTE + live, { stable: stableStatus });
       return status ? { appendSystemContext: CARD, appendContext: status } : { appendSystemContext: CARD };
     };
-    // 0.60.0: the owner connects an account or a computer and asks at once: a status older than a minute is checked again first
+    // 0.59.1: the owner connects an account or a computer and asks at once: a status older than a minute is checked again first
     // (private services on this server; 2 seconds at most, then the last one is used).
     if (checked && Date.now() - checked < STALE_MS) return add();
     return Promise.race([refresh().catch(() => {}), new Promise(r => { setTimeout(r, 2000).unref?.(); })]).then(add);

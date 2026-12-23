@@ -1,4 +1,4 @@
-"""Dashboard › Phone (0.57.4, plan Track E): connect Twilio, choose or buy a number, turn calls on (0.60.0), set up
+"""Dashboard › Phone (0.57.4, plan Track E): connect Twilio, choose or buy a number, turn calls on (0.59.1), set up
 voicemail forwarding with the carrier's own code. The Twilio token goes to the root applier once and is never shown again;
 every Twilio call runs there (phone_setup.py). Connecting, buying and wiring need a passkey sign-in; buying also needs a
 passkey approval bound to the exact number and monthly price."""
@@ -30,7 +30,7 @@ class PhoneViews:
             return {'connected': False}
 
     def calls_status(self):
-        """0.60.0: is the phone service on, being set up, or what stopped it last time (voice_setup.py; no secrets)."""
+        """0.59.1: is the phone service on, being set up, or what stopped it last time (voice_setup.py; no secrets)."""
         import voice_setup
         try:
             return voice_setup.status()
@@ -88,10 +88,10 @@ class PhoneViews:
                 r = run('phone_sms', {'on': on, 'registration': str(body.get('registration') or '')}, timeout_s=30)
                 return {'message': ('Text messages are on, from %s. Every text still needs your /smssend approval in Telegram.' % PS.pretty(r['from']))
                         if r.get('enabled') else 'Text messages are off. Drafts can still be written; nothing is sent.'}
-            if rest == ['choose']:                 # 0.60.0: remember the number; "Turn on calls" points it here
+            if rest == ['choose']:                 # 0.59.1: remember the number; "Turn on calls" points it here
                 r = run('phone_choose', {'number': str(body.get('number') or '')}, timeout_s=60)
                 return {'message': '%s is chosen. Next: turn on calls (step 3).' % PS.pretty(r['number']), 'number': r['number']}
-            if rest == ['calls']:                  # 0.60.0: turn the phone service on or off; the page follows it
+            if rest == ['calls']:                  # 0.59.1: turn the phone service on or off; the page follows it
                 on = body.get('on') in (True, 'true', '1', 'on')
                 if on:
                     run('phone_on', {'cell': str(body.get('cell') or '').strip(), 'number': str(body.get('number') or '') or None,
@@ -99,7 +99,7 @@ class PhoneViews:
                     return {'message': 'Checked. Calls are being turned on; this page shows each step.'}
                 run('phone_off', {}, timeout_s=60)
                 return {'message': 'Calls are being turned off.'}
-            if rest == ['options']:                # 0.60.0: orders by phone, greeting in both languages (at once, no restart)
+            if rest == ['options']:                # 0.59.1: orders by phone, greeting in both languages (at once, no restart)
                 yes = lambda v: v in (True, 'true', '1', 'on')
                 r = run('phone_options', {k: yes(body[k]) for k in ('orders', 'both') if k in body}, timeout_s=60)
                 if 'both' in body and 'orders' not in body:
@@ -149,7 +149,7 @@ class PhoneViews:
         return '<div class="grid">' + intro + connect + number + vm + cost + '</div>'
 
     def calls_card(self, st, can):
-        """0.60.0, step 3: the phone service itself. One button; the checks and the undo are in voice_setup.py."""
+        """0.59.1, step 3: the phone service itself. One button; the checks and the undo are in voice_setup.py."""
         c = self.calls_status()
         head = '<section class="card wide" id="calls" data-calls="%s"><h2>3. Turn on calls</h2>' % esc(c['state'])
         if c['state'] == 'working':
@@ -273,7 +273,7 @@ document.addEventListener('click',async e=>{const n=e.target.closest('button[dat
    else{const j=await post('/phone/choose',{number:b.dataset.number});say(j.message,'ok');setTimeout(()=>location.reload(),2500);}}
   catch(err){say(err.message,'bad');b.disabled=false;}return;}
  const cp=e.target.closest('button[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Copied';}catch{cp.textContent='Select and copy';}}});
-// 0.60.0: while calls are being turned on or off, show each step, and load the page again when it is over.
+// 0.59.1: while calls are being turned on or off, show each step, and load the page again when it is over.
 const card=$('#calls');if(card&&card.dataset.calls==='working'){const step=$('#calls-step');const tick=async()=>{let again=true;
   try{const r=await fetch(location.pathname.replace(/\/phone\/?$/,'/api/phone'),{credentials:'same-origin'});if(r.ok){const j=await r.json();
    if(j.calls&&j.calls!=='working'){again=false;location.reload();return;}if(j.message&&step)step.textContent=j.message;}}catch(err){}

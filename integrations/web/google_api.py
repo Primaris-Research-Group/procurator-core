@@ -1,4 +1,4 @@
-"""Google Calendar, Tasks, Contacts, Drive and Docs with the owner's own "Sign in with Google" (0.60.0).
+"""Google Calendar, Tasks, Contacts, Drive and Docs with the owner's own "Sign in with Google" (0.59.1).
 
 Until now these needed a separate program (gog) and account files that only the first server had, set up by hand. A new server asked
 the owner for the permissions on the panel and then had nothing that used them. This module does the work with the sign-in the panel

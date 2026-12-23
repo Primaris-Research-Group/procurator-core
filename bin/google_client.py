@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Save this server's Google client (0.60.0): sudo procurator google-client
+"""Save this server's Google client (0.59.1): sudo procurator google-client
 
 Asks for the client ID and the client secret of a "Web application" client made in Google Cloud › Clients, and saves them where the
 dashboard's Connect Google reads them. The secret is not shown while it is typed, and never printed. The same form is on

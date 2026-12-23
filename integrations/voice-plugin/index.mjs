@@ -6,7 +6,7 @@ import {Reports,registerReports} from './reports.mjs';
 import {readCallRecord,readRecentCalls} from './call-records.mjs';
 import {Voicemail,registerVoicemail} from './voicemail.mjs';
 import {CallActivity} from './activity.mjs';
-import {OwnerLine,registerOwnerLine} from './owner-line.mjs';   // 0.60.0: orders by phone
+import {OwnerLine,registerOwnerLine} from './owner-line.mjs';   // 0.59.1: orders by phone
 import {MenuMemory} from './callflow.mjs';
 import {withConnectorGate} from './connector-gate.mjs';
 import {withLanguage,sendInLanguage,restViaWeb} from './i18n.mjs';   // 0.58.7: the owner's language
@@ -21,7 +21,7 @@ export default definePluginEntry({id:'procurator-voice',name:'PROCURATOR Phone A
  const voicemail=new Voicemail(calls,reports,(since,want)=>readRecentCalls('/home/node/.openclaw/voice-calls/state/openclaw.sqlite',since,want));
  reports.voicemail=voicemail;
  reports.summaryModel=api.config?.plugins?.entries?.['voice-call']?.config?.reports?.summaryModel||api.config?.agents?.defaults?.model?.primary;
- // 0.60.0: the gateway's own call report is in English only. Where it is off (a Spanish owner), ours goes out without waiting for it.
+ // 0.59.1: the gateway's own call report is in English only. Where it is off (a Spanish owner), ours goes out without waiting for it.
  reports.nativeReports=api.config?.plugins?.entries?.['voice-call']?.config?.reports?.enabled!==false;
  // Phone-menu key paths that reached a person, per number (offered to the next call to that number).
  calls.menus=reports.menus=new MenuMemory('/home/node/.openclaw/procurator-voice');
@@ -36,7 +36,7 @@ export default definePluginEntry({id:'procurator-voice',name:'PROCURATOR Phone A
  };
  // Nov 5 v2: listen-in calls ring their cell as a normal approved call; no inbound watcher (stop one left from 0.8.0).
  globalThis[Symbol.for('procurator.voice.bridge')]?.stop?.();
- // 0.60.0: the owner's own line. `slow` waits for a whole assistant turn (up to 30 minutes), as a Telegram message would.
+ // 0.59.1: the owner's own line. `slow` waits for a whole assistant turn (up to 30 minutes), as a Telegram message would.
  const slow=(method,params)=>callGatewayFromCli(method,{json:true,timeout:'1860000',expectFinal:true},params,{progress:false});
  const ownerLine=calls.ownerLine=new OwnerLine(calls,{slow,timezone:()=>api.config?.agents?.defaults?.userTimezone});
  registerVoice(api,calls);registerAssignments(api,calls);registerReports(api,calls,reports);registerVoicemail(api,voicemail);registerOwnerLine(api,ownerLine);

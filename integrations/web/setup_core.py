@@ -479,7 +479,7 @@ def apply_request(req, box, opener=_urlopen):
 
 
 GATEWAY_CONTAINER = 'procurator-openclaw-gateway-1'
-# 0.60.0: compose.voice-endcall.yaml too (written by bin/patch-openclaw-endcall.sh on some servers): a restart from the page left it
+# 0.59.1: compose.voice-endcall.yaml too (written by bin/patch-openclaw-endcall.sh on some servers): a restart from the page left it
 # out, and calls went back to cutting off the last sentence.
 COMPOSE_EXTRA = ('compose.private.yaml', 'compose.web.yaml', 'compose.mail.yaml', 'compose.voice.yaml', 'compose.google.yaml', 'compose.voice-endcall.yaml')
 
@@ -494,7 +494,7 @@ def compose_args(root):
 
 
 def owner_call_open(root, now=None):
-    """True while the owner is on the line giving orders (0.60.0: owner-line.mjs writes this file; an entry older than half an hour is
+    """True while the owner is on the line giving orders (0.59.1: owner-line.mjs writes this file; an entry older than half an hour is
     one the gateway could not close)."""
     try:
         calls = json.loads((Path(root) / 'state' / 'procurator-voice' / 'owner-calls.json').read_text()).get('calls') or []
@@ -565,14 +565,14 @@ def phone_step(req, box, opener=None, probe=None):
             return out
         if action == 'phone_sms':                  # 0.57.5: text messages on/off (was bin/connect-sms.py)
             return PS.sms_set(bool(req.get('on')), req.get('registration'), state=STATE_VOICE)
-        if action == 'phone_choose':               # 0.60.0: the number calls will use; nothing changes at Twilio
+        if action == 'phone_choose':               # 0.59.1: the number calls will use; nothing changes at Twilio
             if gateway_line(box):                  # calls are on here: as before, check and point it (another number is refused)
                 return phone_step({**req, 'action': 'phone_wire'}, box, opener=opener, probe=probe)
             return PS.choose(req.get('number'), state=STATE_VOICE, opener=opener)
-        if action == 'phone_options':              # 0.60.0: orders by phone, and the greeting in both languages (no restart)
+        if action == 'phone_options':              # 0.59.1: orders by phone, and the greeting in both languages (no restart)
             import voice_setup as VS
             return VS.set_options(VS.Host(box, opener=opener, probe=probe), orders=req.get('orders'), both=req.get('both'))
-        if action in ('phone_on', 'phone_off'):    # 0.60.0: calls on or off (voice_setup.py; runs on its own, the page follows it)
+        if action in ('phone_on', 'phone_off'):    # 0.59.1: calls on or off (voice_setup.py; runs on its own, the page follows it)
             import voice_setup as VS
             host = VS.Host(box, opener=opener, probe=probe)
             if action == 'phone_off':

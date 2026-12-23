@@ -379,7 +379,7 @@ class Browser(unittest.TestCase):
             finally:
                 ctx.close()
 
-    # ------------------------------------------------------------------ 0.60.0: buttons on pages without an approval box
+    # ------------------------------------------------------------------ 0.59.1: buttons on pages without an approval box
     def signed_in_with_a_passkey(self):
         self.telegram_login()
         self.passkey_login()
@@ -426,7 +426,7 @@ class Browser(unittest.TestCase):
             self.assertRegex(self.page.inner_text('#join-line'), r'^Join line \(15 minutes, once\): \S+')
 
     def test_the_phone_switches_save_at_once_in_both_languages(self):
-        """0.60.0: orders by phone, and the greeting in both languages."""
+        """0.59.1: orders by phone, and the greeting in both languages."""
         asked, now = [], {'state': 'on', 'orders': True, 'both': True}
 
         def applier(action, payload, timeout_s=60):

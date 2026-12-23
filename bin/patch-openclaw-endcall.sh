@@ -7,7 +7,7 @@
 #   - state volume: replaces the file in place (the original is kept as <file>.orig-0.8.11)
 #   - image:        writes the patched file to $PATCH_DIR and mounts it read-only over the image's copy
 #                   (compose.voice-endcall.yaml), so the pinned image itself is unchanged
-# 0.60.0: the same step also adds the owner's own line (orders by phone), on servers that have the first fix too.
+# 0.59.1: the same step also adds the owner's own line (orders by phone), on servers that have the first fix too.
 # Then recreates the gateway and checks the patch is live. Refuses, changing nothing, if the code is not recognised.
 # Usage: sudo bash bin/patch-openclaw-endcall.sh [--check]
 set -euo pipefail
@@ -25,7 +25,7 @@ for f in compose.private.yaml compose.web.yaml compose.mail.yaml compose.voice.y
 done
 dc(){ docker compose "${COMPOSE_FILES[@]}" "$@"; }
 [[ -f compose.voice.yaml ]] || { say "phone calls are not set up on this box; nothing to do"; exit 0; }
-# 0.60.0: a server set up by the installer has no Node of its own; the gateway's is used then. The program and the file go in on
+# 0.59.1: a server set up by the installer has no Node of its own; the gateway's is used then. The program and the file go in on
 # standard input and the answer comes out on standard output, so nothing is written inside the container.
 host_node(){ command -v node >/dev/null; }
 RUNNER='
@@ -54,7 +54,7 @@ j=json.load(open(sys.argv[1]))
 sys.exit(1 if any(r.get("status") in ("attempting","uncertain","initiated","hangup_requested") for r in j.get("records",[])) else 0)' "$JOURNAL"; then :; elif [[ "$MODE" != "--check" && -f "$JOURNAL" ]]; then
   say "a call may be in progress (check /callstatus); try again when it has ended. Nothing changed."; exit 1
 fi
-# 0.60.0: nor while the owner is on the line giving orders.
+# 0.59.1: nor while the owner is on the line giving orders.
 if [[ "$MODE" != "--check" ]] && ! python3 -c 'import json,sys,time
 try: calls=json.load(open(sys.argv[1])).get("calls") or []
 except (OSError,ValueError): calls=[]
@@ -64,7 +64,7 @@ fi
 
 # 1. Where does the gateway load voice-call's realtime handler from?
 HITS=$(dc exec -T "$SVC" sh -c 'grep -rl --include="realtime-handler-*.mjs" "async executeEndCallTool(params)" /home/node/.openclaw/extensions /app /usr/local/lib/node_modules /home/node/.npm-global 2>/dev/null | grep -v "\.orig-" | sort -u' || true)
-if [[ -z "$HITS" ]]; then   # 0.60.0: where `plugins install` puts it on a new server; asked only when the older places have none
+if [[ -z "$HITS" ]]; then   # 0.59.1: where `plugins install` puts it on a new server; asked only when the older places have none
   HITS=$(dc exec -T "$SVC" sh -c 'grep -rl --include="realtime-handler-*.mjs" "async executeEndCallTool(params)" /home/node/.openclaw/npm/projects 2>/dev/null | grep -v "\.orig-\|\.openclaw-install-stage" | sort -u' || true)
 fi
 N=$(printf '%s\n' "$HITS" | grep -c . || true)
@@ -121,7 +121,7 @@ fi
 
 # 3. Restart the gateway and confirm the running copy is patched.
 say "recreating the gateway (calls in progress would drop; none should be running)"
-dc up -d --no-build --force-recreate "$SVC" >/dev/null   # 0.60.0: forced, or a server that already had the first fix keeps running the old file
+dc up -d --no-build --force-recreate "$SVC" >/dev/null   # 0.59.1: forced, or a server that already had the first fix keeps running the old file
 for i in $(seq 1 30); do dc exec -T "$SVC" true >/dev/null 2>&1 && break; sleep 2; done
 if dc exec -T "$SVC" grep -q "PROCURATOR-PATCH endcall-playout v1" "$TARGET"; then
   say "OK: the gateway now waits for the voice's last words before hanging up"

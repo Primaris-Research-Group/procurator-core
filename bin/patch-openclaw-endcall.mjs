@@ -83,7 +83,7 @@ const ENDCALL_ANCHOR = /(async executeEndCallTool\(params\) \{\s*\n\s*const bind
 const ENDCALL_INLINE_ANCHOR = /(if \(name === "openclaw_end_call"\) \{\s*\n\s*const binding = this\.activeTelephonyBindingsByCallId\.get\(callId\);\s*\n\s*if \(!binding \|\| binding\.bridge !== bridge \|\| !this\.isActiveBridgeOwner\(callId, bridge\)\) return;)/g;
 const PACER_API = ['hasPendingAudio() {', 'sendMark(name) {', 'acknowledgeMark(name) {'];
 
-// 0.60.0, the second change to the same file: the owner's own line (integrations/voice-plugin/owner-line.mjs). OpenClaw gives every
+// 0.59.1, the second change to the same file: the owner's own line (integrations/voice-plugin/owner-line.mjs). OpenClaw gives every
 // call the same voice instructions and sends every question the voice asks to the "phone" agent, which has no tools of its own on
 // purpose. Two places ask PROCURATOR's phone plugin first, over a symbol both plugins share in the gateway:
 //   - before the voice starts: may this call have its own greeting and instructions (the owner calling in; two languages)?

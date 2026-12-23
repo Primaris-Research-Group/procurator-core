@@ -74,7 +74,7 @@ def max_concurrent(mem_mb=None, existing=None):
 
 
 def voice_on(existing):
-    """0.60.0: are phone calls on in this config (integrations/web/voice_setup.py turned them on, or they were set up by hand)?
+    """0.59.1: are phone calls on in this config (integrations/web/voice_setup.py turned them on, or they were set up by hand)?
     Running the installer again used to write the plugin list without the voice plugin, which switched calls off in silence."""
     e = ((existing or {}).get('plugins') or {}).get('entries') or {}
     vc, pv = e.get('voice-call') or {}, e.get('procurator-voice')
@@ -128,7 +128,7 @@ def batch(timezone, with_voice=False, existing=None, ddg=True):
     ]
     if ddg:
         out.append({'path': 'plugins.entries.duckduckgo', 'value': {'enabled': True}})
-    # 0.60.0: Google Drive search and Google Docs, with the owner's sign-in (bin/google-mcp.cjs, integrations/google-output). Servers that
+    # 0.59.1: Google Drive search and Google Docs, with the owner's sign-in (bin/google-mcp.cjs, integrations/google-output). Servers that
     # already name them keep their own entries.
     named = json.dumps((((existing or {}).get('mcp') or {}).get('servers')) or {})
     for sid, script in GOOGLE_SERVERS.items():

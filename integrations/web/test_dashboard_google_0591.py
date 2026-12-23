@@ -1,4 +1,4 @@
-"""0.60.0: the Google card on Settings › Connections: the server's client, Connect, Test Google; and the console way to save the client."""
+"""0.59.1: the Google card on Settings › Connections: the server's client, Connect, Test Google; and the console way to save the client."""
 import json
 import os
 import sys
@@ -11,7 +11,7 @@ import google_api as G
 import page_i18n
 import test_dashboard as TD
 from fake_google import FakeGoogle
-from test_google_api_0600 import FULL, connect, store
+from test_google_api_0591 import FULL, connect, store
 
 CID = '123456789012-abcdefghijklmnop0123456789abcdef.apps.googleusercontent.com'
 

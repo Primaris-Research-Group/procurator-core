@@ -36,7 +36,7 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual(sum(results), 4)
 
     def test_the_owners_own_calls_have_their_own_limit(self):
-        """0.60.0: orders by phone. The owner may call all day without closing the voicemail, and the other way round."""
+        """0.59.1: orders by phone. The owner may call all day without closing the voicemail, and the other way round."""
         for i in range(10):
             self.assertTrue(self.admission.allow('own-%d' % i, 'owner', owner=True))
         for i in range(4):
