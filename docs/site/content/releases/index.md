@@ -15,6 +15,8 @@ This site documents release **@RELEASE@** of PROCURATOR core (browser worker @WO
 
 ## New in the latest releases
 
+- **After the first new owner's install (0.59.2).** The setup page asks "Is this you?" before it makes anyone the owner, installers say when a step is missing, every Outlook answer names its mailbox, Outlook in Spanish is read as in English, and lists of emails hide sign-in codes.
+- **Calls and Google on a new server (0.59.1).** Turn on calls from the dashboard, order by phone, calls in English and Spanish, and one Google sign-in for Calendar, Tasks, Contacts, Drive, Docs and sending. No real call or Google account has been tried on a new server yet.
 - **One look everywhere (0.58.9).** The dashboard, sign-in and passkey pages, the setup page and the installers have the design of this website, with the logo. The dashboard is dark on every device; **Settings › Appearance** has Dark, Light and Match this device, for each device by itself. Forms, numbered steps and tables work better on a phone.
 - **Spanish (0.58.7, 0.58.8).** Telegram, approval cards, the server, Mac and Windows installers, setup and the dashboard, chosen once. Websites in Spanish get the same approval cards as websites in English. [PROCURATOR in Spanish](../setup/spanish.md)
 - **Installers (0.58.6 to 0.58.8).** The server installer asks for your language first, and the Mac and Windows installers follow the computer's. A PROCURATOR-X builder is registered with one line on the server's console, with no second computer. [Install on a server](../setup/install.md)

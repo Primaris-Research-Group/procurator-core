@@ -128,7 +128,7 @@ class Join(unittest.TestCase):
             seen.append((url, (body or {}).get('code')))
             if len(seen) == 1:
                 raise RuntimeError('That join code is not the one on the dashboard (it may have expired). Check it and try again.')
-            raise KeyError('enough')                       # past the line: the rest of joining has its own tests
+            return {}                                      # past the line: the rest of joining has its own tests
         rc, asks, out = self.run_join(True, ['K7Q4-9MZD-2WXH', '203-0-113-10.sslip.io', 'mi servidor K7Q4', self.LINE.replace('2WXH', 'ZZZZ'), 'https://' + self.LINE], http=http)
         self.assertEqual((rc, len(asks)), (1, 5))
         for words in ('Eso es solo el código', 'Falta el código después', 'no parece correcta: mi', 'Ese código no es el del panel'):

@@ -20,7 +20,7 @@ On the dashboard, **Accounts**. Each provider takes one address and one app pass
 | Provider | Make this password | What it turns on | Status |
 |---|---|---|---|
 | Apple (iCloud) | An **app-specific password**: account.apple.com › Sign-In and Security › App-Specific Passwords | Mail, Calendar, Contacts | Proven |
-| Gmail | An **app password**: myaccount.google.com/apppasswords (2-Step Verification must be on; work and school accounts cannot make one) | Reading, drafting and sending | Proven |
+| Gmail | An **app password**: myaccount.google.com/apppasswords (2-Step Verification must be on; some work and school accounts cannot make one: [another way](#a-school-or-work-gmail-not-proven)) | Reading, drafting and sending | Proven |
 | Yahoo, AOL | An **app password** from the account's security page | Reading, drafting and sending (sending since 0.58.6; not run live yet) | Tested |
 
 The password is kept only in a mode-600 file on the server. It never appears in chat, logs or the model's context. Providers revoke app passwords when you change your account password; the account then shows **reconnect**.
@@ -41,13 +41,31 @@ One Google sign-in turns on Calendar, Tasks, Contacts (search), Drive (find and 
 
 One Google Cloud project can serve several servers: add each server's address to the same client. A group of servers can also share one client through a small relay that only forwards the sign-in back to the server that started it and never sees a token (`integrations/oauth-relay`); that shared client does not ask for Drive.
 
-**What it may do.** Your own events and tasks change at once. Invitations, changes that notify guests, deletions and every email wait for your approval in Telegram. New documents go to a folder named PROCURATOR in your Drive. It never deletes or shares a Drive file, and it does not read Gmail through this sign-in: reading uses the app password above.
+**What it may do.** Your own events and tasks change at once. Invitations, changes that notify guests, deletions and every email wait for your approval in Telegram. New documents go to a folder named PROCURATOR in your Drive. It never deletes or shares a Drive file, and it does not read Gmail: reading uses the app password above, or the separate sign-in below.
 
 **Status: not proven.** It passes its tests against a stand-in for Google; it has not run with a real Google account yet.
 
-## Outlook (work mail) (Proven), read only
+## A school or work Gmail (Not proven)
 
-There is nothing to connect on the server. Outlook is read in the browser on your Mac or PC where you are signed in to it. PROCURATOR lists, searches and opens messages there; it does not send Outlook mail, and attachments and forwarded originals are not read yet (Limit). See [Email](../../integrations/web-plugin/manual/email.md).
+Try the app password first: some schools allow it. If Google's page says the setting is not available, turn on 2-Step Verification, wait a few minutes and open it again. If it still says so, the school or company that runs the account has switched app passwords off.
+
+Then use **Read a Gmail with Google sign-in**, on the same Google card (it needs step 1 above, this server's own Google client):
+
+1. Press **Connect a Gmail for reading** and choose the school or work account on Google's page.
+2. Google asks for one permission: to read that account's mail. Your own Google account stays as it is.
+3. The assistant lists it with your other mailboxes. It can search and read it, attachments included. It cannot send from it, and it changes, moves or deletes nothing.
+
+**If Google says the app is blocked, or that an administrator must allow it,** only the school or company can change that. Two ways are left: ask its administrator to allow the app (they need the client ID from step 1), or open that Gmail's **Settings › Forwarding** and send a copy to your own Gmail, if the school allows it. Check the school's rules about this either way.
+
+## Outlook (Proven for reading)
+
+There is nothing to connect on the server. Outlook, Hotmail and Live mail are read in the browser on your Mac or PC where you are signed in to them. PROCURATOR lists, searches and opens messages there, and writes drafts, replies and forwards that you approve; attachments and forwarded originals are not read yet (Limit).
+
+- **Outlook in Spanish (Tested):** the reader knows Outlook's English and Spanish pages. In another language it reads what it can and says which language to set.
+- **Two Outlook mailboxes (Tested):** give each its own saved login (`/homesignin hotmail https://outlook.live.com/mail/ mac`, `/homesignin school https://outlook.office.com/mail/ mac`). Every answer says which mailbox it is about, and with both open the assistant asks which one you mean. If a login ever shows another mailbox than before, nothing is read until you say which is right.
+- **Two personal accounts (two Hotmail, for example)** need separate Chrome profiles, because Outlook opens the first one for both. One message at a time: `/homeprofile separate`, `/homesignin second https://outlook.live.com/mail/ mac`, sign in, `/homeready second mac`, `/homeprofile shared`.
+
+**Sign-in codes.** When the assistant lists emails it hides sign-in codes that are in a subject, so they do not stay in the chat. Ask for the code and it gives it. See [Email](../../integrations/web-plugin/manual/email.md).
 
 ## Keys for optional services (Tested)
 

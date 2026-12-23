@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.59.1)
+title: What is proven, tested and not proven (release 0.59.2)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -22,13 +22,13 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | PRESS AGAIN card; the page read again 5, 15 and 45 s after a press | Tested | 0.56.1: lab page in real Chrome; not live |
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
-| 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, Install Manager, Windows installer, heavy research asked first, fewer cards, read-only rules, locked-Mac pause | Tested | Not live; the lock pause simulated |
+| 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, Windows installer, heavy research asked first, fewer cards, locked-Mac pause | Tested | Not live; the lock pause simulated |
 | Page vision: a picture read at full size | Tested | 0.57.0, real Chrome; no live medical image |
 | Routines: an approved step runs with fewer cards (`/manual routines`) | Tested | 0.57.0: test pages and a software passkey; none learned or run live |
 | Offline machine: last check-in, what was using it | Tested | 0.57.0 |
 | After the vault's password, verification finishes in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not live |
 | The vault opens its own browser without a first page read | Tested | 0.56.1; not yet live |
-| Page watch on the Mac and PC: a page that runs away is stopped and reloaded | Tested | 0.56.1: lab pages; not yet live |
+| Page watch on the Mac and PC (a runaway page is reloaded) | Tested | 0.56.1: lab pages |
 | Salesforce sites and native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab; not yet live |
 | The read names a page's platform (Salesforce, Microsoft, ServiceNow, SAP, Oracle) | Tested | marker pages only; only Salesforce has a lab |
 | Credit applications refused; errand search typing and removals need no extra cards | Tested | 0.56.1; not live |
@@ -38,25 +38,26 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | iCloud attachments and sender name (relay 2) | Partly proven | Relay and Apple sign-in checked Dec 1; no sent attachment recorded |
 | Trash after `/mailtrash` | Tested | |
 | Outlook reader in chat (Mac or PC browser) | Proven | Nov 30, Mac and PC |
+| Spanish Outlook; two Outlooks; school Gmail (Google sign-in) | Tested | 0.59.2; not live |
 | Outlook in background tasks | Partly proven | 0.52.6 path live Nov 30 |
 | Outlook attachments and forwarded originals | Limit | Not built yet |
-| Gmail, Yahoo, AOL by app password: read (0.57.4), send (0.58.6) | Tested | Sends not live |
+| Gmail, Yahoo, AOL by app password: read (0.57.4), send (0.58.6) | Partly proven | Gmail reading live Dec 22 on a new server; sends not live |
 | Calendar events and reminders | Tested | No live record |
 | Text messages after `/smssend` | Not proven | |
 | Phone calls after `/callapprove` (summary, transcript) | Proven | Real calls in Nov |
 | Listen-in calls | Proven | Live by Nov 11 |
 | Phone menus (keypad presses) | Tested | |
-| Turn on calls (new server); orders by phone; calls in Spanish | Tested | 0.59.1: real phone engine, stand-in line and voice; no real call yet |
+| Calls on a new server, orders by phone, in Spanish | Tested | 0.59.1; no real call yet |
 | Background tasks (`/jobs`), restart resume | Proven | Work-engine live gate passed (three tasks) |
 | Twelve agents, routing to background tasks | Tested | Runs inside every background task |
-| Spanish (`/language es`): chat, cards, installers, setup, dashboard; Spanish websites | Tested | 0.58.8; not live, no fluent review |
+| Spanish (`/language es`): chat, cards, installers, setup, dashboard | Partly proven | One new owner, Dec 22; no fluent review |
 | Task packets end to end, the Composer | Not proven | Never run end to end live |
 | Code builds on your Mac or PC | Not proven | No recent live build recorded |
 | Memory search, nightly summaries, matters | Tested | |
 | Reading ChatGPT and Claude project files | Proven | Live Nov 4 |
 | Library autosave (files you send) | Proven | Live by Nov 11 |
 | Google Drive documents (whole-document reading) | Proven | Live reads in Nov |
-| Google by one sign-in (new server) | Tested | 0.59.1: stand-in Google; no real account yet |
+| Google by one sign-in (new server) | Tested | 0.59.1; no real account yet |
 | Google Search (`/gsearch`) | Proven | Deploy test runs a live search |
 | ChatGPT and Claude mirror (`/sync`), remote connector | Not proven | First live sync not recorded |
 | Library extras (Drive mirror, captions, encryption) | Tested | No real Drive mirror run recorded |

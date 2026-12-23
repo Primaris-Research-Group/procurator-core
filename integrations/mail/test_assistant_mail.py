@@ -20,7 +20,7 @@ class GogFake(Fake):
         return {'messages': [{'id': 'abc1234567', 'from': 'Ethics <ethics@example.gov>', 'subject': 'Your grievance', 'date': 'Nov 5'}]}
     def gmail_headers(self, i): return {'from': 'x', 'subject': 'y', 'date': 'z'}
     def icloud(self, **kw):
-        self.queries.append(kw); return {'messages': [{'uid': '77', 'from': 'a@b.c', 'subject': 'S', 'date': 'D'}]}
+        self.queries.append(kw); return {'untrusted_email_data': [{'uid': '77', 'from': 'a@b.c', 'subject': 'S', 'date': 'D'}]}
 
 
 class Tests(unittest.TestCase):

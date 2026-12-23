@@ -15,13 +15,13 @@ The no-terminal setup is new. These are its known limits; each has a way round.
 |---|---|---|---|
 | S-2 | macOS says it cannot check **PROCURATOR-for-Mac.pkg**; Windows shows **Windows protected your PC** for **PROCURATOR-for-Windows.cmd** | Expected | The preview installers are not signed yet. Confirm once: [Download the installers](../setup/downloads.md). Check the file against `SHA256SUMS.txt` on the release page |
 | S-3 | The Windows installer has not yet been run on a real PC | Needs its first run | If it stops, the window says why; running it again continues. The terminal way is proven: [Add a Windows PC](../setup/add-a-windows-pc.md#the-terminal-way-proven) |
-| S-4 | Phone calls cannot be switched on from the dashboard on a new server | Fixed in the next release, not proven | **Setup › Phone › Turn on calls**. Tested with the real phone engine and a stand-in for Twilio and OpenAI; the first real call on a new server is still to be made |
+| S-4 | Phone calls could not be switched on from the dashboard on a new server | Fixed in 0.59.1, not proven | **Setup › Phone › Turn on calls**. Tested with the real phone engine and a stand-in for Twilio and OpenAI; the first real call on a new server is still to be made |
 | S-5 | No **Update** button | Limit | Run the two installer lines again, then each computer's installer: [Upgrade](../setup/upgrade-and-backup.md) |
 | S-7 | The two server lines, pasted into a Mac's own Terminal, stop with `bad substitution` | Harmless | Nothing was installed or changed. The lines install a server: paste them into the server's console |
 
 ## In Spanish (new in 0.58.7 and 0.58.8)
 
-The Spanish has automated tests. It has not been used end to end by a new owner, and a fluent reviewer has not signed off the wording yet.
+The Spanish has automated tests. One new owner has used it from the installer to daily use (Dec 22, with an iPhone and a Mac); nobody has on a PC, and a fluent reviewer has not signed off the wording yet.
 
 | Id | What you may notice | Severity | What to do |
 |---|---|---|---|
@@ -59,7 +59,8 @@ Two behaviours are left as they are until the owner decides: background jobs clo
 - **Browser memory per step**: the browser library keeps about a third of a megabyte per press, entry or picture until the page is left. The lasting fix (one driver connection per browser instead of one per operation) is planned.
 - **Sites built on Salesforce** are read and operated in a lab of Salesforce's own page runtime (19 checks); not yet on a live site. Other business platforms are only *named* when a page is read.
 - **The iCloud relay** (sender name and attachments on iCloud mail) is the reference box's own setup; on a new install, iCloud mail is sent without it.
-- **Outlook**: read only; attachments and forwarded originals are not read.
+- **Outlook**: attachments and forwarded originals are not read. Outlook in a language other than English or Spanish is read in part. Two personal accounts need separate Chrome profiles.
+- **A Gmail read with Google sign-in** (0.59.2) can be read, not sent from.
 - **Routines, Handover, research reuse, the Install Manager, heavy research, fewer approval cards and Sign in with Google** (0.57.0 to 0.58.3) pass their automated and lab tests and are deployed on the maintainer's server; none is proven live yet. **Replying and forwarding in a thread and sending from Yahoo and AOL** (0.58.6) and **Spanish** (0.58.7, 0.58.8) pass automated tests only. [What's proven](../start/proven.md) has the row for each.
 - **The dashboard**: the Dec 3 battery's findings are fixed in this release, but its security rows have not been run yet.
 
@@ -69,7 +70,7 @@ Reading a store's own order history before falling back to email (F20 is partly 
 
 ## Fixed since 0.56.1
 
-Found on Dec 3 while installing another person's server from this repository, and fixed by 0.57.0. If you see one of them, your server is older than this release: run the installer again.
+Found on Dec 3 and Dec 22 while installing other people's servers from this repository. If you see one of them, your server is older than this release: run the installer again.
 
 | Id | What it was | Fixed |
 |---|---|---|
@@ -77,6 +78,9 @@ Found on Dec 3 while installing another person's server from this repository, an
 | I-2 | `curl … \| sudo bash` returned to the prompt after *Gateway configured*, with no setup link | 0.57.0: the installer reads nothing from its own input, and a fresh-install gate runs it piped on every push |
 | I-3 | Adding a computer needed a second computer with SSH access | 0.57.0: `sudo procurator machine add`; 0.57.4: a join code from the dashboard |
 | I-4 | The dashboard offered no way to make the first passkey | 0.57.0: step 4 of the setup page |
+| I-6 | The setup page made whoever pressed Start the owner without asking | 0.59.2: "Is this you?" |
+| I-7 | The Mac asked for the join line once, and ended with "Done" when the Mac was not added | 0.59.2 |
+| I-8 | With two Outlook mailboxes, an answer did not say which one it was about | 0.59.2 |
 | I-5 | The Vault page showed *not paired* until reloaded | 0.57.5: the page waits and shows the approval |
 
 If you hit something not on this page, see [Getting help](help.md).

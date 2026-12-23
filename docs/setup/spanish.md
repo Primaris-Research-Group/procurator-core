@@ -1,7 +1,7 @@
 ---
 title: PROCURATOR in Spanish (Español)
 product: core
-release: 0.58.8
+release: 0.59.2
 status: tested
 audience: owner
 ---
@@ -66,13 +66,23 @@ How this is built: [Languages](../engineering/21-languages.md).
 
 ## Status
 
-**Tested** in release 0.58.8. The installer runs in Spanish on a new machine with every change to the code, and the pages, cards and approval rules have automated tests. It has not yet been used end to end by a new person on their own server, Mac or PC, and a fluent reviewer has not signed off the wording yet. If a sentence reads badly, [tell us](https://github.com/Primaris-Research-Group/procurator-core/issues).
+**Partly proven.** The installer runs in Spanish on a new machine with every change to the code, and the pages, cards and approval rules have automated tests. On December 22, 2026 a new owner installed it in Spanish, with help, on a new server with an iPhone and a Mac. No Windows PC has been set up in Spanish yet, and a fluent reviewer has not signed off the wording. If a sentence reads badly, [tell us](https://github.com/Primaris-Research-Group/procurator-core/issues).
 
 ## Español
 
 Una guía corta para instalar PROCURATOR en español. Necesita una tarjeta para pagar el servidor, un teléfono con Telegram y unos 20 minutos.
 
-**1. Cree un servidor.** En DigitalOcean: **Create › Droplets › Ubuntu 24.04 › Basic › Regular, 4 GB**. Elija 8 GB si también va a usar PROCURATOR-X. Ponga una contraseña de root.
+**Antes de pegar o abrir algo, mire en qué pantalla está:**
+
+| Qué | En qué pantalla | Cómo se reconoce | Nunca |
+|---|---|---|---|
+| Las dos líneas de instalación y toda línea `sudo procurator …` | **La consola del servidor**: la web de su proveedor › su servidor › **Console** | La línea empieza con `root@` | En la Terminal de su Mac o PC |
+| El enlace de configuración (cuatro pasos) | **Su teléfono**, o el navegador de una computadora. En el teléfono es más fácil: allí están Telegram y la llave de acceso | La página dice PROCURATOR | En un chat, un correo o una captura de pantalla. Quien lo abre se convierte en el propietario |
+| El instalador para Mac o Windows | **La computadora que va a añadir** | Un archivo que se descarga y se abre con doble clic. Su ventana pide la **línea para añadir** | En el servidor |
+| La línea para añadir (dirección, espacio, código) | **La ventana del instalador**. Se crea en el panel: **Computadoras › Añadir una computadora** | Empieza con `https://` y termina con un código | En la consola del servidor |
+| Los comandos que empiezan con `/` | **Telegram**, uno por mensaje | Su bot contesta | En una consola |
+
+**1. Cree un servidor. En DigitalOcean: **Create › Droplets › Ubuntu 24.04 › Basic › Regular, 4 GB**. Elija 8 GB si también va a usar PROCURATOR-X. Ponga una contraseña de root.
 
 **2. Abra la consola del servidor.** Pulse el servidor nuevo y luego **Console**. La línea debe empezar con `root@`. No use la Terminal de su propia Mac o PC.
 
@@ -85,11 +95,11 @@ sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurato
 
 Tarda unos diez minutos y termina con un enlace de configuración.
 
-**4. Abra el enlace en su navegador.** La página tiene cuatro pasos: su clave del modelo de IA, su bot de Telegram, su teléfono y su llave de acceso. El enlace sirve una vez, y quien lo use será el propietario: no lo comparta ni lo muestre en una captura de pantalla.
+**4. Abra el enlace en su teléfono.** La página tiene cuatro pasos: su clave del modelo de IA, su bot de Telegram, su teléfono y su llave de acceso. Después de pulsar **Iniciar** en Telegram, la página pregunta **¿Es usted?** con el nombre y la foto de la cuenta: responda **Sí** solo si es la suya. El enlace sirve una vez, y quien lo use será el propietario: no lo comparta ni lo muestre en una captura de pantalla.
 
 **5. Salude a su bot en Telegram.** Le hará unas preguntas cortas. Envíe `/panel` cuando quiera abrir su panel.
 
-**6. Añada su computadora.** En el panel: **Computadoras › Añadir una computadora › Crear un código**. Descargue el instalador, ábralo y pegue la línea:
+**6. Añada su computadora.** En el panel: **Computadoras › Añadir una computadora › Crear un código**. Descargue el instalador, ábralo y pegue la línea completa (dirección, espacio, código). Si la ventana termina con **FALTA UN PASO**, la computadora todavía no está añadida: abra el instalador de nuevo y pegue una línea nueva:
 
 - Mac: [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg)
 - Windows: [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd)

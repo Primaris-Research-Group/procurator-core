@@ -15,6 +15,8 @@ This guide takes you from nothing to a working assistant, then adds your own com
 
 ![The household network: each person has their own server and computer; a shared Windows PC has one Windows account per person](../images/guides/household-network.png)
 
+Not sure what goes where? [Which screen is this?](../install.md#which-screen-is-this) is one table: the server's console, your phone, or the computer you are adding.
+
 | Step | Page | Who | Status |
 |---|---|---|---|
 | 1 | [Requirements](requirements.md): a server, a model key, a phone | Owner | Reference |

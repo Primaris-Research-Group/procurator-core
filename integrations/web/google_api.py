@@ -8,8 +8,8 @@ It takes the same short list of commands the rest of PROCURATOR already builds f
 rules, approvals, checks and tools above it did not change (integrations/mail/google_pim.py, web-plugin/docread.mjs,
 google-output/core.cjs). A server that has gog keeps using gog.
 
-What it will not do, whatever it is asked: delete or share a Drive file, empty a trash, read mail, or run a command that is not in
-COMMANDS below. Each command says whether it reads or writes, which permission it needs and which door may ask for it:
+What it will not do, whatever it is asked: delete or share a Drive file, empty a trash, send, change or delete mail, or run a command
+that is not in COMMANDS below. Since 0.59.2 it reads a Gmail that was connected for reading (mail_*), for the mail service only. Each command says whether it reads or writes, which permission it needs and which door may ask for it:
   'pim'    the mail service, over the owner socket (calendar, tasks, contacts; its own approval rules come first)
   'read'   the assistant's Drive reading tools
   'docs'   the document service (its own workspace rules come first)
@@ -41,7 +41,13 @@ FEATURES = {   # feature: (scopes, any one of which is enough; the API to switch
     'drive': ((AUTH + 'drive',), 'drive.googleapis.com', 'Google Drive'),
     'docs': ((AUTH + 'drive',), 'docs.googleapis.com', 'Google Docs'),
 }
-ACTIONS = ('google_status', 'google_pim', 'google_read', 'google_docs', 'google_docs_info', 'google_test')
+GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me'
+# Not one of the six: asked for on its own, for a Gmail without app passwords (accounts.GOOGLE_OAUTH 'purposes').
+MAIL = ((AUTH + 'gmail.readonly', AUTH + 'gmail.modify', 'https://mail.google.com/'), 'gmail.googleapis.com', 'Reading Gmail')
+MAX_MAIL = 30 * 1024 * 1024
+MESSAGE_ID = re.compile(r'[0-9a-f]{8,24}')
+LABEL_ID = re.compile(r'[A-Za-z0-9_-]{1,80}')
+ACTIONS = ('google_status', 'google_pim', 'google_read', 'google_docs', 'google_docs_info', 'google_test', 'google_mail')
 MAX_FILE = 20 * 1024 * 1024
 FILE_FIELDS = 'id,name,mimeType,modifiedTime,size,trashed,parents,driveId,webViewLink'
 FIELD_LIST = re.compile(r'[A-Za-z,]{2,200}')
@@ -85,7 +91,9 @@ def refusal(status, body, feature, write):
     if not isinstance(err, dict):
         err = {}
     text = json.dumps(err)
-    _, api, name = FEATURES[feature]
+    _, api, name = MAIL if feature == 'mail' else FEATURES[feature]
+    if feature == 'mail' and 'Mail service not enabled' in text:
+        return GoogleError('Gmail is not switched on for this account by the school or company that runs it.', 'refused')
     if status == 401:
         return GoogleError('Google did not accept the sign-in any more. Connect Google again: Settings › Connections › Google.', 'reconnect')
     if 'SERVICE_DISABLED' in text or 'accessNotConfigured' in text:
@@ -103,6 +111,8 @@ def refusal(status, body, feature, write):
 
 
 def permission(feature):
+    if feature == 'mail':
+        return GoogleError('This account was not connected for reading Gmail. On the dashboard: Settings › Connections › Google, "Read a Gmail with Google sign-in".', 'permission')
     return GoogleError('%s was not ticked when Google was connected. Connect Google again (Settings › Connections › Google) and leave every box ticked.'
                        % FEATURES[feature][2], 'permission')
 
@@ -171,12 +181,16 @@ class GoogleApi:
                 have = set(json.loads(r['scopes'] or '[]'))
             except (ValueError, TypeError):
                 have = set()
-            out.append({'alias': r['alias'], 'address': r['display'], 'features': {f: bool(have & set(s[0])) for f, s in FEATURES.items()}})
+            out.append({'alias': r['alias'], 'address': r['display'], 'features': {f: bool(have & set(s[0])) for f, s in FEATURES.items()}, 'mail': bool(have & set(MAIL[0]))})
         return out
+
+    def main(self):
+        """Without the accounts connected only so that their mail can be read (0.59.2): those are mailboxes, not "Google"."""
+        return [r for r in self.accounts() if any(r['features'].values()) or not r['mail']]
 
     def account(self, feature):
         """The first connected account that allowed this feature (one Google account per server; the first one connected wins)."""
-        rows = self.accounts()
+        rows = self.main()
         if not rows:
             raise GoogleError('Google is not connected yet: Settings › Connections › Google. Nothing was looked up or changed.', 'reconnect')
         for r in rows:
@@ -185,13 +199,14 @@ class GoogleApi:
         raise permission(feature)
 
     def status(self):
-        rows = self.accounts()
+        every, rows = self.accounts(), self.main()
         return {'connected': bool(rows), 'address': rows[0]['address'] if rows else None,
+                'mail': [{'alias': r['alias'], 'address': r['address']} for r in every if r['mail']],
                 'features': {f: any(r['features'][f] for r in rows) for f in FEATURES}, 'accounts': [r['address'] for r in rows]}
 
     # -- one request
-    def ask(self, feature, method, url, params=None, body=None, raw=None, ctype=None, write=False, want='json', timeout=60):
-        token = self.oauth.access_token('google', self.account(feature)['alias'])
+    def ask(self, feature, method, url, params=None, body=None, raw=None, ctype=None, write=False, want='json', timeout=60, alias=None, limit=None):
+        token = self.oauth.access_token('google', alias or self.account(feature)['alias'])
         if params:
             url += '?' + urllib.parse.urlencode([(k, v) for k, v in params if v is not None])
         headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/json' if want == 'json' else '*/*'}
@@ -202,7 +217,7 @@ class GoogleApi:
             headers['Content-Type'] = ctype
         elif method in ('POST', 'PATCH'):
             data = b''
-        status, got = self.http(method, url, headers, data, timeout)
+        status, got = self.http(method, url, headers, data, timeout, **({'limit': limit} if limit else {}))
         if not 200 <= status < 300:
             raise refusal(status, got, feature, write)
         if want == 'bytes':
@@ -494,6 +509,52 @@ class GoogleApi:
             raise GoogleError('That Google command is not available on this server.')
         return getattr(self, spec[0])(a)
 
+    # -- reading a Gmail connected for reading (0.59.2). Reads only, one account at a time, for the mail service.
+    def mail_box(self, alias):
+        row = next((r for r in self.accounts() if r['alias'] == alias), None) if isinstance(alias, str) else None
+        if not row:
+            raise GoogleError('That mailbox is not connected any more. On the dashboard: Settings › Connections › Google.', 'reconnect')
+        if not row['mail']:
+            raise permission('mail')
+        return row['alias']
+
+    def mail(self, a):
+        alias, op = self.mail_box(a.get('alias')), a.get('op')
+        get = lambda path, params=(), **kw: self.ask('mail', 'GET', GMAIL + path, list(params), alias=alias, **kw)
+        if op == 'labels':
+            return {'labels': [{'id': str(x.get('id')), 'name': str(x.get('name') or '')[:120], 'type': str(x.get('type') or '')} for x in (get('/labels').get('labels') or [])[:500]]}
+        if op == 'list':
+            label, limit, words = a.get('label'), a.get('limit'), a.get('q')
+            if type(limit) is not int or not 1 <= limit <= 60 or (label and not LABEL_ID.fullmatch(str(label))) or (words is not None and (not isinstance(words, str) or len(words) > 1200)):
+                raise GoogleError('That mail listing is not available.')
+            hidden = label in ('SPAM', 'TRASH')
+            got = get('/messages', [('maxResults', limit)] + ([('labelIds', label)] if label else []) + ([('q', words)] if words else []) + ([('includeSpamTrash', 'true')] if hidden else []))
+            ids = [m['id'] for m in got.get('messages') or [] if isinstance(m, dict) and MESSAGE_ID.fullmatch(str(m.get('id') or ''))][:limit]
+            def head(i):
+                try:
+                    m = get('/messages/' + i, [('format', 'metadata')] + [('metadataHeaders', h) for h in ('From', 'To', 'Subject', 'Date', 'Message-ID')])
+                except GoogleError as e:
+                    if e.kind == 'not_found':
+                        return None                  # removed meanwhile
+                    raise
+                heads = {}
+                for h in (m.get('payload') or {}).get('headers') or []:
+                    heads.setdefault(str(h.get('name') or '').lower(), str(h.get('value') or '')[:1000])
+                return {'id': i, 'at': int(m.get('internalDate') or 0), 'unread': 'UNREAD' in (m.get('labelIds') or []), 'headers': heads}
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(6) as pool:
+                rows = [r for r in pool.map(head, ids) if r]
+            return {'messages': rows, 'more': bool(got.get('nextPageToken'))}
+        if op == 'raw':
+            i = a.get('id')
+            if not isinstance(i, str) or not MESSAGE_ID.fullmatch(i):
+                raise GoogleError('That message id is not one of this mailbox.')
+            small = get('/messages/' + i, [('format', 'minimal')])
+            if int(small.get('sizeEstimate') or 0) > MAX_MAIL:
+                raise GoogleError('This email is %d MB; emails up to %d MB can be read here.' % (int(small['sizeEstimate']) // 1048576, MAX_MAIL // 1048576), 'limit')
+            return {'raw': str(get('/messages/' + i, [('format', 'raw')], limit=2 * MAX_MAIL).get('raw') or ''), 'unread': 'UNREAD' in (small.get('labelIds') or [])}
+        raise GoogleError('That mail command is not available.')
+
     # -- answers for the gateway's side: files travel through the shared inbox folder, never through the socket
     def give(self, data):
         self.inbox.mkdir(parents=True, exist_ok=True)
@@ -575,6 +636,10 @@ class GoogleApi:
             if not privileged:
                 raise ValueError('Owner only.')
             return {'json': self.run(a.get('args'), 'pim')}
+        if action == 'google_mail':                  # the mail service only, as above
+            if not privileged:
+                raise ValueError('Owner only.')
+            return self.mail(a)
         if action == 'google_docs_info':
             return self.workspace()
         r = self.run(a.get('args'), {'google_read': 'read', 'google_docs': 'docs'}[action])

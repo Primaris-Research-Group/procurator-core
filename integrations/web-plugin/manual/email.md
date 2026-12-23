@@ -14,7 +14,7 @@ since: 0.1.0
 - **Sending from Gmail on a new server (0.57.4):** most new cloud servers cannot send mail by password (port 587 is blocked). Sign in with Google (Settings › Connections › Google) and Gmail is sent through Google's own interface, still only after `/mailsend`.
 - **Sending:** a draft becomes a review card; it is sent only after `/mailsend ID CODE` (30 minutes). If you did not give a subject, the assistant writes one and you see it in the card (say "no subject" if you want none).
 - **Drafts in Apple Mail (0.56.3):** after saving a draft the assistant shows its To, Cc and Bcc addresses and subject. A new version of a draft replaces the earlier one: the earlier draft is cancelled and its copy moves from Drafts to Trash, unless you edited that copy in Mail (then both stay, and it names them). A draft holds only what you asked for; its own ideas come below it.
-- **iCloud search (0.56.3):** when iCloud refuses a search by sender or recipient, the assistant searches the message text for the same address and says so; a search it cannot run names what iCloud answered. `/mailreview ID` shows it again, `/mailcancel ID` drops it. Long emails (up to 12,000 characters) come in numbered parts; the code covers every part.
+- **Reviews:** `/mailreview ID` shows one again, `/mailcancel ID` drops it. Long emails (up to 12,000 characters) come in numbered parts; the code covers every part.
 - **Trash:** moving mail to Trash needs `/mailtrash`. Nothing is deleted for good.
 - **Sender name:** `/mailname Your Name` sets the name shown with your address (`/mailname off` for the address only).
 - **A copy to you:** `/mailautocc bcc|cc|off`, and `/mailautocc to gmail|icloud`.
@@ -22,8 +22,11 @@ since: 0.1.0
 - **Reply, reply all, forward (mail release):** the assistant answers a message in its own thread (Gmail, iCloud, and your Gmail, Yahoo and AOL mailboxes). A reply quotes the original; a forward carries its attachments. The review shows what is answered, the quoted text and every file, and nothing goes until `/mailsend`.
 - **Attachments:** Word, Excel, PowerPoint, RTF, text, CSV, calendar files, saved emails and ZIP files can now be attached, as well as pictures, video and PDF. A file from a received email can be attached to a new one.
 - **Your Gmail, Yahoo and AOL mailboxes** can send too, with the app password you connected; Yahoo and AOL keep a copy in Sent.
-- **Outlook (work mail):** read only, through `outlook_mail` in the browser signed in on your Mac or PC: list, search, open (never a browser task). If no Outlook browser is open, it opens the saved Outlook login first.
-- **Writing in Outlook:** say "make a draft in Outlook", "reply to Ana's last email with this" or "forward it to …" and give the text. One card (`outlook_compose`) carries the whole text as a file; after your approval it is typed and Outlook keeps it as a draft. A new message opens in Outlook's full-page form; a reply or a forward opens under the message it answers (in a thread of several messages the assistant picks that message's own button, or asks you which). Recipients go on the same card as email addresses; a name alone is looked up first, or you are asked. "Change the To line of the open draft" works the same way. Sending is always its own card. A signature Outlook adds by itself is replaced by your text. It runs in the chat: no browser task, no background task.
+- **Outlook, Hotmail:** read through `outlook_mail` in the browser signed in on your Mac or PC (English or Spanish pages): list, search, open (never a browser task). If no Outlook browser is open, it opens the saved Outlook login first.
+- **Two Outlook mailboxes (0.59.2):** each answer names its mailbox; with both open, name one ("in my school Outlook") or it asks. A login that shows another mailbox than before is not read until you say which is right. Two personal accounts need separate Chrome profiles: `/manual machines`.
+- **A school or work Gmail without app passwords (0.59.2):** Google card › **Read a Gmail with Google sign-in**. It only reads. If the school blocks the app, only its administrator can allow it.
+- **Sign-in codes (0.59.2):** lists of emails hide a code that is in a subject. Ask for the code and you get it.
+- **Writing in Outlook:** say "make a draft in Outlook", "reply to Ana's last email with this" or "forward it to …" and give the text. One card (`outlook_compose`) carries the whole text as a file; after your approval it is typed and Outlook keeps it as a draft. A reply or a forward opens under the message it answers. Recipients go on the same card as email addresses; a name alone is looked up first, or you are asked. "Change the To line of the open draft" works the same way. Sending is always its own card. A signature Outlook adds by itself is replaced by your text.
 - The mailbox you name is the one read; if it cannot be reached, it says why and stops (it never swaps in another mailbox).
 - Marking read or unread and moving to Junk it does by itself.
 - `/emailsite SENDER SITE` says which website links in mail from SENDER belong to.
@@ -37,8 +40,8 @@ since: 0.1.0
 Drafted like email; sent only after `/smssend`.
 
 ## Status
-- Not proven (0.57.4): Gmail, Yahoo and AOL reading by app password; Gmail sending with Google sign-in; the Test read and Test send buttons.
-- Proven: Gmail and iCloud reading and drafting; sending after `/mailsend`; the Outlook reader in chat (Mac and PC).
+- Proven: Gmail and iCloud reading and drafting; sending after `/mailsend`; the Outlook reader in chat (Mac and PC); reading Gmail by app password on a new server (Dec 22).
+- Not proven: Yahoo and AOL; Gmail sending with Google sign-in; a school Gmail by Google sign-in; Spanish Outlook pages and two Outlook mailboxes in 0.59.2 (tested on stand-in pages).
 - Partly proven: Outlook inside background tasks; iCloud sender name and attachments through the relay (installed Dec 1; a sent attachment is not yet recorded).
 - Tested: long emails in parts (mail 0.9.8); trash; calendar changes.
 - Tested, not yet run live: writing in Outlook in one step (`outlook_compose`: new, reply, reply all, forward, the open form; 0.58.5 hotfixes 10 and 11).

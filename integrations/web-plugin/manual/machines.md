@@ -24,16 +24,17 @@ The reply says which machine and why when it matters.
 ## Everyday controls
 - `/homepause pc` sets a machine aside (`/homepause pc off` brings it back).
 - `/homeprofile shared|separate`: one Chrome profile for every task (default), or one per site.
+- **Two accounts on the same website** (two Hotmail, for example) need two profiles. One message at a time: `/homeprofile separate`, `/homesignin second https://outlook.live.com/mail/ mac`, sign in, `/homeready second mac`, `/homeprofile shared`.
 - `/homesignin SITE [mac|pc]` opens a visible window for you to sign in once; `/homeready SITE [mac|pc]` marks it signed in.
 - `/jobs` shows who holds each machine's browser.
 
 ## Installing or updating a worker
-- **A new computer (0.57.4):** Dashboard › **Machines › Add a computer › Make a join code** (once, 15 minutes). On the computer, run its installer (`PROCURATOR-for-Mac.pkg`; `PROCURATOR-for-Windows.cmd`; both on the release page) and paste the join line. Both screens show one pairing code; one approval adds its browser and pairs its vault.
+- **A new computer (0.57.4):** Dashboard › **Machines › Add a computer › Make a join code** (once, 15 minutes). On the computer, run its installer (`PROCURATOR-for-Mac.pkg`; `PROCURATOR-for-Windows.cmd`; both on the release page) and paste the whole join line: address, space, code. **NOT FINISHED** in its window means the computer is not added yet: open the installer again with a new join line. Both screens show one pairing code; one approval adds its browser and pairs its vault.
 - **Updating:** run the installer again; it keeps your sign-ins and does not ask to join again. The shell installers (`install-procurator-browser-mac.sh`; `install-procurator-browser-wsl.sh` in Ubuntu) do the same.
 - Check a machine with `python3 ~/Procurator/browser/browser_worker.py check` (ends with READY).
 
 ## Status
-Proven: the Mac and the PC as browsers, routing your machines first, the cloud fallback. Worker 1.8.1 (driver 0.47.1) ships with 0.57.5; run the installer on each machine after an update. Tested, not proven: the join code, the Mac package and the Windows installer (not yet run on a real PC). The page watch is tested (unit tests, and lab pages in a real Chrome on Linux), not yet proven on the Mac or the PC.
+Proven: the Mac and the PC as browsers, routing your machines first, the cloud fallback. Worker 1.8.1 (driver 0.47.1) ships with 0.57.5; run the installer on each machine after an update. Partly proven: the join code and the Mac package (one new owner's Mac, Dec 22). Not proven: the Windows installer (not yet run on a real PC). The page watch is tested (unit tests, and lab pages in a real Chrome on Linux), not yet proven on the Mac or the PC.
 
 ## The page watch (worker 1.7.26 and later)
 A website's own scripts can run away: the page uses a whole processor or more, its memory grows, and it stops answering. On Dec 2 one such page reached 14 GB. The worker now looks at its own browsers every 10 seconds and stops a page process that

@@ -12,7 +12,7 @@ export const OUTLOOK_TOOL='Read Outlook mail in ONE call each, through the brows
 export function outlookArgs(a={}){
  const out={op:a.op};
  if(a.session_id)out.id=a.session_id;
- for(const k of ['query','folder','message_id','limit','whole_conversation','max_chars','mailbox'])if(a[k]!==undefined&&a[k]!==null&&a[k]!=='')out[k]=a[k];
+ for(const k of ['query','folder','message_id','limit','whole_conversation','max_chars','mailbox','show_codes'])if(a[k]!==undefined&&a[k]!==null&&a[k]!=='')out[k]=a[k];
  return out;
 }
 // 0.58.5 hotfix 10 (Dec 22): writing in Outlook had no step of its own. The assistant pressed New mail beside the message list,
@@ -65,6 +65,7 @@ export function registerSitePolicy(api,call,ownerContext){
     limit:{type:'integer',minimum:1,maximum:50,description:'search/list: how many rows. Default 20.'},
     whole_conversation:{type:'boolean',description:'open: false leaves folded earlier messages folded (previews only). Default true.'},
     max_chars:{type:'integer',minimum:2000,maximum:60000,description:'open: text budget. Default 24000.'},
+    show_codes:{type:'boolean',description:'search/list: true only when the owner asks for a sign-in code itself; otherwise codes stay hidden.'},
     mailbox:{type:'string',maxLength:254,description:'Which Outlook, when there is more than one: the saved login\'s name (web_site_logins) or the email address.'},
     session_id:{type:'string',maxLength:40,description:'Optional. Without it, the open Outlook browser is used.'}},required:['op'],additionalProperties:false},
   async execute(_id,args){try{ctx.assertInvocationCurrent?.();STEP_MEMORY.clear();return text(await call('outlook_mail',outlookArgs(args)));}catch(e){return {...text({error:String(e?.message||e)}),isError:true};}}

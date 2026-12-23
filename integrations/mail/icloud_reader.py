@@ -212,6 +212,8 @@ def fetched_messages(chunks, requested):
 
 
 class ICloudReader(ICloudMailbox):
+    tools = 'icloud'          # which tools the hints name (0.59.2: a Gmail, Yahoo or AOL mailbox was sent to the iCloud ones)
+
     @staticmethod
     def inventory(client):
         ok, rows = client.list()
@@ -336,6 +338,47 @@ class ICloudReader(ICloudMailbox):
                 **{k: str(message.get(k, ''))[:(300 if k == 'subject' else 250)] for k in ('from', 'subject', 'date', 'message-id')},
                 'from_address': address[:250], 'authentication_results': auth, 'links': message_links(message)}
 
+    def whole_text(self, record, message, offset, whole):
+        """The text of one parsed message, a page at a time, into its record. 0.59.2: on its own, for IMAP and for a Gmail read with the
+        Google sign-in (gmail_reader.py)."""
+        # 0.58.5 hotfix 6 (T-150): one message read in full carries Cc and the whole address lines (they were cut at 250
+        # characters, and Cc was missing), so a verbatim record of it is complete.
+        for k in ('from', 'to', 'cc'):
+            value = str(message.get(k, '') or '')[:4000]
+            if value or k != 'cc':
+                record[k] = value
+        part = message.get_body(preferencelist=('plain', 'html'))
+        content = '(No readable body in this message.)'
+        if part:
+            try:
+                content = str(part.get_content())
+            except (LookupError, UnicodeError):
+                content = (part.get_payload(decode=True) or b'').decode('utf-8', errors='replace')
+            if part.get_content_type() == 'text/html':
+                parser = PlainHTML()
+                parser.feed(content)
+                content = ''.join(parser.parts)
+        total = len(content)
+        if offset > total:
+            raise ValueError('offset %d is past the end of this message text (%d characters).' % (offset, total))
+        record.update(body=content[offset:offset + BODY_PAGE], body_offset=offset, body_chars=total, attachments_downloaded=False)
+        # 0.9.3: attachments can be read now (mail_icloud_attachments, then mail_icloud_attachment_read).
+        names = [str(p.get_filename() or p.get_content_type())[:120] for p in message.iter_attachments()][:10]
+        if names or message.get_content_type() == 'multipart/mixed':
+            record.update(attachments_seen=names, attachments_hint='List them with mail_%s_attachments (same %sfolder_id, uidvalidity, uid) and read one with mail_%s_attachment_read.' % (self.tools, 'mailbox, ' if self.tools == 'imap' else '', self.tools))
+        while len(json.dumps(record).encode()) > 60000 and len(record['body']) > 1000:
+            record['body'] = record['body'][:int(len(record['body'])*0.8)]   # the rest comes with next_offset
+        end = offset + len(record['body'])
+        record['next_offset'] = end if end < total else None
+        record['body_complete'] = whole and end >= total
+        record['excerpt_only'] = not record['body_complete']
+        if record['next_offset'] is not None:
+            record['how_to_continue'] = ('More text follows: read again with offset=%d (same uid, uidvalidity and folder_id) '
+                                         'until body_complete is true.' % end)
+        elif not whole:
+            record['how_to_continue'] = ('This email is larger than %d MB (attachments); its text was read from the first %d MB. '
+                                         'Read the attachments with the attachment tools.' % (READ_BYTES // 1048576, READ_BYTES // 1048576))
+
     def browse(self, folder_id='inbox', limit=25, before_uid=None, uidvalidity=None, filters=None, message_uid=None, offset=0):
         if not isinstance(folder_id, str) or not re.fullmatch(r'inbox|f_[a-f0-9]{16}', folder_id):
             raise ValueError('Use a folder_id returned by mail_icloud_folders.')
@@ -415,44 +458,7 @@ class ICloudReader(ICloudMailbox):
                     record = {'uid': identifier, 'unread': unread,
                               **{k: str(message.get(k, ''))[:(300 if k == 'subject' else 250)] for k in ('from', 'to', 'subject', 'date', 'message-id')}}
                     if message_uid:
-                        # 0.58.5 hotfix 6 (T-150): one message read in full carries Cc and the whole address lines (they were cut at 250
-                        # characters, and Cc was missing), so a verbatim record of it is complete.
-                        for k in ('from', 'to', 'cc'):
-                            value = str(message.get(k, '') or '')[:4000]
-                            if value or k != 'cc':
-                                record[k] = value
-                        whole = len(raw) < READ_BYTES     # a partial fetch shorter than asked for is the whole message
-                        part = message.get_body(preferencelist=('plain', 'html'))
-                        content = '(No readable body in this message.)'
-                        if part:
-                            try:
-                                content = str(part.get_content())
-                            except (LookupError, UnicodeError):
-                                content = (part.get_payload(decode=True) or b'').decode('utf-8', errors='replace')
-                            if part.get_content_type() == 'text/html':
-                                parser = PlainHTML()
-                                parser.feed(content)
-                                content = ''.join(parser.parts)
-                        total = len(content)
-                        if offset > total:
-                            raise ValueError('offset %d is past the end of this message text (%d characters).' % (offset, total))
-                        record.update(body=content[offset:offset + BODY_PAGE], body_offset=offset, body_chars=total, attachments_downloaded=False)
-                        # 0.9.3: attachments can be read now (mail_icloud_attachments, then mail_icloud_attachment_read).
-                        names = [str(p.get_filename() or p.get_content_type())[:120] for p in message.iter_attachments()][:10]
-                        if names or message.get_content_type() == 'multipart/mixed':
-                            record.update(attachments_seen=names, attachments_hint='List them with mail_icloud_attachments (same folder_id, uidvalidity, uid) and read one with mail_icloud_attachment_read.')
-                        while len(json.dumps(record).encode()) > 60000 and len(record['body']) > 1000:
-                            record['body'] = record['body'][:int(len(record['body'])*0.8)]   # the rest comes with next_offset
-                        end = offset + len(record['body'])
-                        record['next_offset'] = end if end < total else None
-                        record['body_complete'] = whole and end >= total
-                        record['excerpt_only'] = not record['body_complete']
-                        if record['next_offset'] is not None:
-                            record['how_to_continue'] = ('More text follows: read again with offset=%d (same uid, uidvalidity and folder_id) '
-                                                         'until body_complete is true.' % end)
-                        elif not whole:
-                            record['how_to_continue'] = ('This email is larger than %d MB (attachments); its text was read from the first %d MB. '
-                                                         'Read the attachments with the attachment tools.' % (READ_BYTES // 1048576, READ_BYTES // 1048576))
+                        self.whole_text(record, message, offset, len(raw) < READ_BYTES)     # a partial fetch shorter than asked for is the whole message
                     size = len(json.dumps(record).encode())
                     if output and output_bytes+size > 65000:
                         more = True

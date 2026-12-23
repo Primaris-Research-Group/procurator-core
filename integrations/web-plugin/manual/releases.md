@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.59.2 (driver 0.48.1, worker 1.9.3, mail 0.9.16) | Dec 23 | Fixes from the first new owner's install: "Is this you?", clear installers; two Outlook mailboxes; Spanish Outlook; heavy research costs less |
 | 0.59.1 (mail 0.9.15, voice 0.10.0) | Dec 22 | Calls and Google on a new server; orders by phone (`/callme`); calls in Spanish |
 | 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing; Outlook writing in one step; attachments on every mailbox; long email records in Docs; ready for PROCURATOR-X 0.4 |
 | 0.58.9 | Dec 21 | The dashboard, sign-in, setup and installers in the look of the website; Settings › Appearance (dark, light) |

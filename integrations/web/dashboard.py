@@ -943,7 +943,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.Va
             if len(parts) == 3 and parts[0] == 'live' and parts[2] == 'reveal':
                 return {**self.broker.call('live_reveal_request', {'task': parts[1], 'session': self.sessions.h(sid)[:12]}, True), 'message': 'Confirm in Telegram with the /livereveal line.'}
             if parts == ['oauth', 'begin']:
-                r = self.broker.call('oauth_begin', {'provider': body.get('provider')}, True)
+                r = self.broker.call('oauth_begin', {'provider': body.get('provider'), 'purpose': body.get('purpose')}, True)
                 return {'go': r['url'], 'message': 'Opening the provider\'s sign-in…'}
             if parts == ['connector', 'set']:   # 0.51.2: the remote connector (connector_http.py)
                 a = {'on': bool(body.get('on'))} if 'on' in body else {'matter': body.get('matter'), 'allow': bool(body.get('allow'))}

@@ -1,4 +1,4 @@
-"""A stand-in for Google's Calendar, Tasks, People, Drive and Docs interfaces, for the tests of google_api.py. It keeps what it is
+"""A stand-in for Google's Calendar, Tasks, People, Drive, Docs and Gmail (reading) interfaces, for the tests of google_api.py. It keeps what it is
 given, checks the token and the permission of every request as Google does, and records each one."""
 import json
 import re
@@ -6,6 +6,7 @@ import urllib.parse
 
 CAL, TASKS, PEOPLE, CONTACTS = 'https://www.googleapis.com/auth/calendar', 'https://www.googleapis.com/auth/tasks', 'people', 'https://www.googleapis.com/auth/contacts.readonly'
 DRIVE = 'https://www.googleapis.com/auth/drive'
+GMAIL_READ = 'https://www.googleapis.com/auth/gmail.readonly'
 
 
 class FakeGoogle:
@@ -18,6 +19,8 @@ class FakeGoogle:
         self.warm = False
         self.files = {'root': {'id': 'root', 'name': 'My Drive', 'mimeType': 'application/vnd.google-apps.folder', 'parents': []}}
         self.text = {}
+        self.mail, self.labels = [], [{'id': 'INBOX', 'name': 'INBOX', 'type': 'system'}, {'id': 'SENT', 'name': 'SENT', 'type': 'system'}, {'id': 'SPAM', 'name': 'SPAM', 'type': 'system'},
+                                      {'id': 'UNREAD', 'name': 'UNREAD', 'type': 'system'}, {'id': 'CATEGORY_PROMOTIONS', 'name': 'CATEGORY_PROMOTIONS', 'type': 'system'}, {'id': 'Label_7', 'name': 'Cursos/Física', 'type': 'user'}]
 
     def new(self, prefix):
         self.n += 1
@@ -29,15 +32,20 @@ class FakeGoogle:
         self.text[fid] = text
         return fid
 
-    def __call__(self, method, url, headers, data=None, timeout=60):
+    def add_mail(self, raw, at, labels=('INBOX', 'UNREAD')):
+        self.mail.append({'id': '%016x' % (0x18c0000000000000 + len(self.mail) * 7919), 'raw': raw, 'at': at, 'labels': list(labels)})
+        return self.mail[-1]['id']
+
+    def __call__(self, method, url, headers, data=None, timeout=60, limit=None):
         u = urllib.parse.urlsplit(url)
         qs = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
+        qs.update({'headers': [v for k, v in urllib.parse.parse_qsl(u.query) if k == 'metadataHeaders']} if 'metadataHeaders' in qs else {})
         self.calls.append((method, u.path, qs, data))
         no = lambda code, msg, **kw: (code, json.dumps({'error': {'code': code, 'message': msg, **kw}}).encode())
         if headers.get('Authorization') != 'Bearer ' + self.token:
             return no(401, 'Invalid Credentials')
-        api = 'calendar' if '/calendar/' in u.path else 'tasks' if u.netloc.startswith('tasks') else 'contacts' if u.netloc.startswith('people') else 'docs' if u.netloc.startswith('docs') else 'drive'
-        if {'calendar': CAL, 'tasks': TASKS, 'contacts': CONTACTS, 'docs': DRIVE, 'drive': DRIVE}[api] not in self.scopes:
+        api = 'mail' if u.netloc.startswith('gmail') else 'calendar' if '/calendar/' in u.path else 'tasks' if u.netloc.startswith('tasks') else 'contacts' if u.netloc.startswith('people') else 'docs' if u.netloc.startswith('docs') else 'drive'
+        if {'mail': GMAIL_READ, 'calendar': CAL, 'tasks': TASKS, 'contacts': CONTACTS, 'docs': DRIVE, 'drive': DRIVE}[api] not in self.scopes:
             return no(403, 'Request had insufficient authentication scopes.', details=[{'reason': 'ACCESS_TOKEN_SCOPE_INSUFFICIENT'}])
         if api in self.off:
             return no(403, 'API has not been used in project 123 before or it is disabled.', details=[{'reason': 'SERVICE_DISABLED'}])
@@ -146,3 +154,34 @@ class FakeGoogle:
             return self.text[f['id']].encode()
         keep = qs['fields'].split(',')
         return {k: v for k, v in f.items() if k in keep}
+
+    def do_mail(self, method, path, qs, data):
+        """gmail/v1/users/me/… : labels, a search (words in quotes, from:/subject:/to:, after:/before: in seconds, is:unread) and one message."""
+        assert method == 'GET', 'this connection only reads'
+        if path[4] == 'labels':
+            return {'labels': self.labels}
+        head = lambda m, h: next((l.split(': ', 1)[1] for l in m['raw'].decode('utf-8', 'replace').split('\n\n', 1)[0].split('\n') if l.lower().startswith(h.lower() + ': ')), '')
+        if len(path) == 5:
+            rows = [m for m in self.mail if (qs['labelIds'] in m['labels'] if 'labelIds' in qs else not {'SPAM', 'TRASH'} & set(m['labels']))]
+            assert 'SPAM' != qs.get('labelIds') or qs.get('includeSpamTrash') == 'true'
+            q = qs.get('q', '')
+            for name, word in re.findall(r'(from:|to:|subject:|)"([^"]*)"', q):
+                rows = [m for m in rows if word.lower() in (head(m, name[:-1]) if name else m['raw'].decode('utf-8', 'replace')).lower()]
+            for name, n in re.findall(r'(after|before):(\d+)', q):
+                rows = [m for m in rows if (m['at'] // 1000 >= int(n) if name == 'after' else m['at'] // 1000 < int(n))]
+            if 'is:' in q:
+                rows = [m for m in rows if ('UNREAD' in m['labels']) == ('is:unread' in q)]
+            assert not re.sub(r'(?:from:|to:|subject:|)"[^"]*"|(?:after|before):\d+|is:(?:un)?read|\s', '', q), 'unquoted words in the search: ' + q
+            rows.sort(key=lambda m: -m['at'])
+            n = int(qs['maxResults'])
+            return {'messages': [{'id': m['id'], 'threadId': m['id']} for m in rows[:n]], **({'nextPageToken': 'x'} if len(rows) > n else {})}
+        m = next((m for m in self.mail if m['id'] == path[5]), None)
+        if not m:
+            return None
+        out = {'id': m['id'], 'internalDate': str(m['at']), 'labelIds': m['labels'], 'sizeEstimate': m.get('size', len(m['raw']))}
+        if qs['format'] == 'raw':
+            import base64
+            out['raw'] = base64.urlsafe_b64encode(m['raw']).decode().rstrip('=')
+        if qs['format'] == 'metadata':
+            out['payload'] = {'headers': [{'name': h, 'value': head(m, h)} for h in qs['headers'] if head(m, h)]}
+        return out

@@ -305,8 +305,15 @@ class OAuthStore:
         p = self.providers[provider]
         return p['own_scopes'] if p.get('own_scopes') and self.own_client_id(provider) else p['scopes']
 
-    def begin(self, provider, redirect_uri):
+    def begin(self, provider, redirect_uri, purpose=None):
         p = self.provider(provider)
+        want = self.scopes(provider)
+        if purpose is not None:                        # 0.59.2: one extra permission, asked by its own button only
+            want = (p.get('purposes') or {}).get(purpose) if isinstance(purpose, str) else None
+            if not want:
+                raise OAuthError('That kind of connection is not available.')
+            if not self.own_client_id(provider):
+                raise OAuthError('This needs the server\'s own %s client first (step 1 on the card).' % p['title'].split(' (')[0])
         state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
         sent_state = state
         if self.uses_relay(provider):                  # 0.57.4: the shared app returns through the relay, then here
@@ -316,7 +323,7 @@ class OAuthStore:
             self.relay_register(relay, origin)
             redirect_uri, sent_state = relay + '/oauth/callback', self._wrap_state(state, origin)
         q = {'response_type': 'code', 'client_id': self.client_id(provider),
-             'redirect_uri': redirect_uri, 'scope': ' '.join(self.scopes(provider)), 'state': sent_state}
+             'redirect_uri': redirect_uri, 'scope': ' '.join(want), 'state': sent_state}
         if not q['client_id']:
             raise OAuthError('%s has no client id configured (Setup > Connections, advanced).' % p['title'])
         q.update(p.get('extra_auth') or {})  # e.g. Google: access_type=offline + prompt=consent so a refresh token is issued
@@ -341,6 +348,9 @@ class OAuthStore:
         if self.now() - flow['created'] > 600:
             raise OAuthError('The sign-in took longer than 10 minutes. Start again.')
         if error:
+            known = (self.providers.get(flow['provider']) or {}).get('refusals') or {}
+            if str(error) in known:
+                raise OAuthError(known[str(error)])
             raise OAuthError('The provider did not grant access (%s). Nothing was connected.' % re.sub(r'[^\w .-]', '', str(error))[:60])
         if not isinstance(code, str) or not 8 <= len(code) <= 2000:
             raise OAuthError('No authorization code came back. Nothing was connected.')

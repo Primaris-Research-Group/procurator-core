@@ -1,7 +1,7 @@
 ---
 title: Add a Mac
 product: core
-release: 0.58.8
+release: 0.59.2
 status: proven
 audience: owner
 ---
@@ -15,7 +15,7 @@ Your Mac becomes a browser for your assistant: its tasks open in a Chrome window
 
 1. On your dashboard, open **Machines › Add a computer** and press **Make a join code** (it works once, for 15 minutes).
 2. On the Mac, download [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg) and open it. It brings its own Node.js and Python (no Homebrew, no Command Line Tools); **Google Chrome** is the one thing to install first. It asks for an administrator password once, and a **Set Up PROCURATOR** window then opens by itself, in the Mac's language (press **E** for Spanish, **N** for English).
-3. Paste the join line when the window asks for it.
+3. Paste the whole join line when the window asks for it: address, space, code. If something is missing, the window says what and asks again. **NOT FINISHED** at the end means that this Mac is not added yet: open the installer again and paste a new join line.
 4. The Mac and your dashboard show the same **pairing code**. If they match, tap **Same code: add it** on your phone.
 
 That one approval registers the Mac's browser and pairs it with your vault, so you can skip steps 1, 2 and 4 below and go to [step 3](#3-sign-in-to-your-sites-once). The package is a preview and is not signed yet: macOS asks you to confirm it once ([how](downloads.md)). It has automated tests and is being run on new Macs now; the terminal way below is the one proven in daily use.

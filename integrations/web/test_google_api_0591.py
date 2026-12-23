@@ -227,7 +227,7 @@ class Mail(Base):
         old = os.environ.get('PROCURATOR_OWNER_FILE')
         os.environ['PROCURATOR_OWNER_FILE'] = str(f)
         try:
-            for tz, want in (('America/Guayaquil', 'America/Guayaquil'), ('Nowhere/City', None)):
+            for tz, want in (('America/Bogota', 'America/Bogota'), ('Nowhere/City', None)):
                 f.write_text(json.dumps({'timezone': tz}))
                 got = m.owner_tz()
                 self.assertTrue(got == want if want else got != tz, got)

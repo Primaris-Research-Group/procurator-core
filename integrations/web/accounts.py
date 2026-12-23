@@ -67,7 +67,7 @@ PROVIDERS = {
     'gmail': {
         'title': 'Google (Gmail)',
         'password_label': 'App password',
-        'password_help': 'myaccount.google.com/apppasswords (2-Step Verification must be on). 16 letters, shown once. Not your Google password. Work/school (Workspace) accounts cannot make app passwords — use "Sign in with Google" instead.',
+        'password_help': 'myaccount.google.com/apppasswords (2-Step Verification must be on). 16 letters, shown once. Not your Google password. Some school and work accounts cannot make one: read those with "Read a Gmail with Google sign-in" on the Google card.',
         'password_url': 'https://myaccount.google.com/apppasswords',
         'imap': ('imap.gmail.com', 993), 'smtp': ('smtp.gmail.com', 587),
         'caldav': None, 'carddav': None,
@@ -77,7 +77,7 @@ PROVIDERS = {
         'steps': ['Open myaccount.google.com/security and turn on 2-Step Verification if it is off (Google requires it for app passwords).',
                   'Open myaccount.google.com/apppasswords, type "PROCURATOR" as the app name and press Create.',
                   'Google shows 16 letters in four groups once. Copy them and paste them below, with your Gmail address.'],
-        'mistakes': 'Work or school Google accounts (Google Workspace) cannot make app passwords any more; connect a personal Gmail here. If the apppasswords page says the setting is not available, 2-Step Verification is still off.',
+        'mistakes': 'If the page says the setting is not available: turn on 2-Step Verification, wait a few minutes and open it again. If it still says so, the school or company that runs the account has switched app passwords off. Then use "Read a Gmail with Google sign-in" on the Google card.',
     },
     # 0.57.4 (plan D1): Yahoo and AOL by app password, read only (the mail broker reads them with mail_imap_*; sending stays on
     # Gmail and iCloud). Server names and the app-password pages from each provider's help (help.yahoo.com SLN4075 / SLN15241,
@@ -138,6 +138,13 @@ GOOGLE_OAUTH = {
     # it never deletes or shares a file). The shared client goes on without it: a restricted scope there would need Google's audit.
     'own_scopes': ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/calendar', 'https://www.googleapis.com/auth/contacts.readonly',
                    'https://www.googleapis.com/auth/tasks', 'https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/drive'],
+    # 0.59.2: a Gmail that has no app passwords (many school and work accounts, some personal ones) could not be read at all. Reading it
+    # with the sign-in is a permission of its own, asked only by its own button and only with the server's own client: a restricted
+    # scope on the shared client would need Google's audit. It reads; it cannot send, change or delete mail.
+    'purposes': {'gmail_read': ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/gmail.readonly']},
+    'refusals': {'admin_policy_enforced': 'The school or company that runs this account does not allow this app, and only its administrator can change that. Nothing was connected.',
+                 'org_internal': 'This Google client only accepts accounts of its own organization. In Google Cloud, set the audience to External. Nothing was connected.',
+                 'access_denied': 'Access was not allowed on Google\'s page. If Google said the app is blocked or needs an administrator, only the school or company can change that. Nothing was connected.'},
     'extra_auth': {'access_type': 'offline', 'prompt': 'consent', 'include_granted_scopes': 'true'},
     'note': 'Mail reading stays on IMAP (app password), so no restricted Gmail scope is requested. Until Google verifies the PROCURATOR client, '
             'the consent screen shows an "unverified app" warning (Advanced › continue) and the client is capped at 100 users.',
@@ -347,7 +354,7 @@ class Accounts:
             err = imap['error']
             if 'did not accept' in err:
                 err += {'icloud': ' Check the email is your Apple Account email and the password is a NEW app-specific password (not your Apple password).',
-                        'gmail': ' Check it is your Gmail address and a NEW app password; work/school (Workspace) accounts cannot use app passwords.'}.get(
+                        'gmail': ' Check it is your Gmail address and a NEW app password. If a school or company runs the account it may have switched app passwords off: use "Read a Gmail with Google sign-in" on the Google card instead.'}.get(
                             pid, ' Check the address and that the password is a NEW app password, not your account password.')
             return {'ok': False, 'services': services, 'error': err}
         if 'send' in p['services']:

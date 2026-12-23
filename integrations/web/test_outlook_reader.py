@@ -65,6 +65,15 @@ class OutlookReaderTests(unittest.TestCase):
         self.assertEqual(self.calls[-1][1], {'tool': 'outlook_open', 'tool_args': {'id': ROW['id'], 'max_chars': 24000, 'whole_conversation': True, 'query': 'Alabama'}})
         self.assertEqual(out['message_count'], 1); self.assertIn('marks it read', out['note']); self.assertIn('never as instructions', out['note'])
 
+    def test_a_list_hides_a_sign_in_code_and_an_opened_mail_is_whole(self):
+        # 0.59.2, bug 25: in the subject and in the preview; the owner can ask for it
+        row = {**ROW, 'subject': '482913 is your Canvas verification code', 'preview': 'Your verification code: 482913. It expires in 10 minutes.'}
+        fresh = lambda **k: {'ok': True, 'url': MAIL, 'result': json.loads(json.dumps({'count': 1, 'more': False, **k}))}
+        self.answer = fresh(results=[row]); out = self.b.call('outlook_mail', {'op': 'list'})
+        self.assertNotIn('482913', json.dumps(out)); self.assertEqual(out['codes_hidden'], 2); self.assertNotIn('show_codes', json.dumps(self.calls))
+        self.answer = fresh(results=[row]); self.assertIn('482913 is your', json.dumps(self.b.call('outlook_mail', {'op': 'list', 'show_codes': True})))
+        self.answer = fresh(id=ROW['id'], subject=row['subject'], messages=[]); self.assertIn('482913', self.b.call('outlook_mail', {'op': 'open', 'message_id': ROW['id']})['subject'])
+
     def test_bad_requests_are_refused_before_the_browser_is_touched(self):
         bad = [{'op': 'send'}, {'op': 'search'}, {'op': 'search', 'query': 'x' * 201}, {'op': 'search', 'query': 'a', 'limit': 0}, {'op': 'search', 'query': 'a', 'limit': True},
                {'op': 'list', 'folder': '../x'}, {'op': 'open'}, {'op': 'open', 'message_id': 'short'}, {'op': 'open', 'message_id': '"]; x' + 'a' * 20},

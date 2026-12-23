@@ -115,7 +115,7 @@ test('"call me at five": planned in the owner\'s time, kept in the file, called 
 });
 test('times in the owner\'s zone, summer and winter',()=>{
  assert.equal(parseAt('2026-12-22 17:00','America/New_York'),Date.parse('2026-12-22T22:00:00Z'));assert.equal(parseAt('2026-07-01 17:00','America/New_York'),Date.parse('2026-07-01T21:00:00Z'));
- assert.equal(parseAt('2026-12-22 17:00','America/Guayaquil'),Date.parse('2026-12-22T22:00:00Z'));assert.equal(parseAt('2027-03-14 12:00','America/New_York'),Date.parse('2027-03-14T16:00:00Z'));
+ assert.equal(parseAt('2026-12-22 17:00','America/Bogota'),Date.parse('2026-12-22T22:00:00Z'));assert.equal(parseAt('2027-03-14 12:00','America/New_York'),Date.parse('2027-03-14T16:00:00Z'));
  assert.equal(parseAt('2026-12-22T17:00-05:00'),Date.parse('2026-12-22T22:00:00Z'));
 });
 test('without the change in the phone engine nothing is placed, and it says what to run',async()=>{

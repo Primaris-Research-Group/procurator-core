@@ -52,7 +52,7 @@ class GoogleViews:
         st = self.broker.call('google_status', {}, True)
         can = '' if sid is None or self.vault_can_act(sid) else ' disabled'
         head = ('<section class="card wide" id="google"><h2>Google</h2><p class="sub">One sign-in turns on Calendar, Tasks, Contacts, Drive, Docs and sending from Gmail. '
-                'Reading Gmail uses an app password instead (Accounts page).</p><div class="msg" id="google-msg" role="status" aria-live="polite" hidden></div>')
+                'Reading Gmail uses an app password (Accounts page); a Gmail that has none is read with its own sign-in, below.</p><div class="msg" id="google-msg" role="status" aria-live="polite" hidden></div>')
         sa = self.server_accounts() or {}
         if sa.get('calendar') and not st['connected']:
             return head + '<p>Google is already connected on this server by its own program (bin/connect-google.py). Nothing to do here.</p></section>'
@@ -75,7 +75,7 @@ class GoogleViews:
         connect = '<button class="%s" data-post="/oauth/begin" data-body=\'{"provider":"google"}\' data-msg="#google-msg"%s>%s</button>'
         if not st['connected']:
             step2 = '<h3>2. Connect</h3>%s<div class="actions">%s</div>' % (warn, connect % ('primary', '' if ready else ' disabled', 'Connect Google'))
-            return head + client + step2 + '</section>'
+            return head + client + step2 + self.google_mail(st, own, can) + '</section>'
         rows = {c['feature']: c for c in (getattr(self, '_google_test', None) or {}).get('checks', []) if (self._google_test or {}).get('address') == st['address']}
         items = []
         for f, (_, _, name) in G.FEATURES.items():
@@ -85,10 +85,32 @@ class GoogleViews:
             items.append('<li><span class="chip %s">%s</span> <span>%s</span>%s</li>' % ('ok' if good else 'attention', label, esc(name), ' <span class="sub">%s</span>' % self.google_why(c['why']) if c and c['why'] else ''))
         missing = [G.FEATURES[f][2] for f, on in st['features'].items() if not on]
         again = ('<p class="msg bad">Some boxes were not ticked. Connect again and leave every box ticked.</p>' if missing else '')
-        grants = [g for g in self.broker.call('oauth_list', {}, True)['grants'] if g['provider'] == 'google']
+        grants = self.google_grants(st['address'])
         off = ''.join('<button class="small danger" data-post="/oauth/disconnect" data-body=\'{"grant":"%s"}\' data-msg="#google-msg" data-confirm="Disconnect Google? Calendar, Tasks, Contacts, Drive, Docs and sending from Gmail stop."%s>Disconnect</button>' % (esc(g['id']), can) for g in grants[:1])
         return head + ('<p><span class="chip ok">connected</span> <b>%s</b></p><ul class="plain">%s</ul>%s<div class="actions"><button class="primary" data-post="/google/test" data-body="{}" data-msg="#google-msg">Test Google</button> '
-                       '%s %s</div>%s</section>') % (esc(st['address']), ''.join(items), again, connect % ('small', '', 'Connect again'), off, client)
+                       '%s %s</div>%s%s</section>') % (esc(st['address']), ''.join(items), again, connect % ('small', '', 'Connect again'), off, client, self.google_mail(st, own, can))
+
+    def google_grants(self, address):
+        """The sign-ins of one Google account, newest first (connecting again leaves the older one in the list)."""
+        rows = [g for g in self.broker.call('oauth_list', {}, True)['grants'] if g['provider'] == 'google' and g['display'] == address]
+        return sorted(rows, key=lambda g: -(g.get('connected') or 0))
+
+    def google_mail(self, st, own, can):
+        """0.59.2: a Gmail without app passwords (many school and work accounts), read with a sign-in of its own."""
+        rows = []
+        for m in st.get('mail') or []:
+            g = self.google_grants(m['address'])[:1]
+            off = ('<button class="small danger" data-post="/oauth/disconnect" data-body=\'{"grant":"%s"}\' data-msg="#google-msg" data-confirm="Disconnect this Gmail? The assistant stops reading it."%s>Disconnect</button>'
+                   % (esc(g[0]['id']), can)) if g and m['address'] != st['address'] else ''
+            rows.append('<li><span class="chip ok">reading</span> <b>%s</b> %s</li>' % (esc(m['address']), off))
+        return ('<h3>Read a Gmail with Google sign-in</h3><p class="sub">For a Gmail that has no app passwords, as many school and work accounts. It asks Google for one permission: '
+                'to read the mail of the account you choose. It cannot send, change or delete anything.</p>%s'
+                '<div class="actions"><button class="small" data-post="/oauth/begin" data-body=\'{"provider":"google","purpose":"gmail_read"}\' data-msg="#google-msg"%s>%s</button></div>%s'
+                '<details><summary>Google says the app is blocked, or that an administrator must allow it</summary><p>The school or company decides that, and nothing here can change it. Two ways are left:</p><ul class="plain">'
+                '<li>Ask its administrator to allow this app. They need the client ID of step 1.</li>'
+                '<li>In that Gmail, open Settings › Forwarding and send a copy to your own Gmail, if the school or company allows it.</li></ul></details>') % (
+                    '<ul class="plain">%s</ul>' % ''.join(rows) if rows else '', '' if own else ' disabled', 'Connect another' if rows else 'Connect a Gmail for reading',
+                    '' if own else '<p class="sub">It needs step 1 first: this server\'s own Google client.</p>')
 
     @staticmethod
     def google_why(text):

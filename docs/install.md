@@ -1,7 +1,7 @@
 ---
 title: Install on a server
 product: core
-release: 0.58.8
+release: 0.59.2
 status: partly proven
 audience: owner
 ---
@@ -18,6 +18,18 @@ You paste two lines once, in step 2. Everything after that happens on web pages,
 | [3. Open the setup link](#3-open-the-setup-link-5-minutes-in-your-browser) | Your browser and your phone | 5 minutes |
 | [4. Add your Mac or PC](#4-add-your-mac-or-pc-5-minutes-each) | A downloaded installer and one approval on your phone | 5 minutes each |
 | [5. Finish from the Setup guide](#5-finish-from-the-setup-guide) | Your dashboard | As you need each part |
+
+### Which screen is this?
+
+Three screens take part, and they look alike. Check the screen before you paste or open anything.
+
+| What | Which screen | How you know it | Never |
+|---|---|---|---|
+| The two install lines, and every `sudo procurator …` line | **The server's console**: your provider's website › your server › **Console** | The line starts with `root@` | In the Terminal of your own Mac or PC. If you do it on a Mac by mistake, the installer says so and changes nothing |
+| The setup link (four steps) | **Your phone**, or the browser of any computer. The phone is easiest: Telegram and the passkey are there | The page says PROCURATOR, on your server's address | In a chat, an email or a screenshot. Whoever opens it becomes the owner |
+| The Mac or Windows installer | **The computer you are adding** | A file you download and double-click. Its window asks for the **join line** | On the server |
+| The join line (address, space, code) | **The installer's window** on that computer. You make it on the dashboard: **Machines › Add a computer** | It starts with `https://` and ends with a code | In the server's console |
+| Commands that start with `/` | **Telegram**, one per message | Your bot answers | In a console |
 
 ## 1. Rent a small server (5 minutes)
 
@@ -49,6 +61,10 @@ It installs Docker, the gateway, the brokers and the dashboard, turns on HTTPS, 
       https://203-0-113-10.sslip.io/assistant/dashboard/setup/…
 ```
 
+**The link is a key.** Whoever opens it becomes the owner of the server, so do not photograph it or paste it anywhere. If someone else has seen it, `sudo procurator setup-link` makes a new one, with a code to scan, and the old one stops working.
+
+The installer runs one at a time: a second copy pasted while it works is refused, and nothing is changed twice.
+
 It also installs one command for the server's own chores, `sudo procurator` ([below](#the-procurator-command)).
 
 ## 3. Open the setup link (5 minutes, in your browser)
@@ -57,8 +73,8 @@ The page has four steps:
 
 1. **Your AI model key.** It links to console.anthropic.com › API keys. Make a key, paste it, and the page checks it.
 2. **Your Telegram bot.** The page walks you through @BotFather on your phone: `/newbot`, a name, then a username ending in `bot`. Paste the token BotFather sends, and the page shows your bot's name.
-3. **Connect your phone.** Tap **Open my bot in Telegram** on your phone and press **Start**. The page shows the assistant restarting, and the bot messages you: *"PROCURATOR is set up and you are its owner."*
-4. **Your passkey.** The page makes a one-time link and shows it as a button and as a code to scan. Create the passkey **on the phone you will sign in with**, then download your recovery codes. The passkey is what approves vault sign-ins and anything on the dashboard that grants access.
+3. **Connect your phone.** Tap **Open my bot in Telegram** on your phone and press **Start**. The page then asks **Is this you?** with the name, user name and photo of the Telegram account that pressed Start. Look at it: a new phone number can open the account of whoever had that number before. Press **Yes** only for your own account; **No** forgets it and starts this step again. After that the bot messages you: *"PROCURATOR is set up and you are its owner."* If the button does nothing on a computer without Telegram, do it on your phone: the page has a code to scan and a line to send by hand.
+4. **Your passkey.** The page makes a one-time link and shows it as a button and as a code to scan. Create the passkey **on the phone you will sign in with**, then download your recovery codes. The passkey is what approves vault sign-ins and anything on the dashboard that grants access. **You're set up** appears only when the passkey exists, or when you choose **Finish without a passkey**.
 
 Then say hi to your bot. It asks a few short questions, one at a time: what to call you, how to refer to you, your city, what you do, what you want help with first, and your main email. Say "skip" to pass on any of them. Send `/welcome` any time to redo it.
 
@@ -72,7 +88,7 @@ The assistant browses on your own computers first: your sign-ins stay on them, a
 2. On the computer, download and run its installer:
     - **Mac:** [PROCURATOR-for-Mac.pkg](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Mac.pkg). It brings its own Node.js and Python; Google Chrome is the one thing to install first.
     - **Windows:** [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd). It installs Ubuntu on WSL when the PC has none, then everything the worker needs inside it.
-3. Paste the join line when the installer asks for it.
+3. Paste the whole join line when the installer asks for it: address, space, code. If something is missing it says what, and asks again. If its window ends with **NOT FINISHED**, this computer is not added yet: open the installer again and paste a new join line.
 4. The computer and your dashboard show the same **pairing code**. If they match, approve on your phone. That one approval adds the computer's browser and pairs it with your vault.
 
 These are preview installers and are not signed yet, so macOS and Windows each ask you to confirm once: [Download the installers](setup/downloads.md) shows the two clicks, the checksums, and what the installers do. Step by step, with the shell installers for people who prefer a terminal: [Add a Mac](setup/add-a-mac.md), [Add a Windows PC](setup/add-a-windows-pc.md), [Several computers](setup/several-computers.md), [A shared Windows PC](setup/shared-windows-pc.md).

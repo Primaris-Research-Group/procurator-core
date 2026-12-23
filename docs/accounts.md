@@ -9,11 +9,15 @@ only in `secrets/accounts/<id>.json` (mode 0600, never in chat, logs, the model 
 | Provider | Password to make | Live from the box | Needs the Mac companion | Needs Google sign-in |
 |---|---|---|---|---|
 | Apple (iCloud) | App-specific password: account.apple.com › Sign-In and Security › App-Specific Passwords | Mail (IMAP), Calendar (CalDAV), Contacts (CardDAV); Send when the host can reach port 587 | Reminders, Notes, iMessage, Send when the host blocks SMTP | — |
-| Google (Gmail) | App password: myaccount.google.com/apppasswords (2-Step Verification on; not for Workspace accounts) | Mail (IMAP), Send (SMTP) | — | Calendar, Contacts, Tasks, Drive files |
+| Google (Gmail) | App password: myaccount.google.com/apppasswords (2-Step Verification on; some Workspace accounts cannot make one) | Mail (IMAP), Send (SMTP) | — | Calendar, Contacts, Tasks, Drive files |
 
 Why two routes for Google: reading Gmail through the API needs **restricted** scopes (`gmail.readonly`, `gmail.modify`) which require Google's
 CASA security audit for any shared client. IMAP with an app password reads the same mailbox with no scope at all, so the shared PROCURATOR
 OAuth client asks only for **sensitive** scopes (calendar, contacts.readonly, tasks, gmail.send, drive.file) — verification without an audit.
+
+The exception (0.59.2): a Gmail without app passwords, as many school and work accounts. With the server's **own** client, a separate button asks
+for `gmail.readonly` and nothing else, for that one account (`accounts.GOOGLE_OAUTH['purposes']`). The web service holds the token and can only read
+(`google_api.mail`); the mail service shows it as one more mailbox of the `mail_imap_*` tools (`integrations/mail/gmail_reader.py`).
 
 ## Google sign-in (Settings › Connections › Google)
 

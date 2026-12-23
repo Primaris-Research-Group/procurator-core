@@ -2,6 +2,39 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.2 — 2026-12-23 — what the first new owner's install showed: setup, installers, two Outlook mailboxes, and lighter research (web 0.59.2, mail 0.9.16, voice 0.10.0, worker 1.9.3, driver 0.48.1)
+
+On December 22 a new owner installed PROCURATOR in Spanish on a new server, with an iPhone and a Mac. This release fixes what got in the way. A new worker version, so the dashboard asks each connected computer to update once.
+
+**Setup**
+
+- **"Is this you?"** After Start is pressed, the setup page shows the name, user name and photo of that Telegram account and asks before it makes it the owner. A new phone number had opened the account of the person who had that number before.
+- **The bot answers a plain Start** ("open me from the setup page") instead of staying silent, and the page has a code to scan and a line to send by hand for a computer without Telegram.
+- **"You're set up" waits for the passkey**, or for an explicit "Finish without a passkey".
+- **The warning about the setup link stands above the link and its code**, in words about screenshots, and `sudo procurator setup-link` shows the code too.
+
+**Installers**
+
+- **A join line that fails is explained and asked for again**, up to five times, and the window says NOT FINISHED when the computer was not added (it ended with "Done").
+- **One server installer at a time**, and lines pasted ahead are not taken as answers.
+- **An add-on that does not fit the new version is found before anything is downloaded or changed.**
+- No example of a website the new owner does not have; the remaining English lines of the Spanish install and of the Accounts page are translated.
+- The guides say which step belongs on which screen: the server's console, the phone, or the computer being added.
+
+**Email**
+
+- **Outlook and Hotmail in Spanish**: unread mail, searches and the sender of an opened mail are read as on English pages. Another language is named in the answer.
+- **Two Outlook mailboxes**: every answer names its mailbox (`outlook_boxes.py`). With two open and none named, nothing is read and both are listed. If a saved login shows another mailbox than before, nothing is read or typed until the owner says which is right. A second account of one browser keeps its own folders. A login signed in to its own Chrome profile keeps it.
+- **Sign-in codes in subjects are hidden when emails are listed** (iCloud, Gmail, Yahoo, AOL, Outlook, mission watches), unless the owner asks for the code. Order, booking and other numbers stay.
+- **A school or work Gmail without app passwords can be read** with a Google sign-in of its own, asked by its own button on the Google card and only with the server's own client. It asks for one permission, reading mail, and appears as one more mailbox. When the school blocks the app, the page says that only its administrator can allow it, and what is left.
+- A mission watch on iCloud mail never saw a message (it looked for the list under another name). It does now.
+
+**Research cost** (0.58.5 hotfix 12)
+
+- Copying the owner's own emails and records is no longer treated as research: it runs with the few tools it needs. Budgets hold inside a task's own sessions, and work saved so far is handed over in code when a budget is reached. It reads requests in Spanish as well.
+
+**Not proven:** this release has run on no real server yet. The Spanish Outlook labels come from Outlook's Spanish as it is known, not from a recorded page; two mailboxes, the school Gmail and the Windows installer are tested on stand-ins only.
+
 ## 0.59.1 — 2026-12-22 — phone calls and Google on a new server, orders by phone, calls in English and Spanish (web 0.59.1, mail 0.9.15, voice 0.10.0, worker 1.9.2, driver 0.48.0)
 
 Found while installing the first tester's server: both worked only where they had been set up by hand in November.

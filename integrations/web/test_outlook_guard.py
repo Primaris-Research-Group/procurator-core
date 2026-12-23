@@ -89,7 +89,7 @@ class ModelFacingTextTests(unittest.TestCase):
             self.assertIn(word, email)
         # 0.56.0: the manual is web-plugin/manual/*.md (support.mjs reads it).
         manual = (ROOT / 'web-plugin' / 'manual' / 'email.md').read_text(encoding='utf-8')
-        self.assertRegex(manual, r'\*\*Outlook \(work mail\):\*\* read only, through `outlook_mail`[^\n]*never a browser task')
+        self.assertRegex(manual, r'\*\*Outlook, Hotmail:\*\* read through `outlook_mail`[^\n]*never a browser task')
         self.assertIn('it never swaps in another mailbox', manual)
         self.assertRegex((ROOT / 'web-plugin' / 'manual' / 'status.md').read_text(encoding='utf-8'), r'\| Outlook reader in chat')
 

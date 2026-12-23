@@ -1,20 +1,20 @@
 {
   "product": "PROCURATOR",
-  "version": "0.59.1",
+  "version": "0.59.2",
   "channel": "public-preview",
   "openclaw_image": "pinned in .env (OPENCLAW_IMAGE) from compose.upstream.yaml, version 2026.10.9",
   "api_version": 1,
   "manifest_version": 2,
   "components": {
-    "web-plugin": "0.59.1",
-    "mail-plugin": "0.9.15",
+    "web-plugin": "0.59.2",
+    "mail-plugin": "0.9.16",
     "voice-plugin": "0.10.0",
-    "web-broker": "0.59.1",
-    "mail-broker": "0.9.15",
-    "browser-worker": "1.9.2",
-    "browser-driver": "0.48.0"
+    "web-broker": "0.59.2",
+    "mail-broker": "0.9.16",
+    "browser-worker": "1.9.3",
+    "browser-driver": "0.48.1"
   },
-  "released": "2026-12-22",
+  "released": "2026-12-23",
   "addons": {
     "x": "PROCURATOR-X, from its own repository; it states the Core releases it works with (requires.core) and Core checks that range"
   },
