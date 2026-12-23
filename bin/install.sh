@@ -647,8 +647,8 @@ if [[ -r /dev/tty && -t 1 ]]; then
   fi
 fi
 echo
-tell "Optional later: phone calls (bin/connect-twilio.py), cloud browser (bin/connect-browserbase.py), Google sign-in (bin/set-oauth-client.sh google)." \
-     "Opcional, más adelante: llamadas (bin/connect-twilio.py), navegador en la nube (bin/connect-browserbase.py), inicio de sesión de Google (bin/set-oauth-client.sh google)."
+tell "Optional later, on the dashboard: Google (Settings > Connections), phone calls (Setup > Phone), cloud browser (Settings > API keys)." \
+     "Opcional, más adelante, en el panel: Google (Ajustes > Conexiones), llamadas (Configuración > Teléfono), navegador en la nube (Ajustes > Claves de API)."
 tell "Upgrade any time by running this installer again; nothing in .env, config/ or state/ is replaced." \
      "Actualice cuando quiera ejecutando de nuevo este instalador; no se reemplaza nada de .env, config/ ni state/."
 tell "Server commands: sudo procurator help   (what is set up and what is next: sudo procurator setup)" \

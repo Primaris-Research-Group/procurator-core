@@ -62,7 +62,7 @@ class GoogleViews:
                   '<li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud ↗</a> with the Google account that will own it, and make a project.</li>'
                   '<li><a href="%s" target="_blank" rel="noopener">Switch on the six services it uses ↗</a> (Calendar, Tasks, People, Gmail, Drive, Docs).</li>'
                   '<li>Google Auth Platform › Get started: any app name, audience <b>External</b>. Then Audience › <b>Publish app</b>. If it stays in testing, Google ends the connection after 7 days.</li>'
-                  '<li>Clients › Create client › <b>Web application</b>. Under Authorized redirect URIs paste this address:<br><code class="big" style="white-space:normal;overflow-wrap:anywhere">%s</code> <button class="small" type="button" data-copy="%s">Copy</button></li>'
+                  '<li>Clients › Create client › <b>Web application</b>. Under Authorized redirect URIs paste this address:<br><code style="white-space:normal;overflow-wrap:anywhere">%s</code> <button class="small" type="button" data-copy="%s">Copy</button></li>'
                   '<li>Paste the client ID and the client secret here. The secret is kept only on this server and is not shown again.</li></ol>'
                   '<form class="inline" data-post="/google/client" data-msg="#google-msg" autocomplete="off"><div><label for="google-cid">Client ID</label>'
                   '<input id="google-cid" name="client_id" required spellcheck="false" autocomplete="off" placeholder="….apps.googleusercontent.com"></div>'
