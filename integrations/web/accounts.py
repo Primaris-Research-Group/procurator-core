@@ -134,6 +134,10 @@ GOOGLE_OAUTH = {
     'revoke_url': 'https://oauth2.googleapis.com/revoke', 'pkce': True, 'kinds': ['person'],
     'scopes': ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/calendar', 'https://www.googleapis.com/auth/contacts.readonly',
                'https://www.googleapis.com/auth/tasks', 'https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/drive.file'],
+    # 0.60.0: a server with its own Google client also asks for Drive, so the assistant can find, read and make documents (google_api.py;
+    # it never deletes or shares a file). The shared client goes on without it: a restricted scope there would need Google's audit.
+    'own_scopes': ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/calendar', 'https://www.googleapis.com/auth/contacts.readonly',
+                   'https://www.googleapis.com/auth/tasks', 'https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/drive'],
     'extra_auth': {'access_type': 'offline', 'prompt': 'consent', 'include_granted_scopes': 'true'},
     'note': 'Mail reading stays on IMAP (app password), so no restricted Gmail scope is requested. Until Google verifies the PROCURATOR client, '
             'the consent screen shows an "unverified app" warning (Advanced › continue) and the client is capped at 100 users.',

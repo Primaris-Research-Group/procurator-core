@@ -284,6 +284,11 @@ class OAuthStore:
         return json.loads(p.read_text())
 
     # ---------- the flow ----------
+    def scopes(self, provider):
+        """0.60.0: a provider may ask for more with the server's own client than with the shared one ('own_scopes')."""
+        p = self.providers[provider]
+        return p['own_scopes'] if p.get('own_scopes') and self.own_client_id(provider) else p['scopes']
+
     def begin(self, provider, redirect_uri):
         p = self.provider(provider)
         state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
@@ -295,7 +300,7 @@ class OAuthStore:
             self.relay_register(relay, origin)
             redirect_uri, sent_state = relay + '/oauth/callback', self._wrap_state(state, origin)
         q = {'response_type': 'code', 'client_id': self.client_id(provider),
-             'redirect_uri': redirect_uri, 'scope': ' '.join(p['scopes']), 'state': sent_state}
+             'redirect_uri': redirect_uri, 'scope': ' '.join(self.scopes(provider)), 'state': sent_state}
         if not q['client_id']:
             raise OAuthError('%s has no client id configured (Setup > Connections, advanced).' % p['title'])
         q.update(p.get('extra_auth') or {})  # e.g. Google: access_type=offline + prompt=consent so a refresh token is issued
@@ -342,7 +347,7 @@ class OAuthStore:
         record = {'access_token': tok['access_token'], 'refresh_token': tok.get('refresh_token'), 'token_type': tok.get('token_type', 'Bearer'),
                   'expires_at': t + int(tok['expires_in']) if str(tok.get('expires_in', '')).isdigit() else None}
         ref = self._write_tokens(prov, grant_id, record)
-        scopes = tok.get('scope', ' '.join(p['scopes']))
+        scopes = tok.get('scope', ' '.join(self.scopes(prov)))
         with self.db() as db:
             db.execute('INSERT INTO oauth_grants VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', (grant_id, prov, str(me.get('external_id'))[:120], str(me.get('display'))[:120],
                        json.dumps(scopes.split() if isinstance(scopes, str) else scopes), 'connected', record['expires_at'], ref, t, t, None, None))

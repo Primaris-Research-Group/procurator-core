@@ -508,8 +508,45 @@ def google_error_reason(text, write=False):
     return 'Google did not confirm success: ' + why + '.' + (' Check the result before retrying; reuse the same request_id.' if write else '')
 
 
+def google_status(provider):
+    """0.60.0: what one Google sign-in turned on, for the live status and the pages. Servers with gog answer as before."""
+    if getattr(provider, 'has_gog', lambda: True)():
+        return {'by': 'gog', 'contacts': provider.contacts_ready() if hasattr(provider, 'contacts_ready') else None}
+    st = provider.google_features()
+    return {'by': 'signin', 'connected': bool(st.get('connected')), 'address': st.get('address'), 'features': st.get('features') or {}}
+
+
 class Provider:
+    # 0.60.0: a server without the gog program (every server the installer sets up) reaches Calendar, Tasks and Contacts with the
+    # owner's "Sign in with Google", which the web service holds (integrations/web/google_api.py). Same commands, same answers. The
+    # approvals stay here, in google_pim.py.
+    def has_gog(self):
+        return (BASE / 'vendor/gog-0.47.1').is_file()
+
+    def google_features(self):
+        cached = getattr(self, '_gfeat', None)
+        if cached and cached[0] > time.time() - 60:
+            return cached[1]
+        try:
+            st = self.web_owner('google_status', {}, timeout=5)
+        except Exception:
+            st = {}
+        self._gfeat = (time.time(), st)
+        return st
+
+    def google_ready(self, feature):
+        return not self.has_gog() and bool((self.google_features().get('features') or {}).get(feature))
+
     def gog(self, args, raw=None):
+        if not self.has_gog():
+            try:
+                return self.web_owner('google_pim', {'args': args}, limit=16 * 1048576).get('json')
+            except RuntimeError as e:
+                self._gfeat = None
+                raise GoogleError(str(e)) from None
+            except OSError:
+                raise GoogleError('Google could not be reached from this server; try again shortly.' + ('' if '--readonly' in args else
+                                  ' Check the result before retrying; reuse the same request_id.')) from None
         google = BASE / 'google'
         env = {'PATH': '/usr/bin:/bin', 'HOME': '/home/node', 'GOG_HOME': str(google / 'home'),
                'GOG_CLIENT': 'procurator-admin', 'GOG_ACCOUNT': ACCOUNTS['gmail'],
@@ -538,13 +575,13 @@ class Provider:
     # 0.57.4 (plan D3): a server with no gog client (a new user's) sends Gmail with the owner's Google sign-in, which the web
     # broker holds (integrations/web/gmail_api.py). This broker keeps the draft, the approval and the checks; it hands over the
     # approved bytes as a root-only file and gets Google's message id back. Asked over the web broker's OWNER socket.
-    def web_owner(self, action, args, timeout=70):
+    def web_owner(self, action, args, timeout=70, limit=65536):
         import socket
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
             s.settimeout(timeout)
             s.connect(str(WEB_OWNER))
             s.sendall(json.dumps({'action': action, 'args': args}).encode() + b'\n')
-            reply = json.loads(s.makefile('rb').readline(65536) or b'{}')
+            reply = json.loads(s.makefile('rb').readline(limit) or b'{}')
         if not reply.get('ok'):
             raise RuntimeError(str(reply.get('error'))[:300])
         return reply.get('result') or {}
@@ -682,6 +719,8 @@ class Provider:
         return None
 
     def contacts_ready(self):
+        if self.google_ready('contacts'):
+            return True
         try:
             receipt = json.loads((BASE / 'google/last-consent-receipt.json').read_text())
             return receipt.get('contacts') is True and receipt.get('refresh_check_valid') is True
@@ -689,6 +728,8 @@ class Provider:
             return False
 
     def calendar_ready(self):
+        if self.google_ready('calendar') and self.google_ready('tasks'):
+            return True
         try:
             receipt = json.loads((BASE / 'google/last-consent-receipt.json').read_text())
             return receipt.get('calendar') is True and receipt.get('refresh_check_valid') is True
@@ -1263,8 +1304,9 @@ class Broker:
         """0.25.0: Google Contacts search (read only, gog --readonly): turns "call Dr. Lee's office" into a name, email and phone."""
         ready = getattr(self.provider, 'contacts_ready', None)
         if ready is None or not ready():
-            raise ValueError('Google Contacts is not connected yet. The owner runs, in the droplet console: python3 /opt/procurator/bin/connect-google.py '
-                             '--start --force-consent --all (or add --contacts), then --finish. Nothing was looked up.')
+            from google_pim import not_connected
+            raise ValueError(not_connected(self.provider, 'Google Contacts is', 'python3 /opt/procurator/bin/connect-google.py '
+                                           '--start --force-consent --all (or add --contacts), then --finish.') + ' Nothing was looked up.')
         q = ' '.join(str(a.get('query') or '').split())
         if not 2 <= len(q) <= 120:
             raise ValueError('query is 2-120 characters: a name, email or phone.')
@@ -1312,6 +1354,7 @@ class Broker:
                         'icloud_connected': (icloud_path()).exists(), 'icloud_send_enabled': self.provider.icloud_send_ready(),
                         'icloud_native_drafts_enabled': True, 'gmail_modify_authorized': self.provider.gmail_modify_ready(),
                         'google_calendar_tasks_authorized': self.provider.calendar_ready(),
+                        'google': google_status(self.provider),
                         'mailboxes': imap_mailboxes(), 'default_account': default_account(),
                         'mailboxes_note': 'Mailboxes are read with mail_imap_recent / mail_imap_search / mail_imap_read (mailbox = its id). Sending goes from gmail or icloud only.',
                         'manage': 'mark_read/mark_unread/junk/not_junk immediately; move to Trash only after owner /mailtrash approval; never permanent delete.',

@@ -843,7 +843,44 @@ function makeService({ root, stateDir, run, labelCheck = socketLabelCheck, mailC
   return { call };
 }
 
+// 0.60.0: a server without the gog program: the same commands go to the web service, which holds the owner's Google sign-in
+// (integrations/web/google_api.py), and nothing else than these commands is accepted there. The folder is the assistant's own, made
+// in the owner's Drive the first time it is needed. A prepared page travels through the shared inbox folder, by name.
+const hasGog = () => { try { return fs.statSync(path.join(BASE, 'vendor/gog-0.47.1')).isFile(); } catch { return false; } };
+async function signinRun(args, { timeout = 45000 } = {}, ask = askWeb, inbox = DOC_INBOX) {
+  const words = [...args];
+  if (words[0] === 'drive' && words[1] === 'upload') {
+    const name = crypto.randomBytes(16).toString('hex') + '.bin';
+    fs.writeFileSync(path.join(inbox, name), fs.readFileSync(words[2]), { mode: 0o640 });
+    words[2] = name;
+  }
+  const r = await ask('google_docs', { args: words }, timeout + 5000);
+  if (r.json !== undefined) return r.json;
+  if (!/^[a-f0-9]{32}\.bin$/.test(String(r.file))) throw new Error('Google sent an answer that could not be read.');
+  const file = path.join(inbox, r.file);
+  try { return fs.readFileSync(file, 'utf8'); } finally { fs.rmSync(file, { force: true }); }
+}
+function askWeb(action, args, timeout = 60000) {
+  return new Promise((resolve, reject) => {
+    const s = require('node:net').createConnection('/run/procurator-web/tools.sock'); let data = '';
+    s.setTimeout(timeout);
+    s.on('connect', () => s.write(JSON.stringify({ action, args }) + '\n'));
+    s.on('data', c => { data += c; if (data.includes('\n')) { s.end(); try { const r = JSON.parse(data.split('\n')[0]); r.ok ? resolve(r.result) : reject(new Error(r.error)); } catch (e) { reject(e); } } });
+    s.on('timeout', () => { s.destroy(); reject(new Error('Google did not answer in time. Check the saved request before retrying.')); });
+    s.on('error', () => reject(new Error('Google could not be asked right now (the private service did not answer).')));
+  });
+}
+function signinService(ask = askWeb, stateDir = path.join(process.env.OPENCLAW_STATE_DIR || '/home/node/.openclaw', 'google-output')) {
+  let made = null;
+  return { async call(name, args) {
+    const { folder_id: root } = await ask('google_docs_info', {});          // refuses in plain words when Google is not connected
+    if (!made || made.root !== root) made = { root, service: makeService({ root, stateDir, run: (a, o) => signinRun(a, o, ask) }) };
+    return made.service.call(name, args);
+  } };
+}
+
 function productionService() {
+  if (!hasGog()) return signinService();
   const google = path.join(BASE, 'google');
   const account = JSON.parse(fs.readFileSync(path.join(google, 'account.json'), 'utf8')).email;
   const root = JSON.parse(fs.readFileSync(path.join(google, 'workspace.json'), 'utf8')).folder_id;
@@ -867,4 +904,4 @@ function productionService() {
   }
   return makeService({ root, stateDir: path.join(google, 'operations'), run });
 }
-module.exports = { tools, makeService, productionService, documentHtml, bodyText, editList, socketLabelCheck };
+module.exports = { tools, makeService, productionService, signinService, signinRun, askWeb, hasGog, documentHtml, bodyText, editList, socketLabelCheck };

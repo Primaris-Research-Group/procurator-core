@@ -19,7 +19,39 @@ CAL_ID = re.compile(r'primary|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+|[A-Za-z0-9._-]{3,
 LIST_ID = re.compile(r'@default|[A-Za-z0-9_-]{5,200}')
 EMAIL = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}")
 REMINDER = re.compile(r'(popup|email):\d{1,4}[mhd]')
-TZ = 'America/New_York'
+
+
+def owner_tz():
+    """0.60.0: the owner's own time zone (config/owner.json, then the installer's choice). It was Eastern for everybody."""
+    import os
+    from pathlib import Path
+    from zoneinfo import ZoneInfo
+    names = []
+    try:
+        names.append(json.loads(Path(os.environ.get('PROCURATOR_OWNER_FILE', '/opt/procurator/config/owner.json')).read_text()).get('timezone'))
+    except (OSError, ValueError, AttributeError):
+        pass
+    try:
+        names += [l.split('=', 1)[1].strip() for l in Path('/etc/procurator/instance.env').read_text().splitlines() if l.startswith('TIMEZONE=')]
+    except OSError:
+        pass
+    for n in names:
+        try:
+            ZoneInfo(str(n))
+            return str(n)
+        except Exception:
+            continue
+    return 'America/New_York'
+
+
+TZ = owner_tz()
+
+
+def not_connected(provider, what, console):
+    """How the owner connects it: on the panel (0.60.0), or in the console on the first server, which has gog."""
+    if getattr(provider, 'has_gog', lambda: True)():
+        return what + ' not connected yet. The owner runs, in the droplet console: ' + console
+    return what + ' not connected yet. The owner connects it on the dashboard: Settings › Connections › Google (one sign-in, every box ticked).'
 
 
 def clean(value, name, limit, required=False):
@@ -86,9 +118,8 @@ class GooglePIM:
     # --- helpers -----------------------------------------------------------------------------
     def ready(self):
         if not self.b.provider.calendar_ready():
-            raise ValueError('Google Calendar and Tasks are not connected yet. The owner runs, in the droplet console: '
-                             'python3 /opt/procurator/bin/connect-google.py --start --force-consent --all '
-                             'and then --finish (one Google consent). Nothing was changed.')
+            raise ValueError(not_connected(self.b.provider, 'Google Calendar and Tasks are', 'python3 /opt/procurator/bin/connect-google.py --start --force-consent --all '
+                                           'and then --finish (one Google consent).') + ' Nothing was changed.')
 
     def gog(self, args, write=False):
         prefix = [] if write else ['--readonly']

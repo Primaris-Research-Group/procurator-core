@@ -27,6 +27,7 @@ SKILLS_OFF = ['1password', 'blogwatcher', 'blucli', 'camsnap', 'coding-agent', '
               'goplaces', 'himalaya', 'mcporter', 'model-usage', 'nano-pdf', 'obsidian', 'openai-whisper', 'openai-whisper-api', 'openhue', 'oracle',
               'ordercli', 'sag', 'sherpa-onnx-tts', 'songsee', 'sonoscli', 'spotify-player', 'summarize', 'tmux', 'trello', 'xurl']
 CONTAINER_STATE = '/home/node/.openclaw'
+GOOGLE_SERVERS = {'google': 'bin/google-mcp.cjs', 'google_output': 'integrations/google-output/index.cjs'}
 
 
 def plugin_manifest(name):
@@ -127,6 +128,12 @@ def batch(timezone, with_voice=False, existing=None, ddg=True):
     ]
     if ddg:
         out.append({'path': 'plugins.entries.duckduckgo', 'value': {'enabled': True}})
+    # 0.60.0: Google Drive search and Google Docs, with the owner's sign-in (bin/google-mcp.cjs, integrations/google-output). Servers that
+    # already name them keep their own entries.
+    named = json.dumps((((existing or {}).get('mcp') or {}).get('servers')) or {})
+    for sid, script in GOOGLE_SERVERS.items():
+        if script.rsplit('/', 1)[1] not in named and script.split('/')[1] not in named:
+            out.append({'path': 'mcp.servers.' + sid, 'value': {'command': 'node', 'args': [container_root + '/' + script]}})
     for s in SKILLS_OFF:
         out.append({'path': 'skills.entries.' + s, 'value': {'enabled': False}})
     return out

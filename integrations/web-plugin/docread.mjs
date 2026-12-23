@@ -110,8 +110,31 @@ export function gogEnv(base = BASE, read = p => fs.readFileSync(p, 'utf8')) {
 }
 
 // run(args, {encoding}) -> stdout. Fixed binary, no shell, bounded output and time.
+// 0.60.0: a server without the gog program asks the broker, which holds the owner's Google sign-in (integrations/web/google_api.py):
+// the same fixed commands, read-only. A file comes back by its name in the shared inbox folder and is removed once read.
+const hasGog = base => { try { return fs.statSync(`${base}/vendor/gog-0.47.1`).isFile(); } catch { return false; } };
+function askBroker(args, timeout) {
+  return new Promise((resolve, reject) => {
+    const s = net.createConnection('/run/procurator-web/tools.sock'); let data = '';
+    s.setTimeout(timeout + 5000);
+    s.on('connect', () => s.write(JSON.stringify({action: 'google_read', args: {args}}) + '\n'));
+    s.on('data', c => { data += c; if (data.includes('\n')) { s.end(); try { const r = JSON.parse(data.split('\n')[0]); r.ok ? resolve(r.result) : reject(new Error(r.error)); } catch (e) { reject(e); } } });
+    s.on('timeout', () => { s.destroy(); reject(new Error('Google did not answer in time.')); });
+    s.on('error', () => reject(new Error('Google could not be asked right now (the private service did not answer).')));
+  });
+}
+export function brokerRunner(ask = askBroker, inbox = INBOX, fsx = fs) {
+  return async (args, {buffer = false, timeout = 120000} = {}) => {
+    const r = await ask(args, timeout);
+    if (r?.json !== undefined) return JSON.stringify(r.json);
+    if (!/^[a-f0-9]{32}\.bin$/.test(String(r?.file))) throw new Error('Google sent an answer that could not be read.');
+    const file = path.join(inbox, r.file);
+    try { return fsx.readFileSync(file, buffer ? undefined : 'utf8'); } finally { try { fsx.unlinkSync(file); } catch {} }
+  };
+}
 export function gogRunner(base = BASE) {
-  return (args, {buffer = false, timeout = 120000} = {}) => new Promise((resolve, reject) => {
+  const viaSignin = brokerRunner();
+  return (args, {buffer = false, timeout = 120000} = {}) => !hasGog(base) ? viaSignin(args, {buffer, timeout}) : new Promise((resolve, reject) => {
     let g; try { g = gogEnv(base); } catch { reject(new Error('The Google connector is not configured on this server.')); return; }
     execFile(`${base}/vendor/gog-0.47.1`, [...g.prefix, ...args], {env: g.env, timeout, maxBuffer: MAX + 1024 * 1024, encoding: buffer ? 'buffer' : 'utf8'}, (err, stdout, stderr) => {
       if (err) {
