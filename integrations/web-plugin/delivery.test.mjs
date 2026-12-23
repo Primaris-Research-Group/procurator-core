@@ -51,6 +51,21 @@ test('the gateway\'s two alarms and its "won\'t resend" notice are recognised, w
   assert.ok(!ALARM.test(PENDING_TEXT)); assert.ok(!PENDING.test(ALARM_TEXT));
 });
 
+test('an answer that quotes the alarm or the notice (the owner asks what the line means) is an answer: delivered, never sent twice', async () => {
+  for (const answer of ['That line, "' + ALARM_TEXT + '", comes from the chat system.', 'It said: ' + PENDING_TEXT + ' The answer is above.', '> ' + ALARM_TEXT + '\n\nTelegram gave no receipt.']) {
+    for (const sentFirst of [false, true]) {
+      const r = rig();
+      r.turnStart(); if (sentFirst) r.sent(answer); r.turnEnd(answer); if (!sentFirst) r.sent(answer);
+      await r.advance(WATCH_MS + 10);
+      assert.equal(r.sends.length, 0, answer); assert.equal(r.last().confirmed, true); assert.deepEqual(r.kinds(), []);
+    }
+    const failed = rig();                                  // such an answer that was itself refused is still the message to send again
+    failed.turnStart(); failed.turnEnd(answer); failed.sent(answer, { success: false, error: 'socket hang up' }); failed.sent(ALARM_TEXT);
+    await failed.advance(10);
+    assert.deepEqual(failed.sends.map(s => s.message), [HEADER + '\n\n' + answer]);
+  }
+});
+
 test('a sent message is compared with the answer by its words, whatever the marks; pages; Telegram\'s wait; a reason has no token', () => {
   assert.ok(sameText('<b>Main points</b> of the summary are these: scope, owners and the open questions', '**Main points** of the summary are these: scope, owners and the open questions'));
   assert.ok(sameText(ANSWER, ANSWER + '\n'));

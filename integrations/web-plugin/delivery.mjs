@@ -24,8 +24,10 @@ import path from 'node:path';
 import { sessionKind, turnFrom } from './recall.mjs';
 import { ownerId } from './owner-config.mjs';
 
-export const ALARM = /I couldn['\u2019]t (?:confirm the reply reached|send the reply to) Telegram/i;
-export const PENDING = /couldn['\u2019]t confirm whether my previous reply reached this chat/i;
+// Each is a whole message of its own that starts with these words (bot-message, settleFailedFinalDelivery; PENDING_DELIVERY_NOTICE).
+// Only the start counts: an answer that explains the line quotes it, and such an answer was sent a second time.
+export const ALARM = /^\s*I couldn['\u2019]t (?:confirm the reply reached|send the reply to) Telegram\. Check OpenClaw chat history/i;
+export const PENDING = /^\s*I couldn['\u2019]t confirm whether my previous reply reached this chat, so I won['\u2019]t resend it/i;
 export const HEADER = 'Telegram did not confirm my last answer, so here it is again (you may see it twice):';
 export const LOST = 'Telegram did not confirm my last answer, and its text is no longer at hand to send again. Please ask me again.';
 const OURS = /^(?:Telegram did not confirm my last answer|Telegram no confirm\u00f3 mi \u00faltima respuesta)/i;
