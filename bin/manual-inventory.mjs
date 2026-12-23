@@ -14,7 +14,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'procurator-inv-')), home = pa
 fs.mkdirSync(home);
 const LOADER = `const dir=process.argv[2];const tools=[],commands=[];const noop=()=>{};
 const deep=()=>new Proxy(noop,{get:(t,p)=>p==='then'?undefined:p in Function.prototype?Reflect.get(t,p):deep(),apply:()=>undefined});   // bind/call stay real (a wrapping proxy binds methods)
-const rec={registerTool(tool,opts){let x=tool;if(typeof tool==='function'){try{x=tool({agentId:'main',sessionKey:'agent:main:main',messageProvider:'telegram'})||tool({})}catch{x={}}}const n=x?.name||opts?.name;if(n)tools.push(n);},
+const rec={registerTool(tool,opts){let x=tool;if(typeof tool==='function'){try{x=tool({agentId:'main',sessionKey:'agent:main:main',messageProvider:'telegram'})||tool({agentId:'phone'})||tool({})}catch{x={}}}const n=x?.name||opts?.name;if(n)tools.push(n);},
 registerCommand(c){if(c?.name)commands.push({name:c.name,description:String(c.description||'').slice(0,300)});},
 pluginConfig:{},config:{},logger:{info:noop,warn:noop,error:noop,debug:noop}};
 for(const k of ['on','registerService','registerHttpRoute','registerGatewayMethod','registerHook','registerCli','registerChannel','registerProvider','resolvePath','runtime'])rec[k]=deep();   // own keys, so a plugin that copies the api keeps them

@@ -1444,6 +1444,10 @@
    "plugin": "voice"
   },
   {
+   "name": "phone_line_info",
+   "plugin": "voice"
+  },
+  {
    "name": "phone_list_calls",
    "plugin": "voice"
   },
