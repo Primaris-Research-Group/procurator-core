@@ -155,7 +155,7 @@ class PhoneViews:
             key = False
         failed = '<p class="msg bad">%s</p>' % esc(c['error']) if c.get('error') else ''
         cell = PS.pretty(self.own_cell()) if self.own_cell() else ''
-        box = ('<div><label>Your own cell phone (US)</label><input name="cell" type="tel" inputmode="tel" autocomplete="tel" required value="%s" placeholder="(614) 555-0123"></div>' % esc(cell))
+        box = ('<div><label for="calls-cell">Your own cell phone (US)</label><input id="calls-cell" name="cell" type="tel" inputmode="tel" autocomplete="tel" required value="%s" placeholder="(614) 555-0123"></div>' % esc(cell))
         if c['state'] == 'on':
             note = '<p class="sub">%s</p>' % esc(c['note']) if c.get('note') else ''
             dis = '' if can else ' disabled'

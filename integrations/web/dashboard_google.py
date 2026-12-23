@@ -62,11 +62,11 @@ class GoogleViews:
                   '<li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud ↗</a> with the Google account that will own it, and make a project.</li>'
                   '<li><a href="%s" target="_blank" rel="noopener">Switch on the six services it uses ↗</a> (Calendar, Tasks, People, Gmail, Drive, Docs).</li>'
                   '<li>Google Auth Platform › Get started: any app name, audience <b>External</b>. Then Audience › <b>Publish app</b>. If it stays in testing, Google ends the connection after 7 days.</li>'
-                  '<li>Clients › Create client › <b>Web application</b>. Under Authorized redirect URIs paste this address:<br><code class="big">%s</code> <button class="small" type="button" data-copy="%s">Copy</button></li>'
+                  '<li>Clients › Create client › <b>Web application</b>. Under Authorized redirect URIs paste this address:<br><code class="big" style="white-space:normal;overflow-wrap:anywhere">%s</code> <button class="small" type="button" data-copy="%s">Copy</button></li>'
                   '<li>Paste the client ID and the client secret here. The secret is kept only on this server and is not shown again.</li></ol>'
-                  '<form class="inline" data-post="/google/client" data-msg="#google-msg" autocomplete="off"><div><label>Client ID</label>'
-                  '<input name="client_id" required spellcheck="false" autocomplete="off" placeholder="….apps.googleusercontent.com"></div>'
-                  '<div><label>Client secret</label><input name="client_secret" type="password" required spellcheck="false" autocomplete="new-password"></div>'
+                  '<form class="inline" data-post="/google/client" data-msg="#google-msg" autocomplete="off"><div><label for="google-cid">Client ID</label>'
+                  '<input id="google-cid" name="client_id" required spellcheck="false" autocomplete="off" placeholder="….apps.googleusercontent.com"></div>'
+                  '<div><label for="google-sec">Client secret</label><input id="google-sec" name="client_secret" type="password" required spellcheck="false" autocomplete="new-password"></div>'
                   '<button class="%s"%s>Save the client</button></form>%s</details>') % (
                       '' if ready else ' open', '<span class="chip ok">saved</span>' if own else '<span class="chip ok">ready</span>' if ready else '<span class="chip attention">missing</span>',
                       esc(ENABLE), esc(self.google_return_address()), esc(self.google_return_address()), 'primary' if not ready else '', can,

@@ -17,6 +17,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
@@ -377,6 +378,65 @@ class Browser(unittest.TestCase):
                 self.assertEqual(page.evaluate('getComputedStyle(document.querySelector("a")).backgroundColor'), 'rgb(11, 92, 191)', 'its own layout now applies')
             finally:
                 ctx.close()
+
+    # ------------------------------------------------------------------ 0.60.0: buttons on pages without an approval box
+    def signed_in_with_a_passkey(self):
+        self.telegram_login()
+        self.passkey_login()
+
+    def test_machines_and_phone_buttons_reach_the_server(self):
+        """The post function was set after a line that returns on every page without an approval box: "post is not a function" on
+        Machines, "Reload the page." on Phone. No test pressed them."""
+        asked = []
+
+        def applier(action, payload, timeout_s=60):
+            asked.append((action, payload))
+            if action == 'phone_numbers':
+                return {'owned': [{'sid': 'PN' + '1' * 32, 'number': '+16145550101', 'voice': True, 'webhook': '', 'routed_elsewhere': False}], 'available': [], 'monthly_usd': None, 'trial': False, 'line': None}
+            return {'number': payload.get('number'), 'state': 'working'}
+        st = {'connected': True, 'trial': False, 'line': None, 'account': 'ACaaaa…aaaa'}
+        with mock.patch.object(type(self.dash), 'phone_applier', lambda d: applier), mock.patch.object(type(self.dash), 'phone_status', lambda d: dict(st)), \
+                mock.patch.object(type(self.dash.api_keys), 'saved', lambda k, n: True):
+            self.signed_in_with_a_passkey()
+            self.page.goto(BASE + '/phone')
+            self.assertEqual(self.page.evaluate('typeof (window.procuratorVault||{}).post'), 'function')
+            self.page.click('button[data-phone-numbers]')
+            self.page.click('#phone-numbers button[data-number]')
+            self.page.wait_for_function("document.querySelector('#phone-msg').textContent.includes('is chosen')")
+            self.assertEqual([a for a, _ in asked], ['phone_numbers', 'phone_choose'])
+            st['line'] = '+16145550101'
+            with mock.patch.object(type(self.dash), 'calls_status', lambda d: {'state': 'off'}):
+                self.page.goto(BASE + '/phone')
+                self.page.fill('#calls input[name=cell]', '(614) 555-0123')
+                self.page.click('#calls button:has-text("Turn on calls")')
+                self.page.wait_for_function("document.querySelector('#phone-msg').textContent.includes('being turned on')")
+            self.assertEqual(asked[-1][0], 'phone_on')
+            self.assertEqual((asked[-1][1]['cell'], asked[-1][1]['move']), ('(614) 555-0123', False))
+            steps = [{'state': 'working', 'text': 'Installing the phone service'}, {'state': 'on'}]
+            now = {'i': 0}
+            with mock.patch.object(type(self.dash), 'calls_status', lambda d: steps[now['i']]):
+                self.page.goto(BASE + '/phone')
+                self.page.wait_for_selector('#calls-step:has-text("Installing the phone service")')
+                now['i'] = 1
+                self.page.wait_for_selector('#calls[data-calls=on]', timeout=15000)      # the page follows it by itself
+            self.page.goto(BASE + '/machines')
+            self.assertEqual(self.page.evaluate('typeof (window.procuratorVault||{}).post'), 'function')
+            self.page.click('button:has-text("Make a join code")')
+            self.page.wait_for_selector('#join-line:not([hidden])')
+            self.assertRegex(self.page.inner_text('#join-line'), r'^Join line \(15 minutes, once\): \S+')
+
+    def test_the_google_card_saves_the_client_and_opens_google(self):
+        self.signed_in_with_a_passkey()
+        self.page.goto(BASE + '/settings')
+        card = self.page.locator('#google')
+        self.assertIn('/assistant/dashboard/oauth/callback', card.inner_text())
+        card.locator('input[name=client_id]').fill('123456789012-abcdefghijklmnop0123456789abcdef.apps.googleusercontent.com')
+        card.locator('input[name=client_secret]').fill('GOCSPX-abcdefgh')
+        with mock.patch.object(type(self.dash.broker.social_parts()['oauth']), 'save_client') as save:
+            card.locator('button:has-text("Save the client")').click()
+            self.page.wait_for_function("document.querySelector('#google-msg').textContent.includes('Connect Google')")
+        self.assertEqual(save.call_args.args[0], 'google')
+        self.assertEqual(self.overflow('#google'), [])
 
 
 if __name__ == '__main__':
