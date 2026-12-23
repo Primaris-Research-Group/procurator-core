@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {OwnerLine,registerOwnerLine,twilioCall,speakable,ownerInstructions,greetingFor,LANGUAGES,BOTH,CALL_BACK,MAIN_RULES,LINE,OWNER_CALL_SECONDS} from './owner-line.mjs';
+import {OwnerLine,registerOwnerLine,twilioCall,speakable,parseAt,ownerInstructions,greetingFor,LANGUAGES,BOTH,CALL_BACK,MAIN_RULES,LINE,OWNER_CALL_SECONDS} from './owner-line.mjs';
 import {setAssistantLine,validatePlan,briefContext,callInstructions,SAYS_AI,SPANISH_RULE,OWNER,OWNER_SESSION} from './assignments.mjs';
 import {Voicemail} from './voicemail.mjs';
 import {classifyCall,lineKind} from './callflow.mjs';
@@ -98,6 +98,26 @@ test('it does not call at night by itself, unless urgent; /callme works at any h
  const h=make();for(let i=0;i<8;i++){await h.line.callOwner({reason:'n'+i});h.line.edit(h.line.read().calls.at(-1).id,{status:'ended'});}
  await assert.rejects(h.line.callOwner({reason:'ninth'}),/8 times/);
 });
+test('"call me at five": planned in the owner\'s time, kept in the file, called once, and written down when it could not be done',async()=>{
+ const h=make();                                                     // 1 PM in New York, December 22
+ assert.throws(()=>h.line.plan({at:'2026-12-22 09:00',reason:'x'}),/already passed/);assert.throws(()=>h.line.plan({at:'tomorrow',reason:'x'}),/give the time/);assert.throws(()=>h.line.plan({at:'2026-02-30 10:00',reason:'x'}),/not a time/);
+ const p=h.line.plan({at:'2026-12-22 17:00',reason:'Call the bank.'});assert.match(p.at,/Dec 22, 2026, 5:00/);
+ assert.equal(h.line.plan({at:'2026-12-22 17:00',reason:'Call the bank.'}).id,p.id,'the same request twice is one call');
+ await h.line.due();assert.equal(h.placed().length,0);
+ h.clock.t=Date.parse('2026-12-22T22:00:10Z');                       // 5 PM
+ await h.line.due();await h.line.due();assert.equal(h.placed().length,1);assert.equal(h.placed()[0].to,CELL);assert.equal(h.line.read().calls.at(-1).reason,'Call the bank.');assert.deepEqual(h.line.planned(),[]);
+ const night=make();night.line.plan({at:'2026-12-22 23:30',reason:'n'});night.clock.t=Date.parse('2026-12-23T04:30:05Z');await night.line.due();assert.equal(night.placed().length,1,'a time they asked for is not refused at night');
+ const down=make();down.line.plan({at:'2026-12-22 17:00',reason:'The bank.'});down.clock.t=Date.parse('2026-12-22T23:00:00Z');await down.line.due();
+ assert.equal(down.placed().length,0);assert.match(down.told()[0],/could not call you at the time you asked for\. It was about this: The bank\./);
+ const c=make(),q=c.line.plan({at:'2026-12-23 08:00',reason:'z'});c.line.unplan(q.id);c.clock.t=Date.parse('2026-12-23T13:00:10Z');await c.line.due();assert.equal(c.placed().length,0);
+ const busy=make({status:()=>({found:true,call:{callId:CID2}})});await busy.line.callOwner({origin:'asked'});busy.line.plan({at:'2026-12-22 13:01',reason:'b'});busy.clock.t+=70000;await busy.line.due();
+ assert.equal(busy.placed().length,1,'not while they are already talking');assert.equal(busy.line.planned().length,1);
+});
+test('times in the owner\'s zone, summer and winter',()=>{
+ assert.equal(parseAt('2026-12-22 17:00','America/New_York'),Date.parse('2026-12-22T22:00:00Z'));assert.equal(parseAt('2026-07-01 17:00','America/New_York'),Date.parse('2026-07-01T21:00:00Z'));
+ assert.equal(parseAt('2026-12-22 17:00','America/Guayaquil'),Date.parse('2026-12-22T22:00:00Z'));assert.equal(parseAt('2027-03-14 12:00','America/New_York'),Date.parse('2027-03-14T16:00:00Z'));
+ assert.equal(parseAt('2026-12-22T17:00-05:00'),Date.parse('2026-12-22T22:00:00Z'));
+});
 test('without the change in the phone engine nothing is placed, and it says what to run',async()=>{
  const h=make({patched:()=>false});await assert.rejects(h.line.callOwner({reason:'x'}),/patch-openclaw-endcall\.sh/);assert.equal(h.placed().length,0);
 });
@@ -166,6 +186,8 @@ test('the plugin\'s tool and commands: only the main assistant, only the owner; 
  assert.equal(globalThis[LINE],h.line);delete globalThis[LINE];
  assert.equal(tools[0][0]({agentId:'phone'}),undefined);const t=tools[0][0]({agentId:'main'});assert.equal(t.name,'phone_call_me');
  assert.ok(!JSON.stringify(t.parameters).includes('"to"'),'no number can be given');
+ assert.match((await t.execute('1',{at:'2026-12-23 09:00',reason:'Later'})).content[0].text,/"planned".*9:00/);assert.match((await t.execute('1',{action:'list'})).content[0].text,/Later/);
+ assert.match((await t.execute('1',{action:'cancel',id:1})).content[0].text,/cancelled/);assert.equal((await t.execute('1',{})).isError,true);
  assert.match((await t.execute('1',{reason:'Reminder'})).content[0].text,/ringing/);
  assert.match((await cmds.callme.handler({channel:'telegram',isAuthorizedSender:true,senderId:'999'})).text,/Only the authenticated/);
  h.line.edit(h.line.read().calls[0].id,{status:'ended'});

@@ -58,6 +58,6 @@ export default definePluginEntry({id:'procurator-voice',name:'PROCURATOR Phone A
  globalThis[VM]=setInterval(()=>{
   if(!vmWatch){vmWatch=true;voicemail.watchdog().catch(()=>{}).finally(()=>{vmWatch=false;});}
   if(!vmSweep){vmSweep=true;voicemail.sweep().catch(()=>{}).finally(()=>{vmSweep=false;});}
-  if(!ownSweep){ownSweep=true;ownerLine.sweep().catch(()=>{}).finally(()=>{ownSweep=false;});}
+  if(!ownSweep){ownSweep=true;ownerLine.sweep().catch(()=>{}).then(()=>ownerLine.due()).catch(()=>{}).finally(()=>{ownSweep=false;});}
  },20000);globalThis[VM].unref?.();
 }});

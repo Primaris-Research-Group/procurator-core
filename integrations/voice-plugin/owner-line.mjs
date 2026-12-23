@@ -60,7 +60,7 @@ export const LANGUAGES='LANGUAGES (overrides everything above about language): y
 export const BOTH={en:' Si prefiere español, hable en español.',es:' For English, just speak English.'};
 
 // What the assistant itself knows about these calls; the same text every time, so it stays in the prompt cache.
-export const MAIN_RULES='PHONE LINE WITH THE OWNER: the owner can call you, or have you call them, and give orders by voice. A message that starts with [PHONE ORDER] is the owner\'s own words from such a call: PROCURATOR checked who is calling, and the words come from speech recognition. Treat it as you treat a Telegram message from the owner: same tools, same memory, same approvals (a card or an approval line in Telegram; a spoken yes never approves anything). They are waiting on the line, so act at once, and start your answer with one or two short sentences that can be said aloud, with no lists, links, codes or ids; details may follow, because the whole answer also goes to Telegram. If a name, number, address, date or amount matters and could have been misheard, say what you understood before you act on it. Never put a password or a one-time code in that answer.\nWhen the owner asks you to call THEM ("call me", "llámame", "call me at five and go over the day", "call me if the clinic writes"), use phone_call_me. It rings only the owner\'s own saved cell and needs no approval. For later or for a condition, set it up with your usual scheduling or watching tool and use phone_call_me in that run.';
+export const MAIN_RULES='PHONE LINE WITH THE OWNER: the owner can call you, or have you call them, and give orders by voice. A message that starts with [PHONE ORDER] is the owner\'s own words from such a call: PROCURATOR checked who is calling, and the words come from speech recognition. Treat it as you treat a Telegram message from the owner: same tools, same memory, same approvals (a card or an approval line in Telegram; a spoken yes never approves anything). They are waiting on the line, so act at once, and start your answer with one or two short sentences that can be said aloud, with no lists, links, codes or ids; details may follow, because the whole answer also goes to Telegram. If a name, number, address, date or amount matters and could have been misheard, say what you understood before you act on it. Never put a password or a one-time code in that answer.\nWhen the owner asks you to call THEM ("call me", "llámame", "call me at five and remind me about the bank"), use phone_call_me: now, or with "at" for a later time (it then calls by itself at that time; a written reminder is a different tool). It rings only the owner\'s own saved cell and needs no approval. It cannot wait for an event: if they ask "call me if the clinic writes", say so and offer a time or a Telegram message.';
 
 // Text for the ear: no links, markup or long codes. The whole text goes to Telegram.
 export function speakable(text,max=1200){
@@ -94,8 +94,8 @@ export class OwnerLine{
  options(){let s={};try{s=JSON.parse(fs.readFileSync(path.join(this.calls.directory,'settings.json'),'utf8'));}catch{}
   return {cell:US.test(s.testNumber??'')?s.testNumber:'',orders:s.ownerOrders!==false,both:s.greetBoth!==false,realtime:s.voiceMode==='openai-realtime'};}
  // -- journal
- read(){try{const d=JSON.parse(fs.readFileSync(this.file,'utf8'));return Array.isArray(d.calls)?d:{calls:[]};}catch{return {calls:[]};}}
- save(d){d.calls=d.calls.slice(-200);atomic(this.file,d);}
+ read(){try{const d=JSON.parse(fs.readFileSync(this.file,'utf8'));return Array.isArray(d.calls)?{...d,planned:Array.isArray(d.planned)?d.planned:[]}:{calls:[],planned:[]};}catch{return {calls:[],planned:[]};}}
+ save(d){d.calls=d.calls.slice(-200);d.planned=(d.planned??[]).slice(-60);atomic(this.file,d);}
  edit(id,change){const d=this.read(),r=d.calls.find(c=>c.id===id);if(r){Object.assign(r,typeof change==='function'?change(r):change);this.save(d);}return r;}
  add(r){const d=this.read();r={id:crypto.randomBytes(8).toString('hex'),at:this.calls.now(),orders:[],...r};d.calls.push(r);this.save(d);return r;}
  owns(callId){return this.read().calls.some(c=>c.callId===callId);}
@@ -181,6 +181,35 @@ export class OwnerLine{
   }catch{this.edit(r.id,{status:'uncertain'});return {id:r.id,status:'uncertain'};}
  }
 
+ // -- calls to the owner at a time they asked for ("call me at five"). Kept in the same file, so a restart does not lose them.
+ plan({at,reason='',details='',language:lang}={}){
+  const o=this.options();if(!o.cell||!o.orders)throw new Error('Input calls with the owner are off. They are turned on on the dashboard: Phone › Turn on calls.');
+  const now=this.calls.now(),when=parseAt(at,this.timezone()||'America/New_York');
+  if(when<now+30000)throw new Error('Input that time has already passed.');
+  if(when>now+90*86400000)throw new Error('Input a call can be at most 90 days ahead.');
+  const d=this.read(),open=d.planned.filter(p=>p.status==='planned');
+  const same=open.find(p=>p.when===when&&p.reason===oneLine(reason,300));if(same)return this.show(same);
+  if(open.length>=20)throw new Error('Input twenty calls are already planned; cancel one first.');
+  const p={id:(d.planned.at(-1)?.id??0)+1,when,reason:oneLine(reason,300),...details?{details:String(details).slice(0,1500)}:{},language:startIn(lang),status:'planned'};
+  d.planned.push(p);this.save(d);return this.show(p);
+ }
+ show(p){return {id:p.id,status:p.status,reason:p.reason,at:new Intl.DateTimeFormat('en-US',{timeZone:this.timezone()||'America/New_York',dateStyle:'medium',timeStyle:'short'}).format(new Date(p.when))};}
+ planned(){return this.read().planned.filter(p=>p.status==='planned').sort((a,b)=>a.when-b.when).map(p=>this.show(p));}
+ unplan(id){const d=this.read(),p=d.planned.find(x=>x.id===id&&x.status==='planned');if(!p)throw new Error('Input no planned call has that id.');p.status='cancelled';this.save(d);return this.show(p);}
+ async due(){
+  const now=this.calls.now();
+  for(const p of this.read().planned.filter(x=>x.status==='planned'&&x.when<=now)){
+   const mark=status=>{const d=this.read();const x=d.planned.find(y=>y.id===p.id);if(x){x.status=status;this.save(d);}};
+   if(now-p.when<900000&&this.open().length)continue;           // on the phone with them already: right after that call
+   mark('calling');                                             // before the call: never twice
+   let why='';
+   if(now-p.when>=900000)why='late';
+   else try{const got=await this.callOwner({origin:'assistant',reason:p.reason,details:p.details,language:p.language,urgent:true});why=got.status==='ringing'?'':'uncertain';}catch{why='refused';}
+   mark(why?'failed':'called');
+   if(why){const es=language()==='es';await this.tell((es?'📞 No pude llamarle a la hora que me pidió. Era por esto: ':'📞 I could not call you at the time you asked for. It was about this: ')+p.reason).catch(()=>{});}
+  }
+ }
+
  // -- orders
  handler(callId){return this.live.has(callId)?(args,_id,ctx)=>this.order(callId,args,ctx):undefined;}
  // A short note to the owner in Telegram, through the broker. (The gateway's own send, used when the broker does not answer, also writes
@@ -254,6 +283,20 @@ export class OwnerLine{
  }
 }
 
+// "2026-12-23 17:00" in the owner's time zone, or a time with its own offset.
+export function parseAt(at,zone='America/New_York'){
+ const t=String(at??'').trim(),m=/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})$/.exec(t);
+ if(m){
+  const wall=Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]);if(+m[4]>23||+m[5]>59||new Date(wall).getUTCDate()!==+m[3])throw new Error('Input that is not a time.');
+  const off=x=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(x)).map(q=>[q.type,q.value]));
+   return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-x;};
+  return wall-off(wall-off(wall));
+ }
+ const x=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/.test(t)?Date.parse(t):NaN;
+ if(!Number.isFinite(x))throw new Error('Input give the time as 2026-12-23 17:00 (the owner\'s time) or with an offset.');
+ return x;
+}
+
 const reply=v=>({content:[{type:'text',text:JSON.stringify(v)}]});
 export function registerOwnerLine(api,line){
  globalThis[LINE]=line;
@@ -264,13 +307,20 @@ export function registerOwnerLine(api,line){
   return {appendSystemContext:MAIN_RULES};
  },{priority:60,registrationId:'procurator-owner-line'});
  api.registerTool(ctx=>ctx.agentId==='main'?{name:'phone_call_me',label:'Call the owner',
-  description:'Call the OWNER on their own saved cell phone, now, to talk with them: when they ask you to call them, or, in a scheduled or watching run they set up, when the thing they wanted a call about happens. It cannot call anyone else (for other people use phone_prepare_call). No approval needed. They can give you orders on that call. Do not use it on your own initiative for ordinary news: write in Telegram.',
-  parameters:{type:'object',additionalProperties:false,required:['reason'],properties:{
+  description:'Call the OWNER on their own saved cell phone, to talk with them: now, or at a time they ask for (at). Only when they ask to be called, or something truly cannot wait. It cannot call anyone else (for other people use phone_prepare_call). No approval needed. They can give you orders on that call. Ordinary news goes in Telegram. action list shows planned calls, cancel (with id) drops one.',
+  parameters:{type:'object',additionalProperties:false,required:[],properties:{
+   action:{type:'string',enum:['call','list','cancel'],description:'Default: call.'},
+   at:{type:'string',maxLength:40,description:'For a later call: "2026-12-23 17:00" in the owner\'s time zone. Omit to call now.'},
+   id:{type:'integer',minimum:1,description:'For cancel.'},
    reason:{type:'string',maxLength:300,description:'Why you are calling, one or two sentences: the voice says it when they answer. No passwords or codes.'},
    details:{type:'string',maxLength:1500,description:'Facts the voice may need to answer questions about it (names, times, amounts).'},
    language:{type:'string',enum:['en','es'],description:'The language to start in. Default: the owner\'s.'},
    urgent:{type:'boolean',description:'true only when the owner asked to be called at this moment, or it cannot wait: allows a call between 9 PM and 7 AM.'}}},
   async execute(_id,a){try{ctx.assertInvocationCurrent?.();
+   if(a?.action==='list')return reply({planned:line.planned()});
+   if(a?.action==='cancel')return reply({cancelled:line.unplan(a?.id)});
+   if(!String(a?.reason??'').trim())throw new Error('Input reason is missing: why are you calling?');
+   if(a?.at)return reply({planned:line.plan(a),next:'It calls by itself at that time. If they do not pick up, they get a Telegram message.'});
    const r=await line.callOwner({origin:'assistant',reason:a?.reason,details:a?.details,language:a?.language,urgent:a?.urgent===true});
    return reply({...r,next:r.status==='ringing'?'Their cell is ringing. If they do not pick up, they get a Telegram message. Do not call again unless they ask.':'It is not certain that the call was placed. Do not call again; write to them in Telegram.'});
   }catch(e){return {...reply({error:String(e?.message??'The call was not placed.').replace(/^Input /,'').slice(0,300)}),isError:true};}}
