@@ -375,7 +375,7 @@ class Browser(unittest.TestCase):
                     self.assertTrue(page.locator('#open-in-safari button:has-text("Copy link")').is_visible())
                 page.goto(BASE + '/settings')
                 self.assertIn('Chrome or Safari', page.inner_text('body'), 'the signed-out page says it too')
-                self.assertEqual(page.evaluate('getComputedStyle(document.querySelector("a")).backgroundColor'), 'rgb(11, 92, 191)', 'its own layout now applies')
+                self.assertEqual(page.evaluate('getComputedStyle(document.querySelector("a")).backgroundColor'), 'rgb(241, 164, 41)', 'its own layout now applies')
             finally:
                 ctx.close()
 
