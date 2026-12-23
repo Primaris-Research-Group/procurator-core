@@ -25,9 +25,8 @@ The Spanish has automated tests. It has not been used end to end by a new owner,
 
 | Id | What you may notice | Severity | What to do |
 |---|---|---|---|
-| L-1 | *Paste the join line* and *Pairing code* appear in English while a computer is added | Limit | The Spanish window explains both first |
-| L-2 | Some cards (calendar, health), a few dashboard parts, the password import page, `procurator setup` and `procurator doctor` are in English | Limit | [What is still in English](../setup/spanish.md#still-in-english) |
-| L-3 | On a website whose sign-in page is in Spanish, a vault sign-in may stop before it finishes | Fails safely | Take over (`/webtakeover`) and finish it by hand |
+| L-2 | Some cards (calendar, health), a few dashboard parts, `procurator setup` and `procurator doctor` are in English | Limit | [What is still in English](../setup/spanish.md#still-in-english) |
+| L-3 | On a website whose sign-in page is in Spanish, a vault sign-in may meet a wording it does not know and stop. With a browser worker older than 1.9.2 this is common | Fails safely | Update the computer from the dashboard; otherwise take over (`/webtakeover`) and finish it by hand |
 | L-4 | On a website in a third language, every button asks for your approval | By design | The rules cannot read that language, so they do not wave its buttons through |
 
 ## Open defects

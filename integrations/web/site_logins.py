@@ -11,6 +11,8 @@ import secrets
 import time
 import urllib.parse
 
+import signin_words as W
+
 NAME = re.compile(r'[a-z0-9][a-z0-9-]{1,29}')
 LOGIN_PATH = re.compile(r'/(?:auth|login|log-in|signin|sign-in|sso|oauth|identity|account/login)(?:/|$|\?)', re.I)
 
@@ -293,7 +295,7 @@ class SiteLogins:
         options = [clean(o, 60) for o in (st.get('options') or []) if isinstance(o, str)][:8]
         if step in ('username', 'password', 'code'):
             # The form's own button is pressed for the owner; listing it again next to "Continue" only confuses.
-            options = [o for o in options if not re.fullmatch(r'(?i)continue|next|verify|submit|log ?in|sign ?in', o)]
+            options = [o for o in options if not re.fullmatch(r'(?i)continue|next|verify|submit|log ?in|sign ?in', W.es(o))]
         blocked = bool(st.get('passkey') or st.get('refused'))
         headline = self.STEP_WORDS[step]
         if step == 'unknown' and st.get('passkey'):

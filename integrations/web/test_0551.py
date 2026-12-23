@@ -199,7 +199,8 @@ class NoSocialSignIn(NeverEverywhere):
         if not vd.exists():
             self.skipTest('the browser worker is not in this copy (the server tests run without it; it installs on the Mac and PC)')
         src = vd.read_text()
-        self.assertGreaterEqual(src.count('!SOCIAL.test(label('), 3)
+        # 1.9.2: lab(e) is label(e) as the rules read it, in Spanish too ("Continuar con Google")
+        self.assertGreaterEqual(src.count('!SOCIAL.test(label(') + src.count('!SOCIAL.test(lab('), 3)
         self.assertIn('google|facebook|microsoft', src)
 
     # the never-list tests of the parent class are not repeated here

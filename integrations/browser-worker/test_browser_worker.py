@@ -674,6 +674,7 @@ class InstallerTests(unittest.TestCase):
             want = {'vault_machine.py': HERE / 'vault_machine.py', 'webauthn.py': REPO / 'web' / 'webauthn.py', 'vault_driver.cjs': HERE / 'vault_driver.cjs',
                     'okta_flow.cjs': HERE / 'okta_flow.cjs', 'okta_steps.cjs': HERE / 'okta_steps.cjs',     # 1.5.0: the Okta adapter
                     'signin_map.cjs': HERE / 'signin_map.cjs',                                                 # 1.7.0: sign-in maps
+                    'signin_words.cjs': HERE / 'signin_words.cjs', 'signin_words.json': REPO / 'web' / 'signin_words.json',   # 1.9.2: sign-in pages in Spanish
                     'vault_import.py': HERE / 'vault_import.py'}                                               # 1.8.0: vault-import
             self.assertEqual(set(got), set(want))
             for name, path in want.items():

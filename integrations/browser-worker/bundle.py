@@ -32,6 +32,8 @@ with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0) as gz, tarfile.open(fileobj=
     for name, src in (('vault_machine.py', os.path.join(HERE, 'vault_machine.py')), ('vault_import.py', os.path.join(HERE, 'vault_import.py')), ('webauthn.py', os.path.join(HERE, '..', 'web', 'webauthn.py')),
                       ('vault_driver.cjs', os.path.join(HERE, 'vault_driver.cjs')),
                       ('signin_map.cjs', os.path.join(HERE, 'signin_map.cjs')),
+                      # 1.9.2: sign-in pages in Spanish; the phrases are the server's own table
+                      ('signin_words.cjs', os.path.join(HERE, 'signin_words.cjs')), ('signin_words.json', os.path.join(HERE, '..', 'web', 'signin_words.json')),
                       # 1.5.0: the Okta adapter the driver loads
                       ('okta_flow.cjs', os.path.join(HERE, 'okta_flow.cjs')), ('okta_steps.cjs', os.path.join(HERE, 'okta_steps.cjs'))):
         data = open(src, 'rb').read()

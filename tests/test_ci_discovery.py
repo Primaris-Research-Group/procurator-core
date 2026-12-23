@@ -29,6 +29,7 @@ NOT_RUN_YET = {
     'integrations/browser-worker/vault_1_7_9.test.cjs',
     'integrations/browser-worker/vault_1_9_0_google.test.cjs',
     'integrations/browser-worker/vault_navigation.test.cjs',
+    'integrations/browser-worker/vault_spanish.test.cjs',      # 0.59.0: needs a real Chrome, like the vault tests above
     'integrations/google-output/core.test.cjs',
     # real-browser suites and the lab harness checks, run by hand with a browser (integrations/web/browser_tests/README)
     'integrations/web/browser_tests/test_dashboard_browser.py',
@@ -38,6 +39,8 @@ NOT_RUN_YET = {
     'integrations/web/browser_tests/signin_sandbox/harness/kit.test.cjs',
     'integrations/web/browser_tests/signin_sandbox/harness/rules.test.cjs',
 }
+# A node test with no lane of its own that a Python test runs, so that the Python lane covers it: {node test: the test that runs it}.
+RUN_BY = {'integrations/browser-worker/signin_words.test.cjs': 'integrations/browser-worker/test_worker_spanish_192.py'}
 # The lab sites' own sample code (TypeScript projects the browser benchmarks serve): not PROCURATOR's tests.
 LAB_SAMPLES = re.compile(r'^integrations/web/browser_tests/(?:browse_bench|signin_sandbox)/fixtures[^/]*/')
 
@@ -63,6 +66,9 @@ def lanes():
 def covered(f, files, py, node, named):
     if f in named:
         return True
+    if f in RUN_BY:
+        by = RUN_BY[f]
+        return by in files and Path(f).name in (ROOT / by).read_text() and covered(by, files, py, node, named)
     p = Path(f)
     if f.endswith('.py'):
         folder = str(p.parent)
