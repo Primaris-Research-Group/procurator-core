@@ -39,13 +39,38 @@ perfect spoken compliance. Infrastructure enforces approval, destination, replay
 session isolation, tool access and configured limits. A statement or call receipt
 is not evidence that a filing, reservation or other task succeeded.
 
+## The owner's own line (voice 0.10.0)
+
+`integrations/voice-plugin/owner-line.mjs`. The owner calls the assistant, or has it call
+them (`/callme`, `phone_call_me`), and gives orders by voice. The words go to the main
+assistant in the same session as Telegram, so tools, memory and approvals are the same;
+the voice has no tools of its own and nothing said on a call approves anything.
+
+- **Who is calling.** For a call from the saved cell the plugin reads Twilio's record of
+  that exact call and requires `stir_verstat` = `TN-Validation-Passed-A` (the caller's
+  phone company confirms the number). Anything else, an unreachable Twilio included: the
+  voice says it will call back, hangs up, and PROCURATOR rings the saved cell. At most 3
+  call-backs in ten minutes and 12 a day; then the call is an ordinary voicemail.
+- **Calls to the owner** go only to `testNumber` in settings.json, need no approval, and
+  are limited: 8 a day on the assistant's own initiative (none from 9 PM to 7 AM unless
+  urgent), 30 a day in all.
+- **How it connects.** OpenClaw gives every call the same instructions and sends the
+  voice's questions to the tool-less `phone` agent. `bin/patch-openclaw-endcall.mjs`
+  adds two calls to an object this plugin publishes (`procurator.voice.ownerLine`):
+  `prepare(call)` before the voice starts, `handler(callId)` when it asks something.
+  Without the patch there is no owner's line and every call works as before.
+- **Files:** `state/procurator-voice/owner-calls.json` (who, when, the words of each
+  order; the last 200 calls), switches in `state/procurator-voice/settings.json`
+  (`ownerOrders`, `greetBoth`).
+
 ## Incoming reception and reports
 
 Incoming callers may leave a name, callback number, reason and preferred callback
 time. The greeting identifies the assistant as AI and discloses transcription and
 private summarization. It reads back the message without promising a callback time.
-No incoming caller, including a matching owner phone number, can grant tasks,
-access private accounts or inherit the owner's Telegram context.
+No incoming caller can grant tasks, access private accounts or inherit the owner's
+Telegram context, with one exception since voice 0.10.0: the owner's own line, below.
+A matching phone number alone is still not enough.
 
 `procurator-voice-http.service` remains an unprivileged, credential-free, loopback-only
 answer bridge. It forwards the unmodified callback to the native signature-verifying

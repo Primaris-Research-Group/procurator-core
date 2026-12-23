@@ -1,5 +1,6 @@
 // Excerpts of @openclaw/voice-call 2026.10.9 dist/.setup/realtime-handler-Bk58m6fC.mjs (MIT, OpenClaw contributors),
-// kept only so the end-call patch can be tested without the full package. Not loaded at runtime.
+// kept only so the two changes PROCURATOR makes to it can be tested without the full package. Not loaded at runtime.
+// import { REALTIME_VOICE_AGENT_CONSULT_TOOL_NAME, … } (the package's own import line, shortened)
 class RealtimeAudioPacer {
 	sendMark(name) {
 		if (this.closed || !name) return;
@@ -103,5 +104,65 @@ class RealtimeHandler {
 		});
 		binding.endCall();
 	}
-	async executeToolCall(bridge, callId, bridgeCallId, name, args, turnId, harness) {}
+	async executeToolCall(bridge, callId, bridgeCallId, name, args, turnId, harness, userTranscriptOwner, consultTranscript, delegation) {
+		if (name === "openclaw_end_call") {
+			await this.executeEndCallTool({
+				bridge,
+				callId,
+				bridgeCallId,
+				turnId,
+				harness
+			});
+			return;
+		}
+		const handler = this.toolHandlers.get(name);
+		return handler;
+	}
+	async admissionExcerpt(callId, callSid, callRecord, ws, preparedCall, emitCallEnd, admissionAbandoned, abandonAdmission) {
+		let registration;
+		let sessionPolicy;
+		try {
+			registration = this.resolveCallRegistration(callRecord);
+			sessionPolicy = resolveRealtimeVoiceSessionPolicy({
+				isAgentProxy: false,
+				capabilities: registration.capabilities,
+				configuredToolPolicy: this.config.toolPolicy,
+				configuredConsultPolicy: this.config.consultPolicy === "always" ? "always" : "auto",
+				requireWakeName: void 0,
+				configuredWakeNames: void 0,
+				cfg: this.coreConfig ?? {},
+				agentId: registration.agentId
+			});
+		} catch (error) {
+			console.error(`[voice-call] Failed to resolve realtime call registration callId=${callId} providerCallId=${callSid}: ${formatErrorMessage(error)}`);
+			if (!this.activeBridgesByCallId.has(callId)) emitCallEnd("error");
+			ws.close(1011, "Check realtime configuration for routed agent");
+			return null;
+		}
+		const { baseFields } = preparedCall;
+		let initialGreeting;
+		await this.manager.updateCallMetadata(callRecord, (metadata) => {
+			if (metadata) {
+				initialGreeting = typeof metadata.initialMessage === "string" ? metadata.initialMessage : void 0;
+				delete metadata.initialMessage;
+			}
+			return metadata;
+		});
+		await this.manager.processEvent({
+			id: `realtime-answered-${callSid}`,
+			callId,
+			type: "call.answered",
+			...baseFields
+		});
+		if (admissionAbandoned()) {
+			await abandonAdmission();
+			return null;
+		}
+		if (this.manager.getCallByProviderCallId(callSid) !== callRecord) {
+			ws.close(1008, "Call is no longer active");
+			return null;
+		}
+		return { registration, initialGreeting };
+	}
 }
+export { RealtimeCallHandler };

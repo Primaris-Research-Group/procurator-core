@@ -5,6 +5,8 @@ connect Twilio and buy a number, but "Use this number" asks the phone service to
 start before the number was saved. This module writes them, from the Phone page ("Turn on calls") or the console:
 
     sudo procurator calls on --cell +16145550123 [--number +1…]      sudo procurator calls status      sudo procurator calls off
+    sudo procurator calls orders on|off          (the owner may call and give orders by voice; on unless turned off)
+    sudo procurator calls greeting both|one      (the voicemail greeting offers the other language; both unless changed)
 
 What "on" does, in this order:
   1. check, changing nothing: the Twilio account (paid, active), the number (yours, with voice, not routed to an app), the
@@ -20,7 +22,8 @@ What "on" does, in this order:
 A step that fails puts every file back, restarts the assistant as it was, and leaves Twilio alone.
 
 Nothing here places a call or changes an approval rule: calls still need their /callapprove line, the raw voice_call tool stays
-denied, and the "phone" agent that listens on a call has two tools and no others.
+denied, and the "phone" agent that listens on a call has two tools and no others. What the owner orders by phone is carried out by the
+owner's own assistant under its usual approvals (integrations/voice-plugin/owner-line.mjs).
 """
 import argparse
 import contextlib
@@ -46,7 +49,7 @@ BRIDGE_PORT = 3335                               # integrations/voice-http/bridg
 WEBHOOK = PS.WEBHOOK_PATH
 CONTAINER_STATE = '/home/node/.openclaw'
 GATEWAY_UID = 1000
-VOICE_TOOLS = ('phone_prepare_call', 'phone_review_call', 'phone_call_status', 'phone_read_call', 'phone_list_calls')
+VOICE_TOOLS = ('phone_prepare_call', 'phone_review_call', 'phone_call_status', 'phone_read_call', 'phone_list_calls', 'phone_call_me')
 PHONE_AGENT_TOOLS = ('phone_line_info', 'phone_press_keys')
 BUSY = ('attempting', 'uncertain', 'initiated', 'hangup_requested')
 UNIT = 'procurator-voice-setup'
@@ -83,6 +86,13 @@ def _environment(**kw):
     finally:
         for k, v in old.items():
             os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+
+def _owner_language(path):
+    try:
+        return 'es' if json.loads(Path(path).read_text()).get('language') == 'es' else 'en'
+    except (OSError, ValueError, AttributeError):
+        return 'en'
 
 
 def main_model(config):
@@ -126,6 +136,8 @@ def build(current, line, cell, public_base, root, owner_file=None, log=None):
             c = _bin(root, 'stage-realtime-voice.py').build_config(c)
             v = c['plugins']['entries']['voice-call']['config']
             v['reports']['summaryModel'] = main_model(c)   # the one model voice-config-update lets the summary run on
+            if _owner_language(owner_file or root / 'config' / 'owner.json') == 'es':
+                v['reports']['enabled'] = False            # OpenClaw's own report is English only; PROCURATOR's goes out in Spanish
         elif sorted(phone.get('tools', {}).get('allow') or []) != sorted(PHONE_AGENT_TOOLS):
             raise VoiceError('The phone assistant\'s tools on this server were changed by hand. Nothing was changed.')
         with tempfile.TemporaryDirectory() as d:           # the update script works on a file; give it a private copy
@@ -254,7 +266,7 @@ class Host:
 
     def call_open(self):
         """True while an approved call may still be connected (the same journal check the end-of-call fix uses)."""
-        if self.SC.call_in_progress(self.box):
+        if self.SC.call_in_progress(self.box) or self.SC.owner_call_open(self.root):
             return True
         try:
             j = json.loads((self.phone / 'tests.json').read_text())
@@ -429,10 +441,7 @@ class Host:
                 p.unlink(missing_ok=True)
 
     def language(self):
-        try:
-            return 'es' if json.loads(Path(self.box.owner_file).read_text()).get('language') == 'es' else 'en'
-        except (OSError, ValueError, AttributeError):
-            return 'en'
+        return _owner_language(self.box.owner_file)
 
 
 PATCH_JS = r"""
@@ -650,6 +659,34 @@ def deactivate(host):
     return {'line': line}
 
 
+def options(root=None):
+    """{'orders': bool, 'both': bool}: both on unless the owner turned them off. No secrets."""
+    import setup_core as SC
+    s = _json(Path(root or SC.INSTALL_DIR) / 'state' / 'procurator-voice' / 'settings.json')
+    return {'orders': s.get('ownerOrders') is not False, 'both': s.get('greetBoth') is not False}
+
+
+def set_options(host, orders=None, both=None):
+    """Orders by phone, and the greeting in both languages. The phone plugin reads its file on every call, so nothing restarts but the
+    small call bridge (it keeps the owner's own daily limit)."""
+    f = host.phone / 'settings.json'
+    s = _json(f)
+    if not s.get('testNumber'):
+        raise VoiceError('Turn on calls first (step 3).')
+    for key, value in (('ownerOrders', orders), ('greetBoth', both)):
+        if isinstance(value, bool):
+            s[key] = value
+    _write(f, json.dumps(s, indent=1), 0o600, like=f)
+    b = host.bridge / 'settings.json'
+    d = _json(b)
+    if d and isinstance(orders, bool) and d.get('ownerOrders', True) is not orders:
+        d['ownerOrders'] = orders
+        _write(b, json.dumps(d, indent=1), 0o640, like=b)
+        if is_on(_json(host.config)):
+            host.bridge_service('restart')
+    return options(host.root)
+
+
 def status(web=None, root=None, now=time.time):
     """For the page: on, off, working or failed, with the last run's words. Reads files only."""
     import setup_core as SC
@@ -658,7 +695,7 @@ def status(web=None, root=None, now=time.time):
     on = is_on(_json(root / 'state' / 'openclaw.json'))
     if p.get('state') == 'working' and now() - float(p.get('at') or 0) < STALE_AFTER:
         return {'state': 'working', 'text': p.get('text')}
-    out = {'state': 'on' if on else 'off'}
+    out = {'state': 'on' if on else 'off', **options(root)}
     if p.get('state') == 'working':
         out['error'] = 'The last try did not finish (the server may have restarted). Try again.'
     elif p.get('state') == 'failed':
@@ -688,7 +725,8 @@ def start(host, verb, **kw):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='procurator calls', description='Phone calls and voicemail: on, off or status.')
-    ap.add_argument('verb', choices=['on', 'off', 'status'])
+    ap.add_argument('verb', choices=['on', 'off', 'status', 'orders', 'greeting'])
+    ap.add_argument('value', nargs='?', choices=['on', 'off', 'both', 'one'], help='for "orders" (on, off) and "greeting" (both, one)')
     ap.add_argument('--cell', help='your own cell phone, +1 and 10 digits')
     ap.add_argument('--number', default=None, help='the assistant\'s Twilio number (default: the one chosen on the Phone page)')
     ap.add_argument('--move', action='store_true', help='take the number from another PROCURATOR server that uses it')
@@ -697,13 +735,21 @@ def main(argv=None):
     if a.verb == 'status':
         s = status()
         print('Calls: %s%s' % (s['state'], ' · ' + s['error'] if s.get('error') else ''))
+        if s['state'] == 'on':
+            print('Orders by phone from your own cell: %s · greeting in %s' % ('on' if s['orders'] else 'off', 'both languages' if s['both'] else 'one language'))
         return 0
     if os.geteuid() != 0:
         print('Run it with sudo.')
         return 1
     host = Host(SC.Box())
     try:
-        if a.verb == 'on':
+        if a.verb in ('orders', 'greeting'):
+            if a.value not in (('on', 'off') if a.verb == 'orders' else ('both', 'one')):
+                print('Write: sudo procurator calls %s' % ('orders on|off' if a.verb == 'orders' else 'greeting both|one'))
+                return 1
+            o = set_options(host, **({'orders': a.value == 'on'} if a.verb == 'orders' else {'both': a.value == 'both'}))
+            print('Orders by phone: %s · greeting in %s.' % ('on' if o['orders'] else 'off', 'both languages' if o['both'] else 'one language'))
+        elif a.verb == 'on':
             if not a.cell:
                 cur = _json(host.phone / 'settings.json').get('testNumber')
                 if not cur:

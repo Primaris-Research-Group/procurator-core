@@ -99,6 +99,12 @@ class PhoneViews:
                     return {'message': 'Checked. Calls are being turned on; this page shows each step.'}
                 run('phone_off', {}, timeout_s=60)
                 return {'message': 'Calls are being turned off.'}
+            if rest == ['options']:                # 0.60.0: orders by phone, greeting in both languages (at once, no restart)
+                yes = lambda v: v in (True, 'true', '1', 'on')
+                r = run('phone_options', {k: yes(body[k]) for k in ('orders', 'both') if k in body}, timeout_s=60)
+                if 'both' in body and 'orders' not in body:
+                    return {'message': 'Saved. The voicemail greeting now offers both languages.' if r['both'] else 'Saved. The voicemail greeting is in your language only.'}
+                return {'message': 'Orders by phone are on. Call your assistant\'s number from your cell.' if r['orders'] else 'Orders by phone are off. Calls from your cell are answered as voicemail.'}
             if rest == ['wire']:
                 r = run('phone_wire', {'number': str(body.get('number') or '')}, timeout_s=90)
                 return {'message': '%s now rings this server. Calls to it reach your assistant.' % PS.pretty(r['number']), 'number': r['number']}
@@ -138,7 +144,7 @@ class PhoneViews:
                 '<li>Some US states require every party\'s consent to record a call. PROCURATOR does not record audio; this is not legal advice.</li></ul></section>') % (
                     PS.VOICEMAIL_DAILY, PS.VOICEMAIL_PER_CALLER)
         intro = ('<section class="card wide"><h2>Phone calls and voicemail</h2><p class="small">Your assistant gets its own phone number on your Twilio account. '
-                 'It places the calls you approve, and answers the calls you miss when your carrier forwards them (voicemail).</p>'
+                 'It places the calls you approve, takes your orders when you call it, and answers the calls you miss when your carrier forwards them (voicemail). It speaks English and Spanish.</p>'
                  '<div id="phone-msg" class="msg" role="status" aria-live="polite" tabindex="-1" hidden></div></section>')
         return '<div class="grid">' + intro + connect + number + vm + cost + '</div>'
 
@@ -154,16 +160,24 @@ class PhoneViews:
         except Exception:
             key = False
         failed = '<p class="msg bad">%s</p>' % esc(c['error']) if c.get('error') else ''
+        opt = lambda key, on, title, text: (
+            '<p><span class="chip %s">%s</span> <b>%s</b> <button class="small" data-post="/phone/options" data-msg="#phone-msg" data-body=\'{"%s":%s}\' aria-label="%s: %s"%s>%s</button></p><p class="sub">%s</p>' % (
+                'ok' if on else '', 'on' if on else 'off', title, key, 'false' if on else 'true', title, 'turn off' if on else 'turn on', '' if can else ' disabled', 'Turn off' if on else 'Turn on', text))
+        orders = opt('orders', c.get('orders', True), 'Take my orders by phone',
+                     'Call your assistant\'s number from your own cell and ask for anything, as in Telegram, in English or Spanish. Or send <code>/callme</code> and it calls you. '
+                     'The answer is said on the call and also goes to Telegram; anything that needs your approval still waits for you there. '
+                     'If your phone company does not confirm that it is your number, the assistant hangs up and calls you back.')
+        both = opt('both', c.get('both', True), 'Greet callers in both languages', 'People who reach the voicemail are told, in one short sentence, that they can also speak the other language. It answers in English or Spanish either way.')
         cell = PS.pretty(self.own_cell()) if self.own_cell() else ''
         box = ('<div><label for="calls-cell">Your own cell phone (US)</label><input id="calls-cell" name="cell" type="tel" inputmode="tel" autocomplete="tel" required value="%s" placeholder="(614) 555-0123"></div>' % esc(cell))
         if c['state'] == 'on':
             note = '<p class="sub">%s</p>' % esc(c['note']) if c.get('note') else ''
             dis = '' if can else ' disabled'
             return head + ('<p><span class="chip ok">on</span> %s</p>%s%s<ol class="steps"><li>Try it: send <code>/calltest</code> to your assistant in Telegram and approve it. Your cell rings.</li>'
-                           '<li>Every call it places still waits for your <code>/callapprove</code> line.</li></ol>'
-                           '<form class="inline" data-post="/phone/calls" data-msg="#phone-msg"><input type="hidden" name="on" value="true">%s<button%s>Save and restart calls</button></form>'
+                           '<li>Every call it places to someone else still waits for your <code>/callapprove</code> line.</li></ol>'
+                           '<form class="inline" data-post="/phone/calls" data-msg="#phone-msg"><input type="hidden" name="on" value="true">%s<button%s>Save and restart calls</button></form>%s%s'
                            '<div class="actions"><button class="small danger" data-post="/phone/calls" data-body=\'{"on":false}\' data-confirm="Turn calls and voicemail off? Your number stops ringing this server."%s>Turn calls off</button></div></section>') % (
-                               esc(PS.pretty(st.get('line'))), failed, note, box, dis, dis)
+                               esc(PS.pretty(st.get('line'))), failed, note, box, dis, orders, both, dis)
         ready = [(st.get('connected') and not st.get('trial'), 'Twilio connected, not a trial account'), (st.get('line'), 'The assistant\'s number chosen'), (key, 'OpenAI key saved')]
         todo = ''.join('<li><span class="chip %s">%s</span> %s</li>' % (('ok', 'ready') + (esc(t),) if ok else ('attention', 'missing') + (esc(t),)) for ok, t in ready)
         go = can and all(ok for ok, _ in ready)

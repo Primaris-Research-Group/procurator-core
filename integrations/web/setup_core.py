@@ -493,6 +493,16 @@ def compose_args(root):
     return out
 
 
+def owner_call_open(root, now=None):
+    """True while the owner is on the line giving orders (0.60.0: owner-line.mjs writes this file; an entry older than half an hour is
+    one the gateway could not close)."""
+    try:
+        calls = json.loads((Path(root) / 'state' / 'procurator-voice' / 'owner-calls.json').read_text()).get('calls') or []
+        return any(c.get('status') in ('starting', 'active') and (now or time.time()) - float(c.get('at') or 0) / 1000 < 1800 for c in calls)
+    except (OSError, ValueError, AttributeError, TypeError):
+        return False
+
+
 def call_in_progress(box):
     """True while a phone call is in progress, or when that cannot be checked on a running gateway (bin/call-guard.mjs, as the
     deploy scripts ask). A stopped gateway has no call."""
@@ -501,6 +511,8 @@ def call_in_progress(box):
         return guard()
     if not box.gateway_running():
         return False
+    if owner_call_open(box.root):
+        return True
     g = Path(box.root) / 'bin' / 'call-guard.mjs'
     if not g.is_file():
         return False
@@ -557,6 +569,9 @@ def phone_step(req, box, opener=None, probe=None):
             if gateway_line(box):                  # calls are on here: as before, check and point it (another number is refused)
                 return phone_step({**req, 'action': 'phone_wire'}, box, opener=opener, probe=probe)
             return PS.choose(req.get('number'), state=STATE_VOICE, opener=opener)
+        if action == 'phone_options':              # 0.60.0: orders by phone, and the greeting in both languages (no restart)
+            import voice_setup as VS
+            return VS.set_options(VS.Host(box, opener=opener, probe=probe), orders=req.get('orders'), both=req.get('both'))
         if action in ('phone_on', 'phone_off'):    # 0.60.0: calls on or off (voice_setup.py; runs on its own, the page follows it)
             import voice_setup as VS
             host = VS.Host(box, opener=opener, probe=probe)

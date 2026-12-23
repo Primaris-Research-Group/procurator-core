@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -247,7 +248,7 @@ class Run(unittest.TestCase):
         self.assertEqual(tw.numbers[PN1]['voice_url'], 'https://demo.twilio.com/welcome/voice/')
         self.assertFalse(VS.is_on(h.read_config()))
         self.assertIn('systemctl stop procurator-voice-http.service', run.commands)
-        self.assertEqual(VS.status(web=SC.STATE_WEB, root=h.root), {'state': 'off'})
+        self.assertEqual(VS.status(web=SC.STATE_WEB, root=h.root), {'state': 'off', 'orders': True, 'both': True})
         VS.activate(h, LINE, CELL)
         self.assertTrue(VS.is_on(h.read_config()), 'and on again')
 
@@ -267,6 +268,48 @@ class Run(unittest.TestCase):
         self.assertEqual(VS.status(web=SC.STATE_WEB, root=h.root)['state'], 'working')
         late = VS.status(web=SC.STATE_WEB, root=h.root, now=lambda: h.now() + VS.STALE_AFTER + 1)
         self.assertIn('did not finish', late['error'], 'a run cut off by a restart does not lock the page')
+
+    # 0.60.0: orders by phone and the greeting in both languages
+    def test_the_switches_are_on_and_change_without_a_restart(self):
+        h, run, tw = self.server()
+        with self.assertRaisesRegex(SC.SetupError, 'Turn on calls first'):
+            SC.phone_step({'action': 'phone_options', 'orders': False}, h.box, opener=tw, probe=h._probe)
+        VS.activate(h, LINE, CELL)
+        self.assertEqual(VS.options(h.root), {'orders': True, 'both': True})
+        self.assertIn('phone_call_me', h.read_config()['tools']['alsoAllow'])
+        n = len(run.commands)
+        out = SC.phone_step({'action': 'phone_options', 'orders': False}, h.box, opener=tw, probe=h._probe)
+        self.assertEqual(out, {'orders': False, 'both': True})
+        self.assertEqual(run.commands[n:], ['systemctl restart procurator-voice-http.service'], 'only the small call bridge')
+        phone, bridge = h.phone / 'settings.json', h.bridge / 'settings.json'
+        self.assertIs(json.loads(phone.read_text())['ownerOrders'], False)
+        self.assertIs(json.loads(bridge.read_text())['ownerOrders'], False)
+        self.assertEqual(phone.stat().st_mode & 0o777, 0o600)
+        n = len(run.commands)
+        self.assertEqual(VS.set_options(h, both=False), {'orders': False, 'both': False})
+        self.assertEqual(run.commands[n:], [])
+        self.assertEqual(json.loads(phone.read_text())['testNumber'], CELL)
+        VS.activate(h, LINE, CELL)
+        self.assertEqual(VS.options(h.root), {'orders': False, 'both': False}, 'turning calls on again keeps the choices')
+
+    def test_a_call_with_the_owner_holds_back_a_restart(self):
+        h, run, tw = self.server()
+        VS.activate(h, LINE, CELL)
+        f = h.phone / 'owner-calls.json'
+        now = time.time()
+        for calls, open_ in (([{'status': 'active', 'at': now * 1000}], True), ([{'status': 'ended', 'at': now * 1000}], False),
+                             ([{'status': 'active', 'at': (now - 4000) * 1000}], False), ('broken', False)):
+            f.write_text(json.dumps({'calls': calls}))
+            self.assertEqual(SC.owner_call_open(h.root), open_, calls)
+            self.assertEqual(h.call_open(), open_, calls)
+
+    def test_reports_in_the_owners_language(self):
+        """OpenClaw writes its own call report in English only; for a Spanish owner PROCURATOR's goes out instead."""
+        for lang, on in (('en', True), ('es', False)):
+            h, run, tw = self.server()
+            o = json.loads(Path(h.box.owner_file).read_text()); o['language'] = lang; Path(h.box.owner_file).write_text(json.dumps(o))
+            VS.activate(h, LINE, CELL)
+            self.assertIs(h.read_config()['plugins']['entries']['voice-call']['config']['reports']['enabled'], on, lang)
 
 
 class Words(unittest.TestCase):

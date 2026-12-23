@@ -999,6 +999,11 @@
    "connector": "assistant-core",
    "risk": "own_write"
   },
+  "phone_call_me": {
+   "class": "general",
+   "connector": "phone",
+   "risk": "own_write"
+  },
   "phone_call_status": {
    "class": "general",
    "connector": "phone",

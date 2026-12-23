@@ -7,9 +7,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {formatCallStatus} from './presentation.mjs';
 import {voiceSnapshot,voiceProcessing,assertVoiceCurrent} from './voice-mode.mjs';
+import {language} from './i18n.mjs';
 
 export const PURPOSE = 'One two-way voice test with the owner. Introduce yourself as their AI assistant and ask whether the owner can hear you. No administrative tasks, private disclosures, purchases, or commitments.';
 export const OPENING = "Hello the owner. I'm your AI administrative assistant. This is our phone connection test. Can you hear me clearly?";
+export const OPENING_ES = 'Hola, soy PROCURATOR, su asistente de inteligencia artificial. Esta es la prueba de nuestra línea de teléfono. ¿Me escucha bien?';
 export function ownerContext(ctx) {
   if(ctx.channel!=='telegram'||ctx.isAuthorizedSender!==true||String(ctx.senderId).replace(/^telegram:/,'')!==OWNER_ID||!OWNER_ID||ctx.senderIsOwner===false)
     throw new Error('Only the authenticated Telegram owner can control phone tests.');
@@ -53,7 +55,7 @@ export class Tests {
     if(pending){this.verify(pending);return pending;}
     for(const r of j.records)if(r.status==='pending')r.status='expired';
     if(j.records.length>=100)throw new Error('Phone test journal limit reached; ask Codex to inspect it.');
-    const plan={to:settings.testNumber,purpose:PURPOSE,opening:OPENING,maxDurationSeconds:60,recording:false,...voiceSnapshot(settings)};
+    const plan={to:settings.testNumber,purpose:PURPOSE,opening:language()==='es'?OPENING_ES:OPENING,maxDurationSeconds:60,recording:false,...voiceSnapshot(settings)};
     const r={id:crypto.randomBytes(8).toString('hex'),plan,hash:digest(plan),status:'pending',expiresAt:this.now()+600000};
     j.records.push(r);this.save(j);return r;
   }
@@ -68,7 +70,7 @@ export class Tests {
     assertVoiceCurrent(r.plan,this.settings());
     assertOwner();r.status='attempting';r.attemptedAt=this.now();this.save(j);
     try {
-      const result=await this.gateway('voicecall.initiate',{to:r.plan.to,message:r.plan.opening,mode:'conversation',sessionKey:`agent:phone:voice:test:${r.id}`,brief:{task:r.plan.purpose,maxDurationSeconds:50},...this.requesterSessionKey?{requesterSessionKey:this.requesterSessionKey}:{}});
+      const result=await this.gateway('voicecall.initiate',{to:r.plan.to,message:r.plan.opening,mode:'conversation',sessionKey:`agent:phone:voice:test:${r.id}`,brief:{task:r.plan.purpose,...r.plan.opening===OPENING_ES?{language:'Spanish'}:{},maxDurationSeconds:50},...this.requesterSessionKey?{requesterSessionKey:this.requesterSessionKey}:{}});
       if(typeof result?.callId!=='string'||!result.callId||result.initiated!==true)throw new Error('No call receipt.');
       const latest=this.read(),saved=this.find(latest,id);saved.status='initiated';saved.callId=result.callId;this.save(latest);
       return {id,status:saved.status};

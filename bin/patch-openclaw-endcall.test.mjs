@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inspect, patch, BINDING_METHOD, MARKER } from './patch-openclaw-endcall.mjs';
+import { inspect, inspectLine, patch, BINDING_METHOD, MARKER, LINE_MARKER, LINE_PREPARE } from './patch-openclaw-endcall.mjs';
 
 const FILE = process.env.REALTIME_HANDLER || path.join(path.dirname(fileURLToPath(import.meta.url)), 'realtime-handler-2026.10.9.fixture.mjs');
 const original = FILE ? fs.readFileSync(FILE, 'utf8') : null;
@@ -110,4 +110,49 @@ test('a lost mark (barge-in reset) does not hang the call: it ends after local d
 test('the wait is capped', { skip: !FILE }, async () => {
   // 15 s cap is too slow for a unit test: check the constant is wired in.
   assert.match(patch(original), /binding\.waitForPlayout\(15000\)/);
+});
+
+// ---- 0.60.0: the owner's own line, the second change to the same file
+test('the owner\'s line goes in with the end-of-call fix, and on top of it on a server that already has that one', { skip: !FILE }, () => {
+  assert.equal(inspectLine(original), 'patchable');
+  const both = patch(original);
+  assert.equal(inspectLine(both), 'patched');
+  assert.equal(both.split(LINE_MARKER).length - 1, 3);
+  // a server with the first fix only: take the second one out again, piece by piece
+  const old = both.replace(LINE_PREPARE, '')
+    .replace(/const handler = \(name === REALTIME[^\n]*/, 'const handler = this.toolHandlers.get(name);').replace(/globalThis\[Symbol\.for\("procurator\.voice\.ownerLinePatch"\)\][^\n]*\n/, '');
+  assert.ok(old.includes(MARKER) && !old.includes('ownerLine'));
+  assert.deepEqual(inspect(old), { state: 'patchable', line: 'patchable' });
+  assert.equal(patch(old), both, 'the same file either way');
+});
+
+test('code it does not know for the owner\'s line: the end-of-call fix still goes in, and nothing else', { skip: !FILE }, () => {
+  const other = original.replace('const handler = this.toolHandlers.get(name);', 'const handler = this.tools.get(name);');
+  assert.equal(inspectLine(other), 'unknown');
+  const out = patch(other);
+  assert.ok(out.includes(MARKER) && !out.includes('ownerLine'));
+  assert.equal(inspect(out).state, 'patched');
+});
+
+test('before the voice starts the phone plugin may give a call its own greeting and instructions; without it nothing changes', { skip: !FILE || !!process.env.REALTIME_HANDLER }, async () => {
+  const LINE = Symbol.for('procurator.voice.ownerLine');
+  const H = Function('resolveRealtimeVoiceSessionPolicy', 'formatErrorMessage', 'REALTIME_VOICE_AGENT_CONSULT_TOOL_NAME', 'REALTIME_VOICE_END_CALL_TOOL_NAME', 'WebSocket',
+    patch(original).replace(/^\/\/ import .*$/m, '').replace(/export \{[^}]*\};/, '') + '\nreturn RealtimeHandler;')(() => ({}), String, 'openclaw_agent_consult', 'openclaw_end_call', { OPEN });
+  const run = async plugin => {
+    if (plugin) globalThis[LINE] = plugin; else delete globalThis[LINE];
+    const h = Object.create(H.prototype), rec = { callId: 'c1', metadata: { initialMessage: 'ORDINARY' } };
+    Object.assign(h, { config: {}, activeBridgesByCallId: new Map(), toolHandlers: new Map([['openclaw_agent_consult', 'ORDINARY HANDLER'], ['other', 'OTHER']]),
+      resolveCallRegistration: () => ({ instructions: 'RULES', capabilities: {}, agentId: 'phone' }),
+      manager: { updateCallMetadata: async (c, f) => { c.metadata = f(c.metadata); }, processEvent: async () => {}, getCallByProviderCallId: () => rec } });
+    const a = await h.admissionExcerpt('c1', 'CA1', rec, { close() {} }, { baseFields: {} }, () => {}, () => false, () => {});
+    return [a.initialGreeting, a.registration.instructions, await h.executeToolCall({}, 'c1', 'x', 'openclaw_agent_consult', {}), await h.executeToolCall({}, 'c1', 'x', 'other', {})];
+  };
+  const quiet = console.error; console.error = () => {};
+  try {
+    const plain = ['ORDINARY', 'RULES', 'ORDINARY HANDLER', 'OTHER'];
+    assert.deepEqual(await run(null), plain);
+    assert.deepEqual(await run({ prepare: async () => null, handler: () => undefined }), plain);
+    assert.deepEqual(await run({ prepare: async () => { throw new Error('x'); } }), plain, 'a failing check never stops a call');
+    assert.deepEqual(await run({ prepare: async () => ({ greeting: 'HOLA', instructions: 'OWNER' }), handler: id => (id === 'c1' ? 'OWNER HANDLER' : undefined) }), ['HOLA', 'OWNER', 'OWNER HANDLER', 'OTHER']);
+  } finally { console.error = quiet; delete globalThis[LINE]; }
 });

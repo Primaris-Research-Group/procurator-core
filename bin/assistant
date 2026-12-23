@@ -83,6 +83,7 @@ Usage: sudo procurator <command>      (the same as ./bin/assistant <command> in 
   admin-key add 'KEY label' | list | remove LABEL     the household admin's login key
   google-client                 save this server's Google client (asks for it; also on Settings › Connections › Google)
   calls on|off|status           phone calls and voicemail (on: --cell YOUR_CELL; also on the Phone page)
+  calls orders on|off           your own orders by phone; calls greeting both|one: the voicemail greeting's languages
   features [on|off NAME]        the multi-agent switches (conversations, shared recall, progress drafts, controls, topics); all off
   language es | en              the language PROCURATOR writes to you in (idioma: español o inglés)
   status | start | stop         the gateway container

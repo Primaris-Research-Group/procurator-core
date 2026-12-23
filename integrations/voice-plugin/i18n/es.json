@@ -152,7 +152,64 @@
   "Finish steps 1 to 3 first.": "Primero termine los pasos 1 a 3.",
   "Not found.": "No encontrado.",
   "Too large.": "Demasiado grande.",
-  "Bad request.": "Solicitud incorrecta."
+  "Bad request.": "Solicitud incorrecta.",
+  "Language: Spanish": "Idioma: español",
+  "Language: English": "Idioma: inglés",
+  "Calling your cell now.": "Le llamo ahora a su celular.",
+  "It is not certain that the call was placed. Wait a minute before you try again.": "No es seguro que la llamada haya salido. Espere un minuto antes de intentarlo otra vez.",
+  "The call was not placed. Try again in a minute.": "La llamada no salió. Inténtelo otra vez en un minuto.",
+  "There is already a call with the owner. Tell them there, or wait until it ends.": "Ya hay una llamada con usted. Dígalo ahí o espere a que termine.",
+  "The owner's cell is not saved. They save it on the dashboard: Phone › Turn on calls.": "Su celular no está guardado. Se guarda en el panel: Teléfono › Activar llamadas.",
+  "Calls with the owner are turned off on the dashboard (Phone › Turn on calls › Take my orders by phone).": "Las llamadas con usted están desactivadas en el panel (Teléfono › Activar llamadas › Recibir mis pedidos por teléfono).",
+  "The daily limit of calls with the owner is reached (30).": "Se alcanzó el límite diario de llamadas con usted (30).",
+  "This server's phone service does not have the owner's line yet. In the server's console: sudo bash /opt/procurator/bin/patch-openclaw-endcall.sh": "El servicio de teléfono de este servidor todavía no tiene su línea. En la consola del servidor: sudo bash /opt/procurator/bin/patch-openclaw-endcall.sh",
+  "Purpose: One two-way voice test with the owner. Introduce yourself as their AI assistant and ask whether the owner can hear you. No administrative tasks, private disclosures, purchases, or commitments.": "Propósito: una prueba de voz con usted. Se presenta como su asistente de IA y pregunta si le escucha. Sin gestiones, datos privados, compras ni compromisos.",
+  "Metered Twilio and AI-provider charges apply; this is not a price cap.": "Twilio y el proveedor de IA cobran por uso; esto no es un límite de precio.",
+  "Approve within 10 minutes by sending this ENTIRE plain-text line:": "Apruebe en 10 minutos enviando esta línea COMPLETA:",
+  "Approve within 10 minutes with the entire plain-text line:": "Apruebe en 10 minutos con la línea completa:",
+  "The assistant is calling your cell now.": "El asistente está llamando a su celular.",
+  "1. Answer it, but don't say anything (the assistant waits silently).": "1. Conteste, pero no diga nada (el asistente espera en silencio).",
+  "3. As soon as that call connects, tap Merge Calls, then tap Mute.": "3. En cuanto se conecte esa llamada, toque Combinar llamadas y luego Silenciar.",
+  "The assistant handles the call from the approved brief; you hear everything and can unmute to step in (identity checks: answer them yourself). If the representative won't talk to an AI, just unmute and take over: the assistant goes silent but stays on the line and transcribes until you hang up (up to the approved time). Menu keys are yours: when the assistant says \"The owner, please press N\" (or the menu asks and nothing happens within a few seconds), press it on your keypad. Hanging up ends the call.": "El asistente lleva la llamada según lo aprobado; usted oye todo y puede activar su micrófono para intervenir (las preguntas de identidad, contéstelas usted). Si el representante no quiere hablar con una IA, active su micrófono y siga usted: el asistente se calla, pero sigue en la línea y transcribe hasta que usted cuelgue (hasta el tiempo aprobado). Las teclas del menú son suyas: cuando el asistente diga \"Por favor, marque N\" (o el menú lo pida y no pase nada en unos segundos), márquela en su teclado. Si cuelga, la llamada termina.",
+  "Awaiting your approval": "Espera su aprobación",
+  "Use the complete approval command from the call review when ready.": "Cuando quiera, use la línea de aprobación completa de la revisión.",
+  "Call placement is unconfirmed": "No se confirmó que la llamada saliera",
+  "Please wait for the call record to be checked before trying again.": "Espere a que se revise el registro de la llamada antes de intentarlo otra vez.",
+  "Placing your call": "Haciendo su llamada",
+  "Call cancelled": "Llamada cancelada",
+  "Approval expired": "La aprobación venció",
+  "Call placed": "Llamada hecha",
+  "Hangup requested": "Se pidió colgar",
+  "Call finished": "Llamada terminada",
+  "Summary: sent to your Telegram chat.": "Resumen: enviado a su chat de Telegram.",
+  "Summary: still being prepared or delivered.": "Resumen: todavía se prepara o se envía.",
+  "Summary delivery is unconfirmed. It will not be resent automatically.": "No se confirmó la entrega del resumen. No se reenvía solo.",
+  "Nothing is retried automatically. Ask me to call again (a longer call if it was a hold, or at a better time).": "Nada se reintenta solo. Pídame que llame otra vez (una llamada más larga si fue por la espera, o a mejor hora).",
+  "The call record confirms the connection, not completion of an administrative task.": "El registro confirma la conexión, no que se haya hecho la gestión.",
+  "No answer": "Nadie contestó",
+  "Line was busy": "La línea estaba ocupada",
+  "Call failed": "La llamada falló",
+  "Call ended at its time limit": "La llamada terminó al llegar a su límite de tiempo",
+  "Call ended": "La llamada terminó",
+  "Call ended with an error": "La llamada terminó con un error",
+  "Phone is ringing": "El teléfono está sonando",
+  "Call in progress": "Llamada en curso",
+  "No call prepared": "No hay ninguna llamada preparada",
+  "No answered conversation was confirmed.": "No se confirmó que alguien contestara.",
+  "The caller said it is urgent.": "Dijo que es urgente.",
+  "What was said:": "Lo que se dijo:",
+  "All voicemails: /voicemail": "Todos los mensajes: /voicemail",
+  "(No speech was recorded.)": "(No se oyó hablar a nadie.)",
+  "Message: (not summarized; see what was said below)": "Mensaje: (sin resumen; vea abajo lo que se dijo)",
+  "Call back: no number (caller ID hidden)": "Devolver la llamada a: sin número (llamó con número oculto)",
+  "This summary reports the conversation; it does not establish that any filing or other external action occurred.": "Este resumen cuenta la conversación; no prueba que se haya hecho un trámite ni otra gestión.",
+  "The test review is in the message above, with copy buttons.": "La revisión de la prueba está en el mensaje de arriba, con botones para copiar.",
+  "The review is in the message above, with copy buttons for the approval and cancel lines.": "La revisión está en el mensaje de arriba, con botones para copiar las líneas de aprobar y cancelar.",
+  "The summary is still being prepared. The call will not be repeated.": "El resumen todavía se está preparando. La llamada no se repite.",
+  "Maximum: 60 seconds. Audio recording: off. Speech is processed by Twilio and OpenAI realtime voice; private text summaries use the existing Anthropic API.": "Máximo: 60 segundos. Sin grabación de audio. Twilio y la voz en tiempo real de OpenAI procesan lo que se habla; los resúmenes privados usan la API de Anthropic que ya tiene.",
+  "Maximum: 60 seconds. Audio recording: off. Speech is processed by Twilio and the existing Anthropic API.": "Máximo: 60 segundos. Sin grabación de audio. Twilio y la API de Anthropic que ya tiene procesan lo que se habla.",
+  "Permitted commitments: None. Gather information and take a message only.": "Compromisos permitidos: ninguno. Solo reunir información y tomar un mensaje.",
+  "Phone menu: May press menu keys live to reach a person who can help; never to confirm payments, purchases, cancellations or account changes.": "Menú telefónico: puede marcar teclas del menú para llegar a una persona que ayude; nunca para confirmar pagos, compras, cancelaciones ni cambios en cuentas."
  },
  "heads": {
   "BROWSER TASK REVIEW": "REVISIÓN DE TAREA DEL NAVEGADOR",
@@ -172,7 +229,10 @@
   "PHONE ASSIGNMENT REVIEW": "REVISIÓN DE ENCARGO TELEFÓNICO",
   "LISTEN-IN CALL": "LLAMADA CON ESCUCHA",
   "CALENDAR REVIEW": "REVISIÓN DE CALENDARIO",
-  "PUBLIC POST REVIEW": "REVISIÓN DE PUBLICACIÓN"
+  "PUBLIC POST REVIEW": "REVISIÓN DE PUBLICACIÓN",
+  "PHONE TEST REVIEW": "REVISIÓN DE LA LLAMADA DE PRUEBA",
+  "CALL FINISHED": "LLAMADA TERMINADA",
+  "VOICEMAIL": "BUZÓN DE VOZ"
  },
  "labels": {
   "Website": "Sitio web",
@@ -257,7 +317,12 @@
   "Name": "Nombre",
   "Model": "Modelo",
   "Cost": "Costo",
-  "Machine": "Computadora"
+  "Machine": "Computadora",
+  "Other party": "La otra persona",
+  "Assistant": "Asistente",
+  "Caller": "Quien llamó",
+  "Answered": "Contestada",
+  "Ended": "Terminó"
  },
  "items": {
   "accept/close cookie banners": "aceptará o cerrará avisos de cookies",
@@ -281,7 +346,37 @@
   "time ok": "hora correcta",
   "time not shown or different": "hora no mostrada o distinta",
   "place ok": "lugar correcto",
-  "place not shown": "lugar no mostrado"
+  "place not shown": "lugar no mostrado",
+  "Reached a person.": "una persona.",
+  "Reached voicemail.": "el buzón de voz.",
+  "Reached a closed-office message.": "un mensaje de oficina cerrada.",
+  "Waited on hold; no person picked up before the call ended.": "nadie: la llamada terminó en espera.",
+  "Stayed in the phone menu; no person was reached.": "solo el menú telefónico; no se llegó a una persona.",
+  "Reached the phone's call screening; no person picked up.": "solo el filtro de llamadas; no contestó una persona.",
+  "Someone or something answered, but it is unclear whether it was a person.": "alguien o algo contestó, pero no está claro si era una persona.",
+  "The call connected but nothing was said.": "la llamada se conectó, pero nadie habló.",
+  "Nobody answered.": "nadie.",
+  "The line was busy.": "nadie: la línea estaba ocupada.",
+  "The call did not go through.": "nadie: la llamada no salió.",
+  "The call record is not available yet.": "todavía no se sabe: el registro de la llamada no está listo.",
+  "phone menu": "menú telefónico",
+  "on hold": "en espera",
+  "call screening": "filtro de llamadas",
+  "voicemail": "buzón de voz",
+  "closed-office message": "mensaje de oficina cerrada",
+  "a person": "una persona",
+  "Reached a person": "una persona",
+  "Reached voicemail": "el buzón de voz",
+  "Reached a closed-office message": "un mensaje de oficina cerrada",
+  "Waited on hold; no person picked up before the call ended": "nadie: la llamada terminó en espera",
+  "Stayed in the phone menu; no person was reached": "solo el menú telefónico; no se llegó a una persona",
+  "Reached the phone's call screening; no person picked up": "solo el filtro de llamadas; no contestó una persona",
+  "Someone or something answered, but it is unclear whether it was a person": "alguien o algo contestó, pero no está claro si era una persona",
+  "The call connected but nothing was said": "la llamada se conectó, pero nadie habló",
+  "Nobody answered": "nadie",
+  "The line was busy": "nadie: la línea estaba ocupada",
+  "The call did not go through": "nadie: la llamada no salió",
+  "The call record is not available yet": "todavía no se sabe: el registro de la llamada no está listo"
  },
  "patterns": [
   [
@@ -767,6 +862,182 @@
   [
    "A setup step did not finish on the server ({what}).",
    "Un paso de la configuración no terminó en el servidor ({what})."
+  ],
+  [
+   "VOICEMAIL — {who} · URGENT",
+   "BUZÓN DE VOZ — {who} · URGENTE"
+  ],
+  [
+   "VOICEMAIL — a hidden number",
+   "BUZÓN DE VOZ — un número oculto"
+  ],
+  [
+   "Call back: {n} (the number they called from)",
+   "Devolver la llamada a: {n} (el número desde el que llamó)"
+  ],
+  [
+   "Call back: {n} (the number they gave)",
+   "Devolver la llamada a: {n} (el número que dejó)"
+  ],
+  [
+   "Reached: {what*|} ({path* → }) · hold {n} min",
+   "Contestó: {what} ({path}) · en espera {n} min"
+  ],
+  [
+   "Reached: {what*|} ({path* → })",
+   "Contestó: {what} ({path})"
+  ],
+  [
+   "Reached: {what*|} · hold {n} min",
+   "Contestó: {what} · en espera {n} min"
+  ],
+  [
+   "Reached: {what*|}",
+   "Contestó: {what}"
+  ],
+  [
+   "Reached: {what*|} ({path* → }) — estimated from the transcript",
+   "Contestó: {what} ({path}) — calculado por lo que se dijo"
+  ],
+  [
+   "Reached: {what*|} — estimated from the transcript",
+   "Contestó: {what} — calculado por lo que se dijo"
+  ],
+  [
+   "on hold ~{t}",
+   "en espera ~{t}"
+  ],
+  [
+   "pressed {k}",
+   "marcó {k}"
+  ],
+  [
+   "Transcript — call {id} (what was said; not proof any action happened).",
+   "Transcripción — llamada {id} (lo que se dijo; no prueba que se haya hecho nada)."
+  ],
+  [
+   "Transcript — call {id} (what was said; not proof any action happened). (part {a} of {b})",
+   "Transcripción — llamada {id} (lo que se dijo; no prueba que se haya hecho nada). (parte {a} de {b})"
+  ],
+  [
+   "Transcript (part {a} of {b}) — call {id}",
+   "Transcripción (parte {a} de {b}) — llamada {id}"
+  ],
+  [
+   "A written summary follows when ready. Summary: /callreport {id}",
+   "El resumen escrito llega cuando esté listo. Resumen: /callreport {id}"
+  ],
+  [
+   "…more: /calltranscript {id}",
+   "…más: /calltranscript {id}"
+  ],
+  [
+   "… (more: /voicemail {id})",
+   "… (más: /voicemail {id})"
+  ],
+  [
+   "Call summary — {id}",
+   "Resumen de la llamada — {id}"
+  ],
+  [
+   "Full transcript: /calltranscript {id}",
+   "Transcripción completa: /calltranscript {id}"
+  ],
+  [
+   "Transcript: /calltranscript {id}",
+   "Transcripción: /calltranscript {id}"
+  ],
+  [
+   "Call reference: {id}",
+   "Referencia de la llamada: {id}"
+  ],
+  [
+   "Connected: {n} seconds",
+   "Conectada: {n} segundos"
+  ],
+  [
+   "Summary: could not be delivered. Send /callreport {id} to retrieve it.",
+   "Resumen: no se pudo entregar. Envíe /callreport {id} para pedirlo."
+  ],
+  [
+   "Summary: not yet confirmed. Send /callreport {id} to retrieve it.",
+   "Resumen: sin confirmar todavía. Envíe /callreport {id} para pedirlo."
+  ],
+  [
+   "Missed calls with no message ({n})",
+   "Llamadas perdidas sin mensaje ({n})"
+  ],
+  [
+   "{a} · hung up or said nothing · {s}",
+   "{a} · colgó o no dijo nada · {s}"
+  ],
+  [
+   "{a} · hung up or said nothing",
+   "{a} · colgó o no dijo nada"
+  ],
+  [
+   "{a} · a recording or sales call · {s}",
+   "{a} · una grabación o llamada de ventas · {s}"
+  ],
+  [
+   "{a} · a recording or sales call",
+   "{a} · una grabación o llamada de ventas"
+  ],
+  [
+   "2. Tap Add Call and dial {n}.",
+   "2. Toque Añadir llamada y marque {n}."
+  ],
+  [
+   "Known menu keys: {k} (press them yourself on your keypad, or let the assistant try).",
+   "Teclas conocidas del menú: {k} (márquelas usted en su teclado, o deje que el asistente lo intente)."
+  ],
+  [
+   "Phone call {id}: dialing approved destination. Placement is confirmed; conversation outcome is not. Send /callstatus {id2} to inspect it. A private summary will be attempted after the call; /callstatus shows its delivery status.",
+   "Llamada {id}: marcando al número aprobado. La llamada salió; cómo resulta la conversación todavía no se sabe. Envíe /callstatus {id2} para verla. Después de la llamada le llega un resumen privado."
+  ],
+  [
+   "Phone test {id}: cancelled.",
+   "Llamada {id}: cancelada."
+  ],
+  [
+   "Phone test {id}: hangup requested.",
+   "Llamada {id}: se pidió colgar."
+  ],
+  [
+   "Your call summary is available in this chat. Call reference: {id}",
+   "El resumen de su llamada está en este chat. Referencia de la llamada: {id}"
+  ],
+  [
+   "Maximum: {s} seconds ({m} min) including answer headroom; hold time counts. Recording off. Speech is processed by Twilio and OpenAI realtime voice; private text summaries use the existing Anthropic API. Actual metered charges apply; this is not a price cap.",
+   "Máximo: {s} segundos ({m} min), incluido el margen para contestar; el tiempo en espera cuenta. Sin grabación. Twilio y la voz en tiempo real de OpenAI procesan lo que se habla; los resúmenes privados usan la API de Anthropic que ya tiene. Se cobra por uso real; esto no es un límite de precio."
+  ],
+  [
+   "Maximum: {s} seconds ({m} min) including answer headroom; hold time counts (long hold allowed: phone and AI-voice charges run for the whole time). Recording off. Speech is processed by Twilio and OpenAI realtime voice; private text summaries use the existing Anthropic API. Actual metered charges apply; this is not a price cap.",
+   "Máximo: {s} segundos ({m} min), incluido el margen para contestar; el tiempo en espera cuenta (se permite una espera larga: el teléfono y la voz de IA se cobran todo ese tiempo). Sin grabación. Twilio y la voz en tiempo real de OpenAI procesan lo que se habla; los resúmenes privados usan la API de Anthropic que ya tiene. Se cobra por uso real; esto no es un límite de precio."
+  ],
+  [
+   "Maximum: {s} seconds ({m} min) including answer headroom; hold time counts. Recording off. Speech is processed by Twilio and the existing Anthropic API. Actual metered charges apply; this is not a price cap.",
+   "Máximo: {s} segundos ({m} min), incluido el margen para contestar; el tiempo en espera cuenta. Sin grabación. Twilio y la API de Anthropic que ya tiene procesan lo que se habla. Se cobra por uso real; esto no es un límite de precio."
+  ],
+  [
+   "Maximum: {s} seconds ({m} min) including answer headroom; hold time counts (long hold allowed: phone and AI-voice charges run for the whole time). Recording off. Speech is processed by Twilio and the existing Anthropic API. Actual metered charges apply; this is not a price cap.",
+   "Máximo: {s} segundos ({m} min), incluido el margen para contestar; el tiempo en espera cuenta (se permite una espera larga: el teléfono y la voz de IA se cobran todo ese tiempo). Sin grabación. Twilio y la API de Anthropic que ya tiene procesan lo que se habla. Se cobra por uso real; esto no es un límite de precio."
+  ],
+  [
+   "Phone menu: May press menu keys live to reach {g}; never to confirm payments, purchases, cancellations or account changes.",
+   "Menú telefónico: puede marcar teclas del menú para llegar a {g}; nunca para confirmar pagos, compras, cancelaciones ni cambios en cuentas."
+  ],
+  [
+   "Phone menu: {k}. May press menu keys live to reach a person who can help; never to confirm payments, purchases, cancellations or account changes.",
+   "Menú telefónico: {k}. Puede marcar teclas del menú para llegar a una persona que ayude; nunca para confirmar pagos, compras, cancelaciones ni cambios en cuentas."
+  ],
+  [
+   "Phone menu: {k}. May press menu keys live to reach {g}; never to confirm payments, purchases, cancellations or account changes.",
+   "Menú telefónico: {k}. Puede marcar teclas del menú para llegar a {g}; nunca para confirmar pagos, compras, cancelaciones ni cambios en cuentas."
+  ],
+  [
+   "How: LISTEN-IN — after approval the assistant calls YOUR cell (not {n}). Answer without speaking, tap Add Call, dial {m}, tap Merge, then Mute; you hear the whole call. If you take over (unmute), the assistant goes silent but stays on the line and transcribes until you hang up (/callquiet forces silence).",
+   "Cómo: CON ESCUCHA — después de aprobar, el asistente llama a SU celular (no al {n}). Conteste sin hablar, toque Añadir llamada, marque {m}, toque Combinar llamadas y luego Silenciar; usted oye toda la llamada. Si toma la palabra (activa su micrófono), el asistente se calla, pero sigue en la línea y transcribe hasta que usted cuelgue (/callquiet lo obliga a callar)."
   ]
  ]
 }

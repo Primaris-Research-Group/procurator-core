@@ -104,7 +104,8 @@ def process(target, body, signature, settings, send=upstream, admission=None):
     if settings.get('receptionEnabled', False) and can_answer:
         if admission is None:
             return 200, 'application/xml', b'<Response><Reject reason="busy"/></Response>'
-        if not admission.allow(value('CallSid'), value('From')):
+        own = value('From') == settings['testNumber'] and settings.get('ownerOrders', True) is not False      # 0.60.0: orders by phone
+        if not admission.allow(value('CallSid'), value('From'), **({'owner': True} if own else {})):
             over = ET.Element('Response')
             say(over, OVER_LIMIT, settings)
             ET.SubElement(over, 'Hangup')

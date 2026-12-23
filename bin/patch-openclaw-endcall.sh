@@ -7,6 +7,7 @@
 #   - state volume: replaces the file in place (the original is kept as <file>.orig-0.8.11)
 #   - image:        writes the patched file to $PATCH_DIR and mounts it read-only over the image's copy
 #                   (compose.voice-endcall.yaml), so the pinned image itself is unchanged
+# 0.60.0: the same step also adds the owner's own line (orders by phone), on servers that have the first fix too.
 # Then recreates the gateway and checks the patch is live. Refuses, changing nothing, if the code is not recognised.
 # Usage: sudo bash bin/patch-openclaw-endcall.sh [--check]
 set -euo pipefail
@@ -53,6 +54,13 @@ j=json.load(open(sys.argv[1]))
 sys.exit(1 if any(r.get("status") in ("attempting","uncertain","initiated","hangup_requested") for r in j.get("records",[])) else 0)' "$JOURNAL"; then :; elif [[ "$MODE" != "--check" && -f "$JOURNAL" ]]; then
   say "a call may be in progress (check /callstatus); try again when it has ended. Nothing changed."; exit 1
 fi
+# 0.60.0: nor while the owner is on the line giving orders.
+if [[ "$MODE" != "--check" ]] && ! python3 -c 'import json,sys,time
+try: calls=json.load(open(sys.argv[1])).get("calls") or []
+except (OSError,ValueError): calls=[]
+sys.exit(1 if any(c.get("status") in ("starting","active") and time.time()-c.get("at",0)/1000<1800 for c in calls) else 0)' "$ROOT/state/procurator-voice/owner-calls.json"; then
+  say "you are on a call with your assistant; try again when it has ended. Nothing changed."; exit 1
+fi
 
 # 1. Where does the gateway load voice-call's realtime handler from?
 HITS=$(dc exec -T "$SVC" sh -c 'grep -rl --include="realtime-handler-*.mjs" "async executeEndCallTool(params)" /home/node/.openclaw/extensions /app /usr/local/lib/node_modules /home/node/.npm-global 2>/dev/null | grep -v "\.orig-" | sort -u' || true)
@@ -90,14 +98,14 @@ for v in c.get("volumes",[]):
   [[ -n "$HOSTDIR" ]] || { say "could not find the state volume on the host; nothing changed"; exit 2; }
   HOSTFILE="$HOSTDIR${TARGET#/home/node/.openclaw}"
   [[ -f "$HOSTFILE" ]] || { say "$HOSTFILE missing on the host; nothing changed"; exit 2; }
-  cp -p "$HOSTFILE" "$HOSTFILE.orig-0.8.11"
+  [[ -e "$HOSTFILE.orig-0.8.11" ]] || cp -p "$HOSTFILE" "$HOSTFILE.orig-0.8.11"   # the untouched file, kept from the first time
   cat "$WORK/handler.mjs" > "$HOSTFILE"
   say "patched in place: $HOSTFILE (original kept as .orig-0.8.11)"
 else
   install -d -m 0755 "$PATCH_DIR"
   NAME=$(basename "$TARGET")
   install -m 0644 "$WORK/handler.mjs" "$PATCH_DIR/$NAME"
-  install -m 0644 "$WORK/handler.orig.mjs" "$PATCH_DIR/$NAME.orig"
+  [[ -e "$PATCH_DIR/$NAME.orig" ]] || install -m 0644 "$WORK/handler.orig.mjs" "$PATCH_DIR/$NAME.orig"
   IMAGE=$(grep '^OPENCLAW_IMAGE=' .env | cut -d= -f2-)
   cat > "$OVERLAY" <<YAML
 # Written by bin/patch-openclaw-endcall.sh (PROCURATOR voice 0.8.11) for $IMAGE.
@@ -113,7 +121,7 @@ fi
 
 # 3. Restart the gateway and confirm the running copy is patched.
 say "recreating the gateway (calls in progress would drop; none should be running)"
-dc up -d --no-build "$SVC" >/dev/null
+dc up -d --no-build --force-recreate "$SVC" >/dev/null   # 0.60.0: forced, or a server that already had the first fix keeps running the old file
 for i in $(seq 1 30); do dc exec -T "$SVC" true >/dev/null 2>&1 && break; sleep 2; done
 if dc exec -T "$SVC" grep -q "PROCURATOR-PATCH endcall-playout v1" "$TARGET"; then
   say "OK: the gateway now waits for the voice's last words before hanging up"

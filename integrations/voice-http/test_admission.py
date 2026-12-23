@@ -35,6 +35,32 @@ class AdmissionTests(unittest.TestCase):
             results = list(pool.map(lambda n: self.admission.allow(str(n), str(n)), range(12)))
         self.assertEqual(sum(results), 4)
 
+    def test_the_owners_own_calls_have_their_own_limit(self):
+        """0.60.0: orders by phone. The owner may call all day without closing the voicemail, and the other way round."""
+        for i in range(10):
+            self.assertTrue(self.admission.allow('own-%d' % i, 'owner', owner=True))
+        for i in range(4):
+            self.assertTrue(self.admission.allow('v-%d' % i, 'caller-%d' % i))
+        self.assertFalse(self.admission.allow('v-5', 'caller-5'))
+        self.assertTrue(self.admission.allow('own-10', 'owner', owner=True))
+        full = Admission(self.file, now=lambda: self.clock, owner_daily=11)
+        self.assertFalse(full.allow('own-11', 'owner', owner=True))
+        self.assertTrue(full.allow('own-10', 'owner', owner=True), 'a repeat of an accepted call stays accepted')
+
+    def test_the_bridge_says_which_call_has_the_owners_number(self):
+        seen = []
+
+        class Note:
+            def allow(self, sid, caller, owner=False):
+                seen.append(owner)
+                return True
+        stream = lambda *_: (200, 'text/xml', b'<Response><Connect><Stream url="wss://x/y"/></Connect></Response>')
+        settings = {'testNumber': '+17065550123', 'fromNumber': '+15550100100', 'receptionEnabled': True}
+        process(PATH, self.form(), 'signed', settings, stream, Note())
+        process(PATH, self.form(), 'signed', {**settings, 'ownerOrders': False}, stream, Note())
+        process(PATH, self.form(), 'signed', {**settings, 'testNumber': '+17065550999'}, stream, Note())
+        self.assertEqual(seen, [True, False, False])
+
     def form(self):
         return urllib.parse.urlencode({'From': '+17065550123', 'To': '+15550100100',
             'Direction': 'inbound', 'CallStatus': 'ringing', 'CallSid': 'CA'+'b'*32}).encode()

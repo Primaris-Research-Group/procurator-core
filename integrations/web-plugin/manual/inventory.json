@@ -148,6 +148,11 @@
    "description": "Owner-only private phone connection test."
   },
   {
+   "name": "callme",
+   "plugin": "voice",
+   "description": "PROCURATOR calls your cell now, so you can give orders by voice."
+  },
+  {
    "name": "callquiet",
    "plugin": "voice",
    "description": "Listen-in call: make the assistant stop talking and just transcribe (you take over)."
@@ -746,6 +751,11 @@
    "name": "idioma",
    "plugin": "web",
    "description": "Cambiar el idioma de PROCURATOR: /idioma es (Espa\u00f1ol) o /idioma en (English)."
+  },
+  {
+   "name": "llamame",
+   "plugin": "voice",
+   "description": "PROCURATOR le llama ahora a su celular."
   },
   {
    "name": "xconfirm",
@@ -1424,6 +1434,10 @@
   {
    "name": "owner_welcome_save",
    "plugin": "web"
+  },
+  {
+   "name": "phone_call_me",
+   "plugin": "voice"
   },
   {
    "name": "phone_call_status",

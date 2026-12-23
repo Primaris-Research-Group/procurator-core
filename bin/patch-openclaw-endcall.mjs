@@ -83,13 +83,49 @@ const ENDCALL_ANCHOR = /(async executeEndCallTool\(params\) \{\s*\n\s*const bind
 const ENDCALL_INLINE_ANCHOR = /(if \(name === "openclaw_end_call"\) \{\s*\n\s*const binding = this\.activeTelephonyBindingsByCallId\.get\(callId\);\s*\n\s*if \(!binding \|\| binding\.bridge !== bridge \|\| !this\.isActiveBridgeOwner\(callId, bridge\)\) return;)/g;
 const PACER_API = ['hasPendingAudio() {', 'sendMark(name) {', 'acknowledgeMark(name) {'];
 
+// 0.60.0, the second change to the same file: the owner's own line (integrations/voice-plugin/owner-line.mjs). OpenClaw gives every
+// call the same voice instructions and sends every question the voice asks to the "phone" agent, which has no tools of its own on
+// purpose. Two places ask PROCURATOR's phone plugin first, over a symbol both plugins share in the gateway:
+//   - before the voice starts: may this call have its own greeting and instructions (the owner calling in; two languages)?
+//   - when the voice asks its question: is this the owner's checked call? Then the answer comes from the owner's assistant.
+// With the phone plugin off, or for any other call, both do nothing and the file behaves as OpenClaw wrote it.
+export const LINE_MARKER = '/* PROCURATOR-PATCH owner-line v1 */';
+export const LINE_PREPARE = `
+		${LINE_MARKER}
+		try {
+			const line = await globalThis[Symbol.for("procurator.voice.ownerLine")]?.prepare?.(callRecord, { greeting: initialGreeting, instructions: registration.instructions });
+			if (typeof line?.greeting === "string") initialGreeting = line.greeting;
+			if (typeof line?.instructions === "string" && line.instructions) registration = { ...registration, instructions: line.instructions };
+		} catch (error) {
+			console.error("[voice-call] PROCURATOR line check failed; the call goes on as an ordinary one:", String(error?.message ?? error).slice(0, 200));
+		}`;
+const LINE_ANCHOR = /(id: `realtime-answered-\$\{callSid\}`,\s*\n\s*callId,\s*\n\s*type: "call\.answered",\s*\n\s*\.\.\.baseFields\s*\n\s*\}\);)/g;
+const LINE_HANDLER = 'const handler = this.toolHandlers.get(name);';
+const LINE_HANDLER_NEW = `const handler = (name === REALTIME_VOICE_AGENT_CONSULT_TOOL_NAME ? globalThis[Symbol.for("procurator.voice.ownerLine")]?.handler?.(callId) : void 0) ?? this.toolHandlers.get(name); ${LINE_MARKER}`;
+const LINE_EXPORT = 'export { RealtimeCallHandler };';
+const LINE_NEEDS = ['let initialGreeting;', 'let registration;', 'registration = this.resolveCallRegistration(callRecord);', 'const REALTIME_VOICE_AGENT_CONSULT_TOOL_NAME', 'REALTIME_VOICE_AGENT_CONSULT_TOOL_NAME,'];
+
+export function inspectLine(src) {
+  if (src.includes(LINE_MARKER)) return 'patched';
+  const n = s => src.split(s).length - 1;
+  return [...src.matchAll(LINE_ANCHOR)].length === 1 && n(LINE_HANDLER) === 1 && n(LINE_EXPORT) === 1
+    && LINE_NEEDS.slice(0, 3).every(s => n(s) === 1) && LINE_NEEDS.slice(3).some(s => src.includes(s)) ? 'patchable' : 'unknown';
+}
+function patchLine(src) {
+  return src.replace(LINE_ANCHOR, m => m + LINE_PREPARE).replace(LINE_HANDLER, () => LINE_HANDLER_NEW)
+    .replace(LINE_EXPORT, () => `globalThis[Symbol.for("procurator.voice.ownerLinePatch")] = 1; ${LINE_MARKER}\n${LINE_EXPORT}`);
+}
+
+// The end-of-call fix decides whether the file is known; the owner's line goes in with it, or on top of it on a server that already
+// has the first fix. `line` says how the second one stands.
 export function inspect(src) {
-  if (src.includes(MARKER)) return { state: 'patched' };
+  const line = inspectLine(src);
+  if (src.includes(MARKER)) return line === 'patchable' ? { state: 'patchable', line } : { state: 'patched', line };
   const b = [...src.matchAll(BINDING_ANCHOR)].length;
   const e = [...src.matchAll(ENDCALL_ANCHOR)].length + [...src.matchAll(ENDCALL_INLINE_ANCHOR)].length;
   const apiMissing = PACER_API.filter((s) => !src.includes(s));
   const ackRoute = /acknowledgeCarrierMark: \(markName\) => \{[\s\S]{0,300}pendingMarkAcks\.get\(markName\)/.test(src);
-  if (b === 1 && e === 1 && !apiMissing.length && ackRoute) return { state: 'patchable' };
+  if (b === 1 && e === 1 && !apiMissing.length && ackRoute) return { state: 'patchable', line };
   return { state: 'unknown', detail: { bindingAnchors: b, endCallAnchors: e, pacerApiMissing: apiMissing, markAckRoute: ackRoute } };
 }
 
@@ -97,6 +133,8 @@ export function patch(src) {
   const st = inspect(src);
   if (st.state === 'patched') return src;
   if (st.state !== 'patchable') throw new Error('Unrecognised OpenClaw voice-call code; nothing changed: ' + JSON.stringify(st.detail));
+  if (st.line === 'patchable') src = patchLine(src);
+  if (src.includes(MARKER)) return src;
   return src.replace(BINDING_ANCHOR, (m) => m + BINDING_METHOD)
     .replace(ENDCALL_ANCHOR, (m) => m + END_CALL_WAIT)
     .replace(ENDCALL_INLINE_ANCHOR, (m) => m + endCallWait('callId', 'bridge'));

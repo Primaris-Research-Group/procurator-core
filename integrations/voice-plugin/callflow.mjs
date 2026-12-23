@@ -28,15 +28,24 @@ const SCREEN=/\b(record your name(?: and (?:the )?reason)?|(?:say|state|tell me)
 const VOICEMAIL=/\b(leave (?:a|your) (?:brief |detailed )?(?:message|name)|after the (?:tone|beep)|at the (?:tone|beep)|record your message|(?:is )?not available to take your call|(?:the )?mailbox (?:is full|of|belonging)|voice ?mail(?:box)?|has been forwarded to an automated)\b/i;
 const CLOSED=/\b((?:office|offices|we) (?:is|are) (?:currently |now )?closed|(?:our )?(?:normal |regular )?business hours (?:are|is)|outside (?:of )?(?:our )?(?:normal |regular )?(?:business |office )?hours|reached us after hours)\b/i;
 const PERSON=/\b(this is \w+|speaking|how (?:can|may) I help|my name is|how can we help|what can I do for you|who am I speaking|can I (?:get|have) your|let me (?:check|see|look)|one moment,? (?:let me|please)|I can help)\b/i;
+// 0.60.0: the same six kinds in Spanish (calls in Spanish, and the Spanish side of a bilingual menu).
+const ES={
+ menu:/(?:^|[^\p{L}])(?:(?:oprima|presione|pulse|marque|digite) (?:el |la )?(?:\d|cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|asterisco|numeral|tecla)|for english|men[uú] principal|nuestro men[uú]|escuche (?:atentamente )?(?:las|todas las) (?:siguientes )?opciones|para repetir (?:este|el) men[uú]|si (?:conoce|sabe) (?:el n[uú]mero de )?(?:la )?extensi[oó]n|(?:ingrese|introduzca) su|diga (?:s[ií] o no|representante|en pocas palabras)|en pocas palabras)/iu,
+ hold:/(?:permanezca|mant[eé]ngase|contin[uú]e) en (?:la )?l[ií]nea|no cuelgue|su llamada es (?:muy )?importante|(?:pr[oó]ximo|siguiente) (?:representante|agente|asesor|operador)|(?:todos|todas) (?:nuestros|nuestras|los|las) (?:representantes|agentes|asesores|operadores|l[ií]neas)|gracias por (?:esperar|su paciencia|su espera)|tiempo (?:estimado )?de espera|en el orden en que (?:fue|fueron|se) recib|(?:ser|puede ser|podr[ií]a ser) (?:grabada|monitoreada)/iu,
+ screening:/(?:diga|indique|grabe) su nombre y (?:el )?(?:motivo|la raz[oó]n|raz[oó]n)|(?:esta|su) llamada est[aá] siendo filtrada|ver[eé] si (?:esta|la) persona est[aá] disponible|servicio de filtrado de llamadas/iu,
+ voicemail:/dej(?:e|a|ar) (?:su|un|tu) (?:mensaje|nombre|recado)|despu[eé]s (?:del|de la) (?:tono|se[nñ]al|pitido|bip)|al (?:escuchar|o[ií]r) (?:el|la) (?:tono|se[nñ]al)|buz[oó]n (?:de voz|de mensajes|est[aá] lleno)|correo de voz|(?:no est[aá] disponible|no puede (?:contestar|atender)) (?:su|tu|la|en este)|grabe su mensaje/iu,
+ closed:/(?:oficinas?|consultorio|cl[ií]nica|tienda)[^.]{0,25} (?:est[aá]n?|se encuentran?) cerrad[oa]s?|(?:estamos|nos encontramos) cerrad[oa]s|horario de (?:atenci[oó]n|oficina|servicio)|fuera de (?:nuestro )?horario/iu,
+ person:/(?:le |lo |la )?(?:habla|atiende|saluda) (?!un asistente)\p{L}+|(?:en qu[eé]|c[oó]mo) (?:le |lo |la |te )?puedo (?:ayudar|servir)|con qui[eé]n (?:hablo|tengo el gusto)|mi nombre es|me llamo|d[eé]jeme (?:ver|revisar|verificar|chequear|consultar)|perm[ií]tame|un momento,? (?:por favor|d[eé]jeme)|a la orden|me (?:da|puede dar) su/iu,
+};
 const fmt=s=>s<60?Math.round(s)+' s':Math.round(s/60)+' min';
 
 export function lineKind(text){
  const t=String(text||'');
- if(SCREEN.test(t))return 'screening';
- if(VOICEMAIL.test(t))return 'voicemail';
- if(CLOSED.test(t))return 'closed';
- if(HOLD.test(t))return 'hold';
- if(MENU.test(t))return 'menu';
+ if(SCREEN.test(t)||ES.screening.test(t))return 'screening';
+ if(VOICEMAIL.test(t)||ES.voicemail.test(t))return 'voicemail';
+ if(CLOSED.test(t)||ES.closed.test(t))return 'closed';
+ if(HOLD.test(t)||ES.hold.test(t))return 'hold';
+ if(MENU.test(t)||ES.menu.test(t))return 'menu';
  return 'other';
 }
 
@@ -56,7 +65,7 @@ export function classifyCall(call,r={}){
   let k=lineKind(x.text);
   // 0.9.0 (Dec 5): a screener's "please stay on the line" is still the screening, not a hold queue.
   // So is its "this person is not available" (only right after screening: a receptionist may say the same).
-  if(!personFound&&events.at(-1)?.kind==='screening'&&(k==='hold'||(k==='other'&&/\b(?:this|the) person(?: is|'s) not available\b/i.test(x.text))))k='screening';
+  if(!personFound&&events.at(-1)?.kind==='screening'&&(k==='hold'||(k==='other'&&/\b(?:this|the) person(?: is|'s) not available\b|(?:esta|la) persona no est[aá] disponible/i.test(x.text))))k='screening';
   if(k!=='other'){
    seen.add(k);lastAuto=x.timestamp??lastAuto;
    if(k==='hold'&&firstHold===null)firstHold=x.timestamp??null;
@@ -64,7 +73,7 @@ export function classifyCall(call,r={}){
    botSpoke=false;candidate=null;continue;
   }
   if(candidate===null)candidate=x.timestamp??null;
-  if(PERSON.test(x.text))personCue=true;
+  if(PERSON.test(x.text)||ES.person.test(x.text))personCue=true;
   if(botSpoke){exchanges++;botSpoke=false;}
   if(!personFound&&(exchanges>=2||(exchanges>=1&&(personCue||!seen.size)))){personFound=true;personAt=candidate??x.timestamp??null;}
  }

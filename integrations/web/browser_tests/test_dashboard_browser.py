@@ -425,6 +425,41 @@ class Browser(unittest.TestCase):
             self.page.wait_for_selector('#join-line:not([hidden])')
             self.assertRegex(self.page.inner_text('#join-line'), r'^Join line \(15 minutes, once\): \S+')
 
+    def test_the_phone_switches_save_at_once_in_both_languages(self):
+        """0.60.0: orders by phone, and the greeting in both languages."""
+        asked, now = [], {'state': 'on', 'orders': True, 'both': True}
+
+        def applier(action, payload, timeout_s=60):
+            asked.append((action, payload))
+            now.update(payload)
+            return {k: now[k] for k in ('orders', 'both')}
+        st = {'connected': True, 'trial': False, 'line': '+16145550101', 'account': 'ACaaaa…aaaa'}
+        with mock.patch.object(type(self.dash), 'phone_applier', lambda d: applier), mock.patch.object(type(self.dash), 'phone_status', lambda d: dict(st)), \
+                mock.patch.object(type(self.dash.api_keys), 'saved', lambda k, n: True), mock.patch.object(type(self.dash), 'calls_status', lambda d: dict(now)):
+            self.signed_in_with_a_passkey()
+            self.page.goto(BASE + '/phone')
+            self.page.click('button[aria-label="Take my orders by phone: turn off"]')
+            self.page.wait_for_selector('button[aria-label="Take my orders by phone: turn on"]')
+            self.page.click('button[aria-label="Greet callers in both languages: turn off"]')
+            self.page.wait_for_selector('button[aria-label="Greet callers in both languages: turn on"]')
+            self.assertEqual(asked, [('phone_options', {'orders': False}), ('phone_options', {'both': False})])
+            self.assertEqual(self.overflow('#calls'), [])
+            if os.environ.get('PHONE_SHOT'):
+                self.page.locator('#calls').screenshot(path=os.environ['PHONE_SHOT'] + '-en.png')
+            self.dash.broker.set_language('es')
+            try:
+                self.page.goto(BASE + '/phone')
+                text = self.page.inner_text('#calls')
+                for want in ('Recibir mis pedidos por teléfono', 'Saludar en los dos idiomas', 'y el asistente le llama a usted'):
+                    self.assertIn(want, text)
+                for left in ('Take my', 'Greet', 'anything that needs', 'Turn on', 'waits for'):
+                    self.assertNotIn(left, text)
+                self.assertEqual(self.overflow('#calls'), [])
+                if os.environ.get('PHONE_SHOT'):
+                    self.page.locator('#calls').screenshot(path=os.environ['PHONE_SHOT'] + '-es.png')
+            finally:
+                self.dash.broker.set_language('en')
+
     def test_the_google_card_saves_the_client_and_opens_google(self):
         self.signed_in_with_a_passkey()
         self.page.goto(BASE + '/settings')
