@@ -72,7 +72,16 @@ def max_concurrent(mem_mb=None, existing=None):
     return max(sized, had) if had <= 16 else sized
 
 
+def voice_on(existing):
+    """0.60.0: are phone calls on in this config (integrations/web/voice_setup.py turned them on, or they were set up by hand)?
+    Running the installer again used to write the plugin list without the voice plugin, which switched calls off in silence."""
+    e = ((existing or {}).get('plugins') or {}).get('entries') or {}
+    vc, pv = e.get('voice-call') or {}, e.get('procurator-voice')
+    return bool(isinstance(pv, dict) and pv.get('enabled', True) and vc.get('enabled', True) and (vc.get('config') or {}).get('fromNumber'))
+
+
 def batch(timezone, with_voice=False, existing=None, ddg=True):
+    with_voice = with_voice or voice_on(existing)
     plugins = PLUGINS + (['voice-plugin'] if with_voice else [])
     container_root = os.environ.get('PROCURATOR_CONTAINER_ROOT', str(ROOT))   # compose mounts the plugins at the same path
     paths = [container_root + '/integrations/' + p for p in plugins]

@@ -24,7 +24,27 @@ for f in compose.private.yaml compose.web.yaml compose.mail.yaml compose.voice.y
 done
 dc(){ docker compose "${COMPOSE_FILES[@]}" "$@"; }
 [[ -f compose.voice.yaml ]] || { say "phone calls are not set up on this box; nothing to do"; exit 0; }
-command -v node >/dev/null || { say "node is required on the host"; exit 1; }
+# 0.60.0: a server set up by the installer has no Node of its own; the gateway's is used then. The program and the file go in on
+# standard input and the answer comes out on standard output, so nothing is written inside the container.
+host_node(){ command -v node >/dev/null; }
+RUNNER='
+import fs from "node:fs";
+const {patcher, src} = JSON.parse(fs.readFileSync(0, "utf8")), mode = process.argv.at(-1);
+const m = await import("data:text/javascript;base64," + Buffer.from(patcher).toString("base64"));
+const st = m.inspect(src), out = {state: st.state, code: 0};
+if (mode === "--check") out.code = st.state === "patched" ? 0 : st.state === "patchable" ? 3 : 2;
+else if (st.state !== "patched") try { out.text = m.patch(src); } catch { out.code = 2; }
+process.stdout.write(JSON.stringify(out));'
+PACK='import json, sys; print(json.dumps({"patcher": open(sys.argv[1]).read(), "src": open(sys.argv[2]).read()}))'
+UNPACK='import json, sys
+r = json.load(open(sys.argv[1]))
+if r.get("text"): open(sys.argv[2], "w").write(r["text"])
+print(r["state"]); sys.exit(r["code"])'
+patcher(){ # --check|--apply FILE: the same words and exit codes as bin/patch-openclaw-endcall.mjs
+  if host_node; then node "$PATCHER" "$1" "$2"; return; fi
+  python3 -c "$PACK" "$PATCHER" "$2" | dc exec -T "$SVC" node --input-type=module -e "$RUNNER" -- "$1" > "$2.json" || return 2
+  python3 -c "$UNPACK" "$2.json" "$2"
+}
 
 # A call in progress would drop when the gateway restarts.
 JOURNAL="$ROOT/state/procurator-voice/tests.json"
@@ -36,7 +56,13 @@ fi
 
 # 1. Where does the gateway load voice-call's realtime handler from?
 HITS=$(dc exec -T "$SVC" sh -c 'grep -rl --include="realtime-handler-*.mjs" "async executeEndCallTool(params)" /home/node/.openclaw/extensions /app /usr/local/lib/node_modules /home/node/.npm-global 2>/dev/null | grep -v "\.orig-" | sort -u' || true)
+if [[ -z "$HITS" ]]; then   # 0.60.0: where `plugins install` puts it on a new server; asked only when the older places have none
+  HITS=$(dc exec -T "$SVC" sh -c 'grep -rl --include="realtime-handler-*.mjs" "async executeEndCallTool(params)" /home/node/.openclaw/npm/projects 2>/dev/null | grep -v "\.orig-\|\.openclaw-install-stage" | sort -u' || true)
+fi
 N=$(printf '%s\n' "$HITS" | grep -c . || true)
+if [[ "$N" -eq 0 ]] && ! grep -q '"voice-call"' "$ROOT/state/openclaw.json" 2>/dev/null; then
+  say "phone calls are not turned on here yet; nothing to do (Turn on calls applies this fix)"; exit 0
+fi
 if [[ "$N" -ne 1 ]]; then
   say "expected exactly one voice-call realtime handler in the gateway, found $N:"; printf '  %s\n' $HITS; say "nothing changed"; exit 2
 fi
@@ -44,7 +70,7 @@ TARGET=$HITS; say "voice-call realtime handler: $TARGET"
 
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 dc cp "$SVC:$TARGET" "$WORK/handler.mjs" >/dev/null
-set +e; node "$PATCHER" --check "$WORK/handler.mjs"; STATE=$?; set -e
+set +e; patcher --check "$WORK/handler.mjs"; STATE=$?; set -e
 if [[ "$MODE" == "--check" ]]; then exit $STATE; fi
 case $STATE in
   0) say "already patched; nothing to do"; exit 0 ;;
@@ -52,8 +78,9 @@ case $STATE in
   *) say "unrecognised OpenClaw code (new version?); nothing changed. Ask Claude to re-check the fix."; exit 2 ;;
 esac
 cp "$WORK/handler.mjs" "$WORK/handler.orig.mjs"
-node "$PATCHER" --apply "$WORK/handler.mjs" >/dev/null
-node --check "$WORK/handler.mjs"
+patcher --apply "$WORK/handler.mjs" >/dev/null
+if host_node; then node --check "$WORK/handler.mjs"; fi
+grep -q "PROCURATOR-PATCH endcall-playout v1" "$WORK/handler.mjs" || { say "the fix did not apply; nothing changed"; exit 2; }
 
 # 2. Install it.
 if [[ "$TARGET" == /home/node/.openclaw/* ]]; then

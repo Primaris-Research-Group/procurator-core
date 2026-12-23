@@ -1,4 +1,4 @@
-"""Dashboard › Phone (0.57.4, plan Track E): connect Twilio, choose or buy a number, point it at this server, set up
+"""Dashboard › Phone (0.57.4, plan Track E): connect Twilio, choose or buy a number, turn calls on (0.60.0), set up
 voicemail forwarding with the carrier's own code. The Twilio token goes to the root applier once and is never shown again;
 every Twilio call runs there (phone_setup.py). Connecting, buying and wiring need a passkey sign-in; buying also needs a
 passkey approval bound to the exact number and monthly price."""
@@ -29,11 +29,31 @@ class PhoneViews:
         except Exception:
             return {'connected': False}
 
+    def calls_status(self):
+        """0.60.0: is the phone service on, being set up, or what stopped it last time (voice_setup.py; no secrets)."""
+        import voice_setup
+        try:
+            return voice_setup.status()
+        except Exception:
+            return {'state': 'off'}
+
+    @staticmethod
+    def own_cell():
+        """The owner's cell as saved by the last "Turn on calls", to fill the box in again."""
+        import os
+        from pathlib import Path
+        try:
+            d = json.loads((Path(os.environ.get('PROCURATOR_VOICE_HTTP_STATE', '/var/lib/procurator-voice-http')) / 'settings.json').read_text())
+            return str(d.get('testNumber') or '')
+        except (OSError, ValueError):
+            return ''
+
     def phone_api(self, method, parts, body, sid):
         if not parts or parts[0] != 'phone':
             return None
         if method == 'GET' and parts == ['phone']:
-            return self.phone_status()
+            c = self.calls_status()
+            return {**self.phone_status(), 'calls': c['state'], 'message': c.get('text') or ''}
         if method != 'POST':
             return None
         self.need_passkey(sid)
@@ -68,6 +88,17 @@ class PhoneViews:
                 r = run('phone_sms', {'on': on, 'registration': str(body.get('registration') or '')}, timeout_s=30)
                 return {'message': ('Text messages are on, from %s. Every text still needs your /smssend approval in Telegram.' % PS.pretty(r['from']))
                         if r.get('enabled') else 'Text messages are off. Drafts can still be written; nothing is sent.'}
+            if rest == ['choose']:                 # 0.60.0: remember the number; "Turn on calls" points it here
+                r = run('phone_choose', {'number': str(body.get('number') or '')}, timeout_s=60)
+                return {'message': '%s is chosen. Next: turn on calls (step 3).' % PS.pretty(r['number']), 'number': r['number']}
+            if rest == ['calls']:                  # 0.60.0: turn the phone service on or off; the page follows it
+                on = body.get('on') in (True, 'true', '1', 'on')
+                if on:
+                    run('phone_on', {'cell': str(body.get('cell') or '').strip(), 'number': str(body.get('number') or '') or None,
+                                     'move': body.get('move') in (True, 'true', '1', 'on')}, timeout_s=120)
+                    return {'message': 'Checked. Calls are being turned on; this page shows each step.'}
+                run('phone_off', {}, timeout_s=60)
+                return {'message': 'Calls are being turned off.'}
             if rest == ['wire']:
                 r = run('phone_wire', {'number': str(body.get('number') or '')}, timeout_s=90)
                 return {'message': '%s now rings this server. Calls to it reach your assistant.' % PS.pretty(r['number']), 'number': r['number']}
@@ -96,10 +127,10 @@ class PhoneViews:
                   '<form class="inline" data-phone-search="1"><div><label>Or buy one: area code</label><input name="area_code" inputmode="numeric" pattern="[2-9][0-9]{2}" maxlength="3" placeholder="614"></div>'
                   '<button%s>Search</button></form><div id="phone-numbers"></div>'
                   '<p class="sub">A new number is charged to your own Twilio account every month; the price comes from Twilio when you search and you approve it with your passkey. '
-                  '"Use this number" points it at this server (Twilio\'s voice webhook), after checking that this server\'s phone service answers.</p></section>') % (
+                  'Choosing a number changes nothing at Twilio until you turn on calls.</p></section>') % (
                       ('<p>Current line: <b>%s</b></p>' % esc(PS.pretty(line))) if line else '<p class="sub">No number chosen yet.</p>',
                       '' if can and st.get('connected') else ' disabled', '' if can and st.get('connected') else ' disabled')
-        vm = self.voicemail_card(line) + self.voice_key_card() + self.sms_card(st, can)
+        vm = self.voice_key_card() + self.calls_card(st, can) + self.voicemail_card(line) + self.sms_card(st, can)
         cost = ('<section class="card wide"><h2>Cost and what callers hear</h2><ul class="plain">'
                 '<li>Twilio bills you: the number every month, and each call by the minute (twilio.com/voice/pricing/us). Your AI model account pays for the voice and for a short summary of each message.</li>'
                 '<li>Voicemail takes at most %d messages a day, and %d from the same caller; after that callers hear a short notice instead.</li>'
@@ -110,6 +141,37 @@ class PhoneViews:
                  'It places the calls you approve, and answers the calls you miss when your carrier forwards them (voicemail).</p>'
                  '<div id="phone-msg" class="msg" role="status" aria-live="polite" tabindex="-1" hidden></div></section>')
         return '<div class="grid">' + intro + connect + number + vm + cost + '</div>'
+
+    def calls_card(self, st, can):
+        """0.60.0, step 3: the phone service itself. One button; the checks and the undo are in voice_setup.py."""
+        c = self.calls_status()
+        head = '<section class="card wide" id="calls" data-calls="%s"><h2>3. Turn on calls</h2>' % esc(c['state'])
+        if c['state'] == 'working':
+            return head + ('<p><span class="chip attention">working</span> <span id="calls-step">%s</span></p><p class="sub">About 5 minutes in all. You can close this page; '
+                           'it goes on by itself.</p></section>') % esc(c.get('text') or 'Working…')
+        try:
+            key = self.api_keys.saved('openai')
+        except Exception:
+            key = False
+        failed = '<p class="msg bad">%s</p>' % esc(c['error']) if c.get('error') else ''
+        cell = PS.pretty(self.own_cell()) if self.own_cell() else ''
+        box = ('<div><label>Your own cell phone (US)</label><input name="cell" type="tel" inputmode="tel" autocomplete="tel" required value="%s" placeholder="(614) 555-0123"></div>' % esc(cell))
+        if c['state'] == 'on':
+            note = '<p class="sub">%s</p>' % esc(c['note']) if c.get('note') else ''
+            dis = '' if can else ' disabled'
+            return head + ('<p><span class="chip ok">on</span> %s</p>%s%s<ol class="steps"><li>Try it: send <code>/calltest</code> to your assistant in Telegram and approve it. Your cell rings.</li>'
+                           '<li>Every call it places still waits for your <code>/callapprove</code> line.</li></ol>'
+                           '<form class="inline" data-post="/phone/calls" data-msg="#phone-msg"><input type="hidden" name="on" value="true">%s<button%s>Save and restart calls</button></form>'
+                           '<div class="actions"><button class="small danger" data-post="/phone/calls" data-body=\'{"on":false}\' data-confirm="Turn calls and voicemail off? Your number stops ringing this server."%s>Turn calls off</button></div></section>') % (
+                               esc(PS.pretty(st.get('line'))), failed, note, box, dis, dis)
+        ready = [(st.get('connected') and not st.get('trial'), 'Twilio connected, not a trial account'), (st.get('line'), 'The assistant\'s number chosen'), (key, 'OpenAI key saved')]
+        todo = ''.join('<li><span class="chip %s">%s</span> %s</li>' % (('ok', 'ready') + (esc(t),) if ok else ('attention', 'missing') + (esc(t),)) for ok, t in ready)
+        go = can and all(ok for ok, _ in ready)
+        return head + ('%s<ul class="plain">%s</ul><p class="sub">The server checks everything first, installs the phone service, restarts the assistant and only then points your number here. '
+                       'It takes about 5 minutes, and Telegram does not answer for about 3 of them. If a step fails, everything goes back as it was. No call is placed.</p>'
+                       '<form class="inline" data-post="/phone/calls" data-msg="#phone-msg"><input type="hidden" name="on" value="true">%s'
+                       '<div><label><input type="checkbox" name="move" value="true"> Move it here if another PROCURATOR server uses this number</label></div>'
+                       '<button class="primary"%s>Turn on calls</button></form></section>') % (failed, todo, box, '' if go else ' disabled')
 
     def voice_key_card(self):
         """0.57.5: the realtime voice needs an OpenAI key; it is saved on Settings › API keys (no terminal)."""
@@ -153,7 +215,7 @@ class PhoneViews:
 
     def voicemail_card(self, line):
         if not line:
-            return ('<section class="card wide"><h2>3. Voicemail</h2><p class="sub">Choose the assistant\'s number first. Then your carrier forwards the calls you do not answer to it.</p></section>')
+            return ('<section class="card wide"><h2>4. Voicemail</h2><p class="sub">Choose the assistant\'s number first. Then your carrier forwards the calls you do not answer to it.</p></section>')
         blocks = []
         for cid in ('verizon', 'tmobile', 'other'):
             f = PS.forwarding(cid, line)
@@ -163,13 +225,13 @@ class PhoneViews:
                 esc(f['title']), ('<p>On your cell phone, open the keypad, type %s and press Call. Wait for the confirmation.</p><ol class="plain">%s</ol>' % (
                     'each code' if len(f['on']) > 1 else 'the code', codes)) if f['on'] else '',
                 esc(f['note']), ('<p class="sub">To turn it off: %s</p>' % off) if off else '', esc(f['source']), esc(f['checked'])))
-        return ('<section class="card wide"><h2>3. Voicemail</h2><p class="sub">Calls you do not answer go to the assistant (%s), which takes the message and sends it to you as a VOICEMAIL message. '
+        return ('<section class="card wide"><h2>4. Voicemail</h2><p class="sub">Calls you do not answer go to the assistant (%s), which takes the message and sends it to you as a VOICEMAIL message. '
                 'iPhone does not dial codes with * or # from a link, so type them on the keypad.</p>%s%s'
                 '<ol class="steps"><li>From another phone, call your cell and let it ring out. The message reaches you as VOICEMAIL within a minute; Setup › Voicemail turns green.</li>'
                 '<li><b>iPhone:</b> turn off Live Voicemail (Settings › Apps › Phone › Live Voicemail), or the iPhone keeps the call and your carrier never forwards it.</li>'
                 '<li>The assistant never answers its own forwarded calls: when it calls your cell and you do not pick up, its call simply ends.</li></ol></section>') % (
                     esc(PS.pretty(line)), '' if self.reception_on() else
-                    '<p class="msg bad">Voicemail answering is off on this server, so forwarded calls are not answered yet. It is turned on with the phone service (manual: Calls); set up forwarding after that.</p>',
+                    '<p class="msg bad">Voicemail answering is off on this server, so forwarded calls are not answered yet. Turn on calls first (step 3), then set up forwarding.</p>',
                     ''.join(blocks))
 
 
@@ -194,9 +256,14 @@ document.addEventListener('click',async e=>{const n=e.target.closest('button[dat
   try{if(b.dataset.act.startsWith('Buy')){const p={number:b.dataset.number,monthly_usd:Number(b.dataset.price)};
      if(!confirm('Buy '+pretty(p.number)+' for $'+p.monthly_usd.toFixed(2)+' a month on your Twilio account?')){b.disabled=false;return;}
      const o=await post('/phone/buy/begin',p);const c=await navigator.credentials.get(V.pubGet(o));const j=await post('/phone/buy/finish',{...p,ceremony:o.ceremony,...V.asResp(c)});say(j.message,'ok');}
-   else{say('Checking this server\'s phone service and pointing the number at it…','');const j=await post('/phone/wire',{number:b.dataset.number});say(j.message,'ok');setTimeout(()=>location.reload(),2500);}}
+   else{const j=await post('/phone/choose',{number:b.dataset.number});say(j.message,'ok');setTimeout(()=>location.reload(),2500);}}
   catch(err){say(err.message,'bad');b.disabled=false;}return;}
  const cp=e.target.closest('button[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Copied';}catch{cp.textContent='Select and copy';}}});
+// 0.60.0: while calls are being turned on or off, show each step, and load the page again when it is over.
+const card=$('#calls');if(card&&card.dataset.calls==='working'){const step=$('#calls-step');const tick=async()=>{let again=true;
+  try{const r=await fetch(location.pathname.replace(/\/phone\/?$/,'/api/phone'),{credentials:'same-origin'});if(r.ok){const j=await r.json();
+   if(j.calls&&j.calls!=='working'){again=false;location.reload();return;}if(j.message&&step)step.textContent=j.message;}}catch(err){}
+  if(again)setTimeout(tick,4000);};setTimeout(tick,3000);}
 document.addEventListener('submit',async e=>{const f=e.target.closest('form[data-phone-search]');if(!f)return;e.preventDefault();const ac=f.area_code.value.trim();
  say('Searching Twilio…','');try{render(await post('/phone/numbers',{area_code:ac}));say('Numbers in '+ac+' are below.','ok');}catch(err){say(err.message,'bad');}});
 })();

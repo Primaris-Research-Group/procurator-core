@@ -26,6 +26,16 @@ MAX_BODY = 16384
 # 0.9.0 (voicemail): what a caller hears when the day's message limit is reached (instead of a busy signal).
 OVER_LIMIT = ("Sorry, no one can take your call right now, and this voicemail is not taking more messages today. "
               "Please send a text or try again tomorrow.")
+CONNECTING = "Connecting you to the owner's AI assistant."
+# 0.60.0: the same two lines for an owner who chose Spanish (settings.json "language", written when calls are turned on).
+SPOKEN_ES = {OVER_LIMIT: ('Lo sentimos, en este momento nadie puede contestar su llamada y este buzón ya no recibe más mensajes hoy. '
+                          'Por favor, envíe un mensaje de texto o intente de nuevo mañana.'),
+             CONNECTING: 'Le comunico con el asistente de inteligencia artificial.'}
+
+
+def say(parent, text, settings):
+    es = settings.get('language') == 'es'
+    ET.SubElement(parent, 'Say', {'voice': 'alice', **({'language': 'es-MX'} if es else {})}).text = SPOKEN_ES[text] if es else text
 
 
 class NoRedirects(urllib.request.HTTPRedirectHandler):
@@ -96,7 +106,7 @@ def process(target, body, signature, settings, send=upstream, admission=None):
             return 200, 'application/xml', b'<Response><Reject reason="busy"/></Response>'
         if not admission.allow(value('CallSid'), value('From')):
             over = ET.Element('Response')
-            ET.SubElement(over, 'Say', {'voice': 'alice'}).text = OVER_LIMIT
+            say(over, OVER_LIMIT, settings)
             ET.SubElement(over, 'Hangup')
             return 200, 'application/xml', ET.tostring(over, encoding='utf-8', xml_declaration=True)
     if (value('CallStatus') == 'in-progress' or len(xml) != 1 or xml[0].tag != 'Pause'
@@ -105,7 +115,7 @@ def process(target, body, signature, settings, send=upstream, admission=None):
     # A leading Pause delays pickup. Say answers; Redirect supplies the resulting
     # in-progress event to the normal handler, which starts its inbound greeting.
     response = ET.Element('Response')
-    ET.SubElement(response, 'Say', {'voice': 'alice'}).text = "Connecting you to the owner's AI assistant."
+    say(response, CONNECTING, settings)
     redirect = ORIGIN+target+('&' if url.query else '?')+'classic_answered=1'
     ET.SubElement(response, 'Redirect', {'method': 'POST'}).text = redirect
     return 200, 'application/xml', ET.tostring(response, encoding='utf-8', xml_declaration=True)

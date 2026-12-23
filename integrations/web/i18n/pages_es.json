@@ -1153,7 +1153,67 @@
   "Task packets": "Paquetes de tareas",
   "Assistant activity": "Actividad del asistente",
   "Private health receipt": "Recibo de salud privado",
-  "Health receipt": "Recibo de salud"
+  "Health receipt": "Recibo de salud",
+  "3. Turn on calls": "3. Activar llamadas",
+  "4. Voicemail": "4. Buzón de voz",
+  "Turn on calls": "Activar llamadas",
+  "Turn calls off": "Desactivar llamadas",
+  "Save and restart calls": "Guardar y reiniciar llamadas",
+  "Turn calls and voicemail off? Your number stops ringing this server.": "¿Desactivar las llamadas y el buzón de voz? Su número deja de sonar en este servidor.",
+  "working": "en curso",
+  "missing": "falta",
+  "Working…": "En curso…",
+  "About 5 minutes in all. You can close this page; it goes on by itself.": "Unos 5 minutos en total. Puede cerrar esta página; el proceso sigue solo.",
+  "Your own cell phone (US)": "Su teléfono celular (EE. UU.)",
+  "Twilio connected, not a trial account": "Twilio conectado, sin cuenta de prueba",
+  "The assistant's number chosen": "Número del asistente elegido",
+  "Move it here if another PROCURATOR server uses this number": "Traerlo aquí si otro servidor de PROCURATOR usa este número",
+  "The server checks everything first, installs the phone service, restarts the assistant and only then points your number here. It takes about 5 minutes, and Telegram does not answer for about 3 of them. If a step fails, everything goes back as it was. No call is placed.": "El servidor primero comprueba todo, instala el servicio telefónico, reinicia el asistente y solo entonces dirige su número aquí. Tarda unos 5 minutos y Telegram no responde durante unos 3. Si un paso falla, todo vuelve a quedar como estaba. No se hace ninguna llamada.",
+  "Try it: send": "Pruébelo: envíe",
+  "to your assistant in Telegram and approve it. Your cell rings.": "a su asistente en Telegram y apruébelo. Su celular suena.",
+  "Every call it places still waits for your": "Cada llamada que hace sigue esperando su línea",
+  "line.": ".",
+  "Choosing a number changes nothing at Twilio until you turn on calls.": "Elegir un número no cambia nada en Twilio hasta que active las llamadas.",
+  "A new number is charged to your own Twilio account every month; the price comes from Twilio when you search and you approve it with your passkey. Choosing a number changes nothing at Twilio until you turn on calls.": "Un número nuevo se cobra cada mes en su propia cuenta de Twilio; el precio viene de Twilio al buscar y usted lo aprueba con su llave de acceso. Elegir un número no cambia nada en Twilio hasta que active las llamadas.",
+  "Voicemail answering is off on this server, so forwarded calls are not answered yet. Turn on calls first (step 3), then set up forwarding.": "El buzón de voz está desactivado en este servidor, así que las llamadas desviadas todavía no se contestan. Primero active las llamadas (paso 3) y después configure el desvío.",
+  "Checked. Calls are being turned on; this page shows each step.": "Comprobado. Se están activando las llamadas; esta página muestra cada paso.",
+  "Calls are being turned off.": "Se están desactivando las llamadas.",
+  "Checking Twilio, your number and the voice (no call is placed)": "Comprobando Twilio, su número y la voz (no se hace ninguna llamada)",
+  "Installing the phone service": "Instalando el servicio telefónico",
+  "Writing the phone settings": "Guardando los ajustes del teléfono",
+  "Restarting the assistant (about 3 minutes; Telegram does not answer meanwhile)": "Reiniciando el asistente (unos 3 minutos; mientras tanto Telegram no responde)",
+  "Checking that only Twilio can reach the phone service": "Comprobando que solo Twilio pueda llegar al servicio telefónico",
+  "Pointing your number at this server": "Dirigiendo su número a este servidor",
+  "Something did not work: putting everything back as it was": "Algo no funcionó: dejando todo como estaba",
+  "Turning calls off": "Desactivando las llamadas",
+  "Write your own cell phone number, a US number with its area code: (614) 555-0123.": "Escriba su número de celular, un número de EE. UU. con código de área: (614) 555-0123.",
+  "That is the assistant's own number. Write your own cell phone.": "Ese es el número del asistente. Escriba su propio celular.",
+  "Choose the assistant's number first (step 2).": "Primero elija el número del asistente (paso 2).",
+  "Pair Telegram first (the setup page): calls are approved and reported there.": "Primero vincule Telegram (página de configuración): las llamadas se aprueban y se informan allí.",
+  "The assistant is not set up on this server yet. Finish the setup page first.": "El asistente todavía no está configurado en este servidor. Termine primero la página de configuración.",
+  "A phone call is in progress (or could not be checked). Try again after it.": "Hay una llamada en curso (o no se pudo comprobar). Inténtelo de nuevo cuando termine.",
+  "The phone service is already being set up. Wait for it to finish.": "El servicio telefónico ya se está configurando. Espere a que termine.",
+  "The last try did not finish (the server may have restarted). Try again.": "El último intento no terminó (quizás el servidor se reinició). Inténtelo de nuevo.",
+  "This is a Twilio trial account. Twilio plays its own message on trial calls and connects only numbers you verified, so calls cannot work yet. Add a payment method (Twilio Console › Upgrade), press \"Connect and check\" here again, then turn calls on.": "Esta es una cuenta de prueba de Twilio. En las cuentas de prueba Twilio pone su propio mensaje y conecta solo números que usted verificó, así que las llamadas todavía no pueden funcionar. Agregue un método de pago (Twilio Console › Upgrade), pulse aquí otra vez «Conectar y comprobar» y luego active las llamadas.",
+  "Calls speak with OpenAI's voice, and no OpenAI key is saved. Save one on Settings › API keys › OpenAI, then turn calls on.": "Las llamadas hablan con la voz de OpenAI y no hay ninguna clave de OpenAI guardada. Guárdela en Ajustes › Claves de API › OpenAI y luego active las llamadas.",
+  "Your OpenAI account has no credit left (or reached its limit), so calls could not speak. Add credit at platform.openai.com › Billing, then turn calls on again. Nothing was changed.": "Su cuenta de OpenAI no tiene crédito (o llegó a su límite), así que las llamadas no podrían hablar. Agregue crédito en platform.openai.com › Billing y active las llamadas de nuevo. No se cambió nada.",
+  "OpenAI did not accept the saved key. Save a new one on Settings › API keys › OpenAI. Nothing was changed.": "OpenAI no aceptó la clave guardada. Guarde una nueva en Ajustes › Claves de API › OpenAI. No se cambió nada.",
+  "This OpenAI key cannot use the realtime voice (gpt-realtime-2.1). Check the project's model access at platform.openai.com. Nothing was changed.": "Esta clave de OpenAI no puede usar la voz en tiempo real (gpt-realtime-2.1). Revise el acceso a modelos del proyecto en platform.openai.com. No se cambió nada.",
+  "OpenAI's voice did not answer the check. Try again in a few minutes. Nothing was changed.": "La voz de OpenAI no respondió a la comprobación. Inténtelo de nuevo en unos minutos. No se cambió nada.",
+  "The voice check did not finish. The assistant must be running; try again in a few minutes. Nothing was changed.": "La comprobación de la voz no terminó. El asistente debe estar en marcha; inténtelo de nuevo en unos minutos. No se cambió nada.",
+  "The assistant is not running. Start it first (sudo procurator doctor shows why).": "El asistente no está en marcha. Inícielo primero (sudo procurator doctor muestra por qué).",
+  "The phone service could not be downloaded (this server must reach registry.npmjs.org). Try again in a few minutes. Everything is back as it was.": "No se pudo descargar el servicio telefónico (este servidor debe poder llegar a registry.npmjs.org). Inténtelo de nuevo en unos minutos. Todo quedó como estaba.",
+  "The fix that keeps the voice from being cut off at the end of a call was not applied (this version of the phone service is not known).": "No se aplicó el arreglo que evita que la voz se corte al final de la llamada (esta versión del servicio telefónico no es conocida).",
+  "Connected: Twilio account": "Conectado: cuenta de Twilio",
+  "To turn it off:": "Para desactivarlo:",
+  "choose…": "elija…",
+  "A2P 10DLC (campaign approved)": "A2P 10DLC (campaña aprobada)",
+  "toll-free (verified)": "número gratuito (verificado)",
+  "Verizon rings your phone about 3 to 6 times first. *73 also cancels any other forwarding.": "Verizon primero hace sonar su teléfono entre 3 y 6 veces. *73 también cancela cualquier otro desvío.",
+  "T-Mobile (also Metro, Mint and other brands on its network)": "T-Mobile (también Metro, Mint y otras marcas de su red)",
+  "Three codes: when you do not answer, when you are on another call, when the phone is off. ##004# puts forwarding back to T-Mobile voicemail.": "Tres códigos: cuando no contesta, cuando está en otra llamada y cuando el teléfono está apagado. ##004# devuelve el desvío al buzón de T-Mobile.",
+  "AT&T or another carrier": "AT&T u otra compañía",
+  "This server has no public https address yet, and Twilio needs one. Run the installer again with --domain.": "Este servidor todavía no tiene una dirección https pública y Twilio la necesita. Ejecute de nuevo el instalador con --domain."
  },
  "patterns": [
   [
@@ -1703,6 +1763,50 @@
   [
    "A message is at most {n} characters.",
    "Un mensaje tiene como máximo {n} caracteres."
+  ],
+  [
+   "{x} is chosen. Next: turn on calls (step 3).",
+   "{x} está elegido. Siguiente: activar las llamadas (paso 3)."
+  ],
+  [
+   "{x} is not on the connected Twilio account.",
+   "{x} no está en la cuenta de Twilio conectada."
+  ],
+  [
+   "{x} cannot take voice calls. Choose another number.",
+   "{x} no admite llamadas de voz. Elija otro número."
+  ],
+  [
+   "{x} is routed to a Twilio app or trunk. Remove that in the Twilio Console first.",
+   "{x} está dirigido a una app o troncal de Twilio. Quite eso primero en Twilio Console."
+  ],
+  [
+   "{x} already answers for another PROCURATOR server ({y}). Turning it on here takes it away from that server. Use another number, or tick \"Move it here\".",
+   "{x} ya contesta para otro servidor de PROCURATOR ({y}). Activarlo aquí se lo quita a ese servidor. Use otro número o marque «Traerlo aquí»."
+  ],
+  [
+   "Calls are already on here with {x}. Turn calls off first, then turn them on with the new number.",
+   "Las llamadas ya están activas aquí con {x}. Desactívelas primero y luego actívelas con el número nuevo."
+  ],
+  [
+   "The phone service did not answer as it should ({x}). Everything is back as it was.",
+   "El servicio telefónico no respondió como debía ({x}). Todo quedó como estaba."
+  ],
+  [
+   "The assistant could not be put back by itself. Copies: {x}",
+   "No se pudo dejar el asistente como estaba. Copias: {x}"
+  ],
+  [
+   "Calls you do not answer go to the assistant ({x}), which takes the message and sends it to you as a VOICEMAIL message. iPhone does not dial codes with * or # from a link, so type them on the keypad.",
+   "Las llamadas que no contesta van al asistente ({x}), que toma el mensaje y se lo envía como un mensaje VOICEMAIL. El iPhone no marca códigos con * o # desde un enlace, así que escríbalos en el teclado."
+  ],
+  [
+   "From {x}, checked {y}.",
+   "Fuente: {x}, comprobado el {y}."
+  ],
+  [
+   "AT&T and many other carriers do not publish a code for this. Ask your carrier for \"conditional call forwarding\" (also called no answer / busy transfer) to {x}, or look in your phone's call settings. Do not use \"forward all calls\": your phone would stop ringing.",
+   "AT&T y muchas otras compañías no publican un código para esto. Pida a su compañía «conditional call forwarding» (desvío condicional, también llamado «no answer / busy transfer») a {x}, o búsquelo en los ajustes de llamadas de su teléfono. No use «desviar todas las llamadas»: su teléfono dejaría de sonar."
   ]
  ],
  "html": [

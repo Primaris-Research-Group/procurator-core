@@ -479,7 +479,9 @@ def apply_request(req, box, opener=_urlopen):
 
 
 GATEWAY_CONTAINER = 'procurator-openclaw-gateway-1'
-COMPOSE_EXTRA = ('compose.private.yaml', 'compose.web.yaml', 'compose.mail.yaml', 'compose.voice.yaml', 'compose.google.yaml')
+# 0.60.0: compose.voice-endcall.yaml too (written by bin/patch-openclaw-endcall.sh on some servers): a restart from the page left it
+# out, and calls went back to cutting off the last sentence.
+COMPOSE_EXTRA = ('compose.private.yaml', 'compose.web.yaml', 'compose.mail.yaml', 'compose.voice.yaml', 'compose.google.yaml', 'compose.voice-endcall.yaml')
 
 
 def compose_args(root):
@@ -551,6 +553,17 @@ def phone_step(req, box, opener=None, probe=None):
             return out
         if action == 'phone_sms':                  # 0.57.5: text messages on/off (was bin/connect-sms.py)
             return PS.sms_set(bool(req.get('on')), req.get('registration'), state=STATE_VOICE)
+        if action == 'phone_choose':               # 0.60.0: the number calls will use; nothing changes at Twilio
+            if gateway_line(box):                  # calls are on here: as before, check and point it (another number is refused)
+                return phone_step({**req, 'action': 'phone_wire'}, box, opener=opener, probe=probe)
+            return PS.choose(req.get('number'), state=STATE_VOICE, opener=opener)
+        if action in ('phone_on', 'phone_off'):    # 0.60.0: calls on or off (voice_setup.py; runs on its own, the page follows it)
+            import voice_setup as VS
+            host = VS.Host(box, opener=opener, probe=probe)
+            if action == 'phone_off':
+                return VS.start(host, 'off')
+            _, line, cell = VS.preflight(host, req.get('number') or None, req.get('cell'), bool(req.get('move')))
+            return VS.start(host, 'on', number=line, cell=cell, takeover=bool(req.get('move')))
     except PS.PhoneError as e:
         raise SetupError(str(e))
     raise SetupError('Unknown phone step.')

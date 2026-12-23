@@ -1,9 +1,9 @@
 {
  "manifest_version": 2,
  "id": "phone",
- "version": "1.0.1",
+ "version": "1.1.0",
  "title": "Phone calls (Twilio)",
- "description": "Outbound calls after /callapprove; listen-in; call reports. phone_press_keys: the phone agent presses menu keys inside a call the owner already approved (0.29.0: declared so the deny-by-default gate lets it run).",
+ "description": "Outbound calls after /callapprove; listen-in; call reports. phone_press_keys: the phone agent presses menu keys inside a call the owner already approved (0.29.0: declared so the deny-by-default gate lets it run). phone_line_info (0.60.0, the same reason): the phone agent reads the brief of the call it is on, or the message-taking limits; no account access.",
  "class": "general",
  "source": "core",
  "plugin": "procurator-voice",
@@ -31,8 +31,11 @@
   },
   "phone_press_keys": {
    "risk": "own_write"
+  },
+  "phone_line_info": {
+   "risk": "read"
   }
  },
  "actions": {},
- "setup": "bin/connect-twilio.py, bin/activate-voice.sh."
+ "setup": "Dashboard > Phone (Turn on calls), or sudo procurator calls on."
 }

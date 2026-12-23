@@ -54,6 +54,10 @@ case "$action" in
   features)
     exec python3 integrations/web/features.py "$@"
     ;;
+  # 0.60.0: phone calls and voicemail, the same as Phone › Turn on calls
+  calls)
+    exec python3 integrations/web/voice_setup.py "$@"
+    ;;
   # 0.58.8: the owner's language, the same setting as /language in Telegram
   language|idioma)
     exec python3 integrations/web/language_cli.py "$@"
@@ -73,6 +77,7 @@ Usage: sudo procurator <command>      (the same as ./bin/assistant <command> in 
   setup                         every part of this box (server, keys, Telegram, passkey, computers, vault, email, phone …) and the next step
   doctor                        the same with a live check of each part, and how to fix a failure
   admin-key add 'KEY label' | list | remove LABEL     the household admin's login key
+  calls on|off|status           phone calls and voicemail (on: --cell YOUR_CELL; also on the Phone page)
   features [on|off NAME]        the multi-agent switches (conversations, shared recall, progress drafts, controls, topics); all off
   language es | en              the language PROCURATOR writes to you in (idioma: español o inglés)
   status | start | stop         the gateway container

@@ -129,6 +129,26 @@ VOICEMAIL = ('INCOMING CALLS ARE VOICEMAIL (overrides everything above whenever 
              'action: take them as a message. For an emergency, say this is a message line and to call 911. If after your greeting '
              'nobody speaks for about ten seconds, say once "If you\'d like to leave a message, please go ahead."; if still nothing, '
              'or it is a recording or a sales call, end the call. Keep the whole call under two minutes.') % (cap(WHO), POSS, POSS, WHO, WHO, SUBJ, SUBJ, IS)
+# 0.60.0: an owner who chose Spanish has callers who mostly speak Spanish: the greeting and the voicemail rule start in Spanish and
+# follow the caller. The wording names no gender. For an English owner nothing here runs and every text above stays as it was.
+def owner_language(path=os.environ.get('PROCURATOR_OWNER_FILE', '/opt/procurator/config/owner.json')):
+    try:
+        return 'es' if str(json.load(open(path)).get('language', '')).strip().lower().startswith('es') else 'en'
+    except Exception:
+        return 'en'
+
+
+LANG = owner_language()
+if LANG == 'es':
+    GREETING = (('Hola, le atiende el asistente de inteligencia artificial de %s. En este momento no puede contestar. ' % NAME if NAME else
+                 'Hola, le atiende un asistente de inteligencia artificial. La persona a la que llama no puede contestar en este momento. ')
+                + 'Déjeme su mensaje, por favor: lo anoto y se lo hago llegar.')
+    for a, b in (("Speak the caller's language: if they speak Spanish, continue in Spanish.",
+                  "Your greeting was in Spanish: continue in Spanish (neutral Latin American, usted), and change to English only if the caller speaks English."),
+                 ('("Thanks, Maria, I\'ll pass that on to %s.")' % WHO, '("Gracias, María, le paso su mensaje a %s.")' % (NAME or 'quien corresponde')),
+                 ('"If you\'d like to leave a message, please go ahead."', '"Si desea dejar un mensaje, adelante, por favor."')):
+        assert a in VOICEMAIL, a
+        VOICEMAIL = VOICEMAIL.replace(a, b)
 AGENT = ('When asked to press keys on a phone menu ("press 2 - Admissions"), call phone_press_keys with exactly '
          'those keys and the option, then answer only "pressed" (or the error). Never press keys to confirm '
          'payments, purchases, cancellations or account changes. Calls can last up to 25 minutes when approved.')
@@ -202,7 +222,9 @@ if rt.get('enabled'):
 # 0.9.0: the voicemail greeting replaces the message-taking one (a greeting the owner wrote himself is left alone).
 greeting = v.get('inboundGreeting') or ''
 if greeting != GREETING:
-    if not greeting or (greeting.startswith("Hello. I'm ") and 'I can take a message' in greeting):
+    # 0.60.0: also the greeting this script wrote in the other language, or before the owner gave a name
+    ours = re.match(r"Hi, you've reached .{1,60} AI assistant\. |Hola, le atiende (?:el|un) asistente de inteligencia artificial", greeting)
+    if not greeting or ours or (greeting.startswith("Hello. I'm ") and 'I can take a message' in greeting):
         v['inboundGreeting'] = GREETING; changes.append('incoming-call greeting: voicemail greeting')
     else:
         print('  NOTE: the incoming-call greeting was changed by hand; left as it is: %r' % greeting[:120])
@@ -257,7 +279,7 @@ if 'phone_press_keys' not in also:
     also.append('phone_press_keys'); changes.append('optional tool switched on: phone_press_keys')
 # 0.9.0 (voicemail): callers other than the owner's own cell go through the call bridge's daily limits (20 calls a day,
 # 6 a caller) only when the bridge's receptionEnabled is on. Restart procurator-voice-http afterwards (printed below).
-BRIDGE = '/var/lib/procurator-voice-http/settings.json'
+BRIDGE = os.environ.get('PROCURATOR_VOICE_BRIDGE_SETTINGS', '/var/lib/procurator-voice-http/settings.json')
 if os.path.exists(BRIDGE):
     try:
         b = json.load(open(BRIDGE))

@@ -14,8 +14,8 @@ previous settings, and reads the settings back from Twilio.
 Voicemail forwarding is the owner's own carrier setting. CARRIERS holds the codes, each taken from the carrier's own page on the
 date shown. iPhone does not dial codes with * or # from a link, so the page shows them to type on the keypad.
 
-Not here yet (see the 0.57.4 progress doc): turning the phone service on for the first time on a new server (the voice
-gateway's settings) and the two test calls (E4). A number is wired only where the phone service already answers.
+Turning the phone service on for the first time on a new server is voice_setup.py (0.60.0): "Turn on calls" on the page. It
+uses wire() here as its last step, once the phone service answers. choose() only remembers which number that will be.
 """
 import base64
 import json
@@ -257,6 +257,43 @@ def wire(number, public_base, state=None, opener=None, probe=None, gateway_line=
     s.update(from_number=number, incoming_phone_number_sid=n['sid'])
     _write_private(_dir(state) / 'twilio.json', s)
     return {'number': number, 'webhook': url}
+
+
+def choose(number, state=None, opener=None):
+    """0.60.0: remember the assistant's number without touching Twilio's settings. Turning calls on points it here."""
+    if not US_NUMBER.fullmatch(str(number or '')):
+        raise PhoneError('Choose one of your numbers.')
+    n = {x['number']: x for x in client(state, opener).numbers()}.get(number)
+    if not n or not n['voice']:
+        raise PhoneError('That number is not on your Twilio account with voice enabled.')
+    s = saved(state)
+    s.update(from_number=number, incoming_phone_number_sid=n['sid'])
+    _write_private(_dir(state) / 'twilio.json', s)
+    return {'number': number}
+
+
+def unwire(number, public_base, state=None, opener=None):
+    """0.60.0: calls off. The number gets back the settings it had before it was pointed here (kept by wire). When it had none, or
+    they already pointed here, they are emptied. A number that points somewhere else by now is left alone."""
+    t = client(state, opener)
+    n = {x['number']: x for x in t.numbers()}.get(number)
+    url = str(public_base or '').rstrip('/') + WEBHOOK_PATH
+    if not n:
+        return 'The number is no longer on the connected Twilio account.'
+    if n['webhook'] != url:
+        return '%s already pointed somewhere else, so Twilio was not changed.' % pretty(number)
+    try:
+        old = json.loads((_dir(state) / ('voice-routing-before-%s.json' % n['sid'])).read_text())
+    except (OSError, ValueError):
+        old = {}
+    if not old.get('voice_url') or old['voice_url'] == url:
+        old = {}
+    fields = {'VoiceUrl': old.get('voice_url') or '', 'VoiceMethod': old.get('voice_method') or 'POST',
+              'StatusCallback': old.get('status_callback') or '', 'StatusCallbackMethod': old.get('status_callback_method') or 'POST'}
+    t._req('%s/Accounts/%s/IncomingPhoneNumbers/%s.json' % (API, t.sid, n['sid']), fields)
+    if (t.number(n['sid']).get('voice_url') or '') != fields['VoiceUrl']:
+        raise PhoneError('Twilio did not confirm the change. Check the number in the Twilio Console.')
+    return ('%s is back to its earlier Twilio settings.' if old else '%s no longer rings this server.') % pretty(number)
 
 
 def _probe(url):

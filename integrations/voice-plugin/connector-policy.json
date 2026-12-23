@@ -1004,6 +1004,11 @@
    "connector": "phone",
    "risk": "read"
   },
+  "phone_line_info": {
+   "class": "general",
+   "connector": "phone",
+   "risk": "read"
+  },
   "phone_list_calls": {
    "class": "general",
    "connector": "phone",

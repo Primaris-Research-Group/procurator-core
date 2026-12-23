@@ -29,7 +29,7 @@ class FakeTwilio:
         if self.fail_auth:
             raise urllib.error.HTTPError(url, 401, 'no', {}, io.BytesIO(b'{"message":"Authenticate"}'))
         import urllib.parse as up
-        form = dict(up.parse_qsl(data)) if data else {}
+        form = dict(up.parse_qsl(data, keep_blank_values=True)) if data else {}
         if url.endswith('/Accounts/%s.json' % SID):
             body = {'friendly_name': 'Pat', 'type': 'Trial' if self.trial else 'Full', 'status': 'active'}
         elif 'IncomingPhoneNumbers.json?' in url:
