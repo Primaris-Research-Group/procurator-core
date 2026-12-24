@@ -115,6 +115,8 @@ class FakeServer:
 
     def __init__(self, root, fail=None):
         self.root, self.fail, self.commands, self.batches = root, fail, [], []
+        self.backup = None                         # 0.59.3: the settings OpenClaw last started with (its own backup)
+        self.recovering, self.recovers = False, 0  # True: it puts them back over a file that shrank to under half, and counts it
 
     def __call__(self, cmd, timeout=300):
         s = ' '.join(map(str, cmd))
@@ -129,6 +131,8 @@ class FakeServer:
             (d / 'package.json').write_text('{"version":"2026.10.9"}')
         if 'config set' in s:
             items = json.loads((self.root / 'state' / s.rsplit('/', 1)[1]).read_text())
+            if not items:                          # OpenClaw 2026.10.9, word for word
+                raise subprocess.CalledProcessError(1, cmd, '--batch-file must contain at least one config update.', '')
             self.batches.append(items)
             p = self.root / 'state/openclaw.json'
             c = json.loads(p.read_text())
@@ -139,6 +143,12 @@ class FakeServer:
                     at = at.setdefault(k, {})
                 at[last] = it['value']
             p.write_text(json.dumps(c))
+        if ' up ' in s:                            # a start: "Config auto-restored from backup (size-drop-vs-last-good)"
+            p = self.root / 'state/openclaw.json'
+            if self.recovering and self.backup and len(p.read_text()) < len(self.backup) // 2:
+                p.write_text(self.backup)
+                self.recovers += 1
+            self.backup = p.read_text()
         return subprocess.CompletedProcess(cmd, 0, out, '')
 
 
@@ -319,7 +329,8 @@ class Words(unittest.TestCase):
             self.assertIsNotNone(cat.phrase(s), s)
         h = 'Everything is back as it was.'
         for s in ('This server has no public https address yet, and Twilio needs one. Run the installer again with --domain.',
-                  '(614) 555-0101 is not on the connected Twilio account.', 'The phone service did not answer as it should (this server gave 502, not 401). ' + h,
+                  '(614) 555-0101 is not on the connected Twilio account.', 'The phone service did not start on this server (answer: 502).',
+                  'The phone service runs, but this server\'s public address does not reach it (answer: no answer).', h, 'Calls are off, as before.',
                   '(614) 555-0101 already answers for another PROCURATOR server (a.example.org). Turning it on here takes it away from that server. Use another number, or tick "Move it here".'):
             self.assertIsNotNone(cat.phrase(s), s)
 

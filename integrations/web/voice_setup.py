@@ -203,6 +203,9 @@ def batch(current, target):
     return out
 
 
+CALLS_OFF = [{'path': 'plugins.entries.voice-call.enabled', 'value': False}, {'path': 'plugins.entries.procurator-voice.enabled', 'value': False}]
+
+
 def is_on(config):
     """Is the phone service on in this gateway config? (also asked by bin/configure-gateway.py, so an upgrade keeps it on)"""
     try:
@@ -355,7 +358,10 @@ class Host:
         return True
 
     def apply(self, items):
-        """OpenClaw's own `config set`, so its schema accepts or refuses the batch as one."""
+        """OpenClaw's own `config set`, so its schema accepts or refuses the batch as one. It refuses an empty batch, and there is
+        nothing to do then (0.59.3: a second try, with the settings already there, stopped at exactly that)."""
+        if not items:
+            return
         f = self.root / 'state' / 'procurator-voice-setup.json'
         _write(f, json.dumps(items), 0o600, uid=GATEWAY_UID)
         try:
@@ -594,7 +600,8 @@ def activate(host, number, cell, takeover=False):
         for url in ('http://127.0.0.1:%d%s' % (BRIDGE_PORT, WEBHOOK), host.public_base() + WEBHOOK):
             code = host.wait_refused(url)
             if code != 401:
-                raise VoiceError('The phone service did not answer as it should (%s gave %s, not 401).' % ('this server' if '127.0.0.1' in url else 'the public address', code))
+                raise VoiceError(('The phone service did not start on this server (answer: %s).' if '127.0.0.1' in url else
+                                  'The phone service runs, but this server\'s public address does not reach it (answer: %s).') % code)
         step = 'twilio'
         host.progress('working', step)
         PS.wire(line, host.public_base(), state=host.voice, opener=host.opener, probe=host.probe, gateway_line=line)
@@ -613,7 +620,8 @@ def undo(host, keep, why):
     """Every file back, the assistant restarted as it was. Twilio was not changed: pointing the number is the last step, and
     phone_setup.set_webhook reads it back."""
     host.progress('working', 'undo')
-    clean = True
+    was_on = is_on(_json(keep / 'openclaw.json'))
+    clean, tail = True, 'Everything is back as it was.'
     try:
         host.box.stop_gateway()
     except Exception:
@@ -621,7 +629,13 @@ def undo(host, keep, why):
     try:
         host.restore(keep)
         host.restart_gateway()
-        clean = True
+        if not was_on and is_on(host.read_config()):
+            # 0.59.3: OpenClaw takes a settings file that shrank to under half for a damaged one and puts its own backup back when it
+            # starts ("Config auto-restored from backup"; seen on 2026.10.9), and the backup had calls on. Its own command is believed.
+            host.apply(CALLS_OFF)
+            host.restart_gateway()
+            tail = 'Calls are off, as before.'
+        clean = was_on or not is_on(host.read_config())
     except Exception:
         clean = False
     try:
@@ -629,7 +643,7 @@ def undo(host, keep, why):
     except Exception:
         pass
     host.progress('failed', None, error=why, restored=clean, backup=str(keep),
-                  tail='Everything is back as it was.' if clean else 'The assistant could not be put back by itself. Copies: %s' % keep)
+                  tail=tail if clean else 'The assistant could not be put back by itself. Copies: %s' % keep)
 
 
 def deactivate(host):
@@ -644,8 +658,7 @@ def deactivate(host):
     host.progress('working', 'off')
     try:
         returned = PS.unwire(line, host.public_base(), state=host.voice, opener=host.opener)
-        host.apply([{'path': 'plugins.entries.voice-call.enabled', 'value': False},
-                    {'path': 'plugins.entries.procurator-voice.enabled', 'value': False}])
+        host.apply(CALLS_OFF)
         host.restart_gateway()
         host.bridge_service('stop')
         s = _json(host.bridge / 'settings.json')
@@ -699,7 +712,8 @@ def status(web=None, root=None, now=time.time):
     if p.get('state') == 'working':
         out['error'] = 'The last try did not finish (the server may have restarted). Try again.'
     elif p.get('state') == 'failed':
-        out['error'] = ' '.join(x for x in (p.get('error'), p.get('tail')) if x)
+        out['error_parts'] = [x for x in (p.get('error'), p.get('tail')) if x]        # the page translates each by itself
+        out['error'] = ' '.join(out['error_parts'])
     if on and p.get('state') == 'on' and p.get('note'):
         out['note'] = p['note']
     return out

@@ -590,8 +590,22 @@ class Provider:
         cached = getattr(self, '_gapi', None)
         if cached and cached[0] > time.time() - 60:
             return cached[1]
+        self.gmail_conflict = None
         try:
-            ok = bool(self.web_owner('gmail_api_ready', {'address': ACCOUNTS.get('gmail')}, timeout=5).get('ready'))
+            r = self.web_owner('gmail_api_ready', {'address': ACCOUNTS.get('gmail')}, timeout=5)
+            ok, sender = bool(r.get('ready')), str(r.get('address') or '')
+            try:
+                address(sender)
+            except ValueError:
+                sender = ''                      # Google gave a name, not an address: nothing to compare
+            if ok and sender and sender.lower() != ACCOUNTS['gmail'].lower():
+                # 0.59.3: the connected Google account is the one that sends, so it is the one a draft and its review name (it used to be
+                # the first Gmail file by name, on a server with two). An address set on purpose is never replaced: then nothing is sent.
+                if _setting('PROCURATOR_MAIL_GMAIL'):
+                    ok, self.gmail_conflict = False, ('Gmail is set to send from %s on this server, but the Google account connected for sending is %s. Nothing was sent. '
+                                                      'Connect the first one, or change PROCURATOR_MAIL_GMAIL.' % (ACCOUNTS['gmail'], sender))
+                else:
+                    ACCOUNTS['gmail'] = sender
         except Exception:
             ok = False
         self._gapi = (time.time(), ok)
@@ -1403,6 +1417,8 @@ class Broker:
                 if not isinstance(request_id, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{8,100}', request_id):
                     raise ValueError('Use a stable request_id of 8–100 letters, digits, underscores or hyphens.')
                 mode, source = args.get('mode'), args.get('source')
+                if args.get('account') in ('gmail', 'assistant'):
+                    self.provider.gmail_ready()          # 0.59.3: settles which Google account sends, before the draft names its sender
                 reply_meta, forwarded = None, []
                 if mode is not None or source is not None:
                     if mode not in REPLY_MODES or not isinstance(source, dict) or source.get('account') not in ('gmail', 'icloud', 'imap'):
@@ -1732,7 +1748,7 @@ class Broker:
                 if draft['account'] == 'icloud' and not self.provider.icloud_send_ready():
                     raise ValueError('iCloud sending awaits its verified cloud relay. The draft is saved; no send approval was issued.')
                 if draft['account'] in ('gmail', 'assistant') and not self.provider.gmail_ready():
-                    raise ValueError('Gmail needs the additional send permission before a send review can be requested.')
+                    raise ValueError(getattr(self.provider, 'gmail_conflict', None) or 'Gmail needs the additional send permission before a send review can be requested.')
                 if draft['account'].startswith('imap:'):
                     imap_path(draft['account'][5:])     # still connected
                 private = ''
@@ -1792,7 +1808,11 @@ class Broker:
                 if account.startswith('imap:'):
                     imap_path(account[5:])
                 elif (account in ('gmail', 'assistant') and not self.provider.gmail_ready()) or (account == 'icloud' and not self.provider.icloud_send_ready()):
-                    raise ValueError('Sending from this account is unavailable.')
+                    raise ValueError((account == 'gmail' and getattr(self.provider, 'gmail_conflict', None)) or 'Sending from this account is unavailable.')
+                elif account == 'gmail' and json.loads(row['draft'])['from'].lower() != ACCOUNTS['gmail'].lower():
+                    # 0.59.3: another Google account was connected after the review. The approved sender or none.
+                    raise ValueError('This draft is from %s, but this server now sends Gmail from %s. Nothing was sent. Make the draft again.' % (
+                        json.loads(row['draft'])['from'], ACCOUNTS['gmail']))
                 progress = json.loads(row['draft']).get('progress')
                 if progress:
                     ok, changed, unsure = self.progress_check(progress)

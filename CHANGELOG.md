@@ -2,6 +2,31 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.3 — 2026-12-23 — calls turn on on a new server, and an email leaves only from the approved address (web 0.59.3, mail 0.9.17, voice 0.10.0, worker 1.9.3, driver 0.48.1)
+
+On December 23 a new server turned on Google, calls and voicemail with real accounts for the first time. It works; this release fixes what got in the way. The browser worker is unchanged.
+
+**Calls**
+
+- **The phone service starts on a new server.** The installer keeps `/opt/procurator` for root alone, so the call bridge, which runs as its own user, could not read its program ("Permission denied") and turning on calls always failed. Root now copies its two files to `/usr/local/lib/procurator-voice-http` at each start and it runs from there. The install folder stays closed.
+- **It is not started while calls are off.** It used to fail and start again every three seconds from the install on.
+- **A second try works.** With the phone settings already there, nothing was left to change, and OpenClaw refuses an empty list ("--batch-file must contain at least one config update").
+- **A failed try really ends with calls off.** OpenClaw takes a settings file that shrank to under half for a damaged one and puts its backup back at the next start, and that backup had calls on: the page said "on" and "everything is back as it was" at once. The undo now looks again, turns calls off with OpenClaw's own command, and says so only when it is true.
+- What failed is said in words, and in the owner's language. The example in "Your own cell phone" no longer looks like a saved number.
+- **The fresh-install check starts the phone service** as its own user on a new machine (`bin/install-gate.sh`, 5c).
+
+**Email**
+
+- **An approved email leaves from the address in its review, or not at all.** With two Gmail accounts the review could name one and the message leave from the other. A draft now names the Google account that is connected for sending; if another one is connected before the approval, or `PROCURATOR_MAIL_GMAIL` names a different one, nothing is sent and the reason is given.
+
+**Guides**
+
+- Google: what to do when **Publish app** is grey (test users, 7 days), which of the two address boxes to use, and not to photograph the page with the secret. Voicemail: an iPhone without the Live Voicemail switch needs nothing turned off.
+
+**Known:** an update does not restart an assistant that is already running. After the installer: `docker restart -t 60 procurator-openclaw-gateway-1`.
+
+**Not proven:** the fixes themselves have run on no real server as released; the first new server got through with the same change made by hand. The two-account check for email is tested on stand-ins.
+
 ## 0.59.2 — 2026-12-23 — what the first new owner's install showed: setup, installers, two Outlook mailboxes, and lighter research (web 0.59.2, mail 0.9.16, voice 0.10.0, worker 1.9.3, driver 0.48.1)
 
 On December 22 a new owner installed PROCURATOR in Spanish on a new server, with an iPhone and a Mac. This release fixes what got in the way. A new worker version, so the dashboard asks each connected computer to update once.

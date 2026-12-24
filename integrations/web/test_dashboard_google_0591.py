@@ -49,6 +49,8 @@ class Card(unittest.TestCase):
         h = self.dash.google_card('s')
         self.assertIn('/assistant/dashboard/oauth/callback', h)
         self.assertIn('Publish app', h)
+        for words in ('Test users', 'not under JavaScript origins', 'Do not photograph'):          # 0.59.3: where the first new owner got stuck
+            self.assertIn(words, h)
         self.assertRegex(h, r'<button class="primary" data-post="/oauth/begin"[^>]* disabled>Connect Google')
         with self.assertRaisesRegex(ValueError, 'ends in .apps.googleusercontent.com'):
             self.post('google', 'client', client_id='x' * 30, client_secret='GOCSPX-abcdefgh')

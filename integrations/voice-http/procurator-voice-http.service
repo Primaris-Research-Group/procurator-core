@@ -2,6 +2,9 @@
 Description=PROCURATOR classic inbound voice answer compatibility bridge
 After=network-online.target docker.service
 Wants=network-online.target
+# 0.59.3: calls are off until voice_setup.py writes this file. Without the line the service was started by the installer anyway and
+# failed every three seconds for as long as calls were off.
+ConditionPathExists=/var/lib/procurator-voice-http/settings.json
 
 [Service]
 # 0.30.0: the public base URL (PROCURATOR_PUBLIC_BASE) and edition the installer wrote; optional (the leading - ).
@@ -9,7 +12,11 @@ EnvironmentFile=-/etc/procurator/instance.env
 Type=simple
 User=procurator-voice-http
 Group=procurator-voice-http
-ExecStart=/usr/bin/python3 /opt/procurator/integrations/voice-http/bridge.py
+# 0.59.3: the install folder is root's alone (mode 700, it holds .env), so this service's own user cannot read its program there. Root
+# (the +) copies the two files, and nothing else, to a folder everyone may read, at every start, so an update needs no other step.
+ExecStartPre=+/usr/bin/install -d -m 755 /usr/local/lib/procurator-voice-http
+ExecStartPre=+/usr/bin/install -m 644 /opt/procurator/integrations/voice-http/bridge.py /opt/procurator/integrations/voice-http/admission.py /usr/local/lib/procurator-voice-http/
+ExecStart=/usr/bin/python3 /usr/local/lib/procurator-voice-http/bridge.py
 Restart=on-failure
 RestartSec=3
 UMask=0077

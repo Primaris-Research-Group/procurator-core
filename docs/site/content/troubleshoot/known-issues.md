@@ -15,7 +15,9 @@ The no-terminal setup is new. These are its known limits; each has a way round.
 |---|---|---|---|
 | S-2 | macOS says it cannot check **PROCURATOR-for-Mac.pkg**; Windows shows **Windows protected your PC** for **PROCURATOR-for-Windows.cmd** | Expected | The preview installers are not signed yet. Confirm once: [Download the installers](../setup/downloads.md). Check the file against `SHA256SUMS.txt` on the release page |
 | S-3 | The Windows installer has not yet been run on a real PC | Needs its first run | If it stops, the window says why; running it again continues. The terminal way is proven: [Add a Windows PC](../setup/add-a-windows-pc.md#the-terminal-way-proven) |
-| S-4 | Phone calls could not be switched on from the dashboard on a new server | Fixed in 0.59.1, not proven | **Setup › Phone › Turn on calls**. Tested with the real phone engine and a stand-in for Twilio and OpenAI; the first real call on a new server is still to be made |
+| S-4 | Turning on calls fails on a new server with 0.59.1 or 0.59.2 ("this server gave no answer") | Fixed in 0.59.3 | Update, then **Setup › Phone › Turn on calls**. Real calls and voicemail worked on the first new server, with this fix made by hand |
+| S-8 | After an update the assistant still runs the previous version (`/manual releases` shows it) | Has a way round | On the server's console: `docker restart -t 60 procurator-openclaw-gateway-1`. Telegram is silent for a minute or two |
+| S-9 | Google's **Publish app** button is grey | Google's rule | Add each Gmail under **Test users** and connect. Google ends the connection after 7 days; connect again: [Accounts](../setup/accounts-and-passkeys.md) |
 | S-5 | No **Update** button | Limit | Run the two installer lines again, then each computer's installer: [Upgrade](../setup/upgrade-and-backup.md) |
 | S-7 | The two server lines, pasted into a Mac's own Terminal, stop with `bad substitution` | Harmless | Nothing was installed or changed. The lines install a server: paste them into the server's console |
 

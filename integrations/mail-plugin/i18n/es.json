@@ -860,6 +860,18 @@
    "Anthropic respondió con un error (HTTP {code}). Inténtelo de nuevo en un minuto."
   ],
   [
+   "Gmail is set to send from {old} on this server, but the Google account connected for sending is {new}. Nothing was sent. Connect the first one, or change PROCURATOR_MAIL_GMAIL.",
+   "Gmail está configurado para enviar desde {old} en este servidor, pero la cuenta de Google conectada para enviar es {new}. No se envió nada. Conecte la primera o cambie PROCURATOR_MAIL_GMAIL."
+  ],
+  [
+   "This draft is from {old}, but this server now sends Gmail from {new}. Nothing was sent. Make the draft again.",
+   "Este borrador sale de {old}, pero este servidor ahora envía Gmail desde {new}. No se envió nada. Haga el borrador de nuevo."
+  ],
+  [
+   "This email was written from {old}, but the Google account connected for sending is {new}. Nothing was sent.",
+   "Este correo se escribió desde {old}, pero la cuenta de Google conectada para enviar es {new}. No se envió nada."
+  ],
+  [
    "A setup step failed on the server ({what}). Run \"sudo bash bin/install.sh\" again, or see the logs with \"docker compose logs --tail 50\".",
    "Un paso de la configuración falló en el servidor ({what}). Ejecute otra vez \"sudo bash bin/install.sh\", o vea los registros con \"docker compose logs --tail 50\"."
   ],

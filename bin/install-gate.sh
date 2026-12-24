@@ -25,6 +25,7 @@
 #       (0.58.6) and `procurator machine add … --builder`, `list` and `remove … --builder` for a PROCURATOR-X builder;
 #   5b. (0.57.4) `procurator setup` and `procurator doctor` answer, the mail probe wrote SMTP_OUT, and the start page's claim
 #       route works once;
+#   5c. (0.59.3) the phone service: not started while calls are off; with its settings there it starts as its own user and answers;
 #    6. a second piped run (an upgrade in place) exits 0;
 #    7. (0.58.8) a run with --lang es speaks Spanish to its last line, and the setup and passkey pages open in Spanish;
 #       `procurator language en` puts the pages back.
@@ -38,11 +39,11 @@ while [[ $# -gt 0 ]]; do
     --ssh) MODE=ssh; TARGET="${2:-}"; shift 2;;
     --repo) REPO="$2"; shift 2;;
     --branch) BRANCH="$2"; shift 2;;
-    -h|--help) sed -n '2,28p' "$0"; exit 0;;
+    -h|--help) sed -n '2,29p' "$0"; exit 0;;
     *) echo "Unknown option: $1"; exit 2;;
   esac
 done
-[[ -n "$MODE" ]] || { sed -n '2,28p' "$0"; exit 2; }
+[[ -n "$MODE" ]] || { sed -n '2,29p' "$0"; exit 2; }
 
 if [[ "$MODE" == ssh ]]; then
   [[ "$TARGET" =~ ^[a-z_][a-z0-9_-]*@[A-Za-z0-9.-]+$ ]] || { echo "Usage: bash bin/install-gate.sh --ssh root@NEW_SERVER"; exit 2; }
@@ -136,6 +137,24 @@ else
   check "procurator doctor runs the live checks (HTTPS is checked on a real server: --ssh)" "grep -q 'check: ' '$LOGS/doctor.txt'" "$(head -n 3 "$LOGS/doctor.txt" | tr '\n' ' ' | cut -c1-240)"
 fi
 check "the outgoing-mail probe wrote its answer" "$SUDO grep -Eq '^SMTP_OUT=(open|blocked)$' /etc/procurator/instance.env"
+
+# 0.59.3: the phone service. The first new server that turned calls on failed here twice over: the service could not read its own
+# program, and it had been failing every three seconds since the install. No Twilio and no call: it only has to start and answer.
+echo "== 5c. the phone service (0.59.3)"
+BRIDGE=procurator-voice-http.service; BSTATE=/var/lib/procurator-voice-http
+check "with calls off it is not started, and not failing over and over" "[[ \"\$($SUDO systemctl is-active $BRIDGE)\" == inactive && \"\$($SUDO systemctl show -p NRestarts --value $BRIDGE)\" == 0 ]]" "$($SUDO systemctl show -p ActiveState,Result,NRestarts $BRIDGE | tr '\n' ' ')"
+$SUDO install -d -m 750 -o root -g procurator-voice-http "$BSTATE"
+$SUDO install -d -m 700 -o procurator-voice-http -g procurator-voice-http "$BSTATE/admissions"
+echo '{"testNumber":"+16145550123","fromNumber":"+16145550101","receptionEnabled":true,"language":"en"}' | $SUDO tee "$BSTATE/settings.json" >/dev/null
+$SUDO chgrp procurator-voice-http "$BSTATE/settings.json"; $SUDO chmod 640 "$BSTATE/settings.json"
+$SUDO cp -p /etc/procurator/instance.env "$LOGS/instance.env.keep"
+echo 'PROCURATOR_VOICE_LINE=+16145550101' | $SUDO tee -a /etc/procurator/instance.env >/dev/null
+$SUDO systemctl restart "$BRIDGE"
+CODE=000; for i in $(seq 1 10); do CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST -d 'CallSid=CA0' http://127.0.0.1:3335/assistant/voice/webhook); [[ "$CODE" == 000 ]] || break; sleep 1; done
+check "with calls on it starts as its own user and answers (it refuses this unsigned request)" "[[ '$CODE' =~ ^[45][0-9][0-9]$ && \"\$(ps -o user= -p \$($SUDO systemctl show -p MainPID --value $BRIDGE) | cut -c1-12)\" == procurator* ]]" "answered $CODE; $($SUDO journalctl -u $BRIDGE -n 4 --no-pager -o cat | tr '\n' ' ' | cut -c1-300)"
+check "its folder still shows the install folder to nobody else" "! $SUDO runuser -u procurator-voice-http -- cat '$DEST/.env' >/dev/null 2>&1"
+$SUDO systemctl stop "$BRIDGE"; $SUDO rm -rf "$BSTATE/settings.json" "$BSTATE/admissions"
+$SUDO cp -p "$LOGS/instance.env.keep" /etc/procurator/instance.env; $SUDO rm -f "$LOGS/instance.env.keep"
 CLAIM=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' | cut -c1-43)
 CLAIM_HASH=$(printf '%s' "$CLAIM" | sha256sum | cut -c1-64)
 $SUDO python3 "$DEST/integrations/web/setup_wizard.py" claim-register --hash "$CLAIM_HASH" >/dev/null 2>&1

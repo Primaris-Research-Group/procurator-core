@@ -5,6 +5,7 @@ passkey approval bound to the exact number and monthly price."""
 import html
 import json
 
+import page_i18n
 import phone_setup as PS
 
 
@@ -159,7 +160,8 @@ class PhoneViews:
             key = self.api_keys.saved('openai')
         except Exception:
             key = False
-        failed = '<p class="msg bad">%s</p>' % esc(c['error']) if c.get('error') else ''
+        # What failed and how it ended are two sentences of ours: translated one by one, from the messages' list as well as the pages'.
+        failed = '<p class="msg bad">%s</p>' % ' '.join(esc(page_i18n.say(x)) for x in c.get('error_parts') or [c['error']]) if c.get('error') else ''
         opt = lambda key, on, title, text: (
             '<p><span class="chip %s">%s</span> <b>%s</b> <button class="small" data-post="/phone/options" data-msg="#phone-msg" data-body=\'{"%s":%s}\' aria-label="%s: %s"%s>%s</button></p><p class="sub">%s</p>' % (
                 'ok' if on else '', 'on' if on else 'off', title, key, 'false' if on else 'true', title, 'turn off' if on else 'turn on', '' if can else ' disabled', 'Turn off' if on else 'Turn on', text))
@@ -169,7 +171,7 @@ class PhoneViews:
                      'If your phone company does not confirm that it is your number, the assistant hangs up and calls you back.')
         both = opt('both', c.get('both', True), 'Greet callers in both languages', 'People who reach the voicemail are told, in one short sentence, that they can also speak the other language. It answers in English or Spanish either way.')
         cell = PS.pretty(self.own_cell()) if self.own_cell() else ''
-        box = ('<div><label for="calls-cell">Your own cell phone (US)</label><input id="calls-cell" name="cell" type="tel" inputmode="tel" autocomplete="tel" required value="%s" placeholder="(614) 555-0123"></div>' % esc(cell))
+        box = ('<div><label for="calls-cell">Your own cell phone (US)</label><input id="calls-cell" name="cell" type="tel" inputmode="tel" autocomplete="tel" required value="%s" placeholder="(___) ___-____"></div>' % esc(cell))
         if c['state'] == 'on':
             note = '<p class="sub">%s</p>' % esc(c['note']) if c.get('note') else ''
             dis = '' if can else ' disabled'
@@ -242,7 +244,7 @@ class PhoneViews:
         return ('<section class="card wide"><h2>4. Voicemail</h2><p class="sub">Calls you do not answer go to the assistant (%s), which takes the message and sends it to you as a VOICEMAIL message. '
                 'iPhone does not dial codes with * or # from a link, so type them on the keypad.</p>%s%s'
                 '<ol class="steps"><li>From another phone, call your cell and let it ring out. The message reaches you as VOICEMAIL within a minute; Setup › Voicemail turns green.</li>'
-                '<li><b>iPhone:</b> turn off Live Voicemail (Settings › Apps › Phone › Live Voicemail), or the iPhone keeps the call and your carrier never forwards it.</li>'
+                '<li><b>iPhone:</b> turn off Live Voicemail (Settings › Apps › Phone › Live Voicemail), or the iPhone keeps the call and your carrier never forwards it. If the switch is not there, your iPhone does not have it (it depends on the phone\'s language and region) and there is nothing to turn off.</li>'
                 '<li>The assistant never answers its own forwarded calls: when it calls your cell and you do not pick up, its call simply ends.</li></ol></section>') % (
                     esc(PS.pretty(line)), '' if self.reception_on() else
                     '<p class="msg bad">Voicemail answering is off on this server, so forwarded calls are not answered yet. Turn on calls first (step 3), then set up forwarding.</p>',

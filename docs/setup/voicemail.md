@@ -99,7 +99,7 @@ Dial these from your phone's own keypad. `NUMBER` is the assistant's line, ten d
 
 Codes can differ by carrier and plan. If a code gives an error tone or message, ask your carrier to turn on "no answer" or "conditional" call forwarding.
 
-- **iPhone:** turn off **Live Voicemail** (Settings › Apps › Phone › Live Voicemail). While it is on, the iPhone answers unanswered calls itself and nothing is forwarded.
+- **iPhone:** turn off **Live Voicemail** (Settings › Apps › Phone › Live Voicemail). While it is on, the iPhone answers unanswered calls itself and nothing is forwarded. If the switch is not there, your iPhone does not have it (it depends on the phone's language and region), and there is nothing to turn off.
 - **While forwarding is on,** your carrier's voicemail gets no new messages. Old ones stay.
 - **To go back to your carrier's voicemail,** use the turn-off code.
 

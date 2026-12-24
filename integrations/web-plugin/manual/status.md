@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.59.2)
+title: What is proven, tested and not proven (release 0.59.3)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -47,7 +47,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Phone calls after `/callapprove` (summary, transcript) | Proven | Real calls in Nov |
 | Listen-in calls | Proven | Live by Nov 11 |
 | Phone menus (keypad presses) | Tested | |
-| Calls on a new server, orders by phone, in Spanish | Tested | 0.59.1; no real call yet |
+| Calls and voicemail on a new server, in Spanish | Proven | Dec 23; orders by phone: tested |
 | Background tasks (`/jobs`), restart resume | Proven | Work-engine live gate passed (three tasks) |
 | Twelve agents, routing to background tasks | Tested | Runs inside every background task |
 | Spanish (`/language es`): chat, cards, installers, setup, dashboard | Partly proven | One new owner, Dec 22; no fluent review |
@@ -57,7 +57,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Reading ChatGPT and Claude project files | Proven | Live Nov 4 |
 | Library autosave (files you send) | Proven | Live by Nov 11 |
 | Google Drive documents (whole-document reading) | Proven | Live reads in Nov |
-| Google by one sign-in (new server) | Tested | 0.59.1; no real account yet |
+| Google by one sign-in (new server) | Tested | Calendar live Dec 23 |
 | Google Search (`/gsearch`) | Proven | Deploy test runs a live search |
 | ChatGPT and Claude mirror (`/sync`), remote connector | Not proven | First live sync not recorded |
 | Library extras (Drive mirror, captions, encryption) | Tested | No real Drive mirror run recorded |

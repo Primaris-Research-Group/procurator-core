@@ -96,6 +96,9 @@ class GmailApi:
         acct = self.account(address)
         if not acct:
             raise ValueError('No Google account with sending allowed is connected (Settings › Connections › Google).')
+        if address and '@' in str(acct['address']) and str(acct['address']).lower() != str(address).lower():
+            # 0.59.3: with two Gmail accounts the review could name one and the message leave from the other. What was approved is what goes.
+            raise ValueError('This email was written from %s, but the Google account connected for sending is %s. Nothing was sent.' % (address, acct['address']))
         token = self.oauth.access_token('google', acct['alias'])
         if thread_id:
             # A reply stays in the owner's Gmail thread: the exact approved bytes, base64url, with the thread's id.

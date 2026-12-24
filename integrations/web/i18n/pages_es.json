@@ -655,9 +655,12 @@
   "The number is registered as": "El número está registrado como",
   "Off. US carriers block business texts from numbers that are not registered: first register the number in the Twilio Console (Messaging › Regulatory: an A2P 10DLC brand and campaign, or toll-free verification). That takes Twilio a few days.": "Desactivado. Los operadores de EE. UU. bloquean los mensajes de números sin registrar: primero registre el número en la consola de Twilio (Messaging › Regulatory: una marca y campaña A2P 10DLC, o verificación de número gratuito). Twilio tarda unos días.",
   "3. Voicemail": "3. Buzón de voz",
+  "Calls are off, as before.": "Las llamadas están desactivadas, como antes.",
+  "Everything is back as it was.": "Todo quedó como estaba.",
+  "no answer": "sin respuesta",
   "Choose the assistant's number first. Then your carrier forwards the calls you do not answer to it.": "Primero elija el número del asistente. Después su operador le desvía las llamadas que usted no contesta.",
   "From another phone, call your cell and let it ring out. The message reaches you as VOICEMAIL within a minute; Setup › Voicemail turns green.": "Desde otro teléfono, llame a su celular y deje que suene. El mensaje le llega como BUZÓN DE VOZ en un minuto; Configuración › Buzón de voz se pone en verde.",
-  "turn off Live Voicemail (Settings › Apps › Phone › Live Voicemail), or the iPhone keeps the call and your carrier never forwards it.": "desactive el buzón de voz en vivo (Ajustes › Apps › Teléfono › Buzón de voz en vivo), o el iPhone se queda con la llamada y su operador nunca la desvía.",
+  "turn off Live Voicemail (Settings › Apps › Phone › Live Voicemail), or the iPhone keeps the call and your carrier never forwards it. If the switch is not there, your iPhone does not have it (it depends on the phone's language and region) and there is nothing to turn off.": "desactive el buzón de voz en vivo (Ajustes › Apps › Teléfono › Buzón de voz en vivo), o el iPhone se queda con la llamada y su operador nunca la desvía. Si no ve esa opción, su iPhone no la tiene (depende del idioma y la región del teléfono) y no hay nada que desactivar.",
   "The assistant never answers its own forwarded calls: when it calls your cell and you do not pick up, its call simply ends.": "El asistente nunca contesta sus propias llamadas desviadas: si le llama a su celular y usted no contesta, la llamada termina.",
   "Voicemail answering is off on this server, so forwarded calls are not answered yet. It is turned on with the phone service (manual: Calls); set up forwarding after that.": "El buzón de voz está desactivado en este servidor, así que todavía no se contestan las llamadas desviadas. Se activa con el servicio telefónico (manual: Calls); configure el desvío después.",
   "Sign-in and passkeys": "Inicio de sesión y llaves de acceso",
@@ -1200,7 +1203,7 @@
   "OpenAI's voice did not answer the check. Try again in a few minutes. Nothing was changed.": "La voz de OpenAI no respondió a la comprobación. Inténtelo de nuevo en unos minutos. No se cambió nada.",
   "The voice check did not finish. The assistant must be running; try again in a few minutes. Nothing was changed.": "La comprobación de la voz no terminó. El asistente debe estar en marcha; inténtelo de nuevo en unos minutos. No se cambió nada.",
   "The assistant is not running. Start it first (sudo procurator doctor shows why).": "El asistente no está en marcha. Inícielo primero (sudo procurator doctor muestra por qué).",
-  "The phone service could not be downloaded (this server must reach registry.npmjs.org). Try again in a few minutes. Everything is back as it was.": "No se pudo descargar el servicio telefónico (este servidor debe poder llegar a registry.npmjs.org). Inténtelo de nuevo en unos minutos. Todo quedó como estaba.",
+  "The phone service could not be downloaded (this server must reach registry.npmjs.org). Try again in a few minutes.": "No se pudo descargar el servicio telefónico (este servidor debe poder llegar a registry.npmjs.org). Inténtelo de nuevo en unos minutos.",
   "The fix that keeps the voice from being cut off at the end of a call was not applied (this version of the phone service is not known).": "No se aplicó el arreglo que evita que la voz se corte al final de la llamada (esta versión del servicio telefónico no es conocida).",
   "Connected: Twilio account": "Conectado: cuenta de Twilio",
   "To turn it off:": "Para desactivarlo:",
@@ -1227,10 +1230,12 @@
   "Google Auth Platform › Get started: any app name, audience": "Google Auth Platform › Get started: cualquier nombre de app, público (Audience)",
   ". Then Audience ›": ". Después, Audience ›",
   "Publish app": "Publish app (Publicar app)",
-  ". If it stays in testing, Google ends the connection after 7 days.": ". Si se queda en modo de prueba, Google termina la conexión a los 7 días.",
+  ". If that button is grey, Google wants more on its Branding page first (a link to a privacy policy, for example). You can go on without it: under": ". Si ese botón está en gris, Google pide antes más datos en su página Branding (por ejemplo, un enlace a una política de privacidad). Puede seguir sin eso: en",
+  "Test users": "Test users (Usuarios de prueba)",
+  "add every Gmail that will sign in. Google then ends the connection after 7 days, and you connect again.": "agregue cada Gmail que vaya a iniciar sesión. Google termina entonces la conexión a los 7 días y usted conecta de nuevo.",
   "Clients › Create client ›": "Clients › Create client ›",
-  ". Under Authorized redirect URIs paste this address:": ". En Authorized redirect URIs pegue esta dirección:",
-  "Paste the client ID and the client secret here. The secret is kept only on this server and is not shown again.": "Pegue aquí el Client ID y el Client secret. El secreto se guarda solo en este servidor y no se vuelve a mostrar.",
+  ". Under Authorized redirect URIs (not under JavaScript origins, which looks the same) paste this address:": ". En Authorized redirect URIs (no en JavaScript origins, que se ve igual) pegue esta dirección:",
+  "Paste the client ID and the client secret here. The secret is kept only on this server and is not shown again. Do not photograph that Google page: the secret is on it.": "Pegue aquí el Client ID y el Client secret. El secreto se guarda solo en este servidor y no se vuelve a mostrar. No fotografíe esa página de Google: el secreto está en ella.",
   "Client secret": "Client secret",
   "Save the client": "Guardar el cliente",
   "Sign in with your passkey to save it.": "Inicie sesión con su llave de acceso para guardarlo.",
@@ -1891,8 +1896,16 @@
    "Las llamadas ya están activas aquí con {x}. Desactívelas primero y luego actívelas con el número nuevo."
   ],
   [
-   "The phone service did not answer as it should ({x}). Everything is back as it was.",
-   "El servicio telefónico no respondió como debía ({x}). Todo quedó como estaba."
+   "An unexpected error ({x}).",
+   "Un error inesperado ({x})."
+  ],
+  [
+   "The phone service did not start on this server (answer: {x}).",
+   "El servicio telefónico no arrancó en este servidor (respuesta: {x})."
+  ],
+  [
+   "The phone service runs, but this server's public address does not reach it (answer: {x}).",
+   "El servicio telefónico funciona, pero la dirección pública de este servidor no llega a él (respuesta: {x})."
   ],
   [
    "The assistant could not be put back by itself. Copies: {x}",

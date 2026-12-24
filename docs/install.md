@@ -1,7 +1,7 @@
 ---
 title: Install on a server
 product: core
-release: 0.59.2
+release: 0.59.3
 status: partly proven
 audience: owner
 ---

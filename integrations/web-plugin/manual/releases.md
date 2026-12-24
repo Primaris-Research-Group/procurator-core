@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.59.3 (mail 0.9.17) | Dec 23 | Calls turn on on a new server, and a failed try can be repeated; an email leaves only from the address you approved |
 | 0.59.2 (driver 0.48.1, worker 1.9.3, mail 0.9.16) | Dec 23 | Fixes from the first new owner's install: setup, installers, two Outlook mailboxes; lighter research |
 | 0.59.1 (mail 0.9.15, voice 0.10.0) | Dec 22 | Calls and Google on a new server; orders by phone (`/callme`); calls in Spanish |
 | 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing; Outlook writing in one step; long email records in Docs |
@@ -25,8 +26,8 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 | 0.58.2 (with 0.58.1) | Dec 16 | Chat on Haiku 5.5 (`/ai terra` back); `/budget` per reply; browser steps on the cheaper worker; `/meter cache`. A waiting task borrows your idle browser; one errand no longer cancels another |
 | 0.58.0 | Dec 15 | Heavy research (likely $2+ on the API) waits for you: prepare it for your ChatGPT or Claude plan (`/handover prep ID`), run it here (`/job ID run`) or drop it; `/heavy` sets the limit (`/manual heavy`). `/job ID matter NAME` |
 | 0.57.10 | Dec 14 | `/handover send ID` posts a Handover pack into this chat as one Markdown file (or `zip`) to share into ChatGPT or Claude on your phone; `/handover brief ID` gives its note as text (`/manual handover`) |
-| 0.57.9 | Dec 13 | No site is put on the narrow layout automatically. The step worker goes on in new rounds and is told its browser. Shopping errands: products opened by their link, the cart checked once at the end. Step timings in the task report |
-| 0.57.8 | Dec 13 | A long errand keeps going on one approval: the gateway allows the step worker's model, the worker works in rounds until the list is done or a card is due; a run that goes quiet is told to you; `/jobs` says where an approved browser task stands |
+| 0.57.9 | Dec 13 | The step worker goes on in new rounds. Shopping errands: products opened by their link, the cart checked once at the end. Step timings in the task report |
+| 0.57.8 | Dec 13 | A long errand keeps going on one approval: the worker works in rounds until the list is done or a card is due; a run that goes quiet is told to you; `/jobs` says where an approved browser task stands |
 | 0.57.7 (worker 1.8.2) | Dec 12 | Saved logins work on every paired computer; the computer you name beats a `/weblane` pin; list errands up to 300 steps; faster page watch |
 | 0.57.6 | Dec 12 | Tasks waiting for you close: by a follow-up that delivered, by their approved browser task finishing, or by you (`/jobcancel ID`, `/jobcancel waiting`, dashboard **Close**); `/jobs` shows what waits and why |
 | 0.57.5 (worker 1.8.1) | Dec 12 | No terminal for setup: Settings › API keys and Your details for forms; password import and pairing started from the Vault page; texts on/off on the Phone page; `/ai haiku`; Windows installer |

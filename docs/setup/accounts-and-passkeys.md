@@ -33,9 +33,9 @@ One Google sign-in turns on Calendar, Tasks, Contacts (search), Drive (find and 
 
 1. **This server's Google client, once per server.** The card has the steps and the links:
     1. In Google Cloud, make a project and switch on six services: Google Calendar API, Google Tasks API, People API, Gmail API, Google Drive API and Google Docs API.
-    2. In Google Auth Platform, fill in the app name, choose the audience **External**, then **Publish app**. In testing mode Google ends the connection after 7 days.
-    3. Make a client of the type **Web application** and paste the card's address under **Authorized redirect URIs**: `https://<your-domain>/assistant/dashboard/oauth/callback`.
-    4. Paste the client ID and the client secret into the card. In the console: `sudo procurator google-client`.
+    2. In Google Auth Platform, fill in the app name, choose the audience **External**, then **Publish app**. If that button is grey, Google wants more on its **Branding** page first (a link to a privacy policy, for example). You can go on without it: under **Audience › Test users** add every Gmail that will sign in. In testing mode Google ends the connection after 7 days, and you connect again.
+    3. Make a client of the type **Web application** and paste the card's address under **Authorized redirect URIs** (not under *Authorized JavaScript origins*, which looks the same and refuses it): `https://<your-domain>/assistant/dashboard/oauth/callback`.
+    4. Paste the client ID and the client secret into the card. Do not photograph or share the Google page that shows them: whoever has the secret can pose as your app. In the console: `sudo procurator google-client`.
 2. **Connect Google.** Google may say it has not verified the app. It is your own: press **Advanced**, then **Go to …**. Leave every box ticked. A box left out is named on the card, and the rest works.
 3. **Test Google** checks each part and says what is missing, for example a service that is still switched off, with its link.
 
@@ -43,7 +43,9 @@ One Google Cloud project can serve several servers: add each server's address to
 
 **What it may do.** Your own events and tasks change at once. Invitations, changes that notify guests, deletions and every email wait for your approval in Telegram. New documents go to a folder named PROCURATOR in your Drive. It never deletes or shares a Drive file, and it does not read Gmail: reading uses the app password above, or the separate sign-in below.
 
-**Status: not proven.** It passes its tests against a stand-in for Google; it has not run with a real Google account yet.
+**Several Gmail accounts.** Calendar, Tasks, Contacts, Drive, Docs and sending use the account you connected here. A draft names that account as its sender, and if another one is connected before you approve it, nothing is sent. Other Gmail accounts can be read (an app password, or the separate sign-in below).
+
+**Status: tested with a real account (December 23, 2026).** The six parts passed the card's own test, and a calendar was read and an event added from Telegram. Contacts, Drive, Docs and sending passed only that test and the tests against a stand-in.
 
 ## A school or work Gmail (Not proven)
 

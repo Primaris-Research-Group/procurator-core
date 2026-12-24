@@ -84,6 +84,14 @@ class GmailApiTest(unittest.TestCase):
             api.call('gmail_api_send', req, True)
         self.assertEqual(self.sent, [])
 
+    def test_only_from_the_account_that_was_approved(self):
+        """0.59.3: it fell back to the first connected account, so a message approved from one address left from another."""
+        api = G.GmailApi(store_with_google(self.t.name, [G.SCOPE]), outbox=self.outbox, post=self.post)
+        with self.assertRaisesRegex(ValueError, 'written from other@gmail.com, but the Google account connected for sending is pat@gmail.com. Nothing was sent'):
+            api.call('gmail_api_send', dict(self.put(), address='other@gmail.com'), True)
+        self.assertEqual(self.sent, [])
+        self.assertEqual(api.call('gmail_api_ready', {'address': 'other@gmail.com'}, True), {'ready': True, 'address': 'pat@gmail.com'}, 'the mail service is told who it is')
+
     def test_a_grant_without_gmail_send_is_not_used(self):
         t2 = tempfile.TemporaryDirectory(); self.addCleanup(t2.cleanup)
         api = G.GmailApi(store_with_google(t2.name, ['openid', 'https://www.googleapis.com/auth/calendar']), outbox=self.outbox, post=self.post)
