@@ -20,7 +20,7 @@ class Fake:
         self.copies=[]
         self.copy_fail=False
         self.icloud_sends=[]
-        self.relay_features={'attachments','display_name'}   # mail 0.9.6: relay 2
+        self.relay_features={'attachments','display_name','threading','outcomes','recipients50'}   # Dec 23: relay 3
     def gmail_ready(self): return True
     def icloud_send_ready(self): return self.icloud_ready
     def icloud_relay_features(self): return self.relay_features if self.icloud_ready else None

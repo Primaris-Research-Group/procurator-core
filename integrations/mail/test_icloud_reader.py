@@ -297,3 +297,36 @@ class EmptyFolders(unittest.TestCase):
         r,s=self.reader([b'1'*8000001])
         with self.assertRaisesRegex(RuntimeError,'invalid or oversized'):r.browse(filters={'text':'Littler'})
 
+
+class WhatAPersonSees(unittest.TestCase):
+    """Dec 23: Mail on the iPhone writes "text, picture, more text" as three parts; an email can carry another email. Both were cut."""
+    PHONE = (b'From: sender@example.com\r\nTo: owner@example.com\r\nSubject: From a phone\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=m\r\n\r\n'
+             b'--m\r\nContent-Type: text/plain\r\n\r\nPhoto below\r\n--m\r\nContent-Type: image/jpeg; name=IMG_1.jpg\r\nContent-Disposition: inline; filename=IMG_1.jpg\r\n'
+             b'Content-Transfer-Encoding: base64\r\n\r\n/9j/4AAQSkZJRg==\r\n--m\r\nContent-Type: text/plain\r\n\r\nSecond paragraph after the photo.\r\n--m--\r\n')
+    def reader(self, raw):
+        s = AttachmentServer(); s.raw = raw; s.size = len(raw); r = ICloudReader(Path('/unused'))
+        @contextlib.contextmanager
+        def connect(): yield s
+        r.connect = connect
+        return r
+    def test_text_after_a_picture_is_read_and_is_not_a_file(self):
+        r = self.reader(self.PHONE)
+        record = r.browse(message_uid='7', uidvalidity='55')['untrusted_email_data'][0]
+        self.assertEqual(record['body'].split(), 'Photo below Second paragraph after the photo.'.split())
+        self.assertEqual(record['attachments_seen'], ['IMG_1.jpg'])
+        self.assertEqual([a['filename'] for a in r.attachments('inbox', '55', '7')['attachments']], ['IMG_1.jpg'])
+    def test_an_attached_email_is_a_file_that_can_be_read(self):
+        from email.message import EmailMessage
+        inner = EmailMessage(); inner['From'] = 'first@example.com'; inner['Subject'] = 'Inner: the plan'; inner.set_content('Inner message')
+        outer = EmailMessage(); outer['From'] = 'sender@example.com'; outer['Subject'] = 'See attached'; outer.set_content('Look.')
+        outer.add_attachment(inner); outer.add_attachment(b'%PDF-1.4', maintype='application', subtype='pdf', filename='../../etc/a.pdf')
+        r = self.reader(outer.as_bytes())
+        listed = r.attachments('inbox', '55', '7')['attachments']
+        self.assertEqual([(a['filename'], a['content_type']) for a in listed], [('Inner: the plan.eml', 'message/rfc822'), ('_.._etc_a.pdf', 'application/pdf')])
+        self.assertIn(b'Inner message', r.attachment('inbox', '55', '7', 1)['data'])
+    def test_flagged_mail_is_marked_and_can_be_searched(self):
+        self.assertEqual(criteria({'flagged': True, 'cc': 'kim'}), ['CC', '"kim"', 'FLAGGED'])
+        self.assertEqual(criteria({'flagged': False}), ['UNFLAGGED'])
+        with self.assertRaises(ValueError): criteria({'flagged': 'yes'})
+        got = fetched_messages([(b'1 (UID 7 FLAGS (\\Seen \\Flagged) BODY[] {4}', b'body'), b')'], {'7'})
+        self.assertEqual(got['7'], (b'body', False, True))

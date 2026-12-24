@@ -35,7 +35,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | A completed task keeps your Mac or PC browser open | Tested | 0.56.0-h1: unit tests; live check pending |
 | Gmail and iCloud: read, search, draft, send after `/mailsend` | Proven | Daily use |
 | Long emails in numbered review parts (up to 12,000 characters) | Tested | Mail 0.9.8; live send pending |
-| iCloud attachments and sender name (relay 2) | Partly proven | Relay and Apple sign-in checked Dec 1; no sent attachment recorded |
+| iCloud sending through the relay (relay 4) | Partly proven | Live Dec 23; stress-tested on stand-ins |
 | Trash after `/mailtrash` | Tested | |
 | Outlook reader in chat (Mac or PC browser) | Proven | Nov 30, Mac and PC |
 | Spanish Outlook; two Outlooks; school Gmail (Google sign-in) | Tested | 0.59.2; not live |

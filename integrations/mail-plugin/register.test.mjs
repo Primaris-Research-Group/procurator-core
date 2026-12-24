@@ -31,7 +31,7 @@ test('only the owner native command can move mail to Trash, with the exact revie
   assert.match((await trash.handler({...owner,args})).text,/Moved 2 message\(s\) to Trash in iCloud/);
   assert.deepEqual(calls.at(-1),['trash',{id:'c'.repeat(16),hash:'d'.repeat(16)},true]);
   const request=tools.find(t=>t.name==='mail_request_trash');assert.ok(!('action' in request.parameters.properties));
-  const manage=tools.find(t=>t.name==='mail_manage');assert.deepEqual(manage.parameters.properties.action.enum,['mark_read','mark_unread','junk','not_junk']);
+  const manage=tools.find(t=>t.name==='mail_manage');assert.deepEqual(manage.parameters.properties.action.enum,['mark_read','mark_unread','junk','not_junk','flag','unflag','archive','move']);assert.ok(!manage.parameters.properties.action.enum.includes('trash'));
 });
 
 test('calendar approval is a native owner command; model tools cannot approve',async()=>{
@@ -69,6 +69,28 @@ test('0.32.4: the /mailsend confirmation is readable, never raw JSON',async()=>{
   assert.equal(g,'✅ Email sent: “Hi”\nTo: a@x.example, b@x.example\nRef: draft '+'b'.repeat(16));
   const p=sentConfirmation({id:'c',receipt:JSON.stringify({accepted_recipients:['a@x.example'],refused_recipients:['z@x.example']}),draft:{}});
   assert.match(p,/Refused by the server: z@x\.example\. Do not resend/);
+});
+test('Dec 23: a refusal by the iCloud relay is told as NOT sent, with the reason, never as unconfirmed',async()=>{
+  const commands=[];let answer={id:'a'.repeat(16),status:'not_sent',refused_because:'Unexpected email header.'};
+  registerMail({registerTool:()=>{},registerCommand:c=>commands.push(c)},async()=>answer);
+  const send=()=>commands.find(c=>c.name==='mailsend').handler({...owner,args:'a'.repeat(16)+' '+'b'.repeat(16)});
+  const r=await send();
+  assert.match(r.text,/^NOT sent: nothing reached the recipient\. The iCloud relay refused this email \(Unexpected email header\)\./);
+  assert.doesNotMatch(r.text,/unconfirmed/);
+  answer={id:'a'.repeat(16),status:'send_uncertain'};
+  assert.match((await send()).text,/Delivery is unconfirmed/);
+});
+test('Dec 23: what Apple refused is NOT sent with the reason; an unknown outcome says so and never says "ask again"',async()=>{
+  const commands=[];let answer={id:'a'.repeat(16),status:'not_sent',not_sent_by:'apple',refused_because:'Apple refused the sign-in: the app-specific password is not accepted.'};
+  registerMail({registerTool:()=>{},registerCommand:c=>commands.push(c)},async()=>answer);
+  const send=()=>commands.find(c=>c.name==='mailsend').handler({...owner,args:'a'.repeat(16)+' '+'b'.repeat(16)});
+  let r=await send();
+  assert.match(r.text,/^NOT sent: nothing reached the recipient\. Apple refused the sign-in: the app-specific password is not accepted\. Make a new app-specific password/);
+  answer={id:'a'.repeat(16),status:'not_sent',not_sent_by:'apple',refused_because:'Apple refused the message (code 552).'};
+  r=await send();assert.match(r.text,/Apple refused the message \(code 552\)\. When that is dealt with/);assert.doesNotMatch(r.text,/password/);
+  answer={id:'a'.repeat(16),status:'send_uncertain',outcome_unknown:true,draft:{auto_cc:{address:'owner@example.com'}}};
+  r=await send();assert.match(r.text,/may or may not have been delivered/);assert.match(r.text,/If your own copy arrives at owner@example\.com, it was delivered/);
+  assert.doesNotMatch(r.text,/couple of minutes/);
 });
 test('mail 0.9.6: /mailname is owner-only, sets the name on the approval socket and turns it off',async()=>{
   const commands=[],calls=[];

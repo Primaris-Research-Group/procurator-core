@@ -12,7 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
-| 0.59.3 (mail 0.9.17) | Dec 23 | Calls turn on on a new server, and a failed try can be repeated; an email leaves only from the address you approved |
+| 0.59.3 (mail 0.9.17) | Dec 23 | Calls turn on on a new server; an email leaves only from the approved address; iCloud replies go out, a failed send says why |
 | 0.59.2 (driver 0.48.1, worker 1.9.3, mail 0.9.16) | Dec 23 | Fixes from the first new owner's install: setup, installers, two Outlook mailboxes; lighter research |
 | 0.59.1 (mail 0.9.15, voice 0.10.0) | Dec 22 | Calls and Google on a new server; orders by phone (`/callme`); calls in Spanish |
 | 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing; Outlook writing in one step; long email records in Docs |

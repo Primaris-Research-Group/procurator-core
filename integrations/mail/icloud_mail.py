@@ -194,7 +194,9 @@ class ICloudMailbox:
             raise RuntimeError('More than one matching mailbox copy needs operator review.')
         ok, size_rows = client.uid('fetch', ids[0], '(RFC822.SIZE)')
         sizes = [int(x) for row in size_rows if isinstance(row, bytes) for x in re.findall(rb'RFC822.SIZE (\d+)', row)]
-        if ok != 'OK' or len(sizes) != 1 or sizes[0] > min(65536, len(raw) + 4096):
+        # Dec 23: the bound is the message's own size. It was 64 KB from the days of plain-text mail, so the Sent or Drafts copy of
+        # every email with a file (or a long quoted thread) was saved and then reported as "uncertain".
+        if ok != 'OK' or len(sizes) != 1 or sizes[0] > len(raw) + 4096:
             raise RuntimeError('The mailbox copy size changed; operator review is required.')
         ok, chunks = client.uid('fetch', ids[0], '(BODY.PEEK[])')
         if ok != 'OK':
@@ -214,7 +216,15 @@ class ICloudMailbox:
             if uid is None and append:
                 flags = '(\\Draft)' if kind == 'Drafts' else '(\\Seen)'
                 # APPEND is valid while a mailbox is selected read-only; existing messages are never modified.
-                if client.append(folder, flags, None, raw)[0] != 'OK':
+                waited = client.sock.gettimeout() if getattr(client, 'sock', None) is not None else None
+                if waited is not None:
+                    client.sock.settimeout(max(waited, 20 + len(raw) // 100_000))     # a 17 MB copy needs longer than a listing
+                try:
+                    saved = client.append(folder, flags, None, raw)[0] == 'OK'
+                finally:
+                    if waited is not None:
+                        client.sock.settimeout(waited)
+                if not saved:
                     raise RuntimeError('iCloud did not confirm saving the mailbox copy.')
                 validity = self.select(client, folder)
                 uid = self.matching_copy(client, message_id, raw)

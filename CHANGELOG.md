@@ -2,7 +2,7 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
-## 0.59.3 — 2026-12-23 — calls turn on on a new server, and an email leaves only from the approved address (web 0.59.3, mail 0.9.17, voice 0.10.0, worker 1.9.3, driver 0.48.1)
+## 0.59.3 — 2026-12-23 — calls turn on on a new server, and an email leaves only from the approved address, iCloud replies go out (web 0.59.3, mail 0.9.17, voice 0.10.0, worker 1.9.3, driver 0.48.1)
 
 On December 23 a new server turned on Google, calls and voicemail with real accounts for the first time. It works; this release fixes what got in the way. The browser worker is unchanged.
 
@@ -18,6 +18,15 @@ On December 23 a new server turned on Google, calls and voicemail with real acco
 **Email**
 
 - **An approved email leaves from the address in its review, or not at all.** With two Gmail accounts the review could name one and the message leave from the other. A draft now names the Google account that is connected for sending; if another one is connected before the approval, or `PROCURATOR_MAIL_GMAIL` names a different one, nothing is sent and the reason is given.
+
+**iCloud mail** (relay 4; stress-tested with the real mail service and relay against stand-ins for Apple's servers, then used on the owner's server)
+
+- **Replies and reply-alls go out, in their thread.** Since the mail release of December 21 a reply carries thread headers, and the iCloud relay refused them. With an older relay the reply goes as a separate email and the review says so.
+- **A failed send says so, with the reason.** Refused password, sender or message, "try later" and an unreachable server ended as "unconfirmed" for ever. They are now "NOT sent". Only when the connection is lost after the message was handed to Apple is the outcome unknown, and then it says that; nothing is sent twice by itself.
+- **Up to 30 recipients** (20 each in To, Cc and Bcc; it was 5 and 8 in all). Needs relay 4 for iCloud.
+- `mail_manage` on iCloud also flags, archives and moves to a folder; an answered message gets its "replied" mark; lists show flagged mail, and searches take `cc` and `flagged`.
+- **Every mailbox:** long Outlook and Exchange message IDs no longer break a reply's thread, a subject arrives exactly as reviewed, text pasted from Windows is accepted, text after a picture in an iPhone email is shown, an email attached to an email can be read and forwarded, answering your own sent message goes to the people it went to, and a very long original no longer makes a draft that cannot be reviewed.
+- A server with an iCloud relay updates the relay with its own mail deploy; until then replies go as separate emails and eight recipients is the limit.
 
 **Guides**
 

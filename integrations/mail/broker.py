@@ -180,14 +180,19 @@ def normalize(data, assistant=None):
     total = []
     for key in ('to', 'cc', 'bcc'):
         values = data.get(key, [])
-        if not isinstance(values, list) or (key == 'to' and not values) or len(values) > 5:
-            raise ValueError('Use 1–5 To recipients and at most 5 Cc/Bcc recipients.')
+        if not isinstance(values, list) or (key == 'to' and not values) or len(values) > RECIPIENTS_EACH:
+            raise ValueError('Use 1–%d To recipients and at most %d each in Cc and Bcc.' % (RECIPIENTS_EACH, RECIPIENTS_EACH))
         result[key] = [address(v) for v in values]
         total.extend(result[key])
-    if len(total) != len(set(x.lower() for x in total)) or len(total) > 8:
-        raise ValueError('Use at most eight distinct recipients.')
+    if len(total) != len(set(x.lower() for x in total)):
+        raise ValueError('The same address is in the recipients twice; name each address once.')
+    if len(total) > RECIPIENTS_MAX:
+        raise ValueError('Use at most %d recipients in all.' % RECIPIENTS_MAX)
     for key, maximum in (('subject', 180), ('body', BODY_MAX)):
         value = data.get(key)
+        if isinstance(value, str):
+            # Dec 23: text pasted from Windows or Outlook has CRLF line ends and was refused as a "control character".
+            value = value.replace('\r\n', '\n').replace('\r', '\n') if key == 'body' else value.strip()
         if not isinstance(value, str) or not value.strip() or len(value) > maximum:
             raise ValueError(f'{key} must contain 1–{maximum} characters.')
         if any(ord(c) < 32 and c not in ('\n', '\t') for c in value) or (key == 'subject' and ('\n' in value or '\t' in value)):
@@ -195,6 +200,8 @@ def normalize(data, assistant=None):
         # Reject invisible direction overrides, so the visible review cannot disguise addresses/content.
         if any(c in value for c in '\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069'):
             raise ValueError('Direction override characters are not supported.')
+        if key == 'subject' and re.search(r'=\?[^?\s]+\?[bBqQ]\?', value):
+            raise ValueError('A subject cannot contain "=?...?=" text: mail apps would show it differently from this review.')
         result[key] = value
     if units(preview(result)) > PREVIEW_MAX:
         raise ValueError('This email is too long for a complete Telegram review (%d parts at most); shorten it.' % REVIEW_PARTS_MAX)
@@ -204,6 +211,12 @@ def normalize(data, assistant=None):
 # mail 0.9.8 (Dec 1, a long reply: "body: must not have more than 2200 characters"): a long email is reviewed in up to
 # REVIEW_PARTS_MAX consecutive Telegram messages, every character exactly as it will be sent; /mailsend only in the last part.
 BODY_MAX = 12000
+# Dec 23: a reply-all in a thread of ten people was refused (the limit was 5 per line, 8 in all, from the iCloud relay's first
+# version). Relay 4 takes 50; an older relay still takes 8, and the draft says so (see where drafts are built).
+RECIPIENTS_EACH = 20
+RECIPIENTS_MAX = 30
+RELAY_OLD_RECIPIENTS = 8
+ICLOUD_FILES_MAX = 10      # the relay's MAX_ATTACHMENTS
 REVIEW_PARTS_MAX = 4
 PART_UNITS = 3600          # Telegram allows 4096 UTF-16 units a message; the part header and footer fit in the rest
 PREVIEW_MAX = REVIEW_PARTS_MAX * PART_UNITS - 400
@@ -258,6 +271,12 @@ def review_parts(identifier, body_text, footer):
     return out
 
 
+def fits_review(draft):
+    """Raises the review's own error when this draft could not be shown whole in the Telegram review."""
+    review_parts('0' * 16, preview(draft), '\n' * 4 + 'x' * 330)
+    return draft
+
+
 def preview(draft):
     sender = '%s <%s>' % (draft['from_name'], draft['from']) if draft.get('from_name') else draft['from']
     reply = draft.get('reply') or {}
@@ -266,6 +285,7 @@ def preview(draft):
         o = reply.get('original') or {}
         what = {'reply': 'Reply to', 'reply_all': 'Reply-all to', 'forward': 'Forward of'}.get(reply.get('mode'), 'About')
         context.append('%s: %s, %s: "%s"%s' % (what, o.get('from', ''), o.get('date', ''), o.get('subject', ''),
+                                                ' (as a separate email: the iCloud relay cannot keep the thread right now)' if reply.get('unthreaded') else
                                                 ' (same thread)' if reply.get('in_reply_to') or reply.get('thread_id') else ''))
     lines = context + [f"From: {sender}", 'To: ' + ', '.join(draft['to']),
              'Cc: ' + (', '.join(draft['cc']) or '(none)'),
@@ -289,7 +309,45 @@ def without_bcc(raw):
     """The message as it goes on the wire: the Bcc line removed (Bcc recipients are given to the server separately)."""
     msg = BytesParser(policy=email.policy.SMTP).parsebytes(raw)
     del msg['Bcc']
-    return msg.as_bytes()
+    return msg.as_bytes(policy=email.policy.SMTP.clone(refold_source='none'))   # Dec 23: header lines leave as approved (thread_lines)
+
+
+# Dec 23: a reply's thread headers. Written by hand, one message ID to a line: before Python 3.13 the email package turns a message
+# ID of more than about 75 characters (every Outlook and Exchange one) into an encoded word, and the reply then lands outside its
+# thread. Only well-formed IDs are used; the iCloud relay (check_thread) accepts exactly these.
+MESSAGE_ID = re.compile(r'<[!-;=?-~]{1,500}>')
+
+
+def header_line(name, text):
+    """One header line with free text (the subject), written by hand so that what the review shows is what arrives. Before Python 3.13
+    the email package can add or drop a space when it folds a long subject that mixes plain and accented words. Plain text is
+    folded at its own spaces; anything else goes as UTF-8 encoded words of whole characters."""
+    if text.isascii() and '=?' not in text:
+        lines, cur = [], name + ':'
+        for i, word in enumerate(re.findall(r' *[^ ]+', text)):
+            word = word if word.startswith(' ') or i else ' ' + word
+            if i and len(cur) + len(word) > 78:
+                lines.append(cur)
+                cur = word
+            else:
+                cur += word
+        return ('\r\n'.join(lines + [cur]) + '\r\n').encode('ascii')
+    import base64
+    words, chunk = [], b''
+    for ch in text:
+        piece = ch.encode('utf-8')
+        if len(chunk) + len(piece) > 42:
+            words.append(chunk)
+            chunk = b''
+        chunk += piece
+    words.append(chunk)
+    return (name + ': ' + '\r\n '.join('=?utf-8?b?%s?=' % base64.b64encode(w).decode('ascii') for w in words) + '\r\n').encode('ascii')
+
+
+def thread_lines(reply):
+    if not reply or not reply.get('in_reply_to'):
+        return b''
+    return ('In-Reply-To: %s\r\nReferences: %s\r\n' % (reply['in_reply_to'], '\r\n '.join(reply['references'].split()))).encode('ascii')
 
 
 # Mail release A2 (Dec 21): reply, reply-all and forward from any mailbox the service reads. The original is fetched read-only; the
@@ -304,18 +362,8 @@ _CTRL = re.compile('[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]')
 
 def plain_text(message):
     """The readable text of an email (plain part, else HTML turned to text), with control characters removed."""
-    part = message.get_body(preferencelist=('plain', 'html'))
-    if not part:
-        return ''
-    try:
-        text = str(part.get_content())
-    except (LookupError, UnicodeError):
-        text = (part.get_payload(decode=True) or b'').decode('utf-8', errors='replace')
-    if part.get_content_type() == 'text/html':
-        from icloud_reader import PlainHTML
-        parser = PlainHTML()
-        parser.feed(text)
-        text = ''.join(parser.parts)
+    from icloud_reader import message_text
+    text = message_text(message) or ''       # Dec 23: with the text Mail on the iPhone puts after a picture
     return _CTRL.sub('', text.replace('\r\n', '\n').replace('\r', '\n')).strip()
 
 
@@ -342,7 +390,7 @@ def with_prefix(prefix, subject):
     return subject if subject.lower().startswith(prefix.lower()) else prefix + ' ' + subject
 
 
-def compose_reply(mode, original, args, own_addresses, thread_id=None):
+def compose_reply(mode, original, args, own_addresses, thread_id=None, quote_limit=None):
     """The fields a reply or forward adds to the owner's draft, its approval metadata and the forwarded files (name, mime, bytes)."""
     if mode not in REPLY_MODES:
         raise ValueError('mode is reply, reply_all or forward.')
@@ -350,10 +398,13 @@ def compose_reply(mode, original, args, own_addresses, thread_id=None):
     sender = header_text(original, 'From')
     date = header_text(original, 'Date', 80)
     subject = header_text(original, 'Subject', 180)
-    mid = header_text(original, 'Message-ID', 300)
-    refs = ' '.join(header_text(original, 'References', 3000).split()[-20:])
+    mid = header_text(original, 'Message-ID', 600)
+    mid = mid if MESSAGE_ID.fullmatch(mid) else ''
+    refs = ' '.join([r for r in header_text(original, 'References', 12000).split() if MESSAGE_ID.fullmatch(r) and r != mid][-20:])
     own_body = args.get('body') if isinstance(args.get('body'), str) else ''
     budget = max(0, BODY_MAX - len(own_body) - 400)
+    if quote_limit is not None:
+        budget = min(budget, quote_limit)
     text = plain_text(original)
     fields, files, shortened = {}, [], False
     if mode == 'forward':
@@ -369,30 +420,37 @@ def compose_reply(mode, original, args, own_addresses, thread_id=None):
             quoted += '\n[The rest of this message is in the attached Original message.eml.]'
         fields['subject'] = args.get('subject') or with_prefix('Fwd:', subject)
         fields['body'] = (own_body.rstrip() + '\n\n' if own_body.strip() else '') + block + quoted
-        for part in original.iter_attachments():
-            data = part.get_payload(decode=True)
-            if not data:
-                continue
-            name = ''.join(ch for ch in str(part.get_filename() or 'attachment') if ch.isprintable())[:120] or 'attachment'
-            files.append({'name': name, 'mime': part.get_content_type()[:100], 'data': data})
+        from icloud_reader import ICloudReader
+        for part, name, mime, data in ICloudReader._parts(original):      # Dec 23: with attached emails (.eml), without loose text parts
+            if data:
+                files.append({'name': name[:120], 'mime': mime if re.fullmatch(r'[A-Za-z0-9!#$&^_.+-]{1,60}/[A-Za-z0-9!#$&^_.+-]{1,60}', mime) else 'application/octet-stream', 'data': data})
         if shortened:
             files.append({'name': 'Original message.eml', 'mime': 'message/rfc822', 'data': original.as_bytes()})
         if len(files) > FORWARD_FILES_MAX:
             raise ValueError('The original has more than %d attachments; forward it in parts, or attach the ones needed.' % FORWARD_FILES_MAX)
     else:
         reply_to = bare_addresses(original.get('Reply-To') or original.get('From'))
+        author = bare_addresses(original.get('From'))
+        if author and all(a.lower() in mine for a in author) and not args.get('to'):
+            # Dec 23: answering one's own sent message goes to the people it went to, as in Mail; it used to go back to the owner.
+            reply_to = [a for a in bare_addresses(original.get('To')) if a.lower() not in mine] or reply_to
         to = list(args.get('to') or reply_to)
         cc = list(args.get('cc') or [])
         if mode == 'reply_all' and not args.get('cc'):
             seen = {a.lower() for a in to} | mine
             cc = [a for a in bare_addresses(original.get('To'), original.get('Cc')) if a.lower() not in seen]
         to = [a for a in to if a.lower() not in mine] or to
+        if not to:
+            raise ValueError('The original has no address to answer (From: %s). Give the To address.' % (sender[:80] or 'missing'))
+        if len(to) > RECIPIENTS_EACH or len(cc) > RECIPIENTS_EACH or len(to) + len(cc) > RECIPIENTS_MAX - 1:
+            raise ValueError('This thread has %d other people; a reply takes at most %d in To, %d in Cc and %d in all. Name the recipients (to, cc).'
+                             % (len(to) + len(cc), RECIPIENTS_EACH, RECIPIENTS_EACH, RECIPIENTS_MAX - 1))
         quoted = text[:min(QUOTE_MAX, budget)]
         shortened = len(text) > len(quoted)
         lines = ['> ' + line if line else '>' for line in quoted.split('\n')]
         fields['to'], fields['cc'] = to, cc
         fields['subject'] = args.get('subject') or with_prefix('Re:', subject)
-        fields['body'] = (own_body.rstrip() + '\n\n' if own_body.strip() else '') + ('On %s, %s wrote:\n' % (date, sender)) + '\n'.join(lines) + (
+        fields['body'] = (own_body.rstrip() + '\n\n' if own_body.strip() else '') + (('On %s, %s wrote:\n' % (date, sender)) if date else ('%s wrote:\n' % (sender or 'The sender'))) + '\n'.join(lines) + (
             '\n> [quoted message shortened; the whole message is earlier in this thread]' if shortened else '')
     meta = {'mode': mode, 'original': {'from': sender[:200], 'date': date, 'subject': subject[:180]}, 'quote_shortened': shortened}
     if mode != 'forward' and mid:
@@ -791,9 +849,9 @@ class Provider:
         walk(result)
         return {'id': identifier, 'from': found.get('from', '')[:120], 'subject': found.get('subject', '')[:160], 'date': found.get('date', '')[:40]}
 
-    def icloud_manage(self, folder_id, uidvalidity, uids, op):
+    def icloud_manage(self, folder_id, uidvalidity, uids, op, dest_folder_id=None):
         from icloud_manage import ICloudManager
-        return ICloudManager(icloud_path()).apply(folder_id, uidvalidity, uids, op)
+        return ICloudManager(icloud_path()).apply(folder_id, uidvalidity, uids, op, dest_folder_id)
 
     def icloud_headers(self, folder_id, uidvalidity, uids):
         from icloud_manage import ICloudManager
@@ -810,7 +868,7 @@ class Provider:
         cache = STATE / 'relay-features.json'
         try:
             d = json.loads(cache.read_text())
-            if 0 <= time.time() - d['at'] < (21600 if 'attachments' in d['features'] else 600):
+            if 0 <= time.time() - d['at'] < (21600 if 'recipients50' in d['features'] else 600):
                 return set(d['features'])
         except (OSError, ValueError, KeyError, TypeError):
             pass
@@ -1049,7 +1107,7 @@ class Broker:
         if mode == 'off' or draft['from'].lower() == target.lower() or target.lower() in present:
             return draft
         key = 'cc' if mode == 'cc' else 'bcc'
-        if len(draft[key]) >= 5 or len(present) >= 8:
+        if len(draft[key]) >= RECIPIENTS_EACH or len(present) >= RECIPIENTS_MAX:
             raise ValueError('With the owner copy (%s %s, /mailautocc) this email would have too many recipients; remove one.' % (mode, target))
         draft = {**draft, key: draft[key] + [target], 'auto_cc': {'audience': audience, 'mode': mode, 'address': target}}
         if units(preview(draft)) > PREVIEW_MAX:
@@ -1065,10 +1123,40 @@ class Broker:
             raise ValueError('Attachments total more than 20 MB; Gmail and iCloud refuse that. Send fewer or smaller files.')
         return items
 
+    def failure(self, identifier):
+        """Dec 23: (who, reason) for a send that did not go through. who is 'relay' (the relay refused the message in its checks),
+        'apple' (Apple's server certainly did not take it), 'unknown' (handed to Apple, no confirmation) or None."""
+        with self.db() as db:
+            row = db.execute('SELECT error FROM send_failures WHERE id=?', (identifier,)).fetchone()
+        kind, _, why = str(row['error'] if row else '').partition(': ')
+        who = {'RelayRefused': 'relay', 'NotSent': 'apple', 'HandedOver': 'unknown'}.get(kind)
+        return (who, why[:200]) if who else (None, None)
+
+    def note_failure(self, identifier, text):
+        with self.db() as db:
+            db.execute('INSERT OR REPLACE INTO send_failures VALUES(?,?,?)', (identifier, time.time(), text[:300]))
+
     def public(self, row):
         out = {'id': row['id'], 'hash': row['hash'][:16], 'status': row['status'], 'created': row['created'],
                 'draft': json.loads(row['draft']), 'receipt': row['receipt'], 'storage': 'private assistant snapshot; mailbox copies are separate and manual mailbox edits are not imported'}
-        if row['status'] == 'not_sent':
+        who, why = self.failure(row['id']) if row['status'] in ('not_sent', 'send_uncertain') else (None, None)
+        if row['status'] == 'not_sent' and who == 'relay':
+            out['refused_because'], out['not_sent_by'] = why, 'relay'
+            out['note'] = ('NOT sent: the iCloud relay refused this email before it left (%s). Nothing reached anyone. The same email would be refused '
+                           'again, so do not repeat it: tell the owner the reason, and offer to send it from gmail or as a new email instead of a reply.' % why.rstrip('.'))
+        elif row['status'] == 'not_sent' and who == 'apple':
+            out['refused_because'], out['not_sent_by'] = why, 'apple'
+            out['note'] = ('NOT sent: %s Nothing reached anyone, and this draft cannot be sent again. Tell the owner the reason in plain words%s. '
+                           'To send it, create a new draft with the same content and request a fresh review (from gmail if iCloud stays refused).'
+                           % (why, ': the owner makes a new app-specific password for iCloud Mail and saves it on the Accounts tab' if 'password' in why else ''))
+        elif row['status'] == 'send_uncertain' and who == 'unknown':
+            copy = (out['draft'].get('auto_cc') or {}).get('address')
+            out['outcome_unknown'] = True
+            out['note'] = ("Unknown: the send was started and its end was not confirmed (the connection to Apple's mail server was lost after the email was handed "
+                           'over, or the relay stopped), so it may or may not have been delivered. This cannot be checked from here and it is never sent again by itself. Tell the owner exactly that%s. A new draft '
+                           'is made only if the owner asks for one, knowing the recipients may then get it twice.'
+                           % ((', and that it was delivered if their own copy arrives at ' + copy) if copy else ''))
+        elif row['status'] == 'not_sent':
             out['note'] = ('Confirmed NOT sent: the iCloud relay did not send this email. It is safe to send it now: create a new draft '
                            'with the same content (mail_create_draft) and request a fresh review. This draft cannot be sent.')
         elif row['status'] == 'send_uncertain':
@@ -1408,7 +1496,7 @@ class Broker:
                         'google': google_status(self.provider),
                         'mailboxes': imap_mailboxes() + [{k: v for k, v in m.items() if k != 'alias'} for m in (self.provider.signin_mailboxes() if hasattr(self.provider, 'signin_mailboxes') else [])], 'default_account': default_account(),
                         'mailboxes_note': 'Mailboxes are read with mail_imap_recent / mail_imap_search / mail_imap_read (mailbox = its id). Sending goes from gmail or icloud only.',
-                        'manage': 'mark_read/mark_unread/junk/not_junk immediately; move to Trash only after owner /mailtrash approval; never permanent delete.',
+                        'manage': 'mark_read/mark_unread/junk/not_junk immediately, and on iCloud flag/unflag/archive/move to a folder; move to Trash only after owner /mailtrash approval; never permanent delete.',
                         'approval': 'Every send requires the authenticated owner native Telegram command after exact preview.',
                         'owner_copy': self.auto_cc_rules(),
                         'limits': 'Plain text body; attachments by media ref (media_list), up to 5 files / 20 MB (iCloud: about 14 MB of files, since encoding adds a third), each bound into the approval by sha256; drafts are immutable. Create a new draft for edits.'}
@@ -1426,8 +1514,18 @@ class Broker:
                                          '({account: gmail, message_id} or {account: icloud, folder_id, uidvalidity, uid} or {account: imap, mailbox, folder_id, uidvalidity, uid}).')
                     original, thread = self.provider.original(source)
                     own = list(ACCOUNTS.values()) + [(self.assistant() or {}).get('address')]
-                    fields, reply_meta, forwarded = compose_reply(mode, original, args, own, thread if source.get('account') == 'gmail' else None)
-                    args = {**args, **fields}
+                    # Dec 23: an original written as one endless line made a draft that no review could show. The quoted text is
+                    # shortened until the review fits (a forward then carries the whole original as "Original message.eml").
+                    asked = args
+                    for quote in (None, 6000, 2500, 800):
+                        fields, reply_meta, forwarded = compose_reply(mode, original, asked, own, thread if source.get('account') == 'gmail' else None, quote)
+                        args = {**asked, **fields}
+                        try:
+                            fits_review(normalize({k: v for k, v in args.items() if k not in ('attachments', 'mode', 'source', 'source_handle', 'summary')}, self.assistant()))
+                            break
+                        except ValueError as error:
+                            if quote == 800 or 'Telegram review' not in str(error):
+                                raise
                 draft = normalize({k: v for k, v in args.items() if k not in ('attachments', 'mode', 'source', 'source_handle', 'summary')}, self.assistant())
                 if args.get('source_handle') is not None or args.get('summary') is not None:
                     handle = args.get('source_handle')
@@ -1457,6 +1555,13 @@ class Broker:
                 if files:
                     draft['attachments'] = files
                 feats = self.provider.icloud_relay_features() if draft['account'] == 'icloud' else None
+                if draft['account'] == 'icloud' and len(files) > ICLOUD_FILES_MAX:
+                    raise ValueError('iCloud sends at most %d files in one email; this one has %d. Send it in two emails, or from gmail.' % (ICLOUD_FILES_MAX, len(files)))
+                count = len(draft['to']) + len(draft['cc']) + len(draft['bcc'])
+                if draft['account'] == 'icloud' and count > RELAY_OLD_RECIPIENTS and not (feats and 'recipients50' in feats):
+                    raise ValueError(('With your own copy this email has %d recipients, and the iCloud relay is a version that takes %d. ' % (count, RELAY_OLD_RECIPIENTS)) + (
+                        'The owner updates it with: ' + RELAY_UPDATE + ' . Meanwhile send it from gmail, or to fewer people.' if feats is not None else
+                        'Its version could not be confirmed right now. Try again in a minute, or send it from gmail.'))
                 if draft['account'] == 'icloud' and files and (feats is None or 'attachments' not in feats):
                     raise ValueError(('The iCloud relay is the old version that sends plain text only, so this attachment cannot go from iCloud yet. '
                                       'The owner updates it on the droplet with: ' + RELAY_UPDATE + ' . Meanwhile send it from gmail, or without the file.')
@@ -1465,6 +1570,11 @@ class Broker:
                 name = self.mail_name() if draft['account'] == 'gmail' or (feats and 'display_name' in feats) else None
                 if name:
                     draft['from_name'] = name
+                fits_review(draft)       # refused now, with the reason, and not when the review is asked for
+                if draft['account'] == 'icloud' and (draft.get('reply') or {}).get('in_reply_to') and not (feats and 'threading' in feats):
+                    # Dec 23: a relay older than 3 (or one that cannot be asked now) refuses the thread headers. The reply goes
+                    # without them, and the review says so, instead of failing at the send.
+                    draft['reply'] = {**{k: v for k, v in draft['reply'].items() if k not in ('in_reply_to', 'references')}, 'unthreaded': True}
                 hashed = digest(draft)
                 with self.db() as db:
                     old = db.execute('SELECT * FROM drafts WHERE request_id=?', (request_id,)).fetchone()
@@ -1480,14 +1590,10 @@ class Broker:
                     message_id = '<' + RELAY_ID_PREFIX + identifier + '@' + draft["from"].split("@")[1] + '>'
                     msg = EmailMessage(policy=email.policy.SMTP)
                     msg['From'] = Address(display_name=draft['from_name'], addr_spec=draft['from']) if draft.get('from_name') else draft['from']
-                    for k in ('to', 'cc', 'bcc', 'subject'):
-                        value = ', '.join(draft[k]) if isinstance(draft[k], list) else draft[k]
-                        if value:
-                            msg[k] = value
+                    for k in ('To', 'Cc', 'Bcc'):
+                        if draft[k.lower()]:
+                            msg[k] = ', '.join(draft[k.lower()])
                     msg['Message-ID'] = message_id
-                    if (draft.get('reply') or {}).get('in_reply_to'):
-                        msg['In-Reply-To'] = draft['reply']['in_reply_to']
-                        msg['References'] = draft['reply']['references']
                     msg['Date'] = format_datetime(dt.datetime.now(dt.timezone.utc))
                     msg.set_content(draft['body'])
                     if files:
@@ -1501,11 +1607,13 @@ class Broker:
                                 maintype, subtype = 'application', 'octet-stream'
                             data = forwarded_data[item['sha256']] if item.get('source') == 'forwarded' else store.read_verified(item)
                             msg.add_attachment(data, maintype=maintype, subtype=subtype, filename=item['name'])
-                    if draft['account'] == 'icloud' and len(msg.as_bytes()) > ICLOUD_WIRE_MAX:
+                    # Dec 23: the thread lines and the subject are written by hand (thread_lines, header_line); the rest by the email package.
+                    raw = thread_lines(draft.get('reply')) + header_line('Subject', draft['subject']) + msg.as_bytes()
+                    if draft['account'] == 'icloud' and len(raw) > ICLOUD_WIRE_MAX:
                         raise ValueError('With email encoding this message is %.1f MB; iCloud sends at most 20 MB (about 14 MB of files). '
-                                         'Send fewer or smaller files, or send it from gmail.' % (len(msg.as_bytes()) / 1e6))
+                                         'Send fewer or smaller files, or send it from gmail.' % (len(raw) / 1e6))
                     db.execute('INSERT INTO drafts VALUES(?,?,?,?,?,?,?,?,?,?)',
-                               (identifier, request_id, hashed, json.dumps(draft), msg.as_bytes(), message_id, 'draft', utc(), None, None))
+                               (identifier, request_id, hashed, json.dumps(draft), raw, message_id, 'draft', utc(), None, None))
                 if draft.get('progress'):
                     self.progress_report(self.row(identifier), 'draft')
                 return self.public(self.row(identifier))
@@ -1617,9 +1725,18 @@ class Broker:
                 return {**info, 'link': {'n': n, **links[n-1]}}
             if action == 'manage':
                 op = args.get('action')
-                if op not in ('mark_read', 'mark_unread', 'junk', 'not_junk'):
-                    raise ValueError('Choose mark_read, mark_unread, junk or not_junk. Moving to Trash needs mail_request_trash and owner approval.')
-                t = targets(args)
+                more = ('flag', 'unflag', 'archive', 'move')       # Dec 23: iCloud only, as Mail on the iPhone has them
+                if op not in ('mark_read', 'mark_unread', 'junk', 'not_junk') + more:
+                    raise ValueError('Choose mark_read, mark_unread, junk, not_junk, flag, unflag, archive or move. Moving to Trash needs mail_request_trash and owner approval.')
+                dest = args.get('dest_folder_id')
+                if (op == 'move') != (dest is not None) or (dest is not None and not (isinstance(dest, str) and re.fullmatch(r'inbox|f_[a-f0-9]{16}', dest))):
+                    raise ValueError('A move needs dest_folder_id (a folder_id from mail_icloud_folders); the other changes take none.')
+                t = targets({k: v for k, v in args.items() if k != 'dest_folder_id'})
+                if op in more:
+                    if t['account'] != 'icloud':
+                        raise ValueError('flag, unflag, archive and move work on iCloud mail here. For Gmail use mark_read, mark_unread, junk or not_junk.')
+                    return {'account': 'icloud', **(self.provider.icloud_manage(t['folder_id'], t['uidvalidity'], t['uids'], op, dest) if op == 'move'
+                                                    else self.provider.icloud_manage(t['folder_id'], t['uidvalidity'], t['uids'], op))}
                 if t['account'] == 'gmail':
                     if not self.provider.gmail_modify_ready():
                         raise ValueError('Gmail changes need the Gmail modify permission. The owner must re-authorize Google with --gmail-modify; nothing was changed.')
@@ -1704,6 +1821,15 @@ class Broker:
                                 db.execute('UPDATE drafts SET status=?, receipt=? WHERE id=?',
                                            (outcome['status'],json.dumps(outcome['receipt']),row['id']))
                             row = self.row(row['id'])
+                        elif outcome.get('status') == 'not_sent':
+                            # Dec 23 (relay 4): Apple's server certainly did not take it; the relay's record has the reason.
+                            self.note_failure(row['id'], 'NotSent: ' + str((outcome.get('receipt') or {}).get('reason') or 'no reason given'))
+                            with self.db() as db:
+                                db.execute("UPDATE drafts SET status='not_sent' WHERE id=? AND status IN ('send_uncertain','sending')", (row['id'],))
+                            row = self.row(row['id'])
+                        elif (outcome.get('status') == 'send_uncertain' and row['status'] == 'send_uncertain' and self.failure(row['id'])[0] is None
+                              and 'outcomes' in (self.provider.icloud_relay_features() or ())):
+                            self.note_failure(row['id'], 'HandedOver: Apple did not confirm')
                         elif outcome.get('status') == 'not_recorded' and row['status'] == 'send_uncertain':
                             # 0.9.3: the relay records a send durably, under the same lock its status answer waits on,
                             # BEFORE it talks to the mail server. Not recorded, well after the attempt ended, means it
@@ -1840,11 +1966,19 @@ class Broker:
                     else:
                         outcome = self.provider.send_icloud(row['id'],row['raw'])
                         status = outcome.get('status')
-                        if status not in ('sent','partially_sent'):
+                        if status == 'not_sent':
+                            # Dec 23 (relay 4): certain. Apple refused the sign-in, the sender, every recipient or the message, or was not reached.
+                            self.note_failure(row['id'], 'NotSent: ' + str((outcome.get('receipt') or {}).get('reason') or 'no reason given'))
+                            outcome = {}
+                        elif status not in ('sent','partially_sent'):
                             status = 'send_uncertain'
+                            if 'outcomes' in (self.provider.icloud_relay_features() or ()):    # only relay 4 tells "unknown" from "refused"
+                                self.note_failure(row['id'], 'HandedOver: Apple did not confirm')
+                            outcome = {}
                         receipt = json.dumps(outcome['receipt']) if outcome.get('receipt') else None
                 except Exception as error:
-                    receipt, status = None, 'send_uncertain'
+                    # Dec 23: a refusal by the relay's checks is certain: nothing was recorded, nothing left.
+                    receipt, status = None, 'not_sent' if getattr(error, 'refused', False) is True else 'send_uncertain'
                     # 0.9.3: keep the cause (it used to be thrown away) in the log and with the draft; never credentials.
                     try:
                         print('[procurator-mail] send %s (%s) failed: %s: %s' % (row['id'], account, type(error).__name__, str(error)[:300]), file=sys.stderr, flush=True)
@@ -1860,6 +1994,15 @@ class Broker:
                 self.emit('done' if status in ('sent', 'partially_sent') else 'error', 'email %s (draft %s, %s)' % (status.replace('_', ' '), row['id'], account), row['id'])
                 if account == 'icloud' and status in ('sent','partially_sent'):
                     result['sent_copy'] = self.save_copy(self.row(row['id']),'Sent')
+                    # Dec 23: as Mail does, the message that was answered gets its "replied" mark. Never fails the send.
+                    answered = json.loads(row['draft']).get('reply') or {}
+                    src = answered.get('source') or {}
+                    if answered.get('mode') in ('reply', 'reply_all') and src.get('account') == 'icloud':
+                        try:
+                            self.provider.icloud_manage(src.get('folder_id', 'inbox'), src['uidvalidity'], [src['uid']], 'answered')
+                            result['original_marked_answered'] = True
+                        except Exception:
+                            pass
                 if account.startswith('imap:') and status in ('sent', 'partially_sent'):
                     try:
                         result['sent_copy'] = self.provider.sent_copy(account[5:], row['raw'], row['message_id'] if 'message_id' in row.keys() else '')

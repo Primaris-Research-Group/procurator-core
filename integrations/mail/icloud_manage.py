@@ -16,7 +16,11 @@ DESTINATIONS = {
     'trash': ('deleted messages', 'trash', 'deleted items'),
     'junk': ('junk', 'spam', 'bulk mail'),
     'not_junk': ('inbox',),
+    'archive': ('archive',),
 }
+# Dec 23: what Mail on the iPhone does with one swipe. Flags are set in place; archive and move are a copy and a removal, like junk.
+FLAG_OPS = {'mark_read': ('+FLAGS', '(\\Seen)'), 'mark_unread': ('-FLAGS', '(\\Seen)'), 'flag': ('+FLAGS', '(\\Flagged)'),
+            'unflag': ('-FLAGS', '(\\Flagged)'), 'answered': ('+FLAGS', '(\\Answered)')}
 
 
 def uid_set(uids):
@@ -65,9 +69,11 @@ class ICloudManager(ICloudReader):
                         rows.append({'uid': u, 'from': str(m.get('from', ''))[:120], 'subject': str(m.get('subject', ''))[:160], 'date': str(m.get('date', ''))[:40]})
         return {'folder_name': folder['name'], 'messages': rows, 'missing': [u for u in clean if u not in present]}
 
-    def apply(self, folder_id, uidvalidity, uids, op):
-        if op not in ('mark_read', 'mark_unread', 'trash', 'junk', 'not_junk'):
+    def apply(self, folder_id, uidvalidity, uids, op, dest_folder_id=None):
+        if op not in FLAG_OPS and op not in ('trash', 'junk', 'not_junk', 'archive', 'move'):
             raise ValueError('Unsupported iCloud change.')
+        if (op == 'move') != (dest_folder_id is not None) or (op == 'move' and not re.fullmatch(r'inbox|f_[a-f0-9]{16}', str(dest_folder_id))):
+            raise ValueError('A move needs dest_folder_id from mail_icloud_folders; other changes take none.')
         clean, joined = uid_set(uids)
         with self.connect() as client:
             folders, folder = self._open(client, folder_id, uidvalidity, readonly=False)
@@ -76,16 +82,23 @@ class ICloudManager(ICloudReader):
             if not present:
                 return {'changed': [], 'missing': missing, 'folder_name': folder['name']}
             targets = ','.join(present)
-            if op in ('mark_read', 'mark_unread'):
-                sign = '+FLAGS' if op == 'mark_read' else '-FLAGS'
-                if client.uid('store', targets, sign, '(\\Seen)')[0] != 'OK':
-                    raise RuntimeError('iCloud did not confirm the read/unread change.')
+            if op in FLAG_OPS:
+                sign, flag = FLAG_OPS[op]
+                if client.uid('store', targets, sign, flag)[0] != 'OK':
+                    raise RuntimeError('iCloud did not confirm the change.')
                 return {'changed': present, 'missing': missing, 'folder_name': folder['name'], 'action': op}
-            names = DESTINATIONS[op]
-            dest = [v for k, v in folders.items() if (k == 'inbox' if op == 'not_junk' else v['name'].lower() in names)]
-            if len(dest) != 1:
-                raise RuntimeError('Could not identify exactly one iCloud destination folder. Nothing was changed.')
-            dest = dest[0]
+            if op == 'move':
+                if dest_folder_id not in folders:
+                    raise ValueError('That destination folder is no longer available; refresh the folder list.')
+                dest = folders[dest_folder_id]
+                if dest['name'].lower() in DESTINATIONS['trash']:
+                    raise ValueError('Moving to Trash needs mail_request_trash and owner approval.')
+            else:
+                names = DESTINATIONS[op]
+                dest = [v for k, v in folders.items() if (k == 'inbox' if op == 'not_junk' else v['name'].lower() in names)]
+                if len(dest) != 1:
+                    raise RuntimeError('Could not identify exactly one iCloud destination folder. Nothing was changed.')
+                dest = dest[0]
             if dest['wire'] == folder['wire']:
                 raise ValueError('These messages are already in ' + dest['name'] + '.')
             if op == 'not_junk' and folder['name'].lower() not in DESTINATIONS['junk']:

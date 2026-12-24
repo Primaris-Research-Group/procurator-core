@@ -6,6 +6,11 @@ import json
 import subprocess
 
 
+class RelayRefused(RuntimeError):
+    """The relay refused this message in its checks, before it recorded or sent anything (relay 3). str() is the relay's reason."""
+    refused = True
+
+
 class RelayClient:
     def __init__(self, directory):
         self.directory = directory
@@ -40,6 +45,12 @@ class RelayClient:
                    '-o', 'LogLevel=ERROR', '-i', str(self.directory / 'relay_ed25519'), 'mailrelay@' + host]
         result = subprocess.run(command, input=(json.dumps(request)+'\n').encode(), capture_output=True, timeout=65 + (len(raw) // 200_000 if raw else 0),   # mail 0.9.6: ~+1 s per 200 KB
                                 env={'PATH':'/usr/bin:/bin','HOME':str(self.directory)})
+        try:
+            answer = json.loads(result.stdout)
+        except ValueError:
+            answer = None
+        if isinstance(answer, dict) and answer.get('refused') is True and answer.get('ok') is False:
+            raise RelayRefused(str(answer.get('reason') or 'no reason given')[:160])
         if result.returncode:
             raise RuntimeError('The iCloud relay did not confirm an outcome. Check status; never retry with a new draft.')
         response = json.loads(result.stdout)

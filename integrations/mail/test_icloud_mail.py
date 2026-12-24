@@ -56,3 +56,18 @@ class Tests(unittest.TestCase):
         fake=Fake();fake.list=lambda:('OK',[b'(\\Drafts) "/" "One"',b'(\\Drafts) "/" "Two"'])
         with self.assertRaisesRegex(RuntimeError,'one existing'):self.setup_mail(fake).copy(RAW,MID,append=True)
         self.assertEqual(fake.appends,0)
+
+
+class LargeCopies(unittest.TestCase):
+    """Dec 23: the copy of an email with a file (anything over 64 KB) was saved in Sent or Drafts and then reported as uncertain."""
+    setup_mail = Tests.setup_mail
+    def test_a_copy_with_a_file_is_saved_once_and_verified(self):
+        big = RAW + b'x' * 300000
+        fake = Fake(); mail = self.setup_mail(fake)
+        result = mail.copy(big, MID, append=True)
+        self.assertTrue(result['content_verified']); self.assertEqual(fake.appends, 1)
+        self.assertTrue(mail.copy(big, MID, append=True)['content_verified']); self.assertEqual(fake.appends, 1)
+    def test_a_copy_that_grew_is_still_refused(self):
+        fake = Fake(); fake.raw = RAW + b'x' * 300000 + b'y' * 5000
+        with self.assertRaisesRegex(RuntimeError, 'size changed'): self.setup_mail(fake).copy(RAW + b'x' * 300000, MID, append=True)
+        self.assertEqual(fake.appends, 0)

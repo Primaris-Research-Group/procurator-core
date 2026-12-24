@@ -52,4 +52,28 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'already in INBOX'):manager(FakeIMAP()).apply('inbox','77',['10'],'not_junk')
         with self.assertRaises(ValueError):manager(FakeIMAP()).apply('inbox','77',['10'],'expunge_all')
 
+class Swipes(unittest.TestCase):
+    """Dec 23: flag, archive and move to a folder, as in Mail on the iPhone. Trash is still only by the owner's approval."""
+    def fake(self):
+        f=FakeIMAP();f.folders=f.folders+[b'(\\HasNoChildren \\Archive) "/" "Archive"',b'(\\HasNoChildren) "/" "Work"'];return f
+    def folder(self,wire):
+        import hashlib;return 'f_'+hashlib.sha256(wire).hexdigest()[:16]
+    def test_flags_are_set_in_place(self):
+        f=self.fake();manager(f).apply('inbox','77',['10'],'flag');self.assertIn('\\Flagged',f.msgs['10'])
+        manager(f).apply('inbox','77',['10'],'unflag');self.assertNotIn('\\Flagged',f.msgs['10'])
+        manager(f).apply('inbox','77',['12'],'answered');self.assertIn('\\Answered',f.msgs['12']);self.assertEqual(sorted(f.msgs),['10','12','20'])
+    def test_archive_and_move_copy_first_and_remove_only_their_own_messages(self):
+        f=self.fake();r=manager(f).apply('inbox','77',['10'],'archive')
+        self.assertEqual((r['destination'],r['original_removed']),('Archive',True));self.assertIn(('copy','10',b'"Archive"'),f.ops);self.assertEqual(sorted(f.msgs),['12','20'])
+        r=manager(f).apply('inbox','77',['12'],'move',self.folder(b'"Work"'))
+        self.assertEqual((r['destination'],r['original_removed']),('Work',True));self.assertIn(('copy','12',b'"Work"'),f.ops)
+        late=FakeIMAP(deleted_extra=True);late.folders=self.fake().folders
+        self.assertFalse(manager(late).apply('inbox','77',['10'],'archive')['original_removed']);self.assertIn('20',late.msgs)
+    def test_a_move_to_trash_or_to_nowhere_is_refused(self):
+        f=self.fake()
+        for dest in (self.folder(b'"Deleted Messages"'),'f_'+'0'*16,None,'Work'):
+            with self.assertRaises(ValueError):manager(f).apply('inbox','77',['10'],'move',dest)
+        with self.assertRaises(ValueError):manager(f).apply('inbox','77',['10'],'flag',self.folder(b'"Work"'))
+        self.assertEqual(sorted(f.msgs),['10','12','20']);self.assertFalse(any(o[0] in ('copy','store') for o in f.ops))
+
 if __name__=='__main__':unittest.main()

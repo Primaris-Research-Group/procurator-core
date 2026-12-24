@@ -39,11 +39,11 @@ def search_text(value):
 
 
 def criteria(filters, before_uid=None):
-    allowed = {'from', 'to', 'subject', 'text', 'since', 'before', 'unread'}
+    allowed = {'from', 'to', 'cc', 'subject', 'text', 'since', 'before', 'unread', 'flagged'}
     if not isinstance(filters, dict) or set(filters)-allowed:
         raise ValueError('Unsupported iCloud search filter.')
     terms = []
-    for key in ('from', 'to', 'subject', 'text'):
+    for key in ('from', 'to', 'cc', 'subject', 'text'):
         if key in filters:
             terms += [key.upper(), search_text(filters[key])]
     for key in ('since', 'before'):
@@ -58,6 +58,10 @@ def criteria(filters, before_uid=None):
         if type(filters['unread']) is not bool:
             raise ValueError('Unread must be true or false.')
         terms.append('UNSEEN' if filters['unread'] else 'SEEN')
+    if 'flagged' in filters:
+        if type(filters['flagged']) is not bool:
+            raise ValueError('Flagged must be true or false.')
+        terms.append('FLAGGED' if filters['flagged'] else 'UNFLAGGED')
     if before_uid is not None:
         uid(before_uid)
         if int(before_uid) == 1:
@@ -77,11 +81,11 @@ def server_said(error):
 def relaxed(terms):
     """A search by sender or recipient that the server refused, as a search of the message text for the same words; None when
     the search has no such term. (Dec 6: iCloud refused two searches by sender address and the reply could only say 'refused'.)"""
-    if not terms or not any(t in ('FROM', 'TO') for t in terms):
+    if not terms or not any(t in ('FROM', 'TO', 'CC') for t in terms):
         return None
     out, i, changed = [], 0, False
     while i < len(terms):
-        if terms[i] in ('FROM', 'TO') and i + 1 < len(terms):
+        if terms[i] in ('FROM', 'TO', 'CC') and i + 1 < len(terms):
             out += ['TEXT', terms[i + 1]]; i += 2; changed = True
         else:
             out.append(terms[i]); i += 1
@@ -147,6 +151,54 @@ class LinkHTML(HTMLParser):
             self.current['text'].append(data)
 
 
+def part_text(part):
+    """One text part as text: decoded whatever its charset label says, HTML turned to text."""
+    try:
+        content = str(part.get_content())
+    except (LookupError, UnicodeError, ValueError):
+        content = (part.get_payload(decode=True) or b'').decode('utf-8', errors='replace')
+    if part.get_content_type() == 'text/html':
+        parser = PlainHTML()
+        parser.feed(content)
+        content = ''.join(parser.parts)
+    return content
+
+
+def inline_texts(message):
+    """Dec 23: Mail on the iPhone writes "text, picture, more text" as three parts side by side. Only the first is the body in MIME
+    terms, so the rest was never shown and went along in a forward as a file called "attachment". These are those further text
+    parts: plain text, beside the body, with no file name and not marked as an attachment."""
+    if message.get_content_type() != 'multipart/mixed':
+        return []
+    body = message.get_body(preferencelist=('plain', 'html'))
+    out = []
+    for part in message.iter_parts():
+        if part is body or part.is_multipart():
+            continue
+        if part.get_content_type() == 'text/plain' and not part.get_filename() and part.get_content_disposition() != 'attachment':
+            out.append(part)
+    return out
+
+
+def message_text(message):
+    """All the text a person reading the message sees: the body and any text placed after a picture or file. None when there is none."""
+    body = message.get_body(preferencelist=('plain', 'html'))
+    if body is None:
+        return None
+    text = part_text(body)
+    for part in inline_texts(message):
+        more = part_text(part)
+        if more.strip():
+            text = text.rstrip('\r\n') + '\n\n' + more
+    return text
+
+
+def clean_name(name, fallback='attachment'):
+    """A file name as a mail app would show it: no folders, no control characters."""
+    name = ''.join(ch for ch in str(name or '') if ch.isprintable()).replace('/', '_').replace('\\', '_').strip().lstrip('.').strip()
+    return name[:200] or fallback
+
+
 PLAIN_URL = re.compile(r'https?://[^\s<>"\')\]]+')
 MAX_LINKS = 60
 
@@ -207,7 +259,7 @@ def fetched_messages(chunks, requested):
         identifier = values[0].decode('ascii')
         if identifier not in requested or identifier in output:
             raise RuntimeError('The mail server returned an unexpected message identity.')
-        output[identifier] = (raw, b'\\Seen' not in meta)
+        output[identifier] = (raw, b'\\Seen' not in meta, b'\\Flagged' in meta)
     return output
 
 
@@ -300,12 +352,27 @@ class ICloudReader(ICloudMailbox):
     @staticmethod
     def _parts(message):
         out = []
+        text = {id(p) for p in inline_texts(message)}        # shown as text (message_text), so not files
         for part in message.iter_attachments():
+            if id(part) in text:
+                continue
+            if part.get_content_maintype() == 'message':
+                # Dec 23: an email attached to the email was left out, so it could be neither read nor forwarded. It is a .eml file.
+                inner = part.get_payload()
+                inner = inner[0] if isinstance(inner, list) and inner else None
+                try:
+                    data = inner.as_bytes() if inner is not None else b''
+                except Exception:
+                    data = b''
+                if not data:
+                    continue
+                name = clean_name(part.get_filename() or ' '.join(str(inner.get('subject') or 'Attached message').split())[:80])
+                out.append((part, name if name.lower().endswith('.eml') else name + '.eml', 'message/rfc822', data))
+                continue
             if part.is_multipart():
                 continue
             data = part.get_payload(decode=True) or b''
-            name = ''.join(ch for ch in str(part.get_filename() or '') if ch.isprintable())[:200] or ('attachment.' + part.get_content_subtype())
-            out.append((part, name, part.get_content_type()[:100], data))
+            out.append((part, clean_name(part.get_filename(), 'attachment.' + part.get_content_subtype()), part.get_content_type()[:100], data))
         return out[:MAX_ATTACHMENTS]
 
     def attachments(self, folder_id, uidvalidity, message_uid):
@@ -347,23 +414,15 @@ class ICloudReader(ICloudMailbox):
             value = str(message.get(k, '') or '')[:4000]
             if value or k != 'cc':
                 record[k] = value
-        part = message.get_body(preferencelist=('plain', 'html'))
-        content = '(No readable body in this message.)'
-        if part:
-            try:
-                content = str(part.get_content())
-            except (LookupError, UnicodeError):
-                content = (part.get_payload(decode=True) or b'').decode('utf-8', errors='replace')
-            if part.get_content_type() == 'text/html':
-                parser = PlainHTML()
-                parser.feed(content)
-                content = ''.join(parser.parts)
+        content = message_text(message)
+        if content is None:
+            content = '(No readable body in this message.)'
         total = len(content)
         if offset > total:
             raise ValueError('offset %d is past the end of this message text (%d characters).' % (offset, total))
         record.update(body=content[offset:offset + BODY_PAGE], body_offset=offset, body_chars=total, attachments_downloaded=False)
         # 0.9.3: attachments can be read now (mail_icloud_attachments, then mail_icloud_attachment_read).
-        names = [str(p.get_filename() or p.get_content_type())[:120] for p in message.iter_attachments()][:10]
+        names = [name[:120] for _, name, _, _ in self._parts(message)][:10]
         if names or message.get_content_type() == 'multipart/mixed':
             record.update(attachments_seen=names, attachments_hint='List them with mail_%s_attachments (same %sfolder_id, uidvalidity, uid) and read one with mail_%s_attachment_read.' % (self.tools, 'mailbox, ' if self.tools == 'imap' else '', self.tools))
         while len(json.dumps(record).encode()) > 60000 and len(record['body']) > 1000:
@@ -451,11 +510,11 @@ class ICloudReader(ICloudMailbox):
                     if identifier not in fetched:
                         consumed.append(identifier)
                         continue  # The message may have been removed concurrently; never substitute another UID.
-                    raw, unread = fetched[identifier]
+                    raw, unread, flagged = fetched[identifier]
                     if len(raw) > (READ_BYTES if message_uid else 4096)+4096:
                         raise RuntimeError('iCloud returned more content than the requested bound.')
                     message = BytesParser(policy=policy.default).parsebytes(raw)
-                    record = {'uid': identifier, 'unread': unread,
+                    record = {'uid': identifier, 'unread': unread, 'flagged': flagged,
                               **{k: str(message.get(k, ''))[:(300 if k == 'subject' else 250)] for k in ('from', 'to', 'subject', 'date', 'message-id')}}
                     if message_uid:
                         self.whole_text(record, message, offset, len(raw) < READ_BYTES)     # a partial fetch shorter than asked for is the whole message

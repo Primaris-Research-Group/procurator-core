@@ -20,7 +20,9 @@ since: 0.1.0
 - **A copy to you:** `/mailautocc bcc|cc|off`, and `/mailautocc to gmail|icloud`.
 - **An address for the assistant:** `/assistantemail ADDRESS` (add `sendas` for a Gmail "Send mail as" address).
 - **Reply, reply all, forward (mail release):** the assistant answers a message in its own thread (Gmail, iCloud, and your Gmail, Yahoo and AOL mailboxes). A reply quotes the original; a forward carries its attachments. The review shows what is answered, the quoted text and every file, and nothing goes until `/mailsend`.
-- **Attachments:** Word, Excel, PowerPoint, RTF, text, CSV, calendar files, saved emails and ZIP files can now be attached, as well as pictures, video and PDF. A file from a received email can be attached to a new one.
+- **Up to 30 recipients** (20 each in To, Cc, Bcc). A failed send says **NOT sent** and why; nothing is sent twice.
+- **iCloud:** it can flag, archive and move messages by itself.
+- **Attachments:** Office files, text, CSV, calendar files, saved emails, ZIP, pictures, video and PDF. A file from a received email can go into a new one.
 - **Your Gmail, Yahoo and AOL mailboxes** can send too, with the app password you connected; Yahoo and AOL keep a copy in Sent.
 - **Outlook, Hotmail:** read through `outlook_mail` in the browser signed in on your Mac or PC (English or Spanish pages): list, search, open (never a browser task). If no Outlook browser is open, it opens the saved Outlook login first.
 - **Two Outlook mailboxes (0.59.2):** each answer names its mailbox; with both open, name one ("in my school Outlook") or it asks. A login that shows another mailbox than before is not read until you say which is right. Two personal accounts need separate Chrome profiles: `/manual machines`.
@@ -33,7 +35,7 @@ since: 0.1.0
 
 ## Calendar, tasks, contacts
 - Google Calendar: list, find free time, create and update your own events and reminders by itself. A change that notifies other people, and any deletion, comes as a card: `/calapprove`. "Remind me" sets a calendar pop-up plus an assistant reminder.
-- Google on a new server: one card, Settings › Connections › Google (client, **Connect Google**, **Test Google**). Not proven yet with a real account.
+- Google on a new server: one card, Settings › Connections › Google (client, **Connect Google**, **Test Google**).
 - Google Tasks: list, add, complete. Google Contacts and the iPhone contacts: search.
 
 ## Text messages
@@ -42,7 +44,7 @@ Drafted like email; sent only after `/smssend`.
 ## Status
 - Proven: Gmail and iCloud reading and drafting; sending after `/mailsend`; the Outlook reader in chat (Mac and PC); reading Gmail by app password on a new server (Dec 22).
 - Not proven: Yahoo and AOL; Gmail sending with Google sign-in; a school Gmail by Google sign-in; Spanish Outlook pages and two Outlook mailboxes in 0.59.2 (tested on stand-in pages).
-- Partly proven: Outlook inside background tasks; iCloud sender name and attachments through the relay (installed Dec 1; a sent attachment is not yet recorded).
+- Partly proven: Outlook inside background tasks; iCloud sending through relay 4, replies included (owner's server, Dec 23).
 - Tested: long emails in parts (mail 0.9.8); trash; calendar changes.
 - Tested, not yet run live: writing in Outlook in one step (`outlook_compose`: new, reply, reply all, forward, the open form; 0.58.5 hotfixes 10 and 11).
 - Not proven: text messages; Outlook attachments.

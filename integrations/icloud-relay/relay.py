@@ -21,8 +21,15 @@ import sys
 ACCOUNT = 'owner@icloud.example'
 STATE = Path('/var/lib/procurator-icloud-relay')
 # Relay 2 (mail 0.9.6, Dec 1): attachments and a display name. Apple takes iCloud Mail messages up to 20 MB on the wire.
-RELAY_VERSION = 2
-FEATURES = ['attachments', 'display_name']
+# Relay 3 (Dec 23): a reply's In-Reply-To and References. The mail service has added them to every reply since Dec 21 and relay 2
+# refused each one ("Unexpected email header") before it recorded anything, so the owner only saw "delivery is unconfirmed".
+# Relay 4 (Dec 23, the same day): a send that Apple's server certainly did not take is recorded and answered as not_sent, with the
+# reason (before, a revoked password, a refused message or an unreachable server were all "send_uncertain" for ever); up to 50
+# recipients (was 8).
+RELAY_VERSION = 4
+FEATURES = ['attachments', 'display_name', 'threading', 'outcomes', 'recipients50']
+MAX_RECIPIENTS = 50
+SMTP_HOST, SMTP_PORT = 'smtp.mail.me.com', 587
 MAX_BYTES = 20_000_000
 MAX_REQUEST = MAX_BYTES * 4 // 3 + 16384
 MAX_ATTACHMENTS = 10
@@ -61,6 +68,26 @@ def check_body(msg):
     return len(parts) - 1
 
 
+MESSAGE_ID = re.compile(r'<[!-;=?-~]{1,500}>')   # printable ASCII, no spaces, no angle brackets inside
+VERBATIM = policy.SMTP.clone(refold_source='none')   # the approved header lines leave as they came: refolding garbles long message IDs
+
+
+class Refused(ValueError):
+    """Refused by the checks below, before anything was recorded or sent. str() is one of this file's own sentences."""
+
+
+def check_thread(msg):
+    """In-Reply-To: at most one, one message ID. References: at most one, 1-30 message IDs."""
+    for header, most in (('In-Reply-To', 1), ('References', 30)):
+        values = msg.get_all(header, [])
+        if len(values) > 1:
+            raise ValueError('Duplicate thread header.')
+        for value in values:
+            ids = str(value).split()
+            if not 1 <= len(ids) <= most or not all(MESSAGE_ID.fullmatch(i) for i in ids):
+                raise ValueError('Invalid thread header.')
+
+
 def validate(request):
     if not isinstance(request, dict) or set(request) - {'action', 'id', 'raw', 'sha256', 'password'}:
         raise ValueError('Invalid relay request.')
@@ -90,7 +117,9 @@ def validate(request):
     if len(msg.get_all('Subject', [])) != 1:
         raise ValueError('Exactly one subject is required.')
     check_body(msg)
-    if set(k.lower() for k in msg.keys()) - {'from','to','cc','bcc','subject','message-id','date','mime-version','content-type','content-transfer-encoding'}:
+    check_thread(msg)
+    if set(k.lower() for k in msg.keys()) - {'from','to','cc','bcc','subject','message-id','date','mime-version','content-type','content-transfer-encoding',
+                                                'in-reply-to','references'}:
         raise ValueError('Unexpected email header.')
     envelope = []
     for header in ('To','Cc','Bcc'):
@@ -100,25 +129,63 @@ def validate(request):
             if display or not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}", addr):
                 raise ValueError('Invalid envelope recipient.')
             envelope.append(addr)
-    if not 1 <= len(envelope) <= 8 or len({x.lower() for x in envelope}) != len(envelope):
+    if not 1 <= len(envelope) <= MAX_RECIPIENTS or len({x.lower() for x in envelope}) != len(envelope):
         raise ValueError('Invalid recipient count.')
     # Bcc participates in the envelope but is never disclosed in recipient headers.
     if 'Bcc' in msg:
         del msg['Bcc']
-    return envelope, msg.as_bytes()
+    return envelope, msg.as_bytes(policy=VERBATIM)
+
+
+class NotSent(Exception):
+    """Certain: Apple's server did not take the message. str() is one of this file's own sentences (no server text, no address)."""
 
 
 def smtp_send(wire, recipients, password):
-    server = smtplib.SMTP('smtp.mail.me.com', 587, timeout=60)
+    """Returns the recipients Apple refused ({} = all accepted). Raises NotSent when the message certainly did not leave; any
+    other error means the outcome is unknown (the connection was lost after the message text had been handed over)."""
     try:
-        server.ehlo()
-        server.starttls(context=ssl.create_default_context())
-        server.ehlo()
-        server.login(ACCOUNT, password)
+        server = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30)
+    except Exception:
+        raise NotSent("Apple's mail server could not be reached.") from None
+    handed_over = []
+    send_text = getattr(server, 'data', None)
+    if send_text is not None:
+        def data(msg):
+            handed_over.append(True)     # from here on, a lost connection can hide a message that was accepted
+            return send_text(msg)
+        server.data = data
+    try:
+        try:
+            server.ehlo()
+            server.starttls(context=ssl.create_default_context())
+            server.ehlo()
+        except Exception:
+            raise NotSent("A secure connection to Apple's mail server could not be made.") from None
+        try:
+            server.login(ACCOUNT, password)
+        except smtplib.SMTPAuthenticationError:
+            raise NotSent('Apple refused the sign-in: the app-specific password is not accepted.') from None
+        except Exception:
+            raise NotSent("The sign-in to Apple's mail server did not complete.") from None
         if wire is None:
             server.noop()
             return {}
-        return server.sendmail(ACCOUNT, recipients, wire)
+        if getattr(server, 'sock', None) is not None:
+            server.sock.settimeout(max(60, 30 + len(wire) // 50_000))      # a 20 MB message needs longer than a sign-in
+        try:
+            return server.sendmail(ACCOUNT, recipients, wire)
+        except smtplib.SMTPRecipientsRefused as error:
+            codes = sorted({int(v[0]) for v in error.recipients.values() if isinstance(v, tuple) and v and isinstance(v[0], int)})
+            raise NotSent('Apple refused every recipient (code %s).' % (codes[0] if codes else 'unknown')) from None
+        except smtplib.SMTPSenderRefused as error:
+            raise NotSent('Apple refused the sender (code %d).' % int(error.smtp_code)) from None
+        except smtplib.SMTPDataError as error:
+            raise NotSent('Apple refused the message (code %d).' % int(error.smtp_code)) from None
+        except Exception:
+            if send_text is not None and not handed_over:
+                raise NotSent("The connection to Apple's mail server was lost before the message was handed over.") from None
+            raise
     finally:
         try:
             server.quit()
@@ -146,7 +213,12 @@ class Relay:
             connection.close()
 
     def execute(self, request):
-        prepared = validate(request)
+        try:
+            prepared = validate(request)
+        except ValueError as error:
+            # Only this file's own sentences leave: anything that could carry an address or message text becomes a general one.
+            text = str(error)
+            raise Refused(text if re.fullmatch(r"[A-Za-z0-9 ,.;:()'-]{1,120}", text) else 'The message did not pass the relay checks.') from None
         # One lock spans preflight, durable send claim and SMTP. Other SSH invocations cannot race a retry.
         with open(self.directory / 'outbox.lock', 'a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
@@ -155,8 +227,8 @@ class Relay:
             if request['action'] == 'check':
                 try:
                     self.sender(None, [], request['password'])
-                except Exception:
-                    return {'status': 'unavailable', 'smtp_authenticated': False}
+                except Exception as error:
+                    return {'status': 'unavailable', 'smtp_authenticated': False, 'reason': str(error) if isinstance(error, NotSent) else None}
                 return {'status': 'ready', 'smtp_authenticated': True, 'smtp_host': 'smtp.mail.me.com', 'smtp_port': 587,
                         'relay_version': RELAY_VERSION, 'features': FEATURES, 'max_bytes': MAX_BYTES}
             with self.db() as db:
@@ -180,6 +252,8 @@ class Relay:
                 status = 'partially_sent' if rejected else 'sent'
                 receipt = {'id': request['id'], 'accepted_recipients': accepted, 'refused_recipients': rejected,
                            'smtp_accepted_at': dt.datetime.now(dt.timezone.utc).isoformat()}
+            except NotSent as error:
+                status, receipt = 'not_sent', {'reason': str(error)}      # final for this ID; a new draft has a new ID
             except Exception:
                 status, receipt = 'send_uncertain', None
             with self.db() as db:
@@ -202,6 +276,10 @@ def main():
 if __name__ == '__main__':
     try:
         main()
+    except Refused as refusal:
+        # Nothing was recorded and nothing reached Apple: say so, with the reason, instead of leaving it "unconfirmed".
+        print(json.dumps({'ok': False, 'refused': True, 'reason': str(refusal)}))
+        sys.exit(1)
     except Exception:
         # Never print SMTP diagnostics, email data or credentials to stdout/stderr.
         print(json.dumps({'ok': False, 'error': 'Relay request failed. Check status before any further action.'}))
