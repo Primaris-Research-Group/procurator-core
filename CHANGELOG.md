@@ -2,6 +2,10 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## Unreleased
+
+- **Slack, read only (part 1).** One new tool, `slack_read`, lets the assistant answer questions about the owner's Slack: channels, threads, search, people and direct messages, with names, the owner's own time zone and links. It uses one user token per workspace, calls a fixed list of seven read methods at slack.com and nothing else, and keeps no message text. Main assistant only, not agents. There is no sending, dashboard page or inbound event yet; connecting a workspace is a step on the server (`/manual slack`). **Not proven:** tested against a stand-in for Slack; no live workspace has been used.
+
 ## 0.59.3 — 2026-12-23 — calls turn on on a new server, and an email leaves only from the approved address, iCloud replies go out (web 0.59.3, mail 0.9.17, voice 0.10.0, worker 1.9.3, driver 0.48.1)
 
 On December 23 a new server turned on Google, calls and voicemail with real accounts for the first time. It works; this release fixes what got in the way. The browser worker is unchanged.

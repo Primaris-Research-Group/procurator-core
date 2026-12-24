@@ -1520,6 +1520,10 @@
    "plugin": "web"
   },
   {
+   "name": "slack_read",
+   "plugin": "web"
+  },
+  {
    "name": "social_accounts",
    "plugin": "web"
   },

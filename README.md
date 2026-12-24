@@ -59,6 +59,7 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from [its own repository]
 - **A vault for sign-ins**: logins sealed per computer and typed there after your Face ID; one-time codes finished with you in chat. Import your logins from Chrome, Apple Passwords, 1Password, Bitwarden and seven other managers.
 - **Phone calls** (your own Twilio number): approved calls to businesses and agencies with a brief you set, phone-menu navigation, listen-in and takeover, a transcript afterwards. Voicemail for your cell: the calls you miss are answered and each message is sent to you ([setup](docs/setup/voicemail.md); not proven yet).
 - **Calendar, contacts, tasks**: Google and Apple.
+- **Slack, read only**: questions about your channels, threads and direct messages. It cannot send ([how](integrations/web-plugin/manual/slack.md); tested, no live workspace used yet).
 
 **Long work, checked**
 

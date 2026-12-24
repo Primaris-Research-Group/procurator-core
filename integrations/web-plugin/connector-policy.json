@@ -1082,6 +1082,11 @@
    "connector": "conversations",
    "risk": "read"
   },
+  "slack_read": {
+   "class": "general",
+   "connector": "slack",
+   "risk": "read"
+  },
   "sms_cancel": {
    "class": "general",
    "connector": "sms",

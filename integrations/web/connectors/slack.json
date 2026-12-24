@@ -1,0 +1,39 @@
+{
+ "manifest_version": 2,
+ "id": "slack",
+ "version": "1.0.0",
+ "title": "Slack (read only)",
+ "description": "Read the owner's Slack with their own user token: channels, threads, search and people. Nothing is sent and no message text is kept. For the main assistant only, not agents.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "token",
+  "scopes": [
+   "channels:read",
+   "groups:read",
+   "im:read",
+   "mpim:read",
+   "channels:history",
+   "groups:history",
+   "im:history",
+   "mpim:history",
+   "users:read",
+   "search:read.public",
+   "search:read.private",
+   "search:read.im",
+   "search:read.mpim"
+  ]
+ },
+ "tools": {
+  "slack_read": {
+   "risk": "read"
+  }
+ },
+ "actions": {
+  "web": [
+   "slack_read"
+  ]
+ },
+ "setup": "One user token (xoxp-) per workspace in secrets/slack/NAME.json on the server, mode 600 (manual topic: slack). There is no dashboard page for it yet."
+}

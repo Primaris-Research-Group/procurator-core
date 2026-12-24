@@ -4137,6 +4137,13 @@ class Broker:
                 from lookups import Lookups
                 self.lookups=Lookups(self.router.key)
             return self.lookups.call(action,args if isinstance(args,dict) else {})
+        if action=='slack_read':
+            # Slack, read only (slack_reader.py): fixed read methods with the owner's user token; no message text is kept.
+            if not getattr(self,'slack',None):
+                from slack_reader import SlackReader
+                self.slack=SlackReader(Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets'))),tz=owner_timezone,
+                                       label=lambda t:sorted(self.labels.found(t)))
+            return self.slack.call(args)
         with LOCK:
             if isinstance(action,str) and action.startswith('project_'):return public_value(self.projects.call(action,args,privileged))
             if isinstance(action,str) and action.startswith('task_'):return self.tasks.call(action,args,privileged)

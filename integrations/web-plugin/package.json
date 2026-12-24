@@ -58,6 +58,7 @@
     "urgent.mjs",
     "lookups.mjs",
     "coach.mjs",
+    "slack.mjs",
     "social.mjs",
     "owner-config.mjs",
     "home.mjs",

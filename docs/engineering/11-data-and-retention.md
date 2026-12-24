@@ -34,6 +34,7 @@ Conversations start fresh each night; memory carries what matters into the next 
 
 - **Health content is never kept in memory.** Health values are labeled where they are read, and checked at every exit (mail, texts, posts, documents, the remote connector). They go only to recipients a health grant names, and never to a public or workspace audience.
 - **Google's search answers** never enter memory, context packs, matter briefs or the remote connector.
+- **Slack messages** read by `slack_read` are never written to a database, a file, a cache or a log by the web broker (names of people and channels stay in its memory for up to an hour). Its token is a mode-600 file and goes only to slack.com.
 - **Passwords** never reach the model, the chat, a log, a screenshot or memory.
 - **The remote MCP connector** never returns anything health-labeled, a matter's items unless you turned that matter on, or a credential.
 - **Activity summaries** name tools and sites only: never mail bodies, transcripts, page text, typed values or labeled values.
@@ -54,6 +55,7 @@ The library's files can be encrypted (`/library encrypt on`): AES-256-GCM with a
 |---|---|---|
 | Your model provider | The conversation, tool results and pages the model is working on | every turn |
 | Gmail, iCloud, Google | Mail you approved, calendar changes, searches | when the tool runs |
+| Slack | Which channel, dates or words to look for | when `slack_read` runs |
 | Twilio | The call and its audio | an approved call |
 | The cloud browser provider | The pages opened there | only for pages that are not sensitive, when your computers cannot take them |
 | A vision provider | A picture you sent or a page picture, for a description | within a daily budget |

@@ -48,6 +48,7 @@ nav = [
     { "Sign-ins and the vault" = "use/signin.md" },
     { "Site rules" = "use/sites.md" },
     { "Email, calendar, texts" = "use/email.md" },
+    { "Slack (read only)" = "use/slack.md" },
     { "Phone calls" = "use/calls.md" },
     { "Background tasks" = "use/work.md" },
     { "Research and its ledger" = "use/research.md" },
