@@ -76,7 +76,9 @@ class BrokerTests(unittest.TestCase):
         self.assertEqual(self.prepare('sort-0001',[{'kind':'click','ref':'e2'}])['status'],'prepared')
         for ref,rid in (('e1','signin-0001'),('e3','continue-0001')):
             with self.assertRaises(ValueError) as e:self.prepare(rid,[{'kind':'click','ref':ref}])
-        self.assertIn('browser takeover',str(e.exception))
+        # 0.59.7: the refusal names the field and says no card can allow the press (it used to say only "payment forms ... browser takeover")
+        for part in ('protected_field: "Continue" was not pressed','password box ("Password"','in the same form as this button','no card can allow it','/webtakeover '+self.s['id']):
+            self.assertIn(part,str(e.exception))
         with self.assertRaises(ValueError):self.prepare('typepw-0001',[{'kind':'fill','ref':'e0','value':'hunter2'}])
         self.assertEqual(self.provider.acts,0)
     def test_a_tick_carries_what_it_would_travel_with(self):

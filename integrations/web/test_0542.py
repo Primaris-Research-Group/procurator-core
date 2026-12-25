@@ -38,7 +38,7 @@ class Relaxed(Base):
         self.assertFalse(self.on(False)['relaxed'])
 
     def test_off_a_click_in_a_sign_in_form_is_the_owners(self):
-        with self.assertRaisesRegex(ValueError, 'yourself'):                       # the same form holds a password box
+        with self.assertRaisesRegex(ValueError, 'protected_field: .* was not pressed. The page has a password box'):   # the same form holds a password box (0.59.7 wording)
             self.prepare('send-note-0001', [{'kind': 'click', 'ref': 'e1'}])
         self.assertEqual(self.provider.acts, 0)
 

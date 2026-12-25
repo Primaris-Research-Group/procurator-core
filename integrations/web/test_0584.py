@@ -213,7 +213,11 @@ class F4CardWordsOnAButtonAreNotACardField(unittest.TestCase):
         self.assertFalse(TP.protected_field(self.VISA)); self.assertFalse(TP.protected_field(self.LINK))
         self.assertTrue(TP.protected_field(self.CARD_BOX))
         self.assertTrue(TP.protected_field(self.CARD_BOX | {'tag': 'div', 'type': '', 'role': 'textbox'}))
-        self.assertTrue(TP.protected_field(self.CARD_BOX | {'tag': 'div', 'type': ''}), 'an unknown shape is still the owner\'s')
+        # 0.59.7: plain content (a div with words) holds nothing typed; a shape the list does not know is still the owner's
+        self.assertFalse(TP.protected_field(self.CARD_BOX | {'tag': 'div', 'type': ''}))
+        for tag in ('card-number-input', 'iframe', 'canvas', 'object'):
+            self.assertTrue(TP.protected_field(self.CARD_BOX | {'tag': tag, 'type': ''}), tag + ': an unknown shape is still the owner\'s')
+        self.assertTrue(TP.protected_field(self.CARD_BOX | {'tag': 'div', 'type': '', 'editable': True}))
         self.assertTrue(TP.protected_field({'tag': 'input', 'type': 'password', 'value': ''}))
         self.assertFalse(TP.protected_field(self.VISA | {'tag': 'input', 'type': 'submit'}))
         self.assertFalse(TP.protected_field(self.VISA | {'tag': 'div', 'type': '', 'role': 'button'}))

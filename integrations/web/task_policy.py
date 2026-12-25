@@ -396,21 +396,102 @@ def relaxed_signin_click(control):
 NOT_ENTRY_TYPES = ('button','submit','reset','image','checkbox','radio','hidden','range','color')
 NOT_ENTRY_ROLES = ('button','link','tab','menuitem','menuitemradio','menuitemcheckbox','option','treeitem','checkbox','radio','switch')
 
+# 0.59.7 (Dec 25, a store's purchase history on the PC: "View order details" refused three times, in two read-only tasks and in
+# chat, each time with the note about payment forms and no card). The page is built by script, with no <form>. Something on it
+# whose WORDS name a card was listed as a control and marked "[manual entry only]", and because it was neither a button nor a
+# link it counted as a protected field: a card box outside any form. Every plain button of the page was then "the button beside
+# a card box". Plain content (a promotion tile the page makes focusable or handles with a script, a row, a heading, a picture)
+# holds nothing typed, whatever it says. What still counts: every input that takes text, a text area, a select, an editable
+# region, an ARIA text box, a field built as a web component, and any shape this list does not know (a custom element, a frame, a
+# canvas). A click or an entry ON such an element is judged as before by its own words and its own mark.
+PLAIN_CONTENT = frozenset(('div span p li ul ol dl dt dd table thead tbody tfoot tr td th section article aside header footer nav main figure figcaption '
+    'picture img svg h1 h2 h3 h4 h5 h6 label legend summary details b i em strong small u s mark abbr cite code pre blockquote address time').split())
+
 def holds_entry(control):
-    """False only for a control that certainly takes no typing (a button, a link, a tick, a menu entry); unknown shapes count."""
+    """True for a control that can hold typed text, and for a shape this list does not know. False for a button, a link, a tick, a
+    menu entry, and (0.59.7) plain content that is neither editable nor a text box by its role."""
     c=control or {}
     tag=(c.get('tag') or '').lower();typ=(c.get('type') or '').lower();role=(c.get('role') or '').lower()
     if c.get('editable') or c.get('custom_field') or role in ('textbox','searchbox','combobox','spinbutton'):return True
     if tag in ('a','button'):return False
     if tag=='input' and typ in NOT_ENTRY_TYPES:return False
-    return role not in NOT_ENTRY_ROLES
+    if role in NOT_ENTRY_ROLES:return False
+    if c.get('scripted') or c.get('text_target'):return False   # what the page handles with a script, and a piece of text given a ref
+    return tag not in PLAIN_CONTENT
 
 def protected_field(control):
     """A field only the owner fills: a password box, or one the driver marked as credential, code, card or identity number."""
     c=control or {}
     return (c.get('type') or '')=='password' or (c.get('value')=='[manual entry only]' and holds_entry(c))
 
-def sends_protected(control,controls):
+# 0.59.7: a real protected field outside any <form>, and a button that is plainly elsewhere on the page. Until now the only
+# proof of "elsewhere" was a pair of group names, which pages built by script seldom carry, so one card or code box anywhere on
+# such a page (a gift-card balance box, a "find a missing purchase" box, a sign-in box in the header) held every plain button
+# on it. The driver gives each control its place in the page (selector). A button is elsewhere only when ALL of this holds:
+#   1. both places are known and in the same document (never across a frame: a card field in a payment frame is sent by a
+#      button of the page around it), and neither holds the other;
+#   2. the field has a box of its own that this button is outside of: under the smallest part of the page that holds both, the
+#      field's branch has a button that can be its send button (not a show/hide, clear or help mark) and at most BOX_FIELDS
+#      typed fields (a sign-in, card, code or look-up box; not a column of a long form);
+#   3. the page around is not one long form: at most two typed fields (search boxes aside) outside the field's branch;
+#   4. the button's own words say what it does, and they are not the words of a send button (BOX_SEND, sign-in, payment, final,
+#      consent); a button with no words is never elsewhere;
+#   5. for a password box, the two do not sit together in a small box (at most BOX_MAX buttons and fields);
+#   6. the page is not a cart or checkout page, and it is in English or Spanish (the words can be read).
+# Any doubt keeps the refusal. Whatever passes is still judged by its own words (payment, final, removal, consent, sign-in).
+BOX_MAX = 8
+BOX_FIELDS = 6
+BOX_SEND = re.compile(r'^\W*(?:submit|send|next(?!\s+(?:page|slide|image|photo|picture|item|result|results|month|week|day|year)\b)|'
+    r'continue(?!\s+(?:shopping|reading|browsing|watching)\b)|proceed|go(?!\s+(?:back|to\s+(?:page|top|home))\b)|ok|okay|done|finish|complete|confirm|verify|validate|'
+    r'yes|approve|accept|agree|allow|enter|unlock|apply(?!\s+filters?\b)|save|update|redeem|authori[sz]e|activate|reset|recover|sign|log|pay|unirse|entrar|ingresar|acceder)\b',re.I)
+BOX_MARK = re.compile(r'\b(?:show|hide|toggle|reveal|visib\w*|clear|erase|info\w*|help|hint|tooltip|what\W?s\s+this|calendar|paste|copy)\b',re.I)
+
+def dom_place(control):
+    """(frame, parts) of a control's place in its document, from the driver's selector; None when the driver gave none."""
+    c=control or {};sel=str(c.get('selector') or '').strip()
+    if not sel:return None
+    parts=[]
+    for i,doc in enumerate(sel.split(' >> ')):
+        if i:parts.append('>>')   # into a shadow root
+        parts+=[p.strip() for p in doc.split(' > ') if p.strip()]
+    return ((c.get('frame') or {}).get('index'),tuple(parts))
+
+def _pressable(c):
+    """A button, or what the page handles like one (role=button, or an element driver 0.49 lists as handled by a script)."""
+    tag=(c.get('tag') or '').lower();typ=(c.get('type') or '').lower()
+    return tag=='button' or (tag=='input' and typ in ('submit','button','image')) or (c.get('role') or '')=='button' or bool(c.get('scripted'))
+
+def box_send_words(label):
+    """Could these be the words of the button that sends a sign-in, card or code box? True when there are no words to read."""
+    l=space(label or '')
+    if not re.search(r'[^\W\d_]{2,}',l):return True
+    if re.search(r'\b(?:search(?:es)?|find|filters?|look\s*up)\b',l) and search_submit(l) and not AUTH.search(l) and not SENSITIVE.search(l):return False   # "Submit search": a search button says so
+    return bool(BOX_SEND.match(l) or AUTH.search(l) or SENSITIVE.search(l) or PAYMENT.search(l) or final_word(l) or CONSENT.search(l) or PL.unknown_action(l))
+
+def elsewhere(control,field,controls,page):
+    """0.59.7: is this button plainly outside the box of this loose protected field? See the six conditions above."""
+    c=control or {};page=page or {}
+    if text_entry(c) or holds_entry(c) and c.get('value')=='[manual entry only]':return False   # a field is never "a button elsewhere"
+    path=urllib.parse.unquote(urllib.parse.urlsplit(str(page.get('url') or '')).path)
+    if not page.get('url') or CHECKOUT_PAGE.search(path) or page.get('lang') not in ('en','es'):return False   # 6
+    a=dom_place(c);b=dom_place(field)
+    if not a or not b or a[0]!=b[0]:return False                                                              # 1
+    pc,pf=a[1],b[1];n=0
+    while n<len(pc) and n<len(pf) and pc[n]==pf[n]:n+=1
+    if n==0 or n>=len(pc) or n>=len(pf):return False
+    placed=[(k,dom_place(k)) for k in (controls or []) if isinstance(k,dict)]
+    inside=[(k,p[1]) for k,p in placed if p and p[0]==a[0] and p[1][:n]==pc[:n]]
+    branch=[k for k,p in inside if len(p)>n and p[n]==pf[n]]                # the field's side of the part that holds both
+    mine={id(k) for k in branch}
+    if not any(k is not field and _pressable(k) and not k.get('disabled') and re.search(r'[^\W\d_]{2,}',space(k.get('label') or ''))
+               and not BOX_MARK.search(space(k.get('label') or '')) and not SENSITIVE.search(space(k.get('label') or '')) for k in branch):return False   # 2
+    if sum(1 for k in branch if text_entry(k) and not search_field(k))>BOX_FIELDS:return False                # 2: a box, not a column of a form
+    if sum(1 for k,p in inside if id(k) not in mine and text_entry(k) and not search_field(k))>2:return False   # 3
+    if box_send_words(c.get('label')):return False                                                            # 4
+    if (field.get('type') or '')=='password' and sum(1 for k,p in inside if (k.get('tag') or '').lower()!='a')<=BOX_MAX:return False   # 5
+    return True
+
+def sends_protected(control,controls,page=None):
     """Could this click send what is typed in a protected field on the page?
 
     Before 0.53.0 ANY click was refused on a page with a protected field anywhere on it (a sign-in box in the header, a card
@@ -418,24 +499,31 @@ def sends_protected(control,controls):
       - a control in the same <form> as a protected field (same form address), whatever it is, except a close button;
       - when a protected field sits outside any <form> (sign-in and card boxes built by script): every button that is not
         plainly something else (a link, a tab, a menu or list opener, an option, a tick, a search/filter/sort button, a close
-        button), unless both carry a group name and the names differ (the page's filter panel beside a sign-in dialog).
+        button), unless both carry a group name and the names differ (the page's filter panel beside a sign-in dialog), or
+        (0.59.7, only when the caller gives the page: {url, lang}) the button is plainly outside the field's own box (elsewhere).
     A plain link sends no field. The label rules (sign-in, payment, final, consent) still apply to whatever passes here."""
+    return held_by(control,controls,page) is not None
+
+def held_by(control,controls,page=None):
+    """The protected field this click could send (the control as the page lists it), or None. sends_protected's answer, with its reason."""
     c=control or {}
     held=[x for x in (controls or []) if x is not c and isinstance(x,dict) and protected_field(x)]
-    if not held:return False
-    if dismisses(c):return False
+    if not held:return None
+    if dismisses(c):return None
     href=c.get('href') or '';action=c.get('form_action') or ''
-    if (c.get('tag') or '').lower()=='a' and href and not not_a_link(href) and not action:return False
-    if action:return any((x.get('form_action') or '')==action for x in held)
+    if (c.get('tag') or '').lower()=='a' and href and not not_a_link(href) and not action:return None
+    if action:return next((x for x in held if (x.get('form_action') or '')==action),None)
     loose=[x for x in held if not (x.get('form_action') or '')]
-    if not loose:return False
-    if (c.get('type') or '').lower() in ('checkbox','radio') or (c.get('tag') or '').lower()=='select':return False
-    if (c.get('role') or '') in SAFE_ROLES or c.get('haspopup') or c.get('combobox'):return False
+    if not loose:return None
+    if (c.get('type') or '').lower() in ('checkbox','radio') or (c.get('tag') or '').lower()=='select':return None
+    if (c.get('role') or '') in SAFE_ROLES or c.get('haspopup') or c.get('combobox'):return None
     label=space(c.get('label') or '')
-    if BESIDE_PROTECTED_FREE.match(label) and not AUTH.search(label) and not PAYMENT.search(label) and not final_word(label):return False
+    if BESIDE_PROTECTED_FREE.match(label) and not AUTH.search(label) and not PAYMENT.search(label) and not final_word(label):return None
     group=space(c.get('group') or '')
-    if group and all(space(x.get('group') or '') and space(x.get('group') or '')!=group for x in loose):return False
-    return True
+    if group and all(space(x.get('group') or '') and space(x.get('group') or '')!=group for x in loose):return None
+    if page is not None:
+        return next((x for x in loose if not elsewhere(c,x,controls,page)),None)
+    return loose[0]
 
 # Words that make a tick more than a filter: it signs up, saves, adds a cost, or declares something.
 TICK_COMMITS = re.compile(r'\b(subscrib\w*|sign\s*me\s*up|e-?mails?|send\s+me|notif\w*|alerts?|remember|keep\s+me|save|add|protect\w*|insur\w*|warrant\w*|upgrade|'

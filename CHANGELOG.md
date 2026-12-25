@@ -2,6 +2,17 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## Unreleased — web: a button is no longer refused as "a payment form" because of words elsewhere on the page
+
+On December 25 the assistant could not open an order on a store's purchase history: "View order details" was refused three times, in two read-only tasks and in chat, with "Complete credential, identity-number, or payment forms yourself using browser takeover". No card was sent, and the assistant told the owner to click at the computer. The page is built by script and has no `<form>`. The rule that protects a sign-in or card box outside a form held every plain button on such a page.
+
+- **Only something that can hold typed text is a protected field.** A promotion tile, a row or a heading whose words name a card or a password is content. It was counted as a card box when the page made it focusable or handled it with a script. Every input that takes text, a text area, a select, an editable region, an ARIA text box, a web-component field, a frame and a canvas still count.
+- **A real card or sign-in box built by script holds its own buttons, not the whole page.** A button is now "elsewhere" when the driver's page read shows it outside the field's own box, the box has a button of its own and at most six typed fields, the page around is not one long form, and the button's words are not those of a send button. For a password box the two must also not sit together in a small box. Never on a cart or checkout page, across a frame, for a button with no words, or on a page that is not in English or Spanish. Any doubt keeps the refusal.
+- **The refusal says what stopped the press.** It names the field, says that no approval card can allow it, and no longer offers a takeover link on a home computer, where there is none.
+- Unchanged: a protected field is never typed into or clicked; a button in the same form as one, the box's own button, and every sign-in, payment, final and consent button are judged as before.
+
+Tests: `test_protected_0597.py` (28), from page reads made by the real driver in Chrome (`runner.protected0597.test.cjs`). Server only: the browser program on the computers does not change. Not run on a live site.
+
 ## 0.59.3 — 2026-12-23 — calls turn on on a new server, and an email leaves only from the approved address, iCloud replies go out (web 0.59.3, mail 0.9.17, voice 0.10.0, worker 1.9.3, driver 0.48.1)
 
 On December 23 a new server turned on Google, calls and voicemail with real accounts for the first time. It works; this release fixes what got in the way. The browser worker is unchanged.

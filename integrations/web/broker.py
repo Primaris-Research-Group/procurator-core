@@ -306,6 +306,18 @@ def hand_back(session):
         return 'This browser is on the owner\'s own computer, where there is no takeover link: say exactly which button it is and that the owner presses it at that computer.'
     return 'The owner can press it with /webtakeover '+str((session or {}).get('id') or 'SESSION_ID')+'.'
 
+def protected_refusal(control,field,session):
+    """0.59.7: the refusal for a button that could send a protected field. It names the field, because the old text ("Complete
+    credential, identity-number, or payment forms yourself using browser takeover") said neither what stopped the press nor that
+    no card could allow it: on Dec 25 the assistant asked for an approval card three times and reported "no approval card"."""
+    name=space(field.get('label') or field.get('name') or field.get('id') or '')[:60] or 'no name'
+    kind='password box' if (field.get('type') or '')=='password' else 'field only the owner fills'
+    where='in the same form as this button' if field.get('form_action') else 'outside any form, and this button may be the one that sends it'
+    return ('protected_field: "'+space(control.get('label') or control.get('name') or 'this button')[:60]+'" was not pressed. The page has a '+kind+' ("'+name+'", '+
+        str(field.get('tag') or 'element')[:20]+') '+where+'. This is not waiting for an approval: no card can allow it, so do not send it to review and do not try it again. '
+        'Links, menus, tabs, filters, search and close buttons still work, and so do buttons outside that field\'s own box. '
+        'Tell the owner in plain words that the field "'+name+'" stopped this press. '+hand_back(session))
+
 def staleness_mode(plan,approved=False):
     """How strictly the driver checks the page before acting (0.20.7, Nov 7 browser batteries: routine steps were rejected
     as stale on OpenTable, Walmart, Booking.com, USPS and Costco because any text change on the page broke the full digest).
@@ -4890,11 +4902,13 @@ class Broker:
                             raise ValueError('Date of birth is already visible. Do not toggle it off; enter the approved date using its current field.')
                         # 0.53.0: only a click that could SEND a protected field is the owner's (its own form, or a button beside a
                         # script-built sign-in or card box). Until now any click on a page with such a field anywhere was refused.
-                        if kind=='click' and not birth_display_toggle and sends_protected(control,snap['controls']) and not (relax and not any(
+                        # 0.59.7: the rule also gets the page (its address and language), so a button that is plainly outside the box of a
+                        # protected field built by script is no longer held (task_policy.elsewhere), and the refusal names the field.
+                        held=None if kind!='click' or birth_display_toggle else __import__('task_policy').held_by(control,snap['controls'],{'url':snap['url'],'lang':PL.page_language(snap.get('text',''))})
+                        if held is not None and not (relax and not any(
                                 (x.get('type')=='password' or x.get('value')=='[manual entry only]') and HARD_FIELD.search(str(x.get('label') or '')+' '+str(x.get('name') or '')) and x.get('type')!='password'
                                 for x in snap['controls']) and relaxed_signin_click(control)):
-                            raise ValueError('Complete credential, identity-number, or payment forms yourself using browser takeover. '
-                                'Only the form that holds the protected field is the owner'+"'"+'s: links, menus, filters, search and close buttons elsewhere on this page still work.')
+                            raise ValueError(protected_refusal(control,held,s))
                         if kind=='fill' and not text_entry(control):raise ValueError('This control is not a supported text field.')   # 0.53.1: editable regions and ARIA text boxes too
                         # Native <select> (also one hidden behind a styled button), or a custom dropdown:
                         # combobox/listbox trigger or a web-component field the driver opens and picks from.
