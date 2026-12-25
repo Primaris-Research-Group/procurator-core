@@ -26,7 +26,7 @@ Ask in your main chat, with a channel, a person, a day or the words you remember
 | Words anywhere | "Search Slack for the lease renewal in November" |
 | A channel or a person | "Which Slack channels are about hiring?" |
 
-Times are in your time zone. The assistant shows names, not Slack's ids, and gives a message's link when Slack sends one (search does). One look takes at most 100 messages; the assistant can go on from there.
+Times are in your time zone. The assistant shows names, not Slack's ids, and gives a message's link when Slack sends one (search does). One look takes at most 100 messages; the assistant can go on from there. When a name fits more than one conversation, or none exactly but some are close, the assistant gets those names to choose from and reads no message.
 
 ## Connecting a workspace
 There is no dashboard page for this yet. The administrator does it on the server, as root:
@@ -47,6 +47,7 @@ Tested: automated tests against a stand-in for Slack on the same computer. **No 
 | The Slack sign-in … no longer works | The token was revoked or has ended | Put a new token in the file |
 | … lacks a permission (missing_scope) | The app lacks the scope it names | Add that scope, install the app again, replace the token |
 | Search is off for the Slack workspace | The workspace does not have Slack's search for apps (feature_not_enabled) | Ask for a channel and days instead; reading still works |
+| Slack search has a temporary problem | Search is not working for now (assistant_search_context_disabled) | Try again later; reading channels and threads still works |
 | Slack is limiting how often it can be read | Too many requests; Slack gave a time | Ask again after that time |
 | More than one Slack workspace is connected | It needs to know which one | Name the workspace |
 | … its list of names is only partly read | A large workspace; names are read a part at a time | Ask again; it reads on |

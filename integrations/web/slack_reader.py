@@ -40,7 +40,7 @@ MAX_ITEMS = 100          # messages (or channels, or people) in one answer
 MAX_REQUESTS = 6         # requests to Slack in one call
 MAX_SLEEP = 5            # seconds, in all, one call may wait for Slack
 SEARCH_PAGE = 20         # the most assistant.search.context gives at once
-NAMES_PAGE = 1000        # the most users.list and conversations.list give at once
+NAMES_PAGE = 999         # users.list and conversations.list want a limit under 1000
 NAMES_TTL = 3600
 TIMEOUT = 10
 MAX_BODY = 12_000_000
@@ -66,6 +66,7 @@ WORDS = {   # Slack's error code -> what happened, in plain words
     'access_denied': 'The workspace does not allow this sign-in to read that.',
     'team_access_not_granted': 'The workspace does not allow this sign-in to read that.',
     'not_allowed_token_type': 'Slack does not accept this kind of token for that.',
+    'assistant_search_context_disabled': 'Slack search has a temporary problem. Try again later. Reading channels and threads still works.',
 }
 
 
@@ -85,6 +86,13 @@ class SlackError(ValueError):
     def __init__(self, message, code=''):
         super().__init__(scrub(message))
         self.code = code
+
+
+class _Choose(Exception):
+    """A name that is not one conversation: the answer is this question and the names, and no message is read."""
+    def __init__(self, message, names):
+        super().__init__(message)
+        self.message, self.names = message, names        # names: fenced; the message holds none
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -363,14 +371,16 @@ class SlackReader:
         chans = c.names['channels']
         name = clean(w, 80)
         if len(hit) > 1:
-            raise SlackError('More than one conversation matches %s: %s. Use the exact name.' % (
-                name, ', '.join(fence(self._title(c, chans[i])) for i in hit[:6])))
+            raise _Choose('More than one conversation matches that name, so no message was read. Use the exact name of one of these.',
+                          [fence(self._title(c, chans[i])) for i in hit[:6]])
         if hit:
             return hit[0], chans[hit[0]]
         if c.names['channels_next'] is not None or c.names['users_next'] is not None:
             raise SlackError('%s was not found yet: this workspace is large and its list of names is only partly read. The same request again reads on.' % name)
         near = [fence(self._title(c, x)) for x in chans.values() if plain and plain in _fold(x['name'])][:6]
-        raise SlackError('No channel or direct message called %s is visible to this sign-in.%s' % (name, ' Close: %s.' % ', '.join(near) if near else ''))
+        if near:
+            raise _Choose('No conversation has exactly that name, so no message was read. These are close: use the exact name of one of them.', near)
+        raise SlackError('No channel or direct message called %s is visible to this sign-in.' % name)
 
     # ---------- time ----------
     def _zone(self):
@@ -621,4 +631,8 @@ class SlackReader:
         with self._lock:
             if op == 'workspaces':
                 return scrub(self.workspaces(a))
-            return scrub(getattr(self, op)(self._open(a.get('workspace')), a))
+            c = self._open(a.get('workspace'))
+            try:
+                return scrub(getattr(self, op)(c, a))
+            except _Choose as e:
+                return scrub(self._done(c, {'status': 'choose', 'message': e.message, 'names': e.names}))
