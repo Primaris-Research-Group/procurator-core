@@ -114,6 +114,9 @@ test('search finds the right topic for everyday questions', () => {
   assert.equal(top('book an appointment on a website form'), 'tasks');
   assert.equal(top('what changed in the last release'), 'releases');
   assert.equal(top('deploy says nothing was installed'), 'admin');
+  assert.equal(top('how do I update to the latest version'), 'updating');   // the installer again, then a restart
+  assert.equal(top('the update says a call may be in progress'), 'updating');
+  assert.equal(top('connect github access for builds'), 'devices');   // a token on the dashboard, not a browser sign-in
   assert.equal(top('captcha'), 'signin');
   assert.match(manual({tools: [], commands: []}, {query: 'zzqx'}).note, /Nothing in the manual matches/);
 });

@@ -21,6 +21,7 @@ The person who runs the server (the **administrator**, often the owner) does ins
 | Cloud browser | Outside service | Fallback for non-sensitive pages |
 
 ## Deploying a release
+A server set up with the installer is updated by running the installer again and restarting the assistant: `/manual updating`. The steps below are for a server that is deployed from a release package.
 1. Back up the deploy folder before replacing it.
 2. Unpack the release package into the deploy folder.
 3. Run, in order: `bash bin/deploy-procurator-web.sh`, `bash bin/deploy-procurator-mail.sh`, `bash bin/deploy-procurator-voice.sh`. Each runs its tests first and installs **nothing** if a test fails ("Send this output…").

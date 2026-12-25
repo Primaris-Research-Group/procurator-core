@@ -20,6 +20,7 @@ Find your symptom; each row names the topic with the details (`/manual TOPIC`). 
 | Approval refused: "expired" | Too late (10 or 30 minutes) | Ask for the review again | approvals |
 | Every approval refused after an update | Owner-socket check misreads the gateway | Administrator: see `/manual admin` | admin |
 | It names a command that does not exist | A wrong answer | `/manual commands` lists every real command; report it | assistant |
+| A feature others have is missing here, or the assistant offers an older way | This server, or the assistant running on it, is on an older release | `/manual releases` shows the release that runs. Administrator: update, then restart the assistant | updating |
 
 ## Browser
 | Symptom | Likely cause | What to do | Topic |

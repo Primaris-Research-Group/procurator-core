@@ -28,7 +28,7 @@ STATUS_WORDS = ('proven', 'partly proven', 'tested', 'not proven', 'limit', 'ref
 # The user guide: manual topics in reading order. 'assistant' is written for the assistant and is never published.
 USER_TOPICS = ['start', 'setup', 'approvals', 'routines', 'dashboard', 'machines', 'browser', 'tasks', 'signin', 'sites', 'email', 'calls',
                'work', 'research', 'heavy', 'handover', 'packets', 'conversations', 'conversation-work', 'memory', 'models', 'settings', 'health', 'devices', 'troubleshooting', 'testing',
-               'status', 'admin', 'releases', 'links', 'about']
+               'status', 'admin', 'updating', 'releases', 'links', 'about']
 
 BOOKS = {
     'user-guide': {'title': 'User guide', 'sub': 'Using your assistant: approvals, browsing, sign-ins, email, calls, tasks and the dashboard.',

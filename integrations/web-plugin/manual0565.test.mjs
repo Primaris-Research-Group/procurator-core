@@ -53,8 +53,10 @@ test('questions about the assistant reach their topic; errands do not', () => {
   assert.equal(top('what version are you'), 'releases');
   assert.equal(top('give me the resource links'), 'links');
   assert.equal(top('where can I find the documentation'), 'links');
+  for (const q of ['how do I update you?', 'is this server up to date', 'how can we upgrade PROCURATOR', 'is there a newer version of you'])
+    assert.ok(selfQuestions(q).includes('updating'), q);
   for (const q of ['can you call the pharmacy and ask about my refill', 'what version of the W-9 form should I use',
-    'get quotes for a solar panel install', 'draft a reply to the clinic about the dashboard repair invoice'.replace('dashboard', 'car')])
+    'get quotes for a solar panel install', 'update the server list in my spreadsheet'.replace('the server', 'the vendor'), 'I will update you on the meeting tomorrow', 'draft a reply to the clinic about the dashboard repair invoice'.replace('dashboard', 'car')])
     assert.deepEqual(selfQuestions(q), [], q);
   assert.deepEqual(selfQuestions('x'.repeat(700) + ' how do you work'), [], 'a long message is a request');
 });

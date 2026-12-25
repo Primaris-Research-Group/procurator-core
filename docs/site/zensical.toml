@@ -33,6 +33,7 @@ nav = [
     { "For the family member" = "setup/member-guide.md" },
     { "Voicemail for your cell" = "setup/voicemail.md" },
     { "Upgrade and back up" = "setup/upgrade-and-backup.md" },
+    { "Updating, step by step" = "setup/updating.md" },
     { "For the administrator" = "setup/administer.md" },
   ] },
   { "Use" = [

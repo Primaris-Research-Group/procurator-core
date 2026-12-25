@@ -73,6 +73,9 @@ export function dashboardLine(env = process.env) {
 export const SELF_INTENTS = [
   ['dashboard', /\bdashboard\b|(^|\s)\/panel\b|\b(the|my|your|procurator'?s?) (control )?panel\b/i],
   ['releases', /\bversion\b[^.?!\n]{0,40}\b(are you|you('re| are)|procurator|running|installed)\b|\b(what|which) version (is|are) (this|you|it|procurator|running|installed)\b|\byour (version|release)\b|\bwhat(?:'s| is| has) (new|changed) (in|with|about) (you|procurator|this (version|release|update))\b|\b(changelog|release notes)\b/i],
+  // Dec 25 2026: "how do I update you", "are you up to date", "I think this is an older build" bring the updating topic: the steps are the
+  // administrator's, on the server, and the assistant used to answer from guesswork.
+  ['updating', /\bhow (do|can|should|would) (i|we|you) (update|upgrade) (you|procurator|it|this|(the|my|this) (server|assistant|bot))\b|\b(update|upgrade) (procurator|(the|my|this) (server|assistant|bot))\b|\b(are you|is (procurator|this|it|(the|my|this) server)) (up to date|out of date|on the latest)\b|\b(newer|latest|newest) (version|release|build) of (you|procurator)\b|\b(older|old|outdated) (build|version|release) of (you|procurator)\b/i],
   ['links', /\b(resource|useful|important|helpful) links?\b|\blinks?\b[^.?!\n]{0,30}\b(docs|documentation|guide|github|repo|repository|source|website|site|home ?page)\b|\b(docs|documentation|github|repository|source code|website|home ?page)\b[^.?!\n]{0,30}\b(procurator|of yours|your own)\b|\bwhere (can|do) i (find|read|see) (the |your )?(docs|documentation|source|code|guide)\b/i],
   ['start', /\bhow (do|does|did|would|will|can) (you|procurator|this (bot|assistant|agent)) (work|function|operate|run)\b|\b(what|who) (are|is) (you|procurator)\b|\bwhat (can|could|do) (you|procurator) do\b|\b(tell me|explain) (about )?(yourself|procurator|how (you|procurator) works?)\b|\bhow (do|should|can) i (use|talk to|work with) (you|procurator)\b/i],
 ];
@@ -94,12 +97,12 @@ const STATUS_LABEL = Object.fromEntries(STATUS_WORDS.map(w => [w, w[0].toUpperCa
 export const MANUAL_DIR = new URL('./manual/', import.meta.url);
 // The order of the contents; topics not named here follow in file order.
 const ORDER = ['about', 'start', 'setup', 'links', 'approvals', 'routines', 'status', 'browser', 'tasks', 'machines', 'signin', 'sites', 'email', 'calls', 'work', 'packets', 'conversations', 'conversation-work',
-  'memory', 'health', 'devices', 'models', 'settings', 'testing', 'troubleshooting', 'admin', 'releases', 'assistant'];
+  'memory', 'health', 'devices', 'models', 'settings', 'testing', 'troubleshooting', 'admin', 'updating', 'releases', 'assistant'];
 // Section names of the manual before 0.56.0 (and common words), so older notes and habits still land on a topic.
 export const ALIASES = { purpose: 'start', scope: 'start', components: 'admin', safety: 'approvals', quality: 'work', agents: 'work', routes: 'machines',
   home_browser: 'machines', missions: 'packets', composer: 'packets', phone: 'calls', costs: 'models', aichats: 'memory', legend: 'about', help: 'about',
   mail: 'email', routine: 'routines', vault: 'signin', login: 'signin', never: 'sites', policy: 'sites', history: 'releases', changelog: 'releases', install: 'admin',
-  deploy: 'admin', health_module: 'health', resources: 'links', docs: 'links', website: 'links', github: 'links', mission: 'packets', calendar: 'email', sms: 'email', costs_and_models: 'models', problems: 'troubleshooting' };
+  deploy: 'admin', update: 'updating', upgrade: 'updating', health_module: 'health', resources: 'links', docs: 'links', website: 'links', github: 'links', mission: 'packets', calendar: 'email', sms: 'email', costs_and_models: 'models', problems: 'troubleshooting' };
 
 const list = v => { const m = /^\[(.*)\]$/.exec(v.trim()); return m ? m[1].split(',').map(x => x.trim()).filter(Boolean) : v.trim() ? [v.trim()] : []; };
 export function parseTopic(text, file = '') {

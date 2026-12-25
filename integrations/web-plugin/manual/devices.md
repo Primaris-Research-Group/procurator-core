@@ -3,7 +3,7 @@ id: devices
 title: Home devices, social posts and code builds
 audience: both
 status: not proven
-keywords: [home device, thermostat, light, lock, garage, camera, smart home, social post, post, linkedin, x, publish, build, code, pull request, repo, coding, homeoff, postsend, buildapprove]
+keywords: [home device, thermostat, light, lock, garage, camera, smart home, social post, post, linkedin, x, publish, build, code, pull request, repo, coding, homeoff, postsend, buildapprove, connect github, github access, github token, workbench, builder]
 commands: [/homeon, /homeoff, /homegrant, /homeapprove, /postsend, /postcancel, /poststatus, /connections, /buildapprove, /buildreview, /buildfrom, /buildstatus, /buildlog, /buildnote, /buildcancel]
 tools: [home_devices, home_status, home_command, social_post_draft, social_post_review, social_post_status, build_prepare, build_status, build_cancel]
 since: 0.27.0
@@ -18,6 +18,8 @@ Posts are drafted, previewed (account, visibility, media, exact text) and publis
 
 ## Code builds
 A build runs on your Mac or PC and ends as a **draft pull request**: `/buildreview ID` then `/buildapprove`; `/buildfrom SLUG` starts a build a coding packet describes; `/buildstatus`, `/buildlog ID`, `/buildnote ID message`, `/buildcancel ID`.
+
+With PROCURATOR-X installed, **GitHub is connected with a token, not in a browser**: Dashboard › **Builds** › **GitHub access**, once per account, with your passkey. No vault login and no sign-in to github.com is needed for builds or for reading your repositories. Setting up the workbench box, connecting GitHub and updating the add-on: `/manual xsetup`.
 
 ## Status
 Not proven: no real home device or social account is connected, and no recent live build is recorded. The safety rules above are Tested.

@@ -84,7 +84,7 @@ TOPICS = {
     'heavy': 'use/heavy.md', 'handover': 'use/handover.md', 'links': 'use/links.md', 'conversations': 'use/conversations.md',
     'conversation-work': 'use/conversation-work.md',
     'status': 'start/proven.md', 'troubleshooting': 'troubleshoot/index.md', 'testing': 'engineering/how-features-are-proven.md',
-    'admin': 'setup/administer.md', 'releases': 'releases/history.md',
+    'admin': 'setup/administer.md', 'updating': 'setup/updating.md', 'releases': 'releases/history.md',
 }
 UNPUBLISHED = {'assistant'}
 # `/manual WORD` in the text becomes a link to the page that answers it.

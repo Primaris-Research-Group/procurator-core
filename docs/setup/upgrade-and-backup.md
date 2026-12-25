@@ -11,13 +11,32 @@ Upgrading is one command you already know: the installer, run again. Backing up 
 
 ## Upgrade
 
-**Installed with the installer:** run it again. It takes the newest release from the repository, keeps `.env`, `config/` and `state/`, regenerates what is derived, and restarts the services:
+**Installed with the installer:** run it again, then restart the assistant. On the server's console, as root, with no call, background task or build running:
+
+1. **Take a snapshot** of the server at your provider. There is no one-command way back; the snapshot is it.
+2. **Update.** The installer takes the newest release from the repository, keeps `.env`, `config/` and `state/`, keeps the server's language, regenerates what is derived, and restarts the services:
 
 ```bash
-sudo bash /opt/procurator/bin/install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git
+curl -fsSL https://raw.githubusercontent.com/Primaris-Research-Group/procurator-core/main/bin/install.sh -o install.sh && sudo bash install.sh --repo https://github.com/Primaris-Research-Group/procurator-core.git && sudo procurator version
 ```
 
-If a file you edited by hand is also changed by the update, the installer stops before changing anything, names the file and prints the commands to keep a copy and take the update.
+   It passes when the last line shows the new release. If a file you edited by hand is also changed by the update, the installer stops before changing anything (`STOP:`, or `ALTO:` in Spanish), names the file and prints the commands to keep a copy and take the update.
+
+3. **Restart the assistant.** The update does not restart an assistant that is already running, and the assistant reads its programs only when it starts. Until this step it keeps running the release from before:
+
+```bash
+docker restart -t 60 procurator-openclaw-gateway-1
+```
+
+   After about a minute, `docker ps --filter name=openclaw-gateway` says `(healthy)`.
+
+4. **Check in Telegram:** `/new`, then `/manual releases`. Its first line is the release the assistant itself runs. `sudo procurator version` only reads the files, so it cannot show a missed restart.
+
+**With PROCURATOR-X:** update the server first (step 2), then the add-on from its own folder on the server, then restart once (step 3) for both, then update the builder on the workbench box. The add-on's own guide has its two lines. The add-on asks the server whether its release is one it works with, which is why the server goes first.
+
+**If the update prints "a call may be in progress … Nothing changed":** it skipped only the end-of-call fix, because the call record shows a call that has not ended; everything else was updated. `/callstatus` in Telegram shows that call. When it has ended, run `cd /opt/procurator && sudo bash bin/patch-openclaw-endcall.sh` (it restarts the assistant). Until then a call may cut off the voice's last sentence.
+
+The same steps are in the manual, so the assistant can give them: `/manual updating`.
 
 From a release archive instead (a server without access to GitHub):
 
