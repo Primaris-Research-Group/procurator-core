@@ -39,6 +39,7 @@ import i18n              # 0.58.7: the owner's language (what PROCURATOR writes 
 import lang_rest         # 0.58.7: lines the catalogue does not know yet (never on an approval card)
 OWNER=owner_config.owner_id()   # PROCURATOR_OWNER_ID or config/owner.json; '' until the owner is paired
 LOCK=threading.RLock()
+SLACK_LOCK=threading.Lock()     # held only while the one SlackReader is made (Broker.slack_reader)
 SESSION_LIFETIME=2700
 CREATION_GRACE=120
 TERMINAL_SESSIONS={'COMPLETED','TIMED_OUT','ERROR','NOT_FOUND'}
@@ -3012,6 +3013,14 @@ class Broker:
         media=[x for x in (a.get('media') or []) if isinstance(x,str) and re.fullmatch(r'[a-f0-9]{64}',x)][:20]
         r=self.labels.check(str(a.get('text') or ''),dest,owner_addresses=owner,audience=aud,media=media,own_drive_ok=(aud=='own_drive' and self.own_drive_labels()))
         return {k:v for k,v in r.items() if k in ('tainted','allowed','labels','reason','hard_block','label_kinds')}
+    def slack_reader(self):
+        """The one SlackReader, for slack_read and the dashboard's Slack card: they share its lock and the names it remembers."""
+        with SLACK_LOCK:
+            if not getattr(self,'slack',None):
+                from slack_reader import SlackReader
+                self.slack=SlackReader(Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets'))),tz=owner_timezone,
+                                       label=lambda t:sorted(self.labels.found(t)))
+            return self.slack
     def social_parts(self):
         if getattr(self,'_social',None):return self._social
         from media import Media
@@ -4139,11 +4148,7 @@ class Broker:
             return self.lookups.call(action,args if isinstance(args,dict) else {})
         if action=='slack_read':
             # Slack, read only (slack_reader.py): fixed read methods with the owner's user token; no message text is kept.
-            if not getattr(self,'slack',None):
-                from slack_reader import SlackReader
-                self.slack=SlackReader(Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets'))),tz=owner_timezone,
-                                       label=lambda t:sorted(self.labels.found(t)))
-            return self.slack.call(args)
+            return self.slack_reader().call(args)
         with LOCK:
             if isinstance(action,str) and action.startswith('project_'):return public_value(self.projects.call(action,args,privileged))
             if isinstance(action,str) and action.startswith('task_'):return self.tasks.call(action,args,privileged)

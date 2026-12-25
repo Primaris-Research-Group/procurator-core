@@ -47,6 +47,7 @@ class FakeSlack:
         self.seen, self.answers = [], {}
         self.users, self.channels, self.history, self.threads, self.found = list(USERS), list(CHANNELS), {}, {}, []
         self.cap = 10 ** 6                      # Slack may give fewer than asked for
+        self.scopes, self.teams = None, {}      # the X-OAuth-Scopes header of auth.test, and token -> what auth.test says instead of Acme
         fake = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -62,8 +63,11 @@ class FakeSlack:
                 a = json.loads(raw) if 'json' in self.headers['Content-Type'] else dict(urllib.parse.parse_qsl(raw))
                 method = self.path.removeprefix('/api/')
                 fake.seen.append((method, a, dict(self.headers)))
-                first = fake.answers.get(method)
-                self.reply(*(first.pop(0) if first else (200, {}, fake.answer(method, a))))
+                first, body = fake.answers.get(method), {}
+                more = {'X-OAuth-Scopes': fake.scopes} if method == 'auth.test' and fake.scopes is not None else {}
+                if method == 'auth.test':
+                    body = fake.teams.get(self.headers['Authorization'].removeprefix('Bearer '), {})
+                self.reply(*(first.pop(0) if first else (200, more, {**fake.answer(method, a), **body})))
 
             def reply(self, status, headers, body):
                 data = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -89,7 +93,7 @@ class FakeSlack:
         if method in ('users.list', 'conversations.list') and int(a['limit']) >= 1000:       # Slack wants under 1000
             return {'ok': False, 'error': 'invalid_limit'}
         if method == 'auth.test':
-            return {'ok': True, 'team': 'Acme', 'user': 'owner', 'url': 'https://acme.slack.com/'}
+            return {'ok': True, 'team': 'Acme', 'team_id': 'T0ACME001', 'user': 'owner', 'url': 'https://acme.slack.com/'}
         if method == 'users.list':
             return self.page(self.users, a, 'members')
         if method == 'users.info':
