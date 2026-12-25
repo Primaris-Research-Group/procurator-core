@@ -41,6 +41,7 @@ import {withToolScope,WORKER_TOOLS} from './toolscope.mjs';
 import {registerConnectors,registerMcpRun,registerRemoteConnector,registerSync} from './connectors.mjs';
 import {registerUrgentCare} from './urgent.mjs';
 import {registerLookups} from './lookups.mjs';
+import {registerSlack} from './slack.mjs';
 import {registerSocial} from './social.mjs';
 import {registerHome} from './home.mjs';
 import {registerLibrary} from './library.mjs';
@@ -97,6 +98,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerNews(api);registerCalculators(api);registerEvidence(api);
  // 0.25.0: places_search and npi_lookup (verified business and clinician listings before a call or booking).
  registerLookups(api,broker);
+ registerSlack(api,broker);   // slack_read: the owner's Slack, read only, for the main assistant only
  registerSocial(api,broker,ownerContext);   // 0.27.0: public posts (/postsend), media, connections, inbound events
  registerHome(api,broker,ownerContext);     // 0.28.0: home policy (/homeapprove, /homeoff, /homegrant), devices, /livereveal
  registerAccounts(api,broker,ownerContext);  // 0.29.0: Apple account tools (calendar_apple_*, contacts_apple_search, accounts_list)

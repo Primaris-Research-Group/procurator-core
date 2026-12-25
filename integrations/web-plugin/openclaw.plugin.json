@@ -155,6 +155,7 @@
    "media_add_drive",
    "npi_lookup",
    "places_search",
+   "slack_read",
    "social_accounts",
    "social_post_draft",
    "social_post_review",

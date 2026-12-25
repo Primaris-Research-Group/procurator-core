@@ -43,6 +43,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Outlook attachments and forwarded originals | Limit | Not built yet |
 | Gmail, Yahoo, AOL by app password: read (0.57.4), send (0.58.6) | Partly proven | Gmail reading live Dec 22 on a new server; sends not live |
 | Calendar events and reminders | Tested | No live record |
+| Slack, read only | Tested | Not live |
 | Text messages after `/smssend` | Not proven | |
 | Phone calls after `/callapprove` (summary, transcript) | Proven | Real calls in Nov |
 | Listen-in calls | Proven | Live by Nov 11 |

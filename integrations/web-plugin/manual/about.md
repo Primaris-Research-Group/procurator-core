@@ -31,4 +31,4 @@ Status is per release. A feature can move up a level only when a live run is rec
 - `/manual commands` and `/manual tools` list everything this server has registered right now.
 
 ## Topics
-start, links, approvals, routines, status, browser, tasks, machines, signin, sites, email, calls, work, packets, memory, health, devices, models, settings, testing, troubleshooting, admin, releases, assistant.
+start, links, approvals, routines, status, browser, tasks, machines, signin, sites, email, slack, calls, work, packets, memory, health, devices, models, settings, testing, troubleshooting, admin, releases, assistant.

@@ -93,7 +93,7 @@ export const STATUS_WORDS = ['proven', 'partly proven', 'tested', 'not proven', 
 const STATUS_LABEL = Object.fromEntries(STATUS_WORDS.map(w => [w, w[0].toUpperCase() + w.slice(1)]));
 export const MANUAL_DIR = new URL('./manual/', import.meta.url);
 // The order of the contents; topics not named here follow in file order.
-const ORDER = ['about', 'start', 'setup', 'links', 'approvals', 'routines', 'status', 'browser', 'tasks', 'machines', 'signin', 'sites', 'email', 'calls', 'work', 'packets', 'conversations', 'conversation-work',
+const ORDER = ['about', 'start', 'setup', 'links', 'approvals', 'routines', 'status', 'browser', 'tasks', 'machines', 'signin', 'sites', 'email', 'slack', 'calls', 'work', 'packets', 'conversations', 'conversation-work',
   'memory', 'health', 'devices', 'models', 'settings', 'testing', 'troubleshooting', 'admin', 'releases', 'assistant'];
 // Section names of the manual before 0.56.0 (and common words), so older notes and habits still land on a topic.
 export const ALIASES = { purpose: 'start', scope: 'start', components: 'admin', safety: 'approvals', quality: 'work', agents: 'work', routes: 'machines',
