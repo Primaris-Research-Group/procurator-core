@@ -26,6 +26,7 @@ Everything PROCURATOR keeps about you is on your server or your own computers. T
 | Routines | The saved step and its limits, and a receipt for each run (each press with its checks; never what was typed) | a routine expires after 30 days unless you renew it | Tested |
 | Calls and voicemail | The words spoken (no audio), the summary, who called and when | 365 days | Proven (calls); Not proven (voicemail) |
 | Service keys and your details for forms | Keys entered on Settings › API keys; phone, address and IDs under Your details for forms | until you remove them; mode-600 files, never shown again, never sent to the model | Tested |
+| Slack sign-ins | Per workspace: its user token, team id, team name and your user name there (Settings › Slack) | until you disconnect; mode-600 files, the token never shown again, never sent to the model. Deleting the app in Slack ends the token | Tested |
 | Vault | Sealed logins, usable only on the computer they were sealed for | until you remove them | Proven |
 
 Conversations start fresh each night; memory carries what matters into the next day. `/memory find WORDS`, `/memory forget m#N | PHRASE`, `/memory off|on` control it; the dashboard's Memory page does the same.
@@ -34,7 +35,7 @@ Conversations start fresh each night; memory carries what matters into the next 
 
 - **Health content is never kept in memory.** Health values are labeled where they are read, and checked at every exit (mail, texts, posts, documents, the remote connector). They go only to recipients a health grant names, and never to a public or workspace audience.
 - **Google's search answers** never enter memory, context packs, matter briefs or the remote connector.
-- **Slack messages** read by `slack_read` are never written to a database, a file, a cache or a log by the web broker (names of people and channels stay in its memory for up to an hour). Its token is a mode-600 file and goes only to slack.com.
+- **Slack messages** read by `slack_read` are never written to a database, a file, a cache or a log by the web broker (names of people and channels stay in its memory for up to an hour, or until you disconnect the workspace). Its token is a mode-600 file and goes only to slack.com.
 - **Passwords** never reach the model, the chat, a log, a screenshot or memory.
 - **The remote MCP connector** never returns anything health-labeled, a matter's items unless you turned that matter on, or a credential.
 - **Activity summaries** name tools and sites only: never mail bodies, transcripts, page text, typed values or labeled values.
@@ -55,7 +56,7 @@ The library's files can be encrypted (`/library encrypt on`): AES-256-GCM with a
 |---|---|---|
 | Your model provider | The conversation, tool results and pages the model is working on | every turn |
 | Gmail, iCloud, Google | Mail you approved, calendar changes, searches | when the tool runs |
-| Slack | Which channel, dates or words to look for | when `slack_read` runs |
+| Slack | Which channel, dates or words to look for; to check a sign-in, only its token | when `slack_read` runs; when you press Check and connect or Test Slack (not when Settings opens) |
 | Twilio | The call and its audio | an approved call |
 | The cloud browser provider | The pages opened there | only for pages that are not sensitive, when your computers cannot take them |
 | A vision provider | A picture you sent or a page picture, for a description | within a daily budget |
