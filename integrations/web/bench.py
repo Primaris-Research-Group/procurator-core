@@ -267,6 +267,7 @@ class Bench:
         if machine == 'bad':
             raise ValueError('The machine is mac or pc.')
         if machine:
+            machine = self.b.lanes.known(machine)          # 0.59.7: a PC added with a join code is registered as "pc"
             lanes = 'home'
             if not self.b.lanes.online_machine(machine):
                 raise ValueError('Your %s is offline; start its PROCURATOR browser, or run the case on the other machine or in the cloud.' % self.b.lanes.noun(machine))

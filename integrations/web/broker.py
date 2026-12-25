@@ -961,7 +961,7 @@ class Broker:
         self.uploads=Uploads(self,Path(path).parent,RUN/'inbox')
         # 0.19.0 (Phase 5): home browser lane on their PC; provider calls for home:… browsers go to the PC over the relay.
         from lanes import Lanes,LaneProvider
-        self.lanes=Lanes(self,Path(path).parent);self.lanes.users=self.machine_users;self.provider=LaneProvider(self.provider,self.lanes)
+        self.lanes=Lanes(self,Path(path).parent);self.lanes.users=self.machine_users;self.work.known=self.lanes.known;self.provider=LaneProvider(self.provider,self.lanes)
         self.outlook_boxes=OutlookBoxes(self,outlook_host)
         self.touched_at={};self.borrow_refused={};self.started_at=time.time();self.provider=TouchingProvider(self.provider,self.touched_at)   # 0.58.2 (H1)
         self._restarts={};self.lanes.on_incident=self.page_restarted   # 0.56.1 (F25): pages a machine's watch stopped and loaded again
@@ -3453,7 +3453,7 @@ class Broker:
                 except ValueError:continue
                 if s['status']=='open' and not s.get('practice'):pool.append(s)
             where=lambda s:(str(s.get('provider_id') or '').split(':')[1] if str(s.get('provider_id') or '').startswith('home:') else 'cloud')
-            want={'pc':'home','home':'home','mac':'mac','cloud':'cloud'}.get(which)
+            want={'mac':'mac','cloud':'cloud'}.get(which) or (self.lanes.named(which) if which in ('pc','home') else None)   # 0.59.7: the PC by the name it is registered under
             if want:pool=[s for s in pool if where(s)==want]
             if not pool:raise ValueError('No browser is open'+(' on the '+('cloud' if want=='cloud' else self.lanes.noun(want)) if want else '')+'.')
         sv=getattr(self,'signin_vault',None);out,skipped=[],[]
@@ -4029,7 +4029,7 @@ class Broker:
                 self.lanes.set_rule(created,'home');lane_set=created      # their own /homesignin of a new site: it lives on their PC
             # 0.51.15: only the machine that opens the sign-in window has to be free; the other machine and the cloud keep working.
             try:
-                pm=self.lanes.pick_machine(None,__import__('lanes').machine_name(args.get('machine')) if args.get('machine') else None)
+                pm=self.lanes.pick_machine(None,self.lanes.named(args.get('machine')) if args.get('machine') else None)
             except Exception:pm=None
             with self.db() as db:
                 rows=db.execute("SELECT id,provider_id FROM sessions WHERE status IN ('open','creating') AND provider_id LIKE 'home:%'").fetchall()
@@ -4047,7 +4047,7 @@ class Broker:
             v=self.vault_login_for(start)
             if v:
                 raise ValueError('Not opened: the owner has a vault login for this website ("'+v['site']+'", '+(v['label'] or v['site'])+'), on '+
-                    (', '.join('PC' if m=='home' else 'Mac' if m=='mac' else m for m in v['machines']) or 'no machine yet')+'. The vault is the way in: call web_vault_signin site='+v['site']+
+                    (', '.join('PC' if m in ('home','pc') else 'Mac' if m=='mac' else m for m in v['machines']) or 'no machine yet')+'. The vault is the way in: call web_vault_signin site='+v['site']+
                     ' (add browser=mac or browser=pc when the owner named a machine; the vault opens the sign-in page itself). Do not offer a manual sign-in.')
             pending=self.lanes.pending_signin(site)
             if pending:
@@ -4417,7 +4417,7 @@ class Broker:
                     try:
                         held=[m for m in vault_site['machines'] if any(x['name']==m and x.get('online') for x in self.lanes.machines())]
                         order=[m for m in self.lanes.machine_order() if m in held]+[m for m in held if m not in self.lanes.machine_order()]
-                        if order:prefer='pc' if order[0]=='home' else order[0]
+                        if order:prefer=__import__('lanes').machine_word(order[0])
                     except Exception:pass
                 if site_row and prefer is None and not self.lanes.owner_cloud(site_row['origin']) and (site_row['status']=='home_only' or self.lanes.ready_online(site_row['name'],site_row['origin'])):prefer='home'  # 0.32.4: /weblane SITE cloud wins
                 try:

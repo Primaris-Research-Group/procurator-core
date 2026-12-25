@@ -118,6 +118,8 @@ class Joins:
             taken = {m.get('name') for m in self.v.lanes.machines()} | {r['machine'] for r in db.execute("SELECT machine FROM offers WHERE state IN ('offered','waiting')")}
             with self.v.db() as vdb:
                 taken |= {r['name'] for r in vdb.execute('SELECT name FROM machines')}
+            if name == 'pc' and 'home' in taken:          # 0.59.7: "home" is a PC too (lanes.PC_NAMES); two computers never answer to one word
+                taken.add('pc')
             base, n = name, 2
             while name in taken:
                 name = ('%s-%d' % (base[:17], n)); n += 1

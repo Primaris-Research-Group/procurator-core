@@ -68,6 +68,7 @@ class WorkStore:
         self.path, self.sessions, self.now = path, sessions or (lambda: []), now
         self.cap = cap or (lambda lane: 1)
         self.lanes_live = lanes_live     # () -> the machines that can take a browser now (online home machines, 'cloud')
+        self.known = lambda name: name   # 0.59.7: set by the broker to lanes.known (a PC is registered as "home" or "pc")
         self.lock = threading.RLock()
         self.last_busy = {}              # 0.58.2 (C1): task -> the machine whose browser answered RESOURCE BUSY last (memory only)
         with self.db() as db:
@@ -401,6 +402,7 @@ class WorkStore:
         if action == 'work_resource_free':
             m = str(a.get('machine') or '').lower()
             lane = {'mac': 'mac', 'pc': 'home', 'cloud': 'cloud'}.get(m)
+            lane = self.known(lane) if lane == 'home' else lane          # 0.59.7: the PC by the name it is registered under
             # 0.58.2 (C1, Dec 16 T-132: two work sessions started only to find the PC browser busy): a wait that named no machine is
             # checked against the machine that answered RESOURCE BUSY to this task, not "any machine has room" (the cloud always had).
             if not lane and isinstance(a.get('task'), str) and a['task'] in self.last_busy:

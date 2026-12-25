@@ -1323,7 +1323,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.Va
         for m in machines:
             name = str(m.get('name') or '')
             seen_s = m.get('last_seen_s')
-            out.append({'name': name, 'noun': 'PC' if name == 'home' else 'Mac' if name == 'mac' else name, 'label': str(m.get('label') or '')[:40],
+            out.append({'name': name, 'noun': 'PC' if name in ('home', 'pc') else 'Mac' if name == 'mac' else name, 'label': str(m.get('label') or '')[:40],
                         'online': bool(m.get('online')), 'last_seen': ('%d min ago' % (seen_s // 60)) if isinstance(seen_s, int) and seen_s < 400 * 86400 else 'never',
                         'version': str(m.get('version') or '')[:40], 'worker': self.worker_state(m.get('version'), exp),
                         'order': (order.index(name) + 1) if name in order else None, 'paused': name in paused, 'vault': bool(m.get('vault')),

@@ -212,7 +212,7 @@ class OutlookBoxes:
                 notes.append('It could not be confirmed that this is ' + asked + ': say so.')
         twins = self.twins(s)
         if twins:
-            word = 'pc' if self.place(s) == 'home' else self.place(s)
+            word = 'pc' if self.place(s) in ('home', 'pc') else self.place(s)
             notes.append('The saved login' + ('s ' if len(twins) > 1 else ' ') + ', '.join(twins) + ' use' + ('' if len(twins) > 1 else 's') + ' the same Chrome profile here, so Outlook opens this same account for '
                          + ('them' if len(twins) > 1 else 'it') + ' too: never present it as a second mailbox. ' + OWN_PROFILE.format(name=twins[0], word=word))
         if notes:

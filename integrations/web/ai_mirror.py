@@ -97,7 +97,9 @@ class Mirror:
             return st
 
     def machine(self):
-        return self._get('machine', 'home')
+        name = self._get('machine', 'home')
+        known = getattr(self.lanes, 'known', None)          # 0.59.7: the PC by the name it is registered under
+        return known(name) if known else name
 
     @staticmethod
     def service_of(word):
@@ -150,7 +152,7 @@ class Mirror:
             if not name:
                 raise ValueError('Use /sync machine pc or /sync machine mac.')
             self._put('machine', name)
-            return {**self.status(), 'message': 'The mirror now runs on the %s only.' % ('PC' if name == 'home' else 'Mac')}
+            return {**self.status(), 'message': 'The mirror now runs on the %s only.' % ('Mac' if name == 'mac' else 'PC')}
         if action == 'sync_now':
             services = [self.service_of(a['service'])] if a.get('service') else list(SERVICES)
             if self.running:
@@ -163,7 +165,7 @@ class Mirror:
         name = self.machine()
         m = self.lanes.machine(name)
         if not m or not m.get('online'):
-            raise ValueError('The %s is offline. The mirror runs only there (/sync machine to change).' % ('PC' if name == 'home' else 'Mac'))
+            raise ValueError('The %s is offline. The mirror runs only there (/sync machine to change).' % ('Mac' if name == 'mac' else 'PC'))
         return m
 
     def _now(self, services):
@@ -205,7 +207,7 @@ class Mirror:
                       'last_run': last, 'mirrored': (st.get(s) or {}).get('by_source', {}).get('mirror', 0)}
         name = self.machine()
         m = self.lanes.machine(name) if self.lanes else None
-        return {'services': out, 'machine': 'pc' if name == 'home' else name, 'machine_online': bool(m and m.get('online')),
+        return {'services': out, 'machine': 'mac' if name == 'mac' else 'pc', 'machine_online': bool(m and m.get('online')),
                 'running': self.running, 'window': '1-4 AM Eastern', 'limits': {'chats': MAX_CHATS, 'minutes': MAX_SECONDS // 60}}
 
     # ------------------------------------------------------------------ nightly
@@ -235,7 +237,7 @@ class Mirror:
             offline = [s for s, why in missed if why in ('machine_offline', 'machine_paused')]
             if offline:
                 self.say("Last night's %s mirror was skipped: the %s was %s. Nothing was opened on another machine." % (
-                    ' and '.join(NAMES[s] for s in offline), 'PC' if self.machine() == 'home' else 'Mac',
+                    ' and '.join(NAMES[s] for s in offline), 'Mac' if self.machine() == 'mac' else 'PC',
                     'offline' if any(w == 'machine_offline' for s, w in missed) else 'paused (/homepause)'))
             return {'skipped': [s for s, _ in missed]} if missed else None
         return None
@@ -320,7 +322,7 @@ class Mirror:
                         stop = k
                         return self.stopped(service, k, counts, started)
                     if k in TRANSIENT:
-                        note, done_all = 'the %s stopped answering (%s)' % ('PC' if machine == 'home' else 'Mac', k), False
+                        note, done_all = 'the %s stopped answering (%s)' % ('Mac' if machine == 'mac' else 'PC', k), False
                         break
                     counts['unreadable'] += 1
                     in_a_row += 1
@@ -361,7 +363,7 @@ class Mirror:
             note = 'stopped: %s' % kind
         elif kind == 'unsupported_on_home_browser':
             self.say('%s mirror did not run: the %s still has a browser worker older than 1.6.0. Run the installer there once '
-                     '(inside Ubuntu on the PC), then /sync now %s.' % (NAMES[service], 'PC' if self.machine() == 'home' else 'Mac', service))
+                     '(inside Ubuntu on the PC), then /sync now %s.' % (NAMES[service], 'Mac' if self.machine() == 'mac' else 'PC', service))
             note = 'worker older than 1.6.0'
         else:
             note = 'not finished: %s' % kind

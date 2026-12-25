@@ -45,7 +45,7 @@ from pathlib import Path
 import signin_map as SM
 import page_lang as PL
 import signin_words as W      # 0.59.0: a sign-in's second screen is read in Spanish too
-from lanes import machine_name, machine_word
+from lanes import machine_word
 from site_logins import site_domain
 from signin_agent import SigninAgent
 
@@ -1044,7 +1044,7 @@ class SignInVault:
         # 0.56.1 (F14, Dec 2, pet insurance on the Mac: a second approval was asked of the owner while the first sign-in's "verify your
         # identity" screen was still on the page). A sign-in of this login that the owner approved in the last two hours, whose
         # browser is still open on a screen of the sign-in, is that request, picked up again; never a new sign-in on top of it.
-        w1 = self._reopen(entry=e['id'], machine=machine_name(a['browser']) if a.get('browser') in ('mac', 'pc') else None)
+        w1 = self._reopen(entry=e['id'], machine=self.lanes.named(a['browser']) if a.get('browser') in ('mac', 'pc') else None)
         if w1 is not None:
             if self._req(w1['request'])['state'] == 'signed_in':
                 self._hand_over(w1['request'], 'the page still asks to verify')
@@ -1147,7 +1147,7 @@ class SignInVault:
             return
         have, target = self._holders(e), None
         if want and str(want) != 'home':
-            target = machine_name(want)
+            target = self.lanes.named(want)
         elif session_id:
             try:
                 pid = str(self.b.session(session_id).get('provider_id') or '')
@@ -1203,7 +1203,7 @@ class SignInVault:
         status = {m['name']: m for m in self.lanes.machines()}
         paused = set(getattr(self.lanes, 'paused', lambda: [])() or [])
         if want:
-            w = machine_name(want)
+            w = self.lanes.named(want)
             if w not in have:
                 raise ValueError(self._not_on_text(e, w))
             if not status.get(w, {}).get('online'):
@@ -1230,7 +1230,7 @@ class SignInVault:
                 if not str(s.get('provider_id') or '').startswith('home:'):
                     raise ValueError('Vault sign-ins run only in a home browser (Mac or PC), and browser %s is in the cloud. Close it with web_browser_close, '
                                      'then call web_vault_signin site=%s again without session_id: the vault opens the sign-in page on a home machine itself.' % (s['id'], e['site']))
-                if not want or machine_name(want) == self.lanes.parts(s['provider_id'])[0]:
+                if not want or self.lanes.named(want) == self.lanes.parts(s['provider_id'])[0]:
                     return s
         domains = {site_domain(o) for o in (json.loads(e['origins']) if isinstance(e['origins'], str) else e['origins'])}
         have = self._holders(e)
@@ -1239,7 +1239,7 @@ class SignInVault:
             if row.get('status') != 'open' or not pid.startswith('home:'):
                 continue
             m = self.lanes.parts(pid)[0]
-            if m not in have or (want and machine_name(want) != m):
+            if m not in have or (want and self.lanes.named(want) != m):
                 continue
             try:
                 s = self.b.session(row['id'])

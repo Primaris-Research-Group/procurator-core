@@ -585,7 +585,7 @@ class SiteLogins:
 
     @staticmethod
     def vault_note(vault, machine=None):
-        where = (' browser=' + ('pc' if machine == 'home' else machine)) if machine else ''
+        where = (' browser=' + __import__('lanes').machine_word(machine)) if machine else ''
         return {'site': vault['site'], 'sent': False, 'vault': vault['site'],
                 'note': 'Nothing was sent to the owner: he keeps a vault login for this website ("' + vault['site'] + '"). Sign in with it: call web_vault_signin site=' +
                         vault['site'] + where + ' (the vault opens the sign-in page itself, or uses the browser already open there; he approves with Face ID). '
@@ -615,14 +615,15 @@ class SiteLogins:
         except Exception:
             lane = ''
         pinned = lane.split(':', 1)[1] if lane.startswith('home:') else None
-        noun = (lambda m: 'PC' if m == 'home' else 'Mac' if m == 'mac' else str(m))
+        from lanes import machine_word
+        noun = (lambda m: 'PC' if machine_word(m) == 'pc' else 'Mac' if m == 'mac' else str(m))
         vault = self.vault_for(origin, name)
         if vault:
             return self.vault_note(vault, pinned)
         if lanes.online_machine(pinned) if pinned else lanes.online_machine():
             # Nov 6: open the sign-in window on the PC right away (the owner signs in there and sends /homeready).
             try:
-                out = self.b.call('home_signin_request', {'site': name, **({'machine': 'pc' if pinned == 'home' else pinned} if pinned else {})})
+                out = self.b.call('home_signin_request', {'site': name, **({'machine': machine_word(pinned)} if pinned else {})})
                 return {'site': name, 'sent': out.get('sent', False), 'lane': 'home', 'note': out['note']}
             except ValueError as e:
                 if 'browser task is running' in str(e):
@@ -633,7 +634,7 @@ class SiteLogins:
                             '\'s sign-in page, ask the owner to sign in in that window himself (he keeps no vault login for ' + domain +
                             '), then continue in the same browser with a fresh web_browser_snapshot. If it is another website, close it first (web_browser_close) and ask again.'}
         last = self._sent_at.get('home:' + name, 0)
-        word = (' ' + ('pc' if pinned == 'home' else pinned)) if pinned else ''
+        word = (' ' + machine_word(pinned)) if pinned else ''
         if time.time() - last > 90:
             self._sent_at['home:' + name] = time.time()
             # 0.51.14: the vault comes first; signing in by hand at a home machine is the fallback, and the message says so.

@@ -47,6 +47,10 @@ SHARED_PROFILE = 'procurator'
 SIGNING_WINDOW_S = 15 * 60
 # 0.35.0: words the owner and the assistant may use for a home machine -> machine name on the droplet.
 MACHINE_WORDS = {'pc': 'home', 'home': 'home', 'mac': 'mac'}
+# 0.59.7 (Dec 25, the first PC added with a join code): the join registers a Windows PC as "pc", and every word "pc" here means the
+# older name "home". No computer had that name, so "on my PC", /homesignin SITE pc and the vault's own opening all answered "Their PC
+# is offline" while /weblane showed it online. Both names are the PC; Lanes.known says which one is registered on this server.
+PC_NAMES = ('home', 'pc')
 MACHINE = re.compile(r'^[a-z0-9-]{1,20}$')
 DEFAULT_ORDER = ['mac', 'home']
 LAST_KEEP = 40
@@ -61,8 +65,8 @@ def machine_name(word):
     return w
 
 def machine_word(name):
-    """How a machine is named to the owner: the PC (machine "home") is "pc"."""
-    return 'pc' if name == 'home' else name
+    """How a machine is named to the owner: the PC (machine "home" or "pc") is "pc"."""
+    return 'pc' if name in PC_NAMES else name
 
 def lane_text(lane):
     return 'home:' + machine_word(lane.split(':', 1)[1]) if str(lane).startswith('home:') else lane
@@ -121,12 +125,24 @@ class Lanes:
         except (OSError, ValueError):
             return 0
 
+    def known(self, name):
+        """0.59.7: the computer registered here that a name means. Only the PC has two names (PC_NAMES): the one that is registered, the
+        one that is online when both are, and the name as it came when neither is."""
+        if name not in PC_NAMES:
+            return name
+        here = sorted((m for m in self.machines() if m.get('name') in PC_NAMES), key=lambda m: (not m['online'], PC_NAMES.index(m['name'])))
+        return here[0]['name'] if here else name
+
+    def named(self, word):
+        """The computer a word of the owner or the assistant means ("pc", "mac", or a registered name)."""
+        return self.known(machine_name(word))
+
     def machine_order(self):
         order = self._setting('home_machine_order', None)
-        return [x for x in order if isinstance(x, str)] if isinstance(order, list) else list(DEFAULT_ORDER)
+        return list(dict.fromkeys(self.known(x) for x in (order if isinstance(order, list) else DEFAULT_ORDER) if isinstance(x, str)))
 
     def set_machine_order(self, words):
-        order = [machine_name(w) for w in words]
+        order = [self.named(w) for w in words]
         if not order or len(set(order)) != len(order):
             raise ValueError('Give each home machine once, e.g. /homeorder pc mac.')
         self._put('home_machine_order', order)
@@ -135,10 +151,10 @@ class Lanes:
     def paused(self):
         """0.38.1 (Nov 16): machines the owner set aside with /homepause (e.g. the PC while they work at the Mac).
         A paused machine is skipped unless the owner names it for that browser (browser=pc)."""
-        return [machine_name(x) for x in self._setting('home_machine_paused', [])]
+        return [self.named(x) for x in self._setting('home_machine_paused', [])]
 
     def set_paused(self, machine, off=False):
-        name = machine_name(machine)
+        name = self.named(machine)
         if name not in {m['name'] for m in self.machines()} | {'home', 'mac'}:
             raise ValueError('Use /homepause mac or /homepause pc.')
         now = [x for x in self.paused() if x != name] + ([] if off else [name])
@@ -177,11 +193,11 @@ class Lanes:
     def noun(m):
         """What the owner calls a machine in messages: PC, Mac, or its name."""
         name = m.get('name') if isinstance(m, dict) else m
-        return 'PC' if name in (None, 'home') else 'Mac' if name == 'mac' else name
+        return 'PC' if name is None or name in PC_NAMES else 'Mac' if name == 'mac' else name
 
     def label(self, m):
         m = m if isinstance(m, dict) else (self.machine(m) or {'name': m})
-        return m.get('label') or ('Mac' if m.get('name') == 'mac' else 'PC' if m.get('name') == 'home' else m.get('name'))
+        return m.get('label') or ('Mac' if m.get('name') == 'mac' else 'PC' if m.get('name') in PC_NAMES else m.get('name'))
 
     # ---------- lane choice ----------
     def rules(self):
@@ -280,7 +296,7 @@ class Lanes:
         if not entry:
             return None
         at, profile, where = (tuple(entry) + (None,))[:3]
-        if self.now() - at > SIGNING_WINDOW_S or (machine and machine_name(machine) != where):
+        if self.now() - at > SIGNING_WINDOW_S or (machine and self.named(machine) != where):
             return None
         return {'machine': where, 'profile': profile, 'opened_at': at, 'seconds_ago': int(self.now() - at)}
 
@@ -303,7 +319,7 @@ class Lanes:
             rules[domain] = lane
         elif lane.startswith('home:') or lane in MACHINE_WORDS and lane != 'home':
             # 0.35.0: home:mac / home:pc (or just mac / pc) pins the site to one machine, with no fallback.
-            rules[domain] = 'home:' + machine_name(lane.split(':', 1)[-1])
+            rules[domain] = 'home:' + self.named(lane.split(':', 1)[-1])
         else:
             raise ValueError('Use home, home:mac, home:pc, cloud, either or default.')
         with self.b.db() as db:
@@ -316,7 +332,10 @@ class Lanes:
         for i in range(0, max(1, len(parts) - 1)):
             cand = '.'.join(parts[i:])
             if cand in rules:
-                return {'domain': domain, 'lane': rules[cand], 'source': 'owner', 'rule': cand}
+                lane = str(rules[cand])
+                if lane.startswith('home:'):
+                    lane = 'home:' + self.known(lane.split(':', 1)[1])      # 0.59.7: a pin to the PC follows the name it is registered under
+                return {'domain': domain, 'lane': lane, 'source': 'owner', 'rule': cand}
         # 0.48.0: home first for every website nobody listed (was: the cloud unless it matched HOME_DEFAULT).
         return {'domain': domain, 'lane': 'prefer_home', 'source': 'default'}
 
@@ -361,7 +380,7 @@ class Lanes:
                     named, 'their %s' % self.noun(pinned) if pinned else 'their PC' if len(self.machines()) <= 1 else 'their home browsers', named))
             return 'cloud', None, 'cloud browser (the owner asked for the cloud)'
         if prefer:
-            want = None if prefer == 'home' else machine_name(prefer)
+            want = None if prefer == 'home' else self.named(prefer)
             if lane == 'cloud' and rule['source'] == 'owner':
                 raise ValueError('The owner set %s to the cloud browser (/weblane). It opens at home only if the owner changes that: /weblane %s home (or either).' % (named, named))
             # 0.57.7 (Dec 12, ALDI: "open the PC browser and try there" was refused twice because aldi.us was set to the Mac, and the
@@ -521,7 +540,17 @@ class Lanes:
         """The same, for 'their Mac' (want) or, with no machine named, every registered machine."""
         ms = [m for m in self.machines() if not m['online'] and (want is None or m['name'] == want)]
         if not ms:
-            return '%s is offline.%s' % ('Their ' + self.noun(want) if want else 'Every home machine', (' Meanwhile ' + offer) if offer else '')
+            # 0.59.7: "offline" is said only of a computer that is registered here and silent. This line used to say it of one that was
+            # online under another name, and of one that does not exist.
+            more = (' Meanwhile ' + offer) if offer else ''
+            every = self.machines()
+            if want and any(m['name'] == want for m in every):
+                return 'Their %s is online but cannot be used for this right now (set aside with /homepause, or it checked in a moment ago). Try once more.%s' % (self.noun(want), more)
+            if not every:
+                return 'No home computer is added to this server yet. The owner adds one on the dashboard: Machines, Add a computer.' + more
+            if want:
+                return 'No %s is added to this server. Added here: %s.%s' % (self.noun(want), ', '.join('%s (%s)' % (self.label(m), machine_word(m['name'])) for m in every), more)
+            return 'No home machine can take this right now.' + more
         return ' '.join(self.offline_text(m, offer if i == len(ms) - 1 else '') for i, m in enumerate(ms))
 
     def no_answer_text(self, m, lead=None):
@@ -771,7 +800,7 @@ class Lanes:
         return {}
 
     def signin(self, site, url, machine=None):
-        want = machine_name(machine) if machine else None
+        want = self.named(machine) if machine else None
         m = self.pick_machine(None, want)
         if not m:
             raise ValueError(self.offline_text_for(want))
@@ -785,7 +814,7 @@ class Lanes:
 
     def mark_ready(self, site, ready=True, machine=None):
         """/homeready SITE [mac|pc]. Without a machine: the one where the sign-in window for this site was opened, else the first online."""
-        want = machine_name(machine) if machine else (tuple(self.signing.get(site) or ()) + (None, None, None))[2]
+        want = self.named(machine) if machine else (tuple(self.signing.get(site) or ()) + (None, None, None))[2]
         m = self.pick_machine(None, want)
         if not m:
             raise ValueError(self.offline_text_for(want))
