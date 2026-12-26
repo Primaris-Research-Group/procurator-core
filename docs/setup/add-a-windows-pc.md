@@ -16,7 +16,7 @@ On Windows the browser worker runs inside **Ubuntu on WSL2**, in **your own Wind
 3. Paste the join line when the window asks for it.
 4. The PC and your dashboard show the same **pairing code**. If they match, tap **Same code: add it** on your phone.
 
-That one approval registers the PC's browser and pairs it with your vault, so you can skip steps 1 and 2 below. The installer is a preview and is not signed yet: Windows asks you to confirm it once ([how](downloads.md)). Its parts have automated tests, but **it has not yet been run on a real PC**: if it stops, the window says why, and running it again continues from where it stopped. The terminal way below is the one proven in daily use.
+That one approval registers the PC's browser and pairs it with your vault, so you can skip steps 1 and 2 below. The installer is a preview and is not signed yet: Windows asks you to confirm it once ([how](downloads.md)). It has run on **one new owner's PC** (December 25, in Spanish), from the double-click to the join, the vault pairing and the first pages. If it stops, the window says why, and running it again continues from where it stopped. The terminal way below is the one proven in daily use.
 
 ## The terminal way (Proven)
 

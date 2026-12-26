@@ -15,6 +15,7 @@ This site documents release **@RELEASE@** of PROCURATOR core (browser worker @WO
 
 ## New in the latest releases
 
+- **A Windows PC by its name, order pages, and dead sign-in links (0.59.7).** A PC added with a join code answers to "my PC". A button such as "View order details" is no longer refused because a card or password is named elsewhere on the page. The vault gets past a saved sign-in link that no longer works, and waits for an "I am human" box before it types. The Windows installer no longer asks for a server address it did not need. Update the server, then each computer.
 - **Calls and voicemail on a new server, with real calls (0.59.3).** What stopped them on the first new server is fixed, a failed try can be repeated, and an approved email leaves only from the address in its review. iCloud replies go out in their thread, a failed send says why, and an email takes up to 30 recipients.
 - **After the first new owner's install (0.59.2).** The setup page asks "Is this you?" before it makes anyone the owner, installers say when a step is missing, every Outlook answer names its mailbox, Outlook in Spanish is read as in English, and lists of emails hide sign-in codes.
 - **Calls and Google on a new server (0.59.1).** Turn on calls from the dashboard, order by phone, calls in English and Spanish, and one Google sign-in for Calendar, Tasks, Contacts, Drive, Docs and sending. First used with a real number and a real Google account on December 23.

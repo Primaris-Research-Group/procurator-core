@@ -2,7 +2,18 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
-## Unreleased — web: a button is no longer refused as "a payment form" because of words elsewhere on the page
+## 0.59.7 — 2026-12-25 — a Windows PC answers to its name, an order button is not a payment form, and the vault gets past a dead sign-in link (web 0.59.7, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
+
+Three things that stopped real errands on December 25, and one question the Windows installer should never have asked. **Update the server, then run the installer again on each computer:** the vault's part travels with the browser program. 0.59.4 to 0.59.6 were builds for the maintainer's own server and are not part of this release.
+
+**A PC added with a join code**
+
+- **"My PC" finds it.** The join registers a Windows PC as `pc`, and every word "pc" meant the older name `home`. No computer had that name, so `/homesignin SITE URL pc`, a page asked for "on my PC" and the vault's own opening answered "Their PC is offline" in the same minute that `/weblane` showed it online. One place now decides which registered computer the word means. Macs and PCs added before the join code were not affected.
+- **"Offline" is said only of a computer that is added and silent.** When no computer has that name, the answer says so and lists the ones that are added.
+- A second PC that joins where an older one is registered as `home` is named `pc-2`: two computers never answer to one word.
+- **The Windows installer asks for no server address in step 2.** That step installs Chrome, Node.js and Python and threw the answer away; an empty answer stopped the setup. Where a shell installer does need the address, an answer that is not one is explained and asked again.
+
+**A button refused as "a payment form"**
 
 On December 25 the assistant could not open an order on a store's purchase history: "View order details" was refused three times, in two read-only tasks and in chat, with "Complete credential, identity-number, or payment forms yourself using browser takeover". No card was sent, and the assistant told the owner to click at the computer. The page is built by script and has no `<form>`. The rule that protects a sign-in or card box outside a form held every plain button on such a page.
 
@@ -11,7 +22,18 @@ On December 25 the assistant could not open an order on a store's purchase histo
 - **The refusal says what stopped the press.** It names the field, says that no approval card can allow it, and no longer offers a takeover link on a home computer, where there is none.
 - Unchanged: a protected field is never typed into or clicked; a button in the same form as one, the box's own button, and every sign-in, payment, final and consent button are judged as before.
 
-Tests: `test_protected_0597.py` (28), from page reads made by the real driver in Chrome (`runner.protected0597.test.cjs`). Server only: the browser program on the computers does not change. Not run on a live site.
+**The vault** (worker 1.9.6)
+
+- **The saved sign-in address is where the search starts, not a page that must still work.** Sites change these addresses, and some carry a one-time token. When the saved one is dead (an error status, or a page with no way in that says something went wrong), the vault tries it without its query, then the site's home page, and follows the site's own Sign In button. Every start is on the saved address's own website; where a password may be typed has not changed. After 22 seconds no new start is opened.
+- **Human checks are read from the browser's own frame list,** so a check box in a closed shadow root is seen and named. Before, such a page ended as "kept its sign-in button greyed out".
+- **A check stops a sign-in only when it is in the way.** "Sign in with Google" looks for Google's button first; an "I'm not a robot" box in the email form beside it no longer reads as a check over the whole page. A greyed-out Google button is waited for and never pressed.
+- **On the password way the check comes first.** A box only a person can tick is waited for before the user ID and password are typed. Tick it in the PROCURATOR window on that computer, before you approve or within 20 seconds after, and the vault goes on by itself.
+- A "Just a moment..." page gets 20 seconds instead of 3. A site that refuses every start says so (`site_refuses_this_browser`), and so does a Google button that stays greyed out (`google_button_disabled`).
+- The vault still never ticks, drags, holds or solves a check.
+
+**Tests:** `test_pc_name_0597.py`, `test_windows_prepare_196.py`, `test_protected_0597.py` (28, from page reads made by the real driver in Chrome), `runner.protected0597.test.cjs`, `vault_1_9_6_checks.test.cjs` (24, real Chrome, stand-in pages and a stand-in Google), `test_vault_words_0597.py`.
+
+**Not proven:** none of it has run on a live site or on an owner's server as released. The shop pages, the sign-in pages and the PC in the tests are stand-ins.
 
 ## 0.59.3 — 2026-12-23 — calls turn on on a new server, and an email leaves only from the approved address, iCloud replies go out (web 0.59.3, mail 0.9.17, voice 0.10.0, worker 1.9.3, driver 0.48.1)
 

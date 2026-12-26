@@ -34,7 +34,7 @@ The reply says which machine and why when it matters.
 - Check a machine with `python3 ~/Procurator/browser/browser_worker.py check` (ends with READY).
 
 ## Status
-Proven: the Mac and the PC as browsers, routing your machines first, the cloud fallback. Worker 1.8.1 (driver 0.47.1) ships with 0.57.5; run the installer on each machine after an update. Partly proven: the join code and the Mac package (one new owner's Mac, Dec 22). Not proven: the Windows installer (not yet run on a real PC). The page watch is tested (unit tests, and lab pages in a real Chrome on Linux), not yet proven on the Mac or the PC.
+Proven: the Mac and the PC as browsers, routing your machines first, the cloud fallback. Worker 1.8.1 (driver 0.47.1) ships with 0.57.5; run the installer on each machine after an update. Partly proven: the join code and the Mac package (one new owner's Mac, Dec 22). The Windows installer and the join code on a PC: one new owner's PC, Dec 25. The page watch is tested (unit tests, and lab pages in a real Chrome on Linux), not yet proven on the Mac or the PC.
 
 ## The page watch (worker 1.7.26 and later)
 A website's own scripts can run away: the page uses a whole processor or more, its memory grows, and it stops answering. On Dec 2 one such page reached 14 GB. The worker now looks at its own browsers every 10 seconds and stops a page process that

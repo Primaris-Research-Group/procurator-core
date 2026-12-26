@@ -22,7 +22,7 @@ audience: engineer
 | `PROCURATOR-for-Mac.pkg` | A package with its own Node.js and Python (no Homebrew, no Command Line Tools) that runs the Mac shell installer and opens a **Set Up PROCURATOR** window for the join line | `macpkg/build-mac-pkg.sh`, on a macOS runner by the `release` workflow |
 | `PROCURATOR-for-Windows.cmd` | One file: a `cmd` header, a PowerShell body and the WSL installer inside it. It installs WSL and Ubuntu 24.04 when the PC has none, prepares Ubuntu as root (`--prepare-root`), makes a passwordless, non-administrator Ubuntu user when there is none, then runs the WSL installer as that user | `bundle.py`, from `winpkg/procurator-windows.ps1.in` |
 
-All of them can be run again to update: a computer that already reaches its server keeps its connection, its vault pairing and its sign-ins, and is not asked to join again. The package and the `.cmd` are unsigned previews (**Tested**; the `.cmd` has not yet run on a real PC).
+All of them can be run again to update: a computer that already reaches its server keeps its connection, its vault pairing and its sign-ins, and is not asked to join again. The package and the `.cmd` are unsigned previews (**Partly proven**: each has run on one new owner's computer).
 
 ## Registration
 A computer's key is installed on the server pinned to browser mode (a forced command that can only fetch that computer's browser jobs; no shell). There are three ways to get it there:

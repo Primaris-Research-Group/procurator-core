@@ -11,6 +11,7 @@ since: 0.20.0
 ## The vault (your default way in)
 - Your logins are kept sealed in the vault. When a site asks you to sign in, the assistant calls the vault; **you approve on your phone with Face ID**; the vault opens the login on your machine and types it key by key into the site's own page.
 - The model never sees the password. The vault types only on the address saved with the login.
+- **A saved sign-in link that has died** (sites change them) is only where the vault starts: it tries the link without its ending, then the site's home page and its own Sign In button (0.59.7, worker 1.9.6).
 - Extra fields some sites ask for (an institution, a company code) are saved per login.
 - **Spanish sign-in pages** go by the same rules as English ones, with browser worker 1.9.2 or newer on that computer (dashboard > Machines shows "update"). Tested on copies of pages, not yet proven on many real sites: when one stops, finish it with /webtakeover.
 - **The vault owns only the password.** Whatever the site asks after it (where to send a code, the code itself, "trust this device", "stay signed in?", a security question) the assistant finishes with you in the chat, on every site: it tells you what the site asks, presses the site's own buttons and types the code you send it. No approval card is needed for those steps, and it works with the ordinary browser tools too (0.56.1).
@@ -40,7 +41,7 @@ since: 0.20.0
 | You see | What it means | What to do |
 |---|---|---|
 | "signed out" with a vault hint | The site logged the browser out | Say "use the vault"; approve with Face ID |
-| "wants a human check" | A CAPTCHA or "press and hold" | Clear it yourself at the machine or with `/webtakeover`, then say done |
+| "wants a human check" | An "I am human" box, a CAPTCHA or "press and hold" | Tick it in the PROCURATOR window on that computer, before you approve or within 20 seconds after; the vault then goes on. In a cloud browser use `/webtakeover`. Then ask again |
 | "signed in" but the page shows a sign-in screen | Early "signed in" (VAULT-01) | Send `/webshot`; finish at the machine; tell the administrator |
 | "never signs in with Google, Apple…" | Social sign-in is refused | Use the vault or sign in yourself |
 | "wrong password" / "login is locked" | The site did not accept the password | The vault locks a login after 3 passwords the site refused (failures before sending, human checks and wrong codes do not count). Save the login again on the dashboard's Vault page to unlock it |

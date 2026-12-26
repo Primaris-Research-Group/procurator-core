@@ -1,7 +1,7 @@
 ---
 title: Install on a server
 product: core
-release: 0.59.3
+release: 0.59.7
 status: partly proven
 audience: owner
 ---
@@ -140,7 +140,7 @@ Every step above has one:
 
 - **Proven once, by hand.** On Dec 3, 2026 another person's server was installed from this repository (release 0.56.1, a fresh 4 GB server) and has been in daily use since: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. That run needed four fixes by hand.
 - **Tested on every push.** Release 0.57.0 removed all four, and a fresh-install gate (`bin/install-gate.sh`, the `install-gate` workflow) now runs the whole installer, piped, on a new Ubuntu 24.04 machine on every push, checks the setup link, the gateway and the `procurator` command, runs the installer again as an upgrade, and a third time in Spanish.
-- **Tested, not yet proven.** The Setup guide, joining a computer with a code, the Mac package, the Windows installer, the password import and the API keys page (0.57.4 and 0.57.5) have automated tests and are deployed on the maintainer's server. The installers, setup and dashboard in Spanish (0.58.8) have automated tests only. None of these has been used end to end by a second person on a new server and new computers yet; the Windows installer has not yet run on a real PC.
+- **Tested, not yet proven.** The Setup guide, joining a computer with a code, the Mac package, the Windows installer, the password import and the API keys page (0.57.4 and 0.57.5) have automated tests and are deployed on the maintainer's server. The installers, setup and dashboard in Spanish (0.58.8) have automated tests only. Two new owners have set up a server and added a computer this way, with the maintainer's help and in Spanish: a Mac (December 22) and a Windows PC (December 25).
 - **Not proven.** Turning phone calls on for the first time on a new server, and Google Calendar, Tasks, Contacts, Drive and Docs through the dashboard's Google sign-in: both pass their tests and have not run with a real number or a real Google account. Phone calls, voicemail and Google are proven on the maintainer's server only.
 - **Not in this release.** A test-call button and an **Update** button.
 
