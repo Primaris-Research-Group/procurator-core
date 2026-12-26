@@ -3141,6 +3141,7 @@ class Broker:
         if getattr(self,'_library',None):return self._library
         from library import Library
         self._library=Library(Path(self.path).parent/'library',extractor=self.docs.extract,labels=self.labels)
+        self._library.model=lambda:self.dashboard.model_info().get('primary') if getattr(self,'dashboard',None) else None   # iCloud imports are granted to one model
         from library_notify import Notifier
         self.library_notifier=Notifier(self.provider.telegram,quiet=lambda:bool(self._library.settings().get('quiet')))
         self.docs.on_original=self.library_save_original
@@ -3190,6 +3191,7 @@ class Broker:
             try:
                 import base64
                 data,it=lib.original_bytes(iid)
+                if lib.private(it):continue
                 out=self.look.describe(base64.b64encode(data).decode(),it['mime'])
                 lib.caption_done(iid,out['caption'],out['cost']);done+=1
                 self.log({'key':'library-caption-'+iid,'kind':'other','title':'Described picture for the library: '+it['title'][:120],'status':'completed','refs':[iid]},'web')
@@ -3326,6 +3328,7 @@ class Broker:
         iid=a.get('item')
         if iid not in lib.allowed(scope):raise ValueError('That item is not shared with this conversation.')
         data,it=lib.original_bytes(iid)
+        if lib.private(it):raise ValueError('This file came from the owner\'s iCloud and is not forwarded from chat. They can download it from the dashboard and send it themselves.')
         if it.get('labels'):raise ValueError('This file is labeled (%s) and cannot be attached from chat. Send it yourself from the dashboard.'%', '.join(it['labels']))
         media=self.social_parts()['media']
         try:out=media.put(data,it['title'],source='library')
@@ -3337,6 +3340,8 @@ class Broker:
     def library_call(self,action,a,privileged):
         lib=self.library_parts()
         scope='owner' if privileged and a.get('scope') in (None,'owner') else ('packets' if a.get('scope')=='packets' else 'chat')
+        # Who reads: the plugin says when the session is the owner's own chat (library.mjs scopeOf). Any other session sees no iCloud import.
+        reader='agents' if scope=='chat' and a.get('owner_chat') is not True else scope
         refs=None
         if scope=='packets' and isinstance(a.get('packet'),str):
             try:
@@ -3344,24 +3349,24 @@ class Broker:
                     m=db.execute('SELECT meta FROM missions WHERE slug=?',(a['packet'].lower(),)).fetchone()
                 refs=(json.loads(m['meta'] or '{}').get('references') if m else None) or None
             except Exception:refs=None
-        if action=='library_search':return lib.search(a.get('query'),scope,a.get('collection'),refs,a.get('limit') if isinstance(a.get('limit'),int) and 1<=a.get('limit')<=20 else 8)
+        if action=='library_search':return lib.search(a.get('query'),reader,a.get('collection'),refs,a.get('limit') if isinstance(a.get('limit'),int) and 1<=a.get('limit')<=20 else 8)
         if action=='library_read':
             from guard import wrap
             # 0.56.1 r10c (F4): a picture is read in full (OCR + a vision read of the document) instead of its 80-word search caption.
-            pic=self.library_picture(lib,a,scope,refs)
+            pic=self.library_picture(lib,a,reader,refs)
             if pic is not None:
                 if not privileged:pic['text']=wrap(pic['text'],'library:'+pic['item'])
                 return pic
-            r=lib.read(a.get('item'),a.get('part',0),a.get('offset',0),a.get('max_chars',12000),scope,refs)
+            r=lib.read(a.get('item'),a.get('part',0),a.get('offset',0),a.get('max_chars',12000),reader,refs)
             if not privileged:r['text']=wrap(r['text'],'library:'+r['item'])
             return r
         if action=='library_recent':
-            return lib.recent(a.get('limit') if isinstance(a.get('limit'),int) else 10,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant') else None,scope)
+            return lib.recent(a.get('limit') if isinstance(a.get('limit'),int) else 10,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant','icloud') else None,reader)
         if action=='library_save_output':return self.library_save_output(a,lib,scope)
-        if action=='library_attach':return self.library_attach(a,lib,scope)
+        if action=='library_attach':return self.library_attach(a,lib,reader)
         if action=='library_save_output':return self.library_save_output(a,lib,scope)
         if action=='library_list':
-            out=lib.list(a.get('collection'),None if scope=='owner' else scope,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant') else None,
+            out=lib.list(a.get('collection'),None if scope=='owner' else reader,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant','icloud') else None,
                          a.get('kind') if a.get('kind') in ('document','chat','note','image') else None,a.get('since'),a.get('limit') if isinstance(a.get('limit'),int) else None,a.get('offset') if isinstance(a.get('offset'),int) else 0)
             if scope=='packets' and refs:
                 ok=lib.allowed('packets',refs);out['items']=[i for i in out['items'] if i['id'] in ok]

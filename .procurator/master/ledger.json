@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 1,
- "kept": "6c206481cc55b2c6ad410641104c33860e1edbc4",
+ "cycle": 2,
+ "kept": "150b95e830bc7f710553eabad7512725707314a9",
  "discarded": 0,
  "clean_passes": 0,
  "goals": [
@@ -61,7 +61,7 @@
   {
    "file": "g2-01-original-to-library.sh",
    "goal": "g2",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g3-01-image-analysis.sh",
@@ -120,7 +120,7 @@
     "g2"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "plan"
   },

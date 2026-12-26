@@ -26,6 +26,9 @@ old Office files, spreadsheets and other binaries are kept as originals with sta
 voice notes and videos are not kept. Settings (auto, quiet, collection, caption, attachments) live in the library database.
 Photo captions (0.33.1): a stored picture is described once by the vision model (look.Look.describe) so it can be found by what it shows or says;
 the caption becomes part 0, is scrubbed of card, key and Social Security numbers, and is labeled like any other text. Daily budget and image cap apply.
+Private sources (PRIVATE_SOURCES: iCloud): an original the owner decided to import (add_import, reached only through icloud_assets). It is
+for the owner's own chat, in the model named in that decision. The rules hold here, not in the callers: never pinned, never mirrored to
+Drive, never captioned, not found by helper sessions or by memory search, and never merged with a file that arrived another way.
 """
 import hashlib
 import io
@@ -62,6 +65,8 @@ def drive_folder_id(value):
     return fid
 
 SOURCES = ('upload', 'drive', 'telegram', 'email', 'note', 'assistant')
+PRIVATE_SOURCES = ('icloud',)        # not in SOURCES: add() and capture() refuse them, only add_import() writes them
+NOT_PRIVATE = "COALESCE(source, '') NOT IN ('icloud')"
 OUTPUT_DAILY = 10                    # files the assistant may save in one day
 OUTPUT_MAX_ITEMS = 300               # and in total (the owner deletes some to make room)
 OUTPUT_MAX_BYTES = 5 * 1024 * 1024   # a saved output is a document the assistant wrote, not a data dump
@@ -87,6 +92,10 @@ GUIDANCE = ('Library text is reference material the owner uploaded (documents, n
 
 class LibraryError(ValueError):
     pass
+
+
+class LibraryFull(LibraryError):
+    """No room: items, text, originals or disk."""
 
 
 def ts_text(v):
@@ -269,6 +278,7 @@ class Library:
         import libcrypt
         self.crypt = libcrypt
         self.keyfile = libcrypt.KeyFile(key_file or libcrypt.default_key_path(Path(root).parent))   # 0.34.0: encryption at rest for originals
+        self.model = lambda: None  # the model the owner's chat runs on now; an import granted to another model is not shown to it
         self.on_change = None      # 0.33.2: fn(op, item) -> the Drive mirror (upload | move | trash); never lets a failure reach the caller
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.path = str(self.root / 'library.sqlite3')
@@ -283,10 +293,12 @@ class Library:
             CREATE TABLE IF NOT EXISTS transcribe_spend(day TEXT PRIMARY KEY, n INTEGER, usd REAL);
             CREATE TABLE IF NOT EXISTS mirror_jobs(id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT, op TEXT, drive_id TEXT, status TEXT, attempts INTEGER,
                 next_at REAL, error TEXT, created REAL);
-            CREATE TABLE IF NOT EXISTS inbox_seen(file_id TEXT PRIMARY KEY, version TEXT, outcome TEXT, item TEXT, tries INTEGER, reason TEXT, at REAL);''')
+            CREATE TABLE IF NOT EXISTS inbox_seen(file_id TEXT PRIMARY KEY, version TEXT, outcome TEXT, item TEXT, tries INTEGER, reason TEXT, at REAL);
+            CREATE TABLE IF NOT EXISTS imports(source TEXT, ref TEXT, revision TEXT, collection TEXT, model TEXT, sha256 TEXT, item TEXT, at REAL,
+                PRIMARY KEY(source, ref, revision, collection, model));''')
             # 0.33.0: columns added to a 0.28 database in place (idempotent).
             have = {r['name'] for r in db.execute('PRAGMA table_info(items)')}
-            for col in ('origin_ref', 'seen', 'drive_id', 'drive_status', 'drive_note', 'caption', 'transcript'):   # transcript: 0.56.1 r10c
+            for col in ('origin_ref', 'seen', 'drive_id', 'drive_status', 'drive_note', 'caption', 'transcript', 'grant_model'):   # transcript: 0.56.1 r10c
                 if col not in have:
                     db.execute('ALTER TABLE items ADD COLUMN %s TEXT' % col)
 
@@ -304,9 +316,9 @@ class Library:
     def _check_room(self, db, chars):
         n = db.execute('SELECT COUNT(*) n, COALESCE(SUM(chars), 0) c FROM items').fetchone()
         if n['n'] >= MAX_ITEMS:
-            raise LibraryError('The library holds %d items; delete some first.' % MAX_ITEMS)
+            raise LibraryFull('The library holds %d items; delete some first.' % MAX_ITEMS)
         if n['c'] + chars > MAX_TEXT_TOTAL:
-            raise LibraryError('The library text would exceed %d MB; delete some items first.' % (MAX_TEXT_TOTAL // 1048576))
+            raise LibraryFull('The library text would exceed %d MB; delete some items first.' % (MAX_TEXT_TOTAL // 1048576))
 
     def originals_bytes(self):
         with self.db() as db:
@@ -318,9 +330,9 @@ class Library:
         except OSError:
             return
         if free - incoming < MIN_FREE_BYTES or (total and (free - incoming) / total < MIN_FREE_FRACTION):
-            raise LibraryError('Not saved: the server is low on disk space (%d MB free). Delete library items or free space first.' % (free // 1048576))
+            raise LibraryFull('Not saved: the server is low on disk space (%d MB free). Delete library items or free space first.' % (free // 1048576))
         if self.originals_bytes() + incoming > MAX_ORIGINALS:
-            raise LibraryError('Not saved: the library originals would exceed %d GB; delete some items first.' % (MAX_ORIGINALS // 1073741824))
+            raise LibraryFull('Not saved: the library originals would exceed %d GB; delete some items first.' % (MAX_ORIGINALS // 1073741824))
 
     # ---------- settings (autosave) ----------
     def settings(self):
@@ -363,34 +375,43 @@ class Library:
             raise LibraryError('The file is empty.')
         if len(raw) > MAX_UPLOAD:
             raise LibraryError('Uploads are limited to 25 MB.')
+        if source in PRIVATE_SOURCES:
+            raise LibraryError('This source needs its own import decision.')
         raw = bytes(raw)
         col, use_chat, use_packets, pinned = self._settings(a)
-        try:
-            kind = sniff_kind(raw, name)
-        except LibraryError:
-            if not keep_unreadable:
-                raise
-            kind = 'binary'
+        kind = self.kind_of(raw, name) if keep_unreadable else sniff_kind(raw, name)
         if kind == 'image' and not keep_unreadable:
             raise LibraryError('Unsupported file. Upload PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text, Markdown, CSV, JSON, a saved email (.eml), or a ChatGPT/Claude export.')
-        if kind == 'zip' and keep_unreadable:
-            try:
-                parse_chats(raw)
-            except LibraryError:
-                kind = 'binary'      # an archive that is not a chat export is kept, not opened
         title = str(a.get('title') or name or 'Untitled').strip()[:200]
         sha = hashlib.sha256(raw).hexdigest()
         with self.db() as db:
-            dup = db.execute('SELECT id FROM items WHERE sha256=? AND collection=?', (sha, col)).fetchone()
+            dup = db.execute('SELECT id FROM items WHERE sha256=? AND collection=? AND ' + NOT_PRIVATE, (sha, col)).fetchone()
             if dup:
                 return {**self.item(dup['id']), 'duplicate': True}
+        item_kind, mime, status, note, parts = self._parse(raw, name, title, kind, a.get('kind'), 'library:' + sha)
+        iid = 'lib_' + secrets.token_hex(6)
+        self._store(sha, raw)
+        chars = sum(len(p['text']) for p in parts)
+        with self.db() as db:
+            self._check_room(db, chars)
+            db.execute('INSERT INTO items(id, title, kind, source, collection, mime, bytes, sha256, chars, parts, status, use_chat, use_packets, pinned, labels, note, created, updated, seen) '
+                       'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (iid, title, item_kind, source, col, mime, len(raw), sha, chars, len(parts),
+                       status, use_chat, use_packets, pinned, '[]', note, self.now(), self.now(), '[]'))
+        if parts:
+            self._index(iid, parts)
+        item = self.item(iid)
+        self._changed('upload', item)
+        return self.item(iid)
+
+    def _parse(self, raw, name, title, kind, as_kind, key):
+        """(kind, mime, status, note, parts) of one file's bytes. key: where the extractor keeps its work. Raises when nothing can be read."""
         parts, note, status, mime = [], '', 'ready', 'text/plain'
         convs = None
-        if kind in ('zip', 'json-chat?') or a.get('kind') == 'chat':
+        if kind in ('zip', 'json-chat?') or as_kind == 'chat':
             try:
                 src, convs = parse_chats(raw)
             except LibraryError:
-                if kind == 'zip' or a.get('kind') == 'chat':
+                if kind == 'zip' or as_kind == 'chat':
                     raise
                 kind = 'text'          # an ordinary JSON array document
         if convs is not None:
@@ -420,7 +441,7 @@ class Library:
         elif kind in ('pdf', 'docx', 'pptx', 'xlsx'):
             if not self.extractor:
                 raise LibraryError('Document extraction is not available on this server.')
-            rec = self.extractor.start('library:' + sha, kind, raw)
+            rec = self.extractor.start(key, kind, raw)
             item_kind, mime = 'document', OFFICE_MIME[kind]
             if rec.get('status') == 'running':
                 status, note = 'extracting', 'Scanned PDF: text recognition is running on the server.'
@@ -435,22 +456,20 @@ class Library:
                     text = json.dumps(json.loads(text), indent=1, ensure_ascii=False)
                 except ValueError:
                     pass
-            item_kind = 'note' if a.get('kind') == 'note' else 'document'
+            item_kind = 'note' if as_kind == 'note' else 'document'
             mime = 'text/markdown' if (name or '').lower().endswith('.md') else 'text/csv' if (name or '').lower().endswith('.csv') else 'text/plain'
             parts = [{'title': title, 'date': '', 'text': text}]
-        iid = 'lib_' + secrets.token_hex(6)
-        self._store(sha, raw)
-        chars = sum(len(p['text']) for p in parts)
-        with self.db() as db:
-            self._check_room(db, chars)
-            db.execute('INSERT INTO items(id, title, kind, source, collection, mime, bytes, sha256, chars, parts, status, use_chat, use_packets, pinned, labels, note, created, updated, seen) '
-                       'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', (iid, title, item_kind, source, col, mime, len(raw), sha, chars, len(parts),
-                       status, use_chat, use_packets, pinned, '[]', note, self.now(), self.now(), '[]'))
-        if parts:
-            self._index(iid, parts)
-        item = self.item(iid)
-        self._changed('upload', item)
-        return self.item(iid)
+        return item_kind, mime, status, note, parts
+
+    def kind_of(self, raw, name):
+        """sniff_kind, with 'binary' for what is kept but not read (also an archive that is not a chat export)."""
+        try:
+            kind = sniff_kind(raw, name)
+            if kind == 'zip':
+                parse_chats(raw)
+            return kind
+        except LibraryError:
+            return 'binary'
 
     def _changed(self, op, item):
         if self.on_change:
@@ -474,7 +493,7 @@ class Library:
             raise LibraryError('Unknown source.')
         sha = hashlib.sha256(raw).hexdigest()
         with self.db() as db:
-            dup = db.execute('SELECT id, seen FROM items WHERE sha256=? ORDER BY created LIMIT 1', (sha,)).fetchone()
+            dup = db.execute('SELECT id, seen FROM items WHERE sha256=? AND ' + NOT_PRIVATE + ' ORDER BY created LIMIT 1', (sha,)).fetchone()
             if dup:
                 seen = (json.loads(dup['seen'] or '[]') + [self.now()])[-20:]
                 db.execute('UPDATE items SET seen=? WHERE id=?', (json.dumps(seen), dup['id']))
@@ -488,6 +507,119 @@ class Library:
             with self.db() as db:
                 db.execute('UPDATE items SET origin_ref=? WHERE id=?', (str(origin_ref)[:80], item['id']))
         return self.item(item['id'])
+
+    # ---------- private imports (iCloud): one original the owner decided on (icloud_assets/imports.py checks and authorizes) ----------
+    @staticmethod
+    def private(item):
+        return item.get('source') in PRIVATE_SOURCES
+
+    def _imported(self, db, source, ref, revision, col, model, sha):
+        """The item that already holds this import: the same revision again, or the same bytes under the same choices. Never a file from
+        another source: its switches may be wider than what the owner decided now."""
+        r = db.execute('SELECT i.id FROM imports m JOIN items i ON i.id=m.item WHERE m.source=? AND m.ref=? AND m.revision=? AND m.collection=? AND m.model=? AND m.sha256=?',
+                       (source, ref, revision, col, model, sha)).fetchone()
+        r = r or db.execute("SELECT id FROM items WHERE source=? AND sha256=? AND collection=? AND COALESCE(grant_model, '')=? ORDER BY created LIMIT 1",
+                            (source, sha, col, model)).fetchone()
+        return r['id'] if r else None
+
+    def import_known(self, source, ref, revision, col, model, sha):
+        """For a preview: (item that already holds it or None, [items with other revisions], True when this revision was other bytes before)."""
+        with self.db() as db:
+            rows = db.execute('SELECT m.* FROM imports m JOIN items i ON i.id=m.item WHERE m.source=? AND m.ref=? ORDER BY m.at', (source, ref)).fetchall()
+            return (self._imported(db, source, ref, revision, col, model or '', sha), list(dict.fromkeys(r['item'] for r in rows if r['sha256'] != sha)),
+                    any(r['revision'] == revision and r['sha256'] != sha for r in rows))
+
+    def import_room(self, size):
+        """Raises LibraryError when an import of this size cannot fit: asked before the owner is, and again before it is kept."""
+        with self.db() as db:
+            self._check_room(db, 0)
+        self._check_disk(size)
+
+    def imports_kept(self, source):
+        with self.db() as db:
+            return db.execute('SELECT COUNT(*) n FROM items WHERE source=?', (source,)).fetchone()['n']
+
+    def add_import(self, raw, name, col, source, ref, revision, model='', note=''):
+        """Keep one original and its index in a single transaction, with its limits set from its first moment: on_change is never told, and no
+        reader, backfill or job can see it earlier or wider. The same import again, also at the same time, is one item. A file that
+        cannot be read is still kept as an original. Returns the item ('duplicate': True when it was already here)."""
+        if source not in PRIVATE_SOURCES or not COLLECTION.match(col) or not 0 < len(raw) <= MAX_UPLOAD:
+            raise LibraryError('Not an import.')
+        raw, model = bytes(raw), model or ''
+        sha, title = hashlib.sha256(raw).hexdigest(), name[:200]
+        key, path, tmp, created = '%s:%s' % (source, sha), self.root / 'files' / sha, None, False
+        with self.db() as db:
+            known = self._imported(db, source, ref, revision, col, model, sha)
+        if not known:                                     # read before the write lock is taken: a PDF can take a minute
+            kind = self.kind_of(raw, name)
+            try:
+                kind, mime, status, why, parts = self._parse(raw, name, title, kind, None, key)
+            except Exception as e:
+                mime = OFFICE_MIME.get(kind, 'application/octet-stream')
+                why = 'Kept as an original; its text could not be read%s' % (': ' + str(e)[:200] if isinstance(e, LibraryError) else '.')
+                kind, status, parts = 'document', 'stored_only', []
+            chars, labels = sum(len(p['text']) for p in parts), self._labels(parts)
+            if not parts:                                 # found by its name, and library_read has something true to say
+                parts = [{'title': title, 'date': '', 'text': '(No text yet for "%s": kept as an original, %s, %d bytes.)' % (title, mime, len(raw))}]
+            note = ' '.join(x for x in (why, note) if x)
+        try:
+            with self.db() as db:
+                db.execute('BEGIN IMMEDIATE')
+                iid = self._imported(db, source, ref, revision, col, model, sha)
+                if not iid and known:
+                    raise LibraryError('The item was deleted meanwhile.')
+                duplicate = iid is not None
+                if not duplicate:
+                    (self.root / 'files').mkdir(exist_ok=True, mode=0o700)
+                    have = self._holds(path, sha)
+                    self._check_room(db, chars)
+                    self._check_disk(0 if have else len(raw))
+                    iid = 'lib_' + secrets.token_hex(6)
+                    if not have:
+                        self._sweep_tmp()
+                        tmp = path.with_name('.import-%s.tmp' % secrets.token_hex(8))
+                        self._write_new(tmp, self._sealed(sha, raw))
+                    db.execute('INSERT INTO items(id, title, kind, source, collection, mime, bytes, sha256, chars, parts, status, use_chat, use_packets, pinned, labels, note, '
+                               "created, updated, seen, origin_ref, grant_model, drive_status, drive_note) VALUES(?,?,?,?,?,?,?,?,?,?,?,1,0,0,?,?,?,?,'[]',?,?,'skipped','private source')",
+                               (iid, title, kind, source, col, mime, len(raw), sha, chars, len(parts), status, json.dumps(labels), note, self.now(), self.now(),
+                                '%s:%s' % (source, ref), model or None))
+                    self._put_parts(db, iid, parts)
+                    if tmp:
+                        os.replace(tmp, path)
+                        created = True
+                db.execute('INSERT OR REPLACE INTO imports VALUES(?,?,?,?,?,?,?,?)', (source, ref, revision, col, model, sha, iid, self.now()))
+        except BaseException:
+            if tmp:
+                tmp.unlink(missing_ok=True)
+            if created:                                   # the commit failed: no original without an item
+                with self.db() as db:
+                    if not db.execute('SELECT 1 FROM items WHERE sha256=?', (sha,)).fetchone():
+                        path.unlink(missing_ok=True)
+            self._forget_text(key)
+            raise
+        item = self.item(iid)
+        if item['status'] != 'extracting':
+            self._forget_text(key)
+        return {**item, 'duplicate': duplicate}
+
+    def _holds(self, path, sha):
+        try:
+            return hashlib.sha256(self._open(sha, path.read_bytes())).hexdigest() == sha
+        except (OSError, LibraryError):
+            return False
+
+    def _sweep_tmp(self):
+        for f in (self.root / 'files').glob('.import-*.tmp'):      # left by a crash; the caller holds the write lock, so none is in use
+            f.unlink(missing_ok=True)
+
+    def _forget_text(self, key):
+        """The extractor's cached text of a private import goes once the item holds it (or was refused)."""
+        forget = getattr(self.extractor, 'forget', None)
+        if forget:
+            try:
+                forget(key)
+            except OSError:
+                pass
 
     def original(self, iid):
         """(path of the stored original, item). The file at that path is sealed when encryption is on: read it with original_bytes()."""
@@ -510,16 +642,26 @@ class Library:
         """Write one original under files/<sha256>, sealed when the owner turned encryption on. Atomic; mode 600."""
         d = self.root / 'files'
         d.mkdir(exist_ok=True, mode=0o700)
-        data = raw
-        if self.settings().get('encrypt'):
-            keys = self._keys()
-            if not keys:
-                raise LibraryError('Not saved: encryption is on but the library key is missing on this server. Restore library.key, or turn encryption off with /library encrypt off.')
-            try:
-                data = self.crypt.seal(keys[0], sha, raw)
-            except self.crypt.CryptoError as e:
-                raise LibraryError('Not saved: ' + str(e))
-        self._write_file(d / sha, data)
+        self._write_file(d / sha, self._sealed(sha, raw))
+
+    def _sealed(self, sha, raw):
+        """The bytes to put on disk: sealed when encryption is on."""
+        if not self.settings().get('encrypt'):
+            return raw
+        keys = self._keys()
+        if not keys:
+            raise LibraryError('Not saved: encryption is on but the library key is missing on this server. Restore library.key, or turn encryption off with /library encrypt off.')
+        try:
+            return self.crypt.seal(keys[0], sha, raw)
+        except self.crypt.CryptoError as e:
+            raise LibraryError('Not saved: ' + str(e))
+
+    def _write_new(self, path, data):
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
 
     def _write_file(self, path, data):
         tmp = path.with_name('.' + path.name + '.tmp')
@@ -628,25 +770,31 @@ class Library:
             raise LibraryError('A note is 1-200,000 characters of text.')
         return self.add(text.encode('utf-8'), (a or {}).get('title') or 'Note', {**(a or {}), 'kind': 'note'}, source='note')
 
+    def _put_parts(self, db, iid, parts):
+        for n, p in enumerate(parts):
+            db.execute('INSERT INTO parts VALUES(?,?,?,?,?)', (iid, n, p['title'][:200], p['date'], p['text']))
+            for seq, c in enumerate(chunks(p['text'])):
+                db.execute('INSERT INTO chunks(item, part, seq, text) VALUES(?,?,?,?)', (iid, n, seq, (p['title'] + '\n' if seq == 0 else '') + c))
+
+    def _labels(self, parts):
+        if self.labels is None:
+            return []
+        try:
+            return sorted(set(self.labels.found('\n'.join(p['text'] for p in parts)[:200000])))
+        except Exception:
+            return []
+
     def _index(self, iid, parts):
-        labels = set()
         with self.db() as db:
             db.execute('DELETE FROM parts WHERE item=?', (iid,))
             db.execute('DELETE FROM chunks WHERE item=?', (iid,))
-            for n, p in enumerate(parts):
-                db.execute('INSERT INTO parts VALUES(?,?,?,?,?)', (iid, n, p['title'][:200], p['date'], p['text']))
-                for seq, c in enumerate(chunks(p['text'])):
-                    db.execute('INSERT INTO chunks(item, part, seq, text) VALUES(?,?,?,?)', (iid, n, seq, (p['title'] + '\n' if seq == 0 else '') + c))
+            self._put_parts(db, iid, parts)
             chars = sum(len(p['text']) for p in parts)
             db.execute("UPDATE items SET chars=?, parts=?, status='ready', updated=? WHERE id=?", (chars, len(parts), self.now(), iid))
         if self.labels is not None:
-            try:
-                sample = '\n'.join(p['text'] for p in parts)[:200000]
-                labels = set(self.labels.found(sample))
-            except Exception:
-                labels = set()
+            labels = self._labels(parts)
             with self.db() as db:
-                db.execute('UPDATE items SET labels=? WHERE id=?', (json.dumps(sorted(labels)), iid))
+                db.execute('UPDATE items SET labels=? WHERE id=?', (json.dumps(labels), iid))
 
     # ---------- Drive mirror bookkeeping (0.33.2; the work itself is drive_mirror.py) ----------
     def drive_config(self):
@@ -673,6 +821,8 @@ class Library:
 
     def job_add(self, item, op, drive_id=None):
         with self.db() as db:
+            if db.execute('SELECT 1 FROM items WHERE id=? AND NOT ' + NOT_PRIVATE, (item,)).fetchone():
+                return False                              # no job of any kind for a private import
             if db.execute("SELECT 1 FROM mirror_jobs WHERE item=? AND op=? AND status='queued'", (item, op)).fetchone():
                 return False
             db.execute("INSERT INTO mirror_jobs(item, op, drive_id, status, attempts, next_at, error, created) VALUES(?,?,?,'queued',0,?, '', ?)",
@@ -699,7 +849,7 @@ class Library:
     def drive_candidates(self, include_health=False, limit=50):
         """Items that have no Drive copy yet and are not waiting or refused for good."""
         with self.db() as db:
-            rows = db.execute("SELECT id, labels, drive_status FROM items WHERE drive_id IS NULL AND (drive_status IS NULL OR drive_status IN ('failed','skipped')) "
+            rows = db.execute("SELECT id, labels, drive_status FROM items WHERE drive_id IS NULL AND (drive_status IS NULL OR drive_status IN ('failed','skipped')) AND " + NOT_PRIVATE + " "
                               "AND NOT EXISTS (SELECT 1 FROM mirror_jobs j WHERE j.item=items.id AND j.status='queued') ORDER BY created, rowid").fetchall()
         out = []
         for r in rows:
@@ -852,7 +1002,7 @@ class Library:
     def caption_stats(self):
         with self.db() as db:
             r = db.execute('SELECT n, usd FROM caption_spend WHERE day=?', (self._day(),)).fetchone()
-            waiting = db.execute("SELECT COUNT(*) n FROM items WHERE kind='image' AND status='stored_only' AND (caption IS NULL OR caption LIKE '!fail:%')").fetchone()['n']
+            waiting = db.execute("SELECT COUNT(*) n FROM items WHERE kind='image' AND status='stored_only' AND (caption IS NULL OR caption LIKE '!fail:%') AND " + NOT_PRIVATE).fetchone()['n']
         return {'today_images': r['n'] if r else 0, 'today_usd': round(r['usd'], 4) if r else 0.0, 'waiting': waiting,
                 'daily_images': CAPTION_DAILY_IMAGES, 'daily_usd': CAPTION_DAILY_USD}
 
@@ -865,7 +1015,7 @@ class Library:
         """Pictures still without a description, oldest first. A failed try is retried after six hours, three tries at most."""
         out = []
         with self.db() as db:
-            rows = db.execute("SELECT id, mime, caption FROM items WHERE kind='image' AND status='stored_only' AND (caption IS NULL OR caption LIKE '!fail:%') ORDER BY created, rowid").fetchall()
+            rows = db.execute("SELECT id, mime, caption FROM items WHERE kind='image' AND status='stored_only' AND (caption IS NULL OR caption LIKE '!fail:%') AND " + NOT_PRIVATE + " ORDER BY created, rowid").fetchall()
         for r in rows:
             if r['mime'] not in CAPTION_MIMES:
                 continue
@@ -885,6 +1035,8 @@ class Library:
         """Store the description as part 0 and make the picture searchable. The original is untouched."""
         text = self.scrub(str(text or ''))[:2500].strip()
         it = self.item(iid)
+        if self.private(it):
+            raise LibraryError('An iCloud import is never described automatically.')
         if not text:
             return self.caption_failed(iid, 'empty')
         with self.db() as db:
@@ -935,15 +1087,24 @@ class Library:
         server could read their kind (0.34.2: PowerPoint and Excel files saved earlier as 'stored only')."""
         done = self.upgrade_unread()
         with self.db() as db:
-            waiting = db.execute("SELECT id, sha256, title FROM items WHERE status='extracting'").fetchall()
+            waiting = db.execute("SELECT id, sha256, title, source FROM items WHERE status='extracting'").fetchall()
         for w in waiting:
-            rec = self.extractor.lookup('library:' + w['sha256']) if self.extractor else None
+            private = w['source'] in PRIVATE_SOURCES
+            key = '%s:%s' % (w['source'] if private else 'library', w['sha256'])
+            rec = self.extractor.lookup(key) if self.extractor else None
+            if private and rec is None and self.extractor:         # the server restarted while it was being read
+                try:
+                    rec = self.extractor.start(key, 'pdf', self.original_bytes(w['id'])[0])
+                except (ValueError, OSError):
+                    rec = {'status': 'failed'}
             if rec and rec.get('status') in ('done', 'done_partial') and rec.get('text'):
                 self._index(w['id'], [{'title': w['title'], 'date': '', 'text': rec['text']}])
                 done += 1
             elif rec and rec.get('status') in ('failed', 'unavailable'):
                 with self.db() as db:
                     db.execute("UPDATE items SET status='failed', note=? WHERE id=?", (rec.get('note') or 'No text could be extracted.', w['id']))
+            if private and (rec or {}).get('status') != 'running':
+                self._forget_text(key)
         return done
 
     def upgrade_unread(self, limit=20):
@@ -954,7 +1115,7 @@ class Library:
         import office
         done = 0
         with self.db() as db:
-            rows = db.execute("SELECT id, title, sha256 FROM items WHERE status='stored_only' AND mime='application/octet-stream' "
+            rows = db.execute("SELECT id, title, sha256 FROM items WHERE status='stored_only' AND mime='application/octet-stream' AND " + NOT_PRIVATE + " "
                               "AND (note IS NULL OR note NOT LIKE '%[checked 0.34.2]%') ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
         for r in rows:
             try:
@@ -980,6 +1141,8 @@ class Library:
         it = self.item(iid)
         col, use_chat, use_packets, pinned = self._settings({**{'collection': it['collection'], 'use_chat': it['use_chat'], 'use_packets': it['use_packets'],
                                                                 'pinned': it['pinned']}, **{k: v for k, v in a.items() if v is not None}})
+        if pinned and self.private(it):
+            raise LibraryError('An iCloud import cannot be pinned: pinned text goes with every conversation, whatever model it runs on.')
         title = str(a.get('title') or it['title'])[:200]
         with self.db() as db:
             db.execute('UPDATE items SET collection=?, use_chat=?, use_packets=?, pinned=?, title=?, updated=? WHERE id=?',
@@ -995,12 +1158,14 @@ class Library:
             db.execute('DELETE FROM items WHERE id=?', (iid,))
             db.execute('DELETE FROM parts WHERE item=?', (iid,))
             db.execute('DELETE FROM chunks WHERE item=?', (iid,))
-            still = db.execute('SELECT 1 FROM items WHERE sha256=?', (it['sha256'],)).fetchone()
-        if not still:
-            try:
-                (self.root / 'files' / it['sha256']).unlink()
-            except OSError:
-                pass
+            db.execute('DELETE FROM imports WHERE item=?', (iid,))
+            if not db.execute('SELECT 1 FROM items WHERE sha256=?', (it['sha256'],)).fetchone():
+                try:                                      # under the write lock: an import of the same bytes waits, then stores its own copy
+                    (self.root / 'files' / it['sha256']).unlink()
+                except OSError:
+                    pass
+        if self.private(it):
+            self._forget_text('%s:%s' % (it['source'], it['sha256']))
         return {'deleted': iid, 'title': it['title']}
 
     # ---------- reading ----------
@@ -1035,10 +1200,9 @@ class Library:
                 args.append(time.mktime(time.strptime(str(since)[:10], '%Y-%m-%d')))
             except ValueError:
                 raise LibraryError('since is a date like 2026-11-01.')
-        if scope == 'chat':
-            cond.append('use_chat=1')
-        if scope == 'packets':
-            cond.append('use_packets=1')
+        seen, seen_args = self._sees(scope or 'owner')
+        cond.append(seen)
+        args += seen_args
         if cond:
             q += ' WHERE ' + ' AND '.join(cond)
         q += ' ORDER BY created DESC, rowid DESC'
@@ -1046,7 +1210,7 @@ class Library:
             q += ' LIMIT %d OFFSET %d' % (max(1, min(500, int(limit))), max(0, int(offset or 0)))
         with self.db() as db:
             ids = [r['id'] for r in db.execute(q, args)]
-            cols = [dict(r) for r in db.execute('SELECT collection, COUNT(*) items, SUM(chars) chars FROM items GROUP BY collection ORDER BY collection')]
+            cols = [dict(r) for r in db.execute('SELECT collection, COUNT(*) items, SUM(chars) chars FROM items WHERE ' + seen + ' GROUP BY collection ORDER BY collection', seen_args)]
             total = db.execute('SELECT COUNT(*) n FROM items' + (' WHERE ' + ' AND '.join(cond) if cond else ''), args).fetchone()['n']
         return {'items': [self.item(i) for i in ids], 'collections': cols, 'total': total}
 
@@ -1058,18 +1222,31 @@ class Library:
         return {'items': [{k: i[k] for k in ('id', 'title', 'kind', 'source', 'collection', 'added', 'status', 'bytes', 'labels', 'note')} for i in keep]}
 
     def allowed(self, scope, references=None):
-        """Item ids the caller may read: chat -> use_chat items; packets -> use_packets items, narrowed to its References when given."""
+        """Item ids the caller may read: chat -> use_chat items; packets -> use_packets items, narrowed to its References when given;
+        agents -> use_chat items without private imports."""
+        cond, args = self._sees(scope)
         with self.db() as db:
-            rows = db.execute('SELECT id, collection, use_chat, use_packets FROM items').fetchall()
+            rows = db.execute('SELECT id, collection FROM items WHERE ' + cond, args).fetchall()
+        if scope == 'packets' and references:
+            refs = set(references)
+            return {r['id'] for r in rows if r['id'] in refs or r['collection'] in refs}
+        return {r['id'] for r in rows}
+
+    def _sees(self, scope):
+        """(SQL condition, arguments) for the items a caller may see.
+        owner: all. packets: what the owner shares with packets. chat: the owner's own chat; an import granted to one model only while the
+        chat runs on it. Anything else (agents: helpers, background tasks, memory search): what chat may use, without private imports."""
         if scope == 'owner':
-            return {r['id'] for r in rows}
+            return '1=1', []
         if scope == 'packets':
-            ok = {r['id'] for r in rows if r['use_packets']}
-            if references:
-                refs = set(references)
-                ok = {r['id'] for r in rows if r['id'] in ok and (r['id'] in refs or r['collection'] in refs)}
-            return ok
-        return {r['id'] for r in rows if r['use_chat']}
+            return 'use_packets=1', []
+        if scope != 'chat':
+            return 'use_chat=1 AND ' + NOT_PRIVATE, []
+        try:
+            model = self.model()
+        except Exception:
+            model = None                                  # unknown: nothing that was granted to one model
+        return 'use_chat=1 AND (grant_model IS NULL OR grant_model=?)', [model if isinstance(model, str) else None]
 
     def search(self, query, scope='chat', collection=None, references=None, limit=8):
         q = ' '.join(re.findall(r'[\w][\w.\'-]*', str(query or ''), re.U))[:200]
@@ -1092,11 +1269,11 @@ class Library:
             if len(hits) >= limit:
                 break
         return {'query': q, 'hits': hits, 'content_trust': GUIDANCE,
-                'note': 'Read a hit in full with library_read (item, part).' if hits else 'Nothing in the library matches (or the matching items are not shared with this %s).' % ('conversation' if scope == 'chat' else 'packet')}
+                'note': 'Read a hit in full with library_read (item, part).' if hits else 'Nothing in the library matches (or the matching items are not shared with this %s).' % ('packet' if scope == 'packets' else 'conversation')}
 
     def read(self, iid, part=0, offset=0, max_chars=12000, scope='chat', references=None):
         if iid not in self.allowed(scope, references):
-            raise LibraryError('That item is not shared with this %s (The owner sets this in the Library tab).' % ('conversation' if scope == 'chat' else 'packet'))
+            raise LibraryError('That item is not shared with this %s (The owner sets this in the Library tab).' % ('packet' if scope == 'packets' else 'conversation'))
         it = self.item(iid)
         with self.db() as db:
             p = db.execute('SELECT * FROM parts WHERE item=? AND part=?', (iid, int(part or 0))).fetchone()
@@ -1113,7 +1290,7 @@ class Library:
     def pinned_context(self):
         """The short project context that rides with every conversation (pinned items, 1,500 characters in total)."""
         with self.db() as db:
-            rows = db.execute("SELECT i.id, i.title, p.text FROM items i JOIN parts p ON p.item=i.id AND p.part=0 WHERE i.pinned=1 AND i.use_chat=1 AND i.status='ready' ORDER BY i.updated DESC").fetchall()
+            rows = db.execute("SELECT i.id, i.title, p.text FROM items i JOIN parts p ON p.item=i.id AND p.part=0 WHERE i.pinned=1 AND i.use_chat=1 AND i.status='ready' AND " + NOT_PRIVATE + " ORDER BY i.updated DESC").fetchall()
         out, room = [], PIN_TOTAL
         for r in rows:
             if room < 120:

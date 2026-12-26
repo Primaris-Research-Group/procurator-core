@@ -30,7 +30,8 @@ import threading
 import time
 from pathlib import Path
 
-from .policy import BIND, KINDS, READS, REF, route, select
+from .policy import BIND, KINDS, PREVIEWS, READS, REF, route, select
+from .staging import Full
 
 JOB = 'icloud_assets'
 CAPABILITY = 'icloud-assets.v1'
@@ -204,10 +205,10 @@ class WindowsSource:
         if not pin:
             raise Refused('unpaired')
         h = self._hello(machine)
-        live = {**h['bind'], 'online': True, 'enabled': h['enabled']}
-        if h['scope'] != pin['scope'] or route(pin['bind'], live, op) != 'windows':
+        live, want = {**h['bind'], 'online': True, 'enabled': h['enabled']}, 'preview' if op in PREVIEWS else 'windows'
+        if h['scope'] != pin['scope'] or route(pin['bind'], live, op) != want:
             raise Refused('off' if not h['enabled'] else 'mismatch')
-        if route(pin['bind'], {**live, 'model': self.model()}, op) != 'windows':       # the model selected here, not the PC's word
+        if route(pin['bind'], {**live, 'model': self.model()}, op) != want:       # the model selected here, not the PC's word
             raise Refused('mismatch')
         return pin
 
@@ -250,12 +251,45 @@ class WindowsSource:
         finally:
             self.reading.release()
 
+    def stage(self, machine, kind, ref, rev, staging, hydrate=False):
+        """One item's bytes into private staging, for an import preview: frame by frame from the PC to a file on Core, never through a chat,
+        a model, a web address or another service. {'status': 'staged', 'stage': id, ...} or a fixed word; anything but a complete, checked
+        transfer leaves nothing behind."""
+        if kind not in KINDS or not isinstance(ref, str) or not REF.fullmatch(ref) or not isinstance(rev, str) or not 0 < len(rev) <= 64:
+            return {'status': 'denied'}
+        if not self.reading.acquire(blocking=False):
+            return {'status': 'busy'}
+        held, done = [], False
+
+        def sink(size):
+            held.append(staging.begin(size))
+            return held[0].write
+        try:
+            r = self._read(machine, 'library.import', kind, ref, rev, hydrate is True, sink)
+            if r['status'] == 'ok':
+                pin = self.pinned(machine)
+                if not pin:                              # taken away in this very moment
+                    raise Refused('unpaired')
+                staging.finish(held[0], {**{k: r[k] for k in ('id', 'rev', 'name', 'size', 'sha256')}, 'model': pin['bind']['model']})
+                done = True
+                r = {**r, 'status': 'staged', 'stage': held[0].id}
+            return r
+        except (Refused, Full) as e:
+            return {'status': str(e)}
+        except (OSError, ValueError):                    # the disk, or a stage that expired under a slow transfer
+            return {'status': 'failed'}
+        finally:
+            if held and not done:
+                staging.discard(held[0].id)
+            self.reading.release()
+
     def _row(self, machine, pin, kind, ref, seen, op='stat', **fields):
         rows, _, _ = self._rows(machine, pin, op, kind, item=ref, **fields)
         state = select(pin['scope'], rows, ref, seen)
         return state, next((r for r in rows if r['id'] == ref), None)
 
-    def _read(self, machine, op, kind, ref, rev, hydrate):
+    def _read(self, machine, op, kind, ref, rev, hydrate, sink=None):
+        """sink(size) gives the function that takes each part; without one the parts are kept in memory and returned as 'data'."""
         end = self.now() + TRANSFER_S
         pin = self._allowed(machine, op)
         state, row = self._row(machine, pin, kind, ref, rev)
@@ -272,7 +306,8 @@ class WindowsSource:
         try:
             if type(size) is not int or size != row['size'] or not 0 <= size <= MAX_ITEM or not isinstance(sha, str) or not SHA.fullmatch(sha):
                 raise Refused('failed')
-            data = bytearray()
+            data, got, digest = bytearray(), 0, hashlib.sha256()
+            put = sink(size) if sink else data.extend
             for seq in range((size + MAX_CHUNK - 1) // MAX_CHUNK):
                 if self.now() > end:
                     raise Refused('timeout')
@@ -281,15 +316,17 @@ class WindowsSource:
                     part = base64.b64decode(c['data'].encode('ascii'), validate=True)
                 except (KeyError, AttributeError, UnicodeEncodeError, binascii.Error):
                     raise Refused('failed') from None
-                if c.get('seq') != seq or len(part) != min(MAX_CHUNK, size - len(data)):
+                if c.get('seq') != seq or len(part) != min(MAX_CHUNK, size - got):
                     raise Refused('failed')
-                data += part
+                put(part)
+                digest.update(part)
+                got += len(part)
         finally:
             try:
                 self._call(machine, 'close', bind=pin['bind'], transfer=tid, timeout=20)
             except Refused:
                 pass                                     # the helper drops a transfer by itself after two minutes
-        if hashlib.sha256(data).hexdigest() != sha:
+        if digest.hexdigest() != sha:
             raise Refused('failed')
         # Afterwards, the same questions again: still this PC, person, account, scope and model, and still this revision.
         if self._allowed(machine, op) != pin:
@@ -297,4 +334,5 @@ class WindowsSource:
         state, after = self._row(machine, pin, kind, ref, rev)
         if state != 'ready' or after != row:
             return {'status': state if state in ('stale', 'denied') else 'changed'}
-        return {'status': 'ok', 'untrusted': True, 'id': ref, 'rev': rev, 'name': row['name'], 'size': size, 'sha256': sha, 'data': bytes(data)}
+        return {'status': 'ok', 'untrusted': True, 'id': ref, 'rev': rev, 'name': row['name'], 'size': size, 'sha256': sha,
+                **({} if sink else {'data': bytes(data)})}

@@ -11,7 +11,8 @@ Now library_read of a picture returns a full reading made the first time it is a
     or very large picture goes in two overlapping halves, so small print keeps its detail (needs Pillow);
   - a line telling the assistant to ask for the picture again as a File or a PDF when what it needs is unreadable.
 Daily limits: library.TRANSCRIBE_DAILY_IMAGES and TRANSCRIBE_DAILY_USD. Over them, or with no vision key, the caption and the OCR
-text are what the task gets, and it is told so. Nothing is sent anywhere but the vision provider; card-like numbers are removed.
+text are what the task gets, and it is told so. A private import (iCloud) is read with text recognition on this server only: it goes to no
+vision provider from here, and the reading is not kept. Nothing is sent anywhere but the vision provider; card-like numbers are removed.
 """
 import base64
 import io
@@ -118,6 +119,12 @@ def read_picture(lib, look, iid, run=None, which=shutil.which):
     it = lib.item(iid)
     if saved and saved.get('text'):
         return {'text': saved['text'], 'model': saved.get('model', ''), 'cost': 0.0, 'cached': True}
+    if lib.private(it):
+        data, it = lib.original_bytes(iid)
+        text, n = ocr(data, it.get('mime') or '', run=run, which=which)
+        head = 'Picture "%s", imported from iCloud. Text recognition on this server only; it was not sent to a vision model.' % it['title']
+        return {'text': head + ('\n\nOCR TEXT (raw; recognition errors are possible):\n' + lib.scrub(text)[:OCR_MAX] if text else ' No text: %s.' % n),
+                'model': '', 'cost': 0.0, 'cached': False, 'note': n}
     data, it = lib.original_bytes(iid)
     mime = it.get('mime') or ''
     notes = []

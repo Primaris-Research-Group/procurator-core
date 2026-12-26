@@ -78,7 +78,10 @@ class Way(unittest.TestCase):
 
     def pull(self):
         while not self.stop.is_set():
-            job = relay.bpull('pc', {'wait': 0}, gone=lambda: False)['job']
+            try:
+                job = relay.bpull('pc', {'wait': 0}, gone=lambda: False)['job']
+            except FileNotFoundError:                        # a job was cleaned up while the relay listed it; the real worker pulls again too
+                continue
             if job:
                 relay.bresult('pc', job['id'], {'stdout': json.dumps(self.worker.handle(job))})
             else:

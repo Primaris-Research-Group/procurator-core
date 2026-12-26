@@ -3,3 +3,4 @@
 - 2026-12-26 06:01  Run b0f0a17645fc5f52 started from main at bcaa076602dc.
 - 2026-12-26 06:02  Goal checks came with the approved plan (10, digest c5e7b815c8f5a1df).
 - 2026-12-26 06:31  Cycle 1 (o1): kept, objective done. Checks 1/10. The o1 code is finished and goal check g1 passes, but **the Windows helper has never been built or run on Windows, or with iCloud for Windows**.
+- 2026-12-26 06:57  Cycle 2 (o2): kept, objective done. Checks 2/10. The o2 import code is finished and goal check g2 passes (g1 still does), but **nothing calls it yet, and it has only run on made-up files, never a real PC or iCloud**.
