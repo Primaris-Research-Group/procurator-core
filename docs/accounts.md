@@ -33,7 +33,7 @@ for `gmail.readonly` and nothing else, for that one account (`accounts.GOOGLE_OA
 |---|---|---|
 | `accounts_list` | read | Which accounts and services are connected (never a password) |
 | `calendar_apple_events` | read | iCloud events for a range (default next 7 days), optionally one calendar |
-| `contacts_apple_search` | read | iCloud contacts by name, phone digits or email (cached 10 min) |
+| `contacts_apple_search` | read | iCloud contacts by name, phone digits (4+, within one number) or email; accents do not matter. Cached 10 min, dropped on a reconnect, a disconnect or *Check again*. `cut`: a contact has more than four numbers or emails; `partial`: the address book was too long to read whole |
 | `calendar_apple_create_event` | own_write | One event in the owner's own iCloud calendar, no attendees |
 
 Mail tools are unchanged (mail plugin); the mail broker reads the iCloud credentials from `/var/lib/procurator-mail/icloud.json` when the
@@ -46,6 +46,10 @@ operator wrote it, otherwise from the Accounts tab's copy `secrets/accounts/iclo
   owner reconnects on the same tab.
 - Disconnect deletes the secret file(s) and the row.
 - Calendar titles, locations and contact names reach the model wrapped as untrusted text (someone else may have written them).
+  A phone or email field that does not look like one is wrapped too.
+- `icloud_assets.contacts(tools, query, fields)` is an internal, narrower view of `contacts_apple_search`: only the fields asked for (`name`, `org`,
+  `phones`, `emails`), ten contacts at most, never which account, and separate answers for none, one, several, not connected and not readable. No
+  tool calls it yet.
 
 ## Files
 

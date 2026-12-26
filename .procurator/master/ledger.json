@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 5,
- "kept": "2db05b4fe0c37b03b7c5feff551e48e4f5a21827",
+ "cycle": 6,
+ "kept": "458999b741cb594607986f24684992fa253d98af",
  "discarded": 0,
  "clean_passes": 0,
  "goals": [
@@ -81,7 +81,7 @@
   {
    "file": "g6-01-contacts.sh",
    "goal": "g6",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g7-01-find-my.sh",
@@ -168,7 +168,7 @@
     "g6"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "plan"
   },

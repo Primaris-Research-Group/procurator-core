@@ -25,6 +25,8 @@ On the dashboard, **Accounts**. Each provider takes one address and one app pass
 
 The password is kept only in a mode-600 file on the server. It never appears in chat, logs or the model's context. Providers revoke app passwords when you change your account password; the account then shows **reconnect**.
 
+**Apple Contacts** are only read: the assistant searches by name, email or part of a number (four digits or more), and asks you which person you mean when several match. It cannot add or change a contact, and a call or an email to someone it found still needs your approval. If you revoke the app-specific password at Apple, press **Check again** or **Disconnect** here too; until then a copy of the address book can answer for up to ten minutes.
+
 **If Test send says the server cannot reach the outgoing mail server:** many cloud providers block the mail port (587) on new servers. Sign in with Google (next section) and Gmail is sent through Google's own interface instead, still only after you approve the exact message.
 
 ## Google Calendar, Contacts and Tasks
