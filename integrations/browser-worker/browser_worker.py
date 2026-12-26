@@ -37,8 +37,9 @@ Commands:
                                        1.7.28, Windows only (the installer runs it): turn off Windows' localhost pass-through
                                        in this Windows account's .wslconfig; --keep only reports
   python3 browser_worker.py icloud-assets enable | disable | status | diagnose
-                                       Windows only, off by default: pass iCloud file requests to the Windows helper the owner
-                                       installed and paired on this PC (icloud_assets_bridge.py). diagnose uses synthetic items
+                                       off by default: pass iCloud file requests to the Windows helper, or Apple Notes requests to
+                                       the Mac companion, that the owner installed and paired on this computer
+                                       (icloud_assets_bridge.py). diagnose uses synthetic items
 """
 import base64, glob, hashlib, json, os, platform, re, shutil, signal, socket, stat, subprocess, sys, threading, time, urllib.parse, urllib.request
 
@@ -1492,8 +1493,8 @@ class Worker:
         self.dialogs = DialogWatch(cfg)   # 1.7.29
         self.outages = OutageLog()
         self.vault = vault_machine(cfg)
-        AB = None if MAC else assets_bridge()
-        self.assets = AB.Bridge(os.path.join(BASE, 'icloud-assets.json')) if AB else None
+        AB = assets_bridge()
+        self.assets = (AB.MacBridge if MAC else AB.Bridge)(os.path.join(BASE, 'icloud-assets.json')) if AB else None
         # 1.7.26: the page watch (its own thread is started by loop(); tests call tick() themselves)
         self.watch = PageWatch(self.chrome, cfg, held=lambda key: bool(self.vault and self.vault.locked(key)))
         try:
@@ -1548,7 +1549,7 @@ class Worker:
                 return {'ok': True}
             if op == 'driver':
                 return self.driver(job)
-            if op == 'icloud_assets':          # one bounded frame for the owner's Windows helper; off until switched on here
+            if op == 'icloud_assets':          # one bounded frame for the owner's Windows helper or Mac companion; off until switched on here
                 return self.assets.handle(job) if self.assets else {'ok': False, 'error': 'unsupported'}
             return {'ok': False, 'error': 'unknown job'}
         except Exception as e:
@@ -1829,9 +1830,9 @@ def assets_bridge():
 
 def cmd_icloud_assets(argv):
     AB = assets_bridge()
-    if not AB or MAC:
+    if not AB:
         print('  Not available on this computer.'); return 1
-    return AB.command(argv, os.path.join(BASE, 'icloud-assets.json'), spanish())
+    return (AB.mac_command if MAC else AB.command)(argv, os.path.join(BASE, 'icloud-assets.json'), spanish())
 
 def cmd_vault_status():
     m = vault_machine()

@@ -5,3 +5,4 @@
 - 2026-12-26 06:31  Cycle 1 (o1): kept, objective done. Checks 1/10. The o1 code is finished and goal check g1 passes, but **the Windows helper has never been built or run on Windows, or with iCloud for Windows**.
 - 2026-12-26 06:57  Cycle 2 (o2): kept, objective done. Checks 2/10. The o2 import code is finished and goal check g2 passes (g1 still does), but **nothing calls it yet, and it has only run on made-up files, never a real PC or iCloud**.
 - 2026-12-26 07:13  Cycle 3 (o3): kept, objective done. Checks 3/10. The o3 image question code is finished and goal check g3 passes (g1 and g2 still do). **Nothing calls it yet, and it has only run on made-up pictures with a stand-in model and OCR program**; this box 
+- 2026-12-26 07:38  Cycle 4 (o4): kept, objective done. Checks 4/10. The o4 Apple Notes code is finished and goal check g4 passes (g1–g3 still do), but **it has never run on a Mac or with Apple Notes, and nothing calls it yet**.

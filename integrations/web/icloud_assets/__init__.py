@@ -9,9 +9,14 @@ checked itself and callbacks it trusts, never a value that came from the model.
   imports.py   the preview of an import, and the import into the Library once the owner accepted that exact action
   pictures.py  a copy of one JPEG or PNG without anything but its pixels
   analysis.py  a question about one picture, read once: text recognition here and the one selected vision model
+  companion.py what one Apple Notes job may do, and the handoff to the owner when no Mac is enrolled for it
+  mac.py       the Mac companion: its own pairing, and the notes of the folders the owner picked there
 """
 from .analysis import analyze, analyze_library, analyze_windows
+from .companion import apple
 from .imports import disconnect, import_original, import_preview, import_staged
+from .mac import MacCompanion
 from .policy import route, select
 
-__all__ = ['analyze', 'analyze_library', 'analyze_windows', 'disconnect', 'import_original', 'import_preview', 'import_staged', 'route', 'select']
+__all__ = ['MacCompanion', 'analyze', 'analyze_library', 'analyze_windows', 'apple', 'disconnect', 'import_original', 'import_preview', 'import_staged',
+           'route', 'select']

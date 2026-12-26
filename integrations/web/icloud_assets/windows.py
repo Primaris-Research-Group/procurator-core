@@ -51,7 +51,7 @@ BAD_NAME = re.compile(r'[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u20
 
 
 class Refused(Exception):
-    """One fixed word from WORDS (or 'offline', 'no_answer', 'changed'); never text from the PC."""
+    """One fixed word from WORDS (or 'offline', 'no_answer', 'changed'); never text from the computer."""
 
 
 def canonical(v):
@@ -96,12 +96,15 @@ def clean_row(v):
     return dict(v)
 
 
-class WindowsSource:
-    """lanes: the broker's Lanes (submit, machine). state: the broker's state folder. model: () -> the model now selected."""
+class Paired:
+    """A helper on one of the owner's computers: its pin here, and one frame there and back. mac.py is the other one.
+    lanes: the broker's Lanes (submit, machine). state: the broker's state folder. model: () -> the model now selected."""
+    FILE, PIN, CAP, WORDS = 'windows.json', 'icloud_assets.pin', {'cap': CAPABILITY, 'max_chunk': MAX_CHUNK}, WORDS
+    clean_scope = staticmethod(clean_scope)
 
     def __init__(self, lanes, state, model, now=time.time):
         self.lanes, self.model, self.now = lanes, model, now
-        self.path = Path(state) / 'icloud-assets' / 'windows.json'
+        self.path = Path(state) / 'icloud-assets' / self.FILE
         self.lock, self.reading = threading.Lock(), threading.Lock()
 
     # ---------------------------------------------------------------- the owner's pin
@@ -128,7 +131,7 @@ class WindowsSource:
             bind = clean_bind(p['bind'])
             if bind['pc'] != machine:
                 return None
-            return {'bind': bind, 'scope': clean_scope(p['scope'], bind['epoch'])}
+            return {'bind': bind, 'scope': self.clean_scope(p['scope'], bind['epoch'])}
         except (Refused, KeyError, TypeError):
             return None
 
@@ -137,7 +140,7 @@ class WindowsSource:
         h = self._hello(machine)
         if h['bind']['pc'] != machine:
             raise Refused('mismatch')
-        return {'op': 'icloud_assets.pin', 'machine': machine, 'code': pairing_code(h['bind'], h['scope']), 'bind': h['bind'], 'scope': h['scope']}
+        return {'op': self.PIN, 'machine': machine, 'code': pairing_code(h['bind'], h['scope']), 'bind': h['bind'], 'scope': h['scope']}
 
     def pin(self, machine, authorize):
         """Store the PC's binding when `authorize(action)` accepts that exact action. The callback is the owner's decision."""
@@ -187,18 +190,20 @@ class WindowsSource:
             word = r.get('error')
             if word == 'unknown job':                    # a worker from before this capability
                 word = 'unsupported'
-            raise Refused(word if isinstance(word, str) and word in WORDS else 'failed')
+            raise Refused(word if isinstance(word, str) and word in self.WORDS else 'failed')
         if r.get('v') != VERSION or r.get('id') != rid:
             raise Refused('failed')
         return r
 
     def _hello(self, machine):
         r = self._call(machine, 'hello')
-        if r.get('cap') != CAPABILITY or r.get('max_chunk') != MAX_CHUNK:
+        if any(r.get(k) != v for k, v in self.CAP.items()):
             raise Refused('unsupported')
         bind = clean_bind(r.get('bind'))
-        return {'bind': bind, 'scope': clean_scope(r.get('scope'), bind['epoch']), 'enabled': r.get('enabled') is True}
+        return {'bind': bind, 'scope': self.clean_scope(r.get('scope'), bind['epoch']), 'enabled': r.get('enabled') is True}
 
+
+class WindowsSource(Paired):
     def _allowed(self, machine, op):
         """The pin, when the PC as it is right now still matches it for this operation."""
         pin = self.pinned(machine)

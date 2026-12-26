@@ -8,13 +8,18 @@ What this module can start is fixed: the helper at its one install location, wit
 program, a path or an argument. It is off until the owner runs `browser_worker.py icloud-assets enable` at this computer. That
 switch has a file of its own (icloud-assets.json, beside config.json), read for every job: turning it off counts at once, and the
 running worker, which writes config.json from its own memory, cannot turn it on again.
+
+On a Mac the same bridge starts the Mac companion (integrations/icloud-assets/macos), for Apple Notes, under the same rules. A Mac that is
+only a home browser has no companion and the switch is off: every request is then refused.
 """
 import json
 import os
 import re
 import select
 import struct
+import stat
 import subprocess
+import sys
 import time
 
 OPS = {'hello': (), 'list': ('bind', 'kind', 'root', 'query'), 'stat': ('bind', 'kind', 'root', 'item'),
@@ -26,6 +31,13 @@ WAIT_S = {'hydrate': 60, 'open': 50}
 IDLE_S = 150                 # longer than a transfer lives in the helper
 WHERE = '/AppData/Local/PROCURATOR/icloud-assets/procurator-icloud-assets.exe'
 HELPER = re.compile(r'/[^\x00-\x1f]{1,200}' + re.escape(WHERE))
+
+
+MAC_OPS = {'hello': (), 'notes.folders': ('bind',), 'notes.find': ('bind', 'query'), 'notes.item': ('bind', 'item'), 'notes.target': ('bind', 'item'),
+           'notes.same': ('bind', 'folder', 'title'), 'notes.create': ('bind', 'folder', 'title', 'text'),
+           'notes.append': ('bind', 'folder', 'item', 'rev', 'text')}
+MAC_WAIT_S = {op: 55 for op in MAC_OPS if op != 'hello'}
+MAC_HELPER = os.path.expanduser('~/Library/Application Support/PROCURATOR/icloud-assets/companion.py')
 
 
 class BridgeError(Exception):
@@ -70,10 +82,31 @@ def find_helper(run=subprocess.run):
     return p if HELPER.fullmatch(p) and os.path.isfile(p) else None
 
 
+def mac_helper():
+    """The installed Mac companion: at its one place, a file of this user that nobody else may change; else None."""
+    try:
+        st = os.lstat(MAC_HELPER)
+        return MAC_HELPER if stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid() and not st.st_mode & 0o022 else None
+    except OSError:
+        return None
+
+
+def mac_helper_on(switch):
+    """The same, when the owner switched it on here."""
+    try:
+        with open(switch) as f:
+            c = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return mac_helper() if isinstance(c, dict) and c.get('enabled') is True else None
+
+
 class Bridge:
+    OPS, WAIT_S, ON = OPS, WAIT_S, staticmethod(helper_path)
+
     def __init__(self, switch, spawn=subprocess.Popen, now=time.monotonic, path=None):
         self.switch, self.spawn, self.now = switch, spawn, now
-        self.path = path or (lambda: helper_path(switch))
+        self.path = path or (lambda: self.ON(switch))
         self.proc, self.used = None, 0.0
 
     # ---------------------------------------------------------------- the helper's process
@@ -97,11 +130,15 @@ class Bridge:
         if self.proc and (self.proc.poll() is not None or self.now() - self.used > IDLE_S):
             self.close()
 
+    @staticmethod
+    def argv(path, word):
+        return [path, word]
+
     def _start(self, word='serve'):
         path = self.path()
         if not path or not os.path.isfile(path):
             raise BridgeError('off')
-        self.proc = self.spawn([path, word], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=os.path.dirname(path), bufsize=0)
+        self.proc = self.spawn(self.argv(path, word), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=os.path.dirname(path), bufsize=0)
 
     def _read(self, n, end):
         out, fd = bytearray(), self.proc.stdout.fileno()
@@ -124,7 +161,7 @@ class Bridge:
             self.close()                     # it ended, or the owner switched this off
         if not self.proc:
             self._start(word)
-        self.used, end = self.now(), self.now() + WAIT_S.get(frame['op'], 30)
+        self.used, end = self.now(), self.now() + self.WAIT_S.get(frame['op'], 30)
         try:
             self.proc.stdin.write(struct.pack('>I', len(body)) + body)
             self.proc.stdin.flush()
@@ -146,13 +183,22 @@ class Bridge:
     def handle(self, job):
         f = job.get('frame')
         op = f.get('op') if isinstance(f, dict) else None
-        if not isinstance(op, str) or op not in OPS or set(f) != {'v', 'id', 'op', *OPS[op]} or f['v'] != 1 \
+        if not isinstance(op, str) or op not in self.OPS or set(f) != {'v', 'id', 'op', *self.OPS[op]} or f['v'] != 1 \
                 or not isinstance(f['id'], str) or not re.fullmatch(r'[a-f0-9]{16}', f['id']):
             return {'ok': False, 'error': 'denied'}
         try:
             return self.exchange(f)
         except BridgeError as e:
             return {'ok': False, 'error': str(e)}
+
+
+class MacBridge(Bridge):
+    """The Mac companion is a Python file; the worker's own Python runs it, isolated from the worker's folder and environment."""
+    OPS, WAIT_S, ON = MAC_OPS, MAC_WAIT_S, staticmethod(mac_helper_on)
+
+    @staticmethod
+    def argv(path, word):
+        return [sys.executable, '-I', '-B', path, word]
 
 
 SAYS = {
@@ -167,9 +213,24 @@ SAYS = {
 }
 
 
-def command(argv, switch, spanish=False, find=find_helper, bridge=Bridge):
+MAC_SAYS = {
+    'where': ('The Mac companion is not installed for this Mac user. Install it first: integrations/icloud-assets/macos/README.md',
+              'El asistente de la Mac no está instalado para este usuario. Instálelo primero: integrations/icloud-assets/macos/README.md'),
+    'on': ('On. This Mac passes Apple Notes requests to the companion, which answers only for the folders you paired there.',
+           'Activado. Esta Mac pasa las solicitudes de Notas al asistente, que solo responde por las carpetas que usted vinculó allí.'),
+    'off': ('Off. No Apple Notes request reaches the companion.', 'Desactivado. Ninguna solicitud de Notas llega al asistente.'),
+    'good': ('The pipe to the companion works (nothing of yours was read).', 'La conexión con el asistente funciona (no se leyó nada suyo).'),
+    'bad': ('The companion did not answer the synthetic test: ', 'El asistente no respondió a la prueba: '),
+}
+
+
+def mac_command(argv, switch, spanish=False):
+    return command(argv, switch, spanish, find=mac_helper, bridge=MacBridge, says=MAC_SAYS)
+
+
+def command(argv, switch, spanish=False, find=find_helper, bridge=Bridge, says=SAYS):
     """browser_worker.py icloud-assets enable | disable | status | diagnose, at this computer."""
-    say = lambda k, more='': print('  ' + SAYS[k][1 if spanish else 0] + more)
+    say = lambda k, more='': print('  ' + says[k][1 if spanish else 0] + more)
     word = argv[0] if len(argv) == 1 else ''
     if word == 'enable':
         path = find()
@@ -181,10 +242,10 @@ def command(argv, switch, spanish=False, find=find_helper, bridge=Bridge):
         write_switch(switch, {'enabled': False}); say('off')
         return 0
     if word == 'status':
-        say('on' if helper_path(switch) else 'off')
+        say('on' if bridge.ON(switch) else 'off')
         return 0
     if word == 'diagnose':
-        path = helper_path(switch) or find()
+        path = bridge.ON(switch) or find()
         if not path:
             say('where'); return 1
         b = bridge(switch, path=lambda: path)

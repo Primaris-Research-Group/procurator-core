@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 3,
- "kept": "a75290b316c311f1a898e8565858b7af04700ae4",
+ "cycle": 4,
+ "kept": "f17f58fbe4cc067e9733bafb08c09e311aa21994",
  "discarded": 0,
  "clean_passes": 0,
  "goals": [
@@ -71,7 +71,7 @@
   {
    "file": "g4-01-apple-notes.sh",
    "goal": "g4",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g5-01-icloud-reminders.sh",
@@ -144,7 +144,7 @@
     "g4"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "plan"
   },
