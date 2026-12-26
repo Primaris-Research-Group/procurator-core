@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
- "phase": "rigor",
+ "phase": "cycles",
  "cycle": 17,
- "kept": "20bd7ea31290d132555f6fe7e33b16c2ec63566b",
+ "kept": "d5913811ddf446aeaf2939111a6e9eafd27b98d9",
  "discarded": 6,
  "clean_passes": 0,
  "goals": [
@@ -220,6 +220,36 @@
    "status": "done",
    "attempts": 1,
    "source": "plan"
+  },
+  {
+   "id": "r11",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: `_offer` supersedes any open review with the same `once.hold()`. For `notes.create` and `reminders.create` the id is emp",
+   "detail": "integrations/web/icloud_assets/approvals.py: `_offer` supersedes any open review with the same `once.hold()`. For `notes.create` and `reminders.create` the id is empty, so the hold is only (op, folder or list). 'Remind me to buy milk and to call the bank' therefore drops the milk review, while the second call just returns `waiting`, so neither the model nor the owner is told. Approving the first card then answers 'A newer review replaced this one'. Supersede only when the target is an existing item (or let distinct creates wait side by sid"
+  },
+  {
+   "id": "r12",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: Not small enough to review: Windows transport, Library import and privacy changes, image analysis, two Mac companions, C",
+   "detail": "Not small enough to review: Windows transport, Library import and privacy changes, image analysis, two Mac companions, Contacts changes, Find My, the approval journal, dashboard, plugin and docs arrive together. Split it into stacked PRs, for example Library private-source rules and approval journal first, then each source. The standalone Contacts search change could also go on its own."
+  },
+  {
+   "id": "r13",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: The run journal and docs say `Reminders.swift` has never been compiled, the Windows helper has never been built or run, ",
+   "detail": "integrations/icloud-assets: The run journal and docs say `Reminders.swift` has never been compiled, the Windows helper has never been built or run, and nothing has run on a Mac. So g1, g4 and g5 are shown only against stand-ins, and the install steps may fail at the build step. The docs say this honestly; the PR description must too, or compile both on real systems before merge."
   }
  ]
 }

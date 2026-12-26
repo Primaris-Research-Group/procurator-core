@@ -37,3 +37,4 @@
 - 2026-12-26 21:06  Resumed after a builder restart (cycle 16).
 - 2026-12-26 21:25  Cycle 17 (o9): kept, objective done. Checks 10/10. The o9 browser workflow is finished: all 12 tests in `ui.test.cjs` pass in the workbench's sandboxed Chrome, and all ten goal checks pass. Everything ran on made-up pages and stand-ins; nothing touche
 - 2026-12-26 21:25  Every goal check passes and no objective is open: rigor pass 1 starts.
+- 2026-12-26 21:42  Rigor pass 1: 3 finding(s), back to cycles: Review: `_offer` supersedes any open review with the same `once.hold()`. For `notes.create` and `reminders.create` the id is emp; Review: Not small enough to review: Windows transport, Library import and privacy changes, image analysis, two Mac companions, C; Review: The run journal and docs say `Reminders.swift` has never been compiled, the Windows helper has never been built or run, 
