@@ -24,3 +24,9 @@
 - 2026-12-26 17:56  Cycle 14 (o9): discarded: goal checks that passed now fail: g10-01-shipping-contract.sh (: 'test'
   ...
 .......................................................................................................................... It asks to change bin/build_guides.py, bin/deploy-tests.py too (o9).
+- 2026-12-26 20:22  The owner allowed changes to bin/build_guides.py, bin/deploy-tests.py (03b48e5cd2d2e8f1).
+- 2026-12-26 20:34  Cycle 15 (o9): discarded: goal checks that passed now fail: g10-01-shipping-contract.sh (ation_ms: 1502.061322
+      type: 'test'
+      ...
+    # Subtest: two rows with one id, at once or a moment later, and an id that is not there
+    ok 4 - two ro)
