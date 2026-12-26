@@ -15,9 +15,13 @@ Commands (from SSH_ORIGINAL_COMMAND; JSON on stdin, one JSON line on stdout):
                  Live builds (1.4.0, Nov 8): the report may carry `progress` (what the agent is doing), `question`
                  (status waiting_owner) and `model`; the reply also carries `notes`, the owner's messages for the
                  agent queued by the plugin (/buildnote), each delivered exactly once.
+  ref <id> <n> [offset]   0.59.8: reference file n of a build this builder claimed, a piece at a time (3 MB), base64 in the
+                 reply. Only files the approved plan names (plan.references: name, bytes, sha256), only from refs/<id>/<n>,
+                 only while the build is running; the bytes are checked against the plan's size and sha256 before any leave.
 
 Files (state/procurator-build, shared with the gateway container as /home/node/.openclaw/procurator-build):
   queue/<id>.json, cancel/<id>     written by the gateway plugin only
+  refs/<id>/<n>                    written by the gateway plugin only: the build's reference files (0.59.8), read by ref
   claims/<id>.json, reports/<id>.json, builders/<name>.json   written by this relay only
   notes/<id>/*.json                written by the plugin, consumed (deleted) by this relay when delivered
   progress/<id>.jsonl              appended by this relay from reports; the plugin and dashboard read the tail
@@ -34,7 +38,7 @@ up to 25 s) and bresult <id> (the driver's output for a job this machine claimed
 for). Jobs are written by the browser broker under /var/lib/procurator-web/lanes/NAME/jobs; a machine never sees another
 machine's jobs, and build keys cannot use browser commands (or the reverse).
 """
-import json, os, re, sys, time
+import base64, hashlib, json, os, re, stat, sys, time
 
 STATE = os.environ.get('PROCURATOR_BUILD_DIR', '/opt/procurator/state/procurator-build')
 ID = re.compile(r'^[a-f0-9]{16}$')
@@ -54,6 +58,12 @@ SHA = re.compile(r'^[0-9a-f]{40}$')
 LIST_MAX = 20
 MAX_IN = 65536
 EXPIRE_MS = 24 * 3600 * 1000
+# Reference files (0.59.8): what a plan may name, and how much one reply carries.
+REF_MAX = 10
+REF_BYTES = 25 * 1024 * 1024
+REF_PIECE = 3 * 1024 * 1024
+REF_NAME = re.compile(r'^[^\x00-\x1f\x7f/\\]{1,200}$')
+SHA256 = re.compile(r'^[0-9a-f]{64}$')
 
 
 LANES = os.environ.get('PROCURATOR_LANES_DIR', '/var/lib/procurator-web/lanes')
@@ -232,6 +242,8 @@ def hello(name, data):
         'contract': data['contract'] if isinstance(data.get('contract'), int) and 1 <= data['contract'] <= 9 else 1,
         'heads': heads_of(data.get('heads'), set(repos)),
         'heads_at': data['heads_at'] if isinstance(data.get('heads_at'), int) and data['heads_at'] > 0 else 0,
+        # 0.59.8: this builder fetches a build's reference files (ref) and gives them to the agent
+        'references': data.get('references') is True,
     }
     write_json(os.path.join(STATE, 'builders', name + '.json'), info)
     record_prs(name, data.get('prs'))
@@ -381,6 +393,8 @@ def pull(name, _data):
             continue
         if job.get('version') == 2 and (me.get('contract') or 1) < 2:
             continue                                   # a pinned build waits for a builder that can start from its commit
+        if plan.get('references') and not me.get('references'):
+            continue                                   # 0.59.8: a build with reference files waits for a builder that fetches them
         jobs.append(job)
     for job in sorted(jobs, key=lambda j: j.get('approved_at') or 0):
         i = job['id']
@@ -395,6 +409,61 @@ def pull(name, _data):
             continue
         return {'ok': True, 'job': job}
     return {'ok': True, 'job': None}
+
+
+def references_of(job):
+    """The reference files an approved plan names, or [] (a plan with a malformed list has none: nothing is served for it)."""
+    refs = (job.get('plan') or {}).get('references') if isinstance(job, dict) else None
+    if not isinstance(refs, list) or not 1 <= len(refs) <= REF_MAX:
+        return []
+    for r in refs:
+        if not (isinstance(r, dict) and isinstance(r.get('name'), str) and REF_NAME.match(r['name']) and isinstance(r.get('sha256'), str) and SHA256.match(r['sha256'])
+                and isinstance(r.get('bytes'), int) and not isinstance(r.get('bytes'), bool) and 0 < r['bytes'] <= REF_BYTES):
+            return []
+    return refs
+
+
+def ref(name, build_id, n, offset='0'):
+    """One piece of reference file n of a build this builder claimed. The plan the owner approved says which files there are;
+    the file on disk must be exactly that file (a regular file of that size and sha256) or nothing is sent."""
+    if not ID.match(build_id or '') or claimed_by(build_id) != name:
+        raise RelayError('not your build')
+    if not re.match(r'^\d{1,2}$', n or '') or not re.match(r'^\d{1,9}$', offset or ''):
+        raise RelayError('ref takes a build id, a file number and an offset')
+    n, offset = int(n), int(offset)
+    if os.path.exists(os.path.join(STATE, 'cancel', build_id)):
+        raise RelayError('that build was cancelled')
+    rep = read_json(os.path.join(STATE, 'reports', build_id + '.json'))
+    if isinstance(rep, dict) and rep.get('status') in FINAL:
+        raise RelayError('that build has ended')
+    job = read_json(os.path.join(STATE, 'queue', build_id + '.json'))
+    if not isinstance(job, dict) or job.get('id') != build_id:
+        raise RelayError('unknown build')
+    refs = references_of(job)
+    if n >= len(refs):
+        raise RelayError('that build has no such reference file')
+    want = refs[n]
+    path = os.path.join(STATE, 'refs', build_id, str(n))
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0))
+    except OSError:
+        raise RelayError('the reference file is not on the server; prepare the build again')
+    with os.fdopen(fd, 'rb') as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or st.st_size != want['bytes']:
+            raise RelayError('the reference file on the server is not the one that was approved')
+        h = hashlib.sha256()
+        for block in iter(lambda: f.read(1 << 20), b''):
+            h.update(block)
+        if h.hexdigest() != want['sha256']:
+            raise RelayError('the reference file on the server is not the one that was approved')
+        if offset > st.st_size:
+            raise RelayError('offset is past the end of the file')
+        f.seek(offset)
+        piece = f.read(REF_PIECE)
+    end = offset + len(piece)
+    return {'ok': True, 'n': n, 'name': want['name'], 'bytes': want['bytes'], 'sha256': want['sha256'], 'offset': offset,
+            'next': end if end < want['bytes'] else None, 'data': base64.b64encode(piece).decode('ascii')}
 
 
 def report(name, build_id, data):
@@ -855,6 +924,8 @@ def main(argv_cmd, stdin, name='mac'):
         return pull(name, data)
     if parts[0] == 'report' and len(parts) == 2:
         return report(name, parts[1], data)
+    if parts[0] == 'ref' and len(parts) in (3, 4):
+        return ref(name, *parts[1:])
     raise RelayError('unknown command')
 
 
