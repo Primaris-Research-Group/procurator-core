@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 6,
- "kept": "458999b741cb594607986f24684992fa253d98af",
+ "cycle": 7,
+ "kept": "950ff0a7ea73940a698dbee5a2c18045627ece34",
  "discarded": 0,
  "clean_passes": 0,
  "goals": [
@@ -86,7 +86,7 @@
   {
    "file": "g7-01-find-my.sh",
    "goal": "g7",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g8-01-approval-recovery.sh",
@@ -180,7 +180,7 @@
     "g7"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "plan"
   },

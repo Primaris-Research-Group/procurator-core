@@ -50,6 +50,10 @@ operator wrote it, otherwise from the Accounts tab's copy `secrets/accounts/iclo
 - `icloud_assets.contacts(tools, query, fields)` is an internal, narrower view of `contacts_apple_search`: only the fields asked for (`name`, `org`,
   `phones`, `emails`), ten contacts at most, never which account, and separate answers for none, one, several, not connected and not readable. No
   tool calls it yet.
+- `icloud_assets.find_my(action, lang)` is internal too: steps in English or Spanish for `locate` and `play_sound`, with Apple's fixed address,
+  `https://www.icloud.com/find`. `icloud_assets/find_my.py` also makes the owner's card, sends it through the broker's owner channel and words
+  what the owner says afterwards (`pending`, `offline`, `cancelled`, `owner_reported`; `verified` is always false). The owner does everything in
+  Find My by hand; PROCURATOR cannot open or see it, and its browser refuses to open an `icloud.com` address. No tool calls it yet.
 
 ## Files
 
