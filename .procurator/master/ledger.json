@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 19,
- "kept": "23f6412cc291582c195b7ce1eaff122e7fd38d7a",
+ "cycle": 20,
+ "kept": "cddfd43629ccf000adf170cfb47206f00379977f",
  "discarded": 6,
  "clean_passes": 0,
  "goals": [
@@ -245,7 +245,7 @@
    "id": "r13",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "rigor",
    "title": "Review: The run journal and docs say `Reminders.swift` has never been compiled, the Windows helper has never been built or run, ",

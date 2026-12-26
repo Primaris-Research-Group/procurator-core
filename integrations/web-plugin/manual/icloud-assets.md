@@ -31,7 +31,7 @@ Everything here is **off until you switch it on**, part by part, on the dashboar
 - **Not known whether this happened:** it is never repeated. Look yourself, then send `/icloudcheck ID`. Add the word done or not_done to say what you saw.
 
 ## Status
-Tested with made-up files, notes and reminders only. **Not proven:** it has not run on a real Windows PC, a real Mac, a real iCloud account or unattended.
+Tested with made-up files, notes and reminders only. **Not proven:** it has not run on a real Windows PC, a real Mac, a real iCloud account or unattended. The two programs built during installation (Windows helper, Reminders app) have never been built on a real PC or Mac: that step may fail, and then nothing is installed.
 
 ## Troubleshooting
 | You see | What it means | What to do |

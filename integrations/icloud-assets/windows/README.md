@@ -48,4 +48,4 @@ The PC's name, this Windows user on this PC, the iCloud registration Windows hol
 
 ## Status
 
-**Not proven.** The rules and the protocol are tested on synthetic items, and the source compiles as C# 5 with Mono on Linux. It has not been built or run on Windows, and not with iCloud for Windows. On the first PC, check: `install.ps1` ends with every check passed; `pair` finds the iCloud folders; a private file is found and a shared one is not; a cloud-only file answers `not_local`, then downloads when asked; signing in to another iCloud account refuses everything.
+**Not proven.** The rules and the protocol are tested on synthetic items, and the source compiled once as C# 5 with Mono on Linux. It has not been built or run on Windows, and not with iCloud for Windows, so `install.ps1` may stop at the build; nothing is installed then. On the first PC, check: `install.ps1` ends with every check passed; `pair` finds the iCloud folders; a private file is found and a shared one is not; a cloud-only file answers `not_local`, then downloads when asked; signing in to another iCloud account refuses everything.

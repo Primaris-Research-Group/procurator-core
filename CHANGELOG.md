@@ -4,7 +4,7 @@ All notable changes to PROCURATOR. The project was built as one owner's assistan
 
 ## Unreleased — iCloud on your computers, switched off
 
-A new connector, `icloud-assets`. **Every part is off until you switch it on** under Accounts on the dashboard, and **nothing has run on a real PC, Mac or iCloud account yet.**
+A new connector, `icloud-assets`. **Every part is off until you switch it on** under Accounts on the dashboard, and **nothing has run on a real PC, Mac or iCloud account yet.** The Reminders app for the Mac has never been compiled and the Windows helper has never been built on Windows, so their install steps may fail at the build step.
 
 - **Ten tools in your own chat:** find iCloud Drive files and picked photos on a paired Windows PC, ask about a picture, search and read Apple Notes and iCloud Reminders on a paired Mac, look up Apple Contacts, and get the steps for Find My.
 - **An import or a change is only prepared.** The review shows the whole content and runs once, after `/icloudapprove ID CODE`. `/icloudcancel` drops it. When nobody saw how it ended it is never repeated: `/icloudcheck`.

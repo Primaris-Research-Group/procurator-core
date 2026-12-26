@@ -71,7 +71,7 @@ Every change names the reminder by its reference **and** the revision that was r
 
 ## Status
 
-**Not proven.** The rules, the protocol and the companion are tested on Linux with made-up reminders and a stand-in for the app. `Reminders.swift` has never been compiled, and nothing here has run on a Mac, with EventKit or with iCloud.
+**Not proven.** The rules, the protocol and the companion are tested on Linux with made-up reminders and a stand-in for the app. `Reminders.swift` has never been compiled, and nothing here has run on a Mac, with EventKit or with iCloud. `install-reminders.sh` may stop at the build; nothing is installed then.
 
 On the first Mac, before pairing with lists you care about:
 

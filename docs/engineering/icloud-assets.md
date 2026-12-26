@@ -55,7 +55,7 @@ There is no tool that imports, writes or approves. The commit runs only for `/ic
 | Broker, gate, approvals, Library import | Pass, with made-up data | Untested on a live server | Untested | Untested |
 | Plugin: ten tools, three commands | Pass: the real `index.mjs`, a stub SDK, stand-in sockets | Untested in a live gateway | n/a | Untested |
 | Dashboard card, English and Spanish | Pass over HTTP; passkey simulated | Untested in a browser | n/a | n/a |
-| Windows: iCloud Drive, photos | Rules and protocol pass with a stand-in helper | **Untested:** never built or run on Windows | Untested | Untested |
+| Windows: iCloud Drive, photos | Rules and protocol pass with a stand-in helper. The C# compiled once with Mono on Linux and its made-up checks passed there | **Untested:** never built or run on Windows | Untested | Untested |
 | Mac: Apple Notes | Real companion and `notes.js` pass against a stand-in for Notes | **Untested** on a Mac | Untested | Untested |
 | Mac: iCloud Reminders | Real companion passes against a stand-in for the app | **Untested:** `Reminders.swift` never compiled | Untested | Untested |
 | Apple Contacts | Pass against a made-up CardDAV server | n/a | Untested | Untested |
@@ -73,6 +73,41 @@ PROCURATOR_TEST_CHROME=/path/to/chrome PROCURATOR_PLAYWRIGHT_PATH=/path/to/playw
 ```
 
 The last one passes with ten tests skipped when Chrome is missing. That is not evidence for the browser flows.
+
+## Compile before merge
+
+No CI job and no test builds the two native programs, so the install steps can still fail at the build step. Compile both on real systems before merge, or merge with the text of the next section as it stands. These commands pair nothing, install nothing and open no iCloud data. They use the installers' own compiler options; a test compares them.
+
+**On a Mac** (macOS 14 or later, Apple's command line tools), in `integrations/icloud-assets/macos`:
+
+```bash
+out=$(mktemp -d)
+xcrun swiftc -swift-version 5 -O -module-name ProcuratorReminders -target "$(uname -m)-apple-macos14.0" -o "$out/check" Reminders.swift && "$out/check" check
+python3 -I -B reminders.py diagnose
+python3 -I -B companion.py diagnose
+```
+
+**On a Windows PC**, in a normal PowerShell window, in `integrations\icloud-assets\windows`:
+
+```powershell
+$csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+$out = "$env:TEMP\procurator-icloud-assets-check.exe"
+& $csc /nologo /codepage:65001 /langversion:5 /optimize+ /target:exe "/out:$out" /r:System.Security.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll Engine.cs WindowsStore.cs Program.cs
+if ($LASTEXITCODE -eq 0) { & $out diagnose }
+```
+
+It counts only when the compiler reports no error and every check line says PASS. Record the commit, the system and compiler versions and the output in the pull request, then change the matrix above and the Status part of that guide. A build proves the build: access to Reminders, Notes, iCloud for Windows and a real account stays untested until "Accept it on a device" is done.
+
+## Say this in the pull request
+
+The description must carry this text until a line of it is no longer true. Passing goal checks do not replace it: they run on Linux against stand-ins.
+
+> **Not compiled, not run on a device.**
+> - `Reminders.swift` has never been compiled. `install-reminders.sh` may fail at its build step.
+> - The Windows helper has never been built or run on Windows. Its C# compiled once with Mono on Linux, and its made-up checks passed there. `install.ps1` uses another compiler and may fail at its build step.
+> - Nothing has run on a Mac, including the Apple Notes companion and both Mac installers.
+> - So the Windows source (g1), Apple Notes (g4) and iCloud Reminders (g5) are shown only against stand-ins. No real Apple account, live server or unattended run was used for any part.
+> - Every part is off until the owner switches it on. Before merge: compile both programs on real systems ("Compile before merge" in `docs/engineering/icloud-assets.md`), or accept these gaps knowingly.
 
 ## Review it in parts
 
