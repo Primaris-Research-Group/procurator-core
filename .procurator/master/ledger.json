@@ -1,9 +1,9 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 10,
- "kept": "7b05eab1705e1612ac259ecd2cf6aa6563df6be5",
- "discarded": 1,
+ "cycle": 11,
+ "kept": "28ac35d9e2724b29d18b918cba39049f2f896ec6",
+ "discarded": 2,
  "clean_passes": 0,
  "goals": [
   {
@@ -204,10 +204,11 @@
     "g9"
    ],
    "depends": [],
-   "status": "open",
+   "status": "parked",
    "attempts": 1,
    "source": "plan",
-   "last_reason": "added a skip or \"only\" marker in tests/test_icloud_assets_workflow.py"
+   "last_reason": "added a skip or \"only\" marker in tests/test_icloud_assets_workflow.py",
+   "question": "May Google Chrome (root needed, at `/opt/google/chrome/chrome`) and `playwright-core` 1.64.1 be installed on this workbench, with `PROCURATOR_TEST_CHROME` and `PROCURATOR_PLAYWRIGHT_PATH` set for the checks?"
   },
   {
    "id": "o10",
