@@ -62,6 +62,7 @@ EXPIRE_MS = 24 * 3600 * 1000
 REF_MAX = 10
 REF_BYTES = 25 * 1024 * 1024
 REF_PIECE = 3 * 1024 * 1024
+FEATURE = re.compile(r'^[a-z][a-z0-9-]{0,23}$')         # a builder's ability, by its short name
 REF_NAME = re.compile(r'^[^\x00-\x1f\x7f/\\]{1,200}$')
 SHA256 = re.compile(r'^[0-9a-f]{64}$')
 
@@ -244,12 +245,26 @@ def hello(name, data):
         'heads_at': data['heads_at'] if isinstance(data.get('heads_at'), int) and data['heads_at'] > 0 else 0,
         # 0.59.8: this builder fetches a build's reference files (ref) and gives them to the agent
         'references': data.get('references') is True,
+        # 0.59.8: what this builder can do besides building ({'browser': 'Chrome 151 · Playwright 1.64.1'}); None = it did not say
+        'features': features_of(data.get('features')),
     }
     write_json(os.path.join(STATE, 'builders', name + '.json'), info)
     record_prs(name, data.get('prs'))
     cancel = sorted(i for i in os.listdir(os.path.join(STATE, 'cancel')) if ID.match(i)
                     and claimed_by(i) == name)
     return {'ok': True, 'cancel': cancel, 'time': info['seen_at']}
+
+
+def features_of(f):
+    """0.59.8: a builder's abilities, {short name: a few words for the owner}. The names are what a plan's needs are matched
+    with (pull), so a new ability of a builder needs no change here. None when the builder is too old to say."""
+    if not isinstance(f, dict):
+        return None
+    out = {}
+    for k, v in list(f.items())[:20]:
+        if isinstance(k, str) and FEATURE.match(k):
+            out[k] = re.sub(r'[\x00-\x1f\x7f]', ' ', v).strip()[:80] if isinstance(v, str) else ''
+    return out
 
 
 def heads_of(h, repos):
@@ -393,6 +408,9 @@ def pull(name, _data):
             continue
         if job.get('version') == 2 and (me.get('contract') or 1) < 2:
             continue                                   # a pinned build waits for a builder that can start from its commit
+        needs = plan.get('needs')
+        if needs and not (isinstance(needs, list) and all(isinstance(n, str) and n in (me.get('features') or {}) for n in needs)):
+            continue                                   # 0.59.8: a build that needs an ability (a browser) waits for a builder that has it
         if plan.get('references') and not me.get('references'):
             continue                                   # 0.59.8: a build with reference files waits for a builder that fetches them
         jobs.append(job)

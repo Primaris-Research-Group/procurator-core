@@ -123,6 +123,26 @@ class RelayRefs(unittest.TestCase):
         self.assertTrue(json.load(open(os.path.join(self.state, 'builders', 'box.json')))['references'])
         self.assertFalse(json.load(open(os.path.join(self.state, 'builders', 'old.json')))['references'])
 
+    def test_a_builder_says_what_it_can_do_and_a_plan_that_needs_it_waits_for_it(self):
+        self.relay('hello', {'repos': ['example-user/demo'], 'agents': {'claude': True}, 'version': '1.8.5'}, name='old')
+        self.relay('hello', {'repos': ['example-user/demo'], 'agents': {'claude': True}, 'features': {'references': ''}}, name='plain')
+        self.relay('hello', {'repos': ['example-user/demo'], 'agents': {'claude': True},
+                             'features': {'browser': 'Chrome 151\n\x07 · Playwright 1.64.1', 'Bad Name': 'x', '../up': 'y', 'odd': 5, 'long': 'z' * 200}}, name='box')
+        kept = lambda n: json.load(open(os.path.join(self.state, 'builders', n + '.json')))['features']
+        self.assertIsNone(kept('old'), 'an older builder did not say')
+        self.assertEqual(kept('plain'), {'references': ''})
+        self.assertEqual(kept('box'), {'browser': 'Chrome 151   · Playwright 1.64.1', 'odd': '', 'long': 'z' * 80})
+        self.queue([], needs=['browser'])
+        self.assertIsNone(self.relay('pull', name='old')['job'])
+        self.assertIsNone(self.relay('pull', name='plain')['job'])
+        self.assertEqual(self.relay('pull')['job']['id'], ID)
+        self.relay('report ' + ID, {'status': 'failed', 'message': 'test'})
+        for k, needs in enumerate(('browser', ['browser', 'moon'], [['browser']])):
+            bid = '%016x' % (k + 1)
+            self.queue([], build_id=bid, needs=needs)
+            self.assertIsNone(self.relay('pull')['job'], needs)
+            os.remove(os.path.join(self.state, 'queue', bid + '.json'))
+
     def test_a_browser_key_cannot_use_ref(self):
         self.queue([('a.py', b'x = 1\n')])
         self.relay('pull')
