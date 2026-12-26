@@ -36,6 +36,9 @@ Commands:
   python3 browser_worker.py wslconfig PATH [--keep]
                                        1.7.28, Windows only (the installer runs it): turn off Windows' localhost pass-through
                                        in this Windows account's .wslconfig; --keep only reports
+  python3 browser_worker.py icloud-assets enable | disable | status | diagnose
+                                       Windows only, off by default: pass iCloud file requests to the Windows helper the owner
+                                       installed and paired on this PC (icloud_assets_bridge.py). diagnose uses synthetic items
 """
 import base64, glob, hashlib, json, os, platform, re, shutil, signal, socket, stat, subprocess, sys, threading, time, urllib.parse, urllib.request
 
@@ -1489,6 +1492,8 @@ class Worker:
         self.dialogs = DialogWatch(cfg)   # 1.7.29
         self.outages = OutageLog()
         self.vault = vault_machine(cfg)
+        AB = None if MAC else assets_bridge()
+        self.assets = AB.Bridge(os.path.join(BASE, 'icloud-assets.json')) if AB else None
         # 1.7.26: the page watch (its own thread is started by loop(); tests call tick() themselves)
         self.watch = PageWatch(self.chrome, cfg, held=lambda key: bool(self.vault and self.vault.locked(key)))
         try:
@@ -1543,6 +1548,8 @@ class Worker:
                 return {'ok': True}
             if op == 'driver':
                 return self.driver(job)
+            if op == 'icloud_assets':          # one bounded frame for the owner's Windows helper; off until switched on here
+                return self.assets.handle(job) if self.assets else {'ok': False, 'error': 'unsupported'}
             return {'ok': False, 'error': 'unknown job'}
         except Exception as e:
             log('job %s %s failed: %s' % (job.get('id'), op, e))
@@ -1727,6 +1734,8 @@ class Worker:
                 if time.time() - last_hello > 30:
                     self.hello(); last_hello = time.time()
                 busy = bool(self.chrome.alive())
+                if self.assets:
+                    self.assets.tick()
                 got = relay(self.cfg, 'bpull', {'wait': 20 if busy else 25}, timeout=60).get('job')
                 if got:
                     out = self.handle(got)
@@ -1806,6 +1815,23 @@ def vault_machine(cfg=None):
         VAULT_WHY[0] = str(e)[:200]
         Worker.vault_error = ValueError
         return None
+
+def assets_bridge():
+    """The iCloud assets bridge that ships beside this file, or None (an install without it): the server then hears "unsupported"."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import icloud_assets_bridge as AB
+        return AB
+    except Exception:
+        return None
+
+def cmd_icloud_assets(argv):
+    AB = assets_bridge()
+    if not AB or MAC:
+        print('  Not available on this computer.'); return 1
+    return AB.command(argv, os.path.join(BASE, 'icloud-assets.json'), spanish())
 
 def cmd_vault_status():
     m = vault_machine()
@@ -3079,8 +3105,10 @@ def cmd_check():
     return 0 if ok else 1
 
 def main(argv):
-    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey', 'wslconfig', 'vault-import', 'join', 'owner-chrome', 'vault-google'):
+    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey', 'wslconfig', 'vault-import', 'join', 'owner-chrome', 'vault-google', 'icloud-assets'):
         print(__doc__); return 2
+    if argv[0] == 'icloud-assets':
+        return cmd_icloud_assets(argv[1:])
     if argv[0] == 'vault-google':          # 1.9.0
         return cmd_vault_google(argv[1:])
     if argv[0] == 'owner-chrome':          # 1.9.0

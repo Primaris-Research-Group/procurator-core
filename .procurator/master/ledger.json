@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 0,
- "kept": "45eff67999fb904de77f6c2eac9c7eb2296e47fb",
+ "cycle": 1,
+ "kept": "6c206481cc55b2c6ad410641104c33860e1edbc4",
  "discarded": 0,
  "clean_passes": 0,
  "goals": [
@@ -51,7 +51,7 @@
   {
    "file": "g1-01-windows-scope.sh",
    "goal": "g1",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g10-01-shipping-contract.sh",
@@ -108,7 +108,7 @@
     "g1"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "plan"
   },
