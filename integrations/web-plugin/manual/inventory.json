@@ -378,6 +378,21 @@
    "description": "Open a Chrome window on a home machine to sign in to a site once: /homesignin leaveco [mac|pc], /homesignin hotels.com, or /homesignin NAME https://site.com/ [mac|pc] for a new website."
   },
   {
+   "name": "icloudapprove",
+   "plugin": "web",
+   "description": "Approve the exact iCloud import, note or reminder from its review, once: /icloudapprove ID CODE"
+  },
+  {
+   "name": "icloudcancel",
+   "plugin": "web",
+   "description": "Cancel an iCloud review; nothing is done: /icloudcancel ID"
+  },
+  {
+   "name": "icloudcheck",
+   "plugin": "web",
+   "description": "What became of an iCloud action with an unknown end; it is never repeated: /icloudcheck ID [done|not_done]"
+  },
+  {
    "name": "job",
    "plugin": "web",
    "description": "One background task: progress, notes, result. /job T-7 \u00b7 /job T-7 full \u00b7 /job T-7 notes (every note as a file) \u00b7 /job T-7 packet (the records it kept) \u00b7 /job T-7 draft \u00b7 /job T-7 records N \u00b7 /job T-7 pin|unpin \u00b7 /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE \u00b7 /job T-7 auto \u00b7 /job T-7 close (a task waiting for you) \u00b7 /job T-7 run (heavy research: run it here) \u00b7 /job T-7 matter NAME"
@@ -1165,6 +1180,46 @@
   },
   {
    "name": "home_status",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_contacts_view",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_files",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_find_my",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_image_analyze",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_import_preview",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_notes_preview",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_notes_read",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_reminders_preview",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_reminders_read",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_status",
    "plugin": "web"
   },
   {

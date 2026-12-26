@@ -101,7 +101,7 @@ class AppleTools:
         rows = self.store.list()['accounts']
         return {'accounts': [{'provider': r['provider'], 'title': r['title'], 'email': r['email'], 'status': r['status'],
                               'services': {k: v.get('state') for k, v in r['services'].items()}} for r in rows],
-                'note': 'Reminders, Notes and iMessage need the Mac companion; Google Calendar/Contacts/Tasks come through the Google connection (Settings > Connections).'}
+                'note': 'Reminders and Notes come through a paired Mac when the owner switched them on (icloud_status); iMessage is not reachable. Google Calendar/Contacts/Tasks come through the Google connection (Settings > Connections).'}
 
     def _wrap(self, text, source, privileged):
         return text if privileged or not text else self.wrap(text, source)

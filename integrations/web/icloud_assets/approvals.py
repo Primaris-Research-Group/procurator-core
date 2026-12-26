@@ -9,8 +9,8 @@
   check(request, said)                 after an end nobody saw: read again, or the owner says what they see; also owner only
 
 This is not a second way to approve: it stands on the same owner socket, the same review in the owner's chat and the same approval_hash as
-every other approval. The broker does not route to it yet; for_broker() is how it is put together there. The proposing side gets an id back
-and never the code, so a model can ask and cannot answer.
+every other approval. ../icloud_connector.py routes to it, and for_broker() is how it is put together there. The proposing side gets an id back and never
+the code, so a model can ask and cannot answer.
 
 What the decision covers is one JSON value (the intent): the owner, the computer and its enrolled user, the account, the grant's epoch, the
 model, the operation, the exact item and revision, the place, the whole content, the time and the expiry; for an import the size, the hash,
@@ -117,11 +117,12 @@ def _proof(request, v):
 
 class Approvals:
     """state: the broker's state folder. windows, notes, reminders: the three sources. say(text): the owner's own chat, and it raises when a
-    message did not get there. owner: () -> who the owner is now. Made once per process, before any of the sources is used."""
+    message did not get there. owner: () -> who the owner is now. allowed(op): whether the owner has this part switched on now; asked again in
+    the last moment. Made once per process, before any of the sources is used."""
 
-    def __init__(self, state, lib, staging, windows, notes, reminders, say, owner, now=time.time, lang=i18n.language):
+    def __init__(self, state, lib, staging, windows, notes, reminders, say, owner, now=time.time, lang=i18n.language, allowed=lambda op: True):
         self.lib, self.staging, self.windows, self.macs = lib, staging, windows, {'notes': notes, 'reminders': reminders}
-        self.say, self.owner, self.now, self.lang = say, owner, now, lang
+        self.say, self.owner, self.now, self.lang, self.allowed = say, owner, now, lang, allowed
         self.db = Path(state) / 'icloud-assets' / 'approvals.sqlite3'
         self.db.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.lock, self.live, self.born = threading.Lock(), {}, now()      # live: request -> (intent, stage or None)
@@ -342,10 +343,10 @@ class Approvals:
         return bool(row) and row['decision'] == 'approved' and row['digest'] == sha
 
     def _stands(self, a):
-        """In the last moment: still in time, still this owner, and the grant is still the one that was shown."""
+        """In the last moment: still in time, still this owner, still switched on, and the grant is still the one that was shown."""
         source = self.windows if a['op'] == 'library.import' else self._mac(a['op'])
         pin = source.pinned(a['machine'])
-        return (self.now() < a['expires'] and str(self.owner() or '') == a['owner'] and bool(pin)
+        return (self.now() < a['expires'] and self.allowed(a['op']) is True and str(self.owner() or '') == a['owner'] and bool(pin)
                 and all(pin['bind'][k] == a[k] for k in ('user', 'account', 'epoch', 'model')) and self._decided(a['request'], digest(a)))
 
     def _effect(self, a, stage, more):
@@ -409,7 +410,7 @@ class Approvals:
         if f['op'] == 'library.import':
             rows = self.lib.imports_of('icloud', f['id'], f['rev'], f['sha256'])
             return 'kept' if any(_proof(request, [c, m]) == f['proof'] for c, m in rows) else 'not_applied'
-        if not f['id']:
+        if not f['id'] or self.allowed(f['op']) is not True:     # switched off: the Mac is not asked, and the owner can still say
             return None
         mac = self._mac(f['op'])
         pin = mac.pinned(f['machine'])
@@ -440,9 +441,9 @@ class _Reviews:
         return self.cm.__exit__(*e)
 
 
-def for_broker(broker, owner):
+def for_broker(broker, owner, allowed=lambda op: True):
     """The gate on a broker's own parts: its lanes, its Library, its owner chat and the model selected there. Once, at start-up."""
     state, lib = Path(broker.path).parent, broker.library_parts()
     model = lambda: lib.model()                              # asked each time: the broker sets it, and the owner changes it
     return Approvals(state, lib, Staging(state, lib), WindowsSource(broker.lanes, state, model), MacCompanion(broker.lanes, state, model),
-                     MacReminders(broker.lanes, state, model), say=lambda text: broker.provider.telegram(text), owner=owner)
+                     MacReminders(broker.lanes, state, model), say=lambda text: broker.provider.telegram(text), owner=owner, allowed=allowed)

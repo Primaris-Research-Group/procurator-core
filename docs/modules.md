@@ -5,6 +5,7 @@ Modules are groups of connectors. Core modules are always on; optional ones are 
 | Module | Connectors | Default |
 |---|---|---|
 | Core | assistant-core, activity-log, memory, library, documents, media, research, places, npi-registry, platform, platform-stream, inbound-events, connections, core-accounts | on |
+| iCloud on your computers | icloud-assets | off (each part is switched on in the dashboard, under Accounts) |
 | Mail | gmail, icloud-mail | on (after accounts are connected) |
 | Google PIM | google-calendar, google-contacts, google-tasks, google-read-mcp, google-output-mcp | on (after Google sign-in) |
 | Browser | browser | on (cloud lane needs a Browserbase key; home lane needs the worker) |

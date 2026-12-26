@@ -5,7 +5,7 @@ const str = (description, maxLength) => ({ type: 'string', description, maxLengt
 const out = r => ({ content: [{ type: 'text', text: JSON.stringify(r) }] });
 const err = e => ({ content: [{ type: 'text', text: String(e?.message || e) }], isError: true });
 
-export const ACCOUNTS_LINE = '• Apple account (Accounts tab): calendar_apple_events (their iCloud calendars, next 7 days by default), calendar_apple_create_event (their own calendar, no attendees), contacts_apple_search (name, phone or email; read only; several matches: ask which one). accounts_list says what is connected. Reminders, Notes and iMessage are NOT reachable until the Mac companion is installed.';
+export const ACCOUNTS_LINE = '• Apple account (Accounts tab): calendar_apple_events (their iCloud calendars, next 7 days by default), calendar_apple_create_event (their own calendar, no attendees), contacts_apple_search (name, phone or email; read only; several matches: ask which one). accounts_list says what is connected. Apple Notes and iCloud Reminders come through a paired Mac when the owner switched them on (icloud_status says so); iMessage is not reachable.';
 
 export function registerAccounts(api, call, ownerContext) {
   const tools = [

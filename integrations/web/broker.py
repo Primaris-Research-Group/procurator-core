@@ -973,6 +973,7 @@ class Broker:
         self.uploads=Uploads(self,Path(path).parent,RUN/'inbox')
         # 0.19.0 (Phase 5): home browser lane on their PC; provider calls for home:… browsers go to the PC over the relay.
         from lanes import Lanes,LaneProvider
+        self._icloud_lock=threading.Lock()
         self.lanes=Lanes(self,Path(path).parent);self.lanes.users=self.machine_users;self.work.known=self.lanes.known;self.provider=LaneProvider(self.provider,self.lanes)
         self.outlook_boxes=OutlookBoxes(self,outlook_host)
         self.touched_at={};self.borrow_refused={};self.started_at=time.time();self.provider=TouchingProvider(self.provider,self.touched_at)   # 0.58.2 (H1)
@@ -3137,6 +3138,22 @@ class Broker:
         if action=='home_grant':return h.grant(a.get('kind'),a.get('param'),a.get('min'),a.get('max'),a.get('values'),a.get('window'))
         if action=='home_revoke':return h.revoke(a.get('id'))
         raise ValueError('Unknown home action.')
+    def apple_tools(self):
+        # 0.29.0: Apple account tools (accounts_tools.py). The store is the one the dashboard's Accounts tab writes.
+        if not getattr(self,'_apple_tools',None):
+            from accounts import Accounts
+            from accounts_tools import AppleTools
+            from guard import wrap_inline
+            secrets_dir=Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets')))
+            self._apple_tools=AppleTools(Accounts(str(Path(self.path).with_name('accounts.sqlite3')),secrets_dir),wrap=wrap_inline)
+        return self._apple_tools
+    def icloud(self):
+        """The iCloud connector, one per process. serve() makes it at start-up, before anything can ask for it."""
+        with self._icloud_lock:
+            if not getattr(self,'_icloud',None):
+                from icloud_connector import Service
+                self._icloud=Service(self,lambda:OWNER)
+            return self._icloud
     def library_parts(self):
         if getattr(self,'_library',None):return self._library
         from library import Library
@@ -4113,14 +4130,12 @@ class Broker:
             return {'id':self.stream.emit(a.get('source'),a.get('kind'),a.get('summary'),a.get('task_id'),a.get('packet_id'),a.get('lane'))}
         if action=='stream_recent':return {'events':self.stream.recent(int((args or {}).get('limit') or 30) if str((args or {}).get('limit') or '30').isdigit() else 30)}
         if action in ('accounts_list','calendar_apple_events','contacts_apple_search','calendar_apple_create_event'):
-            # 0.29.0: Apple account tools (accounts_tools.py). The store is the one the dashboard's Accounts tab writes.
-            if not getattr(self,'_apple_tools',None):
-                from accounts import Accounts
-                from accounts_tools import AppleTools
-                from guard import wrap_inline
-                secrets_dir=Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets')))
-                self._apple_tools=AppleTools(Accounts(str(Path(self.path).with_name('accounts.sqlite3')),secrets_dir),wrap=wrap_inline)
-            return self._apple_tools.call(action,args,privileged)
+            return self.apple_tools().call(action,args,privileged)
+        if isinstance(action,str) and action.startswith('icloud_'):
+            # The iCloud connector (icloud_connector.py). Its ten tools read or prepare a review; the owner's three answers count
+            # only from the approval socket (the gate refuses them on the other one, and Approvals.call does again).
+            from icloud_connector import OWNER as ANSWERS
+            return self.icloud().owner(action,args,privileged) if action in ANSWERS else self.icloud().tool(action,args)
         if action=='devices_list':
             out=self.devices.list()
             if not privileged:
@@ -5539,6 +5554,9 @@ def serve():
     import activity_page;activity_page.start(broker)
     # Dashboard (Nov 6): loopback 3343; nginx forwards /assistant/dashboard/...; sessions via /dashboard links from Telegram.
     import dashboard;dashboard.start(broker,str(BASE/'state'),str(STATE))
+    # The iCloud connector: made here also when it is off, because a write the process before left in a computer's queue must not run later.
+    try:broker.icloud()
+    except Exception as e:print('[icloud] not started: %s'%type(e).__name__,flush=True)
     # 0.51.2: remote connector (MCP over HTTPS + OAuth with passkey consent) on loopback 3347; nginx forwards /assistant/mcp,
     # /assistant/oauth/... and the discovery documents. Needs the dashboard's passkeys, so it starts after it.
     try:

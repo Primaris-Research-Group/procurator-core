@@ -15,3 +15,4 @@
 - 2026-12-26 11:23  Parked o9: May Google Chrome (root needed, at `/opt/google/chrome/chrome`) and `playwright-core` 1.64.1 be installed on this workbench, with `PROCURATOR_TEST_CHROME` and `PROCURATOR_PLAYWRIGHT_PATH` set for the checks?
 - 2026-12-26 11:23  Cycle 11 (o9): parked: May Google Chrome (root needed, at `/opt/google/chrome/chrome`) and `playwright-core` 1.64.1 be installed on this workbench, with `PROCURATOR_TEST_CHROME` and `PROCURATOR_PLAYWRIGHT_PATH` set for the 
 - 2026-12-26 11:58  Cycle 12 (o10): discarded: ran past 35 minutes
+- 2026-12-26 12:22  Cycle 13 (o10): kept, objective done. Checks 9/10. The o10 connector is wired end to end, off by default, and goal check g10 passes, as do g1–g8. **Two existing tests in `tests/` now fail, and the fix is outside my allowed paths. Nothing has run on a 

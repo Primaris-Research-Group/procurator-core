@@ -1,4 +1,4 @@
-"""The owner's decision on an iCloud review, put together on a real Broker's parts. The broker does not route to it yet: call()
+"""The owner's decision on an iCloud review, put together on a real Broker's parts. How the broker routes to it is in tests/test_icloud_assets_connector.py: here call()
 is given what its sockets would say. Synthetic data; no computer."""
 import glob, json, os, sys, unittest
 from pathlib import Path

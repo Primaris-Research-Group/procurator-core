@@ -13,7 +13,7 @@ You need macOS 14 or later, Reminders with your iCloud account, Python 3.9 or la
    `python3 "$HOME/Library/Application Support/PROCURATOR/icloud-reminders/reminders.py" pair --mac mac --model MODEL`
    Add `--write` to allow changes. macOS asks whether "PROCURATOR Reminders" may use your reminders: allow full access. Choose up to 10 lists and confirm that they are yours alone. It prints a code.
 3. `python3 ~/Procurator/browser/browser_worker.py icloud-assets reminders enable`, then `... icloud-assets reminders diagnose`.
-4. Accept the Mac on your server after comparing the code. Until then nothing is read. **The server screen for this step is not in this change yet.**
+4. On the dashboard, under Accounts, "iCloud on your computers" (passkey sign-in): switch the part on, choose this Mac, type the code it shows and press Pair. Until then nothing is read.
 
 ### The macOS permission
 

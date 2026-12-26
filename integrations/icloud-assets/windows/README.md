@@ -13,7 +13,7 @@ You need iCloud for Windows with iCloud Drive or Photos on, and the [browser wor
    `& "$env:LOCALAPPDATA\PROCURATOR\icloud-assets\procurator-icloud-assets.exe" pair --pc pc --model MODEL --drive --photos`
    Choose one folder, pick up to 200 photos, and confirm that nothing in them is shared. It prints a code.
 3. In Ubuntu: `python3 ~/Procurator/browser/browser_worker.py icloud-assets enable`, then `... icloud-assets diagnose`.
-4. Accept the PC on your server after comparing the code. Until then every request is refused. **The server screen for this step is not in this change yet.**
+4. On the dashboard, under Accounts, "iCloud on your computers" (passkey sign-in): switch the part on, choose this PC, type the code it shows and press Pair. Until then every request is refused.
 
 ## Turn it off
 

@@ -1,0 +1,100 @@
+---
+title: iCloud on the owner's computers
+product: core
+release: 0.59.7
+status: tested
+audience: engineer
+---
+# iCloud on the owner's computers
+
+The `icloud-assets` connector: iCloud Drive files and picked photos from a Windows PC, Apple Notes and iCloud Reminders from a Mac, a read-only look into Apple Contacts, and the steps for Find My. It ships **switched off**. PROCURATOR never signs in to iCloud, never opens icloud.com and has no other source to fall back to.
+
+**What is proven: nothing on a real device.** The tests run Core's own code against made-up computers. See the matrix below before you call any part working.
+
+## The way of a request
+
+| Step | Where | What it decides |
+|---|---|---|
+| 1. Tool | `integrations/web-plugin/icloud-assets.mjs` | The ten tools exist only in the owner's own chat. The plugin says which session asks; the model cannot |
+| 2. Action gate | `connectors/icloud-assets.json`, `connector-policy.json` | Only the ten declared actions pass on the tools socket |
+| 3. Door | `integrations/web/icloud_connector.py` | The owner's chat, the owner's switch for this part, a paired computer. Fences names, titles and text |
+| 4. Rules | `integrations/web/icloud_assets/` | Scope, revision, account and model against the owner's pin, before and after |
+| 5. Transport | `lanes.py`, the relay (unchanged), `browser_worker.py`, `icloud_assets_bridge.py` | One bounded frame per job on the computer's existing pull lane |
+| 6. Native | `integrations/icloud-assets/windows`, `integrations/icloud-assets/macos` | The folder, photos, notes folders or lists picked at that computer |
+
+`broker.py` knows only `icloud_connector.py`. Nothing in the `icloud_assets` package is an action by itself, and a test keeps it so.
+
+## The ten tools
+
+| Tool | Risk | Does |
+|---|---|---|
+| `icloud_status` | read | What is on, which computers are paired and online. From the server's own files |
+| `icloud_files` | read | Finds Drive files by name; lists the picked photos |
+| `icloud_import_preview` | draft | Stages one original privately and sends the owner a review |
+| `icloud_image_analyze` | read | One question about one JPEG or PNG: text recognition and the chat's selected model |
+| `icloud_notes_read` | read | Folders, search, one note |
+| `icloud_notes_preview` | draft | Review for a new note, or text added to one |
+| `icloud_reminders_read` | read | Lists, one list with filters, one reminder |
+| `icloud_reminders_preview` | draft | Review for create, edit, reschedule, complete, reopen |
+| `icloud_contacts_view` | read | The fields asked for, through the existing CardDAV connection |
+| `icloud_find_my` | draft | Sends the owner Apple's link and the steps |
+
+There is no tool that imports, writes or approves. The commit runs only for `/icloudapprove ID CODE` on the approval socket, through the one gate in [Approvals](08-approvals-and-risk-classes.md). `/icloudcancel` and `/icloudcheck` use the same socket.
+
+## Switches and pairing
+
+- `state/icloud-assets/switches.json` (mode 600) holds six switches: `files`, `images`, `notes`, `reminders`, `contacts`, `find_my`. Missing or unreadable means off. A picture from the PC needs `images` and `files`.
+- Dashboard, Accounts, "iCloud on your computers" (`dashboard_icloud.py`): `GET icloud`, `POST icloud/switch`, `icloud/pair`, `icloud/unpair`. Switching on and pairing need a passkey session; switching off and removing do not. None of these is a broker action, so neither socket reaches them.
+- To pair, the owner types the code shown at that computer. The server asks the computer again and stores the binding only when the code of what it offers now is the same and its model is the chat's model.
+- Off or removed counts at once: for the next call, for a read in progress, and in the last moment before an approved write.
+
+## Proof matrix
+
+| Part | Unit tests on Linux | Built and started on the device | With a real Apple account | Unattended |
+|---|---|---|---|---|
+| Broker, gate, approvals, Library import | Pass, with made-up data | Untested on a live server | Untested | Untested |
+| Plugin: ten tools, three commands | Pass: the real `index.mjs`, a stub SDK, stand-in sockets | Untested in a live gateway | n/a | Untested |
+| Dashboard card, English and Spanish | Pass over HTTP; passkey simulated | Untested in a browser | n/a | n/a |
+| Windows: iCloud Drive, photos | Rules and protocol pass with a stand-in helper | **Untested:** never built or run on Windows | Untested | Untested |
+| Mac: Apple Notes | Real companion and `notes.js` pass against a stand-in for Notes | **Untested** on a Mac | Untested | Untested |
+| Mac: iCloud Reminders | Real companion passes against a stand-in for the app | **Untested:** `Reminders.swift` never compiled | Untested | Untested |
+| Apple Contacts | Pass against a made-up CardDAV server | n/a | Untested | Untested |
+| Find My card | Pass: text, link, claims | Untested in Telegram | Steps not checked against Apple's page | n/a |
+| Picture questions | Pass with a stand-in for the model and text recognition | Untested | Untested | Untested |
+| Isolated browser flows (`tests/icloud_lab/ui.test.cjs`) | Ten of twelve **do not run** without Chrome and `playwright-core` | n/a | Never: synthetic pages only | n/a |
+
+## Run the tests
+
+```bash
+PROCURATOR_NO_KEYS=1 python3 -m unittest discover -s tests -p "test_icloud_assets*.py"
+cd integrations/web && PROCURATOR_NO_KEYS=1 python3 -m unittest test_icloud_approvals_broker test_dashboard_icloud test_connectors
+node --test integrations/web-plugin/icloud-assets.test.mjs
+PROCURATOR_TEST_CHROME=/path/to/chrome PROCURATOR_PLAYWRIGHT_PATH=/path/to/playwright-core node --test tests/icloud_lab/ui.test.cjs
+```
+
+The last one passes with ten tests skipped when Chrome is missing. That is not evidence for the browser flows.
+
+## Accept it on a device
+
+Use test data only, with the owner present. Record the commit, the system version and each result.
+
+1. **Before:** back up `state/`. Check that `icloud_status` shows every part off.
+2. **Windows:** follow [the PC's guide](../../integrations/icloud-assets/windows/README.md): `install.ps1`, `diagnose`, pair a folder with made-up files. Switch on `files`, type the code. Find a file, import it, compare its SHA-256. Refuse a second one. Ask for a shared file and a file only in the cloud.
+3. **Mac, Notes:** follow [its guide](../../integrations/icloud-assets/macos/README.md), with every formatting check in it, on a new folder.
+4. **Mac, Reminders:** follow [its guide](../../integrations/icloud-assets/macos/README-reminders.md), with `disposable_list_test.py` on a list made for this.
+5. **Both:** pull the network cable after an approval. Expect "not known whether this happened", no second write, and an answer from `/icloudcheck`.
+6. **Contacts and Find My:** look up one made-up contact. Open the card's link by hand and compare the steps with what Apple shows, in both languages.
+7. **Take it away:** remove each computer, then ask again. Expect a refusal or a handoff.
+
+## Roll back
+
+1. **At once, no release:** dashboard, Accounts, switch every part off. Open reviews can no longer run.
+2. **Remove access:** remove each computer there. At the computer: `revoke`, then the uninstall line of its guide. On a Mac, take away the Automation and Reminders permissions.
+3. **Remove the code:** go back to the release before. The earlier broker does not know the ten actions and refuses them. `state/icloud-assets/` is then unused: keep `approvals.sqlite3` while any action has an unknown end, because it is what stops a repeat.
+4. **What stays:** files already imported are ordinary Library items; delete them in the Library. Notes and reminders already written stay in iCloud; nothing here undoes them.
+
+## Known limits
+
+- A file of up to 25 MB can take longer than the plugin waits (170 seconds). The review still arrives in the chat, or nothing happens.
+- Which computer a tool uses is chosen among paired ones only; there is one folder and one photo set per PC.
+- The chat model is part of the pairing. Changing it ends access until the computer is paired again.

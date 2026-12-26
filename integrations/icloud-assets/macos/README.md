@@ -15,7 +15,7 @@ You need Notes with your iCloud account, Python 3.8 or later, and the PROCURATOR
    `python3 "$HOME/Library/Application Support/PROCURATOR/icloud-assets/companion.py" pair --mac mac --model MODEL`
    Add `--write` to allow new notes and added text. Choose your iCloud account and up to 10 folders (folders inside them are not included), and confirm that they are yours alone. It prints a code.
 3. `python3 ~/Procurator/browser/browser_worker.py icloud-assets enable`, then `... icloud-assets diagnose`.
-4. Accept the Mac on your server after comparing the code. Until then nothing is read. **The server screen for this step is not in this change yet.**
+4. On the dashboard, under Accounts, "iCloud on your computers" (passkey sign-in): switch the part on, choose this Mac, type the code it shows and press Pair. Until then nothing is read.
 
 ### The macOS permission
 
