@@ -30,3 +30,6 @@
       ...
     # Subtest: two rows with one id, at once or a moment later, and an id that is not there
     ok 4 - two ro)
+- 2026-12-26 21:02  Cycle 16 (o9): discarded: goal checks that passed now fail: g10-01-shipping-contract.sh ( 'test'
+      ...
+..............................................................................................................................................)

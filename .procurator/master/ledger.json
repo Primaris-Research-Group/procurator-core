@@ -1,9 +1,9 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 15,
- "kept": "94e0f221bc81847dcfc3a8ff2b52425a2e35f965",
- "discarded": 5,
+ "cycle": 16,
+ "kept": "8edaeade1c45666d396ed664349b8013256362a8",
+ "discarded": 6,
  "clean_passes": 0,
  "goals": [
   {
@@ -205,10 +205,10 @@
    ],
    "depends": [],
    "status": "open",
-   "attempts": 1,
+   "attempts": 2,
    "source": "plan",
    "answer": "The owner allows you to change bin/build_guides.py, bin/deploy-tests.py too.",
-   "last_reason": "goal checks that passed now fail: g10-01-shipping-contract.sh (ation_ms: 1502.061322\n      type: 'test'\n      ...\n    # Subtest: two rows with one id, at once or a moment later, and an id that is not there\n    ok 4 - two ro)"
+   "last_reason": "goal checks that passed now fail: g10-01-shipping-contract.sh ( 'test'\n      ...\n..............................................................................................................................................)"
   },
   {
    "id": "o10",
