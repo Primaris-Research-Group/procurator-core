@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 4,
- "kept": "f17f58fbe4cc067e9733bafb08c09e311aa21994",
+ "cycle": 5,
+ "kept": "2db05b4fe0c37b03b7c5feff551e48e4f5a21827",
  "discarded": 0,
  "clean_passes": 0,
  "goals": [
@@ -76,7 +76,7 @@
   {
    "file": "g5-01-icloud-reminders.sh",
    "goal": "g5",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g6-01-contacts.sh",
@@ -156,7 +156,7 @@
     "g5"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "plan"
   },

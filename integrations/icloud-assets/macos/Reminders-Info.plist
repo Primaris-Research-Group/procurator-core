@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>app.procurator.icloud-reminders</string>
+	<key>CFBundleName</key><string>PROCURATOR Reminders</string>
+	<key>CFBundleExecutable</key><string>PROCURATOR Reminders</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSRemindersFullAccessUsageDescription</key><string>So that your PROCURATOR server can show the lists you pick and make the changes you approve, one at a time. / Para que su servidor PROCURATOR muestre las listas que usted elija y haga los cambios que apruebe, uno por uno.</string>
+</dict>
+</plist>

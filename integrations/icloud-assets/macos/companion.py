@@ -36,6 +36,8 @@ HOME = os.path.expanduser('~/Library/Application Support/PROCURATOR/icloud-asset
 OSASCRIPT = ['/usr/bin/osascript', '-l', 'JavaScript', os.path.join(HERE, 'notes.js')]
 NOTES_APP = '/System/Applications/Notes.app'
 CAPABILITY = 'icloud-notes.v1'
+HELLO = 'hello'
+ACCOUNT, PLACES, SCOPE = 'notes_account', 'folders', 'notes'      # their names in the pairing; reminders.py runs a copy of this file with its own
 MAX_REQUEST = 16 * 1024
 MAX_REPLY = 1200 * 1024
 MAX_FOLDERS = 10
@@ -229,9 +231,9 @@ def load():
             if st.st_uid != os.getuid() or st.st_mode & 0o077:
                 return None
             p = json.loads(f.read(1024 * 1024))
-        ok = (isinstance(p, dict) and all(isinstance(p.get(k), str) and p[k] for k in ('secret', 'mac', 'model', 'user', 'account', 'notes_account'))
+        ok = (isinstance(p, dict) and all(isinstance(p.get(k), str) and p[k] for k in ('secret', 'mac', 'model', 'user', 'account', ACCOUNT))
               and type(p.get('epoch')) is int and type(p.get('enabled')) is bool and type(p.get('write')) is bool
-              and isinstance(p.get('folders'), list) and 0 < len(p['folders']) <= MAX_FOLDERS and all(isinstance(f, str) for f in p['folders']))
+              and isinstance(p.get(PLACES), list) and 0 < len(p[PLACES]) <= MAX_FOLDERS and all(isinstance(f, str) for f in p[PLACES]))
         return p if ok else None
     except (OSError, ValueError, RecursionError):
         return None
@@ -254,7 +256,7 @@ def bind_of(p):
 
 
 def scope_of(p):
-    return {'notes': [keyed(p['secret'], 'folder', f) for f in p['folders']], 'write': p['write'], 'epoch': p['epoch']}
+    return {SCOPE: [keyed(p['secret'], 'folder', f) for f in p[PLACES]], 'write': p['write'], 'epoch': p['epoch']}
 
 
 def live(secret, notes_account):
@@ -288,14 +290,14 @@ class Engine:
         op = f.get('op') if isinstance(f, dict) else None
         if not isinstance(op, str) or op not in OPS or set(f) != {'v', 'id', 'op', *OPS[op]} or f['v'] != 1:
             raise Refusal('denied')
-        if any(not isinstance(f[k], str) for k in OPS[op] if k != 'bind') or any(not REF.fullmatch(f[k]) for k in ('item', 'folder', 'rev') if k in f):
+        if any(not isinstance(f[k], str) for k in OPS[op] if k != 'bind') or any(not REF.fullmatch(f[k]) for k in ('item', 'folder', 'list', 'rev') if k in f):
             raise Refusal('denied')
         p = self.pairing()                                    # read for every request: revoking and disabling count at once
         if not p:
             raise Refusal('unpaired')
-        if self.who(p['secret'], p['notes_account']) != (p['user'], p['account']):
+        if self.who(p['secret'], p[ACCOUNT]) != (p['user'], p['account']):
             raise Refusal('mismatch')
-        if op == 'hello':
+        if op == HELLO:
             return {'cap': CAPABILITY, 'enabled': p['enabled'], 'bind': bind_of(p), 'scope': scope_of(p)}
         if not p['enabled']:
             raise Refusal('off')
@@ -305,7 +307,7 @@ class Engine:
 
     # ---- references
     def _folder(self, p, ref):
-        hits = [x for x in p['folders'] if keyed(p['secret'], 'folder', x) == ref]
+        hits = [x for x in p[PLACES] if keyed(p['secret'], 'folder', x) == ref]
         if len(hits) != 1:
             raise Refusal('denied')
         return hits[0]
@@ -529,10 +531,10 @@ def status():
     if not p:
         return say('Not paired.', 'Sin vincular.')
     say('On.' if p['enabled'] else 'Off.', 'Activado.' if p['enabled'] else 'Desactivado.')
-    say('Mac %s, model %s, scope version %d, %d folders, writing %s' % (p['mac'], p['model'], p['epoch'], len(p['folders']), 'allowed' if p['write'] else 'not allowed'),
-        'Mac %s, modelo %s, versión del alcance %d, %d carpetas, escritura %s' % (p['mac'], p['model'], p['epoch'], len(p['folders']), 'permitida' if p['write'] else 'no permitida'))
+    say('Mac %s, model %s, scope version %d, %d picked, writing %s' % (p['mac'], p['model'], p['epoch'], len(p[PLACES]), 'allowed' if p['write'] else 'not allowed'),
+        'Mac %s, modelo %s, versión del alcance %d, %d elegidas, escritura %s' % (p['mac'], p['model'], p['epoch'], len(p[PLACES]), 'permitida' if p['write'] else 'no permitida'))
     say('Code ' + code_of(p), 'Código ' + code_of(p))
-    if live(p['secret'], p['notes_account']) != (p['user'], p['account']):
+    if live(p['secret'], p[ACCOUNT]) != (p['user'], p['account']):
         return say('The Mac, the user or the iCloud account changed since: every request is refused. Pair again.', 'La Mac, el usuario o la cuenta de iCloud cambiaron: se rechaza toda solicitud. Vuelva a vincular.', 1)
     return 0
 
@@ -550,7 +552,7 @@ def revoke():
         os.unlink(pairing_path())
     except FileNotFoundError:
         pass
-    return say('Revoked. The folders and every reference are forgotten here; your notes were not touched.', 'Revocado. Las carpetas y todas las referencias se olvidaron aquí; sus notas no se tocaron.')
+    return say('Revoked. What you picked and every reference are forgotten here; nothing else was touched.', 'Revocado. Lo que eligió y todas las referencias se olvidaron aquí; no se tocó nada más.')
 
 
 # ---------------------------------------------------------------- the synthetic diagnostic

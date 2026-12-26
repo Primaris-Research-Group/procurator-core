@@ -97,9 +97,10 @@ def clean_row(v):
 
 
 class Paired:
-    """A helper on one of the owner's computers: its pin here, and one frame there and back. mac.py is the other one.
+    """A helper on one of the owner's computers: its pin here, and one frame there and back. mac.py has the others.
     lanes: the broker's Lanes (submit, machine). state: the broker's state folder. model: () -> the model now selected."""
     FILE, PIN, CAP, WORDS = 'windows.json', 'icloud_assets.pin', {'cap': CAPABILITY, 'max_chunk': MAX_CHUNK}, WORDS
+    HELLO = 'hello'
     clean_scope = staticmethod(clean_scope)
 
     def __init__(self, lanes, state, model, now=time.time):
@@ -196,7 +197,7 @@ class Paired:
         return r
 
     def _hello(self, machine):
-        r = self._call(machine, 'hello')
+        r = self._call(machine, self.HELLO)
         if any(r.get(k) != v for k, v in self.CAP.items()):
             raise Refused('unsupported')
         bind = clean_bind(r.get('bind'))

@@ -10,13 +10,15 @@ checked itself and callbacks it trusts, never a value that came from the model.
   pictures.py  a copy of one JPEG or PNG without anything but its pixels
   analysis.py  a question about one picture, read once: text recognition here and the one selected vision model
   companion.py what one Apple Notes job may do, and the handoff to the owner when no Mac is enrolled for it
-  mac.py       the Mac companion: its own pairing, and the notes of the folders the owner picked there
+  reminders.py the same for one iCloud Reminders job, and what a due date is
+  rules.py     what those two share: the one way a write goes
+  mac.py       the Mac companions for each: their own pairing, and the folders and lists the owner picked there
 """
 from .analysis import analyze, analyze_library, analyze_windows
 from .companion import apple
 from .imports import disconnect, import_original, import_preview, import_staged
-from .mac import MacCompanion
+from .mac import MacCompanion, MacReminders
 from .policy import route, select
 
-__all__ = ['MacCompanion', 'analyze', 'analyze_library', 'analyze_windows', 'apple', 'disconnect', 'import_original', 'import_preview', 'import_staged',
+__all__ = ['MacCompanion', 'MacReminders', 'analyze', 'analyze_library', 'analyze_windows', 'apple', 'disconnect', 'import_original', 'import_preview', 'import_staged',
            'route', 'select']

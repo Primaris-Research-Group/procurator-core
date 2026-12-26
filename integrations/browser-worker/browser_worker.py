@@ -39,7 +39,8 @@ Commands:
   python3 browser_worker.py icloud-assets enable | disable | status | diagnose
                                        off by default: pass iCloud file requests to the Windows helper, or Apple Notes requests to
                                        the Mac companion, that the owner installed and paired on this computer
-                                       (icloud_assets_bridge.py). diagnose uses synthetic items
+                                       (icloud_assets_bridge.py). diagnose uses synthetic items. "icloud-assets reminders enable" and
+                                       so on: the same for iCloud Reminders on a Mac, a companion and a switch of its own
 """
 import base64, glob, hashlib, json, os, platform, re, shutil, signal, socket, stat, subprocess, sys, threading, time, urllib.parse, urllib.request
 

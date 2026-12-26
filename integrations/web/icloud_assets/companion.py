@@ -1,22 +1,22 @@
-"""What one Apple job may do: the rules, whatever carries it out. Apple Notes for now.
+"""What one Apple job may do: the rules, whatever carries it out. Apple Notes here, iCloud Reminders in reminders.py.
 
 apple(scope, job, port, redeem) runs one job and answers with a fixed status word:
 
   scope   what the owner pinned: {'account', 'folders', 'lists', 'epoch'}. From the broker, never from a tool call
   job     {'op': 'notes.folders'} | {'op': 'notes.search', 'query'} | {'op': 'notes.read', 'id'}
           {'op': 'notes.create', 'folder', 'title', 'text'} | {'op': 'notes.append', 'id', 'rev', 'folder', 'text'}
+          or one of the reminders.* jobs
   port    port(op, job): 'notes.folders' and 'notes.list' give rows as they are now, 'notes.create' and 'notes.append' do it and give the
           item's id. None when no companion is enrolled: the answer is then a handoff, a draft for the owner, and nothing was done
   redeem  redeem(action): the owner's decision on exactly this action, spent once. Only True is a yes. Never called for a read
 
-A write is: look, check, ask for the decision, look again, write once, look a third time. 'verified' means the note reads back on that
-Mac exactly as asked; it does not say that iCloud has synced it. When the write was started and its end is not known, the answer is
-'unknown' and nothing is tried again. A title never identifies a note: two notes may share one.
+How a write goes is in rules.py. 'verified' means the item reads back on that Mac exactly as asked; it does not say that iCloud has
+synced it. A title never identifies a note: two notes may share one.
 """
 import copy
-import re
-import unicodedata
 
+from . import reminders
+from .rules import CONTROL, UNSEEN, fold, one, rows_of, scope_ok, title_ok, word, write
 from .windows import Refused
 
 READS = {'notes.folders': (), 'notes.search': ('query',), 'notes.read': ('id',)}
@@ -25,17 +25,6 @@ MAX_TEXT = 8000
 MAX_TEXT_BYTES = 12000               # as sent: the frame to the Mac holds 16 KiB
 MAX_TITLE = 100
 MAX_HITS = 20
-CONTROL = re.compile(r'[\x00-\x09\x0b-\x1f\x7f-\x9f\u2028\u2029\ufffc\ud800-\udfff]')     # all but the line feed
-UNSEEN = re.compile(r'[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]')              # the owner could not see these in a preview
-
-
-def _word(v, most=200):
-    return isinstance(v, str) and 0 < len(v) <= most and not CONTROL.search(v) and '\n' not in v
-
-
-def fold(s):
-    """For finding only: case and accents do not matter."""
-    return ''.join(c for c in unicodedata.normalize('NFKD', s) if not unicodedata.combining(c)).casefold()
 
 
 def _text_ok(op, t):
@@ -51,48 +40,31 @@ def _text_ok(op, t):
 def checked(job):
     """'denied' for an operation there is not, 'invalid' for a job that is not exactly one, else None."""
     op = job.get('op') if isinstance(job, dict) else None
+    if isinstance(op, str) and op in {**reminders.READS, **reminders.WRITES}:
+        return reminders.checked(job)
     if not isinstance(op, str) or op not in {**READS, **WRITES}:
         return 'denied'
     if set(job) != {'op', *{**READS, **WRITES}[op]}:
         return 'invalid'
-    if any(not _word(job[k]) for k in ('id', 'rev', 'folder') if k in job):
+    if any(not word(job[k]) for k in ('id', 'rev', 'folder') if k in job):
         return 'invalid'
-    if op == 'notes.search' and (not _word(job['query'], 100) or len(fold(job['query'].strip())) < 2):
+    if op == 'notes.search' and (not word(job['query'], 100) or len(fold(job['query'].strip())) < 2):
         return 'invalid'
-    if 'title' in job and (not _word(job['title'], MAX_TITLE) or UNSEEN.search(job['title']) or '\u00a0' in job['title'] or job['title'] != job['title'].strip()):
+    if 'title' in job and not title_ok(job['title'], MAX_TITLE):
         return 'invalid'
     if 'text' in job and not _text_ok(op, job['text']):
         return 'invalid'
     return None
 
 
-def _scope_ok(s):
-    return (isinstance(s, dict) and _word(s.get('account')) and type(s.get('epoch')) is int and s['epoch'] > 0
-            and isinstance(s.get('folders'), (list, tuple)) and all(map(_word, s['folders'])))
-
-
 def _note_ok(scope, r):
     """A note the scope covers: the pinned account, a pinned folder, and plainly neither locked nor shared."""
     return (r.get('account') == scope['account'] and r.get('folder') in scope['folders'] and r.get('locked') is False and r.get('shared') is False
-            and _word(r.get('id')) and _word(r.get('rev')) and isinstance(r.get('title'), str) and isinstance(r.get('body'), str))
-
-
-def _rows(port, op, job):
-    try:
-        rows = port(op, copy.deepcopy(job))
-    except Refused:
-        raise
-    except Exception:                                        # looking changes nothing, so this is a plain failure
-        raise Refused('failed') from None
-    if not isinstance(rows, (list, tuple)) or not all(isinstance(r, dict) for r in rows):
-        raise Refused('failed')
-    return rows
+            and word(r.get('id')) and word(r.get('rev')) and isinstance(r.get('title'), str) and isinstance(r.get('body'), str))
 
 
 def _one(scope, rows, ref):
-    """The one note with this id, or None: not there, two of them, or not in scope. Which of these it was is not said."""
-    hits = [r for r in rows if r.get('id') == ref]
-    return hits[0] if len(hits) == 1 and _note_ok(scope, hits[0]) else None
+    return one(rows, ref, lambda r: _note_ok(scope, r))
 
 
 def _excerpt(body, q):
@@ -104,10 +76,10 @@ def _excerpt(body, q):
 def _read(scope, job, port):
     op = job['op']
     if op == 'notes.folders':
-        rows = [r for r in _rows(port, op, job) if r.get('account') == scope['account'] and r.get('id') in scope['folders'] and r.get('shared') is False
+        rows = [r for r in rows_of(port, op, job) if r.get('account') == scope['account'] and r.get('id') in scope['folders'] and r.get('shared') is False
                 and isinstance(r.get('name'), str)]
         return {'status': 'ok', 'untrusted': True, 'folders': [{'id': r['id'], 'name': r['name']} for r in rows]}
-    rows = _rows(port, 'notes.list', job)
+    rows = rows_of(port, 'notes.list', job)
     if op == 'notes.read':
         r = _one(scope, rows, job['id'])
         if not r:
@@ -121,7 +93,7 @@ def _read(scope, job, port):
 
 def _before(scope, job, port):
     """(the rows, the note to append to or None, None) or (None, None, why it cannot be done)."""
-    rows = _rows(port, 'notes.list', job)
+    rows = rows_of(port, 'notes.list', job)
     if job['op'] == 'notes.create':
         return rows, None, None
     r = _one(scope, rows, job['id'])
@@ -143,41 +115,21 @@ def _landed(scope, job, rows, was, ref):
 def _write(scope, job, port, redeem):
     if job['folder'] not in scope['folders']:
         return {'status': 'denied'}
-    _, _, why = _before(scope, job, port)
-    if why:
-        return {'status': why}
-    if redeem(copy.deepcopy(job)) is not True:
-        return {'status': 'denied'}
-    rows, was, why = _before(scope, job, port)               # the decision took time: the same questions again
-    if why:
-        return {'status': why}
-    try:
-        ref = port(job['op'], copy.deepcopy(job))
-    except Refused as e:                                     # refused before anything was written
-        return {'status': str(e)}
-    except Exception:
-        return {'status': 'unknown', 'why': 'no_answer'}
-    try:
-        fresh = _word(ref) and (ref == job['id'] if was else all(r.get('id') != ref for r in rows))
-        now = _landed(scope, job, _rows(port, 'notes.list', job), was, ref) if fresh else None
-    except Exception:
-        now = None
-    if not now:
-        return {'status': 'unknown', 'why': 'not_read_back'}
-    return {'status': 'verified', 'id': now['id'], 'rev': now['rev'], 'proof': 'read back on the Mac', 'icloud': 'not confirmed'}
+    return write(job, port, redeem, 'notes.list', lambda: _before(scope, job, port), lambda rows, was, ref: _landed(scope, job, rows, was, ref))
 
 
 def handoff(job):
     """What the owner can do by hand when no companion is enrolled. A draft or an instruction: nothing here was looked up or written."""
     op = job['op']
     say = {
+        **reminders.HANDOFF,
         'notes.folders': ('Open Notes and look at the folder list.', 'Abra Notas y mire la lista de carpetas.'),
         'notes.search': ('Open Notes and search for the words below.', 'Abra Notas y busque las palabras de abajo.'),
         'notes.read': ('Open the note yourself in Notes. It cannot be read from here.', 'Abra usted la nota en Notas. No se puede leer desde aquí.'),
         'notes.create': ('Open Notes, choose the folder, make a new note and paste the draft below.', 'Abra Notas, elija la carpeta, cree una nota nueva y pegue el borrador de abajo.'),
         'notes.append': ('Open the note yourself in Notes, check that it is the right one, and paste the text below at its end.',
                          'Abra usted la nota en Notas, compruebe que es la correcta y pegue el texto de abajo al final.')}[op]
-    return {'status': 'handoff', 'done': False, 'op': op, 'draft': {k: job[k].strip('\n') for k in ('query', 'title', 'text') if k in job},
+    return {'status': 'handoff', 'done': False, 'op': op, 'draft': {k: job[k].strip('\n') for k in ('query', 'title', 'text', 'due', 'zone') if job.get(k)},
             'steps': {'en': say[0] + ' Nothing has been done yet.', 'es': say[1] + ' Todavía no se ha hecho nada.'}}
 
 
@@ -188,9 +140,12 @@ def apple(scope, job, port, redeem):
     job = copy.deepcopy(job)
     if port is None:
         return handoff(job)
-    if not _scope_ok(scope):
+    notes = job['op'] in {**READS, **WRITES}
+    if not scope_ok(scope, 'folders' if notes else 'lists'):
         return {'status': 'denied'}
     try:
+        if not notes:
+            return reminders.run(scope, job, port, redeem)
         return _read(scope, job, port) if job['op'] in READS else _write(scope, job, port, redeem)
-    except Refused as e:                                     # only from looking: a write's own refusal is answered in _write
+    except Refused as e:                                     # only from looking: a write's own refusal is answered in rules.write
         return {'status': str(e)}

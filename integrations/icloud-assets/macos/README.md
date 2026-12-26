@@ -2,6 +2,8 @@
 
 A small companion for **one Mac user**. It lets your PROCURATOR server search and read the notes in the folders you pick, and, if you allow it, make a new note or add plain text at the end of one after you approve that exact text. It uses the Notes app on this Mac; it never signs in to iCloud and never opens icloud.com.
 
+iCloud Reminders have a companion of their own: [README-reminders.md](README-reminders.md).
+
 It is optional and separate from the home browser. A Mac that is only a home browser is never asked for notes. Without a companion, PROCURATOR gives you the draft or the search words to use in Notes yourself, and says that nothing was done.
 
 ## Install (at the Mac, as the user who uses Notes)

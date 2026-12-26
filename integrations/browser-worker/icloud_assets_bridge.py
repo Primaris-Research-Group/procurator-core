@@ -9,8 +9,9 @@ program, a path or an argument. It is off until the owner runs `browser_worker.p
 switch has a file of its own (icloud-assets.json, beside config.json), read for every job: turning it off counts at once, and the
 running worker, which writes config.json from its own memory, cannot turn it on again.
 
-On a Mac the same bridge starts the Mac companion (integrations/icloud-assets/macos), for Apple Notes, under the same rules. A Mac that is
-only a home browser has no companion and the switch is off: every request is then refused.
+On a Mac the same bridge starts the Mac companions (integrations/icloud-assets/macos), one for Apple Notes and one for iCloud Reminders,
+under the same rules. Each has an install folder and a switch of its own (Reminders: icloud-reminders.json). A Mac that is only a home
+browser has no companion and both switches are off: every request is then refused.
 """
 import json
 import os
@@ -38,6 +39,12 @@ MAC_OPS = {'hello': (), 'notes.folders': ('bind',), 'notes.find': ('bind', 'quer
            'notes.append': ('bind', 'folder', 'item', 'rev', 'text')}
 MAC_WAIT_S = {op: 55 for op in MAC_OPS if op != 'hello'}
 MAC_HELPER = os.path.expanduser('~/Library/Application Support/PROCURATOR/icloud-assets/companion.py')
+REMINDER_OPS = {'reminders.hello': (), 'reminders.lists': ('bind',), 'reminders.find': ('bind', 'list', 'show', 'query', 'when', 'from', 'to'),
+                'reminders.item': ('bind', 'item'), 'reminders.same': ('bind', 'list', 'title'), 'reminders.create': ('bind', 'list', 'title', 'due', 'zone'),
+                'reminders.edit': ('bind', 'list', 'item', 'rev', 'title'), 'reminders.reschedule': ('bind', 'list', 'item', 'rev', 'due', 'zone'),
+                'reminders.complete': ('bind', 'list', 'item', 'rev'), 'reminders.reopen': ('bind', 'list', 'item', 'rev')}
+REMINDER_WAIT_S = {op: 55 for op in REMINDER_OPS if op != 'reminders.hello'}
+REMINDERS_HELPER = os.path.expanduser('~/Library/Application Support/PROCURATOR/icloud-reminders/reminders.py')
 
 
 class BridgeError(Exception):
@@ -82,27 +89,43 @@ def find_helper(run=subprocess.run):
     return p if HELPER.fullmatch(p) and os.path.isfile(p) else None
 
 
-def mac_helper():
-    """The installed Mac companion: at its one place, a file of this user that nobody else may change; else None."""
+def own_file(path):
+    """An installed Mac companion: at its one place, a file of this user that nobody else may change; else None."""
     try:
-        st = os.lstat(MAC_HELPER)
-        return MAC_HELPER if stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid() and not st.st_mode & 0o022 else None
+        st = os.lstat(path)
+        return path if stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid() and not st.st_mode & 0o022 else None
     except OSError:
         return None
 
 
-def mac_helper_on(switch):
-    """The same, when the owner switched it on here."""
+def mac_helper():
+    return own_file(MAC_HELPER)
+
+
+def reminders_helper():
+    return own_file(REMINDERS_HELPER)
+
+
+def switched_on(switch):
     try:
         with open(switch) as f:
             c = json.load(f)
     except (OSError, ValueError):
-        return None
-    return mac_helper() if isinstance(c, dict) and c.get('enabled') is True else None
+        return False
+    return isinstance(c, dict) and c.get('enabled') is True
+
+
+def mac_helper_on(switch):
+    """The Notes companion, when the owner switched it on here."""
+    return mac_helper() if switched_on(switch) else None
+
+
+def reminders_helper_on(switch):
+    return reminders_helper() if switched_on(switch) else None
 
 
 class Bridge:
-    OPS, WAIT_S, ON = OPS, WAIT_S, staticmethod(helper_path)
+    OPS, WAIT_S, ON, HELLO = OPS, WAIT_S, staticmethod(helper_path), 'hello'
 
     def __init__(self, switch, spawn=subprocess.Popen, now=time.monotonic, path=None):
         self.switch, self.spawn, self.now = switch, spawn, now
@@ -192,13 +215,43 @@ class Bridge:
             return {'ok': False, 'error': str(e)}
 
 
-class MacBridge(Bridge):
-    """The Mac companion is a Python file; the worker's own Python runs it, isolated from the worker's folder and environment."""
-    OPS, WAIT_S, ON = MAC_OPS, MAC_WAIT_S, staticmethod(mac_helper_on)
-
+class PythonBridge(Bridge):
+    """A Mac companion is a Python file; the worker's own Python runs it, isolated from the worker's folder and environment."""
     @staticmethod
     def argv(path, word):
         return [sys.executable, '-I', '-B', path, word]
+
+
+class RemindersBridge(PythonBridge):
+    OPS, WAIT_S, ON, HELLO = REMINDER_OPS, REMINDER_WAIT_S, staticmethod(reminders_helper_on), 'reminders.hello'
+
+
+class MacBridge(PythonBridge):
+    """Apple Notes; and what is for Reminders goes to the bridge of its own, with its own switch and its own process."""
+    OPS, WAIT_S, ON = MAC_OPS, MAC_WAIT_S, staticmethod(mac_helper_on)
+
+    def __init__(self, switch, *a, reminders=None, **k):
+        super().__init__(switch, *a, **k)
+        self.reminders = reminders or RemindersBridge(reminders_switch(switch))
+
+    def handle(self, job):
+        f = job.get('frame')
+        op = f.get('op') if isinstance(f, dict) else None
+        if isinstance(op, str) and op.startswith('reminders.'):
+            return self.reminders.handle(job)
+        return super().handle(job)
+
+    def tick(self):
+        super().tick()
+        self.reminders.tick()
+
+    def close(self):
+        super().close()
+        self.reminders.close()
+
+
+def reminders_switch(switch):
+    return os.path.join(os.path.dirname(switch), 'icloud-reminders.json')
 
 
 SAYS = {
@@ -224,12 +277,24 @@ MAC_SAYS = {
 }
 
 
+REMINDERS_SAYS = {
+    'where': ('The Reminders companion is not installed for this Mac user. Install it first: integrations/icloud-assets/macos/README-reminders.md',
+              'El asistente de Recordatorios no está instalado para este usuario. Instálelo primero: integrations/icloud-assets/macos/README-reminders.md'),
+    'on': ('On. This Mac passes iCloud Reminders requests to the companion, which answers only for the lists you paired there.',
+           'Activado. Esta Mac pasa las solicitudes de Recordatorios al asistente, que solo responde por las listas que usted vinculó allí.'),
+    'off': ('Off. No Reminders request reaches the companion.', 'Desactivado. Ninguna solicitud de Recordatorios llega al asistente.'),
+    'good': MAC_SAYS['good'], 'bad': MAC_SAYS['bad'],
+}
+
+
 def mac_command(argv, switch, spanish=False):
+    if argv[:1] == ['reminders']:
+        return command(argv[1:], reminders_switch(switch), spanish, find=reminders_helper, bridge=RemindersBridge, says=REMINDERS_SAYS)
     return command(argv, switch, spanish, find=mac_helper, bridge=MacBridge, says=MAC_SAYS)
 
 
 def command(argv, switch, spanish=False, find=find_helper, bridge=Bridge, says=SAYS):
-    """browser_worker.py icloud-assets enable | disable | status | diagnose, at this computer."""
+    """browser_worker.py icloud-assets enable | disable | status | diagnose, at this computer. On a Mac also "icloud-assets reminders enable" ..."""
     say = lambda k, more='': print('  ' + says[k][1 if spanish else 0] + more)
     word = argv[0] if len(argv) == 1 else ''
     if word == 'enable':
@@ -250,7 +315,7 @@ def command(argv, switch, spanish=False, find=find_helper, bridge=Bridge, says=S
             say('where'); return 1
         b = bridge(switch, path=lambda: path)
         try:
-            r = b.exchange({'v': 1, 'id': os.urandom(8).hex(), 'op': 'hello'}, word='serve-synthetic')
+            r = b.exchange({'v': 1, 'id': os.urandom(8).hex(), 'op': bridge.HELLO}, word='serve-synthetic')
             why = '' if r.get('ok') is True and (r.get('bind') or {}).get('pc') == 'synthetic' else 'failed'
         except BridgeError as e:
             why = str(e)
@@ -258,5 +323,5 @@ def command(argv, switch, spanish=False, find=find_helper, bridge=Bridge, says=S
             b.close()
         say('bad', why) if why else say('good')
         return 1 if why else 0
-    print('usage: browser_worker.py icloud-assets enable | disable | status | diagnose')
+    print('usage: browser_worker.py icloud-assets [reminders] enable | disable | status | diagnose        (reminders: on a Mac)')
     return 2
