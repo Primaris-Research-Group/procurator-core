@@ -39,6 +39,7 @@ NOT_RUN_YET = {
     'integrations/web/browser_tests/browse_bench/harness/kit.test.cjs',
     'integrations/web/browser_tests/signin_sandbox/harness/kit.test.cjs',
     'integrations/web/browser_tests/signin_sandbox/harness/rules.test.cjs',
+    'tests/icloud_lab/ui.test.cjs',      # iCloud assets (o9): needs a real Chrome; goal checks g9 and g10 run it on the workbench
 }
 # A node test with no lane of its own that a Python test runs, so that the Python lane covers it: {node test: the test that runs it}.
 RUN_BY = {'integrations/browser-worker/signin_words.test.cjs': 'integrations/browser-worker/test_worker_spanish_192.py'}

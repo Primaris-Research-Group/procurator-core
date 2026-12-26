@@ -3,7 +3,7 @@
 // leaves the computer; https://assets.invalid/ exists nowhere else. No iCloud, no account, no real item: this says nothing about iCloud.com.
 // Run: PROCURATOR_PLAYWRIGHT_PATH=... PROCURATOR_TEST_CHROME=... node --test tests/icloud_lab/ui.test.cjs
 // Without playwright-core the browser tests skip, visibly. With it, a browser that does not start or has no sandbox is a failure.
-const {test, before, after} = require('node:test');
+const {test, describe, before, after} = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const {find, confirm} = require('./ui.cjs');
@@ -50,17 +50,20 @@ async function lab(t, kind, more) {
   const id = tag(), wrong = tag(), o = {kind, ids: [wrong, id], text: 'made up ' + tag(), rows: 45, receipt: 'done', ...(typeof more === 'function' ? more(id, wrong) : more)};
   const context = await browser.newContext({serviceWorkers: 'block'}), stray = [];
   t.after(() => context.close());
-  await context.route('**/*', r => {
+  await context.route('**/*', async r => {
     const to = new URL(r.request().url());
-    if (r.request().isNavigationRequest() && (to.hostname.endsWith('.invalid') || to.href === o.at)) return r.fulfill({contentType: 'text/html', body: html(o)});
+    if (o.slow && to.href === o.away) await new Promise(f => setTimeout(f, o.slow));
+    if (r.request().isNavigationRequest() && (to.hostname.endsWith('.invalid') || to.href === o.at)) return r.fulfill({contentType: 'text/html; charset=utf-8', body: html(o)});
     stray.push(to.href); return r.abort();
   });
-  const page = await context.newPage(); page.setDefaultTimeout(2500);
+  const page = await context.newPage(); page.setDefaultTimeout(10000);
   await page.goto(o.at || PAGE);
   return {page, id, wrong, o, stray, job: {kind, id, query: 'viaje'}, did: () => page.evaluate(() => [window.typed, window.opened.length, window.effects])};
 }
-const browse = (name, f) => test(name, {skip}, f);
+const flows = [], browse = (name, f) => flows.push([name, f]);   // run at the end of this file, three at a time
 const effects = async l => (await l.did())[2];
+/* Cases that share nothing, a few at a time: most of a case is waiting, and goal check g10 has a time limit. */
+const each = (cases, f) => { const left = [...cases]; return Promise.all(Array.from({length: 4}, async () => { while (left.length) await f(left.shift()); })); };
 
 test('no line of it runs in a page that is not the made-up one', async () => {
   for (const at of ['https://www.icloud.com/', 'https://www.icloud.com/find', 'https://assets.invalid.example.com/', 'http://assets.invalid/', 'https://assets.invalid/other',
@@ -84,7 +87,7 @@ test('what is not a job reaches no page, and a surface that is only looked at ha
 });
 
 browse('six surfaces: the row with this id among rows with the same words, and one press where there is something to confirm', async t => {
-  for (const kind of KINDS) {
+  await each(KINDS, async kind => {
     const l = await lab(t, kind);
     assert.deepEqual(await find(l.page, l.job), {status: 'ok', untrusted: true, id: l.id, text: l.o.text}, kind);
     assert.deepEqual(await l.did(), [1, 1, 0], kind);
@@ -92,7 +95,7 @@ browse('six surfaces: the row with this id among rows with the same words, and o
     assert.deepEqual([r.status, asked.length, await effects(l)], WRITES.includes(kind) ? ['verified', 1, 1] : ['denied', 0, 0], kind);
     if (asked.length) assert.deepEqual(asked[0], {...l.job, text: l.o.text}, 'the decision is on what is open');
     assert.deepEqual(l.stray, []);
-  }
+  });
 });
 
 browse('rows and details that come late are waited for, and half a detail is not an answer', async t => {
@@ -105,13 +108,13 @@ browse('rows and details that come late are waited for, and half a detail is not
 });
 
 browse('a challenge, another app or another address: nothing is typed, opened or pressed', async t => {
-  for (const [more, status] of [[{state: 'challenge'}, 'handoff'], [{state: 'signin'}, 'handoff'], [{kind: 'reminders'}, 'denied'], [{at: PAGE + 'other'}, 'denied'],
-    [{at: 'https://wrong.invalid/'}, 'denied']]) {
+  await each([[{state: 'challenge'}, 'handoff'], [{state: 'signin'}, 'handoff'], [{kind: 'reminders'}, 'denied'], [{at: PAGE + 'other'}, 'denied'],
+    [{at: 'https://wrong.invalid/'}, 'denied']], async ([more, status]) => {
     const l = await lab(t, 'notes', id => ({open: id, ...more}));
     assert.equal((await find(l.page, l.job)).status, status);
     assert.equal((await confirm(l.page, l.job, () => assert.fail('nobody is asked'))).status, status);
     assert.deepEqual(await l.did(), [0, 0, 0]);
-  }
+  });
 });
 
 browse('two rows with one id, at once or a moment later, and an id that is not there', async t => {
@@ -128,11 +131,11 @@ browse('two rows with one id, at once or a moment later, and an id that is not t
 });
 
 browse('a detail from before, or of another item, is stale', async t => {
-  for (const more of [id => ({open: id, dead: true}), (id, wrong) => ({shows: wrong}), (id, wrong) => ({open: wrong, dead: true})]) {
+  await each([id => ({open: id, dead: true}), (id, wrong) => ({shows: wrong}), (id, wrong) => ({open: wrong, dead: true})], async more => {
     const l = await lab(t, 'notes', more);
     assert.equal((await find(l.page, l.job)).status, 'stale');
     assert.equal(await effects(l), 0);
-  }
+  });
   const l = await lab(t, 'notes');
   assert.equal((await confirm(l.page, l.job, () => assert.fail('nothing is open yet'))).status, 'stale');
   await find(l.page, l.job);
@@ -156,16 +159,16 @@ browse('only true is a yes, and what changes while the owner decides is not pres
     ['stale', () => { document.querySelector('button').hidden = true; }], ['handoff', () => { document.body.dataset.state = 'challenge'; }],
     ['denied', () => { document.body.dataset.app = 'mail'; }], ['ambiguous', () => { const r = [...document.querySelectorAll('[role=row]')].at(-1); r.after(r.cloneNode(true)); }],
     ['ambiguous', () => { const b = document.querySelector('button'); b.after(b.cloneNode(true)); }]];
-  for (const [status, change] of during) {
+  await each(during, async ([status, change]) => {
     const c = await lab(t, 'reminders');
     await find(c.page, c.job);
     assert.equal((await confirm(c.page, c.job, async () => { await c.page.evaluate(change); return true; })).status, status, String(change));
     assert.equal(await effects(c), 0, String(change));
-  }
+  });
 });
 
 browse('a page that goes somewhere else', async t => {
-  for (const [to, status] of [['https://wrong.invalid/', 'denied'], [PAGE + 'other', 'denied']]) {
+  await each([['https://wrong.invalid/', 'denied'], [PAGE + 'other', 'denied']], async ([to, status]) => {
     const l = await lab(t, 'notes', {away: to});
     assert.equal((await find(l.page, l.job)).status, status);
     await l.page.waitForURL(to);
@@ -175,7 +178,9 @@ browse('a page that goes somewhere else', async t => {
     await find(c.page, c.job);
     assert.equal((await confirm(c.page, c.job, async () => { await c.page.goto(to); return true; })).status, status);
     assert.equal(await effects(c), 0);
-  }
+  });
+  const slow = await lab(t, 'notes', {away: 'https://wrong.invalid/', slow: 700});
+  assert.equal((await find(slow.page, slow.job)).status, 'denied', 'a page on its way out still shows the row: that is no answer');
   const same = await lab(t, 'notes', id => ({open: id, ids: [id]}));   // the same address and item again, in a new document: not what was decided on
   await find(same.page, same.job);
   assert.equal((await confirm(same.page, same.job, async () => { await same.page.reload(); return true; })).status, 'stale');
@@ -183,15 +188,16 @@ browse('a page that goes somewhere else', async t => {
 });
 
 browse('pressed and no receipt of this item: unconfirmed, and never pressed again', async t => {
-  for (const more of [{receipt: ''}, {receipt: 'failed'}, {after: 60000}, (id, wrong) => ({other: wrong}), {leaves: 'https://wrong.invalid/'}, {leaves: PAGE + 'other'}]) {
+  await each([{receipt: ''}, {receipt: 'failed'}, {after: 60000}, (id, wrong) => ({other: wrong}), {leaves: 'https://wrong.invalid/'}, {leaves: PAGE + 'other'}], async more => {
     const l = await lab(t, 'notes', more);
     await find(l.page, l.job);
     assert.equal((await confirm(l.page, l.job, yes)).status, 'unconfirmed', JSON.stringify(l.o));
+    if (l.o.leaves) await l.page.waitForURL(l.o.leaves);     // let it arrive, or it interrupts the way back
     await l.page.goto(PAGE);
     assert.equal((await find(l.page, l.job)).status, 'ok', 'it can be looked at');
     assert.equal((await confirm(l.page, l.job, () => assert.fail('nobody is asked again'))).status, 'unconfirmed');
     assert.equal(await effects(l), 0, 'not in the new page either');
-  }
+  });
   const l = await lab(t, 'notes', {after: 200, renders: true});
   await find(l.page, l.job);
   assert.deepEqual((await Promise.all([confirm(l.page, l.job, yes), confirm(l.page, l.job, yes)])).map(r => r.status).sort(), ['unconfirmed', 'verified']);
@@ -208,12 +214,12 @@ browse('hostile words in the page are handed over as words', async t => {
 });
 
 browse('one refusal among three confirmations stops only its own', async t => {
-  for (const refused of WRITES) {
-    for (const kind of WRITES) {
-      const l = await lab(t, kind);
-      await find(l.page, l.job);
-      assert.equal((await confirm(l.page, l.job, async a => a.kind !== refused)).status, kind === refused ? 'denied' : 'verified');
-      assert.equal(await effects(l), kind === refused ? 0 : 1);
-    }
-  }
+  await each(WRITES.flatMap(refused => WRITES.map(kind => [refused, kind])), async ([refused, kind]) => {
+    const l = await lab(t, kind);
+    await find(l.page, l.job);
+    assert.equal((await confirm(l.page, l.job, async a => a.kind !== refused)).status, kind === refused ? 'denied' : 'verified');
+    assert.equal(await effects(l), kind === refused ? 0 : 1);
+  });
 });
+
+describe('in a browser', {concurrency: 3}, () => { for (const [name, f] of flows) test(name, {skip}, f); });

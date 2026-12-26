@@ -61,7 +61,7 @@ There is no tool that imports, writes or approves. The commit runs only for `/ic
 | Apple Contacts | Pass against a made-up CardDAV server | n/a | Untested | Untested |
 | Find My card | Pass: text, link, claims | Untested in Telegram | Steps not checked against Apple's page | n/a |
 | Picture questions | Pass with a stand-in for the model and text recognition | Untested | Untested | Untested |
-| Isolated browser flows (`tests/icloud_lab/ui.test.cjs`) | Ten of twelve **do not run** without Chrome and `playwright-core` | n/a | Never: synthetic pages only | n/a |
+| Isolated browser flows (`tests/icloud_lab/ui.test.cjs`) | All twelve pass in a sandboxed Chrome 159 with Playwright 1.64.1 on the workbench. Without a browser ten of them skip, and CI does not run the file | n/a | Never: synthetic pages only | n/a |
 
 ## Run the tests
 

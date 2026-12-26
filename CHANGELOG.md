@@ -12,7 +12,7 @@ A new connector, `icloud-assets`. **Every part is off until you switch it on** u
 - **Not available to** background tasks, packets, groups or phone calls. No second source is tried when a computer is off.
 - The Accounts page and the assistant no longer say that Notes and Reminders cannot be reached.
 
-**Install and roll back:** `docs/engineering/icloud-assets.md`, with a proof matrix per platform. **Tests:** `tests/test_icloud_assets_*.py`, `test_dashboard_icloud.py`, `icloud-assets.test.mjs`. The isolated browser tests need Chrome and are skipped without it.
+**Install and roll back:** `docs/engineering/icloud-assets.md`, with a proof matrix per platform. **Tests:** `tests/test_icloud_assets_*.py`, `test_dashboard_icloud.py`, `icloud-assets.test.mjs`. The isolated browser tests (made-up pages only) need Chrome and are skipped without it; CI does not run them.
 
 ## 0.59.7 — 2026-12-25 — a Windows PC answers to its name, an order button is not a payment form, and the vault gets past a dead sign-in link (web 0.59.7, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
 

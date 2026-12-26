@@ -290,8 +290,7 @@ class Refusing(Way):
             self.assertEqual(self.read()['status'], 'ok')
 
     def test_a_helper_that_hangs_is_stopped(self):
-        waits, AB.WAIT_S = AB.WAIT_S, {'stat': 0.3}
-        self.addCleanup(setattr, AB, 'WAIT_S', waits)
+        self.bridge.WAIT_S = {**AB.WAIT_S, 'stat': 0.3}               # the bridge reads its own, not the module's
         self.change(faults={'stat': 'hang'})
         close = self.bridge.close
         def quick():

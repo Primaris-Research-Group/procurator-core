@@ -35,6 +35,8 @@ async function inside(doc, {step, page, kind, id, query, text, wait, quiet}) {
     const b = buttons()[0];
     return rows().length && b && !b.disabled && b.checkVisibility() && seen() !== null && !('receipt' in out().dataset) && (text === undefined || seen() === text) ? 'ok' : 'stale';
   };
+  let leaving = false;                                       // on its way to another address: what it still shows is no answer
+  if (step === 'find') window.navigation?.addEventListener('navigate', () => { leaving = true; });
   const until = async (good, watched) => {                   // good() true, and watched() the same for a while; or the word for why not
     let last, since = performance.now();
     const end = since + wait;
@@ -42,7 +44,7 @@ async function inside(doc, {step, page, kind, id, query, text, wait, quiet}) {
       const w = where(), now = JSON.stringify(watched());
       if (w !== 'ok') return w;
       if (now !== last) { last = now; since = performance.now(); }
-      if (good() && performance.now() - since >= quiet) return 'ok';
+      if (good() && !leaving && performance.now() - since >= quiet) return 'ok';
       if (performance.now() >= end) return 'late';
       await new Promise(r => setTimeout(r, 15));
     }
@@ -84,11 +86,15 @@ async function within(ms, asking) {
 const document_of = page => within(WAIT, page.evaluateHandle(() => document));
 const run = (doc, job, step, more) => within(2 * WAIT + 1500, doc && doc.evaluate(inside, {step, page: PAGE, ...job, wait: WAIT, quiet: QUIET, ...more}));
 
-/* Nothing was pressed and the document is gone: say where the page is now. */
+/* Nothing was pressed and the document is gone: say where the page is now. Between two documents there may be nobody to ask for a moment. */
 async function gone(page, job) {
-  if (page.url() !== PAGE) return {status: 'denied'};
-  const at = await run(await document_of(page), job, 'where');
-  return {status: !at ? 'unavailable' : at.status === 'ok' ? 'stale' : at.status};
+  for (const end = Date.now() + WAIT; ;) {
+    if (page.url() !== PAGE) return {status: 'denied'};
+    const at = await run(await document_of(page), job, 'where');
+    if (at) return {status: at.status === 'ok' ? 'stale' : at.status};
+    if (Date.now() >= end) return {status: 'unavailable'};
+    await new Promise(r => setTimeout(r, 25));
+  }
 }
 
 const ours = (page, job) => page.url() === PAGE && !!job && KINDS.includes(job.kind) && typeof job.id === 'string' && /^[\w-]{1,64}$/.test(job.id)

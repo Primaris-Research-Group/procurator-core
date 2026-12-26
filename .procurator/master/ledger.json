@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 16,
- "kept": "8edaeade1c45666d396ed664349b8013256362a8",
+ "cycle": 17,
+ "kept": "5f9d687baaa8fa97b05a62aec137a6f295cc1a95",
  "discarded": 6,
  "clean_passes": 0,
  "goals": [
@@ -204,11 +204,10 @@
     "g9"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 2,
    "source": "plan",
-   "answer": "The owner allows you to change bin/build_guides.py, bin/deploy-tests.py too.",
-   "last_reason": "goal checks that passed now fail: g10-01-shipping-contract.sh ( 'test'\n      ...\n..............................................................................................................................................)"
+   "answer": "The owner allows you to change bin/build_guides.py, bin/deploy-tests.py too."
   },
   {
    "id": "o10",
