@@ -19,3 +19,8 @@
 - 2026-12-26 17:09  Resumed after a builder restart (cycle 13).
 - 2026-12-26 17:11  The workbench has a browser now: Chrome 159.0.8154.112 · Playwright 1.64.1.
 - 2026-12-26 17:13  With a browser on the workbench: 1 goal check(s) pass that did not before (10/10).
+- 2026-12-26 17:29  Owner answered o9: Yes. The workbench has its own Chrome and Playwright now; use them and fix the browser tests that fail. If files in bin/ must change too, ask me with a scope request.
+- 2026-12-26 17:56  o9 asks for a scope change (03b48e5cd2d2e8f1): bin/build_guides.py, bin/deploy-tests.py. Why: the new iCloud manual topic must be listed in the user guide (`USER_TOPICS`) and counted (`MANUAL_TOPICS` 33 to 34), or two existing tests keep failing.
+- 2026-12-26 17:56  Cycle 14 (o9): discarded: goal checks that passed now fail: g10-01-shipping-contract.sh (: 'test'
+  ...
+.......................................................................................................................... It asks to change bin/build_guides.py, bin/deploy-tests.py too (o9).

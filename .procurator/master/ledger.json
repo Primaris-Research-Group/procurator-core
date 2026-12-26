@@ -1,9 +1,9 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 13,
- "kept": "6293bbe4127a121822b0fdacca1b0512b6a4087f",
- "discarded": 3,
+ "cycle": 14,
+ "kept": "f04cfde75aace47b9bc411fd5ace65fd2238f74a",
+ "discarded": 4,
  "clean_passes": 0,
  "goals": [
   {
@@ -205,10 +205,19 @@
    ],
    "depends": [],
    "status": "parked",
-   "attempts": 1,
+   "attempts": 0,
    "source": "plan",
    "last_reason": "added a skip or \"only\" marker in tests/test_icloud_assets_workflow.py",
-   "question": "May Google Chrome (root needed, at `/opt/google/chrome/chrome`) and `playwright-core` 1.64.1 be installed on this workbench, with `PROCURATOR_TEST_CHROME` and `PROCURATOR_PLAYWRIGHT_PATH` set for the checks?"
+   "answer": "Yes. The workbench has its own Chrome and Playwright now; use them and fix the browser tests that fail. If files in bin/ must change too, ask me with a scope request.",
+   "scope": {
+    "paths": [
+     "bin/build_guides.py",
+     "bin/deploy-tests.py"
+    ],
+    "digest": "03b48e5cd2d2e8f1",
+    "reason": "the new iCloud manual topic must be listed in the user guide (`USER_TOPICS`) and counted (`MANUAL_TOPICS` 33 to 34), or two existing tests keep failing."
+   },
+   "question": "It asks to change files outside the plan. To allow exactly these, /masterapprove b0f0a17645fc5f52 03b48e5cd2d2e8f1   Files: bin/build_guides.py, bin/deploy-tests.py. Why: the new iCloud manual topic must be listed in the user guide (`USER_TOPICS`) and counted (`MANUAL_TOPICS` 33 to 34), or two existing tests keep failing."
   },
   {
    "id": "o10",
