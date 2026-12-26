@@ -1,9 +1,9 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 9,
- "kept": "eefa3de35d4956795e1165c8aa13d4ed23d91eeb",
- "discarded": 0,
+ "cycle": 10,
+ "kept": "7b05eab1705e1612ac259ecd2cf6aa6563df6be5",
+ "discarded": 1,
  "clean_passes": 0,
  "goals": [
   {
@@ -205,8 +205,9 @@
    ],
    "depends": [],
    "status": "open",
-   "attempts": 0,
-   "source": "plan"
+   "attempts": 1,
+   "source": "plan",
+   "last_reason": "added a skip or \"only\" marker in tests/test_icloud_assets_workflow.py"
   },
   {
    "id": "o10",
