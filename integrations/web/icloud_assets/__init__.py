@@ -7,8 +7,11 @@ checked itself and callbacks it trusts, never a value that came from the model.
   windows.py   the Windows source: pairing, search and one bounded transfer over the PC's existing pull lane
   staging.py   where a transferred file waits, privately and briefly, for the owner's decision
   imports.py   the preview of an import, and the import into the Library once the owner accepted that exact action
+  pictures.py  a copy of one JPEG or PNG without anything but its pixels
+  analysis.py  a question about one picture, read once: text recognition here and the one selected vision model
 """
+from .analysis import analyze, analyze_library, analyze_windows
 from .imports import disconnect, import_original, import_preview, import_staged
 from .policy import route, select
 
-__all__ = ['disconnect', 'import_original', 'import_preview', 'import_staged', 'route', 'select']
+__all__ = ['analyze', 'analyze_library', 'analyze_windows', 'disconnect', 'import_original', 'import_preview', 'import_staged', 'route', 'select']

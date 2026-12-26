@@ -29,7 +29,7 @@ def answer(w, f, held):
         return {'ok': False, 'error': 'off'}
     if f['bind'] != w['bind']:
         return {'ok': False, 'error': 'mismatch'}
-    row = lambda i: {k: v for k, v in i.items() if k not in ('text', 'times')}
+    row = lambda i: {k: v for k, v in i.items() if k not in ('text', 'times', 'b64')}
     if op == 'list':
         rows = [row(i) for i in w['items'] if i['kind'] == f['kind'] and f['query'].lower() in i['name'].lower()]
         return {'ok': True, 'rows': rows, 'truncated': False, 'hidden': w.get('hidden', 0)}
@@ -45,7 +45,7 @@ def answer(w, f, held):
         return {'ok': True}
     hits = [i for i in w['items'] if i['id'] == f['item'] and i['kind'] == f['kind']]
     if op == 'open':
-        data = hits[0]['text'].encode() * hits[0].get('times', 1)
+        data = base64.b64decode(hits[0]['b64']) if 'b64' in hits[0] else hits[0]['text'].encode() * hits[0].get('times', 1)
         tid = hashlib.sha256(f['id'].encode()).hexdigest()[:32]
         held[tid] = data
         return {'ok': True, 'transfer': tid, 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}

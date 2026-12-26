@@ -52,6 +52,19 @@ class IcloudInTheBroker(unittest.TestCase):
         self.b.dashboard = None
         self.assertRaises(ValueError, self.ask, 'library_read', item=self.iid)
 
+    def test_a_picture_whose_model_changes_while_it_is_read_is_refused(self):
+        import photoread
+        pic, keep = self.put(PNG, 'Seat.png'), photoread.ocr
+        self.addCleanup(setattr, photoread, 'ocr', keep)
+        photoread.ocr = lambda *a, **k: ('ROW 12', None)
+        self.assertIn('ROW 12', self.ask('library_read', item=pic)['text'])
+
+        def switch(*a, **k):
+            self.b.dashboard.primary = 'vendor/other-model'
+            return 'ROW 12', None
+        photoread.ocr = switch
+        self.assertRaisesRegex(ValueError, 'not shared', self.ask, 'library_read', item=pic)
+
     def test_not_attached_not_described_not_mirrored(self):
         pic = self.put(PNG, 'Seat.png')
         self.assertRaisesRegex(ValueError, 'not forwarded from chat', self.ask, 'library_attach', item=pic)

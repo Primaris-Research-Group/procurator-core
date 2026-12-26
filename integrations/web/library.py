@@ -513,6 +513,12 @@ class Library:
     def private(item):
         return item.get('source') in PRIVATE_SOURCES
 
+    def granted_model(self, iid):
+        """The one model an import was granted to; None for an item without such a grant."""
+        with self.db() as db:
+            r = db.execute('SELECT grant_model FROM items WHERE id=?', (iid,)).fetchone()
+        return (r['grant_model'] or None) if r else None
+
     def _imported(self, db, source, ref, revision, col, model, sha):
         """The item that already holds this import: the same revision again, or the same bytes under the same choices. Never a file from
         another source: its switches may be wider than what the owner decided now."""
@@ -1058,10 +1064,15 @@ class Library:
     def transcript_save(self, iid, text, usd=0.0, model=''):
         text = self.scrub(str(text or ''))[:16000].strip()
         rec = {'text': text, 'model': str(model or '')[:40], 'at': self.now()}
+        self.transcribe_spent(usd)
         with self.db() as db:
-            db.execute('INSERT INTO transcribe_spend VALUES(?,1,?) ON CONFLICT(day) DO UPDATE SET n=n+1, usd=usd+excluded.usd', (self._day(), float(usd or 0)))
             db.execute('UPDATE items SET transcript=? WHERE id=?', (json.dumps(rec), iid))
         return rec
+
+    def transcribe_spent(self, usd=0.0):
+        """One picture read by a vision model today: counted, nothing about it kept."""
+        with self.db() as db:
+            db.execute('INSERT INTO transcribe_spend VALUES(?,1,?) ON CONFLICT(day) DO UPDATE SET n=n+1, usd=usd+excluded.usd', (self._day(), float(usd or 0)))
 
     def transcribe_room(self):
         """True while today's full readings (pictures and dollars) have room."""

@@ -3210,6 +3210,8 @@ class Broker:
         except Exception:return None
         import photoread
         out=photoread.read_picture(lib,self.look,iid)
+        # Reading takes a while: an import whose model, switch or item changed meanwhile is refused by lib.read, like any other.
+        if lib.private(it) and iid not in lib.allowed(scope,refs):return None
         if not out.get('cached') and out.get('model'):
             self.log({'key':'library-read-'+iid+'-'+str(int(time.time())),'kind':'other','title':'Read a picture in full for a task: '+it['title'][:120],'status':'completed','refs':[iid]},'web')
         return {'item':iid,'title':it['title'],'part':0,'part_title':'Full reading of the picture','date':it.get('added',''),'kind':'image','text':out['text'],
