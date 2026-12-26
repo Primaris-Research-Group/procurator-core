@@ -33,9 +33,15 @@ HOST="${PROCURATOR_HOST:-__HOST__}"
 if [ -z "$HOST" ] && [ -f "$HOME/Procurator/browser/config.json" ]; then
   HOST="$(sed -n 's/^ *"\([^" ]*@[^" ]*\)"$/\1/p' "$HOME/Procurator/browser/config.json" | tail -1)"
 fi
-if [ -z "$HOST" ] && [ -t 0 ]; then
-  read -r -p "$(p "Your PROCURATOR server (the address in your setup message, for example root@203.0.113.10): " "Su servidor PROCURATOR (la dirección en su mensaje de configuración, por ejemplo root@203.0.113.10): ")" HOST
-fi
+# 1.9.6 (Dec 25, the first install on a real Windows PC): a command typed at this question was taken as the server's address. It is
+# asked again, up to three times, until the answer has the shape of one.
+for try in 1 2 3; do
+  [ -z "$HOST" ] && [ -t 0 ] || break
+  read -r -p "$(p "The address of your PROCURATOR server on the internet, not of this computer (for example root@203.0.113.10): " "La dirección de su servidor PROCURATOR en internet, no la de esta computadora (por ejemplo root@203.0.113.10): ")" HOST || break
+  if ! printf '%s' "$HOST" | grep -Eq '^([A-Za-z0-9._-]+@)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$'; then
+    p "  That is not a server address. It looks like root@203.0.113.10: root@ and the IP address of your droplet." "  Esa no es la dirección de un servidor. Se escribe así: root@203.0.113.10, es decir, root@ y la dirección IP de su droplet."; HOST=""
+  fi
+done
 [ -n "$HOST" ] || { p "Which server? Run it as:  PROCURATOR_HOST=root@<your server> bash $0" "¿Qué servidor? Ejecútelo así:  PROCURATOR_HOST=root@<su servidor> bash $0"; exit 2; }
 case "$HOST" in *@*) ;; *) HOST="root@$HOST";; esac
 NAME="${BROWSER_NAME:-mac}"

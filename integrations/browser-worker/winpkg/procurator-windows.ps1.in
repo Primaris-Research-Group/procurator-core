@@ -104,7 +104,7 @@ $win = Join-Path $dir 'install-procurator-browser-wsl.sh'
 [IO.File]::WriteAllBytes($win, [Convert]::FromBase64String($InstallerB64))
 $lin = ((& wsl.exe -d $D -u root -e wslpath -a -u $win) | Out-String).Trim()
 if (-not $lin) { Stop-Setup 'Ubuntu could not read the installer file from Windows.' 'Ubuntu no pudo leer el archivo del instalador desde Windows.' }
-& wsl.exe -d $D -u root -e env ('PROCURATOR_LANG=' + $L) bash $lin --prepare-root
+& wsl.exe -d $D -u root -e env 'PROCURATOR_HOST=root@not-joined.invalid' ('PROCURATOR_LANG=' + $L) bash $lin --prepare-root
 if ($LASTEXITCODE -ne 0) { Stop-Setup 'Ubuntu could not install Chrome or Node.js (see above). Check the internet connection, then double-click this file again.' 'Ubuntu no pudo instalar Chrome o Node.js (vea arriba). Revise la conexión a internet y vuelva a hacer doble clic en este archivo.' }
 
 $U = ((& wsl.exe -d $D -e whoami) | Out-String).Trim()
