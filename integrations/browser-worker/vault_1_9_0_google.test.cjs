@@ -24,6 +24,7 @@ function sitePage(u) {
   if (u.pathname === '/home') return html('Home', '<h1>Hi Owner</h1><p>Two projects are open.</p><a href="/signout">Log out</a>');
   if (u.pathname === '/cb') return html('One moment', '<p>Signing you in</p>', M.ignore ? `location='/login';` : `sessionStorage.who=${JSON.stringify(u.searchParams.get('who') || '')};location=${JSON.stringify((M.land === 'other' ? B : '') + '/home')};`);
   if (u.pathname === '/elsewhere') return html('Moved', '<p>Moved</p>', `location=${JSON.stringify(E + '/login')};`);
+  if (u.pathname === '/start') return html('Moved', '<p>Moved</p>', `location=${JSON.stringify(B + '/login')};`);
   if (u.pathname !== '/login') return null;
   const decoys = `<button type="button" onclick="hit('apple')">Continue with Apple</button> <button type="button" onclick="hit('facebook')">Continue with Facebook</button>`;
   const email = `<form onsubmit="hit('email-submit');return false"><label>Email <input type="text" name="email" autocomplete="email" oninput="hit('typed')"></label><button>Continue with email</button></form>`;
@@ -34,6 +35,13 @@ function sitePage(u) {
   if (M.site === 'evil-button') return html('Log in', `<h1>Welcome back</h1><button type="button" id="g">Sign in with Google</button>${email}`,
     `document.getElementById('g').onclick=()=>{hit('site-google');location=${JSON.stringify(E + '/chooser')};};`);
   if (M.site === 'hidden') return html('Log in', `<h1>Welcome back</h1><button type="button" style="opacity:0" onclick="hit('hidden-google')">Continue with Google</button>${email}`);
+  if (M.site.startsWith('box')) {
+    const widget = `<iframe title="reCAPTCHA" src="${G}/recaptcha/enterprise/anchor?size=normal${M.site === 'box-ticked' ? '&ticked=1' : ''}" width="328" height="84" style="border:0"></iframe>`;
+    const user = M.site === 'box-wall' ? '' : `<label for="username">Enter your email *</label><input id="username" name="username" type="text" inputmode="email" autocomplete="email" required oninput="hit('typed')">`;
+    return html('Log in', `<h1>Get paid for your expertise</h1><p>Advance AI, make money</p><form onsubmit="hit('email-submit');return false">${user}${widget}<input type="password" style="display:none" autocomplete="off"><button>Continue with email</button></form>
+      ${M.site === 'box-wall' ? '' : `<p>OR</p><button type="button" id="g">Continue with Google</button> <button type="button" onclick="hit('okta')">Continue with Okta SSO</button>`}`,
+      M.site === 'box-wall' ? '' : `document.getElementById('g').onclick=()=>{hit('site-google');location=${JSON.stringify(G + '/v3/signin/accountchooser?flow=redirect')};};`);
+  }
   if (M.site === 'none') return html('Log in', `<h1>Welcome back</h1>${decoys}${email}`);
   return null;
 }
@@ -43,6 +51,7 @@ function googlePage(u) {
   if (u.pathname === '/gsi/button') return html('Button', `<div role="button" tabindex="0" id="b" style="border:1px solid #888;padding:10px;width:280px">Sign in with Google</div>`,
     `document.getElementById('b').onclick=()=>{hit('gsi');window.open('/v3/signin/accountchooser?flow=popup','gsi','popup,width=480,height=620');};
      addEventListener('message',e=>{if(e.data&&e.data.ok)parent.postMessage(e.data,'*');});`);
+  if (u.pathname === '/recaptcha/enterprise/anchor') return html('reCAPTCHA', `<div role="checkbox" tabindex="0" aria-checked="${u.searchParams.has('ticked')}" aria-label="I'm not a robot" onclick="hit('ticked')" style="width:24px;height:24px;border:2px solid #555"></div><span>I'm not a robot</span>`);
   if (u.pathname === '/v3/signin/challenge/pk') return html('Sign in - Google Accounts', `<h1>Verify it's you</h1><p>Use your passkey to confirm it's really you</p>
     <button onclick="hit('verify-continue')">Continue</button> <button onclick="hit('another-way')">Try another way</button>`,
     finish + (u.searchParams.get('then') === 'ok' ? `setTimeout(()=>finish(${JSON.stringify(OWNER)}),3000);` : ''));
@@ -202,4 +211,24 @@ test('no account saved with the login: refused before anything is pressed', asyn
 test('the saved sign-in page moved to another address: refused at prepare', async () => {
   const out = await signin({}, '/elsewhere');
   assert.equal(out.ok, false, J(out)); assert.equal(out.reason, 'wrong_address', J(out));
+});
+
+// Dec 25, 2026 (an expert platform on Auth0, three refusals live): the email form carries a visible "I'm not a robot" box, its email
+// box is type=text autocomplete=email, and Google's button is a form of its own that the box does not hold. Read as a whole-page
+// check (site_shows_human_check_page) every time, also after the owner had ticked it. The box itself is never pressed.
+const via = async () => { const prep = await driver({op: 'prepare', login_url: A + '/start', origins: [A, B], google: true}); if (!prep.ok) return prep; return driver({op: 'google', origins: [A, B], account: OWNER}); };
+for (const site of ['box', 'box-ticked'])
+  test(`an "I'm not a robot" box in the email form (${site}): not a whole-page check; Google's own button is used, the box is never pressed`, async () => {
+    M.site = site;
+    const out = await via();
+    assert.equal(out.status, 'signed_in', J(out));
+    assert.equal(hits('site-google'), 1); assert.equal(hits('tile:' + OWNER), 1);
+    assert.equal(hits('ticked') + hits('typed') + hits('email-submit') + hits('okta'), 0, J(out));
+    assert.deepEqual(await tabs(), [A + '/home']);
+  });
+test('the same box with no sign-in box and no other way in is still a whole-page check: nothing is pressed', async () => {
+  M.site = 'box-wall';
+  const out = await via();
+  assert.equal(out.status, 'refused', J(out)); assert.equal(out.reason, 'site_shows_human_check_page', J(out));
+  assert.equal(HITS.length, 0, J(out));
 });

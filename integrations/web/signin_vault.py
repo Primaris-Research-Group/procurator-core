@@ -1570,10 +1570,19 @@ class SignInVault:
         # 0.51.12 (worker 1.7.5, Nov 26): the same word now also covers a check that comes up AFTER the password is sent (a picture
         # puzzle, a slider or a game by any maker), so the sentence no longer says "nothing was sent".
         'site_wants_human_check': '%(label)s showed a human check that only a person may pass (an "I am human" box, a picture puzzle or a slider), and the '
-                                  'vault never ticks or solves one. This does not count as a try; any password typed was cleared. If the check sits on the '
-                                  'sign-in form: ask again, and when the approval link arrives, tick the box in the PROCURATOR browser window on your '
-                                  '%(machine)s first (at the computer or by remote desktop), then approve. If it comes up after the password each time, '
-                                  'sign in on your %(machine)s yourself.',
+                                  'vault never ticks or solves one. This does not count as a try: nothing was typed, or what was typed was cleared. If the check sits on '
+                                  'the sign-in form: ask again, and when the approval link arrives, tick the box in the PROCURATOR browser window on your '
+                                  '%(machine)s first (at the computer or by remote desktop), then approve. Ticking it within about 20 seconds after you '
+                                  'approve works too: the vault waits for it and goes on by itself. If it comes up after the password each time, sign in '
+                                  'on your %(machine)s yourself.',
+        # 0.59.7 (worker 1.9.6, Dec 25): two stops with nothing typed; neither counts as a try.
+        'site_refuses_this_browser': '%(label)s refused the page itself: the saved sign-in address, the same address without its ending and the home page '
+                                     'were all answered with "not allowed" or "too many requests". Nothing was typed, and this does not count as a try. '
+                                     'The vault does not try to get around a refusal. Ask once more later; if it is refused again, sign in on your '
+                                     '%(machine)s yourself.',
+        'google_button_disabled': '%(label)s shows its Google button but keeps it greyed out, and no human check is in view, so the button was not pressed. '
+                                  'Nothing was typed, and this does not count as a try. Look at the page in the PROCURATOR browser window on your %(machine)s: '
+                                  'it may wait for a box to be ticked or for terms only you can accept. Then ask again.',
         # 1.6.1 (Nov 23, ALDI live test and 18 sign-in pages): where the vault now stops on its way to the form, and why.
         'submit_never_enabled': 'The user ID and password were typed, but %(label)s kept its sign-in button greyed out, so nothing was sent and this does not count '
                                 'as a try. The password box was cleared. Check that the saved user ID is the one %(label)s expects.',

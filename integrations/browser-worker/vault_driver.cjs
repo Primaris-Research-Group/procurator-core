@@ -241,7 +241,7 @@ const WALL=SM.withSeen(()=>{
   const deep=sel=>{const out=[],seen=new Set(),roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const e of r.querySelectorAll(sel))if(!seen.has(e)){seen.add(e);out.push(e);}for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(document);return out;};
   const box=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&Number(s.opacity)>0.01&&r[0].width>2&&r[0].height>2;};
   // 1.7.3: a box under the check's own layer (the check drawn over the form, not on a page of its own) does not count
-  if(deep('input[type=password],input[type=email],input[autocomplete~=username],input[autocomplete~="one-time-code"]').some(e=>box(e)&&seen(e).ok))return '';
+  if(deep('input[type=password],input[type=email],input[autocomplete~=username],input[autocomplete~="one-time-code"],input[autocomplete~=email]').some(e=>box(e)&&seen(e).ok))return '';
   const shadowText=()=>{const out=[],roots=new Set();const walk=r=>{if(roots.has(r))return;roots.add(r);for(const h of r.querySelectorAll('*'))if(h.shadowRoot){for(const c of h.shadowRoot.children)if(c.tagName!=='STYLE'&&c.tagName!=='SCRIPT')out.push(c.innerText||'');walk(h.shadowRoot);}};walk(document);return out.join(' ');};   // 1.7.5
   const all=(String(document.body&&document.body.innerText||'')+' '+shadowText()).replace(/\s+/g,' ').trim();
   const text=es(all.slice(0,4000))+' '+es(String(document.title||'').slice(0,200));
@@ -549,6 +549,8 @@ async function scan(page,origins,rp){
   if(!step)return {ok:false,reason:'no_sign_in_fields',origin,laid,wait,covered,said};
   // 1.7.5 (H1): the form's button is held, and a person sees an "I am human" box (in the page or in a frame of any address)
   if(s.submit&&!s.submit_enabled&&!s.widget&&await checkSeen(page).catch(()=>'')){s.widget=true;s.gate=true;}
+  // 1.9.6: and a check box that only the browser's frame list shows (a frame in a closed shadow root), or one known not to be passed
+  if(!s.gate&&page.frames().length>1){const g=await gateCheck(page,{frame:found.frame,s},false).catch(()=>null);if(g){s.widget=true;s.gate=true;s.check=seenOf(g);}}
   return {ok:true,origin,step,frame:found.frame,s,laid,wait};
 }
 
@@ -655,7 +657,8 @@ async function pressSubmit(frame,page,wait){
     if(!st||!st.submit){
       if(LAST){await LAST.click({timeout:3000}).catch(()=>{});if(!(await focused(LAST)))return 'disabled';}
       await page.keyboard.press('Enter').catch(()=>{});return 'enter';}
-    if(Date.now()>end)return st.widget||await checkSeen(page).catch(()=>'')?'gate':'disabled';
+    // 1.9.6: and a check the browser's frame list shows (a box in a closed shadow root) that is not passed
+    if(Date.now()>end)return st.widget||await checkSeen(page).catch(()=>'')||await gateCheck(page,{frame,s:st},false).catch(()=>null)?'gate':'disabled';
     await sleep(500);
   }
 }
@@ -676,6 +679,7 @@ async function afterSignin(page,prefs){
 // focus is), empty it with keys, type key by key (keydown, input, keyup for each character), then Tab out (blur, change). All of it
 // is real input sent through Chrome (isTrusted), none of it a script. The fixed short pause between keys only lets the page keep up.
 const KEY_DELAY=20;
+let START_USED='saved';   // 1.9.6: which start the page was opened from (saved / no_query / home)
 let LAST=null;   // the last box typed into (pressSubmit goes back to it before Enter)
 // 1.7.4: from the box up through each root it sits in (closed ones too): the box is the focused element of its root, its root's host
 // that of the next one, up to the document.
@@ -869,6 +873,99 @@ async function checkSeen(page){
 }
 // before = what checkSeen said before the form was sent: a tick box that was already there and did not hold the button is not news
 const humanCheck=async(page,before)=>{if(await page.evaluate(CHALLENGE).catch(()=>false))return true;const k=await checkSeen(page);return k==='puzzle'||(k==='tick'&&before!=='tick');};
+// ---------------------------------------------------------------- 1.9.6: the check map (Dec 25, 2026)
+// 106 sign-in pages were read that day after an expert site's sign-in was refused three times as a "human check page": its "I'm not
+// a robot" box sat in the email form, and Google's button, a form of its own, did not need it. Three things follow.
+// (1) One reading of the human checks on a page, taken from the BROWSER's frame list and not from the page's tree. A check service's
+//     box that keeps its frame in a closed shadow root (five of the seven boxes seen that day) has no frame in the tree at all.
+//     Each check: kind (tick: a box a person ticks; puzzle: an open picture or game; background: nothing to see), maker, form (the
+//     number of the form its box sits in; -1 outside every form; -2 inside another frame), state (passed / open / unknown: from the
+//     answer field the check writes into, or from the tick box itself where its frame lets it be read), w, h.
+// (2) A check stops a run only when it is in the way of the route in use: the whole page, an open puzzle, or a tick box that
+//     belongs to the form this route sends. A tick box in the email form says nothing about Google's button.
+// (3) On the password way a check that holds the form is waited for BEFORE anything is typed (holdForCheck). Before, the user ID and
+//     the password were typed first, the button was waited for, and the boxes were cleared again.
+// Nothing here presses, ticks, drags, holds or solves anything.
+const CHECK_MAKERS=[['recaptcha',/recaptcha\/(api2|enterprise)\/(anchor|bframe)/],['hcaptcha',/hcaptcha\.com/],['turnstile',/challenges\.cloudflare\.com/],
+  ['arkose',/arkoselabs|funcaptcha/],['datadome',/captcha-delivery|geo\.captcha/],['perimeterx',/px-cloud|perimeterx/],['friendly',/frcapi\.com|friendlycaptcha/]];
+// the fields a check writes its answer into, by name only: [{maker, set, form}]. Never a value.
+const ANSWERS=()=>{const F=[...document.forms],out=[],roots=new Set();
+  const walk=r=>{if(roots.has(r))return;roots.add(r);
+    for(const e of r.querySelectorAll('textarea,input')){const n=String(e.name||e.id||'');
+      const m=/^g-recaptcha-response/.test(n)?'recaptcha':/^h-captcha-response/.test(n)?'hcaptcha':/^cf-turnstile-response|^cf_challenge_response$/.test(n)?'turnstile':'';
+      if(m)out.push({maker:m,set:String(e.value||'').length>0,form:F.indexOf(e.closest('form'))});}
+    for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};
+  walk(document);return out;};
+// run on a frame's own element: the form it sits in (through shadow roots, closed ones too), and whether it is a background badge
+const FRAME_FORM=e=>{let n=e;for(let i=0;i<40&&n;i++){const f=n.closest?n.closest('form'):null;if(f)return [...document.forms].indexOf(f);const r=n.getRootNode?n.getRootNode():null;n=r&&r.host?r.host:null;}return -1;};
+const FRAME_BADGE=e=>{let n=e;for(let i=0;i<40&&n;i++){if(n.closest&&n.closest('.grecaptcha-badge'))return true;const r=n.getRootNode?n.getRootNode():null;n=r&&r.host?r.host:null;}return false;};
+// run inside a check's own frame: is its tick box ticked? null when the frame does not show one (a box in a closed shadow root)
+const FRAME_TICKED=()=>{const b=document.querySelector('[role=checkbox],input[type=checkbox]');return b?(b.checked===true||b.getAttribute('aria-checked')==='true'):null;};
+// A frame that was on the page before this run connected to the browser can report no address yet; it is asked itself, once.
+const FRAME_URLS=new WeakMap();
+async function frameUrl(f){
+  let u=f.url();if(u&&u!=='about:blank')return u;
+  if(FRAME_URLS.has(f))return FRAME_URLS.get(f);
+  u=await f.evaluate(()=>location.href).catch(()=>'')||'';if(u&&u!=='about:blank')FRAME_URLS.set(f,u);
+  return u;
+}
+async function checkMap(page,words=true){
+  const out=[],main=page.mainFrame();
+  const answers=await page.evaluate(ANSWERS).catch(()=>[]);
+  for(const f of page.frames()){
+    if(f===main)continue;
+    const url=await frameUrl(f),mk=CHECK_MAKERS.find(([,re])=>re.test(url));if(!mk)continue;
+    const el=await f.frameElement().catch(()=>null);if(!el)continue;
+    const b=await el.boundingBox().catch(()=>null),shown=!!b&&b.width>2&&b.height>2&&await el.isVisible().catch(()=>false);
+    const top=f.parentFrame()===main,form=top?await el.evaluate(FRAME_FORM).catch(()=>-1):-2;
+    const quiet=/size=invisible/.test(url)||(top&&await el.evaluate(FRAME_BADGE).catch(()=>false));
+    const kind=shown&&b.width>=250&&b.height>=200?'puzzle':shown&&!quiet&&b.width>=200&&b.height>=28&&b.height<200?'tick':'background';
+    const mine=answers.filter(a=>a.maker===mk[0]&&(a.form===form||a.form<0||form<0));
+    const ticked=kind==='tick'?await f.evaluate(FRAME_TICKED).catch(()=>null):null;
+    const state=mine.some(a=>a.set)||ticked===true?'passed':(ticked===false||mine.length)?'open':'unknown';
+    out.push({kind,maker:mk[0],form,state,w:b?Math.round(b.width):0,h:b?Math.round(b.height):0});
+  }
+  // a check by a maker not on the list is known by what a person sees (PUZZLE, 1.7.5)
+  if(words&&!out.some(c=>c.kind!=='background')){const k=await checkSeen(page).catch(()=>'');if(k)out.push({kind:k,maker:'unknown',form:-1,state:'open',w:0,h:0});}
+  return out;
+}
+// what a result says about a check: its kind, its maker, where it is. Never page text.
+const seenOf=c=>c?{kind:c.kind,maker:c.maker,where:c.form>=0?'form':c.form===-1?'page':'frame',state:c.state}:undefined;
+const FORM_OF=()=>{const e=document.querySelector('[data-procurator-vault="password"],[data-procurator-vault="username"],[data-procurator-vault="code"]');return e?[...document.forms].indexOf(e.closest('form')):-1;};
+// The password way: the check in the way of this form, or null. An open puzzle; or a tick box of this form (or of no form) that is
+// known not to be passed, or of unknown state while the form's own button is held.
+async function gateCheck(page,s,words=true){
+  const checks=await checkMap(page,words);
+  const fi=s&&s.frame===page.mainFrame()?await page.evaluate(FORM_OF).catch(()=>-1):-1;
+  const held=!!(s&&s.s&&s.s.submit&&!s.s.submit_enabled);
+  return checks.find(c=>c.kind==='puzzle')||checks.find(c=>c.kind==='tick'&&(c.form===fi||c.form<0||fi<0)&&(c.state==='open'||(c.state==='unknown'&&held)))||null;
+}
+// Waits, typing nothing, until the check in the way is passed (the owner ticks it in this window, or it passes by itself).
+// -> {check:null} nothing to wait for before typing; {check,passed,soft,waited,s}: s is the form as it stands after the wait.
+// Which checks are waited for before typing:
+//  - one only a person can pass (an open puzzle; an unticked tick box of the two checkbox services or of an unknown maker): for
+//    the whole time allowed. Nothing is typed while it is open.
+//  - a box that may pass by itself (Turnstile, answer field empty): for 6 s at most (soft). Such a box can also be set to start
+//    only when the form is used, so after 6 s the typing goes ahead and the button is waited for, as before 1.9.6.
+//  - a check whose state cannot be read (a proof-of-work box that starts when the form is typed in, as on a grocery site): not
+//    waited for here at all. Waiting before typing would never end; the button is waited for after the typing, as before.
+const personOnly=c=>c.kind==='puzzle'||(c.state==='open'&&['recaptcha','hcaptcha','unknown'].includes(c.maker));
+const mayPassAlone=c=>c.kind==='tick'&&c.state==='open'&&c.maker==='turnstile';
+async function holdForCheck(page,origins,s,ms){
+  let g=await gateCheck(page,s);if(!g||!(personOnly(g)||mayPassAlone(g)))return {check:null,waited:0,s};
+  at('hold:'+g.kind+':'+g.maker);
+  const t0=Date.now(),soft=!personOnly(g),end=t0+(soft?Math.min(ms,6000):ms);
+  while(Date.now()<end){await sleep(600);
+    const t=await scan(page,origins).catch(()=>null);if(t&&t.ok)s=t;
+    const now=await gateCheck(page,s);if(!now||!(personOnly(now)||mayPassAlone(now)))return {check:g,passed:true,soft,waited:Date.now()-t0,s};
+    g=now;}
+  return {check:g,passed:false,soft,waited:Date.now()-t0,s};
+}
+// A wait page ("Just a moment...") lets an ordinary browser through by itself, often after more than the 3 s the driver used to
+// give it (lab, Dec 25). While a page is being opened (PATIENT) such a page gets up to 20 s.
+let PATIENT=false;
+const WAITY=()=>/just a moment|checking (if the site connection is secure|your browser)|verifying (you are human|your browser|your connection)|one moment,? please/i.test(String(document.title||'')+' '+String(document.body&&document.body.innerText||'').slice(0,400));
+
 // 1.7.2: 'stays' = a whole-page human check that is still there after ms (the owner must pass it); 'passed' = one was there and
 // went by itself (Cloudflare's "Just a moment…" lets an ordinary browser through in a few seconds); 'none'.
 // 1.7.5: also a puzzle in a frame (or dialog) of a page that shows no sign-in box
@@ -877,6 +974,7 @@ const wallNow=async page=>{const v=await page.evaluate(WALL).catch(()=>null);if(
 async function wallState(page,ms){
   let v=await wallNow(page);
   if(v!=='human')return 'none';
+  if(PATIENT&&ms<20000&&await page.evaluate(WAITY).catch(()=>false))ms=20000;   // 1.9.6
   const end=Date.now()+ms;
   while(Date.now()<end){await sleep(500);v=await wallNow(page);if(v==='')return 'passed';}
   v=await wallNow(page);
@@ -1063,6 +1161,52 @@ async function passkeySignin(page,origins,input,secret,st){
 
 // 1.5.0: the owner's choices for a sign-in (from the sealed login): which way codes come, keep me signed in, remember device.
 const PREF_KINDS=new Set(['text','call','email','okta_verify_code','authenticator_app','token_code','okta_verify_push']);
+// ---------------------------------------------------------------- 1.9.6: the saved address is where the search STARTS
+// (Dec 25, 2026, an electronics shop.) The login had been saved with the address in the address bar that evening, which carried a
+// one-time token. Three weeks later that address answered "Sorry, something went wrong", and every sign-in stopped there
+// (stuck_before_sign_in), while the site's own Sign In button worked. Sites change these addresses; the saved one is now a hint.
+// When it is dead, the same address without its query is tried, then the site's home page, from where the form search follows the
+// site's own Sign in control as it always has. Every start is on the saved address's own website. Dead = the site answered with an
+// error status, or the page offers no way in (no box to type in, no sign-in control) and says something went wrong.
+// A whole-page human check is not dead: it is a check. When every start is dead the saved address is opened again, so the result
+// is what it was before; when every start was refused (401, 403, 429) the result says so (site_refuses_this_browser).
+// No new start is opened once 22 s have passed: the server waits about a minute for this step, and a site that slow is not a dead link.
+const DEADPAGE=SM.withWords(()=>{
+  const roots=new Set(),all=[];const walk=r=>{if(roots.has(r))return;roots.add(r);for(const e of r.querySelectorAll('input,button,a,[role=button],[role=link],iframe'))all.push(e);for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(document);
+  const box=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>4&&r[0].height>4;};
+  const about=e=>[e.type,e.name,e.id,e.placeholder,e.getAttribute('role'),e.getAttribute('aria-label')].join(' ');
+  if(all.some(e=>e.tagName==='INPUT'&&box(e)&&['text','email','tel','password',''].includes(e.type)&&!/search|\bq\b/i.test(about(e))))return 'alive';
+  const label=e=>es(String(e.innerText||e.value||e.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim());
+  if(all.some(e=>box(e)&&(e.tagName==='IFRAME'?/accounts\.google\.com\/gsi\/button/.test(e.src||''):e.tagName!=='INPUT'&&label(e).length<40&&/\b(sign|log) ?in\b|\blogin\b|continue with|\bmy account\b/i.test(label(e)))))return 'alive';
+  const text=es((String(document.title||'')+' '+String(document.body&&document.body.innerText||'')).replace(/\s+/g,' ').slice(0,1500));
+  return /went wrong|page (was |is )?not found|(can.t|cannot|could ?n.t|could not) (be found|find (that|this|the) page)|does ?n.t exist|does not exist|no longer (exists|available|valid)|\b(404|410)\b|(link|session|request|page|token) (has |is )?(expired|invalid|no longer valid)|an? (unexpected |unknown )?error (has )?occurred|unexpected error|try (that |it )?again|temporarily unavailable|bad request|access denied/i.test(text)?'dead':'blank';
+});
+async function openStart(page,input){
+  const url=String(input.login_url||'');let u=null;try{u=new URL(url);}catch{}
+  const starts=[['saved',url]];
+  if(u&&(u.search||u.hash))starts.push(['no_query',u.origin+u.pathname]);
+  if(u&&(u.pathname!=='/'||u.search||u.hash))starts.push(['home',u.origin+'/']);
+  const t0=Date.now(),late=()=>Date.now()-t0>22000;
+  let loaded=0,refused=0,last='';
+  const open=async(name,addr)=>{
+    let resp=null;
+    try{resp=await page.goto(addr,{waitUntil:'domcontentloaded',timeout:name==='saved'?25000:15000});}catch(e){note(e);return 'failed';}
+    loaded++;last=name;
+    await page.waitForLoadState('load',{timeout:4000}).catch(()=>{});
+    if(await wallNow(page).catch(()=>'')==='human')return 'check';
+    const st=resp?resp.status():0;
+    if([401,403,429].includes(st))refused++;
+    if(st>=400)return 'dead';
+    let v='blank',twice=0;                               // an error page is read twice, half a second apart: a page still drawing is not dead
+    for(let i=0;i<6;i++){v=await page.evaluate(DEADPAGE).catch(()=>'blank');if(v==='alive')return 'alive';twice=v==='dead'?twice+1:0;if(twice>=2)return 'dead';await sleep(450);}
+    return 'alive';
+  };
+  for(const [name,addr] of starts){if(late())break;at('start:'+name);const r=await open(name,addr);if(r==='alive'||r==='check')return {ok:true,start:name};}
+  if(!loaded)return {ok:false};
+  if(last!=='saved'&&!late()){if(await open('saved',url)==='failed')return {ok:false};}
+  return {ok:true,start:last,dead:true,refused:refused>=starts.length};
+}
+
 // ---------------------------------------------------------------- 1.9.0: "Sign in with Google" on a Google session already open here
 // For a site the owner enters with his Google account (a jobs site, Dec 15). Nothing is typed anywhere and no secret is used:
 // after the owner's approval was checked on this machine, the site's own Google button is pressed, and on Google's own address
@@ -1084,9 +1228,12 @@ const GBTN=SM.withWords((G)=>{
   const IS=/^((sign ?(in|up)|log ?in|continue|connect|sign ?up or (sign|log) ?in) (with|using|via) )?google( account)?$/i;
   const btn=frame?null:ctl.find(e=>IS.test(label(e)));
   if(btn)btn.setAttribute('data-procurator-g','btn');
+  // 1.9.6: a Google control that is there and cannot be pressed (disabled until a box is ticked, or while the page loads)
+  const seenAll=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>8&&r[0].height>8;};
+  const held=!frame&&!btn&&[...document.querySelectorAll('button,[role=button],input[type=button],input[type=submit]')].some(e=>seenAll(e)&&(e.disabled||e.getAttribute('aria-disabled')==='true')&&IS.test(label(e)));
   const signout=ctl.some(e=>/^(sign|log) ?out\b/i.test(label(e)));
   const form=[...document.querySelectorAll('input')].some(e=>vis(e)&&(e.type==='password'||e.type==='email'||/username|email/.test(e.getAttribute('autocomplete')||'')));
-  return {frame,btn:!!btn,signout,form};
+  return {frame,btn:!!btn,signout,form,held};
 });
 // Google's page: which screen it is. Only the saved account's tile is ever marked.
 const GSCREEN=SM.withWords((account)=>{
@@ -1117,10 +1264,30 @@ async function googleSignin(page,origins,input){
     if(!origins.includes(originOf(page.url())))await page.goto('about:blank',{timeout:8000}).catch(()=>{});   // Google's address, or any other
     return {status,reason,typed:false,pressed};};
   try{
-    if(await wallState(page,3000)==='stays')return {status:'refused',reason:WALL_REASON,typed:false};
+    // 1.9.6: Google's button first. A human check counts only when it is in the way of THIS route: the whole page (no Google
+    // button on it), or a tick box while Google's own button is held. Before, the whole-page rule ran first and took a tick box in
+    // the email form for the page (the expert site, Dec 25). A wait page gets its time; a held button is waited for, never pressed.
     await dismissConsent(page).catch(()=>false);
-    let f=null;const find=Date.now()+6000;
-    do{f=await page.evaluate(GBTN,G).catch(()=>null);if(f&&(f.frame||f.btn))break;await sleep(400);}while(Date.now()<find);
+    PATIENT=true;
+    const look=async ms=>{let g=null;const until=Date.now()+ms;do{g=await page.evaluate(GBTN,G).catch(()=>null);if(g&&(g.frame||g.btn))break;await sleep(400);}while(Date.now()<until);return g;};
+    let f=await look(6000);
+    if((!f||!(f.frame||f.btn))&&!(f&&f.held)){
+      const w=await wallState(page,3000);
+      if(w==='stays')return {status:'refused',reason:WALL_REASON,typed:false};
+      if(w==='passed')f=await look(8000);
+    }
+    if(f&&!(f.frame||f.btn)&&f.held){                 // Google's button is there and cannot be pressed yet
+      const g0=(await checkMap(page).catch(()=>[])).find(c=>c.kind==='tick'&&c.state!=='passed')||null;
+      at(g0?'hold:'+g0.kind+':'+g0.maker:'google:button_held');
+      f=await look(Math.min(Math.max(Number(input.hold_s)||0,0),240)*1000||20000);
+      if(!f||!(f.frame||f.btn))return {status:'refused',reason:g0?'site_wants_human_check':'google_button_disabled',typed:false,...(g0?{check:seenOf(g0)}:{})};
+    }
+    if((!f||!(f.frame||f.btn))&&!(f&&f.signout&&!f.form)){
+      // the page that opened may not be the sign-in page (the saved address was dead and the site's home page opened): the site's own
+      // Sign in control is followed, as on the password way, and Google's button is looked for once more
+      await findForm(page,origins,6000,siteOf(hostOf(origins[0]))).catch(()=>null);
+      f=await look(5000);
+    }
     if(!f||!(f.frame||f.btn))return f&&f.signout&&!f.form?{status:'signed_in',reason:'already_signed_in',typed:false,pressed}:{status:'refused',reason:'no_google_button',typed:false};
     ctx.on('page',onPage);
     at('google:press');pressed=true;const t0=Date.now();
@@ -1297,16 +1464,18 @@ async function main(input){
       const page=await context.newPage();
       for(const p of context.pages())if(p!==page)await p.close().catch(()=>{});
       await focusTab(page);
-      at('prepare:open');
-      try{await page.goto(input.login_url,{waitUntil:'domcontentloaded',timeout:25000});}
-      catch(e){note(e);return {ok:false,reason:'page_did_not_load',origin:originOf(page.url())};}
+      at('prepare:open');PATIENT=true;
+      const started=await openStart(page,input);            // 1.9.6
+      if(!started.ok)return {ok:false,reason:'page_did_not_load',origin:originOf(page.url())};
+      if(started.refused)return {ok:false,reason:'site_refuses_this_browser',origin:originOf(page.url())};
+      START_USED=started.start;
       if(input.google){                              // 1.9.0: a "Sign in with Google" login needs the right website, not a form
         await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await sleep(800);
         const origin=originOf(page.url());
         if(!origins.includes(origin))return {ok:false,reason:'wrong_address',origin};
         if(!(page.url().startsWith('https://')||TEST.has(origin)))return {ok:false,reason:'not_https',origin};
         if(!(await secure(page)))return {ok:false,reason:'certificate_problem',origin};
-        return {ok:true,origin,step:'google'};
+        return {ok:true,origin,step:'google',start:START_USED};
       }
       if(input.rp){                                  // 1.4.0: a passkey login needs the right website, not a form
         await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await sleep(800);
@@ -1314,7 +1483,7 @@ async function main(input){
         if(!okOrigin(origin,origins,input.rp))return {ok:false,reason:'wrong_address',origin};
         if(!(page.url().startsWith('https://')||TEST.has(origin)))return {ok:false,reason:'not_https',origin};
         if(!(await secure(page)))return {ok:false,reason:'certificate_problem',origin};
-        return {ok:true,origin,step:'passkey'};
+        return {ok:true,origin,step:'passkey',start:START_USED};
       }
       const site=siteOf(hostOf(input.login_url));
       if(input.map){
@@ -1351,17 +1520,22 @@ async function main(input){
       // 1.7.1: a cookie banner over the form gets its reject answer now; the form is found again if the page changed under it.
       if(s.ok&&await dismissConsent(page)){const before=s.pressed||[];s=await findForm(page,origins,4000,site);s.pressed=before.concat(s.pressed||[]);}
       if(s.ok&&!(await secure(page)))return {ok:false,reason:'certificate_problem',origin:s.origin};
+      // 1.9.6: a box that passes by itself within 5 s is not reported to the owner as a check to tick
+      if(s.ok&&s.s.check&&s.s.check.maker==='turnstile'){const h=await holdForCheck(page,origins,s,5000);
+        if(h.check&&h.passed){const before=s.pressed||[];s=await findForm(page,origins,4000,site);s.pressed=before.concat(s.pressed||[]);}}
       // 1.6.1: 'check' = the form's button is held by a visible "I am human" box that only a person may tick (ALDI).
       if(!s.ok)return {ok:false,reason:s.reason,origin:s.origin};
       // 1.7.0: without a map, this driver's own reading is sent back as a draft map, with any other box the form requires.
-      return {ok:true,origin:s.origin,step:s.s.gate?'check':s.step,pressed:s.pressed.length,...(input.map?{map_ok:true,picked:input.picked||{}}:{draft:await draftOf(page,s)})};
+      if(s.s.gate&&!s.s.check){const g=await gateCheck(page,s).catch(()=>null);if(g)s.s.check=seenOf(g);}   // 1.9.6: what holds the form, for the owner's message
+      return {ok:true,origin:s.origin,step:s.s.gate?'check':s.step,pressed:s.pressed.length,start:START_USED,...(s.s.check?{check:s.s.check}:{}),...(input.map?{map_ok:true,picked:input.picked||{}}:{draft:await draftOf(page,s)})};
     }
     if(input.op==='outline'){
       // 1.7.0: the survey. The saved sign-in page, opened fresh (or the page as it is), read as an outline. Nothing is typed here.
       let page;
       if(input.fresh){
         page=await context.newPage();for(const p of context.pages())if(p!==page)await p.close().catch(()=>{});await focusTab(page);
-        try{await page.goto(input.login_url,{waitUntil:'domcontentloaded',timeout:25000});}catch{return {ok:false,reason:'page_did_not_load'};}
+        PATIENT=true;const started=await openStart(page,input);if(!started.ok)return {ok:false,reason:'page_did_not_load'};   // 1.9.6
+        if(started.refused)return {ok:false,reason:'site_refuses_this_browser'};
         await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await sleep(1500);
       }else{const ps=context.pages();if(ps.length!==1)return {ok:false,reason:'tabs_changed'};page=ps[0];await focusTab(page);}
       if(await anyPasswordTyped(page))return {ok:false,reason:'password_on_page'};
@@ -1514,7 +1688,7 @@ async function main(input){
     }
     if(input.op!=='fill'&&input.op!=='continue')return {status:'refused',reason:'unknown_operation',typed:false};
     const secret=input.secret||{},username=String(secret.username||''),password=String(secret.password||'');
-    let typed=false;const began=Date.now();   // 1.6.1: the droplet waits 50 s for a fill; this one ends by about 45 s
+    let typed=false;let began=Date.now();   // 1.6.1: the droplet waits 50 s for a fill; this one ends by about 45 s
     const map=input.map&&!SM.validateMap(input.map)?input.map:null;HINT=hintOf(map);
     const values={...(input.extras&&typeof input.extras==='object'?input.extras:{}),...(secret.extras&&typeof secret.extras==='object'?secret.extras:{})};
     if(input.op==='continue')return await continueStep(page,origins,input,secret,prefs,values);
@@ -1524,6 +1698,14 @@ async function main(input){
       if(s.ok&&await dismissConsent(page))s=await findForm(page,origins,4000,siteOf(hostOf(origins[0])));   // 1.7.1
       if(!s.ok)return {status:'refused',reason:s.reason,typed:false};
       if(!(await secure(page)))return {status:'refused',reason:'certificate_problem',typed:false};
+      // 1.9.6: a human check that holds this form is waited for now, before the user ID or the password is typed. Up to 20 s inside
+      // the time a fill has always had; as long as the server allows when it says so (hold_s, at most 240 s: that time is its own).
+      // A box that may pass by itself gets 6 s; then the typing goes ahead and the button is waited for (holdForCheck).
+      {const given=Math.min(Math.max(Number(input.hold_s)||0,0),240)*1000;
+        const hold=await holdForCheck(page,origins,s,given||20000);
+        if(hold.check&&!hold.passed&&!hold.soft)return {status:'refused',reason:'site_wants_human_check',typed:false,check:seenOf(hold.check)};
+        if(hold.check){if(given)began+=hold.waited;s=await findForm(page,origins,4000,siteOf(hostOf(origins[0])));
+          if(!s.ok)return {status:'refused',reason:s.reason,typed:false};}}
       // 1.7.0: extra boxes on the first screen: plain ones if the page lost them, sealed ones (a PIN) now, before the user ID.
       if(map&&!(await OKTA.detect(page))){const fx=await fillExtras(page,map.screen.fields.filter(f=>f.role==='extra'),values,true);
         if(!fx.ok)return {status:'refused',reason:fx.reason,detail:fx.detail||fx.name||'',typed:false};}

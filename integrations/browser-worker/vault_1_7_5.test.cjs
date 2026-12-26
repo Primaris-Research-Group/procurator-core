@@ -123,7 +123,9 @@ test('H1: an "I am human" box by an unknown maker that holds Log in is a human c
     assert.equal(prep.ok, true, p + JSON.stringify(prep)); assert.equal(prep.step, 'check', p);
   }
   const fill = await driver({op: 'fill', origins: [A], secret: {username: USER, password: PASS}, prefs: {}});
-  assert.equal(fill.status, 'failed', JSON.stringify(fill)); assert.equal(fill.reason, 'site_wants_human_check');
+  // 1.9.6: the check is waited for BEFORE anything is typed, so the run ends "refused" with nothing typed (before: the user ID and
+  // password were typed, the button was waited for, the boxes were cleared, and the run ended "failed")
+  assert.equal(fill.status, 'refused', JSON.stringify(fill)); assert.equal(fill.reason, 'site_wants_human_check'); assert.equal(fill.typed, false);
   const prep = await driver({op: 'prepare', login_url: A + '/gate', origins: [A]}); assert.equal(prep.step, 'check');
   const t0 = Date.now(), f2 = await driver({op: 'fill', origins: [A], secret: {username: USER, password: PASS}, prefs: {}});
   assert.equal(f2.reason, 'site_wants_human_check', JSON.stringify(f2)); assert.ok(Date.now() - t0 < 47000);

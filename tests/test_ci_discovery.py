@@ -28,6 +28,7 @@ NOT_RUN_YET = {
     'integrations/browser-worker/vault_1_7_5.test.cjs',
     'integrations/browser-worker/vault_1_7_9.test.cjs',
     'integrations/browser-worker/vault_1_9_0_google.test.cjs',
+    'integrations/browser-worker/vault_1_9_6_checks.test.cjs',      # 0.59.7: needs a real Chrome, like the vault tests above
     'integrations/browser-worker/vault_navigation.test.cjs',
     'integrations/browser-worker/vault_spanish.test.cjs',      # 0.59.0: needs a real Chrome, like the vault tests above
     'integrations/google-output/core.test.cjs',
