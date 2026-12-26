@@ -16,7 +16,7 @@ const {chromium} = require(process.env.PROCURATOR_PLAYWRIGHT_PATH || 'playwright
 
 const OWNER = 'owner@example.com', PASS = 'correct-horse-9';
 let A, B, G, chrome, cdpPort, dir, server;
-let HITS = [], REQ = [], wallAt = 0;
+let HITS = [], REQ = [], wallAt = 0, plainHome = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const html = (title, body, script = '') => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body>${body}<script>
 const hit=n=>navigator.sendBeacon('/hit?n='+encodeURIComponent(n));${script}</script></body></html>`;
@@ -36,6 +36,7 @@ function sitePage(u, host) {
   if (p === '/home') return html('Home', '<h1>Hi Owner</h1><p>Two orders are on the way.</p><a href="/signout">Log out</a>');
   if (p === '/cb') return html('One moment', '<p>Signing you in</p>', `location='/home';`);
   // ---- the shop: its home page, and a sign-in address that only works with a fresh token
+  if (p === '/' && plainHome) return html('Shop', `<input type="search" name="q" placeholder="Search"><a href="/identity/signin?token=fresh">Account</a><h1>Deals of the day</h1><p>${'A fine thing at a fine price. '.repeat(40)}</p>`);
   if (p === '/') return html('Shop', `<input type="search" name="q" placeholder="Search"><a href="/identity/signin?token=fresh">Sign In</a><h1>Deals of the day</h1><p>${'A fine thing at a fine price. '.repeat(40)}</p>`);
   if (p === '/identity/signin') return u.searchParams.get('token') === 'fresh' ? html('Sign in', `<h1>Sign in</h1><form onsubmit="return false">${gbtn()}</form>${pwform('')}`, gjs()) : errorPage();
   if (p === '/slow/login') return 'never';                       // the server accepts the request and never answers
@@ -126,7 +127,7 @@ before(async () => {
   for (let i = 0; i < 50; i++) { try { await (await fetch('http://127.0.0.1:' + cdpPort + '/json/version')).json(); break; } catch { await sleep(200); } }
 });
 after(() => { chrome.kill(); server.close(); });
-beforeEach(() => { HITS = []; REQ = []; wallAt = 0; });
+beforeEach(() => { HITS = []; REQ = []; wallAt = 0; plainHome = false; });
 
 // ---------------------------------------------------------------- (1) the saved address is where the search starts
 test('a saved address with a dead one-time token: the home page is opened, the site\'s own Sign In is followed, and the sign-in completes', async () => {
@@ -149,6 +150,11 @@ test('Sign in with Google from a dead saved address: home, the site\'s Sign In, 
   const out = await google(A + '/identity/signin?token=tid%3Aold');
   assert.equal(out.status, 'signed_in', J(out));
   assert.equal(hits('site-google'), 1); assert.equal(hits('tile'), 1); assert.equal(hits('typed'), 0, J(out));
+});
+test('Google login, dead saved address, a home page that says only "Account": not taken for "already signed in"', async () => {
+  plainHome = true;
+  const prep = await driver({op: 'prepare', login_url: A + '/identity/signin?token=tid%3Aold', origins: [A], google: true});
+  assert.equal(prep.ok, true, J(prep)); assert.equal(prep.start, 'home', J(prep)); assert.equal(prep.step, 'google', J(prep));
 });
 test('a saved address that works is used as it is: nothing else is opened', async () => {
   const prep = await driver({op: 'prepare', login_url: A + '/ok/login', origins: [A]});
