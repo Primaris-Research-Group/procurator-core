@@ -276,7 +276,8 @@ class WindowsSource(Paired):
                 pin = self.pinned(machine)
                 if not pin:                              # taken away in this very moment
                     raise Refused('unpaired')
-                staging.finish(held[0], {**{k: r[k] for k in ('id', 'rev', 'name', 'size', 'sha256')}, 'model': pin['bind']['model']})
+                staging.finish(held[0], {**{k: r[k] for k in ('id', 'rev', 'name', 'size', 'sha256')}, 'model': pin['bind']['model'],
+                                         'machine': machine, 'kind': kind, 'bind': pin['bind']})
                 done = True
                 r = {**r, 'status': 'staged', 'stage': held[0].id}
             return r
@@ -288,6 +289,13 @@ class WindowsSource(Paired):
             if held and not done:
                 staging.discard(held[0].id)
             self.reading.release()
+
+    def still(self, machine, kind, ref, rev):
+        """Whether this PC still offers exactly this revision to an import: select()'s word, or why it could not be asked. Moves no bytes."""
+        try:
+            return self._row(machine, self._allowed(machine, 'library.import'), kind, ref, rev)[0]
+        except Refused as e:
+            return str(e)
 
     def _row(self, machine, pin, kind, ref, seen, op='stat', **fields):
         rows, _, _ = self._rows(machine, pin, op, kind, item=ref, **fields)

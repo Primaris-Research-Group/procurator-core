@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 7,
- "kept": "950ff0a7ea73940a698dbee5a2c18045627ece34",
+ "cycle": 8,
+ "kept": "89024f05c4b54514fcfbcd7838a713a5220519a4",
  "discarded": 0,
  "clean_passes": 0,
  "goals": [
@@ -91,7 +91,7 @@
   {
    "file": "g8-01-approval-recovery.sh",
    "goal": "g8",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g9-01-chromium-lab.sh",
@@ -192,7 +192,7 @@
     "g8"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "plan"
   },

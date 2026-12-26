@@ -719,6 +719,29 @@ class Lanes:
                 except OSError:
                     pass
 
+    def withdraw_jobs(self, op):
+        """At start-up only: jobs of this kind the process before left behind. submit() withdraws a job nobody took, but a process that died
+        could not, and the relay would hand it to the computer whenever that comes online: hours later, with nobody waiting for the
+        answer. Claimed here first, it can never run; one that was already taken is left to end. Their files go: they hold the content."""
+        n = 0
+        for f in self.root.glob('*/jobs/*.json'):
+            try:
+                if json.loads(f.read_text()).get('op') != op:
+                    continue
+                claim = f.parent.parent / 'claims' / f.name
+                try:
+                    fd = os.open(claim, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                    os.write(fd, b'{"by":"broker-withdrawn"}')
+                    os.close(fd)
+                    n += 1
+                except FileExistsError:
+                    pass
+                f.unlink(missing_ok=True)
+                (f.parent.parent / 'results' / f.name).unlink(missing_ok=True)
+            except (OSError, ValueError, AttributeError):
+                continue
+        return n
+
     @staticmethod
     def parts(provider_id):
         m = re.fullmatch(r'home:([a-z0-9-]{1,20}):([a-f0-9]{16})', provider_id or '')

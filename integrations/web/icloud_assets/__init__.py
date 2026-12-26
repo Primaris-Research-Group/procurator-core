@@ -14,15 +14,19 @@ checked itself and callbacks it trusts, never a value that came from the model.
   rules.py     what those two share: the one way a write goes
   contacts.py  a look into Apple Contacts through the CardDAV connection there already is; it needs no computer
   find_my.py   the owner's card for Find My: Apple's fixed address and the steps. Nothing here can open or see Find My
+  once.py      a journal on disk: one effect for one request, and an end nobody saw is never tried again
+  approvals.py the owner's decision on one import or one Apple write, through the owner socket there already is
   mac.py       the Mac companions for each: their own pairing, and the folders and lists the owner picked there
 """
 from .analysis import analyze, analyze_library, analyze_windows
+from .approvals import Approvals
 from .companion import apple
 from .contacts import contacts
 from .find_my import find_my
 from .imports import disconnect, import_original, import_preview, import_staged
 from .mac import MacCompanion, MacReminders
+from .once import apply_once
 from .policy import route, select
 
-__all__ = ['MacCompanion', 'MacReminders', 'analyze', 'analyze_library', 'analyze_windows', 'apple', 'contacts', 'disconnect', 'find_my', 'import_original', 'import_preview', 'import_staged',
-           'route', 'select']
+__all__ = ['Approvals', 'MacCompanion', 'MacReminders', 'analyze', 'analyze_library', 'analyze_windows', 'apple', 'apply_once', 'contacts', 'disconnect', 'find_my', 'import_original',
+           'import_preview', 'import_staged', 'route', 'select']

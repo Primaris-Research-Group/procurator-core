@@ -54,6 +54,9 @@ operator wrote it, otherwise from the Accounts tab's copy `secrets/accounts/iclo
   `https://www.icloud.com/find`. `icloud_assets/find_my.py` also makes the owner's card, sends it through the broker's owner channel and words
   what the owner says afterwards (`pending`, `offline`, `cancelled`, `owner_reported`; `verified` is always false). The owner does everything in
   Find My by hand; PROCURATOR cannot open or see it, and its browser refuses to open an `icloud.com` address. No tool calls it yet.
+- `icloud_assets.Approvals` is the owner's decision on one iCloud import or one Apple Notes or Reminders write. How it works, and what each answer
+  means: [Approvals](engineering/08-approvals-and-risk-classes.md). No tool proposes one yet, and `/icloudapprove`, `/icloudcancel` and
+  `/icloudcheck` are not registered yet.
 
 ## Files
 

@@ -45,7 +45,7 @@ PART_NAMES = ('brief', 'findings', 'trail', 'sources', 'source_text', 'notes', '
 ID = re.compile(r'^(?:T-\d{1,6}|matter:[a-z0-9][a-z0-9-]{1,39}|chat:\d{4}-\d{2}-\d{2})$')
 TASK = re.compile(r'^T-\d{1,6}$')
 MATTER = re.compile(r'^[a-z0-9][a-z0-9-]{1,39}$')
-CODES = [(re.compile(r'(/(?:approve|mcprun|postsend|homeapprove|mailsend|webapprove|webtask|callsend)\s+)\S+(?:\s+[0-9a-f]{6,64})?', re.I), r'\1[code removed]'),
+CODES = [(re.compile(r'(/(?:approve|mcprun|postsend|homeapprove|icloudapprove|mailsend|webapprove|webtask|callsend)\s+)\S+(?:\s+[0-9a-f]{6,64})?', re.I), r'\1[code removed]'),
          (re.compile(r'\b(?:code|passcode|otp|one[- ]time code|verification code)\s*[:#]?\s*\d{4,8}\b', re.I), '[one-time code removed]'),
          (re.compile(r'\bvault:[A-Za-z0-9_-]{4,}\b'), '[vault reference removed]')]
 DOC_LINK = re.compile(r'https://docs\.google\.com/(?:document|spreadsheets|presentation)/d/[A-Za-z0-9_-]{10,}[^\s)\]>"]*')

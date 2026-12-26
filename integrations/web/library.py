@@ -535,6 +535,12 @@ class Library:
             return (self._imported(db, source, ref, revision, col, model or '', sha), list(dict.fromkeys(r['item'] for r in rows if r['sha256'] != sha)),
                     any(r['revision'] == revision and r['sha256'] != sha for r in rows))
 
+    def imports_of(self, source, ref, revision, sha):
+        """[(collection, model)] this exact revision was kept under: how an import that lost its end is looked up."""
+        with self.db() as db:
+            return [(r['collection'], r['model']) for r in db.execute(
+                'SELECT m.collection, m.model FROM imports m JOIN items i ON i.id=m.item WHERE m.source=? AND m.ref=? AND m.revision=? AND m.sha256=?', (source, ref, revision, sha))]
+
     def import_room(self, size):
         """Raises LibraryError when an import of this size cannot fit: asked before the owner is, and again before it is kept."""
         with self.db() as db:

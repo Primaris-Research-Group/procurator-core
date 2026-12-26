@@ -94,6 +94,17 @@ A **grant** is something the one task card covers on a routine errand. `normaliz
 
 **Tested:** the 51 step cards of one day are the fixtures of `test_0583_cards.py` (51 under the old rules, 7 under the new), plus every always-a-card class. **Not run live.**
 
+## iCloud imports and Apple writes (in development)
+
+`icloud_assets/approvals.py` puts each import into the Library and each Apple Notes or Reminders write behind one owner decision. It is built for the same owner socket, chat review and `approval_hash.py` as every other approval, and refuses an answer that did not come in on that socket. **Unit-tested only:** the broker does not route to it yet, no tool proposes a review, the three chat commands are not registered, and nothing has run on a real Mac, PC or iCloud account.
+
+- **What the hash covers:** the owner, the computer and its enrolled user, the account, the grant's epoch, the model, the operation, the exact item and revision, the place, the whole content, the time and the expiry (10 minutes). For an import also the size, the file's SHA-256, the collection and what is kept. Whoever proposes gets an id back, never the code.
+- **At most one effect:** `once.py` writes a reservation to SQLite before the effect starts. A repeated line gives the same answer and does nothing. In the last moment the pin, the scope, the expiry and the item's revision are checked again.
+- **What the answers mean:** `sync_pending` was read back on the Mac, and whether iCloud has it is not known. `kept` is in the Library. `not_applied` is certain. `unknown` may have happened.
+- **An unknown end is never tried again.** It blocks new reviews for the same item (for a new note or reminder, the same folder or list), whatever their id or wording. `/icloudcheck` reads the item again after three minutes. For a new note or reminder only the owner can say what happened, and that is recorded as the owner's word, not as verified.
+- **After a restart** open reviews are over, because their content was only in memory. A write job the old process left in a computer's queue is withdrawn when the gate starts, so it cannot run hours later.
+- **On disk** (`icloud-assets/approvals.sqlite3`, mode 600): ids, hashes, opaque references, computer names, states and times. No text, title, file name or collection. Finished rows go after 90 days, at the next start.
+
 ## A site's own confirmation boxes (driver 0.47.0)
 
 A page's own "Are you sure?" (a JavaScript confirm or prompt, or "Leave site?") is answered **OK** once, only on a step the owner approved as final or commit, and never when its text names deleting, cancelling, paying or an amount. In every other case it is answered **Cancel**. The box's text is recorded and reported either way, and a box left open is named at once.
