@@ -1,9 +1,9 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 11,
- "kept": "28ac35d9e2724b29d18b918cba39049f2f896ec6",
- "discarded": 2,
+ "cycle": 12,
+ "kept": "204671735977e0d1a008c1943f78af5acf63f1f2",
+ "discarded": 3,
  "clean_passes": 0,
  "goals": [
   {
@@ -219,8 +219,9 @@
    ],
    "depends": [],
    "status": "open",
-   "attempts": 0,
-   "source": "plan"
+   "attempts": 1,
+   "source": "plan",
+   "last_reason": "ran past 35 minutes"
   }
  ]
 }

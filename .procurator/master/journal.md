@@ -14,3 +14,4 @@
 - 2026-12-26 11:20  Cycle 10 (o9): discarded: added a skip or "only" marker in tests/test_icloud_assets_workflow.py
 - 2026-12-26 11:23  Parked o9: May Google Chrome (root needed, at `/opt/google/chrome/chrome`) and `playwright-core` 1.64.1 be installed on this workbench, with `PROCURATOR_TEST_CHROME` and `PROCURATOR_PLAYWRIGHT_PATH` set for the checks?
 - 2026-12-26 11:23  Cycle 11 (o9): parked: May Google Chrome (root needed, at `/opt/google/chrome/chrome`) and `playwright-core` 1.64.1 be installed on this workbench, with `PROCURATOR_TEST_CHROME` and `PROCURATOR_PLAYWRIGHT_PATH` set for the 
+- 2026-12-26 11:58  Cycle 12 (o10): discarded: ran past 35 minutes
