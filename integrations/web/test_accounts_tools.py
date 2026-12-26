@@ -82,6 +82,29 @@ class Tests(unittest.TestCase):
         FakeICloud.bad_password = True   # the cache answers for ten minutes even if iCloud is unreachable
         self.assertEqual(self.tools.call('contacts_apple_search', {'query': 'sam'})['count'], 1)
 
+    def test_contacts_search_one_number_at_a_time_and_odd_fields_wrapped(self):
+        row = {'id': 'acct', 'email': 'owner@example.com'}
+        cards = [{'name': 'Ana', 'phones': [{'type': 'cell', 'number': '+1 555 010 0101'}, {'type': 'do it', 'number': 'call now'}],
+                  'emails': [{'type': '', 'address': 'ana1234@example.com'}]},
+                 {'name': 'Sam', 'phones': [{'type': '', 'number': '555 010 1234'}], 'emails': []}]
+
+        class Book:
+            for_service = staticmethod(lambda service, provider: row)
+            dav = staticmethod(lambda aid, kind: Book)
+            addressbooks = staticmethod(lambda: [{'url': 'a'}])
+            contacts = staticmethod(lambda url: cards)
+        tools = accounts_tools.AppleTools(Book, wrap=lambda t, s: '<u>%s</u>' % t)
+        names = lambda q: [m['name'] for m in tools.call('contacts_apple_search', {'query': q})['matches']]
+        self.assertEqual(names('ana1234@example.com'), ['<u>Ana</u>'])
+        self.assertEqual(names('1234'), ['<u>Ana</u>', '<u>Sam</u>'])
+        self.assertEqual(names('\u0301\u0301'), [])      # nothing is left to look for: not everybody
+        got = tools.call('contacts_apple_search', {'query': 'ana'})['matches'][0]
+        self.assertEqual(got['phones'], [{'type': 'cell', 'number': '+1 555 010 0101'}, {'type': '', 'number': '<u>call now</u>'}])
+        self.assertEqual(tools.call('contacts_apple_search', {'query': 'ana'}, privileged=True)['matches'][0]['phones'], cards[0]['phones'])
+        cards[0]['phones'].reverse()
+        cards[0]['phones'][0]['number'] = '+1 555 010 0202'
+        self.assertEqual(names('02021555'), [])
+
     def test_listing_states(self):
         self.connect()
         r = self.tools.call('accounts_list', {})

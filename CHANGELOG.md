@@ -2,6 +2,18 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## Unreleased — iCloud on your computers, switched off
+
+A new connector, `icloud-assets`. **Every part is off until you switch it on** under Accounts on the dashboard, and **nothing has run on a real PC, Mac or iCloud account yet.** The Reminders app for the Mac has never been compiled and the Windows helper has never been built on Windows, so their install steps may fail at the build step.
+
+- **Ten tools in your own chat:** find iCloud Drive files and picked photos on a paired Windows PC, ask about a picture, search and read Apple Notes and iCloud Reminders on a paired Mac, look up Apple Contacts, and get the steps for Find My.
+- **An import or a change is only prepared.** The review shows the whole content and runs once, after `/icloudapprove ID CODE`. `/icloudcancel` drops it. When nobody saw how it ended it is never repeated: `/icloudcheck`.
+- **Pairing:** type the code the computer shows, signed in with your passkey. Switching off or removing a computer counts at once, also for a review that waits.
+- **Not available to** background tasks, packets, groups or phone calls. No second source is tried when a computer is off.
+- The Accounts page and the assistant no longer say that Notes and Reminders cannot be reached.
+
+**Install and roll back:** `docs/engineering/icloud-assets.md`, with a proof matrix per platform. **Tests:** `tests/test_icloud_assets_*.py`, `test_dashboard_icloud.py`, `icloud-assets.test.mjs`. The isolated browser tests (made-up pages only) need Chrome and are skipped without it; CI does not run them.
+
 ## 0.59.7 — 2026-12-25 — a Windows PC answers to its name, an order button is not a payment form, and the vault gets past a dead sign-in link (web 0.59.7, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
 
 Three things that stopped real errands on December 25, and one question the Windows installer should never have asked. **Update the server, then run the installer again on each computer:** the vault's part travels with the browser program. 0.59.4 to 0.59.6 were builds for the maintainer's own server and are not part of this release.

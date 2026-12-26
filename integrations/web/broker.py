@@ -973,6 +973,7 @@ class Broker:
         self.uploads=Uploads(self,Path(path).parent,RUN/'inbox')
         # 0.19.0 (Phase 5): home browser lane on their PC; provider calls for home:… browsers go to the PC over the relay.
         from lanes import Lanes,LaneProvider
+        self._icloud_lock=threading.Lock()
         self.lanes=Lanes(self,Path(path).parent);self.lanes.users=self.machine_users;self.work.known=self.lanes.known;self.provider=LaneProvider(self.provider,self.lanes)
         self.outlook_boxes=OutlookBoxes(self,outlook_host)
         self.touched_at={};self.borrow_refused={};self.started_at=time.time();self.provider=TouchingProvider(self.provider,self.touched_at)   # 0.58.2 (H1)
@@ -3137,10 +3138,27 @@ class Broker:
         if action=='home_grant':return h.grant(a.get('kind'),a.get('param'),a.get('min'),a.get('max'),a.get('values'),a.get('window'))
         if action=='home_revoke':return h.revoke(a.get('id'))
         raise ValueError('Unknown home action.')
+    def apple_tools(self):
+        # 0.29.0: Apple account tools (accounts_tools.py). The store is the one the dashboard's Accounts tab writes.
+        if not getattr(self,'_apple_tools',None):
+            from accounts import Accounts
+            from accounts_tools import AppleTools
+            from guard import wrap_inline
+            secrets_dir=Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets')))
+            self._apple_tools=AppleTools(Accounts(str(Path(self.path).with_name('accounts.sqlite3')),secrets_dir),wrap=wrap_inline)
+        return self._apple_tools
+    def icloud(self):
+        """The iCloud connector, one per process. serve() makes it at start-up, before anything can ask for it."""
+        with self._icloud_lock:
+            if not getattr(self,'_icloud',None):
+                from icloud_connector import Service
+                self._icloud=Service(self,lambda:OWNER)
+            return self._icloud
     def library_parts(self):
         if getattr(self,'_library',None):return self._library
         from library import Library
         self._library=Library(Path(self.path).parent/'library',extractor=self.docs.extract,labels=self.labels)
+        self._library.model=lambda:self.dashboard.model_info().get('primary') if getattr(self,'dashboard',None) else None   # iCloud imports are granted to one model
         from library_notify import Notifier
         self.library_notifier=Notifier(self.provider.telegram,quiet=lambda:bool(self._library.settings().get('quiet')))
         self.docs.on_original=self.library_save_original
@@ -3190,6 +3208,7 @@ class Broker:
             try:
                 import base64
                 data,it=lib.original_bytes(iid)
+                if lib.private(it):continue
                 out=self.look.describe(base64.b64encode(data).decode(),it['mime'])
                 lib.caption_done(iid,out['caption'],out['cost']);done+=1
                 self.log({'key':'library-caption-'+iid,'kind':'other','title':'Described picture for the library: '+it['title'][:120],'status':'completed','refs':[iid]},'web')
@@ -3208,6 +3227,8 @@ class Broker:
         except Exception:return None
         import photoread
         out=photoread.read_picture(lib,self.look,iid)
+        # Reading takes a while: an import whose model, switch or item changed meanwhile is refused by lib.read, like any other.
+        if lib.private(it) and iid not in lib.allowed(scope,refs):return None
         if not out.get('cached') and out.get('model'):
             self.log({'key':'library-read-'+iid+'-'+str(int(time.time())),'kind':'other','title':'Read a picture in full for a task: '+it['title'][:120],'status':'completed','refs':[iid]},'web')
         return {'item':iid,'title':it['title'],'part':0,'part_title':'Full reading of the picture','date':it.get('added',''),'kind':'image','text':out['text'],
@@ -3326,6 +3347,7 @@ class Broker:
         iid=a.get('item')
         if iid not in lib.allowed(scope):raise ValueError('That item is not shared with this conversation.')
         data,it=lib.original_bytes(iid)
+        if lib.private(it):raise ValueError('This file came from the owner\'s iCloud and is not forwarded from chat. They can download it from the dashboard and send it themselves.')
         if it.get('labels'):raise ValueError('This file is labeled (%s) and cannot be attached from chat. Send it yourself from the dashboard.'%', '.join(it['labels']))
         media=self.social_parts()['media']
         try:out=media.put(data,it['title'],source='library')
@@ -3337,6 +3359,8 @@ class Broker:
     def library_call(self,action,a,privileged):
         lib=self.library_parts()
         scope='owner' if privileged and a.get('scope') in (None,'owner') else ('packets' if a.get('scope')=='packets' else 'chat')
+        # Who reads: the plugin says when the session is the owner's own chat (library.mjs scopeOf). Any other session sees no iCloud import.
+        reader='agents' if scope=='chat' and a.get('owner_chat') is not True else scope
         refs=None
         if scope=='packets' and isinstance(a.get('packet'),str):
             try:
@@ -3344,24 +3368,24 @@ class Broker:
                     m=db.execute('SELECT meta FROM missions WHERE slug=?',(a['packet'].lower(),)).fetchone()
                 refs=(json.loads(m['meta'] or '{}').get('references') if m else None) or None
             except Exception:refs=None
-        if action=='library_search':return lib.search(a.get('query'),scope,a.get('collection'),refs,a.get('limit') if isinstance(a.get('limit'),int) and 1<=a.get('limit')<=20 else 8)
+        if action=='library_search':return lib.search(a.get('query'),reader,a.get('collection'),refs,a.get('limit') if isinstance(a.get('limit'),int) and 1<=a.get('limit')<=20 else 8)
         if action=='library_read':
             from guard import wrap
             # 0.56.1 r10c (F4): a picture is read in full (OCR + a vision read of the document) instead of its 80-word search caption.
-            pic=self.library_picture(lib,a,scope,refs)
+            pic=self.library_picture(lib,a,reader,refs)
             if pic is not None:
                 if not privileged:pic['text']=wrap(pic['text'],'library:'+pic['item'])
                 return pic
-            r=lib.read(a.get('item'),a.get('part',0),a.get('offset',0),a.get('max_chars',12000),scope,refs)
+            r=lib.read(a.get('item'),a.get('part',0),a.get('offset',0),a.get('max_chars',12000),reader,refs)
             if not privileged:r['text']=wrap(r['text'],'library:'+r['item'])
             return r
         if action=='library_recent':
-            return lib.recent(a.get('limit') if isinstance(a.get('limit'),int) else 10,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant') else None,scope)
+            return lib.recent(a.get('limit') if isinstance(a.get('limit'),int) else 10,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant','icloud') else None,reader)
         if action=='library_save_output':return self.library_save_output(a,lib,scope)
-        if action=='library_attach':return self.library_attach(a,lib,scope)
+        if action=='library_attach':return self.library_attach(a,lib,reader)
         if action=='library_save_output':return self.library_save_output(a,lib,scope)
         if action=='library_list':
-            out=lib.list(a.get('collection'),None if scope=='owner' else scope,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant') else None,
+            out=lib.list(a.get('collection'),None if scope=='owner' else reader,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant','icloud') else None,
                          a.get('kind') if a.get('kind') in ('document','chat','note','image') else None,a.get('since'),a.get('limit') if isinstance(a.get('limit'),int) else None,a.get('offset') if isinstance(a.get('offset'),int) else 0)
             if scope=='packets' and refs:
                 ok=lib.allowed('packets',refs);out['items']=[i for i in out['items'] if i['id'] in ok]
@@ -4106,14 +4130,12 @@ class Broker:
             return {'id':self.stream.emit(a.get('source'),a.get('kind'),a.get('summary'),a.get('task_id'),a.get('packet_id'),a.get('lane'))}
         if action=='stream_recent':return {'events':self.stream.recent(int((args or {}).get('limit') or 30) if str((args or {}).get('limit') or '30').isdigit() else 30)}
         if action in ('accounts_list','calendar_apple_events','contacts_apple_search','calendar_apple_create_event'):
-            # 0.29.0: Apple account tools (accounts_tools.py). The store is the one the dashboard's Accounts tab writes.
-            if not getattr(self,'_apple_tools',None):
-                from accounts import Accounts
-                from accounts_tools import AppleTools
-                from guard import wrap_inline
-                secrets_dir=Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets')))
-                self._apple_tools=AppleTools(Accounts(str(Path(self.path).with_name('accounts.sqlite3')),secrets_dir),wrap=wrap_inline)
-            return self._apple_tools.call(action,args,privileged)
+            return self.apple_tools().call(action,args,privileged)
+        if isinstance(action,str) and action.startswith('icloud_'):
+            # The iCloud connector (icloud_connector.py). Its ten tools read or prepare a review; the owner's three answers count
+            # only from the approval socket (the gate refuses them on the other one, and Approvals.call does again).
+            from icloud_connector import OWNER as ANSWERS
+            return self.icloud().owner(action,args,privileged) if action in ANSWERS else self.icloud().tool(action,args)
         if action=='devices_list':
             out=self.devices.list()
             if not privileged:
@@ -5532,6 +5554,9 @@ def serve():
     import activity_page;activity_page.start(broker)
     # Dashboard (Nov 6): loopback 3343; nginx forwards /assistant/dashboard/...; sessions via /dashboard links from Telegram.
     import dashboard;dashboard.start(broker,str(BASE/'state'),str(STATE))
+    # The iCloud connector: made here also when it is off, because a write the process before left in a computer's queue must not run later.
+    try:broker.icloud()
+    except Exception as e:print('[icloud] not started: %s'%type(e).__name__,flush=True)
     # 0.51.2: remote connector (MCP over HTTPS + OAuth with passkey consent) on loopback 3347; nginx forwards /assistant/mcp,
     # /assistant/oauth/... and the discovery documents. Needs the dashboard's passkeys, so it starts after it.
     try:

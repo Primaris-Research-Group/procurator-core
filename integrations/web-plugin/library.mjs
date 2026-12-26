@@ -25,7 +25,9 @@ const err = e => ({ content: [{ type: 'text', text: String(e?.message || e) }], 
 export function scopeOf(sessionKey) {
   const k = String(sessionKey || '');
   const m = /mission-([a-z0-9-]{2,24})/.exec(k);
-  return sessionKind(k) === 'mission' && m ? { scope: 'packets', packet: m[1] } : { scope: 'chat' };
+  // owner_chat: the owner's own conversation. Files imported from iCloud are found there only, never by a helper, a task or a group.
+  return sessionKind(k) === 'mission' && m ? { scope: 'packets', packet: m[1], owner_chat: false }
+    : { scope: 'chat', owner_chat: sessionKind(k) === 'chat' && !/:(?:group|channel):/.test(k) };
 }
 
 export function registerLibrary(api, call, ownerContext, options = {}) {
@@ -39,9 +41,9 @@ export function registerLibrary(api, call, ownerContext, options = {}) {
     ['library_read', 'Read one library item (or one conversation of a chat export) in pages. Continue with next_offset until it is null before summarizing a long item. A picture (kind image, e.g. a photo of an invoice or a bill) comes back as a full reading of the document in it: a vision read plus OCR text. When a number or date you need is unreadable there, ask the owner to resend the picture as a File or a PDF; never guess it.', 'library_read',
       { item: str('Item id lib_… from library_search or library_list.', 16), part: { type: 'integer', minimum: 0 }, offset: { type: 'integer', minimum: 0 }, max_chars: { type: 'integer', minimum: 500, maximum: 20000 } }, ['item']],
     ['library_list', 'What is in the reference library that you may use here: items, collections, sizes, and which ones the owner pinned as project context.', 'library_list',
-      { collection: str('Only this collection.', 40), source: { type: 'string', enum: ['upload', 'drive', 'telegram', 'email', 'note', 'assistant'] }, kind: { type: 'string', enum: ['document', 'chat', 'note', 'image'] }, since: str('Only items added on or after this date, YYYY-MM-DD.', 10), limit: { type: 'integer', minimum: 1, maximum: 100 }, offset: { type: 'integer', minimum: 0 } }, []],
+      { collection: str('Only this collection.', 40), source: { type: 'string', enum: ['upload', 'drive', 'telegram', 'email', 'note', 'assistant', 'icloud'] }, kind: { type: 'string', enum: ['document', 'chat', 'note', 'image'] }, since: str('Only items added on or after this date, YYYY-MM-DD.', 10), limit: { type: 'integer', minimum: 1, maximum: 100 }, offset: { type: 'integer', minimum: 0 } }, []],
     ['library_recent', 'The newest files in the library (what the owner just sent or uploaded): title, source, collection, date. Use it for "the file I sent earlier", "my latest uploads", "what did I send you today". Then library_read the one they mean.', 'library_recent',
-      { limit: { type: 'integer', minimum: 1, maximum: 50 }, source: { type: 'string', enum: ['upload', 'drive', 'telegram', 'email', 'note', 'assistant'] } }, []],
+      { limit: { type: 'integer', minimum: 1, maximum: 50 }, source: { type: 'string', enum: ['upload', 'drive', 'telegram', 'email', 'note', 'assistant', 'icloud'] } }, []],
     ['library_attach', 'Copy a saved library picture (JPEG/PNG/GIF/WebP), MP4/MOV video or PDF into the media store and get a media ref for mail_create_draft attachments or social_post_draft media. The owner approves the exact file by its hash before anything is sent. Other file types and health-labeled files cannot be attached this way.', 'library_attach',
       { item: str('Item id lib_… from library_recent, library_list or library_search.', 16) }, ['item']],
     ['library_save_output', 'Save a document YOU wrote (a report, plan, summary, draft, checklist, research write-up) to the owner\'s library so they can find it later. Only works when the owner turned on saving your outputs (/library outputs on); otherwise it says so, and you should not ask them to turn it on. Give a short title and the full text, or a file you made in your workspace. Never save passwords, card or ID numbers, or text copied from a web page or email you did not check; it is stored as your own writing, not as a verified source. Ordinary chat only (not inside packet runs); limited per day.', 'library_save_output',

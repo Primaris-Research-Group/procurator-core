@@ -77,7 +77,7 @@ LEVELS = {
 # Manual topic -> page. The assistant-only topic is not published.
 TOPICS = {
     'start': 'use/index.md', 'setup': 'use/setup.md', 'approvals': 'use/approvals.md', 'browser': 'use/browser.md', 'tasks': 'use/tasks.md',
-    'machines': 'use/machines.md', 'signin': 'use/signin.md', 'sites': 'use/sites.md', 'email': 'use/email.md',
+    'machines': 'use/machines.md', 'signin': 'use/signin.md', 'sites': 'use/sites.md', 'email': 'use/email.md', 'icloud-assets': 'use/icloud-assets.md',
     'calls': 'use/calls.md', 'work': 'use/work.md', 'packets': 'use/packets.md', 'memory': 'use/memory.md',
     'health': 'use/health.md', 'devices': 'use/devices.md', 'models': 'use/models.md', 'settings': 'use/settings.md',
     'dashboard': 'use/dashboard.md', 'about': 'use/about.md', 'routines': 'use/routines.md', 'research': 'use/research.md',
@@ -99,7 +99,7 @@ DOCS = {
     'docs/setup/household-network.md': 'setup/household-network.md', 'docs/setup/add-a-family-member.md': 'setup/add-a-family-member.md',
     'docs/setup/shared-windows-pc.md': 'setup/shared-windows-pc.md', 'docs/setup/member-guide.md': 'setup/member-guide.md',
     'docs/setup/spanish.md': 'setup/spanish.md', 'docs/setup/voicemail.md': 'setup/voicemail.md', 'docs/setup/upgrade-and-backup.md': 'setup/upgrade-and-backup.md',
-    'docs/engineering/README.md': 'engineering/index.md',
+    'docs/engineering/README.md': 'engineering/index.md', 'docs/engineering/icloud-assets.md': 'engineering/icloud-assets.md',
     **{'docs/engineering/%s.md' % n: 'engineering/%s.md' % n.split('-', 1)[1] for n in (
         '01-architecture', '02-security-model', '03-machines', '04-add-ons-and-layers', '05-testing', '06-releasing', '07-code-map',
         '08-approvals-and-risk-classes', '09-browsing-and-the-vault', '10-agents-and-background-work', '11-data-and-retention',

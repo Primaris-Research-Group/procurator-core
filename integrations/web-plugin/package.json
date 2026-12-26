@@ -66,6 +66,7 @@
     "library-autosave.mjs",
     "library-drive-inbox.mjs",
     "accounts.mjs",
+    "icloud-assets.mjs",
     "slim.mjs",
     "toolscope.mjs",
     "promptscope.mjs",

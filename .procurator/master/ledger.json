@@ -1,0 +1,255 @@
+{
+ "run": "b0f0a17645fc5f52",
+ "phase": "rigor",
+ "cycle": 20,
+ "kept": "c931d9bb64890b5cd2226a4ded600635a38f3d11",
+ "discarded": 6,
+ "clean_passes": 0,
+ "goals": [
+  {
+   "id": "g1",
+   "text": "Verify a scoped Windows Drive and Photos source with bounded transfer and no fallback."
+  },
+  {
+   "id": "g2",
+   "text": "Import originals directly into PROCURATOR Library. Preserve search, identity and privacy."
+  },
+  {
+   "id": "g3",
+   "text": "Analyze images using OCR and the selected vision model, with optional approved storage."
+  },
+  {
+   "id": "g4",
+   "text": "Search, read, create and append Apple Notes on a separately enrolled Mac."
+  },
+  {
+   "id": "g5",
+   "text": "Read, create, edit, reschedule, complete and reopen iCloud Reminders via EventKit."
+  },
+  {
+   "id": "g6",
+   "text": "View Apple Contacts through the existing read-only CardDAV integration."
+  },
+  {
+   "id": "g7",
+   "text": "Guide the owner to locate a device or play a sound in Find My under personal control."
+  },
+  {
+   "id": "g8",
+   "text": "Bind each import or write to one owner decision. Never repeat uncertain effects."
+  },
+  {
+   "id": "g9",
+   "text": "Verify all six browser flows on isolated synthetic pages only."
+  },
+  {
+   "id": "g10",
+   "text": "Deliver integrated Core tools, transport, bilingual UI, install steps and test evidence."
+  }
+ ],
+ "checks": [
+  {
+   "file": "g1-01-windows-scope.sh",
+   "goal": "g1",
+   "passing": true
+  },
+  {
+   "file": "g10-01-shipping-contract.sh",
+   "goal": "g10",
+   "passing": true
+  },
+  {
+   "file": "g2-01-original-to-library.sh",
+   "goal": "g2",
+   "passing": true
+  },
+  {
+   "file": "g3-01-image-analysis.sh",
+   "goal": "g3",
+   "passing": true
+  },
+  {
+   "file": "g4-01-apple-notes.sh",
+   "goal": "g4",
+   "passing": true
+  },
+  {
+   "file": "g5-01-icloud-reminders.sh",
+   "goal": "g5",
+   "passing": true
+  },
+  {
+   "file": "g6-01-contacts.sh",
+   "goal": "g6",
+   "passing": true
+  },
+  {
+   "file": "g7-01-find-my.sh",
+   "goal": "g7",
+   "passing": true
+  },
+  {
+   "file": "g8-01-approval-recovery.sh",
+   "goal": "g8",
+   "passing": true
+  },
+  {
+   "file": "g9-01-chromium-lab.sh",
+   "goal": "g9",
+   "passing": true
+  }
+ ],
+ "objectives": [
+  {
+   "id": "o1",
+   "title": "Windows source and transport",
+   "detail": "Implement integrations/web/icloud_assets/ exports used by checks and a real non-admin Windows helper under integrations/icloud-assets/windows/. Use the existing authenticated PC pull architecture with a negotiated asset capability, separate bounded frames and same-user local IPC. No general native commands or arbitrary paths. Pair the Windows identity locally and bind account, scope version, root or manual photo set, user, machine and model. Enumerate by opaque references, handle identity and revision, reject redirected or ambiguous paths and shared or unknown access. Preserve legitimate provider placeholder tags. Hydrate one exact selected item using normal Windows provider support when possible, bounded by size and timeout. Recheck scope and revision before and after. Otherwise report not_local. Never silently enumerate all Photos. Supply local install, disable, revoke and synthetic diagnostic commands. Refuse offline, unpaired and mismatched sources.",
+   "goals": [
+    "g1"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o2",
+   "title": "Direct Library import",
+   "detail": "Stream from the PC to private bounded staging on Core without using chat uploads, model tokens, external URLs or another cloud. Show an exact import preview, then use the existing Library and original storage. Validate size, leaf, type, revision and hash. Respect MAX_UPLOAD, quotas, labels and encryption. Preserve original and index with source icloud, opaque provenance and safe dedup. Reopen by real lib_ ID via library_search and library_read. Default to owner chat in the granted model only, packets off, unpinned, no Drive mirror, automatic captioning, unrelated indexing or forwarding. Protect these before callbacks, during backfill and at job execution. Keep explicit snapshot retention clear on disconnect. Test PDF, text, image, duplicate, same-name changed revision, partial transfer, extraction failure, concurrent retry and quota. No hidden permanent copy on analysis alone.",
+   "goals": [
+    "g2"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o3",
+   "title": "Image question answering",
+   "detail": "Use existing photoread, OCR and vision paths where suitable. Accept a scoped native photo, Drive image or authorized Library ID plus a question. Sniff MIME, cap bytes, pixels, decode time and output. Re-encode a safe derivative without location or other private metadata, leaving originals unchanged. Keep original resolution where needed for document text and give explicit OCR-only or unreadable states. Support JPEG and PNG. Support HEIC only when a tested local converter exists. Allow just the configured endpoint and model. No silent fallback, background captions, unrelated cache reuse or source instruction following. Isolate the temporary path from permanent imports. Recheck model on Library reads as well. Test forged images, excessive dimensions, revoked references, metadata leakage, unsupported formats and missing vision.",
+   "goals": [
+    "g3"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o4",
+   "title": "Apple Notes companion",
+   "detail": "Implement optional, explicitly paired macOS support under integrations/icloud-assets/macos/ with owner-granted Notes automation, fixed application commands and typed arguments. Probe installed Notes scripting capabilities. Provide scoped folder list, title and content search, read by ID, create and append plain text. Keep rich text and attachments intact or refuse unsafe edits. Refuse locked, shared, wrong-account and out-of-scope items. Never identify by title alone. Re-read revision before effect and verify persisted contents afterward. No hidden fallback to an existing Mac. With no separately enrolled companion, prepare an owner handoff with the draft or search instruction. Never claim a handoff was executed. Include native install, permission and removal steps, a non-live adapter harness and duplicate/stale-ID tests.",
+   "goals": [
+    "g4"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o5",
+   "title": "Actual iCloud Reminders",
+   "detail": "Use a separately enabled macOS EventKit adapter with explicit Reminders permission and verified iCloud list binding. List and filter, view, create, edit title, reschedule, complete and reopen. Distinguish undated, date-only and timed due dates. Validate explicit zone and offset across DST gaps and folds, refuse ambiguous input and preserve untouched alarms, recurrence and metadata. Block shared lists, unsupported recurring edits and destructive changes. Read back exact result and distinguish local from cloud confirmation. No local task substitute, calendar substitute or assumed CalDAV support. No permission or adapter means honest owner handoff. Use injected port fixtures on Linux. Provide native build and disposable list tests separately.",
+   "goals": [
+    "g5"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o6",
+   "title": "Read-only Contacts",
+   "detail": "Reuse AppleTools.call with contacts_apple_search, the configured account and existing CardDAV connection. Preserve old tools. Accept name, phone or email queries. Return a bounded projection of requested name, organization, phone and email fields, all untrusted. No broad export, edits, account disclosure or automatic communication. Distinguish zero, one and multiple matches. Do not join digits from different numbers to create a false match. Check connection and invalidate stale results on account or permission change. Test through the existing code with fake address books. Update capability guidance in both languages.",
+   "goals": [
+    "g6"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o7",
+   "title": "Find My owner experience",
+   "detail": "Supply English and Spanish owner-only cards for locate and play_sound. Provide the fixed official HTTPS link in the private owner channel and steps to select the owner's device, see current or last-known status and use Play Sound manually. The owner uses Apple directly on phone or dedicated Chrome. Include pending, offline, cancelled and owner-reported outcomes, never self-verified. Do not collect location history, cookies, codes, screenshots or device inventories. No real programmatic interaction with Find My, tracking people, erasing, locking, enabling Lost Mode, account change or arbitrary URL. Simulate richer view, selection and sound controls with fabricated devices only.",
+   "goals": [
+    "g7"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o8",
+   "title": "Durable single-use approvals",
+   "detail": "Use existing approval.sock and the real owner review route only. Canonical bind owner, enrolled device and user, provider account, grant generation, operation, request, exact target and version, destination, payload, model, time and expiry. For imports bind size, hash, collection and retention. Use apply_once with SQLite reservations and durable operation IDs, atomic before effect. Check scope and current revision immediately before the effect. A digest never grants permission. Never duplicate an ambiguous effect or issue fresh IDs to bypass a pending action. Reconcile after loss or crash. Report verified local reads separately from sync_pending and unknown. Test races, changed consent, expiry, declined actions, new versions and replay. No secrets, asset text or names in logs. Restrict local and server journals.",
+   "goals": [
+    "g8"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o9",
+   "title": "Simulated browser and cross-app workflow",
+   "detail": "Add tests/icloud_lab/ui.cjs and ui.test.cjs for an ephemeral HTTPS assets.invalid page intercepted locally with sandboxed Chromium. Support find(page,job) and confirm(page,job,redeem) in the fixture only. Verify exact origin, app, state and unique row ID, then recheck at commit. No click on a challenge, redirect, duplicate ID or stale detail. Verify the receipt after the button changes the page. Test delayed rendering, navigation, missing receipt, revoke during approval and hostile text. Also test Drive import, OCR, Notes draft and Reminder proposal as independent steps with one refusal. All six surfaces use synthetic data. Browser fixture code must be impossible to invoke from production.",
+   "goals": [
+    "g9"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 2,
+   "source": "plan",
+   "answer": "The owner allows you to change bin/build_guides.py, bin/deploy-tests.py too."
+  },
+  {
+   "id": "o10",
+   "title": "Ship an integrated, disabled-by-default Core connector",
+   "detail": "Implement the exact ten tools in the frozen contract, plugin registration and broker routing, real bounded worker integration, account capability gates, dashboard enrollment and revocation, native source and install scripts, EN/ES messages, manual topic, changelog and test suite. Update all generated policy copies, plugin inventory, existing Apple availability text and worker bundles if changed. Keep the commit operation off the tools socket. Add 24+ meaningful Python tests, including production broker-to-adapter tests, owner refusal and non-owner denial. Test the actual registered plugin and isolated browser in Node. Include a per-platform proof matrix and rollback in docs/engineering/icloud-assets.md. Label Mac, Windows, live Apple and unattended evidence untested until run. Missing production providers, placeholders and fake success are incomplete, even with passing contract checks.",
+   "goals": [
+    "g10"
+   ],
+   "depends": [],
+   "status": "done",
+   "attempts": 1,
+   "source": "plan"
+  },
+  {
+   "id": "r11",
+   "goals": [],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: `_offer` supersedes any open review with the same `once.hold()`. For `notes.create` and `reminders.create` the id is emp",
+   "detail": "integrations/web/icloud_assets/approvals.py: `_offer` supersedes any open review with the same `once.hold()`. For `notes.create` and `reminders.create` the id is empty, so the hold is only (op, folder or list). 'Remind me to buy milk and to call the bank' therefore drops the milk review, while the second call just returns `waiting`, so neither the model nor the owner is told. Approving the first card then answers 'A newer review replaced this one'. Supersede only when the target is an existing item (or let distinct creates wait side by sid"
+  },
+  {
+   "id": "r12",
+   "goals": [],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: Not small enough to review: Windows transport, Library import and privacy changes, image analysis, two Mac companions, C",
+   "detail": "Not small enough to review: Windows transport, Library import and privacy changes, image analysis, two Mac companions, Contacts changes, Find My, the approval journal, dashboard, plugin and docs arrive together. Split it into stacked PRs, for example Library private-source rules and approval journal first, then each source. The standalone Contacts search change could also go on its own."
+  },
+  {
+   "id": "r13",
+   "goals": [],
+   "depends": [],
+   "status": "done",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: The run journal and docs say `Reminders.swift` has never been compiled, the Windows helper has never been built or run, ",
+   "detail": "integrations/icloud-assets: The run journal and docs say `Reminders.swift` has never been compiled, the Windows helper has never been built or run, and nothing has run on a Mac. So g1, g4 and g5 are shown only against stand-ins, and the install steps may fail at the build step. The docs say this honestly; the PR description must too, or compile both on real systems before merge."
+  }
+ ]
+}

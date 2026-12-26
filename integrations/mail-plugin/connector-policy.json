@@ -653,6 +653,56 @@
    "connector": "home",
    "risk": "read"
   },
+  "icloud_contacts_view": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "read"
+  },
+  "icloud_files": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "read"
+  },
+  "icloud_find_my": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "draft"
+  },
+  "icloud_image_analyze": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "read"
+  },
+  "icloud_import_preview": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "draft"
+  },
+  "icloud_notes_preview": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "draft"
+  },
+  "icloud_notes_read": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "read"
+  },
+  "icloud_reminders_preview": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "draft"
+  },
+  "icloud_reminders_read": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "read"
+  },
+  "icloud_status": {
+   "class": "general",
+   "connector": "icloud-assets",
+   "risk": "read"
+  },
   "library_attach": {
    "class": "general",
    "connector": "library",

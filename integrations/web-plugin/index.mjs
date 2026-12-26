@@ -46,6 +46,7 @@ import {registerHome} from './home.mjs';
 import {registerLibrary} from './library.mjs';
 import {registerLibraryAutosave} from './library-autosave.mjs';
 import {registerAccounts} from './accounts.mjs';
+import {registerIcloudAssets} from './icloud-assets.mjs';
 import {registerCoach} from './coach.mjs';
 import {DeepWork,TurnClock,withTurnClock,registerDeepWork,brokerStore} from './deepwork.mjs';
 import {withWorkHolder} from './workholder.mjs';
@@ -100,6 +101,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerSocial(api,broker,ownerContext);   // 0.27.0: public posts (/postsend), media, connections, inbound events
  registerHome(api,broker,ownerContext);     // 0.28.0: home policy (/homeapprove, /homeoff, /homegrant), devices, /livereveal
  registerAccounts(api,broker,ownerContext);  // 0.29.0: Apple account tools (calendar_apple_*, contacts_apple_search, accounts_list)
+ registerIcloudAssets(api,broker,ownerContext);  // iCloud on the owner's computers: ten icloud_* tools, /icloudapprove, /icloudcancel, /icloudcheck
  registerLibraryAutosave(api,broker);  // 0.33.0: every file the owner sends in Telegram is saved to the library
  registerLibrary(api,broker,ownerContext);  // 0.28.0: reference library the owner uploads (library_*), pinned project context
  // 0.52.2: LIVE STATUS, MISSIONS, MEMORY and BACKGROUND TASKS are in a conversation once, and again when they change or a

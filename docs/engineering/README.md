@@ -33,6 +33,7 @@ How PROCURATOR is built, kept safe, tested and released: for operators, contribu
 | [20. Benchmarks and grading](20-benchmarks-and-grading.md) | The live pilot, its method, how runs are graded |
 | [21. Languages](21-languages.md) | English and Spanish: one setting, the catalogues, what is never translated, approval rules on pages in Spanish |
 | [22. Two agents, shared context](22-two-agents-shared-context.md) | The next version: a second agent for engineering work, and what the conversations share. Not in this release |
+| [iCloud on the owner's computers](icloud-assets.md) | The connector switched off by default: tools, pairing, proof matrix, device acceptance, roll back |
 
 **Version 2 of this guide.** Contributing is in `CONTRIBUTING.md` and reporting a vulnerability in `SECURITY.md` at the root of the repository; the developer site shows both.
 
