@@ -45,6 +45,7 @@
     "manual",
     "taskbind.mjs",
     "cmdlines.mjs",
+    "formatted.mjs",
     "remindcheck.mjs",
     "tasks.mjs",
     "economy.mjs",

@@ -21,7 +21,13 @@ The owner sends a script, a page or a .zip of a project in the chat and expects 
 - **A build with reference files waits for a builder that can fetch them** (the builder says so when it checks in).
 - **A builder says what it can do** (`features` in its check-in: short names with a few words each, for example a browser for tests), and a build whose plan `needs` one of them waits for a builder that has it. Used by PROCURATOR-X 0.3.12.
 
-Tested here: 26 new library and broker tests, 9 relay tests, and the existing library, document and connector suites. **Not tested on a live server yet:** a real Telegram upload of a .zip, .py, .php or .html through the gateway. The gateway's own download limit for a bot is 20 MB per file.
+**A command pasted as formatted text (X22)**
+
+- **The chat says so, instead of answering as if it had run.** A command copied out of a code block reaches the bot in the typewriter font. Telegram marks it as code and not as a command, the gateway turned the mark into backticks, and the assistant answered "I received your answer" to a `/masteranswer` that nothing had received. Now a message that is one command and nothing else, hidden by formatting (code, bold, italic, quote) or by an invisible character, is caught before the assistant. So is a line that Telegram did not mark as a command.
+- **Commands that only read, and answers and notes that name their build or run by its id, are run as sent**: `/manual`, `/buildstatus`, `/buildlog`, `/buildreview`, `/masterstatus`, `/buildnote`, `/masteranswer`, `/masterpause`, and the status forms of a few others.
+- **Every other command is answered with NOT RUN**, the clean line, and a button that copies it. Approvals, sending, calls and settings run only from a line the owner sends plainly: a forwarded message looks the same at this point, and nobody approves by forwarding.
+
+Tested here: 26 new library and broker tests, 9 relay tests, and the existing library, document and connector suites; 11 tests of formatted commands, and the same messages through the pinned gateway 2026.10.9 against a stand-in Telegram server (before the change the command reached the assistant; after it, it ran or was answered with NOT RUN). **Not tested on a live server yet:** a real Telegram upload of a .zip, .py, .php or .html through the gateway. The gateway's own download limit for a bot is 20 MB per file.
 
 ## 0.59.7 — 2026-12-25 — a Windows PC answers to its name, an order button is not a payment form, and the vault gets past a dead sign-in link (web 0.59.7, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
 

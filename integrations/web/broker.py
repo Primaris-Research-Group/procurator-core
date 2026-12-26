@@ -2055,7 +2055,14 @@ class Broker:
         if not privileged:raise ValueError('Only the owner socket can send owner messages.')
         text=a.get('text')
         if not isinstance(text,str) or not text.strip() or len(text)>4096:raise ValueError('text must be 1-4096 characters.')
+        # 0.59.8: copy is one command line that stands in the text; it gets a copy button when it is no approval or cancel line (those have theirs).
+        copy=a.get('copy')
+        if copy is not None and (not isinstance(copy,str) or len(copy)>256 or copy not in text or not re.fullmatch(r'/[a-z][a-z0-9_]{0,31}(?:@\w+)?(?:\s[\s\S]*)?',copy)):raise ValueError('copy must be one command line of the text, 256 characters at most.')
         rows=copy_buttons.command_buttons(text)
+        if copy and not rows:
+            rows=[[{'text':'📋 Copy the command','copy_text':{'text':copy}}]]
+            self.provider.telegram_buttons(text,rows)
+            return {'sent':True,'buttons':1}
         self.provider.telegram(text)
         return {'sent':True,'buttons':len(rows or [])}
     def telegram(self,message):

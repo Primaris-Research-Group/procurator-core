@@ -65,6 +65,21 @@ class OwnerMessageAction(unittest.TestCase):
         self.assertEqual(out, {'sent': True, 'buttons': 2})
         self.assertIn('/callapprove fa01568d84051bd4 0eb153c47935c701', self.p.messages[-1] if hasattr(self.p, 'messages') else str(self.p.__dict__))
 
+    def test_one_command_line_gets_a_copy_button(self):
+        """0.59.8: a command that came as formatted text is answered with the plain line to send, and a button that copies it."""
+        sent = []; self.p.telegram_buttons = lambda text, rows: sent.append((text, rows))
+        line = '/manual mail'; text = 'NOT RUN — /manual\n\nNothing was done.\n\nSend it as this plain line:\n' + line
+        self.assertEqual(self.b.call('owner_message', {'text': text, 'copy': line}, True), {'sent': True, 'buttons': 1})
+        self.assertEqual(sent, [(text, [[{'text': '📋 Copy the command', 'copy_text': {'text': line}}]])]); self.assertEqual(self.p.messages, [])
+        # An approval line has its own buttons, made from the text: no second one.
+        self.assertEqual(self.b.call('owner_message', {'text': CALL, 'copy': '/callapprove fa01568d84051bd4 0eb153c47935c701'}, True), {'sent': True, 'buttons': 2})
+        self.assertEqual((len(sent), self.p.messages), (1, [CALL]))
+        for bad in ('/other', 'manual mail', '/manual ' + 'x' * 256, 7, ['/manual mail']):
+            with self.assertRaises(ValueError):
+                self.b.call('owner_message', {'text': text, 'copy': bad}, True)
+        with self.assertRaises(ValueError):
+            self.b.call('owner_message', {'text': text, 'copy': line}, False)
+
     def test_assistant_socket_and_bad_text_refused(self):
         with self.assertRaises(Exception):
             self.b.call('owner_message', {'text': CALL}, False)
