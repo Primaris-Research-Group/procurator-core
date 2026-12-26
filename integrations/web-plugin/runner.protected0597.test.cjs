@@ -15,13 +15,23 @@ const READS=path.join(__dirname,'..','web','fixtures','protected0597-reads.json'
 const KEEP=['ref','tag','type','role','name','id','label','href','form_action','disabled','checked','value','options','selector','group','frame','editable','custom_field','haspopup','combobox'];
 const slim=c=>Object.fromEntries(KEEP.filter(k=>c[k]!==undefined&&c[k]!==null).map(k=>[k,k==='href'&&c[k]?c[k].replace(/^about:blank/,'https://shop.example'):c[k]]));
 
+// One Chrome for the whole file and each page read once: the tests that run beside this one on a small machine measure time.
+let chrome=null,why='',reads=null;
+async function browserFor(t){
+  if(!chrome&&!why){
+    const exe=chromePath();
+    if(!exe||typeof pw.chromium?.launch!=='function')why='no Chrome or no real driver library on this machine';
+    else try{chrome=await pw.chromium.launch({executablePath:exe,headless:true});}
+    catch(e){why='Chrome did not start here: '+String(e.message).split('\n')[0].slice(0,120);}
+  }
+  if(!chrome)t.skip(why);
+  return chrome;
+}
+test.after(()=>chrome?.close());
+
 async function read(t){
-  const exe=chromePath();
-  if(!exe||typeof pw.chromium?.launch!=='function'){t.skip('no Chrome or no real driver library on this machine');return null;}
-  let browser;
-  try{browser=await pw.chromium.launch({executablePath:exe,headless:true});}
-  catch(e){t.skip('Chrome did not start here: '+String(e.message).split('\n')[0].slice(0,120));return null;}
-  t.after(()=>browser.close());
+  const browser=await browserFor(t);if(!browser)return null;
+  if(reads)return reads;
   const out={};
   for(const [name,html] of Object.entries(PAGES)){
     const context=await browser.newContext(),page=await context.newPage();
@@ -30,7 +40,7 @@ async function read(t){
     out[name]={text:s.text,controls:s.controls.map(slim)};
     await context.close();
   }
-  return out;
+  return reads=out;
 }
 
 test('the pages, as this driver lists them, are the reads the server tests judge',async t=>{
@@ -52,12 +62,7 @@ test('what the driver marks: words that name a card mark a tile, a link and a bo
 });
 
 test('the press itself: the second order\'s "View order details" opens that order and no other, beside the tile and beside the card box',async t=>{
-  const exe=chromePath();
-  if(!exe||typeof pw.chromium?.launch!=='function'){t.skip('no Chrome or no real driver library on this machine');return;}
-  let browser;
-  try{browser=await pw.chromium.launch({executablePath:exe,headless:true});}
-  catch(e){t.skip('Chrome did not start here: '+String(e.message).split('\n')[0].slice(0,120));return;}
-  t.after(()=>browser.close());
+  const browser=await browserFor(t);if(!browser)return;
   for(const name of ['promo_tabindex','lookup_box']){
     const context=await browser.newContext(),page=await context.newPage();
     await page.setContent(PAGES[name]);
