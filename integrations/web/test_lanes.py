@@ -447,7 +447,8 @@ class AskForThePcTests(Base):
             self.b.call('open', {'request_id': 'pc-lookup-0005', 'url': 'https://www.dominos.com/', 'browser': 'laptop'})
 
     def test_offline_pc_and_never_list(self):
-        with self.assertRaisesRegex(ValueError, 'offline'):
+        # 0.59.7: with no computer added, the answer says that; "offline" is for one that is added and silent (test_pc_name_0597)
+        with self.assertRaisesRegex(ValueError, 'No home computer is added to this server yet.*offer the cloud browser'):
             self.b.call('open', {'request_id': 'pc-offline-0001', 'url': 'https://www.dominos.com/', 'browser': 'home'})
         self.start_pc()
         with self.assertRaisesRegex(ValueError, 'No signed-in browsing'):

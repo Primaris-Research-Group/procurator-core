@@ -80,7 +80,7 @@ class OfflineAnswer(TL.Base):
                      'Usual causes, none of them confirmed', 'with its first check-in', 'no browser was open there', 'with the cause it reports'):
             self.assertIn(want, text)
         self.assertNotIn('Likely reason', text)
-        self.assertRegex(text, r'last check-in \d{1,2}:\d\d [AP]M\)')
+        self.assertRegex(text, r'last check-in \d{1,2}:\d\d [AP]M(?: on [A-Z][a-z]{2} \d{1,2})?\)')
         w = L.why_offline(L.machine('mac'))
         self.assertEqual((w['cause_known'], w['kind'], w['history']), (False, None, ''))
         # earlier outages are history, in words that cannot be read as a finding about this one
