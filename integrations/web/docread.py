@@ -51,6 +51,7 @@ NOTES = {'google_export_text': 'Full text exported from Google (all tabs for Doc
          'original_pptx': 'Text of the original PowerPoint file: every slide in order with its title, text boxes, tables and speaker notes (pictures and charts are counted, not described).',
          'original_xlsx': 'Cell values of the original Excel file, every sheet in order (formulas show their last calculated value).',
          'original_text': 'The original plain-text file.',
+         'archive': 'An archive, opened: the list of its files, then the text of each file under a line "===== path =====". Files that are not text, or look like keys or passwords, are listed but not read.',
          'drive_snapshot': 'PROCURATOR\'s saved copy of this Drive document at the same modified time (it has not changed since it was last read).',
          'original_email': 'The saved email, decoded: headers, body, forwarded emails and readable attachments.',
          'ocr': 'Recognized from page images by OCR: check names, dates and numbers against the document before relying on them.'}
@@ -199,11 +200,11 @@ def sniff(data):
     if data[:2] == b'PK':
         import office
         return office.kind(data)
-    try:
-        text = data.decode('utf-8')
-    except UnicodeDecodeError:
-        return None
-    if '\x00' in text:
+    import devfiles
+    if devfiles.archive_kind(data):
+        return 'archive'                    # 0.59.8: a .zip or .tar is read file by file
+    text = devfiles.text_of(data)           # 0.59.8: source files in older encodings are text too
+    if text is None or '\x00' in text:
         return None
     return 'text'
 
@@ -366,7 +367,14 @@ class DocReader:
                 if found == 'email':
                     record = self.extract.store_text(key, email_text(data), 'original_email')
                 elif found == 'text':
-                    record = self.extract.store_text(key, data.decode('utf-8'), 'original_text')
+                    import devfiles
+                    record = self.extract.store_text(key, devfiles.text_of(data), 'original_text')
+                elif found == 'archive' or (found is None and __import__('devfiles').archive_kind(data, meta['name'])):
+                    import devfiles
+                    try:
+                        record = self.extract.store_text(key, devfiles.as_one_text(devfiles.read_archive(data, meta['name']), meta['name']), 'archive')
+                    except devfiles.ArchiveError as e:
+                        return {'status': 'file_not_extractable', 'name': meta['name'], 'mime': meta['mime'], 'note': str(e)}
                 elif found in ('pdf', 'docx', 'pptx', 'xlsx'):
                     record = self.extract.start(key, found, data)
                 elif data[:8] == OLE and not (meta['name'] or '').lower().endswith('.msg') and (meta['name'] or '').lower().endswith(('.doc', '.xls', '.ppt')):
@@ -385,7 +393,7 @@ class DocReader:
                                     + (' HEIC cannot be looked at on this server; ask the owner for a JPEG.' if picture_type(data) == 'image/heic' else '')}
                 else:
                     return {'status': 'file_not_extractable', 'name': meta['name'], 'mime': meta['mime'],
-                            'note': 'This file type cannot be read as text here (only Google Docs/Sheets/Slides, PDF including scans, Word .docx, PowerPoint .pptx, Excel .xlsx, saved emails .eml and plain text; pictures are looked at with document_look).'}
+                            'note': 'This file type cannot be read as text here (only Google Docs/Sheets/Slides, PDF including scans, Word .docx, PowerPoint .pptx, Excel .xlsx, saved emails .eml, plain text and source code, and .zip or .tar archives; pictures are looked at with document_look).'}
             out = {'cached': True, **self.result(key, record, args, meta)}
             self.keep(key, record, args, meta, out)
             return out
