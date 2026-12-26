@@ -25,13 +25,14 @@ On December 25 the assistant could not open an order on a store's purchase histo
 **The vault** (worker 1.9.6)
 
 - **The saved sign-in address is where the search starts, not a page that must still work.** Sites change these addresses, and some carry a one-time token. When the saved one is dead (an error status, or a page with no way in that says something went wrong), the vault tries it without its query, then the site's home page, and follows the site's own Sign In button. Every start is on the saved address's own website; where a password may be typed has not changed. After 22 seconds no new start is opened.
+- **A site that never answers no longer blocks the browser.** The tab was left loading when the vault gave up, and no later sign-in could connect to that Chrome. The load is stopped now.
 - **Human checks are read from the browser's own frame list,** so a check box in a closed shadow root is seen and named. Before, such a page ended as "kept its sign-in button greyed out".
 - **A check stops a sign-in only when it is in the way.** "Sign in with Google" looks for Google's button first; an "I'm not a robot" box in the email form beside it no longer reads as a check over the whole page. A greyed-out Google button is waited for and never pressed.
 - **On the password way the check comes first.** A box only a person can tick is waited for before the user ID and password are typed. Tick it in the PROCURATOR window on that computer, before you approve or within 20 seconds after, and the vault goes on by itself.
 - A "Just a moment..." page gets 20 seconds instead of 3. A site that refuses every start says so (`site_refuses_this_browser`), and so does a Google button that stays greyed out (`google_button_disabled`).
 - The vault still never ticks, drags, holds or solves a check.
 
-**Tests:** `test_pc_name_0597.py`, `test_windows_prepare_196.py`, `test_protected_0597.py` (28, from page reads made by the real driver in Chrome), `runner.protected0597.test.cjs`, `vault_1_9_6_checks.test.cjs` (24, real Chrome, stand-in pages and a stand-in Google), `test_vault_words_0597.py`.
+**Tests:** `test_pc_name_0597.py`, `test_windows_prepare_196.py`, `test_protected_0597.py` (28, from page reads made by the real driver in Chrome), `runner.protected0597.test.cjs`, `vault_1_9_6_checks.test.cjs` (25, real Chrome, stand-in pages and a stand-in Google), `test_vault_words_0597.py`.
 
 **Not proven:** none of it has run on a live site or on an owner's server as released. The shop pages, the sign-in pages and the PC in the tests are stand-ins.
 

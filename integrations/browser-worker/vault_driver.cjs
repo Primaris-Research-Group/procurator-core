@@ -1181,6 +1181,13 @@ const DEADPAGE=SM.withWords(()=>{
   const text=es((String(document.title||'')+' '+String(document.body&&document.body.innerText||'')).replace(/\s+/g,' ').slice(0,1500));
   return /went wrong|page (was |is )?not found|(can.t|cannot|could ?n.t|could not) (be found|find (that|this|the) page)|does ?n.t exist|does not exist|no longer (exists|available|valid)|\b(404|410)\b|(link|session|request|page|token) (has |is )?(expired|invalid|no longer valid)|an? (unexpected |unknown )?error (has )?occurred|unexpected error|try (that |it )?again|temporarily unavailable|bad request|access denied/i.test(text)?'dead':'blank';
 });
+// A site that never answers leaves the tab loading after this run gives up, and a Chrome with such a tab lets no later run connect
+// (found by the tests: every sign-in after it ended "connectOverCDP: Timeout"). The load is stopped and the tab left blank.
+async function stopLoad(page){
+  const cap=p=>Promise.race([p.catch(()=>{}),sleep(3000)]);
+  await cap((async()=>{const cdp=await page.context().newCDPSession(page);await cdp.send('Page.stopLoading');await cdp.detach();})());
+  await cap(page.goto('about:blank',{timeout:3000}));
+}
 async function openStart(page,input){
   const url=String(input.login_url||'');let u=null;try{u=new URL(url);}catch{}
   const starts=[['saved',url]];
@@ -1190,7 +1197,7 @@ async function openStart(page,input){
   let loaded=0,refused=0,last='';
   const open=async(name,addr)=>{
     let resp=null;
-    try{resp=await page.goto(addr,{waitUntil:'domcontentloaded',timeout:name==='saved'?25000:15000});}catch(e){note(e);return 'failed';}
+    try{resp=await page.goto(addr,{waitUntil:'domcontentloaded',timeout:name==='saved'?25000:15000});}catch(e){note(e);await stopLoad(page);return 'failed';}
     loaded++;last=name;
     await page.waitForLoadState('load',{timeout:4000}).catch(()=>{});
     if(await wallNow(page).catch(()=>'')==='human')return 'check';
