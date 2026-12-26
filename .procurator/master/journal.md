@@ -39,3 +39,4 @@
 - 2026-12-26 21:25  Every goal check passes and no objective is open: rigor pass 1 starts.
 - 2026-12-26 21:42  Rigor pass 1: 3 finding(s), back to cycles: Review: `_offer` supersedes any open review with the same `once.hold()`. For `notes.create` and `reminders.create` the id is emp; Review: Not small enough to review: Windows transport, Library import and privacy changes, image analysis, two Mac companions, C; Review: The run journal and docs say `Reminders.swift` has never been compiled, the Windows helper has never been built or run, 
 - 2026-12-26 22:09  Cycle 18 (r11): kept, objective done. Checks 10/10. r11 is done: "buy milk" and "call the bank" now give two reviews that wait side by side, each with its own approval line.
+- 2026-12-26 22:46  Cycle 19 (r12): kept, objective done. Checks 10/10. The split into smaller PRs is worked out but not made: I may not create branches, and your rules ask for one draft PR.

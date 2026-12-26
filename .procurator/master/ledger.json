@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 18,
- "kept": "fac64aac302b90af9570926fa937f37d17d3734d",
+ "cycle": 19,
+ "kept": "23f6412cc291582c195b7ce1eaff122e7fd38d7a",
  "discarded": 6,
  "clean_passes": 0,
  "goals": [
@@ -235,7 +235,7 @@
    "id": "r12",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "rigor",
    "title": "Review: Not small enough to review: Windows transport, Library import and privacy changes, image analysis, two Mac companions, C",

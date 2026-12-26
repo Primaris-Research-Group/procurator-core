@@ -74,6 +74,25 @@ PROCURATOR_TEST_CHROME=/path/to/chrome PROCURATOR_PLAYWRIGHT_PATH=/path/to/playw
 
 The last one passes with ten tests skipped when Chrome is missing. That is not evidence for the browser flows.
 
+## Review it in parts
+
+The change is too large to read at once. It divides into ten parts, each on top of the one before; the last equals the whole. Nothing new reaches the owner's chat before part 9: no tool, command or dashboard card exists until then. Parts A, 2 and 3 do change code that already runs, so read those first and closest.
+
+| Part | What to read | Look for |
+|---|---|---|
+| A. Contacts search, alone on `main` | `accounts_tools.py`, its test, the capability texts | Digits of two numbers never join into one match |
+| 1. Windows source | `icloud_assets/windows.py`, `policy.py`, `icloud_assets_bridge.py`, `icloud-assets/windows/` | Scope and revision before and after; bounded frames |
+| 2. Library import | `library.py`, `broker.py`, `imports.py`, `staging.py`, `extract.py`, `drive_mirror.py` | Who can read a private original: chat, packets, mirror, captions, index |
+| 3. Picture questions | `analysis.py`, `pictures.py`, `look.py` | No metadata leaves; no second model |
+| 4. Apple Notes | `companion.py`, `mac.py`, `icloud-assets/macos/companion.py`, `notes.js` | Locked, shared and stale notes refused |
+| 5. Reminders | `reminders.py`, `rules.py`, `Reminders.swift` | Dates across clock changes; recurrence untouched |
+| 6. Contacts view, Find My card | `contacts.py`, `find_my.py` | Bounded fields; no claim that anything was done |
+| 7. Approvals | `once.py`, `approvals.py`, `lanes.py` | One decision, one effect; an unknown end is never repeated |
+| 8. Browser lab | `tests/icloud_lab/ui.cjs`, `ui.test.cjs`, `test_icloud_assets_workflow.py` | Test pages only |
+| 9. Connector | `icloud_connector.py`, manifest and policies, plugin, dashboard, guides | Off by default; the commit is not on the tools socket |
+
+Approvals come after the sources because `approvals.py` calls the import and both Mac adapters. The installers in `browser-worker/dist` are generated: parts 1, 4 and 5 each rebuild them, and nobody needs to read those lines.
+
 ## Accept it on a device
 
 Use test data only, with the owner present. Record the commit, the system version and each result.
