@@ -1,8 +1,8 @@
 {
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
- "cycle": 17,
- "kept": "d5913811ddf446aeaf2939111a6e9eafd27b98d9",
+ "cycle": 18,
+ "kept": "fac64aac302b90af9570926fa937f37d17d3734d",
  "discarded": 6,
  "clean_passes": 0,
  "goals": [
@@ -225,7 +225,7 @@
    "id": "r11",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "rigor",
    "title": "Review: `_offer` supersedes any open review with the same `once.hold()`. For `notes.create` and `reminders.create` the id is emp",

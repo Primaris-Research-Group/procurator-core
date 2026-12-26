@@ -60,6 +60,7 @@ LABELS = {'computer': ('Computer', 'Computadora'), 'place': ('Folder or list', '
 KEPT = ('For your own chat only: not in packets, not pinned, no Drive copy, no automatic description.\n' + RETENTION,
         'Solo para su propio chat: no se usa en paquetes, no se fija, no se copia a Drive ni se describe automáticamente.\nSu Biblioteca de PROCURATOR guarda esta copia. '
         'No cambia cuando el archivo cambia en iCloud y se queda después de desconectar iCloud, hasta que usted la borre en la Biblioteca.')
+REPLACES = ('This replaces the earlier review {id}, which can no longer be approved.', 'Esta revisión sustituye a la anterior, {id}, que ya no se puede aprobar.')
 FOOT = ('This runs once. Approve within {m} minutes by sending this ENTIRE line:\n/icloudapprove {id} {code}\nCancel: /icloudcancel {id}',
         'Se ejecuta una sola vez. Para aprobarlo, envíe esta línea COMPLETA en los próximos {m} minutos:\n/icloudapprove {id} {code}\nCancelar: /icloudcancel {id}')
 
@@ -71,6 +72,8 @@ SAY = {
                 'No se sabe si esto llegó a hacerse, y no se repetirá. Compruébelo usted y envíe /icloudcheck {id}, o añada done (hecho) o not_done (no hecho) para decir lo que ve.'),
     'held': ('Nothing was done: an earlier action on the same item or place has no known end. Settle that one first with /icloudcheck {id}.',
              'No se hizo nada: no se sabe cómo terminó una acción anterior sobre el mismo elemento o lugar. Resuélvala antes con /icloudcheck {id}.'),
+    'next': ('Nothing was done yet: an earlier action on the same item or place is still running or has no known end. See /icloudcheck {id}. This review still waits: once that one is settled, send its line again before it expires.',
+             'Todavía no se hizo nada: una acción anterior sobre el mismo elemento o lugar sigue en marcha o no se sabe cómo terminó. Vea /icloudcheck {id}. Esta revisión sigue esperando: cuando aquella quede resuelta, envíe otra vez su línea antes de que venza.'),
     'busy': ('This is being carried out right now.', 'Esto se está ejecutando ahora mismo.'),
     'waiting': ('This is waiting for your approval.', 'Esto espera su aprobación.'),
     'declined': ('Cancelled. Nothing was done.', 'Cancelado. No se hizo nada.'),
@@ -206,6 +209,7 @@ class Approvals:
         same = lambda x: {k: v for k, v in x.items() if k not in ('request', 'at', 'expires')}
         if not a['owner']:
             return {'status': 'denied'}
+        replaced = {}
         with self.lock:
             for r in [r for r, (x, _) in self.live.items() if self.now() >= x['expires']]:
                 self._drop(r, 'expired')
@@ -215,23 +219,24 @@ class Approvals:
             for r, (x, _) in list(self.live.items()):
                 if same(x) == same(a):
                     return {'status': 'waiting', 'id': r, 'already_sent': True, 'expires_in': int(x['expires'] - self.now())}
-                if once.hold(x) == once.hold(a):             # one open review for one target: the newest
+                if a['id'] and once.hold(x) == once.hold(a):     # one open review for one existing item: the newest. New ones have no id and wait side by side
                     self._drop(r, 'superseded', self.live[r][1] != stage)
+                    replaced = {'replaced': r}
             if len(self.live) >= MAX_WAITING:
                 return {'status': 'busy'}
             with self._journal() as db:
                 db.execute("INSERT INTO reviews VALUES(?,?,?,?,'sending')", (request, sha, json.dumps(self._facts(a)), self.now()))
             self.live[request] = (a, stage)
         try:
-            for text in self._review(a, sha, fields):
+            for text in self._review(a, sha, fields, replaced.get('replaced')):
                 self.say(text)
         except Exception:                                    # half a review is none; the reason may name the chat or its token
             with self.lock:
                 self._drop(request, 'expired', False)
-            return {'status': 'not_sent'}
+            return {'status': 'not_sent', **replaced}
         with self._journal() as db:
             db.execute("UPDATE reviews SET decision='waiting' WHERE request=? AND decision='sending'", (request,))
-        return {'status': 'waiting', 'id': request, 'expires_in': a['expires'] - a['at'], 'done': False}
+        return {'status': 'waiting', 'id': request, 'expires_in': a['expires'] - a['at'], 'done': False, **replaced}
 
     def _drop(self, request, why, unstage=True):
         """The review is over without a yes. Call with the lock held."""
@@ -251,13 +256,15 @@ class Approvals:
         want = {'completed': op == 'reminders.complete'} if op in ('reminders.complete', 'reminders.reopen') else p
         return {**f, 'proof': _proof(a['request'], want), 'keys': sorted(want), 'chars': len(p.get('text', ''))}
 
-    def _review(self, a, sha, fields):
+    def _review(self, a, sha, fields, replaced=None):
         i = 1 if self.lang() == 'es' else 0
         lines = [('ICLOUD REVIEW — ', 'REVISIÓN DE ICLOUD — ')[i] + a['request'], OPS[a['op']][i], '']
         for k, v in fields:
             lines += [LABELS[k][i] + ':', *_quoted(v)]
         if a['op'] == 'library.import':
             lines += ['', KEPT[i]]
+        if replaced:
+            lines += ['', REPLACES[i].format(id=replaced)]
         foot = FOOT[i].format(m=max(1, (a['expires'] - a['at']) // 60), id=a['request'], code=sha[:16])
         parts = _parts(lines)
         if len(parts) > 1:
@@ -309,6 +316,9 @@ class Approvals:
                 return self._answer(request, 'expired')
             if not approval_hash.bound(code, row['digest'], digest(a)):
                 return self._answer('', 'denied')
+            stuck = once.holder(self.db, a)
+            if stuck:                                        # of several new ones for one place, one that ran may have no known end: this line is not spent on that
+                return self._answer(stuck, 'next', status='held')
             with self._journal() as db:                      # the decision itself, spent here: no second line can use it
                 db.execute("UPDATE reviews SET decision='approved' WHERE request=? AND decision='waiting'", (request,))
         try:

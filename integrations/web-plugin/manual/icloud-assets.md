@@ -22,7 +22,7 @@ Everything here is **off until you switch it on**, part by part, on the dashboar
 3. Dashboard, Accounts, signed in with your passkey: **Switch on** the part, choose the computer, type the code, **Pair**.
 4. Ask: "Find my lease in iCloud Drive", "Add milk to my shopping note", "Remind me in iCloud on Friday to call the bank".
 
-**An import or a change always asks you first.** The review shows the whole content. Send its `/icloudapprove ID CODE` line within 10 minutes and it runs once. `/icloudcancel ID` drops it.
+**An import or a change always asks you first.** The review shows the whole content. Send its `/icloudapprove ID CODE` line within 10 minutes and it runs once. `/icloudcancel ID` drops it. Two new reminders are two reviews, each with its own line. A newer review for the same existing item replaces the older one and says so.
 
 **Turn it off:** **Switch off** a part or **Remove** a computer. It counts at once, also for a review that still waits. What is already in your Library stays there.
 

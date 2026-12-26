@@ -283,7 +283,10 @@ class Notes(Desk, notes.Way):
         again = self.ask()
         self.assertEqual((again['id'], again['already_sent'], len(self.cards)), (first['id'], True, 1))
         old = self.line()
-        self.assertEqual((self.ask('\nother')['status'], len(self.cards)), ('waiting', 2))
+        self.assertNotIn('replaced', first)
+        new = self.ask('\nother')
+        self.assertEqual((new['status'], new['replaced'], len(self.cards)), ('waiting', first['id'], 2), 'whoever asked is told')
+        self.assertIn('replaces the earlier review ' + first['id'], self.cards[1], 'and so is the owner')
         self.assertEqual(self.gate.approve(*old)['status'], 'superseded')
         self.assertEqual((self.approve()['status'], self.writes()), ('sync_pending', ['SET N1']))
 
@@ -349,6 +352,30 @@ class Notes(Desk, notes.Way):
         self.drop = None
         self.create('Plan 2')
         self.assertEqual((self.approve()['status'], len(self.writes())), ('sync_pending', 2))
+
+    def test_new_notes_for_one_folder_wait_side_by_side(self):
+        first = self.create('Plan'); one = self.line()
+        second = self.create('Other'); two = self.line()
+        self.assertEqual((first['status'], second['status'], 'replaced' in second, len(self.cards)), ('waiting', 'waiting', False, 2))
+        self.assertEqual(self.create('Plan')['id'], first['id'], 'the same words are the same review')
+        self.assertEqual(self.gate.approve(*two)['status'], 'sync_pending')
+        self.assertEqual((self.gate.approve(*one)['status'], len(self.writes())), ('sync_pending', 2))
+        for i in range(G.MAX_WAITING):
+            self.assertEqual(self.create('Plan %d' % i)['status'], 'waiting')
+        self.assertEqual((self.create('One more')['status'], len(self.gate.live)), ('busy', G.MAX_WAITING), 'refused, and none of the others is dropped')
+
+    def test_an_unknown_end_stops_the_next_new_note_without_spending_its_line(self):
+        self.create('Plan'); one = self.line()
+        self.create('Other'); two = self.line()
+        self.drop = 'notes.create'
+        self.assertEqual(self.gate.approve(*one)['status'], 'unknown')
+        self.drop = None
+        r = self.gate.approve(*two)
+        self.assertEqual((r['status'], r['id'], r['local_verified'], len(self.writes())), ('held', one[0], False, 1))
+        self.assertIn('still waits', r['say']['en'])
+        self.t += G.SETTLE_S + 1
+        self.assertEqual(self.gate.check(one[0], 'done')['status'], 'owner_done')
+        self.assertEqual((self.gate.approve(*two)['status'], len(self.writes())), ('sync_pending', 2))
 
     def test_a_restart_ends_open_reviews(self):
         self.ask()
@@ -447,6 +474,17 @@ class Reminders(Desk, rem.Way):
         r = self.see()
         self.assertEqual((r['title'], r['due'], r['completed']), ('Call office', '2027-07-12', False))
         self.assertEqual(self.ask('reopen')['status'], 'unchanged', 'nothing to ask about')
+
+    def test_two_new_reminders_for_one_list_are_two_decisions(self):
+        lst, lines = self.see()['list'], []
+        for title in ('Buy milk', 'Call the bank'):
+            r = self.gate.propose_write('mac', {'op': 'reminders.create', 'list': lst, 'title': title, 'due': None, 'zone': None})
+            self.assertEqual((r['status'], 'replaced' in r), ('waiting', False), title)
+            self.assertIn('│ ' + title, self.cards[-1])
+            lines.append(self.line())
+        self.assertEqual([self.gate.approve(*l)['status'] for l in lines], ['sync_pending'] * 2)
+        titles = [r['title'] for r in self.source.run('mac', {'op': 'reminders.list', 'list': lst}, None)['rows']]
+        self.assertEqual([titles.count(t) for t in ('Buy milk', 'Call the bank')], [1, 1])
 
     def test_a_lost_change_is_told_from_the_reminder_itself(self):
         for op, more in (('edit', {'title': 'Call office'}), ('reschedule', {'due': '2027-07-12', 'zone': None}), ('complete', {})):
