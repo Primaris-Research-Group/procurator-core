@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import socket
 import socketserver
 import sqlite3
@@ -2054,7 +2055,14 @@ class Broker:
         if not privileged:raise ValueError('Only the owner socket can send owner messages.')
         text=a.get('text')
         if not isinstance(text,str) or not text.strip() or len(text)>4096:raise ValueError('text must be 1-4096 characters.')
+        # 0.59.8: copy is one command line that stands in the text; it gets a copy button when it is no approval or cancel line (those have theirs).
+        copy=a.get('copy')
+        if copy is not None and (not isinstance(copy,str) or len(copy)>256 or copy not in text or not re.fullmatch(r'/[a-z][a-z0-9_]{0,31}(?:@\w+)?(?:\s[\s\S]*)?',copy)):raise ValueError('copy must be one command line of the text, 256 characters at most.')
         rows=copy_buttons.command_buttons(text)
+        if copy and not rows:
+            rows=[[{'text':'📋 Copy the command','copy_text':{'text':copy}}]]
+            self.provider.telegram_buttons(text,rows)
+            return {'sent':True,'buttons':1}
         self.provider.telegram(text)
         return {'sent':True,'buttons':len(rows or [])}
     def telegram(self,message):
@@ -3362,7 +3370,7 @@ class Broker:
         if action=='library_save_output':return self.library_save_output(a,lib,scope)
         if action=='library_list':
             out=lib.list(a.get('collection'),None if scope=='owner' else scope,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant') else None,
-                         a.get('kind') if a.get('kind') in ('document','chat','note','image') else None,a.get('since'),a.get('limit') if isinstance(a.get('limit'),int) else None,a.get('offset') if isinstance(a.get('offset'),int) else 0)
+                         a.get('kind') if a.get('kind') in ('document','chat','note','image','archive') else None,a.get('since'),a.get('limit') if isinstance(a.get('limit'),int) else None,a.get('offset') if isinstance(a.get('offset'),int) else 0)
             if scope=='packets' and refs:
                 ok=lib.allowed('packets',refs);out['items']=[i for i in out['items'] if i['id'] in ok]
             return out
@@ -3393,6 +3401,26 @@ class Broker:
         if action=='library_note':return lib.add_note(a.get('text'),a)
         if action=='library_update':return lib.update(a.get('item'),a)
         if action=='library_delete':return lib.delete(a.get('item'))
+        if action=='library_reference':
+            # 0.59.8: the files a code build takes along as reference material (PROCURATOR-X). Metadata the approval is bound to and,
+            # with export, each original through the shared inbox folder (never through the socket); the plugin puts it in the
+            # build store. Owner socket only; an item must be one the conversation may read.
+            ids=a.get('items')
+            if not isinstance(ids,list) or not 1<=len(ids)<=10 or not all(isinstance(x,str) for x in ids) or len(set(ids))!=len(ids):raise ValueError('items: 1-10 different library item ids.')
+            out=[]
+            for iid in ids:
+                ref=lib.reference(iid)
+                if a.get('export') is True:
+                    data,_=lib.original_bytes(iid)
+                    if hashlib.sha256(data).hexdigest()!=ref['sha256'] or len(data)!=ref['bytes']:raise ValueError('The stored original of "%s" does not match its record; it was not handed over.'%ref['name'][:80])
+                    inbox=RUN/'inbox';name=secrets.token_hex(16)+'.bin'
+                    fd=os.open(inbox/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o640)
+                    with os.fdopen(fd,'wb') as f:f.write(data)
+                    try:os.chown(inbox/name,1000,1000)
+                    except OSError:pass
+                    ref['file']=name
+                out.append(ref)
+            return {'items':out}
         if action=='library_download':
             import base64
             data,it=lib.original_bytes(a.get('item'))

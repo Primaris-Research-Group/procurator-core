@@ -2,6 +2,33 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.8 — 2026-12-26 — build material sent in the chat is read, and a code build can take it along (web 0.59.8, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
+
+The owner sends a script, a page or a .zip of a project in the chat and expects the assistant to open it and to build from it. Until now a text file was read only when it was UTF-8, and an archive that was not a chat export was stored unopened ("kept, not opened"). **Update the server.** The computers' browser program is unchanged (worker 1.9.6). The second part is used by PROCURATOR-X 0.3.11.
+
+**Files in the chat and the library**
+
+- **Source code and pages in any common encoding are text.** UTF-8 with or without a byte order mark, UTF-16 and UTF-32 by their marks, and Windows-1252 for older PHP, HTML and CSV files. Bytes with a NUL, more than a trace of control characters, or mostly outside plain ASCII are still not text.
+- **A .zip or .tar is opened and read file by file** (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`). In the library the first part is the list of files and each text file is its own part, so `library_search` finds a line of code and `library_read` opens that file. `owner_file_read` returns the list, then each file under its path. A ChatGPT or Claude export is still read as a chat export.
+- **Within limits, and said when a limit is met.** 5,000 entries, 500 MB declared size, 600 text files of at most 400 KB each, 12 MB of text per archive. The archive is read in memory: nothing is unpacked to disk and nothing is run. Links, entries with a password and archives inside the archive are listed, not opened. `.git`, `node_modules`, `__pycache__` and similar folders are counted, not listed.
+- **Keys and password files are listed, never read**: `.env`, `*.pem`, `*.key`, `id_rsa`, `.npmrc`, `wp-config.php` and the like. The library's text is searched and quoted; a key has no business there.
+- **Archives kept unopened by earlier releases are opened** by the library's regular refresh, twenty at a time.
+
+**Reference files for a code build (for PROCURATOR-X)**
+
+- **`library_reference`**, an owner-socket action: what a library item is (name, size, sha256) and, on request, the original through the inbox folder. Only an item the conversation may read; never one with a health label.
+- **The build relay's `ref` command**: a builder gets the reference files of a build it claimed, three megabytes at a time. Only the files the approved plan lists, only when the file on the server has the size and sha256 the plan states, only while the build runs. The plan is what the owner approved, so the existing approval covers exactly those bytes; there is no second approval.
+- **A build with reference files waits for a builder that can fetch them** (the builder says so when it checks in).
+- **A builder says what it can do** (`features` in its check-in: short names with a few words each, for example a browser for tests), and a build whose plan `needs` one of them waits for a builder that has it. Used by PROCURATOR-X 0.3.12.
+
+**A command pasted as formatted text (X22)**
+
+- **The chat says so, instead of answering as if it had run.** A command copied out of a code block reaches the bot in the typewriter font. Telegram marks it as code and not as a command, the gateway turned the mark into backticks, and the assistant answered "I received your answer" to a `/masteranswer` that nothing had received. Now a message that is one command and nothing else, hidden by formatting (code, bold, italic, quote) or by an invisible character, is caught before the assistant. So is a line that Telegram did not mark as a command.
+- **Commands that only read, and answers and notes that name their build or run by its id, are run as sent**: `/manual`, `/buildstatus`, `/buildlog`, `/buildreview`, `/masterstatus`, `/buildnote`, `/masteranswer`, `/masterpause`, and the status forms of a few others.
+- **Every other command is answered with NOT RUN**, the clean line, and a button that copies it. Approvals, sending, calls and settings run only from a line the owner sends plainly: a forwarded message looks the same at this point, and nobody approves by forwarding.
+
+Tested here: 26 new library and broker tests, 9 relay tests, and the existing library, document and connector suites; 11 tests of formatted commands, and the same messages through the pinned gateway 2026.10.9 against a stand-in Telegram server (before the change the command reached the assistant; after it, it ran or was answered with NOT RUN). **Not tested on a live server yet:** a real Telegram upload of a .zip, .py, .php or .html through the gateway. The gateway's own download limit for a bot is 20 MB per file.
+
 ## 0.59.7 — 2026-12-25 — a Windows PC answers to its name, an order button is not a payment form, and the vault gets past a dead sign-in link (web 0.59.7, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
 
 Three things that stopped real errands on December 25, and one question the Windows installer should never have asked. **Update the server, then run the installer again on each computer:** the vault's part travels with the browser program. 0.59.4 to 0.59.6 were builds for the maintainer's own server and are not part of this release.

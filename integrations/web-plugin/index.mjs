@@ -57,6 +57,7 @@ import {registerHandover} from './handover.mjs';
 import {registerHeavy} from './heavy.mjs';
 import {registerWorkGuard} from './workguard.mjs';
 import {registerQuick} from './quickcmd.mjs';
+import {registerFormatted} from './formatted.mjs';
 import {registerTurnBlocks} from './turnblocks.mjs';
 import {withCommandLines} from './cmdlines.mjs';
 import {TurnBudget,withTurnBudget,registerEconomy} from './economy.mjs';
@@ -149,6 +150,9 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerWorkGuard(api,{dw,call:broker,ownerContext});
  // 0.51.7: "close the browser", "close all browsers", "what's running" as the whole message are answered in code, no model call (quickcmd.mjs; /quick off).
  registerQuick(api,{call:broker,ownerContext,dw,dir:'/home/node/.openclaw/procurator-admin'});
+ // 0.59.8: a command pasted as formatted text (a copied code block) runs when it only shows or answers something; any other is answered
+ // with "NOT RUN" and the plain line to send. Before, it went to the assistant, which said it had gone through (formatted.mjs).
+ registerFormatted(api,{handlers:api.commandHandlers,owner:ownerId(),notify:(text,copy)=>broker('owner_message',{text,...(copy?{copy}:{})},true).then(r=>r?.sent===true)});
  registerSigninWake(broker,(text,key,reason)=>brief.wake(text,key,reason));
  // 0.51.15: after an approval (a browser action outside a task, a vault sign-in), the assistant is woken to report; if it stays silent,
  // one reminder, then PROCURATOR sends the owner the result line itself (followup.mjs).

@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.59.8 | Dec 26 | Build material sent in the chat: source code in any encoding is read, a .zip or .tar is opened file by file; a code build can take files along (PROCURATOR-X 0.3.11) |
 | 0.59.7 (worker 1.9.6) | Dec 25 | A PC added with a join code answers to "pc"; order buttons are not payment forms; the vault gets past dead sign-in links and waits for human checks. Update each computer too |
 | 0.59.3 (mail 0.9.17) | Dec 23 | Calls turn on on a new server; an email leaves only from the approved address; iCloud replies go out, a failed send says why |
 | 0.59.2 (driver 0.48.1, worker 1.9.3, mail 0.9.16) | Dec 23 | Fixes from the first new owner's install: setup, installers, two Outlook mailboxes; lighter research |

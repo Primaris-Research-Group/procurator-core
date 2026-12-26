@@ -202,6 +202,9 @@ def sniff_kind(raw, name):
     if raw[:2] == b'PK':
         import office
         return office.kind(raw) or 'zip'
+    import devfiles
+    if devfiles.archive_kind(raw, name) == 'tar':
+        return 'archive'
     try:
         import docread
         if docread.looks_like_email(raw, name):
@@ -210,11 +213,11 @@ def sniff_kind(raw, name):
         pass
     if n.endswith(('.json',)) and re.match(rb'\s*\[\s*\{', raw[:200]):
         return 'json-chat?'
-    try:
-        raw.decode('utf-8')
+    # 0.59.8: source files and pages in older encodings (a PHP or HTML file saved as Windows-1252, a UTF-16 script) are text too.
+    if devfiles.text_of(raw) is not None:
         return 'text'
-    except UnicodeDecodeError:
-        raise LibraryError('Unsupported file. Upload PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text, Markdown, CSV, JSON, a saved email (.eml), or a ChatGPT/Claude export.')
+    raise LibraryError('Unsupported file. Upload PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text, Markdown, CSV, JSON, source code, '
+                       'a .zip or .tar archive, a saved email (.eml), or a ChatGPT/Claude export.')
 
 
 OFFICE_MIME = {'pdf': 'application/pdf',
@@ -373,11 +376,22 @@ class Library:
             kind = 'binary'
         if kind == 'image' and not keep_unreadable:
             raise LibraryError('Unsupported file. Upload PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text, Markdown, CSV, JSON, a saved email (.eml), or a ChatGPT/Claude export.')
-        if kind == 'zip' and keep_unreadable:
+        archive, archive_note = None, ''
+        if kind == 'zip' and a.get('kind') != 'chat':
             try:
                 parse_chats(raw)
             except LibraryError:
-                kind = 'binary'      # an archive that is not a chat export is kept, not opened
+                kind = 'archive'     # 0.59.8: an archive that is not a chat export is opened and read file by file (was: kept, not opened)
+        if kind == 'archive':
+            import devfiles
+            try:
+                archive = devfiles.read_archive(raw, name)
+            except devfiles.ArchiveError as e:
+                if not keep_unreadable:
+                    raise LibraryError(str(e))
+                kind = 'binary'
+                if (name or '').lower().endswith(('.zip',) + devfiles.TAR_NAMES):
+                    archive_note = 'Kept as an original, not opened: ' + str(e)
         title = str(a.get('title') or name or 'Untitled').strip()[:200]
         sha = hashlib.sha256(raw).hexdigest()
         with self.db() as db:
@@ -412,11 +426,17 @@ class Library:
         elif kind == 'image':
             item_kind, mime = 'image', image_mime(raw)
             status, note = 'stored_only', 'Picture kept as an original; it has no text yet.'
+        elif kind == 'archive':
+            import devfiles
+            item_kind, mime = 'archive', 'application/zip' if archive['format'] == 'zip' else 'application/x-tar'
+            parts = [{'title': title + ' (contents)', 'date': '', 'text': devfiles.listing(archive, title)}]
+            parts += [{'title': f['path'], 'date': '', 'text': f['text']} for f in archive['files']]
+            note = 'Archive: ' + devfiles.summary(archive)
         elif kind == 'binary':
             ext = (name or '').lower().rsplit('.', 1)[-1] if '.' in (name or '') else ''
             item_kind, mime = 'document', 'application/octet-stream'
             status = 'stored_only'
-            note = ('Kept as an original; the library cannot read .%s files, so it is found by name and date only.' % ext) if ext else 'Kept as an original; the library cannot read this kind of file.'
+            note = archive_note or (('Kept as an original; the library cannot read .%s files, so it is found by name and date only.' % ext) if ext else 'Kept as an original; the library cannot read this kind of file.')
         elif kind in ('pdf', 'docx', 'pptx', 'xlsx'):
             if not self.extractor:
                 raise LibraryError('Document extraction is not available on this server.')
@@ -429,7 +449,8 @@ class Library:
             else:
                 raise LibraryError(rec.get('note') or 'No text could be extracted from this file.')
         else:
-            text = raw.decode('utf-8')
+            import devfiles
+            text = devfiles.text_of(raw)
             if name and name.lower().endswith('.json'):
                 try:
                     text = json.dumps(json.loads(text), indent=1, ensure_ascii=False)
@@ -488,6 +509,18 @@ class Library:
             with self.db() as db:
                 db.execute('UPDATE items SET origin_ref=? WHERE id=?', (str(origin_ref)[:80], item['id']))
         return self.item(item['id'])
+
+    def reference(self, iid, scope='chat'):
+        """0.59.8: one item as a reference file for a code build: what the review shows and the approval is bound to (name, size,
+        the sha256 of the original). Only an item the conversation may read, never one with a health label, and only while its
+        original is on the server."""
+        it = self.item(iid)
+        if iid not in self.allowed(scope):
+            raise LibraryError('"%s" is not shared with conversations (the owner sets this in the Library tab), so it cannot go to a build.' % it['title'][:80])
+        if 'health' in it['labels']:
+            raise LibraryError('"%s" is labelled as health information; it stays on this server and cannot go to a build.' % it['title'][:80])
+        self.original(iid)
+        return {'id': it['id'], 'name': it['title'], 'bytes': it['bytes'], 'sha256': it['sha256'], 'kind': it['kind'], 'mime': it['mime'], 'status': it['status']}
 
     def original(self, iid):
         """(path of the stored original, item). The file at that path is sealed when encryption is on: read it with original_bytes()."""
@@ -947,33 +980,45 @@ class Library:
         return done
 
     def upgrade_unread(self, limit=20):
-        """Kept-as-original Office files (.pptx/.xlsx/.docx) get their text now that the server can read them. Bounded per call;
-        an item that still cannot be read is marked so it is not tried again."""
-        if not self.extractor:
-            return 0
+        """Kept-as-original files get their text now that the server can read them: Office files (.pptx/.xlsx/.docx, 0.34.2) and,
+        from 0.59.8, archives (.zip, .tar) and text files in older encodings. Bounded per call; an item that still cannot be read
+        is marked so it is not tried again."""
+        import devfiles
         import office
         done = 0
         with self.db() as db:
             rows = db.execute("SELECT id, title, sha256 FROM items WHERE status='stored_only' AND mime='application/octet-stream' "
-                              "AND (note IS NULL OR note NOT LIKE '%[checked 0.34.2]%') ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
+                              "AND (note IS NULL OR note NOT LIKE '%[checked 0.59.8]%') ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
         for r in rows:
             try:
                 raw, _ = self.original_bytes(r['id'])
                 kind = office.kind(raw)
-                if not kind:
-                    raise LibraryError('not an Office file')
-                rec = self.extractor.start('library:' + r['sha256'], kind, raw)
-                if rec.get('status') not in ('done', 'done_partial') or not rec.get('text'):
-                    raise LibraryError('no text')
+                if kind:
+                    if not self.extractor:
+                        continue                      # no marker: read once this server can extract documents
+                    rec = self.extractor.start('library:' + r['sha256'], kind, raw)
+                    if rec.get('status') not in ('done', 'done_partial') or not rec.get('text'):
+                        raise LibraryError('no text')
+                    parts, mime, item_kind, note = [{'title': r['title'], 'date': '', 'text': rec['text']}], OFFICE_MIME[kind], 'document', 'Read after the server learned %s files.' % kind
+                elif devfiles.archive_kind(raw, r['title']):
+                    info = devfiles.read_archive(raw, r['title'])
+                    parts = [{'title': r['title'] + ' (contents)', 'date': '', 'text': devfiles.listing(info, r['title'])}]
+                    parts += [{'title': f['path'], 'date': '', 'text': f['text']} for f in info['files']]
+                    mime, item_kind, note = ('application/zip' if info['format'] == 'zip' else 'application/x-tar'), 'archive', 'Archive: ' + devfiles.summary(info)
+                else:
+                    text = None if (image_mime(raw) or unsupported_media(raw, r['title']) or raw[:5] == b'%PDF-' or raw[:8] == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1') else devfiles.text_of(raw)
+                    if text is None or not text.strip():
+                        raise LibraryError('not readable')
+                    parts, mime, item_kind, note = [{'title': r['title'], 'date': '', 'text': text}], 'text/plain', 'document', 'Read as text.'
                 with self.db() as db:
-                    self._check_room(db, len(rec['text']))
-                    db.execute('UPDATE items SET mime=?, note=? WHERE id=?', (OFFICE_MIME[kind], 'Read after the server learned %s files.' % kind, r['id']))
-                self._index(r['id'], [{'title': r['title'], 'date': '', 'text': rec['text']}])
+                    self._check_room(db, sum(len(p['text']) for p in parts))
+                    db.execute('UPDATE items SET mime=?, kind=?, note=? WHERE id=?', (mime, item_kind, note, r['id']))
+                self._index(r['id'], parts)
                 self._changed('upload', self.item(r['id']))
                 done += 1
             except Exception:
                 with self.db() as db:
-                    db.execute("UPDATE items SET note=COALESCE(note,'') || ' [checked 0.34.2]' WHERE id=?", (r['id'],))
+                    db.execute("UPDATE items SET note=COALESCE(note,'') || ' [checked 0.59.8]' WHERE id=?", (r['id'],))
         return done
 
     def update(self, iid, a):

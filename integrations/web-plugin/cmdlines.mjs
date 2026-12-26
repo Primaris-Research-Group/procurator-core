@@ -21,6 +21,7 @@ export function splitCommands(args, known) {
 export function withCommandLines(api) {
   const handlers = new Map();
   const wrapped = Object.create(api);
+  wrapped.commandHandlers = handlers;   // 0.59.8: name -> handler, for a command that came as formatted text (formatted.mjs)
   wrapped.registerCommand = def => {
     if (!def || typeof def.handler !== 'function' || !def.name) return api.registerCommand(def);
     handlers.set(def.name, def.handler);
