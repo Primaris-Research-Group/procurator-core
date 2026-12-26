@@ -2,7 +2,7 @@
  "run": "b0f0a17645fc5f52",
  "phase": "cycles",
  "cycle": 13,
- "kept": "3b8d391039f48ff5be3e158e797dc32ba7becffb",
+ "kept": "6293bbe4127a121822b0fdacca1b0512b6a4087f",
  "discarded": 3,
  "clean_passes": 0,
  "goals": [
@@ -96,7 +96,7 @@
   {
    "file": "g9-01-chromium-lab.sh",
    "goal": "g9",
-   "passing": false
+   "passing": true
   }
  ],
  "objectives": [
