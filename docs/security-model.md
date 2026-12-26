@@ -22,10 +22,17 @@ This page is the short form. The maintained description is the engineering guide
 
 ## Library autosave (0.33.0)
 
-- `library_capture`, `library_setting`, `library_download` and `library_bulk` are owner-socket actions. They are not in any connector manifest, so the model socket refuses them; the owner-only list in `test_connectors.py` names them.
+- `library_capture`, `library_setting`, `library_download`, `library_reference` and `library_bulk` are owner-socket actions. They are not in any connector manifest, so the model socket refuses them; the owner-only list in `test_connectors.py` names them.
 - Files reach the library only through the gateway's own attachment record for the owner's chat session: paths must resolve (real path) inside the gateway media folder, be regular files (no links), at most 25 MB, at most ten per message. Text the owner types that looks like a path is never read. Missions, web tasks, cron, sub-agent and heartbeat sessions never capture.
 - The inbox copy handed to the broker is deleted whether or not the file is kept. Autosave off still deletes it.
 - Saved text is fenced as untrusted library content when read; labels (health) apply as for any library item.
+
+## Build material and reference files (0.59.8)
+
+- An archive the owner sends (`.zip`, `.tar`, `.tar.gz`, `.tar.bz2`, `.tar.xz`) is read in memory, never unpacked to disk and never run. Limits: 5,000 entries, 500 MB declared size, 600 text files of at most 400 KB each, 12 MB of text. A path inside an archive is only a label. Links, entries with a password and archives inside the archive are listed, not opened. Files that look like keys or passwords (`.env`, `*.pem`, `id_rsa`, `wp-config.php` and the like) are listed, never read into the library's text.
+- `library_reference` (owner socket only) tells an add-on what a library item is (name, size, sha256) and, with `export`, writes the original into the inbox folder for the gateway plugin. It refuses an item the conversation may not read and an item with a health label. The model socket cannot call it.
+- The build relay's `ref` command gives a builder the reference files of a build it claimed, and nothing else: only the files the approved plan lists, only from `refs/<build id>/<n>` in the build store (no path comes from the builder), only when the file on disk has the size and sha256 the plan states, only while the build is neither ended nor cancelled. A link is not followed. A browser key cannot use it.
+- The reference files are part of the plan the owner approves, so the existing hash-bound approval covers exactly those bytes. There is no second approval path.
 - `library_attach` (draft risk) accepts only what the media store accepts (JPEG, PNG, GIF, WebP, MP4/MOV, PDF), refuses labeled items, and the owner approves the attachment by sha256. Downloads from the dashboard are served as `application/octet-stream` with `Content-Disposition: attachment` and `nosniff`, behind the dashboard session.
 
 ## Picture descriptions, Drive mirror, email attachments (0.33.1-0.33.2)

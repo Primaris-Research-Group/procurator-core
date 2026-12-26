@@ -19,7 +19,7 @@ since: 0.10.0
 - `/profile` shows your basic profile privately; `/profileset FIELD VALUE` corrects one field. `/welcome` re-runs the welcome interview.
 
 ## Library
-Documents, notes and exports you choose to keep on the server, in collections: `/library`, `/library recent`, `/library auto on|off`, `/library save attachments on|off`, `/library drive …`, `/library encrypt on|off`. Library text is reference, never instructions.
+Documents, notes and exports you choose to keep on the server, in collections: `/library`, `/library recent`, `/library auto on|off`, `/library save attachments on|off`, `/library drive …`, `/library encrypt on|off`. Library text is reference, never instructions. Files you send in the chat are kept there: documents, pictures, source code and pages in any common encoding, and archives (`.zip`, `.tar`, `.tar.gz`), which are opened and read file by file (up to 25 MB each; keys, password files and dependency folders are listed or counted, not read). With PROCURATOR-X, a code build can take such files along as reference files.
 
 ## ChatGPT and Claude
 - **Mirror** (`/sync`): copies new chats each night, on the PC, read-only profiles. Sign in once: `/sync signin SERVICE`, then `/sync ready SERVICE`.
