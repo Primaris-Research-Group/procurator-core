@@ -68,7 +68,7 @@ A write is checked three times: before you are asked, after you approved, and by
 
 ## Status
 
-**Not proven.** The rules, the protocol and the Notes script are tested on Linux with made-up notes and a stand-in for the Notes app. Nothing here has run on a Mac or with Apple Notes.
+**Not proven.** The rules, the protocol and the Notes script are tested on Linux with made-up notes and a stand-in for the Notes app. On GitHub's Macs the made-up checks pass and `install.sh` runs to its end. Nothing here has run with Apple Notes.
 
 On the first Mac, use a new folder with notes made for this, and check:
 
