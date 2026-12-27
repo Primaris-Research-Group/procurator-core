@@ -1361,6 +1361,7 @@
   "It changed while it was being read. Try again.": "Cambió mientras se leía. Inténtelo de nuevo.",
   "The file is only in the cloud. Ask again with download=true to have Windows download this one file.": "El archivo solo está en la nube. Pídalo de nuevo con download=true para que Windows descargue este único archivo.",
   "It is larger than the limit.": "Es más grande que el límite.",
+  "The file is empty, so there is nothing to import.": "El archivo está vacío, así que no hay nada que importar.",
   "It does not fit in the Library now.": "Ahora no cabe en la Biblioteca.",
   "It took too long and was stopped.": "Tardó demasiado y se detuvo.",
   "Something else is running or waiting for the owner. Try again later.": "Hay otra cosa en marcha o esperando al propietario. Inténtelo más tarde.",

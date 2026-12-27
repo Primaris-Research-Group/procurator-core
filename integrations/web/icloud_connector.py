@@ -61,6 +61,7 @@ SAY = {
                   'El archivo solo está en la nube. Pídalo de nuevo con download=true para que Windows descargue este único archivo.'),
     'too_large': ('It is larger than the limit.', 'Es más grande que el límite.'),
     'quota': ('It does not fit in the Library now.', 'Ahora no cabe en la Biblioteca.'),
+    'empty': ('The file is empty, so there is nothing to import.', 'El archivo está vacío, así que no hay nada que importar.'),
     'timeout': ('It took too long and was stopped.', 'Tardó demasiado y se detuvo.'),
     'busy': ('Something else is running or waiting for the owner. Try again later.', 'Hay otra cosa en marcha o esperando al propietario. Inténtelo más tarde.'),
     'read_only': ('The owner paired this Mac for reading only.', 'El propietario vinculó esta Mac solo para leer.'),
@@ -74,6 +75,9 @@ SAY = {
     'not_sent': ('The review did not reach the owner, so there is nothing to approve.', 'La revisión no llegó al propietario, así que no hay nada que aprobar.'),
     'waiting': ('The review is in the owner\'s chat. Nothing has been done, and only the owner can approve it there.',
                 'La revisión está en el chat del propietario. No se ha hecho nada, y solo el propietario puede aprobarla allí.')}
+# 'unsupported' about the picture itself (analysis.py says why), not about the helper on the computer.
+PICTURE = ('The picture was read from its source, but this kind cannot be opened here (such as HEIC, AVIF or an animation). Save it as JPEG or PNG and ask again.',
+           'La imagen se leyó de su origen, pero este tipo no se puede abrir aquí (por ejemplo HEIC, AVIF o una animación). Guárdela como JPEG o PNG y pídalo de nuevo.')
 PAIR = {
     'paired': ('Paired.', 'Vinculada.'),
     'code': ('The code does not match what that computer offers now. Nothing was paired. Look at the code there again.',
@@ -85,7 +89,7 @@ PAIR = {
 
 def said(r):
     """The answer with a sentence for its status, unless it brought its own."""
-    words = SAY.get(r.get('status'))
+    words = PICTURE if r.get('status') == 'unsupported' and r.get('why') else SAY.get(r.get('status'))
     return {**r, 'say': {'en': words[0], 'es': words[1]}} if words and 'say' not in r else r
 
 

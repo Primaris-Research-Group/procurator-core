@@ -4,13 +4,14 @@ All notable changes to PROCURATOR. The project was built as one owner's assistan
 
 ## Unreleased — iCloud on your computers, switched off
 
-A new connector, `icloud-assets`. **Every part is off until you switch it on** under Accounts on the dashboard, and **nothing has run on a real PC, Mac or iCloud account yet.** The Reminders app for the Mac has never been compiled and the Windows helper has never been built on Windows, so their install steps may fail at the build step.
+A new connector, `icloud-assets`. **Every part is off until you switch it on** under Accounts on the dashboard, and **nothing has run with a real iCloud account yet.** The Reminders app for the Mac and the Windows helper build and pass their made-up checks on GitHub's Macs and Windows machines; nobody has paired them on a computer of their own.
 
 - **Ten tools in your own chat:** find iCloud Drive files and picked photos on a paired Windows PC, ask about a picture, search and read Apple Notes and iCloud Reminders on a paired Mac, look up Apple Contacts, and get the steps for Find My.
 - **An import or a change is only prepared.** The review shows the whole content and runs once, after `/icloudapprove ID CODE`. `/icloudcancel` drops it. When nobody saw how it ended it is never repeated: `/icloudcheck`.
 - **Pairing:** type the code the computer shows, signed in with your passkey. Switching off or removing a computer counts at once, also for a review that waits.
 - **Not available to** background tasks, packets, groups or phone calls. No second source is tried when a computer is off.
 - The Accounts page and the assistant no longer say that Notes and Reminders cannot be reached.
+- **Tests written to break it found ten faults, all fixed:** `/icloudcheck` could call an addition to a note done that never ran; pairing a Mac again freed an action with an unknown end; six kinds of invisible characters were not spelled out in a review; adding to a note that is only a title ended as "unknown"; an accented word was not found without its accent; a revision could carry free text past the fence around other people's words; an empty file and a HEIC photo got the wrong explanation; a number typed in full-width or Arabic digits was "not found"; and one in the made-up browser page.
 
 **Install and roll back:** `docs/engineering/icloud-assets.md`, with a proof matrix per platform. **Tests:** `tests/test_icloud_assets_*.py`, `test_dashboard_icloud.py`, `icloud-assets.test.mjs`. The isolated browser tests (made-up pages only) need Chrome and are skipped without it; CI does not run them.
 

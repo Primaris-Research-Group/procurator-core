@@ -1,5 +1,5 @@
 """iCloud assets, the two native programs: the build commands in the guide are the installers' own, and the text for the pull request says
-what was never built. Nothing is compiled here: CI has neither Apple's SDK nor Windows. A pass says nothing about the build itself."""
+what was never tried. Nothing is compiled here; the workflow icloud-assets-native.yml does that on GitHub's Macs and Windows machines."""
 import re
 import unittest
 from pathlib import Path
@@ -43,9 +43,17 @@ class NativeBuild(unittest.TestCase):
 
     def test_the_pull_request_text_names_every_gap(self):
         text = '\n'.join(x for x in section('Say this in the pull request').splitlines() if x.startswith('>'))
-        for said in ('`Reminders.swift` has never been compiled', 'never been built or run on Windows', 'Nothing has run on a Mac',
-                     '(g1)', '(g4)', '(g5)', 'only against stand-ins', 'may fail at its build step', 'No real Apple account'):
+        for said in ('Nobody has given it access to Reminders', '`install.ps1` was only parsed there', 'nothing was paired with iCloud for Windows', 'It has not opened Notes',
+                     '(g1)', '(g4)', '(g5)', 'only against stand-ins', 'No real Apple account'):
             self.assertIn(said, text)
+
+    def test_the_workflow_builds_as_the_installer_does(self):
+        flow = (ROOT / '.github' / 'workflows' / 'icloud-assets-native.yml').read_text()
+        ps1 = (NATIVE / 'windows' / 'install.ps1').read_text(encoding='utf-8-sig')
+        flags = lambda text: [x for x in re.findall(r'(?<!\S)/\S+', options(text, '& $csc ')) if '/out:' not in x]
+        self.assertEqual(flags(flow), flags(ps1))
+        for run in ('bash install-reminders.sh', 'bash install.sh', 'macos-', 'windows-'):
+            self.assertIn(run, flow)
 
 
 if __name__ == '__main__':

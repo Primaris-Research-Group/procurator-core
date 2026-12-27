@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
@@ -428,8 +429,21 @@ class Engine:
 
 def around(text, q):
     """The part of a text a search is about: enough to see why it was found, not the note."""
-    at = text.casefold().find(q.casefold())
+    at = found_at(text, q)
     return text[max(0, at - 100):at + len(q) + 200] if at >= 0 else text[:300]
+
+
+def found_at(text, q):
+    """Where the words are in the text itself, whatever their case and accents: as notes.js and the server look for them. -1: not there."""
+    folded, places = [], []
+    for i, c in enumerate(text):
+        for x in unicodedata.normalize('NFKD', c):
+            if not unicodedata.combining(x):
+                for y in x.casefold():
+                    folded.append(y); places.append(i)
+    want = ''.join(x for x in unicodedata.normalize('NFKD', q) if not unicodedata.combining(x)).casefold()
+    at = ''.join(folded).find(want) if want else -1
+    return places[at] if at >= 0 else -1
 
 
 # ---------------------------------------------------------------- the owner, at this Mac

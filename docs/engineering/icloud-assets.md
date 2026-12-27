@@ -55,9 +55,9 @@ There is no tool that imports, writes or approves. The commit runs only for `/ic
 | Broker, gate, approvals, Library import | Pass, with made-up data | Untested on a live server | Untested | Untested |
 | Plugin: ten tools, three commands | Pass: the real `index.mjs`, a stub SDK, stand-in sockets | Untested in a live gateway | n/a | Untested |
 | Dashboard card, English and Spanish | Pass over HTTP; passkey simulated | Untested in a browser | n/a | n/a |
-| Windows: iCloud Drive, photos | Rules and protocol pass with a stand-in helper. The C# compiled once with Mono on Linux and its made-up checks passed there | **Untested:** never built or run on Windows | Untested | Untested |
-| Mac: Apple Notes | Real companion and `notes.js` pass against a stand-in for Notes | **Untested** on a Mac | Untested | Untested |
-| Mac: iCloud Reminders | Real companion passes against a stand-in for the app | **Untested:** `Reminders.swift` never compiled | Untested | Untested |
+| Windows: iCloud Drive, photos | Rules and protocol pass with a stand-in helper. The C# compiled once with Mono on Linux and its made-up checks passed there | GitHub's Windows Server 2022 and 2025: builds with Windows' own compiler, its made-up checks pass, `install.ps1` parses. Pairing on a person's PC: untested | Untested | Untested |
+| Mac: Apple Notes | Real companion and `notes.js` pass against a stand-in for Notes | GitHub's Macs: made-up checks pass, installs and uninstalls. The Notes app was not opened | Untested | Untested |
+| Mac: iCloud Reminders | Real companion passes against a stand-in for the app | GitHub's Macs: the app compiles, is signed, installs, passes its made-up checks and uninstalls. EventKit was not asked | Untested | Untested |
 | Apple Contacts | Pass against a made-up CardDAV server | n/a | Untested | Untested |
 | Find My card | Pass: text, link, claims | Untested in Telegram | Steps not checked against Apple's page | n/a |
 | Picture questions | Pass with a stand-in for the model and text recognition | Untested | Untested | Untested |
@@ -76,7 +76,7 @@ The last one passes with ten tests skipped when Chrome is missing. That is not e
 
 ## Compile before merge
 
-No CI job and no test builds the two native programs, so the install steps can still fail at the build step. Compile both on real systems before merge, or merge with the text of the next section as it stands. These commands pair nothing, install nothing and open no iCloud data. They use the installers' own compiler options; a test compares them.
+The workflow `icloud-assets-native.yml` does this on GitHub's Macs and Windows machines whenever these files change. To do it on a computer of your own: these commands pair nothing, install nothing and open no iCloud data. They use the installers' own compiler options; a test compares them.
 
 **On a Mac** (macOS 14 or later, Apple's command line tools), in `integrations/icloud-assets/macos`:
 
@@ -102,12 +102,12 @@ It counts only when the compiler reports no error and every check line says PASS
 
 The description must carry this text until a line of it is no longer true. Passing goal checks do not replace it: they run on Linux against stand-ins.
 
-> **Not compiled, not run on a device.**
-> - `Reminders.swift` has never been compiled. `install-reminders.sh` may fail at its build step.
-> - The Windows helper has never been built or run on Windows. Its C# compiled once with Mono on Linux, and its made-up checks passed there. `install.ps1` uses another compiler and may fail at its build step.
-> - Nothing has run on a Mac, including the Apple Notes companion and both Mac installers.
+> **Built on GitHub's Macs and Windows machines, not used on a person's device.**
+> - `Reminders.swift` compiles on GitHub's Macs and both Mac installers run there. Nobody has given it access to Reminders.
+> - The Windows helper builds and passes its made-up checks on GitHub's Windows machines. `install.ps1` was only parsed there: it has not run to its end, and nothing was paired with iCloud for Windows.
+> - The Apple Notes companion passed its made-up checks on a Mac. It has not opened Notes.
 > - So the Windows source (g1), Apple Notes (g4) and iCloud Reminders (g5) are shown only against stand-ins. No real Apple account, live server or unattended run was used for any part.
-> - Every part is off until the owner switches it on. Before merge: compile both programs on real systems ("Compile before merge" in `docs/engineering/icloud-assets.md`), or accept these gaps knowingly.
+> - Every part is off until the owner switches it on. Before merge: see that the workflow `icloud-assets-native.yml` passed on the last commit, and accept the gaps above knowingly.
 
 ## Review it in parts
 
@@ -136,9 +136,10 @@ Use test data only, with the owner present. Record the commit, the system versio
 2. **Windows:** follow [the PC's guide](../../integrations/icloud-assets/windows/README.md): `install.ps1`, `diagnose`, pair a folder with made-up files. Switch on `files`, type the code. Find a file, import it, compare its SHA-256. Refuse a second one. Ask for a shared file and a file only in the cloud.
 3. **Mac, Notes:** follow [its guide](../../integrations/icloud-assets/macos/README.md), with every formatting check in it, on a new folder.
 4. **Mac, Reminders:** follow [its guide](../../integrations/icloud-assets/macos/README-reminders.md), with `disposable_list_test.py` on a list made for this.
-5. **Both:** pull the network cable after an approval. Expect "not known whether this happened", no second write, and an answer from `/icloudcheck`.
-6. **Contacts and Find My:** look up one made-up contact. Open the card's link by hand and compare the steps with what Apple shows, in both languages.
-7. **Take it away:** remove each computer, then ask again. Expect a refusal or a handoff.
+5. **Pair again while an end is unknown:** every further change on that Mac is held until `/icloudcheck ID done` or `not_done`. A new pairing gives each note and reminder a new reference, so nobody can tell which one it was.
+6. **Both:** pull the network cable after an approval. Expect "not known whether this happened", no second write, and an answer from `/icloudcheck`.
+7. **Contacts and Find My:** look up one made-up contact. Open the card's link by hand and compare the steps with what Apple shows, in both languages.
+8. **Take it away:** remove each computer, then ask again. Expect a refusal or a handoff.
 
 ## Roll back
 
