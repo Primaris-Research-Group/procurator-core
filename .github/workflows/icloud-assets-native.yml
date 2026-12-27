@@ -1,0 +1,66 @@
+name: iCloud helpers on a real Mac and Windows
+# The two native programs and both Mac installers, built and checked where they will run. Made-up data only: no account, no pairing, and
+# neither Notes nor Reminders is opened. It proves the build and the programs' own checks, not iCloud on an owner's computer.
+on:
+  push:
+    paths: ['integrations/icloud-assets/**', 'integrations/browser-worker/icloud_assets_bridge.py', '.github/workflows/icloud-assets-native.yml']
+  pull_request:
+    paths: ['integrations/icloud-assets/**', 'integrations/browser-worker/icloud_assets_bridge.py', '.github/workflows/icloud-assets-native.yml']
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run: {working-directory: integrations/icloud-assets/macos}
+    steps:
+      - uses: actions/checkout@v4
+      - name: versions
+        run: sw_vers; uname -m; xcrun swiftc --version; python3 --version
+      - name: Reminders, the made-up checks
+        run: python3 -I -B reminders.py diagnose
+      - name: Reminders, the app is built, signed and checked by its own installer
+        if: always()
+        run: bash install-reminders.sh
+      - name: Notes, the made-up checks
+        if: always()
+        run: python3 -I -B companion.py diagnose
+      - name: Notes, its own installer
+        if: always()
+        run: bash install.sh
+      - name: both can be removed again
+        if: always()
+        run: bash install-reminders.sh --uninstall; bash install.sh --uninstall
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run: {shell: powershell, working-directory: integrations/icloud-assets/windows}
+    steps:
+      - uses: actions/checkout@v4
+      - name: build with Windows' own compiler, as install.ps1 does, and run the made-up checks
+        # install.ps1 itself refuses a window with administrator rights, and these machines have no other.
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $out = "$env:RUNNER_TEMP\procurator-icloud-assets.exe"
+          & $csc /nologo /codepage:65001 /langversion:5 /optimize+ /target:exe "/out:$out" /r:System.Security.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll Engine.cs WindowsStore.cs Program.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $out diagnose
+          exit $LASTEXITCODE
+      - name: the installer is valid for Windows PowerShell 5.1
+        if: always()
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          $errors = $null
+          [void][Management.Automation.Language.Parser]::ParseFile((Resolve-Path install.ps1), [ref]$null, [ref]$errors)
+          $errors | ForEach-Object { $_.ToString() }
+          if ($errors) { exit 1 }
