@@ -25,6 +25,10 @@ Three steps built one after the other (0.59.9, 0.59.10 and 0.59.11) and brought 
 - What one reply reads is measured against what the gateway will accept for the next model call, and on Haiku against the 100,000 tokens above which a call costs five times as much. A result over the limit is cut to what fits and says so. Before, such a reply was lost ("Auto-compaction failed before the next model request").
 - **A failed reply gets a code, its cause, what had already run and the next step** (`P-CTX-1`, `P-MOD-429`, ...). `/errors` lists the last ones.
 
+**Also**
+
+- **An old `/ai` or `/effort` choice no longer comes back after a restart.** The gateway kept the note of the saved change for its next restart, posted it in the chat ("Gateway restart config-patch ok … /ai terra") and woke the assistant, which reported the old model as the current one. The change is saved without a note now, and the gateway says nothing. Run on the pinned gateway with and without the note.
+
 Tested here: 60 new or changed plugin tests and 24 server tests, and the existing suites. The same modules were run on the pinned gateway 2026.10.9 with a scripted model in the maintainer's own tree (over budget, assign, continue, takeover, seven sessions at once); this tree was not. **Not tested:** a real model, Telegram, a live server.
 
 **Known:** a new server's chat still starts on Sonnet 5.5; `/ai haiku` switches it. A background task's own budget is counted between its work sessions. The gateway's own error line still arrives before the coded one.
