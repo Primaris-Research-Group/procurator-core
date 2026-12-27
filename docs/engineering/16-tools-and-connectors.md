@@ -68,7 +68,7 @@ A **connector** is one JSON manifest that describes an integration: how it signs
    cp integrations/web-plugin/connector-policy.json integrations/mail-plugin/connector-policy.json
    cp integrations/web-plugin/connector-policy.json integrations/voice-plugin/connector-policy.json
    ```
-4. **Allow it in the gateway.** The gateway offers the model only tools on its allow-list. Today that list is kept by hand in the web deploy script; add the tool there. Generating it from the manifests is planned.
+4. **Allow it in the gateway.** The gateway offers the model only tools on its allow-list. That list comes from `contracts.tools` in the plugin's `openclaw.plugin.json` (for the web plugin, `integrations/web-plugin/openclaw.plugin.json`); add the tool there.
 5. **Give it to agents** that should have it: through the connector's access level in each agent, or `tools.add`.
 6. **Test it**: the broker action, the plugin, and the inventory (`node bin/manual-inventory.mjs` regenerates `manual/inventory.json`; the manual test fails when a registered tool or command is undocumented).
 7. **Document it** in the manual topic that covers it. See [Write a manual topic](19-writing-a-manual-topic.md).

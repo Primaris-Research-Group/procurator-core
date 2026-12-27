@@ -1320,9 +1320,141 @@
   "The school or company that runs this account does not allow this app, and only its administrator can change that. Nothing was connected.": "La escuela o empresa que administra esta cuenta no permite esta aplicación, y solo su administrador puede cambiarlo. No se conectó nada.",
   "This Google client only accepts accounts of its own organization. In Google Cloud, set the audience to External. Nothing was connected.": "Este cliente de Google solo acepta cuentas de su propia organización. En Google Cloud, ponga el público en Externo. No se conectó nada.",
   "Access was not allowed on Google's page. If Google said the app is blocked or needs an administrator, only the school or company can change that. Nothing was connected.": "El acceso no se permitió en la página de Google. Si Google dijo que la aplicación está bloqueada o que necesita un administrador, solo la escuela o empresa puede cambiarlo. No se conectó nada.",
-  "This needs the server's own Google client first (step 1 on the card).": "Primero hace falta el cliente de Google propio del servidor (paso 1 de la tarjeta)."
+  "This needs the server's own Google client first (step 1 on the card).": "Primero hace falta el cliente de Google propio del servidor (paso 1 de la tarjeta).",
+  "The assistant reads your Slack to answer your questions about it. It only reads: it cannot send, react or change anything.": "El asistente lee su Slack para responder sus preguntas sobre él. Solo lee: no puede enviar, reaccionar ni cambiar nada.",
+  "In many workspaces an administrator has to approve the app first. What the assistant reads in Slack goes to your AI model, so connect the workspace of an employer or a hospital only if they allow it.": "En muchos espacios de trabajo, un administrador tiene que aprobar antes la app. Lo que el asistente lee en Slack va a su modelo de IA, así que conecte el espacio de una empresa o de un hospital solo si lo permiten.",
+  "Connect a workspace": "Conectar un espacio de trabajo",
+  "Open Slack's create-app page, filled in ↗": "Abrir la página de Slack para crear la app, ya rellenada ↗",
+  "The page is not filled in?": "¿La página no aparece rellenada?",
+  "Choose Create New App, then From a manifest, and paste this text:": "Elija Create New App (Crear app), luego From a manifest (Desde un manifiesto) y pegue este texto:",
+  "In Slack, press Install to Workspace and allow it. Then open OAuth & Permissions and copy the User OAuth Token. It starts with xoxp-. Never send it in a chat.": "En Slack, pulse Install to Workspace (Instalar en el espacio de trabajo) y permítalo. Después abra OAuth & Permissions y copie el User OAuth Token. Empieza por xoxp-. Nunca lo envíe por un chat.",
+  "Give the workspace a short name, the one you will use with the assistant, and paste the token. It is kept only on this server and is not shown again. A name already in the list gets the new token, if it is the same workspace.": "Dé al espacio de trabajo un nombre corto, el que usará con el asistente, y pegue el token. Se guarda solo en este servidor y no se vuelve a mostrar. Un nombre que ya está en la lista recibe el token nuevo, si es el mismo espacio de trabajo.",
+  "Short name": "Nombre corto",
+  "User OAuth Token": "User OAuth Token (token de usuario)",
+  "Check and connect": "Comprobar y conectar",
+  "Test Slack": "Probar Slack",
+  "Sign in with your passkey to connect or disconnect.": "Inicie sesión con su llave de acceso para conectar o desconectar.",
+  "Disconnect this Slack workspace? The assistant stops reading it.": "¿Desconectar este espacio de trabajo de Slack? El asistente deja de leerlo.",
+  "Disconnect deletes the token from this server. To end the token itself, delete the app in Slack:": "Desconectar borra el token de este servidor. Para anular el token en sí, elimine la app en Slack:",
+  "your Slack apps ↗": "sus apps de Slack ↗",
+  "saved on the server by hand; Test Slack says which workspace it is": "guardado a mano en el servidor; Probar Slack dice qué espacio de trabajo es",
+  "its file must be readable by its owner only (mode 600)": "su archivo debe poder leerlo solo su dueño (modo 600)",
+  "its file is missing or damaged": "su archivo falta o está dañado",
+  "it does not hold a Slack user token (one that starts with xoxp-)": "no contiene un token de usuario de Slack (uno que empieza por xoxp-)",
+  "That Slack workspace is not connected any more. Reload the page.": "Ese espacio de trabajo de Slack ya no está conectado. Vuelva a cargar la página.",
+  "The short name takes small letters, numbers, - and _ (40 at most), and starts with a letter or a number. Nothing was saved.": "El nombre corto admite letras minúsculas sin acentos, números, - y _ (40 como máximo), y empieza por una letra o un número. No se guardó nada.",
+  "That is not a User OAuth Token: it starts with xoxp-. Copy it again from OAuth & Permissions in Slack. Nothing was saved.": "Eso no es un User OAuth Token: empieza por xoxp-. Cópielo de nuevo en OAuth & Permissions, en Slack. No se guardó nada.",
+  "Slack did not say which workspace this token is for. Nothing was saved.": "Slack no dijo de qué espacio de trabajo es este token. No se guardó nada.",
+  "Slack answered with a redirect, which is not followed. Nothing was read.": "Slack respondió con una redirección, que no se sigue. No se leyó nada.",
+  "Slack gave an answer that could not be read. Try again in a minute.": "Slack dio una respuesta que no se pudo leer. Inténtelo de nuevo en un minuto.",
+  "(a name that cannot be shown)": "(un nombre que no se puede mostrar)",
+  "Slack did not say which": "Slack no dijo cuál"
  },
  "patterns": [
+  [
+   "Choose the workspace, check the summary (it asks for {n} permissions, all to read) and press Create.",
+   "Elija el espacio de trabajo, revise el resumen (pide {n} permisos, todos de lectura) y pulse Create (Crear)."
+  ],
+  [
+   "signed in as {user}",
+   "sesión de {user}"
+  ],
+  [
+   "The saved Slack sign-in for {name} cannot be used: {why}. Nothing was read.",
+   "La conexión de Slack guardada para {name} no se puede usar: {why}. No se leyó nada."
+  ],
+  [
+   "Connected. {name} is the workspace {team}, signed in as {user}.",
+   "Conectado. {name} es el espacio de trabajo {team}, con la sesión de {user}."
+  ],
+  [
+   "Connected. {name} is the workspace {team}, signed in as {user}. Slack did not say which permissions the token has, so they could not be checked.",
+   "Conectado. {name} es el espacio de trabajo {team}, con la sesión de {user}. Slack no dijo qué permisos tiene el token, así que no se pudieron comprobar."
+  ],
+  [
+   "Connected. {name} is the workspace {team}, signed in as {user}. The token lacks permissions: {scopes}. What needs them will not work. Add them to the app in Slack (User Token Scopes), install it again and connect again.",
+   "Conectado. {name} es el espacio de trabajo {team}, con la sesión de {user}. Al token le faltan permisos: {scopes}. Lo que los necesita no funcionará. Añádalos a la app en Slack (User Token Scopes), instálela de nuevo y vuelva a conectar."
+  ],
+  [
+   "Slack accepts the sign-in. {name} is the workspace {team}, signed in as {user}.",
+   "Slack acepta la conexión. {name} es el espacio de trabajo {team}, con la sesión de {user}."
+  ],
+  [
+   "Slack accepts the sign-in. {name} is the workspace {team}, signed in as {user}. Slack did not say which permissions the token has, so they could not be checked.",
+   "Slack acepta la conexión. {name} es el espacio de trabajo {team}, con la sesión de {user}. Slack no dijo qué permisos tiene el token, así que no se pudieron comprobar."
+  ],
+  [
+   "Slack accepts the sign-in. {name} is the workspace {team}, signed in as {user}. The token lacks permissions: {scopes}. What needs them will not work. Add them to the app in Slack (User Token Scopes), install it again and connect again.",
+   "Slack acepta la conexión. {name} es el espacio de trabajo {team}, con la sesión de {user}. Al token le faltan permisos: {scopes}. Lo que los necesita no funcionará. Añádalos a la app en Slack (User Token Scopes), instálela de nuevo y vuelva a conectar."
+  ],
+  [
+   "Slack accepts the sign-in for {name}, but its token can now change things in Slack ({scopes}). The assistant never does. Make a new app with step 1 and connect again with its token.",
+   "Slack acepta la conexión de {name}, pero su token ahora puede cambiar cosas en Slack ({scopes}). El asistente nunca lo hace. Cree una app nueva con el paso 1 y conecte de nuevo con su token."
+  ],
+  [
+   "Disconnected: {name}. Its token and the names in memory are deleted from this server. Deleting the app in Slack ends the token.",
+   "Desconectado: {name}. Su token y los nombres en memoria se borraron de este servidor. Eliminar la app en Slack anula el token."
+  ],
+  [
+   "The name {name} is in use, and its file does not say for which workspace. Disconnect it first, or choose another name. Nothing was saved.",
+   "El nombre {name} está en uso y su archivo no dice para qué espacio de trabajo. Desconéctelo primero o elija otro nombre. No se guardó nada."
+  ],
+  [
+   "The name {name} is in use for another workspace. Choose another name. Nothing was saved.",
+   "El nombre {name} ya se usa para otro espacio de trabajo. Elija otro nombre. No se guardó nada."
+  ],
+  [
+   "Slack does not accept this token ({code}). Copy it again from OAuth & Permissions in Slack. Nothing was saved.",
+   "Slack no acepta este token ({code}). Cópielo de nuevo en OAuth & Permissions, en Slack. No se guardó nada."
+  ],
+  [
+   "This token can change things in Slack ({scopes}), and this connection only reads. Make a new app with step 1 and use its token. Nothing was saved.",
+   "Este token puede cambiar cosas en Slack ({scopes}), y esta conexión solo lee. Cree una app nueva con el paso 1 y use su token. No se guardó nada."
+  ],
+  [
+   "The server could not save the file ({code}). Nothing was saved.",
+   "El servidor no pudo guardar el archivo ({code}). No se guardó nada."
+  ],
+  [
+   "The server could not delete the file ({code}). The workspace is still connected.",
+   "El servidor no pudo borrar el archivo ({code}). El espacio de trabajo sigue conectado."
+  ],
+  [
+   "Slack is limiting how often it can be read. Try again in {n} seconds (after {when}).",
+   "Slack está limitando la frecuencia de lectura. Inténtelo de nuevo en {n} segundos (después de las {when})."
+  ],
+  [
+   "Slack did not answer ({code}). Try again in a minute.",
+   "Slack no respondió ({code}). Inténtelo de nuevo en un minuto."
+  ],
+  [
+   "Slack did not answer properly (HTTP {n}). Try again in a minute.",
+   "Slack no respondió bien (HTTP {n}). Inténtelo de nuevo en un minuto."
+  ],
+  [
+   "The Slack sign-in for {name} no longer works ({code}): it was revoked or has ended. The workspace has to be connected again.",
+   "La conexión de Slack de {name} ya no funciona ({code}): se revocó o terminó. Hay que conectar de nuevo el espacio de trabajo."
+  ],
+  [
+   "The Slack sign-in for {name} lacks a permission (missing_scope): {scopes}. Add that scope to the Slack app and connect the workspace again.",
+   "A la conexión de Slack de {name} le falta un permiso (missing_scope): {scopes}. Añádalo a la app de Slack y conecte de nuevo el espacio de trabajo."
+  ],
+  [
+   "Slack has this turned off for the workspace {name} (feature_not_enabled).",
+   "Slack tiene esto desactivado para el espacio de trabajo {name} (feature_not_enabled)."
+  ],
+  [
+   "The workspace does not allow this sign-in to read that. ({code})",
+   "El espacio de trabajo no permite que esta conexión lea eso. ({code})"
+  ],
+  [
+   "Slack does not accept this kind of token for that. ({code})",
+   "Slack no acepta este tipo de token para eso. ({code})"
+  ],
+  [
+   "Slack refused the request, so nothing was read. ({code})",
+   "Slack rechazó la solicitud, así que no se leyó nada. ({code})"
+  ],
   [
    ", added {when}.",
    ", añadida el {when}."

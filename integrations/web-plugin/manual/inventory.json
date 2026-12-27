@@ -1530,6 +1530,18 @@
    "plugin": "mail"
   },
   {
+   "name": "shared_context_save",
+   "plugin": "web"
+  },
+  {
+   "name": "shared_context_search",
+   "plugin": "web"
+  },
+  {
+   "name": "slack_read",
+   "plugin": "web"
+  },
+  {
    "name": "social_accounts",
    "plugin": "web"
   },

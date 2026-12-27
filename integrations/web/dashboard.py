@@ -47,6 +47,7 @@ import dashboard_handover as DCW   # 0.57.2: Handover and the research trail and
 import dashboard_setup as DSU   # 0.57.4: the Install Manager's setup guide
 import dashboard_phone as DPH   # 0.57.4: Phone page (Twilio, number, voicemail forwarding)
 import dashboard_google as DGO  # 0.59.1: the Google card (Settings › Connections)
+import dashboard_slack as DSL   # the Slack card, after Google's
 import dashboard_conversations as DCV   # v0.4.0 MA-05: talk to PROCURATOR-X and the runs
 import dashboard_keys as DK     # 0.57.5: Settings › API keys and owner facts (no terminal)
 import dashboard_export as DEX   # 0.56.1: task-log export (CSV and Excel) on Activity
@@ -279,7 +280,7 @@ class Sessions:
         return bool(r and r['expires'] >= self.now())
 
 
-class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DCV.ConversationViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
+class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DCV.ConversationViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
     def __init__(self, broker, state_dir, db_path, vitals=None, now=time.time):
         self.broker, self.state, self.now = broker, Path(state_dir), now
         self.sessions = Sessions(db_path, now)
@@ -830,6 +831,8 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.Va
                 r = self.phone_api(method, parts, body, sid)   # 0.57.4: Phone page
             if r is None:
                 r = self.google_api_views(method, parts, body, sid)   # 0.59.1: the Google card
+            if r is None:
+                r = self.slack_api_views(method, parts, body, sid)    # the Slack card
             if r is None:
                 r = self.keys_api(method, parts, body, sid)    # 0.57.5: Settings › API keys, owner facts
             if r is None:
@@ -1512,7 +1515,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.Va
                 '<section class="card"><h2>Saved logins and standing permission</h2><ul class="plain">%s</ul><p class="sub">Standing permission (tasks start without /webtask): %s. Change with <span class="tg">/siteauto NAME on</span> · <span class="tg">/siteauto NAME off</span>. Final submits are always reviewed.</p></section>'
                 '<section class="card"><h2>Defaults</h2><div class="kv"><b>Packet cadence</b><span>%d min</span><b>Waking hours</b><span>%s ET</span><b>Packets ticking at once</b><span>%d</span></div></section>'
                 '<section class="card wide"><h2>Dashboard devices (up to %d)</h2><ul class="plain">%s</ul><p class="sub">Sign out everywhere: <span class="tg">/panel logout</span> in Telegram.</p></section>'
-                + self.routines_settings_card().replace('%', '%%') + self.passkeys_html(sid).replace('%', '%%') + self.google_card(sid).replace('%', '%%') + self.connections_card().replace('%', '%%') + self.remote_connector_card().replace('%', '%%') + self.handover_settings_card().replace('%', '%%') + self.keys_card(sid).replace('%', '%%') + self.facts_card(sid).replace('%', '%%') + '</div>') % (
+                + self.routines_settings_card().replace('%', '%%') + self.passkeys_html(sid).replace('%', '%%') + self.google_card(sid).replace('%', '%%') + self.slack_card(sid).replace('%', '%%') + self.connections_card().replace('%', '%%') + self.remote_connector_card().replace('%', '%%') + self.handover_settings_card().replace('%', '%%') + self.keys_card(sid).replace('%', '%%') + self.facts_card(sid).replace('%', '%%') + '</div>') % (
             esc(s['model']['label']), esc(', '.join(s['model']['fallbacks']) or 'none'), models_card, 'primary' if not s['quiet_mode'] else 'danger', 'false' if s['quiet_mode'] else 'true', 'Turn quiet mode off' if s['quiet_mode'] else 'Turn quiet mode on',
             ('%g' % s['daily_budget_usd']) if s['daily_budget_usd'] else '', ('$%.2f' % s['purchase_cap_usd']) if isinstance(s['purchase_cap_usd'], (int, float)) else 'not set', s['purchase_cards'],
             ''.join('<li><b>%s</b> %s</li>' % (esc(l['site']), A.chip(l['status'])) for l in s['logins']) or '<li class="empty">none saved</li>', esc(', '.join(s['siteauto']) or 'none'),
@@ -1930,7 +1933,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DP.PasskeyViews, DV.Va
         provs = ''.join('<li><b>%s</b> %s %s<div class="sub">%s</div></li>' % (
             esc(p['title']), A.chip(p['status']),
             '<button class="small" data-post="/oauth/begin" data-body=\'{"provider":"%s"}\'>Connect</button>' % esc(p['id']) if p['status'] in ('ready', 'test') else '',
-            esc(p.get('note') or ', '.join(p['scopes']))) for p in c['providers'] if p['id'] != 'google')   # 0.59.1: Google has its own card, above
+            esc(p.get('note') or ', '.join(p['scopes']))) for p in c['providers'] if p['id'] not in ('google', 'slack'))   # 0.59.1: each has its own card, above
         grants = ''.join('<li><b>%s</b> · %s %s <span class="sub">connected %s%s</span> <button class="small" data-post="/oauth/disconnect" data-body=\'{"grant":"%s"}\' '
                          'data-confirm="Disconnect %s? Its tokens are deleted.">Disconnect</button></li>' % (
                              esc(g['provider']), esc(g['display']), A.chip(g['status']), esc(when(g['connected'])), (' · ' + esc(g['last_error'])) if g.get('last_error') else '',
