@@ -36,14 +36,19 @@ def plain(s):
     return ''.join(c for c in unicodedata.normalize('NFKD', s or '') if not unicodedata.combining(c)).casefold()
 
 
+def ascii_digits(s):
+    """Full-width, Arabic-Indic and other decimal digits as 0 to 9; the rest stays."""
+    return ''.join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in s or '')
+
+
 def query_digits(q):
     """The digits of the words that can be a phone number. The 1234 in ana1234@example.com is not one."""
-    return re.sub(r'\D', '', ''.join(w for w in q.split() if not re.search(r'[^\W\d_]|@', w)))
+    return re.sub(r'\D', '', ''.join(w for w in ascii_digits(q).split() if not re.search(r'[^\W\d_]|@', w)))
 
 
 def number_matches(digits, number):
     """Against one number at a time. +1 in front of a US number is the same number saved without it."""
-    have = re.sub(r'\D', '', number)
+    have = re.sub(r'\D', '', ascii_digits(number))
     return len(digits) >= 4 and (digits in have or (len(digits) == 11 and digits[0] == '1' and digits[1:] == have))
 
 

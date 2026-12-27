@@ -296,6 +296,21 @@ class G8Decisions(Desk):
         self.assertEqual(self.writes(), [])
         self.assertNotEqual(self.gate.check(rid)['status'], 'sync_pending', '"Done and read back on your Mac": nothing was ever written')
 
+    def test_g8_an_addition_that_ran_unseen_is_found_until_the_note_changes(self):
+        for title_only in (False, True):
+            self.change(0, html=notes.html('Trip') if title_only else notes.html('Trip', 'stay'))
+            note = next(r for r in self.go('notes.search', query='trip')['rows'] if (r['excerpt'] == '') is title_only)
+            self.ask(note)
+            rid = self.line()[0]
+            self.drop = 'notes.append'
+            self.assertEqual(self.approve()['status'], 'unknown')
+            self.drop = None
+            self.later()
+            if title_only:                                   # the owner writes on before anybody looked: no longer provable, and not claimed
+                self.change(0, html=notes.html('Trip', 'milk', 'eggs'))
+            self.assertEqual(self.gate.check(rid)['status'], 'unknown' if title_only else 'sync_pending')
+            self.gate.check(rid, 'done')
+
     def test_g8_pairing_the_mac_again_does_not_free_an_unknown_end(self):
         self.ask(self.find('stay'))
         self.drop = 'notes.append'
@@ -307,6 +322,10 @@ class G8Decisions(Desk):
         r = self.ask(self.find('stay'))
         self.assertEqual(self.writes(), ['SET N1'])
         self.assertEqual(r['status'], 'held', 'the same text for the same note is offered again as if nothing were open')
+        self.later()
+        self.assertEqual(self.gate.check(r['id'])['status'], 'unknown', 'its reference is of the pairing before: only the owner can say')
+        self.assertEqual(self.gate.check(r['id'], 'not_done')['status'], 'owner_not_done')
+        self.assertEqual(self.ask(self.find('stay'))['status'], 'waiting', 'and then it goes on')
 
     def test_g8_a_cancel_and_an_approval_at_once_tell_one_story(self):
         for n in range(6):

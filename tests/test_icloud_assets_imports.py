@@ -2,6 +2,7 @@
 
 Core's own code runs here (the source, staging, the import, the library and its Drive mirror); the PC is the synthetic helper of
 tests/icloud_lab, the PDF reader is a stand-in, and every file is made up. Unit tests: nothing here used Windows, iCloud or a real owner."""
+import base64
 import hashlib
 import json
 import sqlite3
@@ -26,7 +27,7 @@ from icloud_assets import disconnect, import_original, import_preview, import_st
 from icloud_assets import staging as S, windows as W  # noqa: E402
 
 MODEL = lab.BIND['model']
-PNG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 40
+PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAAAAACMmsGiAAAADklEQVR42mP4DwQMqAQAn3QP8UYJzckAAAAASUVORK5CYII=')      # a real one, 4 x 4: Pillow opens it where it is installed
 PDF = b'%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF\n'
 GB = 2 ** 30
 

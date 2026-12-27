@@ -11,6 +11,7 @@ A new connector, `icloud-assets`. **Every part is off until you switch it on** u
 - **Pairing:** type the code the computer shows, signed in with your passkey. Switching off or removing a computer counts at once, also for a review that waits.
 - **Not available to** background tasks, packets, groups or phone calls. No second source is tried when a computer is off.
 - The Accounts page and the assistant no longer say that Notes and Reminders cannot be reached.
+- **Tests written to break it found ten faults, all fixed:** `/icloudcheck` could call an addition to a note done that never ran; pairing a Mac again freed an action with an unknown end; six kinds of invisible characters were not spelled out in a review; adding to a note that is only a title ended as "unknown"; an accented word was not found without its accent; a revision could carry free text past the fence around other people's words; an empty file and a HEIC photo got the wrong explanation; a number typed in full-width or Arabic digits was "not found"; and one in the made-up browser page.
 
 **Install and roll back:** `docs/engineering/icloud-assets.md`, with a proof matrix per platform. **Tests:** `tests/test_icloud_assets_*.py`, `test_dashboard_icloud.py`, `icloud-assets.test.mjs`. The isolated browser tests (made-up pages only) need Chrome and are skipped without it; CI does not run them.
 

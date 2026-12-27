@@ -102,6 +102,11 @@ def _before(scope, job, port):
     return (rows, r, None) if r['rev'] == job['rev'] else (None, None, 'stale')
 
 
+def appended(body, text):
+    """How the text of a note reads once this was added. Under a note that is only a title it is the first line, with no line break before it."""
+    return (body + text,) if body else (text[1:], text)
+
+
 def _landed(scope, job, rows, was, ref):
     """The note as it is after the write, when it is exactly what was asked; else None."""
     now = _one(scope, rows, ref)
@@ -109,7 +114,7 @@ def _landed(scope, job, rows, was, ref):
         return None
     if job['op'] == 'notes.create':
         return now if (now['title'], now['body']) == (job['title'], job['text']) else None
-    return now if (now['title'], now['body']) == (was['title'], was['body'] + job['text']) and now['rev'] != was['rev'] else None
+    return now if now['title'] == was['title'] and now['body'] in appended(was['body'], job['text']) and now['rev'] != was['rev'] else None
 
 
 def _write(scope, job, port, redeem):

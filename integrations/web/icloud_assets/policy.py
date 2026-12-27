@@ -6,6 +6,7 @@ READS = ('drive.search', 'drive.read', 'photos.read', 'photos.analyze')
 PREVIEWS = ('library.import',)                          # never runs from here: it only leads to a preview the owner decides on
 KINDS = ('drive', 'photos')
 REF = re.compile(r'[a-f0-9]{16,64}')                    # opaque references only: a file name or a path never matches
+REV = re.compile(r'[A-Za-z0-9._:-]{1,64}')               # a token of the helper's own. Free words would reach the model outside the fence
 ROW = ('id', 'kind', 'rev', 'root', 'private', 'redirect', 'epoch', 'local')
 
 
@@ -34,7 +35,7 @@ def select(scope, rows, ref, rev):
     """'ready', 'not_local', 'stale' or 'denied' for one item, by its opaque reference and the revision the caller saw."""
     if not isinstance(scope, dict) or not _epoch(scope.get('epoch')) or not isinstance(rows, (list, tuple)):
         return 'denied'
-    if not isinstance(ref, str) or not REF.fullmatch(ref) or not _text(rev) or not all(isinstance(r, dict) for r in rows):
+    if not isinstance(ref, str) or not REF.fullmatch(ref) or not isinstance(rev, str) or not REV.fullmatch(rev) or not all(isinstance(r, dict) for r in rows):
         return 'denied'
     hits = [r for r in rows if r.get('id') == ref]
     if len(hits) != 1:                                  # not listed, or two items answer to one reference

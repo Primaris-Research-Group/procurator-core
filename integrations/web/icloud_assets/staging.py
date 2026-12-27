@@ -20,7 +20,7 @@ ID = re.compile(r'[a-f0-9]{32}')
 
 
 class Full(Exception):
-    """'busy' (too many staged files) or 'quota' (no room on the server)."""
+    """'busy' (too many staged files), 'quota' (no room on the server) or 'empty' (a file of no bytes)."""
 
 
 class Stage:
@@ -62,6 +62,8 @@ class Staging:
 
     def begin(self, size):
         """An open stage for exactly `size` bytes. Raises Full."""
+        if type(size) is int and size == 0:
+            raise Full('empty')                          # nothing to keep, and the Library is not full
         if type(size) is not int or not 0 < size <= MAX_FILE:
             raise Full('quota')
         try:

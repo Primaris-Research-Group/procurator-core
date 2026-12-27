@@ -26,7 +26,7 @@ async function inside(doc, {step, page, kind, id, query, text, wait, quiet}) {
     : doc.body.dataset.app !== kind ? 'denied' : 'ok';
   const all = q => [...doc.querySelectorAll(q)], rows = () => all('[role=row]').filter(r => r.dataset.id === id);
   const out = () => { const o = all('output'); return o.length === 1 ? o[0] : null; };
-  const seen = () => { const o = out(); return o && o.dataset.id === id ? o.textContent.slice(0, 4000) : null; };
+  const seen = () => { const o = out(); return o && o.dataset.id === id ? o.textContent : null; };      // whole: a decision covers its end too
   const buttons = () => all('button').filter(b => /^(Confirmar|Confirm)$/.test(b.textContent.trim()));
   const view = () => {                                       // may the button be pressed for this item now?
     const w = where();

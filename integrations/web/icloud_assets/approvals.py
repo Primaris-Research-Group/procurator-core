@@ -21,6 +21,7 @@ The content waits in memory only, so a restart ends every open review: nothing w
 90 days) are ids, hashes, opaque references and states; no text, no name, no collection. Nothing here writes to a log.
 """
 import json
+import re
 import secrets
 import sqlite3
 import threading
@@ -32,7 +33,7 @@ import approval_hash
 import i18n
 
 from . import companion, once, reminders
-from .companion import checked
+from .companion import appended, checked
 from .imports import RETENTION, import_preview, import_staged
 from .mac import MacCompanion, MacReminders
 from .once import digest
@@ -85,9 +86,13 @@ SAY = {
     'owner_not_done': ('Noted: you said it was not done. PROCURATOR did not verify it.', 'Anotado: usted dijo que no se hizo. PROCURATOR no lo comprobó.')}
 
 
+# Letters, marks and symbols by their category that draw nothing: fillers, the blank Braille cell, variation selectors (all but the emoji one).
+BLANK = re.compile('[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0e\uffa0\U000e0100-\U000e01ef]')
+
+
 def shown(v):
     """Exactly as it is, except that what the owner could not see is spelled out. Joiners stay: emoji and some scripts need them."""
-    return ''.join('⟨U+%04X⟩' % ord(c) if c not in '\n\u200c\u200d' and unicodedata.category(c) in ('Cc', 'Cf', 'Cn', 'Co', 'Cs', 'Zl', 'Zp') else c for c in str(v))
+    return ''.join('⟨U+%04X⟩' % ord(c) if BLANK.match(c) or c not in '\n\u200c\u200d' and unicodedata.category(c) in ('Cc', 'Cf', 'Cn', 'Co', 'Cs', 'Zl', 'Zp') else c for c in str(v))
 
 
 def _units(s):
@@ -159,28 +164,29 @@ class Approvals:
         if not asked or not pin:
             return r
         place = job.get('folder') or job['list']
-        seen, why = self._see(mac, machine, job, place)
+        seen, text, why = self._see(mac, machine, job, place)
         if why:
             return {'status': why}
         b = pin['bind']
         intent = {**self._base(machine, b, TTL), 'op': job['op'], 'folder': place, 'id': job.get('id', ''), 'rev': job.get('rev', ''),
                   'payload': {k: job[k] for k in PAYLOAD if k in job}}
-        return self._offer(intent, None, [('computer', machine), *seen, *((k, v) for k, v in intent['payload'].items() if v is not None)])
+        after = [_proof(intent['request'], t) for t in appended(text, job['text'])] if job['op'] == 'notes.append' else None
+        return self._offer(intent, None, [('computer', machine), *seen, *((k, v) for k, v in intent['payload'].items() if v is not None)], after)
 
     def _see(self, mac, machine, job, place):
-        """The names of the place and of the item, for the owner's eyes: a reference says nothing to a person."""
+        """(the names of the place and of the item, for the owner's eyes: a reference says nothing to a person; the item's text now; why not)."""
         fam = job['op'].split('.')[0]
         word = {'notes': 'folders', 'reminders': 'lists'}[fam]
         r = mac.run(machine, {'op': '%s.%s' % (fam, word)}, None)
         name = next((x['name'] for x in r.get(word, ()) if x['id'] == place), None)
         if name is None:
-            return None, r['status'] if r['status'] != 'ok' else 'denied'
+            return None, '', r['status'] if r['status'] != 'ok' else 'denied'
         if 'id' not in job:
-            return [('place', name)], None
+            return [('place', name)], '', None
         r = mac.run(machine, {'op': fam + '.read', 'id': job['id']}, None)
         if r['status'] != 'ok' or r['rev'] != job['rev']:
-            return None, r['status'] if r['status'] != 'ok' else 'stale'
-        return [('place', name), ('item', '\n'.join(x for x in (r['title'], r.get('due'), r.get('zone')) if x))], None
+            return None, '', r['status'] if r['status'] != 'ok' else 'stale'
+        return [('place', name), ('item', '\n'.join(x for x in (r['title'], r.get('due'), r.get('zone')) if x))], r.get('text') or '', None
 
     def propose_import(self, stage, collection):
         p = import_preview(self.lib, self.staging, stage, collection)
@@ -204,7 +210,20 @@ class Approvals:
         return {'request': secrets.token_hex(12), 'owner': str(self.owner() or ''), 'machine': machine, 'user': bind['user'], 'account': bind['account'],
                 'epoch': bind['epoch'], 'model': bind['model'], 'at': at, 'expires': at + ttl}
 
-    def _offer(self, a, stage, fields):
+    def _holder(self, a):
+        """The request whose unknown end stands in the way of this one, or None: on the same target, or, for a write on a Mac that was paired
+        again since, any such write there. A new pairing gives every note and reminder a new reference, so it cannot be told which one it was."""
+        stuck = once.holder(self.db, a)
+        if stuck or a['op'] not in WRITES:
+            return stuck
+        with self._journal() as db:
+            for r in db.execute("SELECT r.request, r.facts FROM reviews r JOIN operations o ON o.request=r.request WHERE o.state IN ('started','unknown')").fetchall():
+                f = json.loads(r['facts'])
+                if f['op'].split('.')[0] == a['op'].split('.')[0] and f['machine'] == a['machine'] and f['epoch'] != a['epoch']:
+                    return r['request']
+        return None
+
+    def _offer(self, a, stage, fields, after=None):
         request, sha = a['request'], digest(a)
         same = lambda x: {k: v for k, v in x.items() if k not in ('request', 'at', 'expires')}
         if not a['owner']:
@@ -213,7 +232,7 @@ class Approvals:
         with self.lock:
             for r in [r for r, (x, _) in self.live.items() if self.now() >= x['expires']]:
                 self._drop(r, 'expired')
-            stuck = once.holder(self.db, a)
+            stuck = self._holder(a)
             if stuck:                                        # a fresh id does not get around it
                 return self._answer(stuck, 'held')
             for r, (x, _) in list(self.live.items()):
@@ -225,7 +244,7 @@ class Approvals:
             if len(self.live) >= MAX_WAITING:
                 return {'status': 'busy'}
             with self._journal() as db:
-                db.execute("INSERT INTO reviews VALUES(?,?,?,?,'sending')", (request, sha, json.dumps(self._facts(a)), self.now()))
+                db.execute("INSERT INTO reviews VALUES(?,?,?,?,'sending')", (request, sha, json.dumps({**self._facts(a), **({'after': after} if after else {})}), self.now()))
             self.live[request] = (a, stage)
         try:
             for text in self._review(a, sha, fields, replaced.get('replaced')):
@@ -254,7 +273,7 @@ class Approvals:
         if op == 'library.import':
             return {**f, 'sha256': p['sha256'], 'proof': _proof(a['request'], [p['collection'], a['model']])}
         want = {'completed': op == 'reminders.complete'} if op in ('reminders.complete', 'reminders.reopen') else p
-        return {**f, 'proof': _proof(a['request'], want), 'keys': sorted(want), 'chars': len(p.get('text', ''))}
+        return {**f, 'proof': _proof(a['request'], want), 'keys': sorted(want)}
 
     def _review(self, a, sha, fields, replaced=None):
         i = 1 if self.lang() == 'es' else 0
@@ -316,7 +335,7 @@ class Approvals:
                 return self._answer(request, 'expired')
             if not approval_hash.bound(code, row['digest'], digest(a)):
                 return self._answer('', 'denied')
-            stuck = once.holder(self.db, a)
+            stuck = self._holder(a)
             if stuck:                                        # of several new ones for one place, one that ran may have no known end: this line is not spent on that
                 return self._answer(stuck, 'next', status='held')
             with self._journal() as db:                      # the decision itself, spent here: no second line can use it
@@ -431,8 +450,8 @@ class Approvals:
             return None
         if r['rev'] == f['rev']:
             return 'not_applied'
-        if f['op'] == 'notes.append':
-            r = {'text': r['text'][-f['chars']:]}
+        if f['op'] == 'notes.append':                        # the whole note as it had to read. That it ends with these words proves nothing: it may have before
+            return 'sync_pending' if _proof(request, r['text']) in f.get('after', ()) else None
         return 'sync_pending' if all(k in r for k in f['keys']) and _proof(request, {k: r[k] for k in f['keys']}) == f['proof'] else None
 
 

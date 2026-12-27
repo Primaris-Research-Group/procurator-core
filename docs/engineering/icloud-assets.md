@@ -136,9 +136,10 @@ Use test data only, with the owner present. Record the commit, the system versio
 2. **Windows:** follow [the PC's guide](../../integrations/icloud-assets/windows/README.md): `install.ps1`, `diagnose`, pair a folder with made-up files. Switch on `files`, type the code. Find a file, import it, compare its SHA-256. Refuse a second one. Ask for a shared file and a file only in the cloud.
 3. **Mac, Notes:** follow [its guide](../../integrations/icloud-assets/macos/README.md), with every formatting check in it, on a new folder.
 4. **Mac, Reminders:** follow [its guide](../../integrations/icloud-assets/macos/README-reminders.md), with `disposable_list_test.py` on a list made for this.
-5. **Both:** pull the network cable after an approval. Expect "not known whether this happened", no second write, and an answer from `/icloudcheck`.
-6. **Contacts and Find My:** look up one made-up contact. Open the card's link by hand and compare the steps with what Apple shows, in both languages.
-7. **Take it away:** remove each computer, then ask again. Expect a refusal or a handoff.
+5. **Pair again while an end is unknown:** every further change on that Mac is held until `/icloudcheck ID done` or `not_done`. A new pairing gives each note and reminder a new reference, so nobody can tell which one it was.
+6. **Both:** pull the network cable after an approval. Expect "not known whether this happened", no second write, and an answer from `/icloudcheck`.
+7. **Contacts and Find My:** look up one made-up contact. Open the card's link by hand and compare the steps with what Apple shows, in both languages.
+8. **Take it away:** remove each computer, then ask again. Expect a refusal or a handoff.
 
 ## Roll back
 
