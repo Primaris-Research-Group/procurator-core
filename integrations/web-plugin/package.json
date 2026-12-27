@@ -1,6 +1,6 @@
 {
   "name": "openclaw-plugin-procurator-web",
-  "version": "0.59.8",
+  "version": "0.59.11",
   "private": true,
   "type": "module",
   "files": [
@@ -49,6 +49,9 @@
     "remindcheck.mjs",
     "tasks.mjs",
     "economy.mjs",
+    "turnfail.mjs",
+    "takeover.mjs",
+    "assign.mjs",
     "usage.mjs",
     "webbench.mjs",
     "webextras.mjs",

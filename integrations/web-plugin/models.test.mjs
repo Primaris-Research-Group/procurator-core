@@ -45,6 +45,7 @@ test('switching to Opus checks access, writes the main agent default with a fall
   assert.equal(calls.find(c => c[0] === 'config.patch')[2], 180000, 'long timeout for the write');
   assert.equal(fetched[0][0], 'https://api.anthropic.com/v1/models/claude-opus-5-5');
   const patch = calls.find(c => c[0] === 'config.patch')[1];
+  assert.equal('note' in patch, false, 'the gateway would post a note in the chat at its next restart and wake the assistant');
   assert.equal(patch.baseHash, 'h1'); assert.deepEqual(patch.replacePaths, ['agents.entries.main.model.fallbacks', 'models.providers.openai.models']);   // 0.56.3: the OpenAI fallback's context row
   const body = JSON.parse(patch.raw);
   assert.deepEqual(body.agents.entries.main.model, {primary: 'anthropic/claude-opus-5-5', fallbacks: ['anthropic/claude-sonnet-5-5', 'openai/gpt-6.2-sol']});   // 0.56.3: a second fallback on the other provider
@@ -295,6 +296,7 @@ test('0.42.0: /effort saves the chat model\'s effort as params.thinking, reads i
   assert.deepEqual(f.sent(), [ready], 'exactly one message');
   const patch = f.calls.find(c => c[0] === 'config.patch')[1];
   assert.deepEqual(JSON.parse(patch.raw), {agents: {defaults: {models: {'openai/gpt-6.2-sol': {params: {thinking: 'high'}}}}}});
+  assert.equal('note' in patch, false);
   assert.equal(patch.baseHash, 'h1');
   assert.equal(effortOf(f.cfg(), 'openai/gpt-6.2-sol'), 'high');
   assert.equal(f.cfg().agents.defaults.models['anthropic/claude-sonnet-5-5'].params.anthropicCompactThreshold, 80000, 'other models untouched');

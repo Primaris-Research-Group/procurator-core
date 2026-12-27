@@ -2,6 +2,37 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.11 — 2026-12-27 — the assistant does the work, a reply keeps to its budget, and an agent can take over with everything already read (web 0.59.11, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
+
+Three steps built one after the other (0.59.9, 0.59.10 and 0.59.11) and brought here together. **Update the server.** The computers' browser program is unchanged (worker 1.9.6).
+
+**The reply budget had never stopped a reply**
+
+- The limits of 0.58.2 were counted on the gateway's `llm_output`, taken to come after every model call. On the pinned gateway it comes **once, after the whole reply**, so nothing was counted while a reply ran: in a test a reply spent $2.04 under a $0.60 limit. Now each answer of the model is counted from `before_message_write`, with its own usage, before the tools it asks for run.
+- **$0.50 a reply** (`/budget usd AMOUNT`). At the budget the tools stop, those of every plugin and connected server, and the reply writes up what it has. One that goes on is cut off at one and a half times the budget. 40 and 60 model calls are a guard against loops. An answer that asks for no tool is never cut off. Numbers saved by `/budget` in earlier releases are ignored, because they meant something else.
+- **Its progress is saved, and you choose:** "continue" (a new budget), or **"assign an agent"** (`/assign`, `/assign legal`, `/assign research sonnet`; Spanish too). The task starts with the request, everything the reply had read, the steps that ran, the answer so far and the browser it had open, and may spend up to `/heavy limit`. Kept: the last three replies, 12 hours to assign, 7 days at most on disk. A reply that used health records is never kept, and text labeled as health details stops the hand-over.
+
+**The assistant does the work in the chat**
+
+- `/routing ask` is the default: a background task starts when you ask for one or accept the offer of one, or by itself for heavy work: legal work, research, an analysis of 25 or more documents. Read from your words in code; no model is asked. "Do it yourself" keeps a request in the chat. `/routing auto` brings back the earlier behaviour.
+- A task leads on nothing above Sonnet or Sol unless you name the model.
+- **Up to six work sessions at once** on a gateway that runs eight turns; a new server of 7.5 GB or more is set to eight.
+- **A running task can be changed** (`work_steer`, or `/job T-12 tell WHAT CHANGES`) and stopped from the chat (`work_stop`).
+- **A task can take over a reply** (`/routing takeover on`; off by default): a new, separate request while the assistant is still working hands the first one to a task. A correction stays with the reply. Never while a step that sends, signs in or calls is under way, in any plugin.
+
+**A reply that reads too much, and a reply that fails**
+
+- What one reply reads is measured against what the gateway will accept for the next model call, and on Haiku against the 100,000 tokens above which a call costs five times as much. A result over the limit is cut to what fits and says so. Before, such a reply was lost ("Auto-compaction failed before the next model request").
+- **A failed reply gets a code, its cause, what had already run and the next step** (`P-CTX-1`, `P-MOD-429`, ...). `/errors` lists the last ones.
+
+**Also**
+
+- **An old `/ai` or `/effort` choice no longer comes back after a restart.** The gateway kept the note of the saved change for its next restart, posted it in the chat ("Gateway restart config-patch ok … /ai terra") and woke the assistant, which reported the old model as the current one. The change is saved without a note now, and the gateway says nothing. Run on the pinned gateway with and without the note.
+
+Tested here: 60 new or changed plugin tests and 24 server tests, and the existing suites. The same modules were run on the pinned gateway 2026.10.9 with a scripted model in the maintainer's own tree (over budget, assign, continue, takeover, seven sessions at once); this tree was not. **Not tested:** a real model, Telegram, a live server.
+
+**Known:** a new server's chat still starts on Sonnet 5.5; `/ai haiku` switches it. A background task's own budget is counted between its work sessions. The gateway's own error line still arrives before the coded one.
+
 ## 0.59.8 — 2026-12-26 — build material sent in the chat is read, and a code build can take it along (web 0.59.8, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
 
 The owner sends a script, a page or a .zip of a project in the chat and expects the assistant to open it and to build from it. Until now a text file was read only when it was UTF-8, and an archive that was not a chat export was stored unopened ("kept, not opened"). **Update the server.** The computers' browser program is unchanged (worker 1.9.6). The second part is used by PROCURATOR-X 0.3.11.

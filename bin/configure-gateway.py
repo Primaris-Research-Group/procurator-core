@@ -59,13 +59,15 @@ def memory_mb():
 
 def max_concurrent(mem_mb=None, existing=None):
     """0.59.0: how many model turns the gateway runs at once, sized to the server (it was 2 on every server, so a tester's two or
-    three agents queued behind each other): 2 under 5.5 GB, 4 under 7.5 GB, 6 from there (a "6 GB" or "8 GB" server reports a
-    little less than its name). PROCURATOR_MAX_CONCURRENT sets it outright; a higher number already in the config is kept."""
+    three agents queued behind each other): 2 under 5.5 GB, 4 under 7.5 GB, 8 from there (a "6 GB" or "8 GB" server reports a
+    little less than its name). 0.59.10: 8, it was 6: six work sessions at once, one turn for the chat and one for calls and
+    browser-task steps (measured Dec 26 on the gateway alone: about 60 MB more for each session that works).
+    PROCURATOR_MAX_CONCURRENT sets it outright; a higher number already in the config is kept."""
     forced = os.environ.get('PROCURATOR_MAX_CONCURRENT', '').strip()
     if forced.isdigit() and 1 <= int(forced) <= 16:
         return int(forced)
     mem = memory_mb() if mem_mb is None else mem_mb
-    sized = 2 if mem < 5500 else 4 if mem < 7500 else 6
+    sized = 2 if mem < 5500 else 4 if mem < 7500 else 8
     try:
         had = int((((existing or {}).get('agents') or {}).get('defaults') or {}).get('maxConcurrent') or 0)
     except (TypeError, ValueError):

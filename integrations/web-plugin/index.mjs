@@ -22,7 +22,7 @@ import {registerRoutines} from './routines.mjs';
 import {registerSetup} from './setup.mjs';
 import {registerFollowups} from './followup.mjs';
 import {registerRemindCheck} from './remindcheck.mjs';
-import {registerStop} from './stop.mjs';
+import {registerStop,currentTurn} from './stop.mjs';
 import {registerDeliveryGuard} from './delivery.mjs';
 import {SPEED as TASK_SPEED} from './tasks.mjs';
 import {registerCalculators} from './calculators.mjs';
@@ -47,7 +47,9 @@ import {registerLibrary} from './library.mjs';
 import {registerLibraryAutosave} from './library-autosave.mjs';
 import {registerAccounts} from './accounts.mjs';
 import {registerCoach} from './coach.mjs';
-import {DeepWork,TurnClock,withTurnClock,registerDeepWork,brokerStore} from './deepwork.mjs';
+import {DeepWork,TurnClock,withTurnClock,withSteer,registerDeepWork,brokerStore} from './deepwork.mjs';
+import {Takeover,withTakeover,registerTakeover} from './takeover.mjs';
+import {TURN_NOTE} from './capabilities.mjs';
 import {withWorkHolder} from './workholder.mjs';
 import {AgentsSide,registerAgents} from './agents.mjs';
 import {registerQuality,markSystemText,isSystemText} from './quality.mjs';
@@ -61,6 +63,8 @@ import {registerFormatted} from './formatted.mjs';
 import {registerTurnBlocks} from './turnblocks.mjs';
 import {withCommandLines} from './cmdlines.mjs';
 import {TurnBudget,withTurnBudget,registerEconomy} from './economy.mjs';
+import {TurnErrors,registerTurnFail} from './turnfail.mjs';
+import {Progress,Assign,registerAssign} from './assign.mjs';
 import {withLanguage,sendInLanguage,keep} from './i18n.mjs';
 import {registerLanguage} from './lang.mjs';
 export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and Administrative Workflows',description:'Private workflow checkpoints, bounded owner-approved browser tasks and exact final-action approvals.',register(api){
@@ -79,6 +83,11 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // 0.58.2: limits on one turn of the owner's chat (economy.mjs): over the soft limit its tools refuse, at the hard limit the turn is stopped.
  const BUDGET=Symbol.for('procurator.turnBudget');const budget=globalThis[BUDGET]||(globalThis[BUDGET]=new TurnBudget('/home/node/.openclaw/procurator-admin'));
  api=withTurnBudget(api,budget);
+ // 0.59.10: the owner's change to a running task reaches it in its next tool result (deepwork.mjs withSteer); the steps of a chat
+ // reply are counted for a takeover (takeover.mjs).
+ api=withSteer(api,()=>globalThis[Symbol.for('procurator.deepwork')]);
+ const TAKEOVER=Symbol.for('procurator.takeover');const takeover=globalThis[TAKEOVER]||(globalThis[TAKEOVER]=new Takeover('/home/node/.openclaw/procurator-admin'));
+ api=withTakeover(api,takeover);
  const inventory=withInventory(api);api=inventory.api;
  // 0.56.1 r10 (B6): several commands in one message run one by one (cmdlines.mjs).
  api=withCommandLines(api);
@@ -167,7 +176,20 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerDeliveryGuard(api,{call:broker,keep,isSystemText,dir:'/home/node/.openclaw/procurator-admin',notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
  registerActivity(api,broker,ownerContext);
  // 0.58.2: the turn meter, the hard stop, the activity record of a chat turn written in code, and /budget (economy.mjs).
- registerEconomy(api,{budget,call:broker,gateway,ownerContext,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-budget:'+key})});
+ // 0.59.11: over its budget ($0.50) a reply is kept and the owner chooses: go on, or an agent takes over from what is saved (assign.mjs; /assign).
+ budget.chatModel=()=>dw.chatRef||null;
+ const assign=new Assign(new Progress('/home/node/.openclaw/procurator-admin'),{dw,call:broker,budget,usedHealth:usedHealthTools,isSystem:isSystemText,busy:()=>!!currentTurn(),
+  openBrowsers:async()=>((await broker('status',{}))?.sessions||[]).filter(s=>s?.status==='open').map(s=>s.id),handover:(holder,title,sessions)=>broker('work_handover',{holder,title,sessions},true)});
+ registerAssign(api,{assign,ownerContext,models:Object.keys(PRESETS),turnNote:TURN_NOTE});
+ registerEconomy(api,{budget,call:broker,gateway,ownerContext,over:(event,turn)=>assign.keep(event,turn),notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-budget:'+key})});
+ // 0.59.9: a reply of the chat that fails gets a code, its cause, what had run and what to do next (turnfail.mjs; /errors).
+ registerTurnFail(api,{errors:new TurnErrors('/home/node/.openclaw/procurator-admin'),budget,ownerContext,notify:async(message,key)=>{if(/^PROCURATOR error P-MOD-429/.test(message)){try{dw.rateHold();}catch{}}return gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-turn-error:'+key});}});
+ // 0.59.10: a new request sent while the chat is working on one (takeover.mjs; off until /routing takeover on).
+ Object.assign(takeover,{gateway,dw,usedHealth:usedHealthTools,isSystem:isSystemText,
+  isOwner:(event,ctx)=>{const who=String(event?.senderId??ctx?.senderId??''),me=String(ownerId());return String(ctx?.channelId||event?.channel||'')==='telegram'&&!!me&&(who===me||who.endsWith(':'+me));},
+  relate:(first,second)=>broker('answer_relate',{first,second},true),
+  handover:(holder,title,sessions)=>broker('work_handover',{holder,title,sessions},true)});
+ dw.takeover=takeover;registerTakeover(api,{tk:takeover,turnNote:TURN_NOTE});
  const meter=new UsageMeter('/home/node/.openclaw/procurator-admin');
  registerUsage(api,meter,ownerContext,{call:broker});
  registerSitePolicy(api,broker,ownerContext);

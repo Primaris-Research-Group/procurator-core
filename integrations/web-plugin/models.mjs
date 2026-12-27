@@ -329,7 +329,9 @@ export class ModelSwitch {
     try {
       const {config, hash} = await this.config();
       const patch = patchFor(key, config, all, this.env);
-      await this.gateway('config.patch', {raw: JSON.stringify(patch), ...(hash ? {baseHash: hash} : {}), replacePaths: replacePathsFor(patch), note: `/ai ${key}`}, 180000);
+      // No note: the gateway keeps one for its next restart, days later if need be, posts it in the chat ("Gateway restart config-patch ok … /ai
+      // terra") and wakes the assistant, which then reports an old switch as the current model (Dec 27). Without a note it drops it in silence.
+      await this.gateway('config.patch', {raw: JSON.stringify(patch), ...(hash ? {baseHash: hash} : {}), replacePaths: replacePathsFor(patch)}, 180000);
     } catch (e) { error = e; }
     // Whatever the patch call returned, the saved config decides.
     let now = null;
@@ -417,7 +419,7 @@ export class ModelSwitch {
     try {
       const {hash} = await this.config();
       // JSON merge patch: null removes the key, which leaves the model's own default.
-      await this.gateway('config.patch', {raw: JSON.stringify({agents: {defaults: {models: {[ref]: {params: {thinking: level === 'default' ? null : level}}}}}}), ...(hash ? {baseHash: hash} : {}), note: `/effort ${level}`}, 180000);
+      await this.gateway('config.patch', {raw: JSON.stringify({agents: {defaults: {models: {[ref]: {params: {thinking: level === 'default' ? null : level}}}}}}), ...(hash ? {baseHash: hash} : {})}, 180000);      // no note, as above
     } catch (e) { error = e; }
     let saved = null;
     for (let i = 0; i < this.verifyTries; i++) {

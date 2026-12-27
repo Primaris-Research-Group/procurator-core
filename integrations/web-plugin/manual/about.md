@@ -3,7 +3,7 @@ id: about
 title: About this manual: status words and how to search it
 audience: both
 status: reference
-version: 0.59.8
+version: 0.59.11
 keywords: [manual, help, guide, status, proven, tested, legend, search, how to use the manual]
 commands: [/manual]
 tools: [procurator_manual]

@@ -39,6 +39,24 @@ export function continuationOf(text) {
   return m ? {id: 'T-' + m[1].replace(/^T-?/i, '')} : null;
 }
 export const ROUTE_MEMO_MS = 120000;
+// 0.59.9 (owner, Dec 26): "the main assistant does all tasks unless specifically requested by the user". The broker decides
+// (answer_route.py: ask, auto, off); these are the same patterns, kept in step by hand, for the one thing this side decides
+// alone: whether the chat's own work_start may run (routing0599.test.mjs and test_routing_0599.py run the same sentences).
+export const TASK_ASK = /\b(?:as an? (?:new |background |separate |deep[- ]work )?task\b|(?:as|in|into) an? (?:new |background |separate |deep[- ]work )(?:task|job)\b|(?:run|do|start|work|handle|research|review|process|continue|finish|put|move|send|read|summari[sz]e|draft|write|prepare|analy[sz]e)\b[^.?!\n]{0,140}\bin (?:the )?background\b|(?:start|open|create|make|run|launch|queue|begin|kick off|spin up) (?:it |this |that |me )?(?:as |up )?an? (?:new |background |separate )?task\b|make (?:it|this|that) an? (?:background )?(?:task|job)\b|(?:as|with|in|using) deep work\b|como (?:una )?tarea\b|en segundo plano\b)/i;
+export const ABOUT_TASK = /^[\s¿¡"'(]*(?:what|which|is|are|was|were|did|does|has|have|why|where|when|any|show|list|tell me|qu[eé]|cu[aá]l|cu[aá]ntas?|hay)(?![\wáéíóúñ])[^\n]{0,200}\b(?:tasks?|jobs?|background|tareas?|segundo plano)\b/i;
+export const NOT_TASK = /(?:\b(?:not|no|never|without|instead of|rather than|don'?t|do not|stop|quit|avoid|cancel)\b[^.?!\n]{0,70}\b(?:tasks?|jobs?|background|hand(?:ing)?(?: it| this| that)? off|delegat\w+|assign\w*)\b|\b(?:do|handle|write|review|read|finish|complete|summari[sz]e|draft|answer) (?:it|this|that|them|the [\w-]+(?: [\w-]+)?) (?:yourself|here|in (?:the |this )?chat|directly)\b|\b(?:by|do it|doing it) yourself\b|\byourself,? (?:not|instead|rather|please)\b|\bh[aá]g?[az]lo (?:t[uú]|usted)? ?mismo\b|\bsin (?:una )?tarea\b|\bno (?:lo |la )?(?:asignes|asigne|delegues|delegue)\b)/i;
+export const AFFIRM = /^\s*(?:yes|yep|yeah|ok(?:ay)?|sure|go ahead|do it|please do|proceed|agreed?|sounds good|s[ií]|dale|adelante|hazlo)(?![\wáéíóúñ])/i;
+export const OFFER = /background task|tarea en segundo plano/i;
+export const ASK_FRESH_MS = 40 * 60000;     // a chat turn lasts 30 minutes at most
+// Does this message, by the owner's own words, allow a background task to be started for it?
+export function taskAsked(text, lastReplyText = '') {
+  const t = String(text || '');
+  if (NOT_TASK.test(t)) return false;
+  if (!ABOUT_TASK.test(t) && TASK_ASK.test(t)) return true;
+  return t.length < 80 && AFFIRM.test(t) && OFFER.test(String(lastReplyText || '').slice(-700));
+}
+export const SELF_NOTE = '[PROCURATOR ROUTING] The owner asked you to do this yourself, in this conversation. Do the work now, here, and give them the result in this reply. Do not start a background task and do not offer one.';
+export const ACCEPT_NOTE = '[PROCURATOR ROUTING] The owner asked for a background task for the request this conversation is about. Start it now with work_start (their request word for word, and what this conversation already established), then tell them the task id in one line.';
 
 const clip = (s, n) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const linesOf = text => String(text || '').split(/\n+/).map(l => l.trim()).filter(Boolean);
@@ -171,6 +189,18 @@ export function lastReply(event, max = REPLY_MAX) {
   return all.slice(0, head) + '\n…\n' + all.slice(all.length - (max - head - 3));
 }
 export const REPLY_MAX = 3000;
+// 0.59.9: the owner's request before the current message (a short "make it a task" is about that one). '' when there is none.
+export function previousOwnerText(event, current = '', min = 25) {
+  const ms = Array.isArray(event?.messages) ? event.messages : [];
+  const cur = String(current).trim();
+  for (let i = ms.length - 1; i >= 0; i--) {
+    if (ms[i]?.role !== 'user') continue;
+    const t = plain(ms[i]).split(TURN_NOTE)[0].trim();
+    if (!t || t === cur || t.length < min || t.startsWith('/') || isSystemText(t)) continue;
+    return t.slice(0, 12000);
+  }
+  return '';
+}
 // The last few turns before the current message, for the task's context (oldest first).
 export function recentTurns(event, current = '', max = 6, each = 1200) {
   const ms = (Array.isArray(event?.messages) ? event.messages : []).filter(m => m?.role === 'user' || m?.role === 'assistant')
@@ -226,13 +256,30 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
     async handler(ctx) { try { ownerContext(ctx); return {text: String(await handler(String(ctx.args || '').trim())).slice(0, 3900)}; } catch (e) { return {text: String(e?.message || e)}; } }}); }
     catch (e) { console.warn('[procurator-web] command /' + name + ' not registered: ' + (e?.message || e)); } };
 
-  command('routing', 'Whether work requests start as background tasks by themselves: /routing · /routing off · /routing auto', async a => {
-    if (/^(auto|on|off)$/i.test(a)) { const r = await call('routing_set', {mode: /^off$/i.test(a) ? 'off' : 'auto'}, true); return r.mode === 'off' ? 'Routing off. Requests stay in chat unless the assistant starts a task.' : 'Routing on. Requests for a draft, document, research or analysis start as background tasks under the fitting agent.'; }
+  const MODE_TEXT = {
+    ask: 'Routing: ask. I do the work myself, in this chat. A background task starts when you ask for one ("as a background task", "in the background", "start a task"), when you accept my offer of one, or by itself for heavy work: legal work, research, and an analysis of 25 or more documents. Heavy work runs on Sonnet or Sol at high effort, nothing higher unless you name the model.',
+    auto: 'Routing: auto. Requests for a draft, document, research or analysis start as background tasks by themselves when they need a specialist agent, two or more sources, or the stakes are medium or high. Keep one request in chat: start it with "here:".',
+    off: 'Routing: off. PROCURATOR neither starts a task from your message nor stops the assistant from starting one.'};
+  command('routing', 'Who does the work, the chat or a background task: /routing · /routing ask · /routing auto · /routing off · /routing takeover on|off', async a => {
+    // 0.59.10: a new request sent while the chat works on one (takeover.mjs)
+    const tk = dw.takeover || null, m = /^takeover(?:\s+(on|off))?$/i.exec(a);
+    if (m) {
+      if (!tk) return 'Takeover is not part of this install.';
+      if (m[1]) tk.set({on: /^on$/i.test(m[1])});
+      return tk.statusText() + '\nChange: /routing takeover on · /routing takeover off';
+    }
+    if (/^(ask|auto|on|off)$/i.test(a)) {
+      const r = await call('routing_set', {mode: /^off$/i.test(a) ? 'off' : /^auto$/i.test(a) ? 'auto' : 'ask'}, true);
+      dw.routingPolicy = r.mode;
+      return MODE_TEXT[r.mode] || MODE_TEXT.ask;
+    }
+    if (a) return 'Use /routing, /routing ask, /routing auto, /routing off, or /routing takeover on|off.';
     const r = await call('routing_get', {}, true);
+    dw.routingPolicy = r.mode;
     const rows = (r.recent || []).slice(-6).map(x => `- ${x.mode === 'task' ? 'task' : 'chat'} (${x.by}): ${x.reason}`).join('\n');
-    return `Routing: ${r.mode}. Since the last restart: ${r.counts?.task || 0} started as tasks, ${r.counts?.chat || 0} kept in chat.` + (rows ? `\nLatest:\n${rows}` : '') +
-      '\nA request for a draft, document, research or analysis starts as a background task when it needs a specialist agent, two or more sources, or the stakes are medium or high.' +
-      '\nKeep one request in chat: start it with "here:". Turn it off: /routing off.';
+    return (MODE_TEXT[r.mode] || MODE_TEXT.ask) + `\nSince the last restart: ${r.counts?.task || 0} started as tasks, ${r.counts?.chat || 0} kept in chat` +
+      (dw.refusedStarts ? `, ${dw.refusedStarts} task start${dw.refusedStarts === 1 ? '' : 's'} by the assistant refused` : '') + '.' + (rows ? `\nLatest:\n${rows}` : '') +
+      (tk ? '\n' + tk.statusText().split('\n')[0] : '') + '\nChange: /routing ask · /routing auto · /routing off · /routing takeover on|off';
   });
 
   const sheet = g => [`${g.title} (${g.matter})${g.aliases?.length ? ' · also: ' + g.aliases.join(', ') : ''}`,
@@ -299,13 +346,30 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
   // Routing in code: decided once per owner message, before the chat model sees it.
   const memo = new Map();
   let hintDay = null;   // 0.56.3: the day the "here:" hint was last given
+  // 0.59.9: what the owner's current message allows. The chat's own work_start asks this (deepwork.mjs): in "ask" routing it runs
+  // only when their message asked for a background task or accepted the offer of one.
+  dw.asks = dw.asks || new Map();
+  dw.routingPolicy = dw.routingPolicy || 'ask';
+  // 0.59.10: the owner's current message, for the chat's work_stop (it stops a task only when that message asks). null: not known.
+  dw.ownerSaid = key => { const a = dw.asks.get(key); return a && typeof a.text === 'string' && now() - a.at < ASK_FRESH_MS ? a.text : null; };
+  dw.askPolicy = key => {
+    if (dw.routingPolicy !== 'ask') return {ok: true};
+    const a = dw.asks.get(key);
+    return {ok: !!(a && a.ok && now() - a.at < ASK_FRESH_MS)};
+  };
   const on = (name, fn, opts) => { try { api.on?.(name, fn, opts); } catch (e) { console.warn('[procurator-web] quality hook ' + name + ' not registered: ' + (e?.message || e)); } };
   const hook = async (event, ctx) => {
     if (ctx?.agentId !== 'main' || sessionKind(ctx?.sessionKey) !== 'chat') return;
     try {
       // Only what the owner typed: context other hooks add to the turn starts with TURN_NOTE.
       const text = String(lastOwnerText(event) || '').split(TURN_NOTE)[0].trim();
-      if (text.length < 25 || text.startsWith('/') || !dw.loaded || isSystemText(text) || urgentMatch(text)) return;
+      if (text && !text.startsWith('/') && !isSystemText(text)) {
+        dw.asks.set(ctx.sessionKey, {at: now(), ok: taskAsked(text, lastReply(event)), text: text.slice(0, 800)});
+        while (dw.asks.size > 200) dw.asks.delete(dw.asks.keys().next().value);
+      }
+      // A bare "yes" to the offer of a background task never reaches the broker (too short): the chat is told here.
+      if (text && text.length < 10 && !text.startsWith('/') && dw.loaded && !isSystemText(text) && dw.routingPolicy === 'ask' && dw.asks.get(ctx.sessionKey)?.ok) return {appendContext: TURN_NOTE + ACCEPT_NOTE};
+      if (text.length < 10 || text.startsWith('/') || !dw.loaded || isSystemText(text) || urgentMatch(text)) return;
       const key = crypto.createHash('sha256').update(ctx.sessionKey + '\n' + text).digest('hex').slice(0, 20), t = now();
       for (const [k, v] of memo) if (t - v.at > ROUTE_MEMO_MS) memo.delete(k);
       const hit = memo.get(key);
@@ -314,7 +378,20 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
       let timer; const late = new Promise(r => { timer = setTimeout(() => r(null), ROUTE_TIMEOUT_MS); timer.unref?.(); });
       const d = await Promise.race([call('answer_route', {text, last_reply: lastReply(event)}, true).catch(() => null), late]); clearTimeout(timer);
       // 0.56.4: every decision is logged (never the message): on Dec 8 nothing recorded why three requests stayed in chat.
-      console.log(`[procurator-web] routing: ${d ? d.mode : 'chat'} by ${d ? d.by : 'timeout'} (${d ? String(d.reason || '').slice(0, 90) : 'no answer in ' + ROUTE_TIMEOUT_MS / 1000 + ' s'}; ${text.length} chars${d?.matter ? '; matter ' + d.matter : ''})`);
+      console.log(`[procurator-web] routing: ${d ? d.mode : 'chat'} by ${d ? d.by : 'timeout'} (${d ? String(d.reason || '').slice(0, 90) : 'no answer in ' + ROUTE_TIMEOUT_MS / 1000 + ' s'}; ${text.length} chars${d?.matter ? '; matter ' + d.matter : ''}${d?.policy ? '; routing ' + d.policy : ''})`);
+      if (d) {
+        if (['ask', 'auto', 'off'].includes(d.policy)) dw.routingPolicy = d.policy;
+        const a = dw.asks.get(ctx.sessionKey);
+        if (a) a.ok = d.policy !== 'ask' || d.mode === 'task' || d.task_ok === true;
+      }
+      // 0.59.9: a short ask ("make it a task") is about the request before it. With no such request in the conversation, the chat
+      // starts the task itself from what it knows.
+      let request = text;
+      if (d?.mode === 'task' && d.short_ask) {
+        const prev = previousOwnerText(event, text);
+        if (prev) request = prev + '\n\n(The owner then said: "' + clip(text, 200) + '")';
+        else { const note = TURN_NOTE + ACCEPT_NOTE; ctx.hookInvocation?.assertActive?.(); memo.set(key, {at: t, context: note, session: ctx.sessionKey}); return {appendContext: note}; }
+      }
       if (d?.mode !== 'task') {
         // 0.56.3 (Dec 6): a chat message about one of the owner's matters is pointed to the matter's sheet and folder. On Dec 6 the
         // chat asked the owner to gather documents that were in the matter's Drive folder, and drafted a letter without reading
@@ -323,6 +400,8 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
         // 0.57.3 (Dec 10: a chat answer on the Harlow venue ran 4 Google searches on settled points): the matter's research ledger rides
         // with the chat turn, so settled questions are answered from it, not searched again.
         if (note) note += await ledgerNote(call, d.matter, text);
+        if (d?.self) note += TURN_NOTE + SELF_NOTE;            // 0.59.9: "do it yourself", "not as a background task", "here:"
+        if (d?.task_ok) note += TURN_NOTE + ACCEPT_NOTE;       // 0.59.9: "yes" to the offer of a background task
         if (note) { ctx.hookInvocation?.assertActive?.(); memo.set(key, {at: t, context: note, session: ctx.sessionKey}); return {appendContext: note}; }
         return;
       }
@@ -347,18 +426,21 @@ export function registerQuality(api, {dw, clock, call, ownerContext, now = () =>
       let context = recentTurns(event, text);
       if (context && (await dw.allowed(context, 'work_note'))) context = '';
       // 0.49.2: the routing step's estimate goes with the task, so the tuner sees its sources and stakes when a rule picks the agent.
-      const {job, duplicate} = dw.start({title: d.title || clip(text, 70), request: text, context, origin: 'routed', route: d.reason,
-        estimate: {sources: d.sources, stakes: d.stakes}, ...(MATTER_ID.test(d.matter || '') ? {matter: d.matter} : {}), ...(continues ? {continues} : {}),
+      const {job, duplicate} = dw.start({title: d.short_ask ? clip(request, 70) : d.title || clip(text, 70), request, context, origin: 'routed', route: d.reason,
+        estimate: {sources: d.sources, stakes: d.stakes, ...(d.heavy ? {heavy: d.heavy} : {})}, ...(MATTER_ID.test(d.matter || '') ? {matter: d.matter} : {}), ...(continues ? {continues} : {}),
         ...(/^[a-z0-9-]{2,20}$/.test(d.model || '') ? {hints: {model: d.model}} : {})});      // 0.56.4: "use Opus for this"
       clock?.begin(ctx.sessionKey); clock?.handoff(ctx.sessionKey);
       dw.routed.set(ctx.sessionKey, {id: job.id, at: t});
       // 0.56.3 (T-74): this one line is the task's start notice for the owner (deepwork sends its own only when there is a Note), and
       // the "here:" hint is said once a day, not on every routed task.
-      const day = new Date(t).toISOString().slice(0, 10), hint = hintDay !== day;
+      // 0.59.9: the hint is for "auto" routing only (in "ask" a task exists because the owner asked for it). The line no longer says
+      // the task "is working": on Dec 26 the heavy-research gate had stopped T-160 for a cost choice while the chat said it had started.
+      const day = new Date(t).toISOString().slice(0, 10), hint = d.policy === 'auto' && hintDay !== day;
       if (hint) hintDay = day;
-      const note = TURN_NOTE + `[PROCURATOR ROUTING] This request ${duplicate ? 'is already running' : 'was started'} as background task ${job.id} (${d.reason}${continues ? '; it continues ' + continues + ' and starts from its findings' : ''}). It runs under the agent that fits, with more time and an independent check, ` +
-        'and its result arrives in this chat. In this reply: do NOT do the work, do NOT call work_start, and do not ask the owner questions about the request. ' +
-        `Answer in ONE short line: task ${job.id} is working on it and what it will produce. Nothing else: no progress commands, no explanation of routing` +
+      const note = TURN_NOTE + `[PROCURATOR ROUTING] This request ${duplicate ? 'is already with' : 'was handed to'} background task ${job.id} (${d.reason}${continues ? '; it continues ' + continues + ' and starts from its findings' : ''}). ` +
+        'Its result arrives in this chat. If the task needs a decision from the owner before it runs (a cost choice for heavy research, a sign-in), PROCURATOR sends that question itself. ' +
+        'In this reply: do NOT do the work, do NOT call work_start, and do not ask the owner questions about the request. ' +
+        `Answer in ONE short line: the request is with task ${job.id} and what it will produce. Do not say it is running, working or in progress. Nothing else: no progress commands, no explanation of routing` +
         (hint ? `, except this once today add: to get a quick answer in chat instead, start a message with "here:".` : '.');
       memo.set(key, {at: t, context: note, session: ctx.sessionKey});
       return {appendContext: note};

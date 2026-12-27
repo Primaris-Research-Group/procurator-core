@@ -5,7 +5,7 @@ import answer_route as ar
 
 
 def router(answer=None, taint=None, key='k', state=None):
-    st = state if state is not None else {}
+    st = state if state is not None else {'routing_mode': 'auto'}      # 0.59.9: these tests are about "auto" routing; "ask" is test_routing_0599.py
     calls = []
 
     def caller(k, text):
@@ -130,7 +130,7 @@ class ResearchRouting0564(unittest.TestCase):
     def test_research_or_a_report_on_a_known_matter_is_a_task_by_rule(self):
         r = ar.Router(key_reader=lambda: 'k', caller=lambda *a, **k: {'mode': 'chat', 'follow_up': True, 'deliverable': 'answer', 'specialist': False, 'sources': 1,
                                                                      'stakes': 'low', 'title': '', 'confidence': 0.9, 'reason': 'x'},
-                      state_get=lambda k, d=None: d, state_set=lambda k, v: None, now=lambda: 5.0,
+                      state_get=lambda k, d=None: 'auto' if k == 'routing_mode' else d, state_set=lambda k, v: None, now=lambda: 5.0,
                       matter_of=lambda text: {'matter': 'heating-repair', 'title': 'Heating repair'} if 'heating' in text.lower() else None)
         d = r.route(self.LONG)
         self.assertEqual((d['mode'], d['by'], d['matter']), ('task', 'rule', 'heating-repair'))

@@ -352,6 +352,22 @@ class WorkStore:
             db.execute('INSERT OR REPLACE INTO adopted(session_id,holder,owner_tab,task_tab,since) VALUES(?,?,?,?,?)',
                        (session_id, work['holder'], str(owner_tab or ''), str(task_tab or ''), self.now()))
 
+    # 0.59.10 (takeover.mjs): a background task took over work the chat was doing. The browsers that reply had opened become the
+    # task's: open ones only, never one another task holds, never the owner's own browser lent to a task. The plugin names them
+    # (ids the reply's own web_browser_open answered with); a browser the owner had open before is not among them.
+    def handover(self, holder, title, session_ids):
+        if not (holder_ok(holder) and str(holder).startswith('T-')):
+            raise ValueError('bad holder')
+        open_ = {x['id'] for x in self.open_sessions()}
+        bound, skipped = [], []
+        for sid in list(session_ids or [])[:4]:
+            if not isinstance(sid, str) or sid not in open_ or self.holder_of(sid) or self.adopted(sid):
+                skipped.append(sid if isinstance(sid, str) else '?')
+                continue
+            self.bind({'holder': holder, 'title': title}, sid, title)
+            bound.append(sid)
+        return {'bound': bound, 'skipped': skipped}
+
     def adopted(self, session_id):
         with self.db() as db:
             r = db.execute('SELECT * FROM adopted WHERE session_id=?', (session_id,)).fetchone()
@@ -378,7 +394,7 @@ class WorkStore:
     # ---------- broker actions ----------
     def call(self, action, args, privileged=False):
         a = args if isinstance(args, dict) else {}
-        if action in ('work_put', 'work_load', 'work_remove', 'work_release', 'work_get', 'work_list', 'work_archive', 'work_pin') and not privileged:
+        if action in ('work_put', 'work_load', 'work_remove', 'work_release', 'work_get', 'work_list', 'work_archive', 'work_pin', 'work_handover') and not privileged:
             raise ValueError('The work store is written by the plugin only.')
         if action == 'work_put':
             return self.put(a.get('task'))
@@ -399,6 +415,8 @@ class WorkStore:
             return self.archive(a['id']) if action == 'work_archive' else self.pin(a['id'], a.get('on') is not False)
         if action == 'work_release':
             return {'sessions': self.release(a.get('holder'))}
+        if action == 'work_handover':
+            return self.handover(a.get('holder'), str(a.get('title') or '')[:80], a.get('sessions'))
         if action == 'work_resource_free':
             m = str(a.get('machine') or '').lower()
             lane = {'mac': 'mac', 'pc': 'home', 'cloud': 'cloud'}.get(m)

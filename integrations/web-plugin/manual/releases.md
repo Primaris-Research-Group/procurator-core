@@ -12,17 +12,18 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
-| 0.59.8 | Dec 26 | Build material sent in the chat: source code in any encoding is read, a .zip or .tar is opened file by file; a code build can take files along (PROCURATOR-X 0.3.11) |
-| 0.59.7 (worker 1.9.6) | Dec 25 | A PC added with a join code answers to "pc"; order buttons are not payment forms; the vault gets past dead sign-in links and waits for human checks. Update each computer too |
-| 0.59.3 (mail 0.9.17) | Dec 23 | Calls turn on on a new server; an email leaves only from the approved address; iCloud replies go out, a failed send says why |
-| 0.59.2 (driver 0.48.1, worker 1.9.3, mail 0.9.16) | Dec 23 | Fixes from the first new owner's install: setup, installers, two Outlook mailboxes; lighter research |
+| 0.59.11 | Dec 27 | The assistant works in the chat; a task starts on request or for heavy work (`/routing`). $0.50 a reply, then "continue" or "assign an agent" (`/assign`). Change a running task (`/job T-12 tell …`); `/errors` |
+| 0.59.8 | Dec 26 | Build material sent in the chat: source code is read, a .zip or .tar is opened; a code build can take files along |
+| 0.59.7 (worker 1.9.6) | Dec 25 | A PC added with a join code answers to "pc"; order buttons are not payment forms; the vault gets past dead sign-in links. Update each computer too |
+| 0.59.3 (mail 0.9.17) | Dec 23 | Calls turn on on a new server; iCloud replies go out, a failed send says why |
+| 0.59.2 (driver 0.48.1, worker 1.9.3, mail 0.9.16) | Dec 23 | Fixes from the first new owner's install; lighter research |
 | 0.59.1 (mail 0.9.15, voice 0.10.0) | Dec 22 | Calls and Google on a new server; orders by phone (`/callme`); calls in Spanish |
-| 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing; Outlook writing in one step; long email records in Docs |
-| 0.58.9 | Dec 21 | One look everywhere; Settings › Appearance |
+| 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing; Outlook writing in one step |
+| 0.58.9 | Dec 21 | One look; Settings › Appearance |
 | 0.58.8 (mail 0.9.13, voice 0.9.2) | Dec 21 | Spanish from the first step: installers, setup, dashboard |
 | 0.58.7 (mail 0.9.12, voice 0.9.1) | Dec 21 | Spanish: `/language es`, approval cards, web pages |
 | 0.58.6 (mail 0.9.11) | Dec 21 | Long Google Docs corrected in place; every agent reads every research source; emails read in full. Email: reply, reply-all, forward, attachments, app-password mailboxes |
-| 0.58.5 | Dec 19 | Read-only tasks: "read only" or "stay on this site" is checked against what the task did; no review cards. A locked Mac pauses its task |
+| 0.58.5 | Dec 19 | "Read only" or "stay on this site" is checked against what the task did; no review cards. A locked Mac pauses its task |
 | 0.58.4 | Dec 17 | Pilot fixes: read-only tasks start by themselves on any browser; your saved email on sign-up forms |
 | 0.58.3 | Dec 16 | Fewer approval cards on routine errands: the task card also covers saving your own edits, ordinary ticks and a repeated step it names (quiz answers); `/cards all` brings every card back |
 | 0.58.2 (with 0.58.1) | Dec 16 | Chat on Haiku 5.5 (`/ai terra` back); `/budget` per reply; browser steps on the cheaper worker; `/meter cache`. A waiting task borrows your idle browser; one errand no longer cancels another |
