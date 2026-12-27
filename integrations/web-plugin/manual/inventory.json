@@ -78,6 +78,11 @@
    "description": "The answer bench: /answerbench \u00b7 /answerbench run CASE \u00b7 /answerbench show CASE \u00b7 /answerbench remove CASE"
   },
   {
+   "name": "assign",
+   "plugin": "web",
+   "description": "Give a request that stopped at its budget to a background agent, with everything already read: /assign \u00b7 /assign AGENT \u00b7 /assign AGENT MODEL"
+  },
+  {
    "name": "assistantemail",
    "plugin": "mail",
    "description": "Give the assistant its own email address: /assistantemail ADDRESS (add sendas for a domain address set up as a Gmail \"Send mail as\")."
@@ -90,7 +95,7 @@
   {
    "name": "budget",
    "plugin": "web",
-   "description": "Limits on one reply of your chat: /budget \u00b7 /budget turn SOFT HARD \u00b7 /budget usd AMOUNT \u00b7 /budget on|off"
+   "description": "Limits on one reply of your chat: /budget \u00b7 /budget turn SOFT HARD \u00b7 /budget usd AMOUNT \u00b7 /budget read on|off \u00b7 /budget on|off"
   },
   {
    "name": "buildapprove",
@@ -218,14 +223,14 @@
    "description": "What PROCURATOR is connected to, and what each connector may do"
   },
   {
-   "name": "handover",
-   "plugin": "web",
-   "description": "Handover: continue PROCURATOR research in Claude, ChatGPT or Codex. /handover T-12 \u00b7 matter NAME \u00b7 chat today \u00b7 prep T-12 \u00b7 send ID [zip] \u00b7 brief ID \u00b7 back ID \u00b7 return ID TEXT \u00b7 export ID \u00b7 end ID \u00b7 on|off"
-  },
-  {
    "name": "dashboard",
    "plugin": "web",
    "description": "Your private dashboard: /panel sends a sign-in link \u00b7 /panel logout signs out every device"
+  },
+  {
+   "name": "drivehealth",
+   "plugin": "web",
+   "description": "Health and home details in your own Google Drive: /drivehealth \u00b7 /drivehealth on \u00b7 /drivehealth off"
   },
   {
    "name": "effort",
@@ -236,6 +241,11 @@
    "name": "emailsite",
    "plugin": "web",
    "description": "Email links opening on another website: /emailsite (list) \u00b7 /emailsite SENDER SITE (e.g. /emailsite hospitalco.example hospitalco-benefits.example) \u00b7 /emailsite SENDER off"
+  },
+  {
+   "name": "errors",
+   "plugin": "web",
+   "description": "The last replies that failed, each with its code and cause: /errors"
   },
   {
    "name": "eventroute",
@@ -251,6 +261,11 @@
    "name": "gsearch",
    "plugin": "web",
    "description": "Google Search (Gemini grounding): /gsearch \u00b7 on|off \u00b7 cap N \u00b7 budget AMOUNT \u00b7 finder on|off \u00b7 forget g#N"
+  },
+  {
+   "name": "handover",
+   "plugin": "web",
+   "description": "Handover: continue PROCURATOR research in Claude, ChatGPT or Codex. /handover T-12 \u00b7 matter NAME \u00b7 chat today \u00b7 prep T-12 \u00b7 send ID [zip] \u00b7 brief ID \u00b7 back ID \u00b7 return ID TEXT \u00b7 export ID \u00b7 end ID \u00b7 on|off"
   },
   {
    "name": "healthadult",
@@ -378,9 +393,14 @@
    "description": "Open a Chrome window on a home machine to sign in to a site once: /homesignin leaveco [mac|pc], /homesignin hotels.com, or /homesignin NAME https://site.com/ [mac|pc] for a new website."
   },
   {
+   "name": "idioma",
+   "plugin": "web",
+   "description": "Cambiar el idioma de PROCURATOR: /idioma es (Espa\u00f1ol) o /idioma en (English)."
+  },
+  {
    "name": "job",
    "plugin": "web",
-   "description": "One background task: progress, notes, result. /job T-7 \u00b7 /job T-7 full \u00b7 /job T-7 notes (every note as a file) \u00b7 /job T-7 packet (the records it kept) \u00b7 /job T-7 draft \u00b7 /job T-7 records N \u00b7 /job T-7 pin|unpin \u00b7 /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE \u00b7 /job T-7 auto \u00b7 /job T-7 close (a task waiting for you) \u00b7 /job T-7 run (heavy research: run it here) \u00b7 /job T-7 matter NAME"
+   "description": "One background task: progress, notes, result. /job T-7 \u00b7 /job T-7 tell WHAT CHANGES (change a running task) \u00b7 /job T-7 full \u00b7 /job T-7 notes (every note as a file) \u00b7 /job T-7 packet (the records it kept) \u00b7 /job T-7 draft \u00b7 /job T-7 records N \u00b7 /job T-7 pin|unpin \u00b7 /job T-7 agent|model|effort|helpers"
   },
   {
    "name": "jobcancel",
@@ -398,6 +418,11 @@
    "description": "When this server's model keys expire: /keyexpiry (list) \u00b7 /keyexpiry anthropic 2027-06-01 \u00b7 /keyexpiry anthropic none"
   },
   {
+   "name": "language",
+   "plugin": "web",
+   "description": "Choose the language PROCURATOR writes to you in: /language es (Espa\u00f1ol) or /language en (English)."
+  },
+  {
    "name": "library",
    "plugin": "web",
    "description": "Your library: /library \u00b7 /library recent [N] \u00b7 /library auto on|off \u00b7 /library quiet on|off \u00b7 /library caption on|off \u00b7 /library save attachments on|off \u00b7 /library drive on|off|status|sync \u00b7 /library drive inbox set FOLDER_LINK|status|pull|off \u00b7 /library outputs on|off \u00b7 /library encrypt on|off|stat"
@@ -406,6 +431,11 @@
    "name": "livereveal",
    "plugin": "web",
    "description": "Allow the dashboard Live view to show masked parts of one task: /livereveal CODE (from the request message)"
+  },
+  {
+   "name": "llamame",
+   "plugin": "voice",
+   "description": "PROCURATOR le llama ahora a su celular."
   },
   {
    "name": "mailautocc",
@@ -555,7 +585,7 @@
   {
    "name": "routing",
    "plugin": "web",
-   "description": "Whether work requests start as background tasks by themselves: /routing \u00b7 /routing off \u00b7 /routing auto"
+   "description": "Who does the work, the chat or a background task: /routing \u00b7 /routing ask \u00b7 /routing auto \u00b7 /routing off \u00b7 /routing takeover on|off"
   },
   {
    "name": "setup",
@@ -606,11 +636,6 @@
    "name": "spendcap",
    "plugin": "web",
    "description": "Show or set the most the bot may spend on one purchase: /spendcap or /spendcap 500"
-  },
-  {
-   "name": "drivehealth",
-   "plugin": "web",
-   "description": "Health and home details in your own Google Drive: /drivehealth \u00b7 /drivehealth on \u00b7 /drivehealth off"
   },
   {
    "name": "spendcard",
@@ -743,19 +768,9 @@
    "description": "Start (or redo) the short welcome interview: your name, pronouns, city, work, what you want help with."
   },
   {
-   "name": "language",
+   "name": "x",
    "plugin": "web",
-   "description": "Choose the language PROCURATOR writes to you in: /language es (Espa\u00f1ol) or /language en (English)."
-  },
-  {
-   "name": "idioma",
-   "plugin": "web",
-   "description": "Cambiar el idioma de PROCURATOR: /idioma es (Espa\u00f1ol) o /idioma en (English)."
-  },
-  {
-   "name": "llamame",
-   "plugin": "voice",
-   "description": "PROCURATOR le llama ahora a su celular."
+   "description": "Talk to the PROCURATOR-X agent (its own conversation; it shares decisions with this chat): /x <message>"
   },
   {
    "name": "xconfirm",
@@ -763,19 +778,14 @@
    "description": "Apply a proposed change from a conversation: /xconfirm OP CODE (the line in the CHANGE REVIEW)"
   },
   {
-   "name": "x",
+   "name": "xproposals",
    "plugin": "web",
-   "description": "Talk to the PROCURATOR-X agent (its own conversation; it shares decisions with this chat): /x <message>"
+   "description": "Changes proposed in conversations, and their state: /xproposals [RUN]"
   },
   {
    "name": "xrun",
    "plugin": "web",
    "description": "Talk to one Master Run's own conversation: /xrun ID <message>"
-  },
-  {
-   "name": "xproposals",
-   "plugin": "web",
-   "description": "Changes proposed in conversations, and their state: /xproposals [RUN]"
   }
  ],
  "tools": [
@@ -1200,16 +1210,16 @@
    "plugin": "mail"
   },
   {
+   "name": "mail_attachment_to_media",
+   "plugin": "web"
+  },
+  {
    "name": "mail_cancel_draft",
    "plugin": "mail"
   },
   {
    "name": "mail_create_draft",
    "plugin": "mail"
-  },
-  {
-   "name": "mail_attachment_to_media",
-   "plugin": "web"
   },
   {
    "name": "mail_get_draft",
@@ -1496,6 +1506,14 @@
    "plugin": "web"
   },
   {
+   "name": "shared_context_save",
+   "plugin": "web"
+  },
+  {
+   "name": "shared_context_search",
+   "plugin": "web"
+  },
+  {
    "name": "sms_cancel",
    "plugin": "mail"
   },
@@ -1510,14 +1528,6 @@
   {
    "name": "sms_status",
    "plugin": "mail"
-  },
-  {
-   "name": "shared_context_save",
-   "plugin": "web"
-  },
-  {
-   "name": "shared_context_search",
-   "plugin": "web"
   },
   {
    "name": "social_accounts",
@@ -1729,6 +1739,14 @@
   },
   {
    "name": "work_status",
+   "plugin": "web"
+  },
+  {
+   "name": "work_steer",
+   "plugin": "web"
+  },
+  {
+   "name": "work_stop",
    "plugin": "web"
   },
   {

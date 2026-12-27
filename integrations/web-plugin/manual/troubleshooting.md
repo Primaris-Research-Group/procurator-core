@@ -4,7 +4,7 @@ title: Troubleshooting: symptom, meaning, what to do
 audience: both
 status: reference
 keywords: [troubleshoot, problem, error, not working, broken, stuck, failed, help, why, refused, nothing happens, no reply, slow]
-commands: [/stop, /stopall, /jobs, /job, /webshot, /webtakeover, /webresolve, /webcontinue, /activity, /webstats, /manual, /keyexpiry, /webguard]
+commands: [/stop, /stopall, /jobs, /job, /webshot, /webtakeover, /webresolve, /webcontinue, /activity, /webstats, /manual, /keyexpiry, /webguard, /errors]
 tools: [procurator_manual]
 since: 0.20.0
 ---
@@ -14,6 +14,11 @@ Find your symptom; each row names the topic with the details (`/manual TOPIC`). 
 | Symptom | Likely cause | What to do | Topic |
 |---|---|---|---|
 | No reply | A long turn is running, or the gateway restarted | Wait a minute; `/stop` ends the turn; `/jobs` shows what runs | start |
+| A reply ends with "PROCURATOR error" and a code | The reply failed. The message says what happened, what had already run and what to do. P-CTX-1: it read more than one model call holds. P-CTX-2: the conversation is too long. P-MOD-429, P-MOD-BILL, P-MOD-AUTH, P-MOD-5XX: the AI provider (rate limit, billing, key, outage). P-TIME: out of time. P-NET: a connection dropped. P-RUN-0: anything else | Follow the "Next" line, usually "continue". `/errors` lists the last failed replies | settings |
+| "Auto-compaction failed before the next model request" | The chat system's own line for P-CTX-1. Until 0.59.8 a reply that read a long document in pieces was lost this way | Say "continue". A reply now stops reading at the limit ("PROCURATOR READING LIMIT"), writes up what it has and goes on when you say "continue". The usual cause was several long pages read in one step | work |
+| A message sent while the assistant was working was folded into its reply | That is how the chat system handles it | A correction belongs there. For a separate request: `/routing takeover on` | settings |
+| A running task is doing the wrong thing | It cannot see your later messages by itself | Tell the assistant what should change, or `/job T-12 tell WHAT CHANGES`; `/jobcancel T-12` stops it | work |
+| The assistant will not start a background task | `/routing ask` (the default): a task starts only on your word | Say "as a background task" in the request, or `/routing auto` | work |
 | "I couldn't confirm the reply reached Telegram" (or "couldn't send the reply") | Telegram did not confirm that the answer arrived. The line is the chat system's own | Nothing: within seconds the answer is sent again under "Telegram did not confirm my last answer" (it may then show twice). If it does not come, ask again. Administrator: the reason is in `delivery-log.jsonl` | start |
 | It says it did something you cannot see | It may have only prepared it | `/activity`; `/job T-N`; a send needs your approval line | approvals |
 | Approval line refused: "does not match" | The action changed or the line was cut | Ask for a fresh review; copy with the button | approvals |

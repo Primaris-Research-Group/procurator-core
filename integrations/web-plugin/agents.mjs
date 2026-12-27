@@ -114,11 +114,13 @@ export class AgentsSide {
   // model is never its verifier. Health: Anthropic models only.
   // 0.57.3 (owner decision, Dec 11): outside health, the check runs on the other family's mid tier (Sonnet, Sol); the top tier (Opus,
   // Astra) checks only text that leaves the box (a letter, a filing, a message to a party). Health keeps the Dec 6 rule.
-  otherFamily(leadRef, {health = false, stakes = null, leaves = false} = {}) {
+  // 0.59.9 (owner decision, Dec 26): nothing above Sonnet or Sol unless the owner names the model. The check runs on the mid tier
+  // whatever the stakes; the top tier (Opus, Astra) is only what is left when the mid tier cannot run or is the lead's own model.
+  otherFamily(leadRef, {health = false} = {}) {
     const lead = leadRef || this.chatRef();
-    if (health) return (stakes === 'medium' || stakes === 'low' ? ['sonnet', 'opus'] : ['opus', 'sonnet']).filter(n => this.models[n] && this.models[n].ref !== lead);
-    const claude = leaves ? ['opus', 'sonnet'] : ['sonnet', 'opus'];
-    const chain = familyOf(lead) !== 'anthropic' ? claude : leaves ? ['astra', 'sol', 'argon', ...claude] : ['sol', 'argon', 'astra', ...claude];
+    const claude = ['sonnet', 'opus'];
+    if (health) return claude.filter(n => this.models[n] && this.models[n].ref !== lead);
+    const chain = familyOf(lead) !== 'anthropic' ? claude : ['sol', 'argon', 'astra', ...claude];
     return chain.filter(n => this.models[n] && this.models[n].ref !== lead);
   }
   // A model name from a setup -> {name, ref, label, family, efforts}. leadRef: the lead's resolved ref (for other-family).

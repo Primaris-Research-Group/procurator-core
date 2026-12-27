@@ -99,7 +99,7 @@ class Rewrites(unittest.TestCase):
         def caller(k, text):
             calls.append(text)
             return answer
-        r = ar.Router(key_reader=lambda: 'k', caller=caller, state_get=lambda k, d=None: d, state_set=lambda k, v: None, now=lambda: 5.0)
+        r = ar.Router(key_reader=lambda: 'k', caller=caller, state_get=lambda k, d=None: 'auto' if k == 'routing_mode' else d, state_set=lambda k, v: None, now=lambda: 5.0)
         r.calls = calls
         return r
 
@@ -165,7 +165,7 @@ class MatterWork(unittest.TestCase):
         def caller(k, text):
             calls.append(text)
             return answer
-        r = ar.Router(key_reader=lambda: key, caller=caller, state_get=lambda k, d=None: d, state_set=lambda k, v: None, now=lambda: 5.0, matter_of=m.pointer)
+        r = ar.Router(key_reader=lambda: key, caller=caller, state_get=lambda k, d=None: 'auto' if k == 'routing_mode' else d, state_set=lambda k, v: None, now=lambda: 5.0, matter_of=m.pointer)
         r.calls = calls
         return r
 

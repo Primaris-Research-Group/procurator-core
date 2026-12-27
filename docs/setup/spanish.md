@@ -1,7 +1,7 @@
 ---
 title: PROCURATOR in Spanish (Español)
 product: core
-release: 0.59.8
+release: 0.59.11
 status: tested
 audience: owner
 ---

@@ -1,0 +1,40 @@
+{
+ "about": "0.59.9: sentences both sides of routing must read the same way (web/answer_route.py and web-plugin/quality.mjs).",
+ "asks": [
+  "Research the venue question for the Northgate matter as a background task, use opus",
+  "make it a task",
+  "run this in the background please",
+  "Hazlo como tarea en segundo plano",
+  "Start a task to compare the three leases",
+  "Please summarize the Harbor guidelines in the background and send me the manual",
+  "do this as a new task",
+  "Can you start a background task for the whole chart review?",
+  "Review all eight letters and build the timeline, as a task"
+ ],
+ "not_asks": [
+  "Can you review these guidelines in depth and then fold them into a personal manual for me to refer to and become familiar with the project?",
+  "This is not a heavy research task. This is just summerizing project guidelines. Use terra 6.1 instead with no verified",
+  "Can you do the review yourself and not assign it as a background task?",
+  "What tasks are running in the background?",
+  "did you start a task?",
+  "I am interested in a job at Example Labs, draft a cover letter",
+  "help me with a task list for tomorrow morning please",
+  "Is the background task done yet?",
+  "Continue the task please",
+  "I need to do some deep work today, block my calendar",
+  "cancel the background task T-160",
+  "the background task finished, what did it find",
+  "¿Qué tareas hay en segundo plano?",
+  "hazlo tú mismo",
+  "use opus for this one and tell me what the notice period is under the lease",
+  "here: draft the reply to the panel"
+ ],
+ "refusals": [
+  "Can you do the review yourself and not assign it as a background task?",
+  "do it yourself please",
+  "don't hand this off, just summarize it",
+  "summarize it here, not as a task",
+  "hazlo tú mismo",
+  "no lo asignes, léelo y dime"
+ ]
+}

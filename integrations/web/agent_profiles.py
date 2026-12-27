@@ -712,6 +712,9 @@ class Agents:
         helpers_owner = a.get('origin') == 'custom' or (a['id'] in self.builtins and 'helpers' in self.settings_of(a['id'])[0])
         pick = {**pick, 'shape': shape['shape'], 'helpers_owner': helpers_owner}
         setup = self.tuner.tune(a, pick, hints=hints, health=is_health, models=models(), free_helpers=4)
+        heavy = estimate.get('heavy') if isinstance(estimate, dict) and estimate.get('heavy') in self.HEAVY else None
+        if not packet:
+            setup = self.apply_ceiling(setup, hints, heavy=heavy, health=is_health)
         if not (is_health or packet):
             setup['guard'] = {'v': 1, 'shape': setup.get('shape') or 'analysis', 'why': shape['why'], 'window': shape['window'],
                               'records_cap': work_shape.RECORD_CAPS['transfer' if setup.get('shape') == 'transfer' else 'research' if (pick['research'] or pick['deep']) else 'analysis'],
@@ -757,7 +760,49 @@ class Agents:
         problems = self.setup_problems(setup)
         if problems:
             raise AgentError('Refused: ' + '; '.join(problems) + '.')
+        if not packet:
+            setup = self.apply_ceiling(setup, hints, heavy=heavy, health=is_health)      # setup_problems may have named Opus as a health task's check
         self.log_pick(task, pick, a['id'], request, is_health, matter)
+        return setup
+
+    # 0.59.9 (owner, Dec 26): for heavy work "a sonnet or sol model is recommended (nothing higher, anything higher would only
+    # occur if specifically requested by the user, otherwise sonnet and sol high effort are enough)". On Dec 26 a guidelines summary
+    # was planned on Fable with four helpers because the request said "in depth". A model above the mid tier is now used only when
+    # the owner names it for the task (hints.model: in the request, /job T-N model, the dashboard). Heavy work (the routing step says
+    # which kind) leads on Sonnet, or Sol when the agent leads on a GPT model, at high effort unless the owner set an effort.
+    CEILING = {'opus': 'sonnet', 'fable': 'sonnet', 'astra': 'sol'}
+    HEAVY = ('legal', 'research', 'documents')
+
+    def apply_ceiling(self, setup, hints, heavy=None, health=False):
+        hints = hints if isinstance(hints, dict) else {}
+        reasons = setup.setdefault('reasons', {})
+        named = str(hints.get('model') or '').lower()
+        lead = setup.get('lead') or {}
+        was = lead.get('model')
+        if not named:
+            if was in self.CEILING:
+                lead['model'] = self.CEILING[was]
+                reasons['model'] = '%s: nothing above Sonnet or Sol unless you name the model (this agent would have used %s)' % (lead['model'], was)
+            elif heavy in self.HEAVY and was not in ('sonnet', 'sol'):
+                lead['model'] = 'sonnet' if health or family(was) != 'openai' else 'sol'
+                reasons['model'] = '%s: heavy work (%s) runs on Sonnet or Sol' % (lead['model'], heavy)
+        if heavy in self.HEAVY and hints.get('effort') not in EFFORTS:
+            if lead.get('effort') != 'high':
+                lead['effort'] = 'high'
+            reasons['effort'] = 'high: heavy work (%s); nothing higher unless you set it' % heavy
+        elif hints.get('effort') not in EFFORTS and lead.get('effort') in ('xhigh', 'max'):
+            lead['effort'] = 'high'
+            reasons['effort'] = 'high at most unless you set it (0.59.9: "research this" no longer runs above high)'
+        for role in ('helpers', 'verifier'):
+            part = setup.get(role) or {}
+            m = part.get('model')
+            if m in self.CEILING and self.CEILING[m] != lead.get('model'):       # the check never runs on the lead's own model
+                part['model'] = self.CEILING[m]
+        for key in ('economy_model', 'draft_model', 'routine_model'):
+            if setup.get(key) in self.CEILING:
+                setup[key] = self.CEILING[setup[key]]
+        if heavy in self.HEAVY:
+            setup['heavy'] = heavy
         return setup
 
     def setup_problems(self, setup):

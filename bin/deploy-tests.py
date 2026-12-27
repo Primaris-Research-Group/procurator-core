@@ -1152,6 +1152,50 @@ def section_b():
         return 'a step with no approved sign-in is refused; the tool carries step (look, click, fill, select, done)'
     check('B11', 'Sign-in second step: only inside an approved vault sign-in (0.53.3)', b11, blocker=True)
 
+    def b14():
+        # 0.59.9: files only, as B13.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        route, quality, econ, work = at('integrations/web/answer_route.py'), at('integrations/web-plugin/quality.mjs'), at('integrations/web-plugin/economy.mjs'), at('integrations/web-plugin/deepwork.mjs')
+        expect("MODES = ('ask', 'auto', 'off')" in route and 'NOT_TASK' in route, 'the server still starts background tasks by itself')
+        expect('dw.askPolicy' in quality and 'START_REFUSED' in work, 'the chat can still start a background task the owner did not ask for')
+        expect('fit(key, name, out)' in econ and 'READ_TEXT' in econ, 'the reading of one reply is not metered')
+        expect(os.path.exists(os.path.join(BASE, 'integrations/web-plugin/turnfail.mjs')), 'a failed reply gets no code')
+        return 'the assistant does the work, the reading of one reply is metered, a failed reply gets a code'
+    check('B14', 'Work in the chat, the reading limit, error codes (0.59.9)', b14)
+
+    def b15():
+        # 0.59.10: files and the gateway's settings, as B13.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        work, econ, fail_, route = at('integrations/web-plugin/deepwork.mjs'), at('integrations/web-plugin/economy.mjs'), at('integrations/web-plugin/turnfail.mjs'), at('integrations/web/answer_route.py')
+        expect('MAX_SESSIONS = 6' in work and "tool('work_steer'" in work and "tool('work_stop'" in work, 'a running task cannot be changed or stopped from the chat')
+        expect('noteUsage' in econ and 'estCPT' in econ, 'the reading limit does not follow the gateway')
+        expect('failureOf' in fail_, 'a provider error inside a reply is not reported')
+        expect(os.path.exists(os.path.join(BASE, 'integrations/web-plugin/takeover.mjs')) and "'answer_relate'" in route, 'takeover is missing')
+        c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        allow = set((c.get('tools') or {}).get('alsoAllow') or [])
+        expect({'work_steer', 'work_stop'} <= allow, 'the gateway does not allow work_steer and work_stop')
+        lane = int(((c.get('agents') or {}).get('defaults') or {}).get('maxConcurrent') or 0)
+        return 'tasks can be changed and stopped from the chat; the gateway runs %d turns at once (%d background work sessions)' % (lane, max(1, min(6, lane - 2)) if lane else 2)
+    check('B15', 'Six at once, change a running task, takeover (0.59.10)', b15)
+
+    def b16():
+        # 0.59.11: files, the gateway's settings, and the reply budget as it counts now.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        econ, assign, take = at('integrations/web-plugin/economy.mjs'), at('integrations/web-plugin/assign.mjs'), at('integrations/web-plugin/takeover.mjs')
+        expect('usd: 0.5' in econ and 'LONG_SHARE' in econ, 'the reply budget is not the new one')
+        expect('reply-progress.json' in assign and 'noteChunks' in take, 'an over-budget reply is not kept for an agent')
+        expect("'before_tool_call'" in take, 'takeover does not see the steps of other plugins')
+        c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        m = (((c.get('agents') or {}).get('entries') or {}).get('main') or {}).get('model') or {}
+        chat = m.get('primary') if isinstance(m, dict) else m
+        try:
+            b = json.load(open(os.path.join(BASE, 'state/procurator-admin/turn-budget.json')))
+        except (OSError, ValueError):
+            b = {}
+        usd = b.get('usd', 0.5) if b.get('v') == 2 else 0.5
+        return 'one reply may spend $%.2f, then "continue" or "assign an agent"; the chat runs on %s' % (usd, chat)
+    check('B16', 'Reply budget, progress saved, assign an agent (0.59.11)', b16)
+
 
 # ================= C/D preflight =================
 def busy():

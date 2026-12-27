@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.59.8)
+title: What is proven, tested and not proven (release 0.59.11)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -17,18 +17,19 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Dashboard usage: tokens | Proven | Within 3% of the provider consoles, Nov 26 to Dec 2 |
 | Dashboard cost: estimates, sources, per model | Tested | 0.56.0 |
 | Dashboard (guide: /manual dashboard) | Partly proven | Dec 3 battery, findings fixed; security rows not run |
-| Approval fingerprints (full hash), owner-socket check | Tested | 0.55.2 |
+| Approval fingerprints, owner-socket check | Tested | 0.55.2 |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
+| A reply over budget handed to an agent (`/assign`) | Tested | 0.59.11; not live |
 | PRESS AGAIN card; the page read again 5, 15 and 45 s after a press | Tested | 0.56.1: lab page in real Chrome; not live |
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
 | 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, Windows installer, heavy research asked first, fewer cards, locked-Mac pause | Tested | Not live; the lock pause simulated |
-| Page vision: a picture read at full size | Tested | 0.57.0, real Chrome; no live medical image |
-| Routines: an approved step runs with fewer cards (`/manual routines`) | Tested | 0.57.0: test pages and a software passkey; none learned or run live |
+| Page vision: a picture at full size | Tested | 0.57.0; no live medical image |
+| Routines: fewer cards for an approved step (`/manual routines`) | Tested | 0.57.0: test pages; none run live |
 | Offline machine: last check-in, what was using it | Tested | 0.57.0 |
 | After the vault's password, verification finishes in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not live |
 | The vault opens its own browser without a first page read | Tested | 0.56.1; not yet live |
-| Page watch on the Mac and PC (a runaway page is reloaded) | Tested | 0.56.1: lab pages |
+| Page watch on the Mac and PC | Tested | 0.56.1: lab pages |
 | Salesforce sites and native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab; not yet live |
 | The read names a page's platform (Salesforce, Microsoft, ServiceNow, SAP, Oracle) | Tested | marker pages only; only Salesforce has a lab |
 | Credit applications refused; errand search typing and removals need no extra cards | Tested | 0.56.1; not live |

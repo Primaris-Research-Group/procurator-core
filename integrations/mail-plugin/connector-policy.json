@@ -1385,6 +1385,16 @@
    "connector": "background-work",
    "risk": "read"
   },
+  "work_steer": {
+   "class": "general",
+   "connector": "background-work",
+   "risk": "own_write"
+  },
+  "work_stop": {
+   "class": "general",
+   "connector": "background-work",
+   "risk": "own_write"
+  },
   "work_suggest_agent": {
    "class": "general",
    "connector": "background-work",

@@ -46,9 +46,9 @@ class ConfigureTests(unittest.TestCase):
         from unittest import mock
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop('PROCURATOR_MAX_CONCURRENT', None)
-            self.assertEqual([cg.max_concurrent(m) for m in (1900, 3900, 5400, 5900, 7400, 7900, 15900)], [2, 2, 2, 4, 4, 6, 6])
+            self.assertEqual([cg.max_concurrent(m) for m in (1900, 3900, 5400, 5900, 7400, 7900, 15900)], [2, 2, 2, 4, 4, 8, 8])      # 0.59.10: 8 from 7.5 GB (six work sessions, the chat, calls); it was 6
             self.assertEqual(cg.max_concurrent(3900, {'agents': {'defaults': {'maxConcurrent': 5}}}), 5)
-            self.assertEqual(cg.max_concurrent(7900, {'agents': {'defaults': {'maxConcurrent': 1}}}), 6)
+            self.assertEqual(cg.max_concurrent(7900, {'agents': {'defaults': {'maxConcurrent': 1}}}), 8)
             self.assertEqual(cg.max_concurrent(3900, {'agents': {'defaults': {'maxConcurrent': 'x'}}}), 2)
         with mock.patch.dict(os.environ, {'PROCURATOR_MAX_CONCURRENT': '3'}):
             self.assertEqual(cg.max_concurrent(15900), 3)

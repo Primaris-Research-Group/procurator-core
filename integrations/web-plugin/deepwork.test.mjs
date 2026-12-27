@@ -95,7 +95,8 @@ test('after a gateway restart, a job that was running resumes in a new leg from 
 });
 
 test('a job that makes no progress twice in a row stops and tells the owner what it had', async () => {
-  const h = harness({script: async () => ({status: 'error', error: 'model overloaded'})});
+  // 0.59.10: "overloaded" and a rate limit are waited out for a minute first (tasks05910.test.mjs); this is any other failure
+  const h = harness({script: async () => ({status: 'error', error: 'the model returned nothing'})});
   h.dw.start({title: 'Stuck job', request: 'Something that cannot be done at all today'});
   await settle(h.dw);
   const j = h.dw.get('T-1');
@@ -218,7 +219,7 @@ test('every chat turn carries the hand-off rule; running jobs ride along with th
   assert.equal(r.appendSystemContext, GUIDANCE); assert.equal(r.appendContext, undefined);
   p.h.dw.start({title: 'Visible job', request: 'Something long running in the background'});
   r = p.hooks.before_prompt_build({}, ctx);
-  assert.match(r.appendContext, /BACKGROUND TASKS:\nT-1 running 0 min, work session \d, 0 notes: Visible job/);
+  assert.match(r.appendContext, /BACKGROUND TASKS \(1 of 2 work sessions busy; change a running one with work_steer, stop one the owner asks to stop with work_stop\):\nT-1 running 0 min, work session \d, 0 notes: Visible job/);
   // 0.52.2: the same lines are not added to the conversation twice (turnblocks.mjs); what the conversation shows decides.
   const shown = [{role: 'user', content: 'earlier message\n\n' + r.appendContext}];
   const again = p.hooks.before_prompt_build({prompt: 'next', currentUserMessageId: 'dw-u2', messages: shown}, ctx);
@@ -327,7 +328,7 @@ test('0.39.1: a turn the owner stopped is never restarted as a job; only a real 
 import {slotsFor, partText, MAX_PARTS} from './deepwork.mjs';
 
 test('0.47.0: capacity follows the gateway\'s limit and leaves the chat and browser-task steps a slot each (packets share the pool)', async () => {
-  assert.equal(slotsFor(6), 4); assert.equal(slotsFor(2), 1); assert.equal(slotsFor(4), 2); assert.equal(slotsFor(12), 4); assert.equal(slotsFor(undefined), 2); assert.equal(slotsFor('x'), 2);
+  assert.equal(slotsFor(6), 4); assert.equal(slotsFor(2), 1); assert.equal(slotsFor(4), 2); assert.equal(slotsFor(12), 6); assert.equal(slotsFor(8), 6);   // 0.59.10: six at most, it was four assert.equal(slotsFor(undefined), 2); assert.equal(slotsFor('x'), 2);
   const release = [];
   const h = harness({script: async (leg, key, msg, dw) => { await new Promise(r => release.push(r)); await dw.finish(key, {status: 'done', result: 'Finished job result text for ' + key}); }});
   for (const n of ['one', 'two', 'three', 'four', 'five']) h.dw.start({title: n, request: n + ' long request for capacity'});
@@ -489,7 +490,7 @@ test('0.42.0: deep_work_start takes parts (closed schema), and /jobs shows how m
   assert.equal(out.helpers, 2);
   assert.match(GUIDANCE, /also pass parts \(2-4/);
   const jobs = commands.find(c => c.name === 'jobs');
-  assert.match((await jobs.handler({args: ''})).text, /Up to 3 work sessions at the same time, task packets included \(the server runs 6 at once; one stays free for this chat and one for browser-task steps\)\. Effort: same as their model\./);
+  assert.match((await jobs.handler({args: ''})).text, /\d of 3 work sessions busy, task packets and helpers included \(the server runs 6 at once; one stays free for this chat and one for browser-task steps; 6 at once takes a server that runs 8\)\. Effort: same as their model\./);
 });
 
 test('0.49.3: a task finished over a week ago is archived, not deleted; /job and work_get still read it', async () => {

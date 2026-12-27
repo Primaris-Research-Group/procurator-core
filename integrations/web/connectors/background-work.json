@@ -1,7 +1,7 @@
 {
  "manifest_version": 2,
  "id": "background-work",
- "version": "1.2.0",
+ "version": "1.3.0",
  "title": "Background work (work engine tasks)",
  "description": "Heavy multi-source work runs as a durable background task in bounded, checkpointed work sessions, and its result is sent to the owner. Tasks and task packets share one pool of work sessions; the browser is held by the task that opened it, and others wait for it. Same tools and approvals as the chat; nothing is sent without approval. The deep_work_* names are kept for one release.",
  "class": "general",
@@ -34,6 +34,12 @@
   },
   "work_get": {
    "risk": "read"
+  },
+  "work_steer": {
+   "risk": "own_write"
+  },
+  "work_stop": {
+   "risk": "own_write"
   },
   "work_note": {
    "risk": "own_write"

@@ -184,7 +184,8 @@ test('system text and conversation helpers', () => {
   assert.equal(recentTurns({messages: []}, REQUEST), '');
 });
 
-function plugin(h, {route = () => ({mode: 'task', title: 'Deposit dispute reply', reason: 'a draft, specialist work, high stakes'}), now = () => 1000} = {}) {
+// 0.59.9: the broker of these tests answers as "auto" routing does (a task by itself); "ask" routing is routing0599.test.mjs.
+function plugin(h, {route = () => ({mode: 'task', policy: 'auto', title: 'Deposit dispute reply', reason: 'a draft, specialist work, high stakes'}), now = () => 1000} = {}) {
   const tools = [], commands = {}, hooks = {}, routed = [];
   const api = {registerTool: t => tools.push(t), registerCommand: c => { commands[c.name] = c; }, on: (name, fn, opts) => { hooks[name] = [fn, opts]; }};
   const call = async (action, args, privileged) => { if (action === 'answer_route') { routed.push(args); return route(args); } return h.call(action, args, privileged); };
@@ -200,7 +201,7 @@ test('routing in code: the harness starts the task, tells the chat model, and do
   const p = plugin(h);
   assert.deepEqual(p.hooks.before_prompt_build[1], {priority: 75, registrationId: 'procurator-answer-routing'});
   const out = await p.say(REQUEST, [{role: 'user', content: 'Which panel wrote to me?'}, {role: 'assistant', content: 'Small Claims Court, on Sept 30.'}, {role: 'user', content: REQUEST}]);
-  assert.match(out.appendContext, /\[PROCURATOR ROUTING\] This request was started as background task T-1 \(a draft, specialist work, high stakes\)/);
+  assert.match(out.appendContext, /\[PROCURATOR ROUTING\] This request was handed to background task T-1 \(a draft, specialist work, high stakes\)/);
   assert.match(out.appendContext, /do NOT call work_start/);
   assert.equal(p.routed[0].last_reply, 'Small Claims Court, on Sept 30.');
   const again = await p.say(REQUEST);                                  // the same message after a tool result in the same turn
@@ -275,8 +276,8 @@ test('tools and commands: the four tools pass through; /routing, /matter, /weak,
   assert.deepEqual(seen.at(-1), ['web_read', {url: 'https://example.org/a', task: 'T-4', session_kind: 'job'}, false]);
   assert.match((await named[4].execute('id', {base_date: '2026-09-30', days: 21})).content[0].text, /2026-10-21/);
   assert.deepEqual(seen.at(-1), ['date_calc', {base_date: '2026-09-30', days: 21}, false]);          // the model's own socket
-  assert.match(await p.run('routing', ''), /Routing: auto\. Since the last restart: 2 started as tasks, 9 kept in chat/);
-  assert.match(await p.run('routing', 'off'), /Routing off/);
+  assert.match(await p.run('routing', ''), /^Routing: auto\. [\s\S]*Since the last restart: 2 started as tasks, 9 kept in chat/);
+  assert.match(await p.run('routing', 'off'), /^Routing: off/);
   assert.deepEqual(seen.at(-1), ['routing_set', {mode: 'off'}, true]);
   assert.match(await p.run('matter', 'legal-matter'), /Review Board appeal: Oct 21, 2026 \(Wednesday\), PASSED 32 days ago\. 21 calendar days after 2026-09-30 under R\. 1:20A-3\(d\)/);
   assert.match(await p.run('matter', 'legal-matter fact Refund sought = $16,000'), /Saved in legal-matter: Refund sought/);
