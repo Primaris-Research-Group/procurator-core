@@ -8,7 +8,7 @@ only in `secrets/accounts/<id>.json` (mode 0600, never in chat, logs, the model 
 
 | Provider | Password to make | Live from the box | Needs the Mac companion | Needs Google sign-in |
 |---|---|---|---|---|
-| Apple (iCloud) | App-specific password: account.apple.com › Sign-In and Security › App-Specific Passwords | Mail (IMAP), Calendar (CalDAV), Contacts (CardDAV); Send when the host can reach port 587 | Reminders, Notes, iMessage, Send when the host blocks SMTP | — |
+| Apple (iCloud) | App-specific password: account.apple.com › Sign-In and Security › App-Specific Passwords | Mail (IMAP), Calendar (CalDAV), Contacts (CardDAV); Send when the host can reach port 587 | iMessage, Send when the host blocks SMTP; Reminders, Notes, Drive and Photos open as icloud.com in your own browser (`/manual sites`) | — |
 | Google (Gmail) | App password: myaccount.google.com/apppasswords (2-Step Verification on; some Workspace accounts cannot make one) | Mail (IMAP), Send (SMTP) | — | Calendar, Contacts, Tasks, Drive files |
 
 Why two routes for Google: reading Gmail through the API needs **restricted** scopes (`gmail.readonly`, `gmail.modify`) which require Google's

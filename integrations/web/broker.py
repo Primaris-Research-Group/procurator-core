@@ -28,6 +28,7 @@ from project_sources import ProjectSources
 from site_logins import SiteLogins,looks_signed_out,in_scope,site_domain,browse_domain
 import site_policy
 import continue_as
+import icloud_web as ICW
 
 BASE=Path('/opt/procurator')
 # 0.38.6 (machine battery P0): overridable so a test rig can stand the broker up in a temp directory.
@@ -50,7 +51,8 @@ TERMINAL_SESSIONS={'COMPLETED','TIMED_OUT','ERROR','NOT_FOUND'}
 # those addresses answered "browser access to mail sites is disabled" and the assistant told the owner that every mail site was
 # blocked, while the Outlook reader (0.40.0) is built to run in exactly that browser. Outlook's mail hosts (OUTLOOK_HOSTS) now open
 # like any signed-in site; Gmail and iCloud stay with the mail tools, and each refusal says which tool reads that mailbox.
-MAIL_DOMAINS=('gmail.com','mail.google.com','icloud.com','mail.yahoo.com')
+# 0.59.16: icloud.com is off the list: only its mail page is mail (icloud_web.py; on the owner's own Mac or PC).
+MAIL_DOMAINS=('gmail.com','mail.google.com','mail.yahoo.com')
 
 TASK_LOG_STATUS={'activated':'in_progress','review':None,'owner_approval':None,'takeover':None,'paused_by_budget':'paused','final_preapproved':None,'complete':'completed','stopped':'cancelled'}
 
@@ -65,7 +67,7 @@ def mail_refusal(host):
         return ('Gmail is read with the Gmail tools (gmail_search, gmail_get_message) or, when it is one of the connected mailboxes, with mail_imap_recent and mail_imap_search; not in a browser. A Gmail that is not connected: the owner connects it on the dashboard\'s Accounts page with an app password, or, when that account has none (many school and work accounts), '
             'with "Read a Gmail with Google sign-in" on the Google card. Outlook is different: it opens in the browser and outlook_mail reads it.')
     if host=='icloud.com' or host.endswith('.icloud.com'):
-        return 'iCloud mail is read with the iCloud mail tools (mail_icloud_recent, mail_icloud_search), not in a browser. Outlook is different: it opens in the browser and outlook_mail reads it.'
+        return 'iCloud mail is read with the iCloud mail tools (mail_icloud_recent, mail_icloud_search), not in a browser; the rest of iCloud (Drive, Notes, Reminders, Photos) opens there. Outlook is different: it opens in the browser and outlook_mail reads it.'
     return 'Yahoo Mail is not connected to PROCURATOR, so it is not opened. Outlook opens in the browser (outlook_mail); Gmail and iCloud through the mail tools.'
 # 0.58.5 hotfix 10 and 11 (Dec 22): writing in Outlook. New mail and Reply open their form beside the message list, on a page of far
 # more than 120 controls. The assistant could not type there (a box outside the listed 120 is "Control changed" to the driver unless
@@ -275,6 +277,7 @@ def runs_without_card(plan):
     if plan.get('purchase'):return False
     for st in plan.get('steps') or []:
         k=st.get('kind');c=st.get('control') or {};cls=(st.get('target_class') or {}).get('class')
+        if st.get('icloud'):return False        # 0.59.16: a change in iCloud (icloud_web.py)
         if k=='navigate':continue
         if k=='click_xy' and view_only_point(st,plan):continue        # 0.57.0 (C1)
         if k in ('click','key','select') and cls in ('navigate','neutral',None) and not (k=='click' and cls is None):continue
@@ -661,7 +664,8 @@ def url(value,resolve=True):
         raise ValueError('Use a public HTTPS website without embedded credentials or custom ports.')
     host=p.hostname.lower()
     if host not in OUTLOOK_HOSTS:
-        if any(host==x or host.endswith('.'+x) for x in MAIL_DOMAINS):raise ValueError(mail_refusal(host))
+        if any(host==x or host.endswith('.'+x) for x in MAIL_DOMAINS) or ICW.mail_page(value):raise ValueError(mail_refusal(host))
+        if ICW.on(value) and host not in ICW.HOSTS:raise ValueError(ICW.OTHER_HOST)   # caldav.icloud.com and the like
         if host in ('outlook.com','www.outlook.com'):raise ValueError(OUTLOOK_ADDRESS)
         if host.endswith('.outlook.com'):raise ValueError('Addresses under outlook.com (Microsoft link protection, Safe Links) are not opened. Open the website the link points to instead.')   # refused before 0.50.3 too
     if host=='localhost' or host.endswith(('.localhost','.local','.internal')):
@@ -4562,6 +4566,8 @@ class Broker:
                     if args.get('browser')=='cloud':raise ValueError(HEALTH_HOME_ONLY)
                     if self.health.policy().get('adult_confirmed')!='yes':raise ValueError('The health module is off until the owner confirms once that he is 18 or older: he sends /healthadult. Nothing was opened.')
                     self.health.read_gate('records')
+                icloud=not practice and not service and ICW.on(target)   # 0.59.16: the owner's own Chrome only
+                if icloud and args.get('browser')=='cloud':raise ValueError(ICW.HOME_ONLY)
                 if social_signin(url=str(target)):raise ValueError(SOCIAL_REFUSAL%str(target)[:60])   # 0.55.1 (R7-A): a provider's sign-in page, opened directly
                 rule=None if practice or service else self.site_rule(target)   # 0.20.7: the page path counts (google.com/travel/flights opens; google.com/search never)
                 if rule and rule['mode']=='never':raise ValueError('Not opened — '+rule['domain']+': '+rule['reason'])
@@ -4590,7 +4596,7 @@ class Broker:
                 if prefer is None and not practice and not service:
                     owner_once=self.routes.peek_once(__import__('routes').domain_of(origin))
                     if owner_once:prefer=owner_once['browser']
-                if health and prefer is None:prefer='home'
+                if (health or icloud) and prefer is None:prefer='home'
                 if vault_site and prefer in (None,'home'):
                     # 0.51.14: a machine that holds the vault login, so the vault can sign in where the page opens.
                     try:
@@ -4609,6 +4615,7 @@ class Broker:
                 except ValueError as e:
                     # 0.38.0: for a health portal the usual "offer the cloud browser" is wrong: it never opens there.
                     if health:raise ValueError(HEALTH_HOME_ONLY+' Right now: '+str(e).split(' Meanwhile offer the cloud browser')[0])
+                    if icloud:raise ValueError(ICW.HOME_ONLY+' Right now: '+re.split(r' (?:Meanwhile )?offer (?:another machine or )?the cloud browser',str(e))[0])
                     raise
                 bench_pick=self.bench.lane_pick(bool(practice or service))
                 if bench_pick:lane_pick=bench_pick   # 0.20.6: a /webbench case fixes the browser (cloud or PC); site rules still apply
@@ -4641,6 +4648,7 @@ class Broker:
                 if site_row and at_home and practice:raise ValueError('A saved login only opens its own website: '+site_domain(site_row['origin']))
                 lane,machine,lane_reason=lane_pick or self.lanes.choose(origin if not practice else None,practice,service,site_row['name'] if site_row else None)
                 if health and lane!='home':raise ValueError(HEALTH_HOME_ONLY+' Right now: '+str(lane_reason or 'no home browser is online')+'.')
+                if icloud and lane!='home':raise ValueError(ICW.HOME_ONLY+' Right now: '+str(lane_reason or 'no home browser is online')+'.')
                 # 0.47.2: who has the browser, checked only now that the site itself is allowed (work.py; _work set by call()).
                 open_lane=machine if lane=='home' else 'cloud'
                 if not privileged:
@@ -4786,6 +4794,7 @@ class Broker:
                            searched={'find':find,'snapshot':snap} if find and not (phrase or panel or ref or offset) else None)
                 out={'snapshot':public_value(snap),'browser_time':self.browser_time(s)}
                 if isinstance(snap.get('chrome_box'),dict):out['chrome_box']=continue_as.BOX_NOTE   # 0.59.14
+                if ICW.on(snap.get('url')) and not s['practice']:out['icloud']=ICW.note(snap['url'])   # 0.59.16
                 if self.relaxed() and (AUTH_PAGE.search(urllib.parse.unquote(str(snap.get('url') or ''))) or any(AUTH.search(str(c.get('label') or '')) for c in (snap.get('controls') or [])[:80])):
                     # 0.54.2: relaxed mode on a sign-in page: say what may be done here (Dec 1: "there is no vault login" for an Outlook page that
                     # only asked to send a notification to the owner's authenticator app)
@@ -5056,6 +5065,7 @@ class Broker:
                         target,origin=url(https_address(step.get('url')))
                         if not in_scope(s,origin):raise ValueError('Open another public session for a different website.')
                         if self.site_rule(target)['mode']=='never':raise ValueError('That page is on a site the assistant never browses: '+self.site_rule(target)['reason'])
+                        if ICW.on(target) and not str(s.get('provider_id') or '').startswith('home:'):raise ValueError(ICW.HOME_ONLY)   # 0.59.16
                         prepared.append({'kind':kind,'url':target})
                     else:
                         control=pick(step.get('ref'))
@@ -5158,6 +5168,14 @@ class Broker:
                 elif batch and not type_then_send(prepared):
                     raise ValueError('Review each click/navigation/upload/key press separately from entering fields'+
                         (', unless the entries and the button that sends them are in the same form of the page (then send them as ONE review: the entries first, the button last).' if prepared[-1]['kind']=='click' else '.'))
+                # 0.59.16: icloud.com and Apple Account pages: what changes something is marked, and is the owner's card in every mode.
+                def icloud_mark(e):
+                    why=None if s['practice'] or s.get('project_source') else ICW.judge(e,snap['url'],search_field)
+                    if why:
+                        e['icloud']=why
+                        if e['kind'] in ('click','key') and (e.get('target_class') or {}).get('class') not in ('final','commit','protected'):e['target_class']={'class':'commit','reasons':[why]}
+                for e in prepared:
+                    if e['kind']!='click':icloud_mark(e)
                 # Submit-target classifier (Phase 1): the class is computed here, frozen into the plan and its hash.
                 page_total,_lines=order_totals(snap.get('text',''))
                 screen=None
@@ -5175,11 +5193,13 @@ class Broker:
                     typed_n,search_only=form_typed(e['control'],controls_now)   # 0.55.1 (R2-A)
                     e['target_class']=classify_target(e['control'],{'url':snap['url'],'total':page_total,'filled':form_filled(e['control'],controls_now),'typed':typed_n,'search_only':search_only,'controls':controls_now,'text':snap.get('text',''),
                         'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),'signed_in':bool(s.get('site_login')),'enrollment':enrollment_page(snap),'relaxed':relax,'lang':PL.page_language(snap.get('text',''))})
+                    icloud_mark(e)
+                    if e.get('icloud') and reused is not None:return self._call('prepare',{**args,'fresh_read':True},privileged)
                     # A control that submits, commits or is protected is planned against the live page, exactly: read it now.
                     if reused is not None:
                         worst=classify_target(e['control'],{'url':snap['url'],'controls':snap['controls'],'total':0.0,'filled':max(1,form_filled(e['control'],snap['controls'])),'typed':max(1,form_typed(e['control'],snap['controls'])[0]),'search_only':form_typed(e['control'],snap['controls'])[1],'cookie_notice':False,'signed_in':bool(s.get('site_login')),'enrollment':True,'relaxed':relax,'lang':PL.page_language(snap.get('text',''))})
                         if {e['target_class']['class'],worst['class']}&{'final','commit','protected'}:return self._call('prepare',{**args,'fresh_read':True},privileged)
-                    if e['target_class']['class'] in ('final','commit'):
+                    if e['target_class']['class'] in ('final','commit') and not e.get('icloud'):   # 0.59.16: iCloud is one page: a second note, a second Delete there is another item, each with its own card
                         # 0.19.1 (QA T3-04): an already-pressed final button is not offered for approval again unless the page proves it failed.
                         self.second_press(task_id or s['id'],task_id,e,snap,s,task_spec.get('completion_text') or '',self.repeat_arg(args),rule,repeat,prepared)
                     if e['target_class']['class'] in ('final','commit') and not s['practice']:
@@ -5482,6 +5502,7 @@ class Broker:
             tc=e.get('target_class') or {}
             if tc.get('class') in ('final','commit','protected'):line+='\n   Broker check: '+tc['class'].upper()+(' ('+'; '.join(visible(r) for r in tc.get('reasons',[]))+')' if tc.get('reasons') else '')
             if tc.get('class') in ('final','commit'):line+=DIALOG_CARD_LINE   # 0.57.3: the site's own "Are you sure?" box
+            if e.get('icloud') and e['kind']!='click':line+='\n   In your iCloud: '+visible(e['icloud'])+'.'   # 0.59.16
             steps.append(line)
         out=(press_again_lines(plan['repeat_of']) if plan.get('repeat_of') and not plan.get('health') else [])+['What I will do:']+[str(i)+'. '+x for i,x in enumerate(steps,1)]
         if plan.get('health'):

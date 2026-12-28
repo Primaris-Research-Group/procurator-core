@@ -11,6 +11,7 @@ import secrets
 import time
 import urllib.parse
 
+import icloud_web
 import signin_words as W
 
 NAME = re.compile(r'[a-z0-9][a-z0-9-]{1,29}')
@@ -103,6 +104,8 @@ def looks_signed_out(snapshot):
     """A visible password field or a login/sign-in URL means the saved login has expired."""
     path = urllib.parse.urlsplit(snapshot.get('url', '')).path
     if LOGIN_PATH.search(path + '/'):
+        return True
+    if icloud_web.signed_out(snapshot):   # 0.59.16: icloud.com shows one "Sign In" button and no password field
         return True
     return any(c.get('type') == 'password' for c in snapshot.get('controls', []))
 
