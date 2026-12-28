@@ -126,7 +126,7 @@ class WorkerUnitTests(unittest.TestCase):
         self.tmp.cleanup(); os.environ.pop('PROCURATOR_BROWSER_HOME', None)
     def test_never_list_matches_the_broker_and_is_enforced_locally(self):
         import site_policy
-        self.assertEqual(sorted(self.w.NEVER), sorted(site_policy.FIXED))
+        self.assertEqual(sorted(self.w.NEVER), sorted(site_policy.FINANCE))
         worker = self.w.Worker(self.w.load_config())
         self.assertIn('never', worker.handle({'op': 'start', 'session_id': 'a' * 16, 'profile': 'chase', 'url': 'https://secure.chase.com/'})['error'])
         out = worker.handle({'op': 'driver', 'session_id': 'a' * 16, 'input': {'operation': 'act', 'url': 'https://www.leaveco.example/', 'steps': [{'kind': 'navigate', 'url': 'https://www.wellsfargo.com/'}]}})
@@ -1077,7 +1077,7 @@ class SharedPcInstallerTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_lines(self, lines, winuser='Rebeca', args=(), powershell=True):
+    def run_lines(self, lines, winuser='Dana', args=(), powershell=True):
         script = Path(self.tmp.name) / 'part.sh'; script.write_text(self.pre + lines)
         log = Path(self.tmp.name) / 'ps.log'
         if log.exists():
@@ -1088,7 +1088,7 @@ class SharedPcInstallerTests(unittest.TestCase):
 
     def test_the_task_is_named_for_the_windows_account(self):
         r, _ = self.run_lines(self.names + 'echo "TASK=$TASK|OLD=$OLD_TASK"\n')
-        self.assertEqual((r.returncode, r.stdout.strip()), (0, 'TASK=PROCURATOR browser (Rebeca)|OLD=PROCURATOR browser'), r.stderr)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, 'TASK=PROCURATOR browser (Dana)|OLD=PROCURATOR browser'), r.stderr)
         r, _ = self.run_lines(self.names + 'echo "TASK=$TASK"\n', winuser="Ana O'Neil; rm -rf")
         self.assertEqual(r.stdout.strip(), 'TASK=PROCURATOR browser (Ana ONeil rm -rf)', 'nothing that could end a quoted name is kept')
         r, _ = self.run_lines(self.names + 'echo "TASK=$TASK"\n', powershell=False)
@@ -1100,7 +1100,7 @@ class SharedPcInstallerTests(unittest.TestCase):
         r, asked = self.run_lines(self.names + block + 'echo not-reached\n', args=['--remove'])
         self.assertEqual(r.returncode, 0, r.stderr); self.assertNotIn('not-reached', r.stdout)
         ps = asked[-1]
-        self.assertIn("Unregister-ScheduledTask -TaskName 'PROCURATOR browser (Rebeca)' -Confirm:$false", ps)
+        self.assertIn("Unregister-ScheduledTask -TaskName 'PROCURATOR browser (Dana)' -Confirm:$false", ps)
         self.assertIn("if (Mine 'PROCURATOR browser') { Unregister-ScheduledTask -TaskName 'PROCURATOR browser' ", ps)
         self.assertEqual(len(re.findall(r"Unregister-ScheduledTask -TaskName 'PROCURATOR browser'", ps)), 1, 'the old name goes only inside the ownership test')
         self.assertIn('function Mine($n)', ps); self.assertIn("$_.TaskPath -eq '\\'", ps); self.assertIn('WindowsIdentity]::GetCurrent().User.Value', ps)
@@ -1111,13 +1111,13 @@ class SharedPcInstallerTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         ps = asked[-1]
         self.assertNotIn('\\$', ps, 'every PowerShell variable reaches PowerShell unescaped')
-        self.assertEqual(len(re.findall(r"Register-ScheduledTask -TaskName 'PROCURATOR browser \(Rebeca\)'", ps)), 2, 'with the sign-in trigger, and without it when Windows refuses that')
-        self.assertIn("Start-ScheduledTask -TaskName 'PROCURATOR browser (Rebeca)'", ps)
+        self.assertEqual(len(re.findall(r"Register-ScheduledTask -TaskName 'PROCURATOR browser \(Dana\)'", ps)), 2, 'with the sign-in trigger, and without it when Windows refuses that')
+        self.assertIn("Start-ScheduledTask -TaskName 'PROCURATOR browser (Dana)'", ps)
         self.assertNotIn("Register-ScheduledTask -TaskName 'PROCURATOR browser'", ps)
         old = [m.start() for m in re.finditer(r"(Unregister|Stop)-ScheduledTask -TaskName 'PROCURATOR browser'", ps)]
         guard, other = ps.index("if (Mine 'PROCURATOR browser') {"), ps.index('} elseif (Get-ScheduledTask')
         self.assertTrue(old and all(guard < at < other for at in old), 'the old name is stopped and removed only inside the ownership test')
-        self.assertLess(ps.index("Register-ScheduledTask -TaskName 'PROCURATOR browser (Rebeca)'"), guard, 'the new task exists before the old one goes')
+        self.assertLess(ps.index("Register-ScheduledTask -TaskName 'PROCURATOR browser (Dana)'"), guard, 'the new task exists before the old one goes')
         self.assertIn('it was left alone', ps)
         # every quoted PowerShell string closes on its line (an apostrophe inside one would end it early)
         for line in ps.splitlines():
@@ -1135,7 +1135,7 @@ class SharedPcInstallerTests(unittest.TestCase):
         r, _ = self.run_lines(tools + block)
         self.assertEqual((r.returncode, r.stdout.strip()), (0, '%s/Procurator/browser/browser_worker.py wslconfig %s/.wslconfig' % (self.tmp.name, fake)), r.stderr)
         script = Path(self.tmp.name) / 'part.sh'; script.write_text(self.pre + tools + block)
-        env = {'HOME': self.tmp.name, 'PATH': str(Path(self.tmp.name) / 'bin') + ':/usr/bin:/bin', 'FAKE_PS_LOG': os.devnull, 'FAKE_WINUSER': 'Rebeca', 'PROCURATOR_LOCALHOST_FORWARDING': 'keep'}
+        env = {'HOME': self.tmp.name, 'PATH': str(Path(self.tmp.name) / 'bin') + ':/usr/bin:/bin', 'FAKE_PS_LOG': os.devnull, 'FAKE_WINUSER': 'Dana', 'PROCURATOR_LOCALHOST_FORWARDING': 'keep'}
         r = subprocess.run(['bash', str(script)], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         self.assertTrue(r.stdout.strip().endswith('.wslconfig --keep'), r.stdout + r.stderr)
         r, _ = self.run_lines('PY3=echo\nwslpath() { return 1; }\n' + block)
@@ -1194,6 +1194,48 @@ class DialogWatchTests(WorkerUnitTests):
         finally:
             subprocess.run = real
         self.assertEqual(sent, [{'cmd': 'after_ok', 'ms': 90000}], 'only the approved step opens the window')
+
+    def test_the_watch_holds_chromes_account_box_and_the_driver_gets_its_socket(self):
+        """1.9.7: one listener per browser, started with it; the socket path comes from this machine only."""
+        import subprocess, tempfile
+        cfg = {**self.w.load_config(), 'node': 'node', 'runner': __file__}
+        asked = []
+        class P:
+            def __init__(self, argv, **k):
+                asked.append(argv); self.stdout = []; self.gone = None
+                open(argv[4], 'w').close()
+            def poll(self): return self.gone
+            def terminate(self): self.gone = 0
+            def wait(self, timeout=None): return 0
+        d = self.w.DialogWatch(cfg, spawn=P)
+        sid = 'd' * 16
+        self.assertTrue(d.ensure(sid, 9300))
+        argv = asked[0]
+        self.assertEqual((argv[2], argv[3], argv[5]), ('--watch', 'http://127.0.0.1:9300', 'fresh'))
+        self.assertTrue(argv[4].startswith(tempfile.gettempdir())); self.assertLess(len(os.path.basename(argv[4])), 45)
+        self.assertEqual(d.box_socket(sid), argv[4])
+        d.procs[sid]['proc'].gone = 0                       # it ended by itself: the next one listens from the next page on
+        self.assertIsNone(d.box_socket(sid)); self.assertTrue(d.ensure(sid, 9300)); self.assertEqual(asked[1][5], 'again'); self.assertFalse(os.path.exists(argv[4]))
+        d.stop(sid); self.assertFalse(os.path.exists(asked[1][4])); self.assertTrue(d.ensure(sid, 9301)); self.assertEqual(asked[2][5], 'fresh', 'a new browser')
+        d.stop(sid)
+        worker = self.w.Worker(cfg); self.browser(worker, sid); worker.dialogs = d; d.ensure(sid, 9300)
+        sent = []; real = subprocess.run
+        subprocess.run = lambda *a, **k: sent.append(json.loads(k['input'])) or type('R', (), {'stdout': json.dumps({'ok': True}) + '\n'})()
+        try:
+            worker.handle({'op': 'driver', 'session_id': sid, 'input': {'operation': 'snapshot', 'url': 'https://apps.example.org/', 'box_socket': '/tmp/from-the-request'}})
+            d.stop(sid); d.ensure = lambda *a: False
+            worker.handle({'op': 'driver', 'session_id': sid, 'input': {'operation': 'snapshot', 'url': 'https://apps.example.org/', 'box_socket': '/tmp/from-the-request'}})
+        finally:
+            subprocess.run = real
+        self.assertEqual(sent[0]['box_socket'], asked[-1][4]); self.assertNotIn('box_socket', sent[1])
+
+    def test_a_bank_opens_only_when_the_job_says_the_owner_opened_it(self):
+        n = self.w.never_host
+        self.assertTrue(n('https://secure.chase.com/x')); self.assertTrue(n('https://www.chase.com/', ['paypal.com'])); self.assertFalse(n('https://secure.chase.com/x', ['chase.com']))
+        self.assertTrue(n('https://www.chase.com/', 'chase.com'), 'a list, never a text'); self.assertFalse(n('https://www.linkedin.com/'))
+        worker = self.w.Worker(self.w.load_config()); sid = 'e' * 16; self.browser(worker, sid)
+        read = lambda **more: str(worker.handle({'op': 'driver', 'session_id': sid, 'input': {'operation': 'init', 'url': 'https://www.chase.com/', **more}})['raw'])
+        self.assertIn('refused_never', read()); self.assertNotIn('refused_never', read(opened_sites=['chase.com']))      # the test's driver answers with no JSON: it was started
 
     def test_off_by_config_and_without_the_driver_file(self):
         cfg = self.w.load_config()

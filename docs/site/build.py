@@ -77,7 +77,7 @@ LEVELS = {
 # Manual topic -> page. The assistant-only topic is not published.
 TOPICS = {
     'start': 'use/index.md', 'setup': 'use/setup.md', 'approvals': 'use/approvals.md', 'browser': 'use/browser.md', 'tasks': 'use/tasks.md',
-    'machines': 'use/machines.md', 'signin': 'use/signin.md', 'sites': 'use/sites.md', 'email': 'use/email.md',
+    'machines': 'use/machines.md', 'signin': 'use/signin.md', 'sites': 'use/sites.md', 'email': 'use/email.md', 'slack': 'use/slack.md',
     'calls': 'use/calls.md', 'work': 'use/work.md', 'packets': 'use/packets.md', 'memory': 'use/memory.md',
     'health': 'use/health.md', 'devices': 'use/devices.md', 'models': 'use/models.md', 'settings': 'use/settings.md',
     'dashboard': 'use/dashboard.md', 'about': 'use/about.md', 'routines': 'use/routines.md', 'research': 'use/research.md',

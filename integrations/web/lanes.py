@@ -734,11 +734,21 @@ class Lanes:
         machine = self.parts(s['provider_id'])[0] if str(s.get('provider_id') or '').startswith('home:') else None
         return self.home_profile(s.get('site_login'), machine, host[4:] if host.startswith('www.') else host)
 
+    def opened(self):
+        """0.59.14: banks and payment sites the owner opened (/sitepolicy). A computer refuses them by itself unless the job names them."""
+        try:
+            import site_policy
+            rules = self.b.site_rules()
+            names = [d for d in site_policy.FINANCE if site_policy.policy(d, rules)['mode'] != 'never']
+        except Exception:
+            names = []
+        return {'opened_sites': names} if names else {}
+
     def start(self, machine, session_id, profile, url=None):
         from broker import CreationRejected
         # Remember when it started: until the PC's next heartbeat lists it, its absence there proves nothing.
         self.started[session_id] = self.now() * 1000
-        out, state = self.submit(machine, 'start', {'session_id': session_id, 'profile': profile, 'url': url}, timeout=45)
+        out, state = self.submit(machine, 'start', {'session_id': session_id, 'profile': profile, 'url': url, **self.opened()}, timeout=45)
         try:
             r = json.loads(out.strip().splitlines()[-1]) if out.strip() else {}
         except ValueError:
@@ -757,7 +767,7 @@ class Lanes:
         cap = kwargs.pop('_wait', None)   # 0.55.0: a retry's shorter wait (broker CALL_BUDGET); never sent to the PC
         machine, sid = self.parts(s['provider_id'])
         payload = {'operation': operation, 'practice': bool(s['practice']), 'url': s['url'], 'origin': s['origin'],
-                   **({'site_domain': s['site_domain']} if s.get('site_domain') else {}), **({'tab': s['tab']} if s.get('tab') else {}), **kwargs}
+                   **({'site_domain': s['site_domain']} if s.get('site_domain') else {}), **({'tab': s['tab']} if s.get('tab') else {}), **self.opened(), **kwargs}
         if operation == 'act':
             steps = []
             for st in kwargs.get('steps') or []:
@@ -805,7 +815,7 @@ class Lanes:
         if not m:
             raise ValueError(self.offline_text_for(want))
         profile = SHARED_PROFILE if self.profile_mode() == 'shared' else profile_name(site)
-        out, state = self.submit(m['name'], 'signin', {'profile': profile, 'url': url}, timeout=45)
+        out, state = self.submit(m['name'], 'signin', {'profile': profile, 'url': url, **self.opened()}, timeout=45)
         if state != 'ok':
             raise ValueError(self.no_answer_text(m))
         self.signing[site] = (self.now(), profile, m['name'])
@@ -845,7 +855,8 @@ class Lanes:
 
 DRIVER_PROTO = 38   # 0.56.6: 38 asks driver 0.46.2 for the length and fingerprint of a long box (value_len, value_sha256)
 # 0.59.0 (speed S3): 39 also asks driver 0.48.0 to say when a read was taken while the page still waited for its own data (pending)
-DRIVER_PROTO = 39
+# 0.59.14: 40 also asks driver 0.50.0 for Chrome's own account box (chrome_box)
+DRIVER_PROTO = 40
 PROTO_OPERATIONS = ('init', 'snapshot', 'act', 'look')
 READ_OPERATIONS = ('snapshot', 'look', 'point', 'frame', 'screenshot')   # driver operations that only read the page
 

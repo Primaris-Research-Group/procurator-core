@@ -4,11 +4,13 @@ import datetime as dt
 import copy_buttons
 from contextlib import contextmanager
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
 from pathlib import Path
 import re
+import secrets
 import socket
 import socketserver
 import sqlite3
@@ -21,10 +23,11 @@ import urllib.parse
 import urllib.request
 import uuid
 from task_controller import Tasks
-from task_policy import in_same_form,search_submit,typed_entry,search_form,form_typed,social_signin,SOCIAL_REFUSAL,relaxed_signin_ok,relaxed_signin_click,HARD_FIELD,search_field,AUTH_PAGE,AUTH,sends_protected,protected_field,typed_with_tick,classify_key,text_entry,sensitive_name,KEYS,grid_entry_for,grid_entry_words,grid_against_task,research_decision,inert_link,not_a_link,script_href,empty_error_banner,routine_allowed,order_totals,limits_check,MONEY,PAYMENT,purchase_details,property_fees,LODGING,enrollment_page,is_purchase_click,classify_target,form_filled,origin_allowed,STOP_GUIDANCE,web_address,credit_application,credit_page,CREDIT_REFUSAL
+from task_policy import scripted_reading,in_same_form,search_submit,typed_entry,search_form,form_typed,social_signin,SOCIAL_REFUSAL,relaxed_signin_ok,relaxed_signin_click,HARD_FIELD,search_field,AUTH_PAGE,AUTH,sends_protected,protected_field,typed_with_tick,classify_key,text_entry,sensitive_name,KEYS,grid_entry_for,grid_entry_words,grid_against_task,research_decision,inert_link,not_a_link,script_href,empty_error_banner,routine_allowed,order_totals,limits_check,MONEY,PAYMENT,purchase_details,property_fees,LODGING,enrollment_page,is_purchase_click,classify_target,form_filled,origin_allowed,STOP_GUIDANCE,web_address,credit_application,credit_page,CREDIT_REFUSAL
 from project_sources import ProjectSources
 from site_logins import SiteLogins,looks_signed_out,in_scope,site_domain,browse_domain
 import site_policy
+import continue_as
 
 BASE=Path('/opt/procurator')
 # 0.38.6 (machine battery P0): overridable so a test rig can stand the broker up in a temp directory.
@@ -39,6 +42,7 @@ import i18n              # 0.58.7: the owner's language (what PROCURATOR writes 
 import lang_rest         # 0.58.7: lines the catalogue does not know yet (never on an approval card)
 OWNER=owner_config.owner_id()   # PROCURATOR_OWNER_ID or config/owner.json; '' until the owner is paired
 LOCK=threading.RLock()
+SLACK_LOCK=threading.Lock()     # held only while the one SlackReader is made (Broker.slack_reader)
 SESSION_LIFETIME=2700
 CREATION_GRACE=120
 TERMINAL_SESSIONS={'COMPLETED','TIMED_OUT','ERROR','NOT_FOUND'}
@@ -172,7 +176,7 @@ def statute_key(url,title=''):
 class CreationRejected(ValueError):
     """Provider explicitly refused creation; no browser was admitted."""
 
-VOLATILE=('new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending')   # 0.55.0: light_read; 0.59.0 (S3): pending
+VOLATILE=('new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending','chrome_box','cookie_banner')   # 0.55.0: light_read; 0.59.0 (S3): pending; 0.59.14: chrome_box
 CONTROL_VOLATILE=('covered_by','options_count')   # 0.37.0: what covers a control changes as the page moves; never part of an approval (same list in runner.cjs)
 def digest(value):
     if isinstance(value,dict):
@@ -256,9 +260,15 @@ def view_only_point(step,plan):
     # The picture itself (the probe walks up to the nearest button, link or clickable element, so a bare picture has none around
     # it; its label is only its alt text), an unlabelled wrapper that holds nothing but a picture (driver 0.46.3 marks it), or a
     # control whose WHOLE label is a view word: "Close" and "Zoom in", never "Close ticket" or "Zoom meeting".
-    if tag in VIEW_ONLY_TAGS:return True
     label=space(p.get('label') or '')
-    return bool(VIEW_ONLY_LABEL.fullmatch(label)) if label else p.get('media') is True
+    if label and VIEW_ONLY_LABEL.fullmatch(label):return True
+    # 0.59.6 (Dec 24 sweep): any svg, canvas or picture under the point counted as "a picture", so a bare icon with a listener (a
+    # bin, a paper plane) ran with no card whenever the vision model described it by its looks. A picture is something to look at:
+    # at least 120 px on its short side. Driver 0.49.0 gives the size; with an older driver (no size) the rule is as it was.
+    w,h=p.get('w'),p.get('h')
+    if isinstance(w,(int,float)) and isinstance(h,(int,float)) and min(w,h)<120:return False
+    if tag in VIEW_ONLY_TAGS:return True
+    return p.get('media') is True and not label
 
 def runs_without_card(plan):
     """0.54.2 relaxed mode: every step of this chat action is ordinary (see the review action)."""
@@ -269,6 +279,7 @@ def runs_without_card(plan):
         if k=='click_xy' and view_only_point(st,plan):continue        # 0.57.0 (C1)
         if k in ('click','key','select') and cls in ('navigate','neutral',None) and not (k=='click' and cls is None):continue
         if k=='fill' and (search_field(c) or relaxed_signin_ok(st,plan)):continue
+        if k=='account_box' and cls=='neutral' and st.get('first_time_ok') is False:continue   # 0.59.14: an account he has used on this website
         return False
     return bool(plan.get('steps'))
 
@@ -306,6 +317,13 @@ def hand_back(session):
         return 'This browser is on the owner\'s own computer, where there is no takeover link: say exactly which button it is and that the owner presses it at that computer.'
     return 'The owner can press it with /webtakeover '+str((session or {}).get('id') or 'SESSION_ID')+'.'
 
+def own_hands(session):
+    """0.59.14: hand_back's rule in the middle of a sentence ("the owner can ..."). Dec 27: the refusal of a press in the PC's browser
+    named /webtakeover, which does not exist there."""
+    if str((session or {}).get('provider_id') or '').startswith('home:'):
+        return 'in the browser window on their own computer (it is a home browser: there is no takeover link for it)'
+    return 'with /webtakeover '+str((session or {}).get('id') or 'SESSION_ID')
+
 def protected_refusal(control,field,session):
     """0.59.7: the refusal for a button that could send a protected field. It names the field, because the old text ("Complete
     credential, identity-number, or payment forms yourself using browser takeover") said neither what stopped the press nor that
@@ -329,16 +347,18 @@ def staleness_mode(plan,approved=False):
     # approval used to hold ANY step to the exact page of the card, and a live page (a feed, unread counts, "4 days ago") never stays
     # exact. Now only what the approval is really about is held to it: final, commit and protected steps, uploads and purchases. An
     # approved ordinary step (a navigation, a tab, an open button) is held, like a routine one, to the same page and the same control.
-    if plan.get('purchase') or any(st.get('kind')=='upload' or (st.get('target_class') or {}).get('class') in ('final','commit','protected') for st in steps):return 'full'
+    if plan.get('purchase') or any(st.get('kind')=='upload' or (st.get('kind')!='account_box' and (st.get('target_class') or {}).get('class') in ('final','commit','protected')) for st in steps):return 'full'   # 0.59.14: Chrome's box is no part of the page; the driver checks the box itself
     return 'page'
 
 IDENTITY=('tag','type','role','name','id','label','href','form_action')
 REVIEW_IDENTITY=('tag','type','role','label','href','form_action')
 CODE_VALUE=re.compile(r'^(?:\d{1,12}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{24,40})$',re.I)   # 0.58.2 (H4)
 TOKEN_FIELD=re.compile(r'csrf|token|nonce|authenticity|_method|utf8|state|session|viewstate|eventvalidation|captcha',re.I)
-CARD_SENT_REPLY=('The card is in the owner\'s chat now and says what he needs. In his chat, end this turn with exactly NO_REPLY; write one '
-                 'short line only for something the card does not say (never that it waits for him: he may already have approved it). In a '
-                 'background task, follow your task\'s rule for cards.')   # 0.58.2 (M3, Dec 16: late "the card is in your chat" lines)
+CARD_SENT_REPLY=('The card is in the owner\'s chat now and says what he needs. In his chat, end this turn with exactly 👆 and nothing else '
+                 '(PROCURATOR takes the sign away again; NO_REPLY or no words, to a message of his, makes the chat show an error line). Write one '
+                 'short line instead only for something the card does not say (never that it waits for him: he may already have approved it). '
+                 'In a turn PROCURATOR started, reply with exactly NO_REPLY. In a background task, follow your task\'s rule for cards.')
+                 # 0.58.2 (M3, Dec 16: late "the card is in your chat" lines); 0.59.14 the sign: quietend.mjs
 
 def form_values(snap):
     # 0.56.6: a box that holds a long text is the same only when ALL of it is the same (its fingerprint, from driver 0.46.2), not
@@ -665,8 +685,8 @@ RELAXED_NOTE=('Open browser (0.54.3, on by default; /webrelaxed off to return to
              'what the browser already holds) are ordinary steps; you may type a user name, an e-mail, or a one-time code the owner gives you; '
              'Microsoft, Okta, Google, Apple, Duo and similar sign-in pages count as part of the site; screenshots are taken wherever the page is; '
              'in chat, an ordinary step (a link, a tab, a harmless button, typing in a search box) runs at once without a card. Still never: '
-             'typing a password (the vault does that), solving a CAPTCHA or human check, "Continue with Google"-style buttons, purchases and '
-             'payments without the owner\'s card, final submissions of forms without the owner\'s card.')
+             'typing a password (the vault does that), solving a CAPTCHA or human check, purchases and payments without the owner\'s card, final '
+             'submissions of forms without the owner\'s card. "Continue with Google" and Chrome\'s "Continue as" box: web_continue_as (0.59.14).')
 class Provider:
     def api(self,method,path,body=None,timeout=35):
         key=(STATE/'browserbase.env').read_text().strip().split('=',1)[1]
@@ -786,6 +806,19 @@ class Provider:
         out=api('sendMessage',{'chat_id':OWNER,'text':message,'link_preview_options':{'is_disabled':True},'disable_notification':True})
         if not out.get('ok'):raise RuntimeError('Status line not delivered.')
         return str((out.get('result') or {}).get('message_id') or '')
+    def telegram_delete(self,message_id):
+        """0.59.14: one message of the bot is taken out of the owner's chat. False when Telegram will not (older than 48 hours, gone)."""
+        if keys_off():raise RuntimeError('Telegram is off in test runs.')
+        env={}
+        for line in (BASE/'.env').read_text().splitlines():
+            if '=' in line and not line.startswith('#'):
+                key,value=line.split('=',1);env[key]=value.strip().strip('"').strip("'")
+        token=env.get('TELEGRAM_BOT_TOKEN')
+        if not token:raise RuntimeError('Telegram configuration unavailable.')
+        request=urllib.request.Request('https://api.telegram.org/bot'+token+'/deleteMessage',data=json.dumps({'chat_id':OWNER,'message_id':int(message_id)}).encode(),headers={'Content-Type':'application/json'})
+        try:
+            with urllib.request.urlopen(request,timeout=25) as response:return bool(json.load(response).get('ok'))
+        except urllib.error.HTTPError:return False
     FILE_TYPES=('text/plain; charset=utf-8','text/markdown; charset=utf-8','application/zip')
     def telegram_file(self,data,filename,caption,mime='text/plain; charset=utf-8',_retry=True):
         """0.56.6: a text file to the owner's chat (the full text of a long entry, sent with its review card).
@@ -820,6 +853,33 @@ class Provider:
                 time.sleep(wait+1)
                 return self.telegram_file(data,filename,caption,mime=mime,_retry=False)
             raise RuntimeError('Telegram refused the file ('+str(e.code)+(': '+str(why)[:160] if why else '')+')')
+    def telegram_document(self,data,filename,caption='',mime='application/octet-stream',_retry=True):
+        """0.59.13: any file into the owner's own chat, byte for byte (chat_file.py holds the rules). Telegram is told not to guess the
+        type, so a GIF or an MP4 stays the file it is. A flood refusal is waited out once, as in telegram_file. No answer at all is
+        chat_file.Unconfirmed: the file may have arrived."""
+        import chat_file
+        if keys_off():raise RuntimeError('Telegram is off in test runs.')
+        token=next((l.split('=',1)[1].strip().strip('"').strip("'") for l in (BASE/'.env').read_text().splitlines() if l.startswith('TELEGRAM_BOT_TOKEN=')),None)
+        if not token:raise RuntimeError('Telegram configuration unavailable.')
+        fields=[('chat_id',OWNER),('disable_content_type_detection','true')]+([('caption',i18n.out(str(caption))[:1000])] if caption else [])
+        body,length,ctype=chat_file.form(fields,filename,data,mime)
+        request=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendDocument',data=body,headers={'Content-Type':ctype,'Content-length':str(length)})
+        try:
+            with urllib.request.urlopen(request,timeout=100) as response:answer=json.load(response)
+        except urllib.error.HTTPError as e:
+            try:answer=json.loads(e.read().decode('utf8','replace'))
+            except Exception:answer={}
+            why=str(answer.get('description') or '')[:160];wait=(answer.get('parameters') or {}).get('retry_after')
+            if e.code==429 and _retry and isinstance(wait,int) and 0<wait<=20:
+                time.sleep(wait+1);return self.telegram_document(data,filename,caption,mime,_retry=False)
+            raise RuntimeError('Telegram refused the file ('+str(e.code)+(': '+why if why else '')+')')
+        except urllib.error.URLError as e:
+            # never connected: nothing went out. Anything later may have arrived.
+            if isinstance(e.reason,(ConnectionRefusedError,socket.gaierror)) or 'CertVerification' in type(e.reason).__name__:raise RuntimeError('Telegram could not be reached.')
+            raise chat_file.Unconfirmed()
+        except (OSError,ValueError,http.client.HTTPException):raise chat_file.Unconfirmed()
+        if not answer.get('ok'):raise RuntimeError('Telegram refused the file ('+str(answer.get('description') or 'no reason given')[:160]+')')
+        return str((answer.get('result') or {}).get('message_id') or '')
     def telegram_photo(self,image,caption,as_document=False):
         """0.53.2: Telegram's own reason when it refuses (its HTTP 400 body), and as_document=True sends the same JPEG as a file
         (Telegram refuses photos over 10 MB or with extreme proportions, such as a whole-page picture; a file has neither limit)."""
@@ -1494,11 +1554,12 @@ class Broker:
             mode=staleness_mode(plan,approved)
             # 0.57.3 (Dec 10, a regulator's complaint form): a step the owner approved as final or commit may answer the site's own "Are you sure?"
             # box with OK, once (driver 0.47.0 rules); any other step answers Cancel and reports the box's text.
-            dlg={'dialog_ok':True} if any((st.get('target_class') or {}).get('class') in ('final','commit') for st in plan['steps']) else {}
+            dlg={'dialog_ok':True} if any((st.get('target_class') or {}).get('class') in ('final','commit') and st.get('kind')!='account_box' for st in plan['steps']) else {}
             act=lambda expected:self.provider.run(s,'act',expected=expected,expected_mode=mode,expected_page=plan.get('expected_page') or page_key(plan.get('url')),steps=steps,**dlg,**({'trace_path':trace} if trace else {}),
                                                   **({'find':plan['find']} if plan.get('find') else {}),**self.drive_options(s))   # 0.59.0 (S1)
             result=act(plan['expected'])
             result=self.recheck_stale(p,plan,s,result,act,mode)
+            if any(st.get('kind')=='account_box' for st in plan['steps']):result=continue_as.settle(result)   # 0.59.14
             note=dialog_note(result,bool(dlg))   # 0.57.3: what the site's own boxes asked, and how they were answered
             if note:result['note']=((result.get('note') or '')+' '+note).strip()
             if result.get('closed_tabs'):   # 0.54.0: tabs the page opened by itself (advertisements) were closed by the driver
@@ -1567,7 +1628,7 @@ class Broker:
             except Exception:pass
         # Phase 3: after a final/commit press, the vision check reads whether it went through and any confirmation number.
         auto_look=None
-        if status in ('completed','verification_pending') and any((st.get('target_class') or {}).get('class') in ('final','commit') for st in plan['steps']):
+        if status in ('completed','verification_pending') and any((st.get('target_class') or {}).get('class') in ('final','commit') and st.get('kind')!='account_box' for st in plan['steps']):
             try:
                 auto_look=self.look.look(self.session(s['id']),'Did the submission or order go through? Quote the confirmation or reference number and any error shown.',p.get('task_id') or s['id'],auto=True)
                 if auto_look.get('look_id'):self.event(p.get('task_id'),'look',{'auto':True,'why':'after_submit','confirmation':auto_look.get('confirmation_number')})
@@ -1867,10 +1928,10 @@ class Broker:
     def never_spec(self):
         """What driver 0.45.9 needs to stop a never-list navigation itself: site_policy's tables and the owner's /sitepolicy rules.
         The driver mirrors site_policy.policy() for the one question it asks (runner.cjs neverPolicy; test_0551 compares them)."""
-        return {'fixed':{d:'never' for d in site_policy.FIXED},
+        return {'fixed':{},   # 0.59.14: nothing the owner cannot open; the closed banks travel as defaults, below his own rules
                 'path_rules':{d:[[pre,mode] for pre,mode,_ in rules] for d,rules in site_policy.PATH_RULES.items()},
                 'overrides':{k:v for k,v in self.site_rules().items() if isinstance(v,str)},
-                'defaults':{d:mode for d,(mode,_) in site_policy.DEFAULTS.items()}}
+                'defaults':{**{d:mode for d,(mode,_) in site_policy.DEFAULTS.items()},**{d:'never' for d in site_policy.closed(self.site_rules())}}}
     def never_url(self,u):
         try:x=urllib.parse.urlsplit(str(u or ''))
         except ValueError:return False
@@ -1904,12 +1965,24 @@ class Broker:
                 ('The browser was closed, nothing from that page was read'+(', and its task was stopped' if task else '') if landed else
                  'The browser stopped it before the page loaded; the page is where it was')+
                 '. Do not open that website again; tell the owner in one line.')
+    def scripted_on(self):
+        """0.59.6: script-driven elements (rows, cards and texts a page handles with JavaScript) are listed and pressed like links.
+        On unless the owner turns it off (owner setting browser_scripted=false): the driver then reads the page as before 0.49.0."""
+        try:return self.owner_json('browser_scripted',True) is not False
+        except Exception:return True
+    def cookies_on(self):
+        """0.59.14: cookie banners are accepted and closed before a page is read (closeCookies in runner.cjs), unless the owner says
+        /sitepolicy cookies never: then they are left as they are."""
+        try:return self.owner_json('cookie_banners','accept')!='leave'
+        except Exception:return True
     def drive_options(self,s):
         if s.get('practice') or s.get('project_source'):return {}
         out={'never':self.never_spec()}   # 0.55.1 (R8-A; driver 0.45.9 enforces it, an older driver ignores it)
         partners=self.task_spec_for(s).get('partner_origins') or []
         if partners:out['frame_origins']=partners[:4]
         out['adopt_tabs']=True   # 0.51.19 (driver 0.43.0; an older driver ignores it and closes the tab as before)
+        if not self.cookies_on():out['cookies']='off'   # 0.59.14 (driver 0.50.0): the owner's switch for accepting cookie banners
+        if not self.scripted_on():out['scripted']=False   # 0.59.6 (driver 0.49.0): the owner's switch for listing script-driven elements
         if self.site_layout(s):out['viewport']='mobile'
         return out
     LOCK_PAUSE=2
@@ -2038,13 +2111,17 @@ class Broker:
         link=self.provider.api('GET','sessions/'+s['provider_id']+'/debug').get('debuggerFullscreenUrl')
         if not isinstance(link,str) or not link.startswith('https://'):raise ValueError('The live view is unavailable right now.')
         return {'session_id':s['id'],'live_view_url':link+('&' if '?' in link else '?')+'navbar=false'}
+    def home_browser(self,session_id):
+        """Is this browser on the owner's own computer? (No takeover link and no live view there.)"""
+        try:return str(self.session(session_id).get('provider_id') or '').startswith('home:')
+        except Exception:return False
     def review_buttons(self,p):
         """One-tap help on reviews: copy buttons for the exact native command lines (the owner still sends them themselves) and a
         watch-only live view link. Buttons that approve by tapping need OpenClaw's interactive handler (see the deploy check)."""
         rows=[[{'text':'✅ Copy approval line','copy_text':{'text':'/webapprove '+p['id']+' '+p['hash'][:16]}}]]
-        second=[{'text':'✋ Copy take-over','copy_text':{'text':'/webtakeover '+p['session_id']}}]
+        second=[] if self.home_browser(p['session_id']) else [{'text':'✋ Copy take-over','copy_text':{'text':'/webtakeover '+p['session_id']}}]   # 0.59.14: no such link at home
         if p.get('task_id'):second.insert(0,{'text':'⏸ Copy pause','copy_text':{'text':'/webpause '+p['task_id']}})
-        rows.append(second)
+        if second:rows.append(second)
         try:rows.append([{'text':'👁 Watch live (15 min)','url':self.watch_link(p['session_id'])}])
         except Exception:pass
         return rows
@@ -2054,9 +2131,25 @@ class Broker:
         if not privileged:raise ValueError('Only the owner socket can send owner messages.')
         text=a.get('text')
         if not isinstance(text,str) or not text.strip() or len(text)>4096:raise ValueError('text must be 1-4096 characters.')
+        # 0.59.8: copy is one command line that stands in the text; it gets a copy button when it is no approval or cancel line (those have theirs).
+        copy=a.get('copy')
+        if copy is not None and (not isinstance(copy,str) or len(copy)>256 or copy not in text or not re.fullmatch(r'/[a-z][a-z0-9_]{0,31}(?:@\w+)?(?:\s[\s\S]*)?',copy)):raise ValueError('copy must be one command line of the text, 256 characters at most.')
         rows=copy_buttons.command_buttons(text)
+        if copy and not rows:
+            rows=[[{'text':'📋 Copy the command','copy_text':{'text':copy}}]]
+            self.provider.telegram_buttons(text,rows)
+            return {'sent':True,'buttons':1}
         self.provider.telegram(text)
         return {'sent':True,'buttons':len(rows or [])}
+    def chat_line(self,a,privileged):
+        """0.59.14: a line the gateway itself put into the owner's chat ("The tool run finished, but no final summary was produced…")
+        is taken out, or changed into what was done (quietend.mjs), as is the sign a reply ends with after a card. The owner socket only; a message of the bot in the owner's chat."""
+        if not privileged:raise ValueError('Only the owner socket changes a line in the chat.')
+        number,text=str(a.get('message_id') or ''),a.get('text')
+        if not re.fullmatch(r'\d{1,18}',number):raise ValueError('message_id is a number.')
+        if text is not None and (not isinstance(text,str) or not text.strip() or len(text)>4096):raise ValueError('text must be 1-4096 characters.')
+        if text:return {'changed':True,'message_id':self.provider.telegram_status(text,number)}
+        return {'deleted':bool(self.provider.telegram_delete(number))}
     def telegram(self,message):
         """0.56.1 r10 (from the MyChart kit branch, Dec 3): two callers asked the broker itself for telegram(), which only the provider
         has. Each call raised inside a try, so nothing was sent: the "Reading your ... health portal" notice when a read-only portal task
@@ -2098,10 +2191,6 @@ class Broker:
     def site_rule(self,origin_or_url):
         u=urllib.parse.urlsplit(origin_or_url if '://' in origin_or_url else 'https://'+origin_or_url)
         return site_policy.policy(u.hostname or '',self.site_rules(),path=u.path or '')
-    DEFAULT_PURCHASE_CAP=500.0
-    def purchase_cap(self):
-        with self.db() as db:r=db.execute("SELECT value FROM owner_settings WHERE key='purchase_cap_usd'").fetchone()
-        return float(r['value']) if r else self.DEFAULT_PURCHASE_CAP
     def purchase_cards(self):
         """Card endings the owner allows for bot purchases (Nov 5: virtual / single-merchant cards). Empty = no card rule."""
         with self.db() as db:r=db.execute("SELECT value FROM owner_settings WHERE key='purchase_cards'").fetchone()
@@ -2184,12 +2273,12 @@ class Broker:
         if len(prepared)!=1 or prepared[0]['kind']!='click':return None
         page=snap.get('text','');total,lines=order_totals(page)
         amounts=PL.amounts(page)   # 0.58.7: "1.284,20" and "84,20 €" too
-        if not is_purchase_click(prepared[0]['control'],snap.get('url',''),total is not None or bool(amounts)):return None
+        if not is_purchase_click(prepared[0]['control'],snap.get('url',''),total is not None or bool(amounts),page,snap.get('controls')):return None   # 0.59.14: signing up is not buying
         d=purchase_details(page,limit=8)
         host=urllib.parse.urlsplit(snap.get('url','')).hostname or ''
         return {'site':s.get('site_domain') or host,'signed_in':bool(s.get('site_login')),'total':total,
-            'amount':total if total is not None else (max(amounts) if amounts else None),'price_lines':lines[:4],
-            'card_last4':d['card_last4'],'details':[x[:120] for x in d['details']],'cap':self.purchase_cap(),'allowed_cards':self.purchase_cards(),
+            'amount':total,'price_lines':lines[:4],
+            'card_last4':d['card_last4'],'details':[x[:120] for x in d['details']],'allowed_cards':self.purchase_cards(),
             # 0.37.1: charges paid at the property (resort fee, parking, deposit), for lodging pages.
             **({'at_property':property_fees(page)} if LODGING.search(page) else {})}
     # 0.56.1 (fix list F25; Dec 2, ALDI on the Mac: every read, step and picture of a page whose own scripts had run away ended as
@@ -2319,7 +2408,7 @@ class Broker:
             if spec.get('site_login'):lines.append('Signed in to your saved '+spec['site_login']+' login (every final submission reviewed by you).')
             if spec.get('mode')=='autonomous':
                 lim=spec.get('limits') or {}
-                extra=[x for x in ['spending limit $%.2f'%spec['spend_limit_usd'] if spec.get('spend_limit_usd') else '','free bookings inside your limits confirmed without a second review' if spec.get('free_booking_auto_confirm') else ''] if x]
+                extra=[x for x in ['free bookings inside your limits confirmed without a second review' if spec.get('free_booking_auto_confirm') else ''] if x]
                 if extra:lines.append('Approved scope: '+'; '.join(extra))
             lines+=['','Timeline (Eastern):']
             words={'activated':'Started after your approval','review':'Sent you a review','owner_approval':'You approved an action','takeover':'You took over the browser',
@@ -2702,9 +2791,9 @@ class Broker:
         if self.health_session(s):return 'this is a health portal'
         if purchase:return 'this is an order or a payment'
         if rule and rule.get('mode')=='owner_final':return 'on this site the owner presses the final button themselves'
-        if (PAYMENT.search(label) or TP.CHECKOUT_CONTEXT.search(urllib.parse.urlsplit(address).path) or PL.has_money((snap or {}).get('text') or '')
+        if (PAYMENT.search(label) or TP.CHECKOUT_CONTEXT.search(urllib.parse.urlsplit(address).path)
                 or any(c.get('tag') in ('input','select') and PAYMENT.search(c.get('label') or '') and c.get('type') not in ('radio','checkbox','hidden') for c in controls)):
-            return 'the page shows a price, a payment or a checkout'
+            return 'the page is a payment or a checkout'
         if AUTH.search(label) or TP.ACCOUNT.search(label) or TP.account_protected(label,address) or any(c.get('type')=='password' for c in controls):
             return 'this is a sign-in or account-security page'
         if TP.DESTRUCTIVE.search(label):return 'this button cancels, deletes or removes something'
@@ -3024,6 +3113,14 @@ class Broker:
         media=[x for x in (a.get('media') or []) if isinstance(x,str) and re.fullmatch(r'[a-f0-9]{64}',x)][:20]
         r=self.labels.check(str(a.get('text') or ''),dest,owner_addresses=owner,audience=aud,media=media,own_drive_ok=(aud=='own_drive' and self.own_drive_labels()))
         return {k:v for k,v in r.items() if k in ('tainted','allowed','labels','reason','hard_block','label_kinds')}
+    def slack_reader(self):
+        """The one SlackReader, for slack_read and the dashboard's Slack card: they share its lock and the names it remembers."""
+        with SLACK_LOCK:
+            if not getattr(self,'slack',None):
+                from slack_reader import SlackReader
+                self.slack=SlackReader(Path(os.environ.get('PROCURATOR_SECRETS',str(Path(self.path).parent/'secrets'))),tz=owner_timezone,
+                                       label=lambda t:sorted(self.labels.found(t)))
+            return self.slack
     def social_parts(self):
         if getattr(self,'_social',None):return self._social
         from media import Media
@@ -3334,16 +3431,28 @@ class Broker:
                 raise ValueError('This file cannot be attached: pictures (JPEG, PNG, GIF, WebP), MP4/MOV videos and PDF files only. %s is a %s.'%(it['title'][:80],it.get('mime') or 'different kind of file'))
             raise
         return {**out,'library_item':iid,'note':'Use this ref in mail_create_draft attachments or social_post_draft media; the owner approves the file by its hash.'}
+    def chat_file(self,a,privileged):
+        """0.59.13: a file itself into the owner's own chat, from the library, the media store, Google Drive or the chat's files."""
+        import chat_file
+        if not getattr(self,'_chat_files',None):
+            send=getattr(self.provider,'telegram_document',None)
+            if not send:raise ValueError('The owner\'s chat cannot take files here.')
+            self._chat_files=chat_file.ChatFiles(send,self.library_parts,lambda:self.social_parts()['media'],lambda:RUN/'inbox',log=lambda e:self.log(e,'web'))
+        if privileged and a.get('scope')=='owner':return self._chat_files.call(a,'owner',None,direct=True)   # the owner's own button (dashboard, Library tab)
+        scope='packets' if a.get('scope')=='packets' else 'chat'
+        return self._chat_files.call(a,scope,self.packet_references(a) if scope=='packets' else None,direct=scope=='chat' and a.get('direct') is True)
+    def packet_references(self,a):
+        """What a packet's **References:** line lets it read (None: everything shared with packets)."""
+        if not isinstance(a.get('packet'),str):return None
+        try:
+            with self.missions.db() as db:
+                m=db.execute('SELECT meta FROM missions WHERE slug=?',(a['packet'].lower(),)).fetchone()
+            return (json.loads(m['meta'] or '{}').get('references') if m else None) or None
+        except Exception:return None
     def library_call(self,action,a,privileged):
         lib=self.library_parts()
         scope='owner' if privileged and a.get('scope') in (None,'owner') else ('packets' if a.get('scope')=='packets' else 'chat')
-        refs=None
-        if scope=='packets' and isinstance(a.get('packet'),str):
-            try:
-                with self.missions.db() as db:
-                    m=db.execute('SELECT meta FROM missions WHERE slug=?',(a['packet'].lower(),)).fetchone()
-                refs=(json.loads(m['meta'] or '{}').get('references') if m else None) or None
-            except Exception:refs=None
+        refs=self.packet_references(a) if scope=='packets' else None
         if action=='library_search':return lib.search(a.get('query'),scope,a.get('collection'),refs,a.get('limit') if isinstance(a.get('limit'),int) and 1<=a.get('limit')<=20 else 8)
         if action=='library_read':
             from guard import wrap
@@ -3362,7 +3471,7 @@ class Broker:
         if action=='library_save_output':return self.library_save_output(a,lib,scope)
         if action=='library_list':
             out=lib.list(a.get('collection'),None if scope=='owner' else scope,a.get('source') if a.get('source') in ('upload','drive','telegram','email','note','assistant') else None,
-                         a.get('kind') if a.get('kind') in ('document','chat','note','image') else None,a.get('since'),a.get('limit') if isinstance(a.get('limit'),int) else None,a.get('offset') if isinstance(a.get('offset'),int) else 0)
+                         a.get('kind') if a.get('kind') in ('document','chat','note','image','archive') else None,a.get('since'),a.get('limit') if isinstance(a.get('limit'),int) else None,a.get('offset') if isinstance(a.get('offset'),int) else 0)
             if scope=='packets' and refs:
                 ok=lib.allowed('packets',refs);out['items']=[i for i in out['items'] if i['id'] in ok]
             return out
@@ -3380,7 +3489,7 @@ class Broker:
         if action=='library_add':
             import base64 as _b
             raw=_b.b64decode(a.get('data_b64') or b'')
-            return lib.add(raw,str(a.get('name') or 'upload')[:200],a,source=a.get('source') if a.get('source') in ('upload','drive') else 'upload')
+            return lib.add(raw,str(a.get('name') or 'upload')[:200],a,source=a.get('source') if a.get('source') in ('upload','drive') else 'upload',keep_unreadable=True)   # 0.59.13: any file, as when it is sent in the chat
         if action=='library_ingest':
             name=a.get('file')
             if not isinstance(name,str) or not re.fullmatch(r'[a-f0-9]{32}\.bin',name):raise ValueError('Unknown inbox file.')
@@ -3389,10 +3498,30 @@ class Broker:
             finally:
                 try:p.unlink()
                 except OSError:pass
-            return lib.add(raw,str(a.get('name') or name)[:200],a,source='drive')
+            return lib.add(raw,str(a.get('name') or name)[:200],a,source='drive',keep_unreadable=True)
         if action=='library_note':return lib.add_note(a.get('text'),a)
         if action=='library_update':return lib.update(a.get('item'),a)
         if action=='library_delete':return lib.delete(a.get('item'))
+        if action=='library_reference':
+            # 0.59.8: the files a code build takes along as reference material (PROCURATOR-X). Metadata the approval is bound to and,
+            # with export, each original through the shared inbox folder (never through the socket); the plugin puts it in the
+            # build store. Owner socket only; an item must be one the conversation may read.
+            ids=a.get('items')
+            if not isinstance(ids,list) or not 1<=len(ids)<=10 or not all(isinstance(x,str) for x in ids) or len(set(ids))!=len(ids):raise ValueError('items: 1-10 different library item ids.')
+            out=[]
+            for iid in ids:
+                ref=lib.reference(iid)
+                if a.get('export') is True:
+                    data,_=lib.original_bytes(iid)
+                    if hashlib.sha256(data).hexdigest()!=ref['sha256'] or len(data)!=ref['bytes']:raise ValueError('The stored original of "%s" does not match its record; it was not handed over.'%ref['name'][:80])
+                    inbox=RUN/'inbox';name=secrets.token_hex(16)+'.bin'
+                    fd=os.open(inbox/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o640)
+                    with os.fdopen(fd,'wb') as f:f.write(data)
+                    try:os.chown(inbox/name,1000,1000)
+                    except OSError:pass
+                    ref['file']=name
+                out.append(ref)
+            return {'items':out}
         if action=='library_download':
             import base64
             data,it=lib.original_bytes(a.get('item'))
@@ -3424,7 +3553,7 @@ class Broker:
         except Exception:pass
         import email_open   # 0.38.0: known health institutions and the owner's /healthsite list are never shown live either
         hosts+=[d for i in email_open.HEALTH_INSTITUTIONS.values() for d in i['domains']]+list(self.owner_json('health_sites',[]))
-        hide=sorted(set(sp.FIXED)|{d for d,v in sp.DEFAULTS.items() if v[0]=='never'}-{'google.com'}|set(hosts))
+        hide=sorted(set(sp.FINANCE)|{d for d,v in sp.DEFAULTS.items() if v[0]=='never'}-{'google.com'}|set(hosts))
         return {'hide_domains':hide,'hide_hints':list(sp.HEALTH_PORTAL_HINTS),'mask_selectors':list(sp.MASK_SELECTORS),'signin_path':sp.SIGNIN_PATH.pattern}
     def live_tick(self):
         """One capture pass: a frame for every open browser someone is watching (at most 1 per second each)."""
@@ -3768,6 +3897,7 @@ class Broker:
         # 0.46.1: actions an installed add-on owns (addons.py; PROCURATOR-X: build_actions_wait, build_action_done).
         handler=addon_action(action) if isinstance(action,str) else None
         if handler:return handler(action,args,privileged)
+        if action=='chat_line':return self.chat_line(args if isinstance(args,dict) else {},privileged)   # 0.59.14
         if action=='owner_message':return self.owner_message(args if isinstance(args,dict) else {},privileged)
         if isinstance(action,str) and action in self.routines.ACTIONS:return self.routines.call(action,args,privileged)   # 0.57.0: owner socket only
         if action in ('setup_guide','setup_check'):   # 0.57.4: the Install Manager's guide (setup_guide.py); owner socket only, read-only
@@ -4098,6 +4228,7 @@ class Broker:
             value='off' if args.get('value') in (False,'off') else 'on'
             with self.db() as db:db.execute("INSERT OR REPLACE INTO owner_settings VALUES('injection_screen',?)",(value,))
             return {'injection_screen':self.guard.mode()}
+        if action=='chat_file':return self.chat_file(args if isinstance(args,dict) else {},privileged)   # 0.59.13: a file itself into the owner's chat
         if isinstance(action,str) and action.startswith('library_'):
             # 0.28.0: reference library the owner chooses to upload (library.py): documents, notes, earlier AI chats.
             return self.library_call(action,args if isinstance(args,dict) else {},privileged)
@@ -4149,17 +4280,16 @@ class Broker:
                 from lookups import Lookups
                 self.lookups=Lookups(self.router.key)
             return self.lookups.call(action,args if isinstance(args,dict) else {})
+        if action=='slack_read':
+            # Slack, read only (slack_reader.py): fixed read methods with the owner's user token; no message text is kept.
+            return self.slack_reader().call(args)
         with LOCK:
             if isinstance(action,str) and action.startswith('project_'):return public_value(self.projects.call(action,args,privileged))
             if isinstance(action,str) and action.startswith('task_'):return self.tasks.call(action,args,privileged)
             if isinstance(action,str) and action.startswith('site_'):return public_value(self.sites.call(action,args,privileged))
             if action=='purchase_cap':
-                if args.get('amount') is None:return {'purchase_cap_usd':self.purchase_cap()}
-                if not privileged:raise ValueError('Only the owner can change the per-purchase cap (/spendcap AMOUNT).')
-                amount=args.get('amount')
-                if isinstance(amount,bool) or not isinstance(amount,(int,float)) or not 1<=amount<=10000:raise ValueError('Use an amount from 1 to 10000 dollars.')
-                with self.db() as db:db.execute("INSERT INTO owner_settings(key,value) VALUES('purchase_cap_usd',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(str(float(amount)),))
-                return {'purchase_cap_usd':self.purchase_cap()}
+                # 0.59.14 (owner, Dec 27: "removal of all price based restrictions (this breaks the agent and it isnt worth keeping)")
+                return {'purchase_cap_usd':None,'note':'There is no spending cap (removed in 0.59.14). Every order still comes to the owner as a card with the total the page shows.'}
             if action=='grid_fill':
                 # 0.52.0 (Stage 3, ShiftLog work hours): one range into the page's hour grid. The driver reads the grid from
                 # the page's own data, enters the range the way a person does and checks that exactly that range is new. It never
@@ -4291,13 +4421,20 @@ class Broker:
                 if args.get('domain'):
                     p=self.site_rule(str(args['domain']));return {**p,'meaning':site_policy.describe(p)}
                 rules=self.site_rules()
-                return {'owner_rules':rules,'defaults':{d:m for d,(m,_) in site_policy.DEFAULTS.items()},'fixed_never':list(site_policy.FINANCE),
-                        'note':'never = not browsed; read_only = open pages and follow links only; owner_final = the owner presses the final order button; browser = normal approvals.'}
+                return {'every_website':'open: normal approvals','owner_rules':rules,'defaults':{d:m for d,(m,_) in site_policy.DEFAULTS.items()},'closed_banks':site_policy.closed(rules),'cookie_banners':'accepted and closed' if self.cookies_on() else 'left as they are',
+                        'note':'Every website is open except the closed banks and payment sites, which only the owner opens (/sitepolicy SITE browser; /sitepolicy banks browser for all). '
+                               'never = not browsed; read_only = open pages and follow links only; owner_final = the owner presses the final order button; browser = normal approvals.'}
             if action=='webpolicy_set':
                 if not privileged:raise ValueError('Only the owner can change site rules (/sitepolicy).')
+                if str(args.get('domain') or '').strip().lower()=='cookies':   # 0.59.14: the switch for cookie banners, beside the website rules
+                    if args.get('mode') not in ('browser','default','never'):raise ValueError('Use /sitepolicy cookies never (leave cookie banners alone) or /sitepolicy cookies default (accept and close them).')
+                    self.set_owner_json('cookie_banners','leave' if args['mode']=='never' else 'accept')
+                    return {'domain':'cookie banners','mode':args['mode'],'source':'owner','reason':'','meaning':'accepted and closed on every page' if self.cookies_on() else 'left as they are'}
                 domain,rules=site_policy.set_override(self.site_rules(),args.get('domain'),args.get('mode'))
                 with self.db() as db:db.execute("INSERT INTO owner_settings(key,value) VALUES('site_policy',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(site_policy.dumps(rules),))
-                p=self.site_rule(domain);return {**p,'meaning':site_policy.describe(p)}
+                if domain==site_policy.BANKS:p={'domain':'all banks and payment sites','mode':rules.get(domain,'never'),'source':'owner' if domain in rules else 'default','reason':''}
+                else:p=self.site_rule(domain)
+                return {**p,'meaning':site_policy.describe(p)}
             if action=='labels_own_drive':
                 if args.get('set') is None:return {'own_drive':'on' if self.own_drive_labels() else 'off'}
                 if not privileged:raise ValueError('Only the owner can change this (/drivehealth).')
@@ -4372,7 +4509,7 @@ class Broker:
                 return {'provider':'Browserbase','sessions':[self.public_session(dict(s)) for s in rows],
                     'reconciled_sessions':changes,
                     'default_browser_actions_require_telegram_approval':True,'scoped_owner_task_grants_enabled':True,'persistent_logins_enabled':True,'saved_site_logins':self.sites.call('site_list',{},False)['sites'],'named_project_login_contexts_enabled':True,'uploads_enabled':True,'home_browser':self.home_summary(),
-                    'purchase_cap_usd':self.purchase_cap(),'purchase_cards':self.purchase_cards(),'task_autostart_logins':self.task_autostart(),'raw_browser_or_javascript_tool_enabled':False}
+                    'purchase_cards':self.purchase_cards(),'task_autostart_logins':self.task_autostart(),'raw_browser_or_javascript_tool_enabled':False}
             if action=='open':
                 self.hold();rid=text(args.get('request_id'),100)
                 service=args.get('_project_service')
@@ -4618,12 +4755,14 @@ class Broker:
                 self.shown(s['id'],snap if not (find or phrase or panel or ref or offset) else None,
                            searched={'find':find,'snapshot':snap} if find and not (phrase or panel or ref or offset) else None)
                 out={'snapshot':public_value(snap),'browser_time':self.browser_time(s)}
+                if isinstance(snap.get('chrome_box'),dict):out['chrome_box']=continue_as.BOX_NOTE   # 0.59.14
                 if self.relaxed() and (AUTH_PAGE.search(urllib.parse.unquote(str(snap.get('url') or ''))) or any(AUTH.search(str(c.get('label') or '')) for c in (snap.get('controls') or [])[:80])):
                     # 0.54.2: relaxed mode on a sign-in page: say what may be done here (Dec 1: "there is no vault login" for an Outlook page that
                     # only asked to send a notification to the owner's authenticator app)
                     out['relaxed_signin']=('Relaxed mode is on. On this sign-in page you may press confirmation steps yourself (Send notification, Send '
                         'code, Text me, Next, Yes, Verify, Sign in when the browser already holds the login), choose where a code goes, and type a user name '
-                        'or a one-time code the owner gives you, with web_browser_prepare and web_browser_review (an ordinary step runs at once). Never '
+                        'or a one-time code the owner gives you, with web_browser_prepare and web_browser_review (an ordinary step runs at once). A Google button '
+                        'or a "Continue as" box: web_continue_as, when the owner wants to sign in with Google. Never '
                         'type a password: if one is asked, use the vault (web_vault_signin) or ask the owner. Tell the owner when to approve on his phone.')
                 if (snap.get('readiness') or {}).get('state')=='verification_required':
                     # 0.54.0: a human check. Never solved or clicked by the assistant; who clears it depends on whether the owner is here.
@@ -4789,6 +4928,7 @@ class Broker:
                     out['unfinished_task']=('Read-only task '+', '.join(unfinished)+' on this browser was not finished. Its answer is still taken for 10 minutes: '
                         'call web_task_complete now, alone, with the answer from the pages already read. Next time, close the browser only after web_task_complete says complete.')
                 return out
+            if action=='continue_as':return continue_as.run(self,args)   # 0.59.14 (web_continue_as)
             if action=='prepare':
                 relax=self.relaxed()   # 0.54.2: the owner's /webrelaxed switch
                 if args.get('repeat_of') is not None and not self.repeat_arg(args):raise ValueError('repeat_of must be the 16-character action id of the earlier, unconfirmed press.')
@@ -4840,7 +4980,7 @@ class Broker:
                     return got
                 rule=None if s['practice'] or s.get('project_source') else self.site_rule(s['origin'])
                 for step in steps:
-                    if not isinstance(step,dict) or set(step)-{'kind','ref','value','url','look_id','target','file','key'}:raise ValueError('Unsupported browser step.')
+                    if not isinstance(step,dict) or set(step)-{'kind','ref','value','url','look_id','target','file','key','account','first_time'}:raise ValueError('Unsupported browser step.')
                     kind=step.get('kind')
                     if kind=='click_xy':
                         # Phase 3: a click by position on an unlisted target from the latest page-vision check.
@@ -4871,6 +5011,15 @@ class Broker:
                         if rule and rule['mode'] in ('read_only','never') and entry['target_class']['class'] not in ('navigate','neutral'):
                             raise ValueError(rule['domain']+' is read-only for the assistant. '+rule['reason'])
                         prepared.append(entry);continue
+                    if kind=='account_box':
+                        # 0.59.14: "Continue as NAME" in Chrome's own box, or behind the site's Google button (continue_as.py)
+                        if s['practice'] or s.get('project_source'):raise ValueError('This browser has no Google account.')
+                        if len(steps)!=1:raise ValueError('Continue as … is one step alone.')
+                        if self.health_session(s):raise ValueError('This is a health portal: the owner signs in there himself.')
+                        if rule and rule['mode'] in ('read_only','never'):raise ValueError(rule['domain']+' is read-only for the assistant (the owner set that: /sitepolicy).')
+                        if task_spec.get('mode')=='research':raise ValueError('A read-only task does not sign in.')
+                        home=str(s.get('provider_id') or '')
+                        prepared.append(continue_as.step(snap,step,self.lanes.noun(home.split(':')[1]) if home.startswith('home:') else ''));continue
                     if kind=='navigate':
                         if s['practice']:raise ValueError('Practice sessions cannot navigate externally.')
                         if social_signin(url=str(step.get('url') or '')):raise ValueError(SOCIAL_REFUSAL%str(step.get('url'))[:60])   # 0.55.1 (R7-A)
@@ -4881,6 +5030,8 @@ class Broker:
                     else:
                         control=pick(step.get('ref'))
                         if not control:raise ValueError('Use an enabled control from the latest snapshot.')
+                        if kind=='click' and continue_as.google_control(control) and (social_signin(control) or control.get('frame')) and not s['practice'] and not s.get('project_source'):
+                            raise ValueError(continue_as.GOOGLE_BY_TOOL%space(control.get('label') or 'This button')[:60])   # 0.59.14: a tool of its own
                         if kind in ('click','select') and social_signin(control):raise ValueError(SOCIAL_REFUSAL%social_signin(control))   # 0.55.1 (R7-A): every mode, lane and task
                         if kind in ('click','select') and credit_application(control):raise ValueError('credit_application: '+CREDIT_REFUSAL%credit_application(control))   # 0.56.1 (F19): every mode, lane and task
                         if control['disabled']:raise ValueError('"'+space(control.get('label') or control.get('name') or '')[:60]+'" is disabled on the page right now. Do what enables it first (fill the field it needs, pick an option), or use another control.')
@@ -4918,7 +5069,11 @@ class Broker:
                         if rule and rule['mode'] in ('read_only','never'):
                             # Read-only sites: following ordinary links is reading; typing, choosing and buttons are not.
                             link=kind=='click' and control['tag']=='a' and control['href'] and not not_a_link(control['href']) and not control.get('form_action') and control.get('type')!='submit'
-                            if not link:raise ValueError(rule['domain']+' is read-only for the assistant (open pages and follow links only). '+rule['reason'])
+                            # 0.59.6: an element the page handles with a script (a row or a card that opens a record) is reading too, in the
+                            # open browser mode and only when its own words name no action (task_policy.scripted_reading). Never on a never site.
+                            opens=(kind=='click' and rule['mode']=='read_only' and relax and self.scripted_on()
+                                and scripted_reading(control,{'url':snap['url'],'signed_in':bool(s.get('site_login')),'relaxed':True}))
+                            if not link and not opens:raise ValueError(rule['domain']+' is read-only for the assistant (open pages and follow links only). '+rule['reason'])
                         # 0.37.2 / 0.53.3: a javascript: link is a button (its href is not an address); see task_policy.not_a_link.
                         if kind=='click' and control['href'] and not not_a_link(control['href']):
                             target,origin=url(https_address(control['href']))
@@ -4982,12 +5137,13 @@ class Broker:
                         self.second_press(task_id or s['id'],task_id,e,snap,s,task_spec.get('completion_text') or '',self.repeat_arg(args),rule,repeat,prepared)
                         if not s['practice']:screen=self.guard.screen(snap.get('text',''),task_id or s['id'],fallback=not self.health_session(s))
                         continue
+                    if e['kind']=='account_box' and e.get('first_time_ok'):screen=self.guard.screen(snap.get('text',''),task_id or s['id'],fallback=not self.health_session(s))
                     if e['kind']!='click':continue
                     # 0.55.0 (release 4.4): in a type-then-send review the button is classed as the page WILL be when it is pressed: with the entries typed.
                     planned={x['control'].get('ref'):x.get('value') for x in prepared if x['kind']=='fill' and x.get('control')}
                     controls_now=[{**c,'value':planned[c.get('ref')]} if c.get('ref') in planned else c for c in snap['controls']] if planned else snap['controls']
                     typed_n,search_only=form_typed(e['control'],controls_now)   # 0.55.1 (R2-A)
-                    e['target_class']=classify_target(e['control'],{'url':snap['url'],'total':page_total,'filled':form_filled(e['control'],controls_now),'typed':typed_n,'search_only':search_only,'controls':controls_now,
+                    e['target_class']=classify_target(e['control'],{'url':snap['url'],'total':page_total,'filled':form_filled(e['control'],controls_now),'typed':typed_n,'search_only':search_only,'controls':controls_now,'text':snap.get('text',''),
                         'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),'signed_in':bool(s.get('site_login')),'enrollment':enrollment_page(snap),'relaxed':relax,'lang':PL.page_language(snap.get('text',''))})
                     # A control that submits, commits or is protected is planned against the live page, exactly: read it now.
                     if reused is not None:
@@ -5048,8 +5204,8 @@ class Broker:
                         total,lines=order_totals(snap.get('text',''))
                         amounts=PL.amounts(snap.get('text',''))
                         plan.update({'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),'lang':PL.page_language(snap.get('text','')),
-                            'detected_total':total,'price_lines':lines,'spend_limit_usd':task_spec.get('spend_limit_usd'),
-                            'no_money':task_spec.get('spend_limit_usd') is None and {'cart','checkout'}<=set(task_spec.get('never') or []),   # 0.58.2 (M1)
+                            'detected_total':total,'price_lines':lines,
+                            'no_money':{'cart','checkout'}<=set(task_spec.get('never') or []),   # 0.58.2 (M1)
                             'max_amount_on_page':max(amounts) if amounts else None,
                             'payment_controls':[c['label'][:80] for c in snap['controls'] if c['tag'] in ('input','select') and PAYMENT.search(c['label'] or '') and c['type'] not in ('radio','checkbox','hidden')][:5],
                             'limits_check':limits_check(task_spec.get('limits'),snap.get('text',''))})
@@ -5059,11 +5215,9 @@ class Broker:
                     raise ValueError('On '+rule['domain']+' the owner presses the final order button themselves. '+rule['reason']+' Send them the live view with web_send_takeover_link and say the cart is ready; nothing was pressed.')
                 if purchase:
                     plan['purchase']=purchase
-                    if purchase['amount'] is not None and purchase['amount']>purchase['cap']:
-                        raise ValueError('This order shows $%.2f, over the owner\'s $%.2f per-purchase cap, so it cannot be approved for the bot to press. Tell the owner the total and details; the owner can press it themselves with /webtakeover %s or raise the cap with /spendcap AMOUNT.'%(purchase['amount'],purchase['cap'],s['id']))
                     bad=self.card_check(purchase['card_last4'],purchase['allowed_cards'])
                     if bad:
-                        raise ValueError('The bot only pays with the owner\'s purchase cards, and '+bad+'. Nothing was pressed. Select their purchase card on the checkout page if it is listed (a routine choice), or tell them; the owner can switch cards themselves with /webtakeover %s or change the rule with /spendcard.'%s['id'])
+                        raise ValueError('The bot only pays with the owner\'s purchase cards, and '+bad+'. Nothing was pressed. Select their purchase card on the checkout page if it is listed (a routine choice), or tell them; the owner can switch cards themselves %s or change the rule with /spendcard.'%own_hands(s))
                 # 0.56.1: a PRESS AGAIN review. repeat_of is accepted only for the one button whose earlier press is unconfirmed,
                 # never for an order, and the card says what it is (press_again_lines); the rest of the plan is as for any press.
                 if self.repeat_arg(args) and not repeat.get('of'):
@@ -5170,7 +5324,7 @@ class Broker:
                 sent_files=self.send_review_files(p,plan_now)   # 0.56.6: the full text of a long entry, before its card
                 self.send_with_buttons(('PURCHASE APPROVAL — ' if is_purchase else 'BROWSER ACTION REVIEW — ')+p['id']+'\n\n'+((visible(rd['card_note'])+'\n\n') if rd.get('card_note') and not is_purchase else '')+self.vault.mask(review_note(args,plan_now)+self.preview(json.loads(p['plan'])))+
                     '\n\nSites may transmit entries as they are typed. Approve only these exact steps.\nCopy the ENTIRE line within 10 minutes:\n/webapprove '+p['id']+' '+p['hash'][:16]+'\nCancel: /webcancel '+p['id']+
-                    ('\nOr press it yourself: /webtakeover '+p['session_id'] if is_purchase else ''),self.review_buttons(p))
+                    (('\nOr press it yourself '+own_hands(self.session(p['session_id'])).replace('their own','your own')+'.' if self.home_browser(p['session_id']) else '\nOr press it yourself: /webtakeover '+p['session_id']) if is_purchase else ''),self.review_buttons(p))
                 with self.db() as db:
                     db.execute("UPDATE plans SET status='reviewed',reviewed=? WHERE id=?",(time.time(),p['id']))
                     # One live approval per browser: a new review replaces older unapproved ones.
@@ -5208,10 +5362,8 @@ class Broker:
                 if p.get('task_id'):self.tasks.extend(p['task_id'])   # 0.37.2: the owner is still at work on a home-browser task
                 if p['status']!='reviewed' or not p['reviewed'] or not 0<=time.time()-p['reviewed']<=600:raise ValueError('A fresh Telegram review is required.')
                 pu=json.loads(p['plan']).get('purchase')
-                if pu and pu.get('amount') is not None and pu['amount']>self.purchase_cap():
-                    raise ValueError('This order ($%.2f) is now over your $%.2f per-purchase cap. Nothing was pressed; use /webtakeover to press it yourself or raise the cap with /spendcap.'%(pu['amount'],self.purchase_cap()))
                 if pu and self.card_check(pu.get('card_last4') or [],self.purchase_cards()):
-                    raise ValueError('Your purchase-card rule changed since this review ('+self.card_check(pu.get('card_last4') or [],self.purchase_cards())+'). Nothing was pressed; ask for a fresh review or press it yourself with /webtakeover.')
+                    raise ValueError('Your purchase-card rule changed since this review ('+self.card_check(pu.get('card_last4') or [],self.purchase_cards())+'). Nothing was pressed; ask for a fresh review or press it yourself '+own_hands(self.session(p['session_id'])).replace('their own','your own')+'.')
                 if p.get('task_id'):self.tasks.before_final(p['task_id'],p['session_id'],args.get('context'),p['id'])
                 result=self.perform(p,approved=True);self.tasks.after_action(p.get('task_id'),result['status'])
                 try:   # 0.57.0: what a routine is learned from (kinds only), and a level-1 routine's run starts with its approved card
@@ -5278,6 +5430,8 @@ class Broker:
                 nm=c.get('label') or c.get('name')
                 where=q(nm)+(' (in '+q(c['near'])+')' if c.get('near') else '') if nm else ('the file field next to '+q(c['near']) if c.get('near') else 'the file field on this page ('+visible(c['ref'])+')')
                 steps.append('Upload the file %s (%s KB, sha256 %s…) into %s'%(q(f['name']),max(1,f['bytes']//1024),f['sha256'][:12],where));continue
+            if e['kind']=='account_box':
+                tc=e.get('target_class') or {};steps.append(continue_as.card_line(e,q,visible)+('\n   Broker check: '+str(tc.get('class')).upper() if tc.get('class')=='commit' else ''));continue
             c=e['control'];name=q(c['label'] or c['name'] or c['ref'])
             near=' (in '+q(c['near'])+')' if c.get('near') else ''
             if e['kind']=='click':
@@ -5309,8 +5463,7 @@ class Broker:
         if plan.get('purchase'):
             pu=plan['purchase']
             out+=['','PURCHASE on '+pu['site']+(' (signed in as you)' if pu['signed_in'] else ''),
-                  'Total on page: '+('$%.2f'%pu['total'] if pu['total'] is not None else ('not found; largest amount shown $%.2f, check the screenshot'%pu['amount'] if pu['amount'] is not None else 'not found, check the screenshot')),
-                  'Your per-purchase cap: $%.2f'%pu['cap'],
+                  'Total on page: '+('$%.2f'%pu['total'] if pu['total'] is not None else 'not found, check the screenshot'),
                   'Card: '+('ending '+' / '.join(pu['card_last4']) if pu['card_last4'] else 'not shown on this page, check the screenshot')+
                   (' ✓ your purchase card' if pu.get('allowed_cards') and pu['card_last4'] and all(c in pu['allowed_cards'] for c in pu['card_last4']) else '')]
             details=[x for x in pu['details'] if x not in (pu.get('at_property') or [])]   # a fee line goes under "paid at the property" only
@@ -5325,7 +5478,6 @@ class Broker:
             else:
                 out.append('Total on page: '+('$%.2f'%plan['detected_total'] if plan['detected_total'] is not None else 'not found, check the screenshot'))
                 if plan.get('price_lines'):out+=['Prices shown:']+['• '+visible(x) for x in plan['price_lines']]
-            if plan.get('spend_limit_usd') is not None:out.append('Spending limit for this task: $%.2f'%plan['spend_limit_usd'])
         if plan.get('limits_check'):
             lc=plan['limits_check']
             if lc['within']:out.append('Your limits (date, time, place): all match this page')

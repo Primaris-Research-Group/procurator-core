@@ -26,7 +26,7 @@
 //   NOTHING PAID FOR IS LOST  a task that stops at its budget delivers the answer it had (deepwork.mjs budgetStop), a transfer
 //                         task delivers its packet, and /job T-N notes sends any task's saved notes as a file.
 // A task planned before this release, a health task and a task packet carry no setup.guard and run exactly as before.
-import {sessionKind} from './recall.mjs';
+import {ownersTurn as isOwnersTurn} from './ownerturn.mjs';
 import {GUARD_KEY, CAPTURE_KEY} from './connector-gate.mjs';
 import {parseReplaces, applyReplaces} from './agents.mjs';
 
@@ -267,12 +267,7 @@ export class WorkGuard {
 export function registerWorkGuard(api, {dw, call, ownerContext} = {}) {
   const guard = new WorkGuard({dw, call}).publish();
   dw.guard = guard;
-  const ownersTurn = ctx => {
-    if (!ctx || ctx.agentId !== 'main' || sessionKind(ctx.sessionKey) !== 'chat') return false;
-    const named = ctx.senderId != null || ctx.channel != null || ctx.isAuthorizedSender != null;
-    if (!named) return ctx.sessionKey === 'agent:main:main';
-    try { ownerContext(ctx); return true; } catch { return false; }
-  };
+  const ownersTurn = ctx => isOwnersTurn(ctx, ownerContext);
   // "show me the notes" as the whole message: the saved notes of the task named, or of the newest task that has any. No model call.
   try {
     api.on?.('before_agent_reply', async (event, ctx) => {

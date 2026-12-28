@@ -14,7 +14,7 @@
 // conversation only. On a gateway without that hook nothing changes.
 import fs from 'node:fs';
 import path from 'node:path';
-import {sessionKind} from './recall.mjs';
+import {ownersTurn} from './ownerturn.mjs';
 
 const POLITE = /\b(please|pls|plz|thanks|thank you|thx|now|for me|procurator|hey|hi|ok|okay|can you|could you|would you|go ahead and|just)\b/g;
 export function quickIntent(text) {
@@ -73,15 +73,6 @@ export class QuickSwitch {
   constructor(dir) { this.file = path.join(dir, 'quick-commands.json'); }
   on() { try { return JSON.parse(fs.readFileSync(this.file, 'utf8')).on !== false; } catch { return true; } }
   set(on) { fs.mkdirSync(path.dirname(this.file), {recursive: true, mode: 0o700}); fs.writeFileSync(this.file, JSON.stringify({on: !!on}) + '\n', {mode: 0o600}); }
-}
-
-// The owner's own conversation: the main agent's chat session, a user message, and the owner as sender when the gateway says who
-// sent it. A sender the gateway names who is not the owner is never answered here.
-function ownersTurn(ctx, ownerContext) {
-  if (!ctx || ctx.agentId !== 'main' || sessionKind(ctx.sessionKey) !== 'chat') return false;
-  const named = ctx.senderId != null || ctx.channel != null || ctx.isAuthorizedSender != null;
-  if (!named) return ctx.sessionKey === 'agent:main:main';
-  try { ownerContext(ctx); return true; } catch { return false; }
 }
 
 export function registerQuick(api, {call, ownerContext, dw = null, dir, log = m => console.log('[procurator-web] ' + m)}) {

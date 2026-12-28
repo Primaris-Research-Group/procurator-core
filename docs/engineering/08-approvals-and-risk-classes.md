@@ -51,7 +51,7 @@ A repeated approval line does nothing a second time and says so. Media attached 
 
 ## What runs without a card
 
-Reading pages, scrolling, searching, closing pop-ups and cookie banners (with the privacy-preserving answer), ordinary links, typing facts you gave into a task you approved, a store's search box with the errand's own words, and a free booking when the task you approved allows it and nothing costs money. In the open browser (`/webrelaxed on`, off on new installs), ordinary sign-in steps such as "Next" also run without a card.
+Reading pages, scrolling, searching, closing pop-ups, accepting cookie banners (in code, before the page is read: `closeCookies` in `runner.cjs`), ordinary links, typing facts you gave into a task you approved, a store's search box with the errand's own words, and a free booking when the task you approved allows it and nothing costs money. In the open browser (`/webrelaxed on`, off on new installs), ordinary sign-in steps such as "Next" also run without a card.
 
 Inside an approved errand, a removal the task's wording asks for ("remove the oat milk") runs under the task. Accounts, addresses, payment methods, memberships, orders and "remove all" stay yours.
 
@@ -74,7 +74,7 @@ The owner's approval of a read-only errand covers the next read-only errands on 
 
 ## Fewer cards on routine errands: task grants (0.58.3)
 
-A **grant** is something the one task card covers on a routine errand. `normalize_task` (`integrations/web/task_policy.py`) writes the grants into the task. It writes none on an errand with a price, a spending limit, booking limits, free-booking confirmation or a sign-up, in a health browser, or on a site on the Routines never-list (banks, payment apps, health, government). Grants are part of the task's hash and are shown on its card. A page cannot add one, and neither can the model.
+A **grant** is something the one task card covers on a routine errand. `normalize_task` (`integrations/web/task_policy.py`) writes the grants into the task. It writes none on an errand that shops or pays, has booking limits, free-booking confirmation or a sign-up, in a health browser, or on a site on the Routines never-list (banks, payment apps, health, government). Grants are part of the task's hash and are shown on its card. A page cannot add one, and neither can the model.
 
 | Grant | Runs without its own card when |
 |---|---|
@@ -115,9 +115,9 @@ A warning a page attaches to a button ("This cannot be undone") travels with it 
 
 These hold whatever the prompt, a card, a packet or a setting says:
 
-- **Purchases:** an order above your per-purchase cap (default $500; `/spendcap AMOUNT`, 1 to 10,000 dollars) is refused at approval time, and so is a card outside your purchase-card rule. Nothing is pressed; you can press it yourself with `/webtakeover`.
+- **Purchases:** every order or payment is a card with the total the page shows. No amount refuses a step or stops a task (0.59.14: the per-purchase cap and the tasks' spending limits are gone; a job's pay had been read as an order total). A card outside your purchase-card rule (`/spendcard`) is refused, and nothing is pressed. An amount on the page still decides one thing: whether a bare "Book", "Reserve" or "Order now" is an order button, and so your card.
 - **Applications:** credit, store-card, financing, loan and pay-later applications are refused outright (0.56.1); a read-only task may read the offer.
-- **Sites:** banks, brokerages and payment apps are on a fixed never-list no setting can change; see [Site rules](../../integrations/web-plugin/manual/sites.md).
+- **Sites:** every website is open; banks, brokerages and payment apps until the owner opens them (`/sitepolicy`); see [Site rules](../../integrations/web-plugin/manual/sites.md).
 - **Sign-ins:** no social sign-in ("Continue with Google"), and bot checks and CAPTCHAs are never solved; you clear them.
 - **Home devices** (`policy/hard-blocks.json`): smoke, carbon-monoxide and leak devices are never disabled, muted or removed by the assistant, and cameras are turned off only with your live approval, never from a packet, a schedule or an incoming event.
 - **Health values** never reach a public or workspace audience, whatever the grants.

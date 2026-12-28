@@ -77,10 +77,10 @@ class AutosaveBroker(unittest.TestCase):
         self.assertEqual(self.b.call('library_recent', {}, False)['items'], [])
 
     def test_refusal_is_reported_not_raised(self):
-        _, r = self.capture(b'\x00\x00\x00\x18ftypmp42' + b'\0' * 40, 'clip.mp4', 'm2')
+        _, r = self.capture(b'OggS' + b'\0' * 24 + b'OpusHead' + b'\0' * 40, 'voice.ogg', 'm2')
         self.assertFalse(r['saved'])
         text = self.b.library_notifier.flush('m2')
-        self.assertIn('Not saved to the library: clip.mp4', text)
+        self.assertIn('Not saved to the library: voice.ogg', text)
 
     def test_quiet_silences_saved_line_but_not_refusals(self):
         self.b.call('library_setting', {'key': 'quiet', 'value': True}, True)

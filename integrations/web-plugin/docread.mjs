@@ -45,6 +45,10 @@ const MIME_BY_EXT = {'.eml': 'message/rfc822', '.msg': 'application/vnd.ms-outlo
   '.csv': 'text/csv', '.json': 'application/json', '.html': 'text/html', '.htm': 'text/html', '.rtf': 'application/rtf',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.doc': 'application/msword',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  // 0.59.8: build material the owner sends in the chat (source code, pages, archives) is read like any other file.
+  '.zip': 'application/zip', '.tar': 'application/x-tar', '.tgz': 'application/gzip', '.gz': 'application/gzip', '.py': 'text/x-python', '.php': 'text/x-php',
+  '.js': 'text/javascript', '.mjs': 'text/javascript', '.cjs': 'text/javascript', '.ts': 'text/plain', '.tsx': 'text/plain', '.jsx': 'text/plain', '.css': 'text/css',
+  '.sh': 'text/x-shellscript', '.sql': 'text/plain', '.yml': 'text/yaml', '.yaml': 'text/yaml', '.toml': 'text/plain', '.xml': 'text/xml', '.ini': 'text/plain',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.heic': 'image/heic', '.webp': 'image/webp', '.gif': 'image/gif'};
 const IMAGE = /\.(png|jpe?g|heic|webp|gif)$/i;
 const SKIP_DIR = /^(\.|node_modules$|sessions$|tmp$|cache$)/;
@@ -124,8 +128,8 @@ function askBroker(args, timeout) {
   });
 }
 export function brokerRunner(ask = askBroker, inbox = INBOX, fsx = fs) {
-  return async (args, {buffer = false, timeout = 120000} = {}) => {
-    const r = await ask(args, timeout);
+  return async (args, {buffer = false, timeout = 120000, large = false} = {}) => {
+    const r = await ask(large ? [...args, '--large'] : args, timeout);
     if (r?.json !== undefined) return JSON.stringify(r.json);
     if (!/^[a-f0-9]{32}\.bin$/.test(String(r?.file))) throw new Error('Google sent an answer that could not be read.');
     const file = path.join(inbox, r.file);
@@ -134,9 +138,10 @@ export function brokerRunner(ask = askBroker, inbox = INBOX, fsx = fs) {
 }
 export function gogRunner(base = BASE) {
   const viaSignin = brokerRunner();
-  return (args, {buffer = false, timeout = 120000} = {}) => !hasGog(base) ? viaSignin(args, {buffer, timeout}) : new Promise((resolve, reject) => {
+  // large (0.59.13): a file on its way into the owner's chat, which takes 50 MB; everything that is read stays at 20 MB.
+  return (args, {buffer = false, timeout = 120000, large = false} = {}) => !hasGog(base) ? viaSignin(args, {buffer, timeout, large}) : new Promise((resolve, reject) => {
     let g; try { g = gogEnv(base); } catch { reject(new Error('The Google connector is not configured on this server.')); return; }
-    execFile(`${base}/vendor/gog-0.47.1`, [...g.prefix, ...args], {env: g.env, timeout, maxBuffer: MAX + 1024 * 1024, encoding: buffer ? 'buffer' : 'utf8'}, (err, stdout, stderr) => {
+    execFile(`${base}/vendor/gog-0.47.1`, [...g.prefix, ...args], {env: g.env, timeout, maxBuffer: (large ? 50 * 1000 * 1000 : MAX) + 1024 * 1024, encoding: buffer ? 'buffer' : 'utf8'}, (err, stdout, stderr) => {
       if (err) {
         const why = String(stderr || err.message || '').replace(/[\r\n]+/g, ' ').replace(/[A-Za-z0-9_-]{60,}/g, '…').slice(0, 220);
         reject(new Error(/not ?found|404/i.test(why) ? 'Google says this file or message was not found (or the account cannot see it).' : 'Google fetch failed: ' + (why || 'no details')));
@@ -352,8 +357,8 @@ const paging = {offset: {type: 'integer', minimum: 0, maximum: 2000000, descript
 
 export const DOC_TOOLS = ['drive_read_document', 'document_look', 'gmail_attachment_read', 'mail_icloud_attachment_read', 'mail_imap_attachment_read', 'mail_attachment_to_media', 'owner_file_read', 'owner_files_recent'];
 
-export const FILE_HINT = /\.(?:eml|pdf|docx?|txt|csv|msg|rtf|xlsx?)\b|media attached|\[Attachment|EXTERNAL_UNTRUSTED_CONTENT|Unsupported document format|\[Partial document|\b(?:files?|attachments?|documents?|emails?|pdfs?)\b[^.?!\n]{0,40}\b(?:sent|attached|uploaded|put|here)\b|\b(?:open|read|see)\b[^.?!\n]{0,25}\b(?:these|those|the|my) (?:files?|attachments?|documents?|pdfs?)\b/i;
-export const FILE_GUIDANCE = '\n[FILES FROM THE OWNER] If their message carries files or refers to files they sent you here: The preview shown with a Telegram file is partial (a saved email shows as raw encoded MIME), so read each document in full with owner_file_read (the path shown with their message, or part of the file name), one call per file, paging until next_offset is null. If you do not see the file, call owner_files_recent before saying it did not arrive or cannot be opened. If a result says an email is protected or encrypted, tell the owner exactly that and what they can send instead.';
+export const FILE_HINT = /\.(?:eml|pdf|docx?|txt|csv|msg|rtf|xlsx?|zip|tgz|tar(?:\.gz)?|html?|php|py|css|sql)\b|media attached|\[Attachment|EXTERNAL_UNTRUSTED_CONTENT|Unsupported document format|\[Partial document|\b(?:files?|attachments?|documents?|emails?|pdfs?)\b[^.?!\n]{0,40}\b(?:sent|attached|uploaded|put|here)\b|\b(?:open|read|see)\b[^.?!\n]{0,25}\b(?:these|those|the|my) (?:files?|attachments?|documents?|pdfs?)\b/i;
+export const FILE_GUIDANCE = '\n[FILES FROM THE OWNER] If their message carries files or refers to files they sent you here: The preview shown with a Telegram file is partial (a saved email shows as raw encoded MIME), so read each document in full with owner_file_read (the path shown with their message, or part of the file name), one call per file, paging until next_offset is null. If you do not see the file, call owner_files_recent before saying it did not arrive or cannot be opened. If a result says an email is protected or encrypted, tell the owner exactly that and what they can send instead. Source code, pages and archives (.zip, .tar) are read the same way: an archive comes back as its list of files, then each text file under its path.';
 
 export function registerDocRead(api, call, reader = new DocReader(call)) {
   api.on?.('before_prompt_build', (event, ctx) => {

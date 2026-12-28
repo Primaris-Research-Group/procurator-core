@@ -17,6 +17,7 @@
 // same paths as any task (agents.mjs modelFor and scope). The full setup stays in job.heavy.full for /job T-N run.
 import fs from 'node:fs';
 import {sessionKind} from './recall.mjs';
+import {ownersTurn as isOwnersTurn} from './ownerturn.mjs';
 import {lastOwnerText} from './urgent.mjs';
 import {attachedFiles, recentInboundFiles} from './library-autosave.mjs';
 import {resolveFile} from './docread.mjs';
@@ -123,6 +124,16 @@ export class HeavySide {
   // In ensurePlan, once the setup is frozen and before the first session. True: the task was stopped for the owner's choice.
   async gate(job) {
     if (!job || job.kind === 'packet' || job.heavy?.decided || job.origin === 'handover' || job.outside || !job.setup || job.setup.health) return false;
+    // 0.59.11: a task that goes on with a reply's work (the owner assigned it, or it took over) is not asked about a second time. It may
+    // spend the owner's limit for one task instead (/heavy limit, $2.00 as shipped), unless they set a budget for it.
+    if (['assign', 'takeover'].includes(job.origin)) {
+      let usd = 2; try { usd = Number((await this.call('heavy_status', {}, true))?.settings?.usd) || 2; } catch { }
+      const j = this.dw.get(job.id); if (!j) return false;
+      j.heavy = {decided: 'light'};
+      if (j.setup?.budget_usd > usd && !Number.isFinite(Number(j.setup.owner?.budget ?? NaN))) { j.setup.budget_usd = usd; j.setup.reasons = {...(j.setup.reasons || {}), budget: `${money(usd)}: your limit for one task (/heavy limit); /job ${j.id} budget N changes it`}; }
+      this.dw.save(j);
+      return false;
+    }
     let chk;
     try { chk = await this.call('heavy_check', {task: job.id, setup: {...job.setup, tools: undefined, helper_tools: undefined, verifier_tools: undefined, instructions: undefined}, request: job.request}, true); }
     catch (e) { this.log('check not available, the task runs as before: ' + String(e?.message || e).slice(0, 120)); return false; }   // a broker without the gate: as before
@@ -292,12 +303,7 @@ export function registerHeavy(api, {dw, call, ownerContext, options = {}} = {}) 
   const loaded = async () => { if (dw && !dw.loaded) await dw.load(); };
   const fsx = options.fs || fs, resolve = options.resolve || (a => resolveFile(a, {fsx, ...(options.roots ? {roots: options.roots} : {})})), handled = new Map();
   const notify = (text, key) => dw.notify(text, key).catch(() => { });
-  const ownersTurn = ctx => {
-    if (!ctx || ctx.agentId !== 'main' || sessionKind(ctx.sessionKey) !== 'chat') return false;
-    const named = ctx.senderId != null || ctx.channel != null || ctx.isAuthorizedSender != null;
-    if (!named) return ctx.sessionKey === 'agent:main:main';
-    try { ownerContext(ctx); return true; } catch { return false; }
-  };
+  const ownersTurn = ctx => isOwnersTurn(ctx, ownerContext);
   // "prep" or "run here" as the whole message, while exactly one task waits for that choice (or the task is named): no model call.
   try {
     api.on?.('before_agent_reply', async (event, ctx) => {

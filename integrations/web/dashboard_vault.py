@@ -179,9 +179,16 @@ class VaultViews:
                           if can and m.get('online') else 'Turn it on and sign in to the dashboard with your passkey to pair it.'))
             if m.get('passkey_offer'):
                 o = m['passkey_offer']
-                extra += ('<div class="msg warn" id="pk-offer-%s"><b>New passkey login:</b> %s <span class="sub">(%s)</span> for <code>%s</code>, sign-in page <code class="wrap">%s</code>. '
-                          'The machine shows a code; it must be exactly <code class="code-big">%s</code>.%s</div>') % (
-                    esc(m['name']), esc(o['label']), esc(o['site']), esc(o['rp_id']), esc(o['login_url']), esc(o['code']),
+                # 0.59.4: a "Sign in with Google" login says so, and names every address the owner is about to approve.
+                if o.get('google'):
+                    what = '<b>New Google login:</b> %s <span class="sub">(%s)</span>, sign-in page <code class="wrap">%s</code>. %s<span>It presses the site\'s Google button and picks the Google account saved on that machine; nothing is typed.</span> ' % (
+                        esc(o['label']), esc(o['site']), esc(o['login_url']),
+                        '<span>It may also open on</span> %s. ' % ' '.join('<code class="wrap">%s</code>' % esc(a) for a in o['also']) if o.get('also') else '')
+                else:
+                    what = '<b>New passkey login:</b> %s <span class="sub">(%s)</span> for <code>%s</code>, sign-in page <code class="wrap">%s</code>. ' % (
+                        esc(o['label']), esc(o['site']), esc(o['rp_id']), esc(o['login_url']))
+                extra += '<div class="msg warn" id="pk-offer-%s">%sThe machine shows a code; it must be exactly <code class="code-big">%s</code>.%s</div>' % (
+                    esc(m['name']), what, esc(o['code']),
                     (' <span class="actions"><button class="primary" data-vault-passkey="%s">Same code: approve</button>'
                      ' <button class="danger" data-vault-passkey-decline="%s">Decline</button></span>' % (esc(m['name']), esc(m['name']))) if can else '')
             if m.get('import_offer'):                          # 0.57.4
@@ -209,13 +216,14 @@ class VaultViews:
             if mv and can:
                 how += '<div><button class="small" data-post="/vault/maps/stale" data-body=\'%s\'>Read the sign-in page again</button></div>' % esc(json.dumps({'site': e['site']}))
             lrows.append(('<li><div><b>%s</b> <span class="sub">%s</span> %s%s<div class="sub">%s · on %s%s</div>' % (
-                esc(e['label']), esc(e['site']), A.chip('passkey for %s' % e.get('rp_id', '') if pk else 'asks phone each time' if e['mode'] == 'ask' else 'password sealed', 'ok' if pk else ''),
-                (' ' + A.chip('locked', 'bad')) if e['locked'] else '', esc(', '.join(e['origins'])), esc(', '.join(e['machines']) or 'no machine'),
+                esc(e['label']), esc(e['site']), '<span class="chip ok">Sign in with Google</span>' if e.get('google')
+                else A.chip('passkey for %s' % e.get('rp_id', '') if pk else 'asks phone each time' if e['mode'] == 'ask' else 'password sealed', 'ok' if pk else ''),
+                (' ' + A.chip('locked', 'bad')) if e['locked'] else '', esc(', '.join(e['origins'] + [a for a in e.get('also') or [] if a not in e['origins']])), esc(', '.join(e['machines']) or 'no machine'),
                 # 0.57.7: every paired computer gets every saved login by itself (signin_vault_import.share); there is no per-login
                 # "Add to all machines" any more. Until it has arrived the line says so.
                 (' · <b>not on %s yet</b> (it is carried there by itself when both computers are on)' % esc(', '.join(missing))) if missing else '')) + how + '</div>' + (
                 ('<button class="small danger" data-post="/vault/entries/remove" data-body=\'{"id":"%s"}\' data-confirm="%s">Remove</button>' % (
-                    esc(e['id']), 'Remove this passkey login? The machine deletes its key; also delete the passkey on the site.' if pk else 'Remove this login and its sealed copies?')) if can else '') + '</li>')
+                    esc(e['id']), 'Remove this Google login? The machine forgets it; nothing changes on the site.' if e.get('google') else 'Remove this passkey login? The machine deletes its key; also delete the passkey on the site.' if pk else 'Remove this login and its sealed copies?')) if can else '') + '</li>')
         logins_html = ('<ul class="plain rows vault">%s</ul>' % ''.join(lrows)) if lrows else '<p class="empty">No login saved yet.</p>'
         add = ''
         if can and paired:
@@ -225,6 +233,9 @@ class VaultViews:
                    '<p class="small" id="va-passkey-tip"><b>Sign in with a passkey instead (Uber Eats, Amazon, Walmart)?</b> There is no password to save. At the Mac, run '
                    '<span class="tg">python3 ~/Procurator/browser/browser_worker.py vault-passkey add NAME SIGN-IN-ADDRESS</span>: you sign in there once, click the site\'s '
                    '"Create a passkey", and approve the new passkey login here.</p>'
+                   '<p class="small" id="va-google-tip"><b>Do you enter the site with "Continue with Google"?</b> There is nothing to type or save. On the computer, run '
+                   '<span class="tg">python3 ~/Procurator/browser/browser_worker.py vault-google add NAME SIGN-IN-ADDRESS --account YOUR-GOOGLE-ADDRESS</span> and approve the new login here. '
+                   'That computer\'s PROCURATOR browser must be signed in to Google.</p>'
                    '<p class="small" id="va-tip"><b>Pick the right login:</b> your iPhone first offers the login for this dashboard. Tap User ID, then <b>Passwords</b> (the key), '
                    'search for the website you are saving and pick its login. Check that both boxes filled.</p>'
                    '<form id="vault-add" data-machines="%s" autocomplete="on">'
@@ -275,9 +286,17 @@ class VaultViews:
         body = ('<div class="kv"><b>Login</b><span>%s <span class="sub">(%s)</span></span><b>%s</b><span><code class="wrap">%s</code></span><b>Machine</b><span>%s</span>'
                 '<b>Asked for by</b><span>%s</span><b>%s</b><span>%s</span></div>') % (
             esc(r['label']), esc(r['site']), 'Signs in on' if pk else 'Will be typed on', esc(r['origin'] or '—'), esc(r['machine_label']),
-            esc(r['task']) if r['task'] else '<span class="sub">the assistant gave no reason</span>', 'Passkey' if pk else 'Password',
-            ('the %s\'s own passkey for <code>%s</code>; kept on that machine only, used once after you approve' % (esc(r['machine_label']), esc(r['rp_id']))) if pk
+            esc(r['task']) if r['task'] else '<span class="sub">the assistant gave no reason</span>', 'Google' if r.get('google') else 'Passkey' if pk else 'Password',
+            'presses the site\'s Google button and picks the Google account saved with this login; nothing is typed' if r.get('google')
+            else ('the %s\'s own passkey for <code>%s</code>; kept on that machine only, used once after you approve' % (esc(r['machine_label']), esc(r['rp_id']))) if pk
             else 'you enter it below for this one sign-in' if r['mode'] == 'ask' else 'sealed; opened only on that machine after you approve')
+        if r.get('unsaved') and not pk:
+            # 0.59.4: a sign-in on the open page, on an address that is not saved with this login (the machine's "any address" switch is on).
+            body += ('<div class="msg bad" role="alert"><b>This address is not saved with this login.</b> The page that is open on your %s is on '
+                     '<code class="wrap">%s</code>. If you approve, the saved password is typed there. Approve only if that is the website you mean: '
+                     'read the address letter by letter, because a look-alike address would get the real password.</div>') % (esc(r['machine_label']), esc(r['unsaved']))
+        elif r.get('here') and not pk:
+            body += '<div class="sub">On the page that is open in that browser now (the saved sign-in address was not loaded again).</div>'
         if r.get('fills'):
             body += '<div class="kv">' + ''.join('<b>Also fills</b><span>%s: <b>%s</b>%s</span>' % (esc(f['label']), esc(f['value']),
                     (' <span class="sub">(you said "%s")</span>' % esc(f['said'])) if f.get('said') else '') for f in r['fills']) + '</div>'

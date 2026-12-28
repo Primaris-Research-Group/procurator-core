@@ -64,7 +64,7 @@ class Tuner:
             why['effort'] = 'the agent\'s default'
         cap = None if pick.get('research') else TASK_EFFORT_CAP
         if _cap(eff, cap) != eff:
-            eff, why['effort'] = cap, '%s at most for tasks (a request that says "research this" gets the agent\'s full effort)' % cap
+            eff, why['effort'] = cap, '%s at most for tasks (heavy work and a request that says "research this" run at high effort)' % cap
         elif not cap:
             why['effort'] += ' (you said "research this": no effort limit)'
         # Lead model.

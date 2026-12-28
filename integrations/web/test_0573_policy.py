@@ -63,7 +63,7 @@ class AnAccountErrandIsNotShopping(unittest.TestCase):
         self.assertEqual((spec['never'], spec['never_auto']), (['cart', 'checkout'], True))
         card = preview(spec)
         self.assertIn('Without asking you it will: accept/close cookie banners and pop-ups, open pages, menus, letters and documents, pick options, fill in the form, press Next/Continue, and type the details above.', card)
-        self.assertIn('Money: none. It cannot add to a cart or check out; anything with a price or payment comes back to you.', card)
+        self.assertIn('Money: none. It cannot add to a cart or check out; a payment comes back to you.', card)
         for gone in ('delivery/pickup', 'add to cart', 'sizes/options', 'Spending limit', 'It will NOT (you ruled these out'):
             self.assertNotIn(gone, card)
 

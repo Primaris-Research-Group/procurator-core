@@ -143,6 +143,12 @@ class Tests(unittest.TestCase):
         self.assertTrue(headers['Content-Disposition'].startswith('attachment; filename="pilot.txt"'))
         self.assertEqual(headers['X-Content-Type-Options'], 'nosniff'); self.assertEqual(headers['Content-Type'], 'application/octet-stream')
         self.assertEqual(self.req('/api/library/lib_000000000000/file', raw=True)[0], 404)
+        # 0.59.13: the same file into the Telegram chat, from its row
+        self.assertIn('data-post="/library/%s/send"' % tg['id'], page)
+        sent = []; self.b.provider.telegram_document = lambda data, name, caption, mime: sent.append((data, name))
+        self.assertEqual(self.req('/api/library/%s/send' % tg['id'], {})[1]['message'], 'It is in your Telegram chat.')
+        self.assertEqual(sent, [(b'Telegram file about pilot sites and clinics', 'pilot.txt')])
+        self.assertEqual(self.req('/api/library/lib_000000000000/send', {})[0], 400)
         r = self.req('/api/library/settings', {'key': 'quiet', 'value': True})[1]
         self.assertTrue(r['quiet']); self.assertFalse(self.req('/api/library/settings', {'key': 'auto', 'value': False})[1]['auto'])
         self.assertEqual(self.req('/api/library/settings')[1]['auto'], False)

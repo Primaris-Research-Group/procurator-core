@@ -399,6 +399,7 @@ class AddSiteToPcTests(Base):
         self.start_pc(); self.b.lanes.set_rule('duke-energy.com', 'either')
         self.assertIsNone(self.b.call('home_signin', {'site': 'duke', 'url': 'https://www.duke-energy.com/'}, True)['lane_set'])
         self.assertEqual(self.b.lanes.rules()['duke-energy.com'], 'either')
+        self.b.call('webpolicy_set', {'domain': 'amazon.com', 'mode': 'read_only'}, True)      # his own rule (0.59.14: no built-in one)
         for name, site in (('chase', 'https://www.chase.com/'), ('amazonx', 'https://www.amazon.com/')):
             with self.assertRaisesRegex(ValueError, 'No signed-in browsing'):
                 self.b.call('home_signin', {'site': name, 'url': site}, True)

@@ -5,13 +5,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {TurnBudget, withTurnBudget, registerEconomy, turnRecord, ownerWords, SOFT_TEXT, STOP_TEXT, DEFAULTS, EXEMPT} from './economy.mjs';
+import {TurnBudget, withTurnBudget, registerEconomy, turnRecord, ownerWords, SOFT_TEXT, STOP_TEXT, DEFAULTS, EXEMPT, HARD_SHARE} from './economy.mjs';
 import {registerTasks, SPEED, CHAT_STEPS, CHAT_STEP_ALLOWANCE} from './tasks.mjs';
 import {REPORT_GUIDE} from './activity.mjs';
 
 const CHAT = {agentId: 'main', sessionKey: 'agent:main:main', sessionId: 'chat-1', accountId: 'default'};
 const TERRA = 'openai/gpt-6.1-terra';
 const call57k = {input: 1000, cacheRead: 50000, cacheWrite: 6000, output: 150};   // a typical call of the chat on Dec 16
+// What the gateway hands before_message_write for an answer that asks for a tool (0.59.11; llm_output comes once, after the whole reply).
+const wrote = (usage, model = TERRA, more = {}) => ({message: {role: 'assistant', model, usage, stopReason: 'toolUse', content: [{type: 'toolCall', id: 'c', name: 'web_task_step', arguments: {}}], ...more}});
 const tick = (ms = 10) => new Promise(r => setTimeout(r, ms));
 
 // A plugin api that keeps hooks, commands and tool factories.
@@ -26,34 +28,40 @@ test('the budget counts the model calls and cost of one chat turn and says soft,
   const b = new TurnBudget(null, {now: () => now});
   assert.deepEqual(b.settings(), {...DEFAULTS});
   b.begin(CHAT.sessionKey);
-  for (let i = 0; i < 11; i++) b.add(CHAT.sessionKey, call57k, TERRA, 'run-1');
+  assert.deepEqual([DEFAULTS.usd, DEFAULTS.soft, DEFAULTS.hard, HARD_SHARE], [0.5, 40, 60, 1.5]);      // 0.59.11 (owner, Dec 27): 50 cents a reply
+  for (let i = 0; i < 39; i++) b.add(CHAT.sessionKey, call57k, TERRA, 'run-1');
   assert.equal(b.state(CHAT.sessionKey), null);
   const t = b.get(CHAT.sessionKey);
-  assert.equal(t.calls, 11); assert.equal(t.runId, 'run-1');
+  assert.equal(t.calls, 39); assert.equal(t.runId, 'run-1');
   // about 0.86 cents a call at Terra's list prices with OpenAI's cache multipliers (5% read, 125% write)
-  assert.ok(Math.abs(t.usd / 11 - 0.0099) < 0.002, String(t.usd / 11));
+  assert.ok(Math.abs(t.usd / 39 - 0.0099) < 0.002, String(t.usd / 39));
   b.add(CHAT.sessionKey, call57k, TERRA); assert.equal(b.state(CHAT.sessionKey), 'soft');
-  for (let i = 0; i < 12; i++) b.add(CHAT.sessionKey, call57k, TERRA);
+  for (let i = 0; i < 20; i++) b.add(CHAT.sessionKey, call57k, TERRA);
   assert.equal(b.state(CHAT.sessionKey), 'hard');
   b.end(CHAT.sessionKey); assert.equal(b.state(CHAT.sessionKey), null);
-  // money alone: a reported cost of $0.35 in two calls is past half the $0.60 limit
-  b.add(CHAT.sessionKey, {input: 10, output: 10, cost: {total: 0.35}}, 'x'); assert.equal(b.state(CHAT.sessionKey), 'soft');
-  b.add(CHAT.sessionKey, {input: 10, output: 10, cost: {total: 0.30}}, 'x'); assert.equal(b.state(CHAT.sessionKey), 'hard');
+  // money alone: the tools stop at the whole budget (until 0.59.10 at half of it), the reply is cut off at one and a half times
+  b.add(CHAT.sessionKey, {input: 10, output: 10, cost: {total: 0.49}}, 'x'); assert.equal(b.state(CHAT.sessionKey), null);
+  b.add(CHAT.sessionKey, {input: 10, output: 10, cost: {total: 0.02}}, 'x'); assert.equal(b.state(CHAT.sessionKey), 'soft');
+  b.add(CHAT.sessionKey, {input: 10, output: 10, cost: {total: 0.25}}, 'x'); assert.equal(b.state(CHAT.sessionKey), 'hard');
   // a turn whose end was never reported is stale after 35 minutes
   now += 36 * 60000; assert.equal(b.state(CHAT.sessionKey), null); b.add(CHAT.sessionKey, call57k, TERRA); assert.equal(b.get(CHAT.sessionKey).calls, 1);
   // off
-  b.set({on: false}); for (let i = 0; i < 40; i++) b.add(CHAT.sessionKey, call57k, TERRA); assert.equal(b.state(CHAT.sessionKey), null);
+  b.set({on: false}); for (let i = 0; i < 80; i++) b.add(CHAT.sessionKey, call57k, TERRA); assert.equal(b.state(CHAT.sessionKey), null);
 });
 
 test('settings are kept in a file, checked, and hard is always above soft', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'budget-'));
   const b = new TurnBudget(dir);
-  assert.deepEqual(b.set({soft: 8, hard: 16}), {on: true, soft: 8, hard: 16, usd: 0.6});
-  assert.deepEqual(new TurnBudget(dir).settings(), {on: true, soft: 8, hard: 16, usd: 0.6}, 'read back after a restart');
+  assert.deepEqual(b.set({soft: 8, hard: 16}), {on: true, soft: 8, hard: 16, usd: 0.5, read: true});
+  assert.deepEqual(new TurnBudget(dir).settings(), {on: true, soft: 8, hard: 16, usd: 0.5, read: true}, 'read back after a restart');
   assert.equal(b.set({hard: 5}).hard, 9, 'hard is lifted above soft');
-  assert.deepEqual(b.set({soft: 1, usd: 99, on: 'yes'}), {on: true, soft: 8, hard: 9, usd: 0.6}, 'bad values are ignored');
+  assert.deepEqual(b.set({soft: 1, usd: 99, on: 'yes'}), {on: true, soft: 8, hard: 9, usd: 0.5, read: true}, 'bad values are ignored');
   fs.writeFileSync(path.join(dir, 'turn-budget.json'), 'not json');
   assert.deepEqual(new TurnBudget(dir).settings(), {...DEFAULTS}, 'a broken file gives the defaults');
+  // 0.59.11: a file of 0.58.2 to 0.59.10, where usd meant twice what the tools may spend: its numbers are left, its switches count
+  fs.writeFileSync(path.join(dir, 'turn-budget.json'), JSON.stringify({on: true, soft: 12, hard: 24, usd: 0.6, read: false}));
+  assert.deepEqual(new TurnBudget(dir).settings(), {...DEFAULTS, read: false});
+  new TurnBudget(dir).set({usd: 0.8}); assert.deepEqual(new TurnBudget(dir).settings(), {...DEFAULTS, usd: 0.8, read: false}, 'what the owner sets from now on stays');
 });
 
 test('over the soft limit every chat tool refuses, except handing work on; other sessions are never limited', async () => {
@@ -63,10 +71,10 @@ test('over the soft limit every chat tool refuses, except handing work on; other
     wrapped.registerTool(ctx => ({name, async execute() { ran.push([name, ctx.sessionKey]); return {content: [{type: 'text', text: 'ok'}]}; }}), {name});
   const run = (name, ctx = CHAT) => api.tools.get(name)(ctx).execute('t', {});
   assert.equal((await run('web_task_step')).content[0].text, 'ok');
-  b.begin(CHAT.sessionKey); for (let i = 0; i < 12; i++) b.add(CHAT.sessionKey, call57k, TERRA);
+  b.begin(CHAT.sessionKey); for (let i = 0; i < 40; i++) b.add(CHAT.sessionKey, call57k, TERRA);
   for (const name of ['web_task_step', 'web_browser_snapshot', 'activity_report']) {
     const out = await run(name);
-    assert.equal(out.isError, true); assert.match(out.content[0].text, /^TURN BUDGET REACHED: this reply has used 12 model calls \(about \$0\.1\d\); the limit is 12 calls/);
+    assert.equal(out.isError, true); assert.match(out.content[0].text, /^TURN BUDGET REACHED: this reply has used 40 model calls \(about \$0\.[34]\d\); its budget is \$0\.50 \(or 40 model calls\)/);
     assert.match(out.content[0].text, /End the turn now/);
   }
   assert.equal((await run('work_start')).content[0].text, 'ok'); assert.equal((await run('web_task_review')).content[0].text, 'ok');
@@ -81,31 +89,55 @@ test('at the hard limit the turn is stopped once, the owner is told once, and th
   registerEconomy(api, {budget: b, call: async () => ({}), gateway: async (m, p) => { gw.push([m, p]); return {}; }, notify: async (m, k) => { told.push([m, k]); }});
   const ctx = {...CHAT, runId: 'run-7'};
   await api.fire('before_prompt_build', {}, ctx);
-  for (let i = 0; i < 30; i++) await api.fire('llm_output', {usage: call57k, model: TERRA, runId: 'run-7'}, ctx);
+  for (let i = 0; i < 66; i++) await api.fire('before_message_write', wrote(call57k), {agentId: 'main', sessionKey: CHAT.sessionKey});
   await b.pending;
   assert.deepEqual(gw, [['chat.abort', {sessionKey: 'agent:main:main', runId: 'run-7'}]]);
-  assert.equal(told.length, 1); assert.equal(told[0][1], 'turn-budget-stop:run-7:24');
-  assert.match(told[0][0], /^I stopped that reply after 24 model calls \(about \$0\.\d\d\), the most one reply may use \(24 calls or \$0\.60; \/budget\)\. What was already done stays done/);
+  assert.equal(told.length, 1); assert.equal(told[0][1], 'turn-budget-stop:run-7:60');
+  assert.match(told[0][0], /^I stopped that reply after 60 model calls \(about \$0\.\d\d\): one reply may use \$0\.50, and is stopped at \$0\.75 or 60 calls \(\/budget\)\. What was already done stays done, and nothing will be pressed twice\. Say "continue" to go on\.$/);
   assert.equal(b.stopped, 1);
   await api.fire('agent_end', {success: false, messages: []}, ctx);
   assert.equal(b.get(CHAT.sessionKey), null, 'the turn ended');
-  await api.fire('llm_output', {usage: call57k, model: TERRA}, ctx); assert.equal(b.get(CHAT.sessionKey).calls, 1);
+  // the gateway's own report of the whole reply comes after its end: it counts nothing twice and starts no turn
+  await api.fire('llm_output', {usage: {...call57k, cost: {total: 0.9}}, model: TERRA, runId: 'run-7'}, ctx); assert.equal(b.get(CHAT.sessionKey), null); assert.equal(told.length, 1);
+  await api.fire('before_message_write', wrote(call57k), ctx); assert.equal(b.get(CHAT.sessionKey).calls, 1);
   // a background task's calls do not count for the chat
-  await api.fire('llm_output', {usage: call57k, model: TERRA}, {agentId: 'main', sessionKey: 'agent:main:deepwork-T-1-1'});
+  await api.fire('before_message_write', wrote(call57k), {agentId: 'main', sessionKey: 'agent:main:deepwork-T-1-1'});
   assert.equal(b.get('agent:main:deepwork-T-1-1'), null);
+});
+
+test('0.59.11: counted as the gateway reports it: answers one by one, its own copies and errors not, a finished answer is never cut off, another run starts at zero', async () => {
+  const b = new TurnBudget(null), api = fakeApi(), gw = [];
+  registerEconomy(api, {budget: b, call: async () => ({}), gateway: async (m, p) => { gw.push(p); return {}; }, notify: async () => { }});
+  const key = CHAT.sessionKey, w = async (cost, more) => { for (const f of api.hooks.before_message_write) assert.equal(f(wrote({input: 5000, output: 100, cost: {total: cost}}, 'anthropic/claude-haiku-5-5', more), CHAT), undefined, 'the message is written as it is, at once'); };
+  await api.fire('before_prompt_build', {}, {...CHAT, runId: 'r1'});
+  await w(0.2); await w(0, {provider: 'openclaw', model: 'delivery-mirror'}); await w(0, {usage: {input: 0, output: 0}, stopReason: 'error'}); await w(0, {role: 'toolResult'});
+  assert.deepEqual([b.get(key).calls, b.get(key).usd, b.get(key).runId], [1, 0.2, 'r1']);
+  assert.equal(b.usedTokens(key), 5100, 'and the reading limit has the provider\'s own count after every answer, not after the reply');
+  await w(0.32); assert.equal(b.state(key), 'soft');
+  // over the budget a tool of any plugin or connected server is refused, except the ones that hand work on
+  const ask = async (name, ctx = CHAT) => { let out; for (const f of api.hooks.before_tool_call || []) { const r = f({toolName: name, toolCallId: 'c1', params: {}}, ctx); if (r) out = r; } return out; };
+  for (const name of ['mail_imap_read', 'calendar_create_event', 'google__docs_get', 'web_read']) { const r = await ask(name); assert.equal(r.block, true, name); assert.match(r.blockReason, /^TURN BUDGET REACHED/); }
+  for (const name of ['work_start', 'work_status', 'web_task_review', '']) assert.equal(await ask(name), undefined, name);
+  assert.equal(await ask('mail_imap_read', {agentId: 'main', sessionKey: 'agent:main:deepwork-1-l1'}), undefined, 'a task has its own budget'); assert.equal(await ask('phone_call_me', {agentId: 'phone', sessionKey: 'agent:phone:1'}), undefined);
+  for (const f of api.hooks.before_tool_call) { f(null, null); f({}, undefined); }
+  assert.equal(b.get(key).refused, 4);
+  await w(0.4, {stopReason: 'stop', content: [{type: 'text', text: 'Here is what I have.'}]}); assert.equal(b.state(key), 'hard'); assert.equal(b.get(key).stopped, false); assert.deepEqual(gw, [], 'the write-up may cost more: it is over');
+  await w(0.1); await b.pending; assert.deepEqual(gw, [{sessionKey: key, runId: 'r1'}]);
+  await api.fire('before_prompt_build', {}, {...CHAT, runId: 'r2'}); assert.deepEqual([b.get(key).calls, b.get(key).usd, b.get(key).runId], [0, 0, 'r2'], 'an end that was never reported does not weigh on the next reply');
+  await w(0.1); await api.fire('before_prompt_build', {}, {...CHAT, runId: 'r2'}); assert.equal(b.get(key).calls, 1, 'the same run, prompted again: it goes on');
 });
 
 test('/budget shows and sets the limits', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'budget-')), b = new TurnBudget(dir), api = fakeApi();
   registerEconomy(api, {budget: b});
   const say = async a => (await api.commands.budget.handler({args: a})).text;
-  assert.match(await say(''), /^Limits on one reply of your chat: ON\.\n• After 12 model calls \(or \$0\.30\) its tools stop[\s\S]*At 24 model calls \(or \$0\.60\) the reply is stopped/);
-  assert.match(await say('turn 8 20'), /After 8 model calls[\s\S]*At 20 model calls/);
-  assert.match(await say('usd 1'), /\(or \$0\.50\)[\s\S]*\(or \$1\.00\)/);
+  assert.match(await say(''), /^Limits on one reply of your chat: ON\.\n• At \$0\.50 \(or 40 model calls, against loops\) its tools stop[\s\S]*"assign an agent"[\s\S]*still running at \$0\.75 \(or 60 calls\) is stopped/);
+  assert.match(await say('turn 8 20'), /or 8 model calls[\s\S]*or 20 calls/);
+  assert.match(await say('usd 1'), /At \$1\.00 [\s\S]*at \$1\.50 /);
   assert.match(await say('off'), /^Limits on one reply of your chat: OFF/);
   assert.match(await say('on'), /: ON/);
   assert.match(await say('turn x'), /^Use \/budget turn SOFT HARD/); assert.match(await say('usd 500'), /^Use \/budget usd AMOUNT/); assert.match(await say('blah'), /^Use \/budget/);
-  assert.deepEqual(new TurnBudget(dir).settings(), {on: true, soft: 8, hard: 20, usd: 1});
+  assert.deepEqual(new TurnBudget(dir).settings(), {on: true, soft: 8, hard: 20, usd: 1, read: true});
 });
 
 // ---- the activity record of a chat turn, written in code

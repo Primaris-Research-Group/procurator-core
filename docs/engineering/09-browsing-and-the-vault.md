@@ -29,12 +29,12 @@ Every site has a mode, checked before a browser opens and before any step is pre
 
 | Mode | Meaning |
 |---|---|
-| `never` | No browser at all. Fixed for banks, brokerages and payment apps (no setting changes it); also Meta's social sites, Google's search pages (use `/gsearch`), and social sites in general (reached only through their official APIs) |
+| `never` | No browser at all. Banks, brokerages and payment apps until the owner opens them |
 | `read_only` | Public reading only: open pages and follow links; no typing, choosing, buttons or saved logins |
 | `owner_final` | The assistant may fill the cart or checkout, but you press the final buy button yourself (takeover) |
-| `browser` | The normal rules: task approvals, final reviews, the purchase cap |
+| `browser` | The normal rules: task approvals and final reviews. **Every other website** (0.59.14: the built-in list of social sites, stores, airlines and search pages is gone) |
 
-You can change any mode except the fixed financial list with `/sitepolicy`. The never-list is checked on every navigation and redirect, and on the address a page actually lands on (0.55.1).
+The owner sets his own rules, and opens banks, with `/sitepolicy`. The never-list is checked on every navigation and redirect, and on the address a page actually lands on (0.55.1).
 
 ## Reading a page
 
@@ -50,6 +50,8 @@ The driver reads the page as text plus its fields, buttons and links, each with 
 Every control is classed before it is pressed (neutral, navigate, commit, final, protected; see [Approvals](08-approvals-and-risk-classes.md#buttons-and-their-classes)). Typing uses real key presses and leaves the box so the page records the value; an entry that cannot be read back never counts as typed, and a send then waits. Type-then-send can be one card: the entries and the button are approved together, and the button is pressed only if every entry took.
 
 **What it never does:** solve CAPTCHAs or press-and-hold checks, imitate human input to avoid bot detection, route through proxies, use social sign-in (the one exception is the vault's own Google login, below), or open `file:`, `javascript:` or `chrome:` addresses. When a site asks for a human, you clear it (`/webtakeover`, or at the computer) and say done.
+
+**Elements a page handles with a script (0.59.6, driver 0.49.0).** The page read lists, marked `scripted`, what answers a click without being a control: an element with the role link, tab, menu item, switch or tree item, one with an `onclick` attribute, and the outermost element with the hand cursor. At most 40; never inside a real control, never a region, never without a name. A read with `find=` also gives the innermost element that holds exactly those words a ref (`text_target`, at most 8), with its row in `near`: the way to a list whose listener sits on the list or the page. The driver presses a scripted element once on its own words (`SAFE_POINT`), never on a real control inside it. The server classes it by its own words like any button; on a read-only site it may be opened in the open browser mode when `task_policy.scripted_reading` allows it. Owner setting `browser_scripted` false turns the listing off. Tested in real Chrome on lab pages; not on a live site. Not built: double-click, right-click, hover, hold, drag, letter keys.
 
 ## Machines
 
@@ -76,12 +78,19 @@ The vault is the default way in to a site that asks you to sign in. **Password s
 
 **Every paired computer (0.57.7, worker 1.8.2).** A saved login works on every paired computer. One saved before a computer was paired is sealed for it by a computer that has it, when both are on. A site passkey stays on the computer that made it.
 
-**Sign in with Google (worker 1.9.0; not run live).** For a site the owner enters with his Google account, `browser_worker.py vault-google add NAME SIGN-IN-ADDRESS --account EMAIL --also OTHER-ADDRESS`, typed at the computer, saves a login with no secret in it. It is approved on the phone with the same code-compare card as a site passkey.
+**Sign in with Google (worker 1.9.0; 1.9.4 with server 0.59.4; live Dec 24 on three job sites, once each, on one PC).** For a site the owner enters with his Google account, `browser_worker.py vault-google add NAME SIGN-IN-ADDRESS --account EMAIL --also OTHER-ADDRESS`, typed at the computer, saves a login with no secret in it. It is approved on the phone with the same code-compare card as a site passkey.
 - On a sign-in, after Face ID, the driver presses the site's own Google button. Then, on `accounts.google.com` only, it presses the saved account's tile, once, and waits for the site to show the account.
 - Every other Google screen stops with a named result and nothing pressed: verify it's you, a passkey, a password box, consent, a missing account, or a button that led elsewhere. With `--wait` (up to 20 seconds) the owner at the computer can answer Google himself.
 - These results never count toward the three-try lock.
+- **Chrome's own account box (1.9.4).** Chrome may answer Google's button with a box of its own (FedCM: "Sign in to example.com with google.com"), which is no part of any page. The driver reads it through Chrome's `FedCm` DevTools domain and picks the saved account under the same rules: the box is Google's, it names this website, the account is in it exactly once, and it has been used on this site before (otherwise Google would share the owner's details, and that is his to accept). Otherwise the box is closed and the reason named.
+- **Other addresses.** The addresses given with `--also` stand in the record the owner approves; the server and the computer accept exactly those, whole https addresses, and only for a Google login. A site that opens or comes back on one that is not there is named in the answer.
+- **Signed in already (1.9.4).** Said before the owner is asked, when it is plain: a sign-out control and no sign-in box, or the sign-in address moved by itself to another page of a saved address that shows no Google button, no sign-in box, nothing to sign in or register with and no human check for three seconds.
+- **In the chat, without a login (0.59.14, worker 1.9.7, driver 0.50.0).** `web_continue_as` presses the same box, or the site's Google button and the account in Google's window, on the page that is open, for the owner's request. An account used on that website before runs with no card in the open browser mode; the first time is a card (`first_time_ok` is in the approved step, and the driver refuses such an account without it). The step is an `account_box` step of the ordinary prepare, review and perform. Only the dialog watch listens to `FedCm`, from the moment a tab opens: attaching a new listener while Google checks a picked account ends Chrome 159, so no operation does it; they ask the watch over a socket on that computer.
+- The dashboard, the approval page, Telegram and the assistant call it a Google login (kind `google`), not a passkey.
 
 **The owner's Chrome mode (worker 1.9.0; off by default).** `owner-chrome on PROFILE`, typed at the computer with the word `yes`, lets that one worker profile keep Chrome's sign-in and password manager, so Chrome can fill its own saved passwords there. No server job can set it, and `owner-chrome off PROFILE` returns the profile to the locked rule.
+
+**Sign in on the open page (0.59.6, worker 1.9.5).** `web_vault_signin` with `here=true` loads nothing: the machine takes the page open in the home browser, checks it as it checks a fresh page and finds the form itself. For a saved address that stopped working (a one-visit token in it) and for a page the owner led the assistant to. Password logins only. With the machine's own switch on (`browser_worker.py vault-any-address on`, off by default, never set by the server) the open page may be on an https address that is not saved with the login: the approval card and the message name it, and the owner's passkey signs that exact address. Tested against a stand-in shop; not on a live site.
 
 **Limits:** 3 minutes to approve; 3 failed sign-ins lock a login until it is saved again; 6 requests per login per hour; one open request per computer. Resets, new passwords and new accounts are yours. Site passkeys, emailed codes and links, authenticator keys and portal hops between sites are **Not proven**. The vault does not yet check whose account it landed in (known issue F3).
 

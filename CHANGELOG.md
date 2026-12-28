@@ -2,6 +2,98 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.14 — 2026-12-27 — the assistant signs in with "Continue as", opens every website, reads Slack, and puts any file in the chat (web 0.59.14, mail 0.9.17, voice 0.10.0, worker 1.9.7, driver 0.50.0)
+
+0.59.4 to 0.59.6 and 0.59.12 to 0.59.14 were built and used on the maintainer's own server first; this release brings them here, on top of 0.59.8 to 0.59.11 below. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.7): "Continue as", cookie banners, elements handled with a script and the new vault sign-ins travel with it.
+
+**Websites and buying**
+
+- **`web_continue_as`: Chrome's own account box, and a site's Google button.** The box ("Sign in to … with google.com · Continue as …") belongs to Chrome, not to the page, so no page read showed it. The browser program listens for it from the moment a browser starts, and a read says that it is there. The tool picks the account and says whether the site let the owner in; it also works through the site's own Google button and the account list behind it. An account Google already knows on that site goes at once; the first time, one card, because Google then gives the site the owner's name, email and picture. Several accounts: it asks. Never a password, a passkey, a code or Google's own permission screens. (Listening only from the browser's start is on purpose: Chrome 159 crashes when a program begins to listen while Google is still checking a picked account.)
+- **Every website is open.** The built-in table of sites that were closed or only read is empty. Rules you set with `/sitepolicy` stay, and it still closes a site (`never`, `read_only`, `owner_final`). Banks, brokerages and payment apps are closed until you open them: `/sitepolicy SITE browser`, or `/sitepolicy banks browser` for all. Some sites forbid automated use in their terms and may limit an account; a human check still stops the assistant.
+- **No price limits.** The per-purchase cap, a task's spending limit and every rule that read an amount on the page as a reason to stop are gone: a job's pay was read as an order over the cap. What decides is the button and the address. An order, a payment or a checkout still comes as a card with the total the page shows, and nothing is bought without your approval. `/spendcap` says so; `/spendcard` is unchanged. "Sign up", "Apply" and "Start" are not buying words.
+- **Cookie banners are accepted and closed by themselves**, in code, before a page is read and when one comes up late: no card, no model call. Only a box that is about cookies; never one that asks for anything else (terms, an age, a sign-up, a tick box about something else). `/sitepolicy cookies never` turns it off.
+- **Elements a page handles with a script** (a row, a card, a title without a link) are listed and pressed like links. Starting an interview is always a card.
+- A refusal on a home computer no longer offers a takeover link, which exists only for cloud browsers.
+
+**The vault**
+
+- **Sign in with Google works when Chrome answers with its own account box,** and a site you are signed in to already is said before you are asked. A Google login is added at the computer (`vault-google add`) and approved on the Vault page.
+- **Sign in on the page that is open** ("sign in on this page"): the vault loads nothing and asks for Face ID as always. An address that was not saved is refused and named, unless you switch on any address at that computer (`vault-any-address on`, off by default).
+
+**Slack, read only**
+
+- One new tool, `slack_read`: channels, threads, search, people and direct messages, with names, your time zone and links. Nothing read is kept. A workspace is connected on **Settings › Slack** with an app of your own that has read permissions only. **Not used with a live workspace yet.**
+
+**The chat**
+
+- **`chat_send_file`: ask for any file and the file itself arrives in the chat,** from the library or Google Drive, any type, up to 50 MB. The Library tab has **Send to chat** beside **Download**, and keeps every type of file.
+- **"Assign an agent", "close the browsers", "show me the notes" and "run here" work in words on Telegram.** The gateway names the sender differently before a reply than for a command, and the check took the owner for someone else.
+- **"The tool run finished, but no final summary was produced" is gone.** It followed cards since November. The gateway requires words after a message of the owner and does not take NO_REPLY there, and PROCURATOR's own instruction after a card asked for exactly that. A card now asks for the sign 👆, which is taken out of the chat again; a line of the gateway that still comes is deleted after a card or a file, and otherwise changed into what was done.
+
+**The installer** says where to run it when it is started on a Mac by mistake, and changes nothing there.
+
+**Tests:** new suites for every part, in real Chrome with stand-ins for Google, sign-in pages and banners, and the plugin on the pinned gateway 2026.10.9 with a stand-in Telegram server and a scripted model. On the maintainer's own server since December 27.
+
+**Not proven:** Slack has not met a live workspace, and "Continue as" and the cookie rules have few live runs behind them. The iCloud connector is not in this release.
+
+## 0.59.11 — 2026-12-27 — the assistant does the work, a reply keeps to its budget, and an agent can take over with everything already read (web 0.59.11, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
+
+Three steps built one after the other (0.59.9, 0.59.10 and 0.59.11) and brought here together. **Update the server.** The computers' browser program is unchanged (worker 1.9.6).
+
+**The reply budget had never stopped a reply**
+
+- The limits of 0.58.2 were counted on the gateway's `llm_output`, taken to come after every model call. On the pinned gateway it comes **once, after the whole reply**, so nothing was counted while a reply ran: in a test a reply spent $2.04 under a $0.60 limit. Now each answer of the model is counted from `before_message_write`, with its own usage, before the tools it asks for run.
+- **$0.50 a reply** (`/budget usd AMOUNT`). At the budget the tools stop, those of every plugin and connected server, and the reply writes up what it has. One that goes on is cut off at one and a half times the budget. 40 and 60 model calls are a guard against loops. An answer that asks for no tool is never cut off. Numbers saved by `/budget` in earlier releases are ignored, because they meant something else.
+- **Its progress is saved, and you choose:** "continue" (a new budget), or **"assign an agent"** (`/assign`, `/assign legal`, `/assign research sonnet`; Spanish too). The task starts with the request, everything the reply had read, the steps that ran, the answer so far and the browser it had open, and may spend up to `/heavy limit`. Kept: the last three replies, 12 hours to assign, 7 days at most on disk. A reply that used health records is never kept, and text labeled as health details stops the hand-over.
+
+**The assistant does the work in the chat**
+
+- `/routing ask` is the default: a background task starts when you ask for one or accept the offer of one, or by itself for heavy work: legal work, research, an analysis of 25 or more documents. Read from your words in code; no model is asked. "Do it yourself" keeps a request in the chat. `/routing auto` brings back the earlier behaviour.
+- A task leads on nothing above Sonnet or Sol unless you name the model.
+- **Up to six work sessions at once** on a gateway that runs eight turns; a new server of 7.5 GB or more is set to eight.
+- **A running task can be changed** (`work_steer`, or `/job T-12 tell WHAT CHANGES`) and stopped from the chat (`work_stop`).
+- **A task can take over a reply** (`/routing takeover on`; off by default): a new, separate request while the assistant is still working hands the first one to a task. A correction stays with the reply. Never while a step that sends, signs in or calls is under way, in any plugin.
+
+**A reply that reads too much, and a reply that fails**
+
+- What one reply reads is measured against what the gateway will accept for the next model call, and on Haiku against the 100,000 tokens above which a call costs five times as much. A result over the limit is cut to what fits and says so. Before, such a reply was lost ("Auto-compaction failed before the next model request").
+- **A failed reply gets a code, its cause, what had already run and the next step** (`P-CTX-1`, `P-MOD-429`, ...). `/errors` lists the last ones.
+
+**Also**
+
+- **An old `/ai` or `/effort` choice no longer comes back after a restart.** The gateway kept the note of the saved change for its next restart, posted it in the chat ("Gateway restart config-patch ok … /ai terra") and woke the assistant, which reported the old model as the current one. The change is saved without a note now, and the gateway says nothing. Run on the pinned gateway with and without the note.
+
+Tested here: 60 new or changed plugin tests and 24 server tests, and the existing suites. The same modules were run on the pinned gateway 2026.10.9 with a scripted model in the maintainer's own tree (over budget, assign, continue, takeover, seven sessions at once); this tree was not. **Not tested:** a real model, Telegram, a live server.
+
+**Known:** a new server's chat still starts on Sonnet 5.5; `/ai haiku` switches it. A background task's own budget is counted between its work sessions. The gateway's own error line still arrives before the coded one.
+
+## 0.59.8 — 2026-12-26 — build material sent in the chat is read, and a code build can take it along (web 0.59.8, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
+
+The owner sends a script, a page or a .zip of a project in the chat and expects the assistant to open it and to build from it. Until now a text file was read only when it was UTF-8, and an archive that was not a chat export was stored unopened ("kept, not opened"). **Update the server.** The computers' browser program is unchanged (worker 1.9.6). The second part is used by PROCURATOR-X 0.3.11.
+
+**Files in the chat and the library**
+
+- **Source code and pages in any common encoding are text.** UTF-8 with or without a byte order mark, UTF-16 and UTF-32 by their marks, and Windows-1252 for older PHP, HTML and CSV files. Bytes with a NUL, more than a trace of control characters, or mostly outside plain ASCII are still not text.
+- **A .zip or .tar is opened and read file by file** (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`). In the library the first part is the list of files and each text file is its own part, so `library_search` finds a line of code and `library_read` opens that file. `owner_file_read` returns the list, then each file under its path. A ChatGPT or Claude export is still read as a chat export.
+- **Within limits, and said when a limit is met.** 5,000 entries, 500 MB declared size, 600 text files of at most 400 KB each, 12 MB of text per archive. The archive is read in memory: nothing is unpacked to disk and nothing is run. Links, entries with a password and archives inside the archive are listed, not opened. `.git`, `node_modules`, `__pycache__` and similar folders are counted, not listed.
+- **Keys and password files are listed, never read**: `.env`, `*.pem`, `*.key`, `id_rsa`, `.npmrc`, `wp-config.php` and the like. The library's text is searched and quoted; a key has no business there.
+- **Archives kept unopened by earlier releases are opened** by the library's regular refresh, twenty at a time.
+
+**Reference files for a code build (for PROCURATOR-X)**
+
+- **`library_reference`**, an owner-socket action: what a library item is (name, size, sha256) and, on request, the original through the inbox folder. Only an item the conversation may read; never one with a health label.
+- **The build relay's `ref` command**: a builder gets the reference files of a build it claimed, three megabytes at a time. Only the files the approved plan lists, only when the file on the server has the size and sha256 the plan states, only while the build runs. The plan is what the owner approved, so the existing approval covers exactly those bytes; there is no second approval.
+- **A build with reference files waits for a builder that can fetch them** (the builder says so when it checks in).
+- **A builder says what it can do** (`features` in its check-in: short names with a few words each, for example a browser for tests), and a build whose plan `needs` one of them waits for a builder that has it. Used by PROCURATOR-X 0.3.12.
+
+**A command pasted as formatted text (X22)**
+
+- **The chat says so, instead of answering as if it had run.** A command copied out of a code block reaches the bot in the typewriter font. Telegram marks it as code and not as a command, the gateway turned the mark into backticks, and the assistant answered "I received your answer" to a `/masteranswer` that nothing had received. Now a message that is one command and nothing else, hidden by formatting (code, bold, italic, quote) or by an invisible character, is caught before the assistant. So is a line that Telegram did not mark as a command.
+- **Commands that only read, and answers and notes that name their build or run by its id, are run as sent**: `/manual`, `/buildstatus`, `/buildlog`, `/buildreview`, `/masterstatus`, `/buildnote`, `/masteranswer`, `/masterpause`, and the status forms of a few others.
+- **Every other command is answered with NOT RUN**, the clean line, and a button that copies it. Approvals, sending, calls and settings run only from a line the owner sends plainly: a forwarded message looks the same at this point, and nobody approves by forwarding.
+
+Tested here: 26 new library and broker tests, 9 relay tests, and the existing library, document and connector suites; 11 tests of formatted commands, and the same messages through the pinned gateway 2026.10.9 against a stand-in Telegram server (before the change the command reached the assistant; after it, it ran or was answered with NOT RUN). **Not tested on a live server yet:** a real Telegram upload of a .zip, .py, .php or .html through the gateway. The gateway's own download limit for a bot is 20 MB per file.
+
 ## 0.59.7 — 2026-12-25 — a Windows PC answers to its name, an order button is not a payment form, and the vault gets past a dead sign-in link (web 0.59.7, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
 
 Three things that stopped real errands on December 25, and one question the Windows installer should never have asked. **Update the server, then run the installer again on each computer:** the vault's part travels with the browser program. 0.59.4 to 0.59.6 were builds for the maintainer's own server and are not part of this release.

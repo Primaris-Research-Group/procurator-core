@@ -128,9 +128,10 @@ class TaskEffort(unittest.TestCase):
         a = store(caller=answer('deep-research', cx=5, stakes='high'))
         self.assertEqual(a.plan('T-1', 'Compare three standing desks under $400')['lead']['effort'], 'medium')
         s = a.plan('T-2', 'Research this: three standing desks under $400')
-        self.assertEqual(s['lead']['effort'], 'xhigh')
+        self.assertEqual(s['lead']['effort'], 'high')       # 0.59.9 (owner, Dec 26): "sonnet and sol high effort are enough"; it was xhigh
         self.assertIsNone(s['effort_cap'])
         self.assertIn('research this', s['reasons']['effort'])
+        self.assertEqual(a.plan('T-3', 'Research this: three standing desks under $400', hints={'effort': 'xhigh'})['lead']['effort'], 'xhigh', 'an effort the owner sets is his')
 
 
 if __name__ == '__main__':

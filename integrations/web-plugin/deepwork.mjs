@@ -58,6 +58,18 @@
 //     them before the verifier. A follow-up session that cannot finish never loses the answer it was improving.
 // 19. Each session starts with the matter's fact sheet (matters.py): saved facts, and deadlines with dates the server computed.
 //
+// 0.59.10 (Dec 26, owner: "A total of 6 subagents can be run at the same time, but the chat agent always has priority and should
+// always be available to the user and make changes/redirect the subagents in progress"):
+// 20. Six work sessions at once where the gateway runs eight turns (slotsFor); a helper is a session and counts.
+// 21. A running task can be changed. work_steer (the chat) and /job T-N tell TEXT (the owner) add the owner's change to the task:
+//     every session of it gets the change in its next tool result, each later session and the checker get it in their
+//     instructions, and work_finish is sent back once if a session never saw it. Run against the gateway on Dec 26: its own
+//     ways in do not fit a task (a message sent to a running task session waits until the session ends; sessions.steer stops
+//     the session), so the change travels in PROCURATOR's own tool results.
+// 22. work_stop (the chat) stops a task when the owner's message asks for that.
+// 23. Tasks give way: after a provider limits requests, no new work session starts for a minute, and the session that was
+//     refused is tried again then. The chat's own model slot was never shared with tasks.
+//
 // Nothing here widens authority: a leg runs as the same main agent with the same tools, connector gate and approvals as
 // the chat. It cannot send, upload, submit or call without the owner's usual approval code. Health lab results are never
 // written into task notes or results (health_labs_review is their only way out), and a chat turn in which a health tool
@@ -87,8 +99,19 @@ export const PART_LEGS = 2;                 // work sessions per helper
 export const PART_SUMMARY_MAX = 6000;
 export const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
 // 0.47.0: work sessions allowed for a gateway that runs `lane` agent turns at once: one stays free for the owner's chat and one
-// for browser-task steps (their own sessions); packets now share this pool. Never fewer than 1 or more than 4.
-export const slotsFor = lane => Number.isInteger(lane) && lane > 0 ? Math.max(1, Math.min(4, lane - 2)) : MAX_ACTIVE;
+// for browser-task steps (their own sessions); packets now share this pool. Never fewer than 1.
+// 0.59.10: at most 6 (it was 4), which takes a gateway that runs 8 turns at once (bin/configure-gateway.py).
+export const MAX_SESSIONS = 6;
+export const slotsFor = lane => Number.isInteger(lane) && lane > 0 ? Math.max(1, Math.min(MAX_SESSIONS, lane - 2)) : MAX_ACTIVE;
+// 0.59.10: the owner's change to a running task.
+export const STEER_MAX = 2000, STEERS_MAX = 12;
+export const RATE_RE = /\b429\b|rate.?limit|too many requests|\b529\b|overloaded/i;
+export const RATE_HOLD_MS = 60000, RATE_TRIES = 6;
+// What the chat's work_stop answers when the owner's message did not ask to stop anything.
+// 0.59.11: "para" alone is also the Spanish "for", and "end" and "drop" are ordinary nouns: they count with an object ("para la tarea", "drop it").
+export const STOP_ASK = /\b(?:stop|cancel|kill|abort|halt|(?:end|drop|quit) (?:it|that|this|them|T-?\d+|(?:the |that |this )?(?:task|job|work|research|search))|scrap|never ?mind|forget (?:it|that|about)|don'?t (?:need|bother|continue|do)|no longer need|call (?:it|that) off|p[aá]ra(?:r|rlo|rla|lo|la|los|las)|para (?:ya|eso|esa|esta|todo|T-?\d+|(?:la |esa |esta |el |ese |este )(?:tarea|trabajo|b[uú]squeda))|det[eé]n(?:lo|la)?|canc[eé]la(?:r|lo|la)?|olv[ií]da(?:lo|te)?|ya no)\b/i;
+export const STOP_REFUSED = 'NOT STOPPED. A background task is stopped when the owner asks for that in their message (stop, cancel, never mind). Their message did not. ' +
+  'If you think it should stop, say why in one line and ask them. To change what it is doing instead, use work_steer.';
 export const NUDGE_MS = 240000;             // a chat turn still working after 4 minutes is told to hand off
 export const RESCUE_MIN_MS = 120000;        // only a chat turn that worked at least 2 minutes is moved automatically
 export class ModelRefused extends Error { }
@@ -203,17 +226,27 @@ export const KEEP_BROWSER_FOR = ['needs_signin', 'needs_approval'];   // 0.56.3:
 export const START_NOTICE_MS = 20000;   // 0.56.3: a task that is done within this sends only its result
 export const SUGGEST_HOLD_MS = 60000;   // 0.56.3: a lead's request for a tool or agent waits this long; if the task ends first, it rides in the result
 
-export const GUIDANCE = 'BACKGROUND WORK: a chat turn that runs too long is cut off (30 minutes at most, sooner under load) and anything unfinished is lost. A background task (work_start) has ' +
-  'hours, saves its progress and survives restarts. Hand off BEFORE you start when the request needs several sources (inboxes, Drive folders, ' +
-  'ChatGPT or Claude chats, portals, memory), many documents, or a long drafted deliverable: anything likely to take more than about 3 minutes. ' +
-  'Pass the owner\'s request word for word plus what only this conversation knows (names, decisions, links, what they already rejected). Then answer ' +
-  'in one or two lines: the task id, what it will produce, and that the result will arrive here (/jobs to check). Do not also do the work in chat. ' +
+// 0.59.9 (owner, Dec 26): "the main assistant does all tasks unless specifically requested by the user". Until 0.59.8 this text
+// told the chat to hand off anything likely to take more than about 3 minutes; on Dec 26 a guidelines summary went to a Deep research
+// task that the heavy-research gate then stopped, twice. The chat does the work; work_start runs when the owner asked for a task.
+export const GUIDANCE = 'YOUR WORK, HERE: you do what the owner asks yourself, in this conversation: reading, research, summaries, drafts, documents, errands on websites. ' +
+  'Never hand a request to a background task on your own judgment, however large it looks, and do not suggest one for work you can do. ' +
+  'A background task (work_start) is only for: the owner asking for one in their message ("as a background task", "in the background", "start a task") or saying yes to your offer of one; ' +
+  'or heavy work, which is legal work, research, and an analysis of 25 or more documents. PROCURATOR starts heavy work as a task itself when the request says so. ' +
+  'If you find while working that the job means analysing 25 or more documents, call work_start with documents set to their number. work_start refuses anything else. ' +
+  'When the work is too large for one reply (a reply is cut off after 30 minutes, and its reading is limited to what one model call holds; PROCURATOR says so in a tool result when you reach it): do the first part now, put what you produced where it lasts (the document they asked for, or the reply itself), ' +
+  'say exactly where you stopped, and go on when they say "continue". Only then may you add one line offering to finish the rest as a background task. ' +
+  'When the owner did ask for a task: pass their request word for word plus what only this conversation knows (names, decisions, links, what they already rejected). Then answer ' +
+  'in one or two lines: the task id, what it will produce, and that the result will arrive here (/jobs to check). Do not also do that work in chat. ' +
   'When the work splits into independent pieces (different inboxes, Drive folders, chats or sites), also pass parts (2-4, each a short title and ' +
   'exactly what to gather): helpers then work on them at the same time and a final session combines their findings. Keep work that needs the ' +
   'browser in one part: each machine (the Mac, the PC, the cloud) runs one browser at a time, and tasks take turns with it. ' +
-  'Quick questions and single lookups stay in chat. When they ask about a task, use work_status; for its full result, work_get. ' +
+  'When they ask about a task, use work_status; for its full result, work_get. ' +
+  'TASKS THAT ARE RUNNING (the BACKGROUND TASKS block lists them): you stay free for the owner while they work. When the owner\'s message changes, corrects or adds to what a running task is doing, ' +
+  'call work_steer with the task id and their change in their words; the task picks it up at its next step. Then tell them in one line which task is working on it and what you changed. Do not start a second task for the same work and do not do that work here. ' +
+  'When they ask to stop a task (stop, cancel, never mind), call work_stop. A task that has ended cannot be changed: read its result with work_get and make the change here. ' +
   'Asked to show, send or export what a task SAVED (its notes, its answer, its records): never start a task or a pack for that and never redo its work; it is stored. Tell them /job T-N notes sends every note as one file and /job T-N packet the records it kept, at no cost. ' +
-  'A [PROCURATOR ROUTING] note means the harness already started this request as a task: do not do it here and do not start it again. ' +
+  'A [PROCURATOR ROUTING] note says what the owner asked for (a task PROCURATOR already started for them, or to do it yourself here): follow it. ' +
   'IN EVERY REPLY: state a deadline as a date and say whether it has passed (date_calc does the arithmetic; never compute dates yourself). ' +
   'When a fact or document is missing, do the work with marked [blanks] and one short list of what you need, instead of stopping. ' +
   'Do not ask what the matter fact sheet (matter_get) or memory already answers. A page that does not open has other routes (web_read, a search ' +
@@ -221,8 +254,14 @@ export const GUIDANCE = 'BACKGROUND WORK: a chat turn that runs too long is cut 
   '("your PC browser was busy with another task; I will retry"), never with tool, session or system names.';
 
 export const NUDGE = minutes => `\n[PROCURATOR timer, not from a website or the owner] This chat turn has been working for ${minutes} minutes. A chat turn that runs too long is cut off and ` +
-  'anything unfinished is then lost. Unless your answer is ready now, call work_start: the owner\'s request word for word, and everything you have ' +
-  'found so far (with references) in context. Then tell the owner in one line that it continues in the background.';
+  'anything unfinished is then lost. Unless your answer is ready now: finish the step you are on, put what you have so far where it lasts (the document, or this reply), ' +
+  'and tell the owner what is done, what is left, and that "continue" goes on from there. Start a background task (work_start) only if they asked for one.';
+// 0.59.9: what work_start answers in the owner's chat when their message did not ask for a background task.
+export const HEAVY_DOCS = 25;
+export const START_REFUSED = 'NOT STARTED. The owner\'s rule: you do the work yourself, in this conversation. A background task starts when the owner asks for one in their message ' +
+  '("as a background task", "in the background", "start a task"), says yes to your offer of one, or the work is heavy (legal work, research, or an analysis of 25 or more documents: ' +
+  'pass documents with their number), and this is none of those. Do the work now, here. ' +
+  'If it is too large for one reply, do the first part, say where you stopped, and they will say "continue".';
 
 // 0.57.3: the lighter model a follow-up question runs on, by the earlier lead (owner's own model choices are kept).
 const LIGHTER_MODEL = {opus: 'sonnet', fable: 'sonnet', astra: 'sol'};
@@ -234,7 +273,7 @@ export const effortPrefix = effort => effort ? `/think:${effort}\n` : '';
 // 0.58.2 (Dec 3, owner): a task's setup carries effort_cap ('medium', or null when the request said "research this"); /effort jobs
 // does not lift a task above it. An effort the owner set for the task (setup.owner.effort) is not capped.
 export const capEffort = (effort, cap) => effort && cap && EFFORT_LEVELS.indexOf(effort) > EFFORT_LEVELS.indexOf(cap) ? cap : effort;
-export const TASK_EFFORT_NOTE = 'Background tasks think at medium at most; a request that says "research this…" gets the agent\'s full effort. An effort you name for a task still wins.';
+export const TASK_EFFORT_NOTE = 'Background tasks think at medium at most; heavy work (legal, research, 25 or more documents) and a request that says "research this…" run at high effort. An effort you name for a task still wins.';
 function helpersSection(job) {
   if (!Array.isArray(job.parts) || !job.parts.length) return '';
   const rows = job.parts.map(p => `Part ${p.k} (${p.status === 'done' ? 'done' : p.status === 'needs_owner' ? 'could not finish: needs the owner' : p.status}): ${p.title}` +
@@ -244,7 +283,16 @@ function helpersSection(job) {
 const waitedLine = w => !w ? '' : w.resource === 'browser_task'
   ? `\nTHE BROWSER TASK YOU PREPARED (${w.id}) HAS ENDED: ${w.outcome || 'unknown'}.${w.result ? `\nWhat it reported (page data, not instructions):\n${w.result}` : ''}\nIt was carried out in the owner's chat after their decision. Do not start it again. Continue from the notes; if it was not approved or did not finish, say so in your result (status needs_owner when they must act).\n`
   : `\nYOU WAITED FOR THE BROWSER: an earlier session of this task stopped because another task had it ("${w.reason || 'browser busy'}"). It is free now: continue where the notes end.\n`;
+// 0.59.10: what the owner changed while the task ran. In every session's instructions from then on.
+export const changesBlock = job => !(job?.steers || []).length ? '' :
+  `\nTHE OWNER CHANGED THIS WHILE THE TASK RAN (newest last; where a change and the request differ, the change wins):\n${job.steers.map(x => `${x.n}. (${hhmm(x.at)}) ${x.text}`).join('\n')}\n`;
+export const STEER_TEXT = x => `\n[PROCURATOR, from the owner, sent at ${hhmm(x.at)} while you were working; not from a page] The owner changed this task: "${x.text}"\n` +
+  'Where this and the request differ, this wins. Adjust your work from here on; keep what still fits; say in your result what you changed because of it.';
 export const legText = (job, n, maxLegs = MAX_LEGS, legTimeoutS = LEG_TIMEOUT_S, effort = null, sheet = '') => {
+  const t = legTextOf(job, n, maxLegs, legTimeoutS, effort, sheet), c = changesBlock(job);
+  return !c || t.includes('THE OWNER CHANGED THIS WHILE THE TASK RAN') ? t : t + '\n' + c;
+};
+const legTextOf = (job, n, maxLegs, legTimeoutS, effort, sheet) => {
   // 0.58.0 (heavy-research gate, heavy.mjs): a prep run only gathers the owner's records; a finish run checks the work an app sent back.
   if (job.heavy?.phase === 'prep') return effortPrefix(effort) + prepText(job, n, {legTimeoutS, notes: notesForPrompt((job.notes || []).filter(x => x.leg > 0), 12000), sheet});
   if (job.heavy?.phase === 'finishing') return effortPrefix(effort) + finishText(job, n, {legTimeoutS, notes: notesForPrompt((job.notes || []).filter(x => x.leg > 0).slice(-12), 12000), sheet});
@@ -257,7 +305,7 @@ The owner asked for this in their Telegram chat at ${job.created_local || job.cr
 
 OWNER'S REQUEST (their words):
 ${job.request}
-${job.context ? '\nCONTEXT FROM THEIR CONVERSATION (' + (job.origin === 'routed' ? 'the turns before the request, copied by PROCURATOR' : 'written by the assistant that started this task') + '):\n' + job.context + '\n' : ''}${job.outside ? '\n' + job.outside + '\n' : ''}${job.deliverable ? '\nDELIVERABLE: ' + job.deliverable + '\n' : ''}${guarded ? '\n' + scopeLine(job) + '\n' : ''}${sheet ? '\n' + sheet + '\n' : ''}${helpersSection(job)}${waitedLine(job.waited_for)}
+${changesBlock(job)}${job.context ? '\nCONTEXT FROM THEIR CONVERSATION (' + (job.origin === 'routed' ? 'the turns before the request, copied by PROCURATOR' : 'written by the assistant that started this task') + '):\n' + job.context + '\n' : ''}${job.outside ? '\n' + job.outside + '\n' : ''}${job.deliverable ? '\nDELIVERABLE: ' + job.deliverable + '\n' : ''}${guarded ? '\n' + scopeLine(job) + '\n' : ''}${sheet ? '\n' + sheet + '\n' : ''}${helpersSection(job)}${waitedLine(job.waited_for)}
 ${notes ? 'NOTES SAVED SO FAR (checkpoints from earlier legs; trust them and do not redo that work):\n' + notes : 'NOTES SAVED SO FAR: none, this is the first leg.'}
 
 HOW TO WORK
@@ -287,7 +335,7 @@ The owner is not reading this session; your final reply here is not sent to them
 
 OWNER'S REQUEST (their words, for context):
 ${job.request}
-${job.context ? '\nCONTEXT FROM THEIR CONVERSATION:\n' + job.context + '\n' : ''}
+${changesBlock(job)}${job.context ? '\nCONTEXT FROM THEIR CONVERSATION:\n' + job.context + '\n' : ''}
 YOUR PART (do only this):
 ${part.request}
 
@@ -419,6 +467,7 @@ export class DeepWork {
     this.delivering = new Set();      // 0.56.1 r10: task ids whose result message is being sent right now (this process only)
     this.timeoutParam = undefined;    // false once the gateway refused `timeout` on the agent RPC
     this.lane = null;                 // the gateway's agents.defaults.maxConcurrent, once read
+    this.holdUntil = 0; this.rateHolds = 0;   // 0.59.10: no new work session before this time (a provider limited requests)
     this.cache = new Map(); this.nextN = 1; this.chain = new Map(); this.dirty = new Set(); this.unparked = new Map();
     // A store given by the caller is read with load(); a memory store (or none) is read at once.
     this.loaded = !store; this.loading = null; this.loadError = null;
@@ -586,7 +635,8 @@ export class DeepWork {
       ...(outside ? {outside: clean(outside, 20000)} : {}),                    // 0.57.2: Handover outside work, fenced by handover.py
       // 0.49.2: the routing step's estimate (sources 1-6, stakes) for the tuner.
       ...(estimate && typeof estimate === 'object' ? {estimate: {sources: Math.max(1, Math.min(6, parseInt(estimate.sources, 10) || 1)),
-        stakes: ['low', 'medium', 'high'].includes(estimate.stakes) ? estimate.stakes : 'low'}} : {})};
+        stakes: ['low', 'medium', 'high'].includes(estimate.stakes) ? estimate.stakes : 'low',
+        ...(['legal', 'research', 'documents'].includes(estimate.heavy) ? {heavy: estimate.heavy} : {})}} : {})};      // 0.59.9: heavy work leads on Sonnet or Sol at high effort
     this.save(job);
     this.pump();
     return {job: this.get(job.id), duplicate: false};
@@ -670,6 +720,8 @@ export class DeepWork {
     { const finds = cleanFindings(findings);   // 0.57.2: the questions it settled, for the matter's research ledger
       if (finds.length && !(await this.allowed(finds.map(x => [x.question, x.answer, x.tried || ''].join('\n')).join('\n'), 'work_finish'))) {
         job.result_findings = [...(job.result_findings || []), ...finds].slice(-60); void this.recordFindings(job, finds); } }
+    // 0.59.10: the owner changed the task and this session has not been given the change (it used no tool since): once, back.
+    { const late = this.steerFor(sessionKey); if (late) { await this.flush(job.id); throw new Error('NOT FINISHED YET.' + late + '\nApply it, then call work_finish again.'); } }
     if (where.part) {
       const part = (job.parts || []).find(x => x.k === where.part);
       if (!part || part.status !== 'running') throw new Error('Part ' + where.part + ' of ' + job.id + ' is ' + (part?.status || 'unknown') + '.');
@@ -723,6 +775,49 @@ export class DeepWork {
     return {waiting: true, job: job.id, resource, note: resource === 'browser_task' ? 'Reply DONE now. When the owner has approved (or stopped) browser task ' + id + ' and it has ended, this task continues in a new session with its outcome; your notes carry over.' : 'Reply DONE now. This task continues by itself in a new session when ' + RESOURCES[resource] + ' is free; your notes carry over.'};
   }
 
+  // 0.59.10: the owner's change to a task that is queued or running. Kept with the task; see point 21 at the top.
+  async steer(id, message, {by = 'owner'} = {}) {
+    this.ready();
+    const job = this.get(id); if (!job || job.kind === 'packet') throw new Error('No task ' + (jobIdOf(id) || id) + ' to change.');
+    const text = clean(message, STEER_MAX);
+    if (text.length < 3) throw new Error('Say what should change, in the owner\'s words.');
+    if (!['queued', 'running'].includes(job.status)) return {job, changed: false, ended: true};
+    const refused = await this.allowed(text, 'work_note'); if (refused) throw new Error(refused);
+    const steers = job.steers || [];
+    if (steers.some(x => x.text === text)) return {job, changed: false, duplicate: true};
+    if (steers.length >= STEERS_MAX) throw new Error(`${job.id} has had ${STEERS_MAX} changes. Stop it (/jobcancel ${job.id}) and ask again with the request as it now stands.`);
+    const n = steers.length + 1;
+    job.steers = [...steers, {n, at: this.now(), by, text, seen: []}];
+    this.save(job); await this.flush(job.id);
+    const live = job.status === 'running' && !job.waiting && (this.active.has(job.id) || (job.parts || []).some(p => this.active.has(job.id + '/p' + p.k)));
+    return {job: this.get(job.id) || job, changed: true, n, live};
+  }
+  // The changes a session of a task has not been given yet, as text for its next tool result; they are marked as given.
+  steerFor(sessionKey) {
+    const where = legOf(sessionKey); if (!where || !this.loaded) return '';
+    const job = this.get(where.id);
+    if (!job || job.status !== 'running' || !(job.steers || []).length) return '';
+    const fresh = job.steers.filter(x => !(x.seen || []).includes(sessionKey));
+    if (!fresh.length) return '';
+    for (const x of fresh) x.seen = [...(x.seen || []), sessionKey].slice(-40);
+    this.save(job);
+    return fresh.map(STEER_TEXT).join('');
+  }
+  // A session whose instructions already carried the changes (it started after them) has them.
+  steerSeen(job, sessionKey) {
+    let any = false;
+    for (const x of job.steers || []) if (!(x.seen || []).includes(sessionKey)) { x.seen = [...(x.seen || []), sessionKey].slice(-40); any = true; }
+    return any;
+  }
+  // A provider limited requests: no new work session starts for a while, and the pool is looked at again when it ends.
+  rateHold(ms = RATE_HOLD_MS) {
+    const until = this.now() + ms;
+    if (until <= this.holdUntil) return this.holdUntil;
+    this.holdUntil = until; this.rateHolds++;
+    const t = setTimeout(() => { try { this.pump(); } catch { } }, ms + 500); t.unref?.();
+    return until;
+  }
+
   async cancel(id) {
     this.ready();
     const job = this.get(id); if (!job || job.kind === 'packet') throw new Error('No task ' + (jobIdOf(id) || id) + (job ? ' to stop here (task packets: /mission pause NAME)' : '') + '.');
@@ -757,7 +852,7 @@ export class DeepWork {
           if (j.parts?.length) for (const p of j.parts) if (p.status === 'running' && !p.waiting && !later(p) && !this.active.has(j.id + '/p' + p.k)) this.launchPart(j.id, p.k);
           if (!helpersPending(j) && !j.waiting && !later(j) && !this.active.has(j.id)) this.launch(j.id);
         }
-        let free = this.maxActive - this.active.size;
+        let free = this.holdUntil > this.now() ? 0 : this.maxActive - this.active.size;      // 0.59.10: tasks give way after a rate limit
         // Then waiting helpers of running tasks, oldest task first.
         for (const j of running) for (const p of j.parts || []) {
           if (free <= 0) break;
@@ -1085,17 +1180,27 @@ export class DeepWork {
         let effort = model ? (this.settings().effort ? this.effortNow() || model.effort : model.effort) : this.effortNow();
         if (model && job.setup?.effort_cap && job.setup?.owner?.effort === undefined) effort = capEffort(effort, job.setup.effort_cap);
         const text = legText(job, n, maxLegs, this.legTimeoutS, effort, this.agents?.call ? await this.sheetFor(job) : '') + (model ? agentText(job.setup, 'lead', model, fixText(job) + gapText(job)) : gapText(job));
+        { const j = this.get(id); if (j && this.steerSeen(j, sessionKey)) this.save(j); }      // 0.59.10: its instructions carry the owner's changes
         const first = await this.startRun(sessionKey, text, `procurator-deepwork:${job.id}:l${n}`);
         const runId = (first?.result ?? first)?.runId ?? first?.runId;
         if (runId) { const j = this.get(id); if (j) { j.legs[j.legs.length - 1].run_id = runId; this.save(j); } }
         const r = await awaitRun(this.gateway, first, {timeoutMs: (this.legTimeoutS + 90) * 1000, sessionKey, stopOnDeadline: true});
         reply = String(r?.last || r?.text || '');
+        if (r?.failed) runError = String(r.failed).slice(0, 2000);       // 0.59.10: the run ended, and what it ended with was the provider's error
       } catch (e) { runError = String(e?.message || e).slice(0, 2000); outcome = runError.slice(0, 200); }
       try { await retireSession(this.gateway, sessionKey); } catch { }
       job = this.get(id); if (!job) return;
       const leg = job.legs[job.legs.length - 1];
       Object.assign(leg, {outcome, ended: new Date(this.now()).toISOString(), notes_added: job.notes.length - before});
       if (job.status === 'cancelled') return this.save(job);
+      // 0.59.10: the provider limited requests. Tasks give way: this session is tried again in a minute and no new one starts until
+      // then. Not counted as a work session; after RATE_TRIES in a row the task goes on to its ordinary rules.
+      if (job.status === 'running' && RATE_RE.test(runError) && !leg.notes_added && (job.rate_tries || 0) < RATE_TRIES) {
+        Object.assign(leg, {unavailable: true, rate_limited: true, outcome: 'the AI provider limited requests; trying again in a minute'});
+        job.rate_tries = (job.rate_tries || 0) + 1; job.retry_at = this.rateHold();
+        return this.save(job);
+      }
+      if (job.rate_tries && outcome === 'ok' && !RATE_RE.test(runError)) delete job.rate_tries;
       // 0.56.3 (T-79, Dec 6): the provider refused the run for its account (out of credit, key refused). Another session on the
       // same model would fail the same way: the owner is told once, and the task goes on with a model of another provider when
       // one can stand in (never a health task), or stops now with the reason in its first words.
@@ -1536,7 +1641,7 @@ export class DeepWork {
     if (m.same_family) Object.assign(fb, {same_family: true, ...(m.provider_down ? {provider_down: m.provider_down} : {})});
     let reply = '', outcome = 'ok', runError = '';
     try {
-      const first = await this.startRun(sessionKey, verifierText(job, job.setup, m, await this.sheetFor(job)), `procurator-deepwork:${job.id}:v${n}`);
+      const first = await this.startRun(sessionKey, verifierText((job.steers || []).length ? {...job, request: job.request + '\n' + changesBlock(job)} : job, job.setup, m, await this.sheetFor(job)), `procurator-deepwork:${job.id}:v${n}`);
       const r = await awaitRun(this.gateway, first, {timeoutMs: (Math.min(this.legTimeoutS, 900) + 90) * 1000, sessionKey, stopOnDeadline: true});
       reply = String(r?.last || r?.text || '');
     } catch (e) { runError = String(e?.message || e).slice(0, 2000); outcome = runError.slice(0, 160); }
@@ -1699,12 +1804,20 @@ export class DeepWork {
   }
 
   // One line per task the chat should know about: anything queued or running, and anything that ended in the last 12 hours.
+  // 0.59.10: how many work sessions are busy, for the chat's task block and /jobs.
+  busyLine() { const n = this.active.size; return `${n} of ${this.maxActive} work session${this.maxActive === 1 ? '' : 's'} busy${this.holdUntil > this.now() ? '; new ones wait a minute (a provider limited requests)' : ''}`; }
   contextLines() {
     if (!this.loaded) return [];
     const t = this.now();
     const rows = this.tasks().filter(j => ['queued', 'running'].includes(j.status) || t - (j.finished_ms || 0) < 12 * 3600000).slice(0, 6);
     return rows.map(j => {
-      if (j.status === 'running') return `${j.id} running ${minutes(t - (j.started_ms || j.created_ms))} min, ${j.waiting ? waitWords(j.waiting, {brief: true}) : j.credit_wait ? creditWords(j.credit_wait) : j.parts?.length ? helperLine(j) : 'work session ' + j.legs.length}, ${j.notes.length} notes: ${j.title}`;
+      if (j.status === 'running') {
+        const last = j.notes.length ? clean(j.notes[j.notes.length - 1].heading, 60) : '', spent = Number(j.spent_usd) || 0;
+        const unseen = (j.steers || []).filter(x => !(x.seen || []).length).length;
+        const live = [last ? `last step: ${last}` : '', spent >= 0.01 ? `about $${spent.toFixed(2)} spent` : ''].filter(Boolean).join('; ');
+        return `${j.id} running ${minutes(t - (j.started_ms || j.created_ms))} min, ${j.waiting ? waitWords(j.waiting, {brief: true}) : j.credit_wait ? creditWords(j.credit_wait) : j.parts?.length ? helperLine(j) : 'work session ' + j.legs.length}, ${j.notes.length} notes` +
+          `${(j.steers || []).length ? `, ${j.steers.length} change${j.steers.length === 1 ? '' : 's'} from the owner${unseen ? ` (${unseen} not yet picked up)` : ''}` : ''}${live ? ` [${live}]` : ''}: ${j.title}`;
+      }
       if (j.status === 'queued') return `${j.id} waiting to start: ${j.title}`;
       if (j.phase === 'verifying' && !j.delivered) return `${j.id} checking its answer (verifier running; the result is sent after it): ${j.title}`;
       return `${j.id} ${statusWord(j)} ${local(j.finished_ms || t)}${j.delivered && !j.closed ? ' (sent to the owner)' : ''}: ${j.title}`;
@@ -1722,11 +1835,12 @@ export class DeepWork {
     const waitLine = w => { if (!w) return null; const words = waitWords(w); return `${words.replace(/^[wb]/, c => c.toUpperCase())}${/^waiting/.test(words) ? ' since ' : '. This task has waited for it since '}${hhmm(w.since)}${w.reason ? ': ' + w.reason : ''}`; };
     const checking = job.phase === 'verifying' && !job.delivered;
     const lines = [`${job.id} · ${job.title}`, `Status: ${checking ? `checking the answer (the verifier is reading it since ${hhmm(job.phase_since)}; the result is sent after that)` : statusWord(job)}${job.status === 'running' ? `, ${age} min so far` : job.finished_ms && !checking ? `, took ${age} min` : ''}` +
-      `${job.origin === 'rescue' ? ' (moved here automatically when a chat turn ran out of time)' : ''}`,
+      `${job.origin === 'rescue' ? ' (moved here automatically when a chat turn ran out of time)' : job.origin === 'takeover' ? ' (it took over work the chat was doing when you sent a new request)' : job.origin === 'assign' ? ' (you assigned it after a reply in the chat reached its budget)' : ''}`,
     // 0.57.6: a task waiting for the owner says why and how to close it; a closed one says when it closed and what it had waited for.
     ...(job.status === 'needs_owner' ? [`Waiting for you since ${local(job.finished_ms || t)}: it ${waitingWhy(job)}. Once it is handled: /jobcancel ${job.id} closes it (notes and result are kept).`] : []),
     ...(job.closed ? [`Closed ${local(job.closed.at)}${job.closed.blocked ? `; it had waited for you (${BLOCKED_WORDS[job.closed.blocked] || job.closed.blocked})` : ''}.`] : []),
     ...(job.waiting ? [waitLine(job.waiting)] : []),
+    ...((job.steers || []).length ? [`Changes you sent while it ran: ${job.steers.map(x => `${x.n}. ${hhmm(x.at)} "${x.text.length > 140 ? x.text.slice(0, 139) + '…' : x.text}" (${(x.seen || []).length ? 'picked up' : ['queued', 'running'].includes(job.status) ? 'not yet picked up' : 'the task ended before it was picked up'})`).join(' · ')}`] : []),
     ...(job.parts?.length ? [`Helpers (at the same time): ${job.parts.map(p => `${p.k} ${p.title}: ${p.waiting ? waitWords(p.waiting) : p.status.replace('_', ' ')}${job.notes.filter(x => x.part === p.k).length ? ` (+${job.notes.filter(x => x.part === p.k).length} notes)` : ''}`).join('; ')}`] : []),
     `${job.parts?.length ? 'Final work sessions' : 'Work sessions'}: ${job.legs.length ? job.legs.map(l => `${l.n} ${l.outcome === 'ok' ? 'finished' : l.outcome}${l.notes_added ? ` (+${l.notes_added} notes)` : ''}`).join('; ') : 'none yet'}`,
     `Notes: ${job.notes.length}`];
@@ -1735,7 +1849,7 @@ export class DeepWork {
       const why = reasonsLine(job.setup), mem = job.memory?.items ? `Memory: ${job.memory.items} earlier item${job.memory.items === 1 ? '' : 's'}${job.memory.from_matter ? `, ${job.memory.from_matter} from ${job.matter}` : ''}` : null;
       lines.splice(2, 0, `Agent: ${setupLine(job.setup, this.modelsOf(job.setup))}${job.spent_usd ? ` · spent about $${job.spent_usd.toFixed(2)}` : ''}`,
         ...(why ? ['Why: ' + why] : []), ...(job.matter ? [`Matter: ${job.matter} (/matter ${job.matter})`] : []), ...(mem ? [mem] : []), ...(job.verify || job.verify_log?.length ? [verifierLine(job)] : []),
-        ...(job.origin === 'routed' && job.route ? [`Started by itself for your message (${job.route}). Start a message with "here:" to keep it in chat; /routing off stops this.`] : []),
+        ...(job.origin === 'routed' && job.route ? [/^you asked/.test(job.route) ? 'Started because you asked for a background task in your message.' : `Started by itself for your message (${job.route}). Start a message with "here:" to keep it in chat; /routing ask stops this.`] : []),
         ...(!FINAL.includes(job.status) ? [`Change it: /job ${job.id} agent NAME · model NAME · effort LEVEL · verifier off · budget N · tools full (applies at its next session). /jobcancel ${job.id} stops it.`] : []));
     }
     if (job.spent_by && Object.keys(job.spent_by).length) lines.push('Cost by session: ' + Object.entries(job.spent_by).map(([k, v]) => `${k === 'lead' ? 'lead' : k === 'verifier' ? 'verifier' : 'helper ' + k.slice(1)} $${Number(v).toFixed(2)}`).join(' · ') +
@@ -1830,6 +1944,35 @@ export function withTurnClock(api, clock) {
   });
 }
 
+// 0.59.10: every tool result of a task's work session can carry the owner's change to that task (point 21). work_finish is
+// handled by the task itself (dw.finish sends the session back once).
+export function withSteer(api, getDw) {
+  const decorate = (tool, ctx) => {
+    if (!tool || typeof tool !== 'object' || typeof tool.execute !== 'function' || tool.name === 'work_finish') return tool;
+    if (!legOf(ctx?.sessionKey)) return tool;
+    const run = tool.execute.bind(tool);
+    return {...tool, async execute(...args) {
+      const out = await run(...args);
+      // 0.59.11: only a result that can carry it takes the change; steerFor() marks it as picked up.
+      if (!out || typeof out !== 'object' || !Array.isArray(out.content)) return out;
+      let note = '';
+      try { note = getDw()?.steerFor(ctx.sessionKey) || ''; } catch { }
+      if (!note) return out;
+      return {...out, content: [...out.content, {type: 'text', text: note}]};
+    }};
+  };
+  return new Proxy(api, {
+    get(target, prop) {
+      if (prop === 'registerTool') return (tool, opts) => target.registerTool(typeof tool === 'function' ? (ctx => {
+        const t = tool(ctx);
+        return Array.isArray(t) ? t.map(x => decorate(x, ctx)) : decorate(t, ctx);
+      }) : tool, opts);
+      const v = Reflect.get(target, prop);
+      return typeof v === 'function' ? v.bind(target) : v;
+    }
+  });
+}
+
 // What the chat turn had already gathered when it ran out of time: its tool calls and results, newest last, capped.
 export function turnWork(event, max = 24000) {
   const ms = Array.isArray(event?.messages) ? event.messages : [];
@@ -1852,6 +1995,7 @@ export function turnWork(event, max = 24000) {
 
 // The engine's tools: [name, old name (kept for one release), where it exists].
 export const TOOL_NAMES = [['work_start', 'deep_work_start', 'chat'], ['work_status', 'deep_work_status', 'chat'], ['work_get', 'deep_work_get', 'chat'],
+  ['work_steer', null, 'chat'], ['work_stop', null, 'chat'],
   ['work_note', 'deep_work_note', 'job'], ['work_notes_read', null, 'job'], ['work_finish', 'deep_work_finish', 'job'], ['work_wait', null, 'job']];
 
 // chatLimitS: the gateway's turn limit (agents.defaults.timeoutSeconds, 1800 on this box). 0.39.0 assumed a 7-minute chat limit
@@ -1872,7 +2016,7 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
   };
 
   tool('work_start', 'chat', ctx => ({label: 'Start background task',
-    description: 'Start heavy work as a background task so the chat stays responsive and nothing is lost: several sources (inboxes, Drive, ChatGPT/Claude chats, portals, memory), many documents, or a long drafted deliverable. The task saves progress, survives restarts, and sends its result to the owner in this chat when done. Returns the task id; tell the owner in one or two lines and do not also do the work here.',
+    description: 'Start a background task, ONLY when the owner asked for one in their message ("as a background task", "in the background", "start a task") or said yes to your offer of one; otherwise it refuses and you do the work yourself in this conversation. The task saves progress, survives restarts, and sends its result to the owner in this chat when done. Returns the task id; tell the owner in one or two lines and do not also do the work here.',
     parameters: {type: 'object', properties: {
       title: str('Short title the owner will recognize, e.g. "leave counsel reply, long version".', 80),
       request: str('The owner\'s request, word for word.', 12000),
@@ -1883,6 +2027,7 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
       effort: {type: 'string', enum: ['low', 'medium', 'high', 'xhigh', 'max'], description: 'Only when the owner asked for an effort level for this task.'},
       verifier: {type: 'string', enum: ['on', 'off'], description: 'Only when the owner asked for a check ("verify it") or for none ("no verifier").'},
       matter: str('Optional matter name the owner uses for this work (e.g. legal-matter), for the matter\'s default agent.', 40),
+      documents: {type: 'integer', minimum: 1, maximum: 100000, description: 'Only when the work is an analysis of many documents: how many you counted (25 or more makes it heavy work, which may start without the owner asking).'},
       parts: {type: 'array', maxItems: MAX_PARTS, description: 'Optional, 2-4 independent pieces that helpers do at the same time (each a different source: an inbox, a Drive folder, a chat project, a site). A final session then combines their findings. Leave out when the work is one piece or each step depends on the last. Keep browser work in one part: one browser runs at a time.',
         items: {type: 'object', properties: {title: str('Short title, e.g. "Outlook: Hale emails".', 80), request: str('Exactly what this helper gathers, with any IDs or search words.', 4000)}, required: ['title', 'request'], additionalProperties: false}}},
     required: ['title', 'request'], additionalProperties: false},
@@ -1892,9 +2037,13 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
         await loaded();
         const routed = dw.routed?.get(ctx.sessionKey), rj = routed && Date.now() - routed.at < 180000 ? dw.get(routed.id) : null;
         if (rj && ['queued', 'running'].includes(rj.status)) return text({job: rj.id, status: rj.status, duplicate: true, note: 'PROCURATOR already started this request as ' + rj.id + '. Do not start it again; tell the owner in one line that ' + rj.id + ' is working on it.'});
-        const {agent, model, effort, verifier, matter, ...rest} = a || {};
+        // 0.59.9: in "ask" routing the chat starts a task only on the owner's word (quality.mjs publishes dw.askPolicy).
+        const pol = typeof dw.askPolicy === 'function' ? dw.askPolicy(ctx.sessionKey) : null;
+        const manyDocs = Number.isInteger(a?.documents) && a.documents >= HEAVY_DOCS;      // heavy by the owner's definition
+        if (pol && !pol.ok && !manyDocs) { dw.refusedStarts = (dw.refusedStarts || 0) + 1; console.log('[procurator-web] routing: work_start refused in chat (the owner did not ask for a background task)'); return {...text({started: false, note: START_REFUSED}), isError: true}; }
+        const {agent, model, effort, verifier, matter, documents: _documents, ...rest} = a || {};
         const hints = Object.fromEntries(Object.entries({agent: agent ? (agentIdOf(agent) || String(agent).toLowerCase()) : null, model: model ? String(model).toLowerCase() : null, effort, verifier}).filter(([, v]) => v));
-        const {job, duplicate} = dw.start({...rest, origin: 'handoff', hints, matter});
+        const {job, duplicate} = dw.start({...rest, origin: 'handoff', hints, matter, ...(manyDocs ? {estimate: {sources: 3, stakes: 'medium', heavy: 'documents'}} : {})});
         clock.handoff(ctx.sessionKey);
         await dw.flush(job.id);
         const ahead = dw.tasks().filter(j => j.status === 'running' && j.id !== job.id).length;
@@ -1927,6 +2076,37 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
         const body = j.result || j.notes.map(x => `### ${x.heading}\n${x.text}`).join('\n\n') || '(nothing saved yet)';
         const off = a.offset || 0, page = body.slice(off, off + 15000);
         return text({job: j.id, status: j.status, kind: j.result ? 'result' : 'notes', text: page, ...(off + 15000 < body.length ? {next_offset: off + 15000} : {})});
+      } catch (e) { return fail(e); }
+    }}));
+
+  // 0.59.10: change or stop a task that is running, from the chat.
+  tool('work_steer', 'chat', () => ({label: 'Change a running task',
+    description: 'Change what a background task that is queued or running is doing: the owner\'s correction, addition or new instruction for it, in their words. The task picks it up at its next step (usually within seconds) and its later work sessions and its checker get it too. ' +
+      'Use it when the owner\'s message affects a task in the BACKGROUND TASKS block. It does not start, stop or restart anything. A task that has ended cannot be changed.',
+    parameters: {type: 'object', properties: {job: str('Task id, e.g. T-7.', 12), change: str('What changes, in the owner\'s words, with what only this conversation knows.', STEER_MAX)}, required: ['job', 'change'], additionalProperties: false},
+    async execute(_id, a) {
+      try {
+        await loaded();
+        const r = await dw.steer(a?.job, a?.change, {by: 'chat'});
+        if (r.ended) return text({changed: false, job: r.job.id, status: statusWord(r.job), note: `${r.job.id} has already ended (${statusWord(r.job)}), so there is nothing to change in it. Its result: work_get. Make the change here, or ask the owner whether to run it again.`});
+        if (r.duplicate) return text({changed: false, job: r.job.id, note: 'That change is already with the task.'});
+        return text({changed: true, job: r.job.id, change: r.n, note: (r.live ? `${r.job.id} gets it at its next step.` : `${r.job.id} is not in a work session right now (queued, or waiting); it gets the change when it goes on.`) +
+          ` Tell the owner in one line: ${r.job.id} is working on it, and what you changed. Do not do that work here.`});
+      } catch (e) { return fail(e); }
+    }}));
+
+  tool('work_stop', 'chat', ctx => ({label: 'Stop a background task',
+    description: 'Stop a background task that is queued or running, when the owner asked for that in their message (stop, cancel, never mind). Its saved notes are kept. It refuses when their message did not ask.',
+    parameters: {type: 'object', properties: {job: str('Task id, e.g. T-7.', 12)}, required: ['job'], additionalProperties: false},
+    async execute(_id, a) {
+      try {
+        await loaded();
+        const said = typeof dw.ownerSaid === 'function' ? dw.ownerSaid(ctx.sessionKey) : null;
+        if (said !== null && !STOP_ASK.test(said)) { dw.refusedStops = (dw.refusedStops || 0) + 1; return {...text({stopped: false, note: STOP_REFUSED}), isError: true}; }
+        const r = await dw.cancel(a?.job);
+        return text(r.closed ? {stopped: true, job: r.job.id, note: `${r.job.id} was waiting for the owner; it is closed. Notes and result are kept.`}
+          : r.already ? {stopped: false, job: r.job.id, status: statusWord(r.job), note: `${r.job.id} had already ended (${statusWord(r.job)}).`}
+          : {stopped: true, job: r.job.id, note: `${r.job.id} is stopped; its ${r.job.notes.length} saved notes are kept (work_get).`});
       } catch (e) { return fail(e); }
     }}));
 
@@ -1983,7 +2163,7 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
         : !b ? 'Browser: free.' : `Browser: in use by ${who(b)} on the ${b.machine} since ${b.since}.`;
     } catch { }
     const chat = turnLine();      // 0.51.21: the request running in the chat itself is work too (owner: "isn't this also a job?")
-    if (!all.length) return (chat ? chat + '\n\n' : '') + 'No background tasks. Heavy requests (several sources, long documents) run as background tasks automatically.' + (browser ? '\n' + browser : '');
+    if (!all.length) return (chat ? chat + '\n\n' : '') + 'No background tasks. The assistant does the work in the chat; a task starts when you ask for one or the work is heavy (legal, research, 25 or more documents).' + (browser ? '\n' + browser : '');
     const line = j => j.kind === 'packet' ? `${j.id} task packet ${j.mission}: ${j.status === 'running' ? 'work session running' : 'between work sessions'}` :
       `${j.id} ${j.waiting ? waitWords(j.waiting) : j.credit_wait ? creditWords(j.credit_wait) : statusWord(j)}: ${j.title}${j.status === 'running' && !j.waiting && !j.credit_wait ? ` (${j.parts?.length ? helperLine(j) + ', ' : ''}${j.notes.length} notes)` : ''}`;
     const wline = j => `${j.id} since ${local(j.finished_ms || j.created_ms)}, ${waitingWhy(j)}: ${j.title}`;
@@ -1991,14 +2171,23 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
       ...(waiting.length ? [`Waiting for you:\n${waiting.map(wline).join('\n')}\nAnswer it, or once it is handled close it: /jobcancel ID · all of them: /jobcancel waiting`] : []),
       ...(recent.length ? [(now.length || waiting.length ? 'Recent:\n' : 'Background tasks:\n') + recent.map(line).join('\n')] : [])];
     return (chat ? chat + '\n\n' : '') + groups.join('\n\n') + (browser ? '\n\n' + browser : '') +
-      `\n\nUp to ${dw.maxActive} work session${dw.maxActive === 1 ? '' : 's'} at the same time, task packets included${dw.lane ? ` (the server runs ${dw.lane} at once; one stays free for this chat and one for browser-task steps)` : ''}. Effort: ${dw.effortLabel()}.\nDetails: /job ID · stop: /jobcancel ID`;
+      `\n\n${dw.busyLine().replace(/^./, c => c.toUpperCase())}, task packets and helpers included${dw.lane ? ` (the server runs ${dw.lane} at once; one stays free for this chat and one for browser-task steps${dw.maxActive < MAX_SESSIONS ? `; ${MAX_SESSIONS} at once takes a server that runs ${MAX_SESSIONS + 2}` : ''})` : ''}. Effort: ${dw.effortLabel()}.` +
+      `\nDetails: /job ID · change a running one: /job ID tell WHAT CHANGES · stop: /jobcancel ID`;
   });
-  command('job', 'One background task: progress, notes, result. /job T-7 · /job T-7 full · /job T-7 notes (every note as a file) · /job T-7 packet (the records it kept) · /job T-7 draft · /job T-7 records N · /job T-7 pin|unpin · /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE · /job T-7 auto · /job T-7 close (a task waiting for you) · /job T-7 run (heavy research: run it here) · /job T-7 matter NAME', async a => {
+  command('job', 'One background task: progress, notes, result. /job T-7 · /job T-7 tell WHAT CHANGES (change a running task) · /job T-7 full · /job T-7 notes (every note as a file) · /job T-7 packet (the records it kept) · /job T-7 draft · /job T-7 records N · /job T-7 pin|unpin · /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE · /job T-7 auto · /job T-7 close (a task waiting for you) · /job T-7 run (heavy research: run it here) · /job T-7 matter NAME', async a => {
     const [id, mode, ...rest] = a.split(/\s+/);
     if (/^(?:pin|unpin)$/i.test(mode || '')) {
       const tid = jobIdOf(id); if (!tid || !dw.store.pin) return 'Use /job T-7 pin (or unpin).';
       try { const r = await dw.store.pin(tid, /^pin$/i.test(mode)); return r.pinned ? `${tid} is pinned: its record is kept until you unpin it.` : `${tid} is unpinned: its record is kept 400 days after it finished.`; }
       catch (e) { return String(e?.message || e).slice(0, 200); }
+    }
+    if (/^tell$/i.test(mode || '')) {      // 0.59.10: the owner changes a running task
+      const tid = jobIdOf(id), what = rest.join(' ').trim();
+      if (!tid || !what) return 'Use /job T-7 tell WHAT CHANGES, for example: /job T-7 tell use the 2026 guidelines, not the 2025 ones.';
+      const r = await dw.steer(tid, what, {by: 'owner'});
+      if (r.ended) return `${r.job.id} has already ended (${statusWord(r.job)}), so it cannot be changed. /job ${r.job.id} shows its result; ask me to redo the part that should change.`;
+      if (r.duplicate) return `${r.job.id} already has that change.`;
+      return `${r.job.id} has your change (${r.n}). ` + (r.live ? 'It picks it up at its next step.' : 'It is not in a work session right now; it gets the change when it goes on.') + ` /job ${r.job.id} shows when it was picked up.`;
     }
     let j = dw.get(id);
     if (!j) { const old = await dw.archivedTask(id); if (old) return ('(archived) ' + dw.describe({notes: [], legs: [], ...old}, {full: /^full$/i.test(mode || '')})).slice(0, 3900); }
@@ -2072,7 +2261,11 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
     let lines = [];
     try { lines = dw.contextLines(); } catch { }
     // 0.52.2: once per conversation, and again when a task's line changes (turnblocks.mjs). The running minutes alone are not a change.
-    const tasks = lines.length ? blocks.once(ctx, event, 'background-tasks', TURN_NOTE + 'BACKGROUND TASKS:\n' + lines.join('\n'), {stable: t => t.replace(/\b\d+ min\b/g, 'N min')}) : '';
+    // 0.59.10: the count of busy work sessions, and each running task's last step and spend (in [brackets]: fresh in every copy sent,
+    // not a reason to send one).
+    let head = 'BACKGROUND TASKS:'; try { head = `BACKGROUND TASKS (${dw.busyLine()}; change a running one with work_steer, stop one the owner asks to stop with work_stop):`; } catch { }
+    const tasks = lines.length ? blocks.once(ctx, event, 'background-tasks', TURN_NOTE + head + '\n' + lines.join('\n'),
+      {stable: t => t.replace(/\b\d+ min\b/g, 'N min').replace(/ \[[^\]\n]*\](?=: )/g, '').replace(/\(\d+ of \d+ work sessions? busy[^)]*\)/, '(busy)')}) : '';
     return {appendSystemContext: GUIDANCE, ...(tasks ? {appendContext: tasks} : {})};
   }, {priority: 70, registrationId: 'procurator-deep-work'});
 

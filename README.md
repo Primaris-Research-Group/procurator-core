@@ -22,7 +22,7 @@ It is built on one rule: **the model can do the work, but it cannot commit you.*
 | **Every capability carries its evidence** | Each feature is marked Proven, Partly proven, Tested or Not proven, with the date and what ran. [The test record](https://docs.primaris-research.org/procurator/start/proven/) is published as it is, failures included |
 | **Yours, end to end** | A $12–24/month Ubuntu server, your own model keys, the open-source [OpenClaw](https://github.com/openclaw) gateway. No PROCURATOR cloud, no account with us, no telemetry, no training on your data |
 
-> **Status:** public preview (0.59.7). PROCURATOR has been in daily use on its maintainer's own accounts since November 2026. The safety kernel and its roughly 3,800 automated tests are the mature part; the installers, the no-terminal setup and the Spanish version are new and are being proven on other people's machines now. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited: see [SECURITY.md](SECURITY.md).
+> **Status:** public preview (0.59.14). PROCURATOR has been in daily use on its maintainer's own accounts since November 2026. The safety kernel and its roughly 3,800 automated tests are the mature part; the installers, the no-terminal setup and the Spanish version are new and are being proven on other people's machines now. Health features are logistics only (appointments, refills, portal paperwork), never medical advice. Not yet independently audited: see [SECURITY.md](SECURITY.md).
 
 ## What it looks like
 
@@ -59,6 +59,7 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from [its own repository]
 - **A vault for sign-ins**: logins sealed per computer and typed there after your Face ID; one-time codes finished with you in chat. Import your logins from Chrome, Apple Passwords, 1Password, Bitwarden and seven other managers.
 - **Phone calls** (your own Twilio number): approved calls to businesses and agencies with a brief you set, phone-menu navigation, listen-in and takeover, a transcript afterwards. Voicemail for your cell: the calls you miss are answered and each message is sent to you ([setup](docs/setup/voicemail.md); not proven yet).
 - **Calendar, contacts, tasks**: Google and Apple.
+- **Slack, read only**: questions about your channels, threads and direct messages. It cannot send ([how](integrations/web-plugin/manual/slack.md); tested, no live workspace used yet).
 
 **Long work, checked**
 
@@ -81,7 +82,7 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from [its own repository]
 - **PROCURATOR-X** (an add-on from its own repository): code builds on your own Mac or PC with Claude Code or Codex. A Markdown packet becomes a verified draft pull request that the other agent reviewed and you approve ([editions](docs/editions.md)).
 - **Remote MCP connector, dashboard API, custom agents, connector manifests**: [the engineering guide](docs/engineering/README.md).
 
-Counted from the code (0.59.7): **237 model tools** across **42 connector manifests**, **145 owner commands**, **12 built-in agents**, more than **3,800 automated tests** in **434 test files**. CI runs every suite, and a fresh install on a new machine, on every push.
+Counted from the code (0.59.14): **242 model tools** across **43 connector manifests**, **147 owner commands**, **12 built-in agents**, more than **3,800 automated tests** in **463 test files**. CI runs every suite, and a fresh install on a new machine, on every push.
 
 ## Install
 

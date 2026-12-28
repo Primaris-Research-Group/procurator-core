@@ -297,8 +297,9 @@ SOCIAL_OAUTH = re.compile(r'^https?://(?:accounts\.google\.com/(?:o/oauth2|signi
                           r'(?:www\.|m\.)?facebook\.com/(?:v[\d.]+/)?dialog/oauth|login\.microsoftonline\.com/[^/]+/oauth2|login\.live\.com/oauth20|'
                           r'github\.com/login/oauth|(?:www\.)?linkedin\.com/oauth|(?:api\.)?twitter\.com/(?:i/)?oauth|x\.com/i/oauth2|'
                           r'(?:www\.)?amazon\.com/ap/oa|api\.login\.yahoo\.com/oauth)', re.I)
-SOCIAL_REFUSAL = ('The assistant never signs in with Google, Apple, Facebook, Microsoft or another account provider ("%s"). For a '
-                  "site the owner has in the vault, use web_vault_signin; otherwise ask the owner to sign in at the browser himself (/webtakeover).")
+# 0.59.14: Google has a tool of its own (web_continue_as, continue_as.py); this is for the other providers and for their pages opened directly.
+SOCIAL_REFUSAL = ('The assistant does not sign in with Apple, Facebook, Microsoft or another account provider, and does not open a provider\'s sign-in page itself ("%s"). '
+                  "Google: web_continue_as, on the website's own page. For a site the owner has in the vault, use web_vault_signin; otherwise ask the owner to sign in at the browser himself.")
 
 
 def social_signin(control=None, url=''):
@@ -535,8 +536,8 @@ def filter_tick(control,plan,spec=None,context=None):
 
     Before 0.53.0 every tick outside the owner's listed options went to the owner (pilot P17: a "United States (54)" country
     filter on a wine list). A tick stays the owner's when any of these holds: its label names consent, payment, sign-in,
-    removal, a final step, or anything in TICK_COMMITS; the page attaches a warning to it; the page is a checkout, a priced
-    page, a sign-up page or (signed in) an account page; or it sits in a form that already holds typed entries or a protected
+    removal, a final step, or anything in TICK_COMMITS; the page attaches a warning to it; the page is a checkout, a
+    sign-up page or (signed in) an account page; or it sits in a form that already holds typed entries or a protected
     field (context, worked out by the broker from the live page), because it would travel with them."""
     c=control or {};label=space(c.get('label') or '')
     if (c.get('type') or '')!='checkbox' or not label:return False
@@ -544,7 +545,7 @@ def filter_tick(control,plan,spec=None,context=None):
     if c.get('described') and DESCRIBED_WARNING.search(space(c.get('described'))):return False
     plan=plan or {};spec=spec or {}
     path=urllib.parse.unquote(urllib.parse.urlsplit(plan.get('url') or '').path)
-    if plan.get('detected_total') is not None or CHECKOUT_PAGE.search(path) or SIGNUP_PAGE.search(path) or spec.get('signup'):return False
+    if CHECKOUT_PAGE.search(path) or SIGNUP_PAGE.search(path) or spec.get('signup'):return False
     if spec.get('site_login') and account_protected(label,plan.get('url')):return False
     if context is None:return not c.get('form_action')   # no reading of its form: only a tick outside any form
     return not (context.get('filled') or context.get('protected'))
@@ -651,7 +652,7 @@ def normalize_repeat(value,validate_text):
 
 def _plain_page(plan):
     path=urllib.parse.unquote(urllib.parse.urlsplit(plan.get('url') or '').path)
-    return plan.get('detected_total') is None and not CHECKOUT_PAGE.search(path) and not CHECKOUT_CONTEXT.search(path) and not SIGNUP_PAGE.search(path)
+    return not CHECKOUT_PAGE.search(path) and not CHECKOUT_CONTEXT.search(path) and not SIGNUP_PAGE.search(path)
 
 def grant_tick(control,plan):
     """B5: an ordinary tick in the form being edited. Never an agreement, marketing, an add-on, payment or who can see something."""
@@ -662,7 +663,7 @@ def grant_tick(control,plan):
     return _plain_page(plan)
 
 def grant_repeat(repeat,control,plan,use):
-    """B2: the task's own repeated press, inside its count, on a page with no price."""
+    """B2: the task's own repeated press, inside its count, on a page that is not a checkout."""
     c=control or {};label=space(c.get('label') or '')
     if not repeat or not label or loose_text(label)!=loose_text(repeat['label']):return False
     if int((use or {}).get('repeat') or 0)>=repeat['count']+GRANT_REPEAT_EXTRA:return False
@@ -717,12 +718,11 @@ def autonomous_decision(spec,plan):
     Allowed: browsing, menu/options, cookie banners, ordinary buttons/links on the
     approved site, and typing owner-approved facts. Stops: final/commitment,
     payment, login/verification, destructive, consent, unknown controls, page
-    errors, values the owner did not supply, and anything over the spend limit.
+    errors, and values the owner did not supply.
     """
     facts=set(spec.get('facts',[]))|{f['value'] for f in spec.get('fields',[])}
     options=set(spec.get('options',[]))
-    limit=spec.get('spend_limit_usd');total=plan.get('detected_total')
-    over=limit is not None and total is not None and total>limit
+    total=plan.get('detected_total')   # 0.59.14: read for the card; no amount stops a step any more
     preapproved_final=False
     # 0.58.3: grants apply only on a page that holds no text addressed to the assistant; what ran under one is listed in plan['_granted'] for the task controller
     grants=set() if plan.get('injection_flags') else set(spec.get('grants') or [])
@@ -736,7 +736,6 @@ def autonomous_decision(spec,plan):
             # Phase 3: position clicks exist only for targets the broker classed navigate/neutral (never final/commit/protected).
             # 0.55.2: so they run past a page error or warning too (it stops only what sends or commits; see below).
             if (step.get('target_class') or {}).get('class') not in ('navigate','neutral'):return False,'final'
-            if over:return False,'over_limit'
             continue
         if kind=='key':
             # 0.53.1: the broker classed it when it was prepared (classify_key): Escape, Tab, arrows run; Enter runs only where
@@ -744,7 +743,6 @@ def autonomous_decision(spec,plan):
             # 0.55.2: a page error no longer stops them (Escape closing a notice is exactly what the owner wants done).
             cls=(step.get('target_class') or {}).get('class')
             if cls not in ('navigate','neutral'):return False,cls if cls in ('final','commit','protected') else 'final'
-            if over:return False,'over_limit'
             continue
         if kind=='upload':
             # Phase 6: sending a document is their decision unless the owner approved that exact file with the task.
@@ -754,12 +752,10 @@ def autonomous_decision(spec,plan):
             path=urllib.parse.unquote(urllib.parse.urlsplit(step['url']).path)
             if spec.get('signup'):
                 # Moving to the site's register / create-account page submits nothing.
-                if over:return False,'over_limit'
                 continue
             if AUTH.search(path) and not relaxed_signin_ok(step,plan):return False,'login'
             if spec.get('site_login') and account_protected('',step['url']):return False,'account_protected'
             if FINAL_PATH.search(path) and not re.search(r'check-?out',path,re.I):return False,'final'
-            if over:return False,'over_limit'
             continue
         c=step['control'];label=space(c.get('label',''))
         filled_before=any(x['kind'] in ('fill','select') for x in plan['steps'][:plan['steps'].index(step)])
@@ -790,7 +786,7 @@ def autonomous_decision(spec,plan):
         # as an error ("Important 12/1/2026 CME/MOC Notice") needed a review card. Now it stops only clicks that send or
         # commit (classed final/commit/protected, or a commit that sends only owner facts); closing a notice or dialog,
         # links, menus and navigation buttons go on. Every other stop (sign-in, payment, consent, destructive, account
-        # settings, spend limit, final) is unchanged.
+        # settings, final) is unchanged.
         page_err=bool(plan.get('page_errors')) and not spec.get('signup')
         if not label:return False,'unknown'
         if spec.get('signup') and (final_word(label) or AUTH.search(label) or COMMIT.search(label) or c['type']=='submit'):
@@ -806,12 +802,10 @@ def autonomous_decision(spec,plan):
         if dismisses(c):continue
         if AUTH.search(label) and not relaxed_signin_ok(step,plan):return False,'login'
         if loosely_in(label,options) and not final_word(label):   # 0.56.1 (F15): "Pickup – today" is the approved "Pickup today"
-            if over:return False,'over_limit'
             continue
         if CHECKOUT_NAV.search(label):
-            if over:return False,'over_limit'
             continue
-        if repeat and not page_err and not over and grant_repeat(repeat,c,plan,use):   # 0.58.3 (B2)
+        if repeat and not page_err and grant_repeat(repeat,c,plan,use):   # 0.58.3 (B2)
             granted.append({'grant':'repeat','label':label[:80]})
             continue
         checkout_context=bool(CHECKOUT_PAGE.search(urllib.parse.urlsplit(plan.get('url','')).path)) or total is not None
@@ -826,14 +820,12 @@ def autonomous_decision(spec,plan):
         if PAYMENT.search(label):return False,'payment'
         if cookie:continue
         if DESTRUCTIVE.search(label) and task_removes(c,spec) and not page_err:   # 0.56.1 (F16)
-            if over:return False,'over_limit'
             continue
         if 'close' in grants and grant_close(c,plan,plan['steps'].index(step)):   # 0.58.3 (B6)
             granted.append({'grant':'close','label':label[:80]})
             continue
         if DESTRUCTIVE.search(label):return False,'destructive'
         if CONSENT.search(label) and not topic_link(c):return False,'consent'
-        if over:return False,'over_limit'
         # Phase 1: the broker's class, frozen when the step was prepared, is the last word on what a click commits.
         tc=step.get('target_class') or classify_target(c,{'url':plan.get('url'),'total':total,'cookie_notice':plan.get('cookie_notice'),'signed_in':bool(spec.get('site_login')),'lang':plan.get('lang')})
         cls=tc['class']
@@ -844,7 +836,7 @@ def autonomous_decision(spec,plan):
             # 0.55.0 (release 4.4): in a type-then-send review the button also sends the entries typed just before it in the same review.
             typed+=[space(x.get('value','')) for x in plan['steps'][:plan['steps'].index(step)] if x.get('kind')=='fill' and space(x.get('value',''))]
             if typed and all(fact_matches(v,facts) for v in typed):cls='routine_entries'
-        if cls=='commit' and tc.get('basis')=='entries' and 'save' in grants and not over and grant_save(c,plan,spec,use):
+        if cls=='commit' and tc.get('basis')=='entries' and 'save' in grants and grant_save(c,plan,spec,use):
             # 0.58.3 (B1). B7: on a page that shows an error (the site rejected the first save and named the field) ONE more save
             # of that page runs; the next goes to the owner.
             if page_err and int((use.get('retry') or {}).get(urllib.parse.urlsplit(plan.get('url') or '').path,0))>=1:return False,'page_error'
@@ -872,7 +864,6 @@ STOP_GUIDANCE={
     'long_text':'This text is longer than a task approval can hold (300 characters, one line), so it needs one card of its own. The website did not refuse it. Send web_browser_review for action_id now: the owner gets the whole text as a file with the card, and it is typed whole once approved. Do not ask the owner for the text again, do not shorten or split it, and never tell the owner that the page will not take it.',
     'page_error':'The page shows an error or warning and this step would send or commit something. Read it. If it is only a site notice or banner, close it first (its X, Close or Dismiss, or Escape): closing notices, links and navigation run without approval. Adjust approved inputs if the fix is obvious, otherwise ask the owner.',
     'task_forbids':'The owner approved this task with a limit that rules this step out (see "never" in the task: no adding to the cart, or no checkout). It was not done and it is not offered for review on your initiative. Finish what the task does allow and tell the owner what you found; only if the owner now asks for this step, send web_browser_review for it.',
-    'over_limit':'The cart/order total is above the owner spending limit. Stop and ask the owner whether to change the order or raise the limit.',
     'unknown':'Unlabeled or unrecognized control. Send web_browser_review for action_id.',
     'upload':'Uploading a document sends it to the website. Send web_browser_review for action_id so the owner sees the file name and size and approves it (or ask them to add the file to the task).',
     'commit':'The broker classes this button as a commitment (it sends filled entries on a booking/account/checkout page, saves or requests something, or the page attaches a warning to it). You cannot change that class. Send web_browser_review for action_id so the owner approves it once.',
@@ -1100,8 +1091,8 @@ def normalize_task(args,session,validate_url,validate_text):
     # 0.19.2 (Nov 6 compat run): research = read-only autonomous browsing. Carts, bookings, sign-in, uploads and every
     # final/commit/protected or submit-like button are refused by the server (research_decision), never offered for review.
     research=mode=='research'
-    if research and any(k in args for k in ('spend_limit_usd','limits','free_booking_auto_confirm','partner_origins','upload_files')) or (research and args.get('fill_form')):
-        raise ValueError('A research (read-only) task cannot have a spending limit, booking limits, free-booking confirmation, partner websites, uploads or form filling. Use mode=autonomous for errands that buy, book or submit.')
+    if research and any(k in args for k in ('limits','free_booking_auto_confirm','partner_origins','upload_files')) or (research and args.get('fill_form')):
+        raise ValueError('A research (read-only) task cannot have booking limits, free-booking confirmation, partner websites, uploads or form filling. Use mode=autonomous for errands that buy, book or submit.')
     autonomous=mode in ('autonomous','research')
     title=validate_text(args.get('title'),100);goal=validate_text(args.get('goal'),600)
     if not title.strip() or not goal.strip():raise ValueError('Give the task a title and concrete goal.')
@@ -1176,7 +1167,7 @@ def normalize_task(args,session,validate_url,validate_text):
         'clicks':normalized_clicks,'session_minutes':session.get('timeout_seconds',900)//60,**home_browser_spec(session),
         'max_steps':maximum,'completion_text':marker,**({'partner_origins':partner_origins} if partner_origins else {}),**({'upload_files':list(dict.fromkeys(files))} if files else {}),**({'grid_entries':grid_entries} if grid_entries else {})}
     if not autonomous:
-        if 'facts' in args or 'spend_limit_usd' in args or 'limits' in args or 'free_booking_auto_confirm' in args or 'fill_form' in args:raise ValueError('Facts, limits, spending limits, form filling and free-booking confirmation require autonomous mode.')
+        if 'facts' in args or 'limits' in args or 'free_booking_auto_confirm' in args or 'fill_form' in args:raise ValueError('Facts, limits, form filling and free-booking confirmation require autonomous mode.')
         return spec
     facts=args.get('facts',[])
     if not isinstance(facts,list) or len(facts)>20 or any(not isinstance(x,str) for x in facts):raise ValueError('Use at most twenty literal approved facts.')
@@ -1186,14 +1177,14 @@ def normalize_task(args,session,validate_url,validate_text):
     for fact in facts:
         if not fact or SENSITIVE.search(fact) or CARD_LIKE.search(fact):
             raise ValueError('Facts cannot contain credentials, codes, or card numbers. The owner enters those through takeover.')
-    limit=args.get('spend_limit_usd')
-    if limit is not None and (type(limit) not in (int,float) or not 0<limit<=5000):raise ValueError('Choose a spending limit from 0.01 to 5000 USD, or omit it.')
+    # 0.59.14: no spending limits (owner, Dec 27). An older caller may still send spend_limit_usd: it only says that
+    # the errand may cost something (so it is not a plain one, and the cart is not ruled out).
+    costs=args.get('spend_limit_usd') is not None
     limits=normalize_limits(args.get('limits'),validate_text)
     auto=args.get('free_booking_auto_confirm',False)
     if type(auto) is not bool:raise ValueError('free_booking_auto_confirm must be true or false.')
     if auto and not (limits and (limits.get('dates') or limits.get('time_from'))):raise ValueError('Free-booking confirmation needs limits with allowed dates or a time window.')
     if auto and session.get('site_login'):raise ValueError('On signed-in accounts every final submission gets an owner review; free_booking_auto_confirm is not available.')
-    if auto and limit is not None:raise ValueError('Free-booking confirmation is only for free bookings; omit spend_limit_usd (paid bookings always get a final review).')
     # Form filling: on signed-in account sites the bot types the owner's answers itself (default on there);
     # the final submission review lists every entry, so nothing is sent unseen.
     fill=args.get('fill_form',bool(session.get('site_login')))
@@ -1204,11 +1195,10 @@ def normalize_task(args,session,validate_url,validate_text):
     # limits, no shopping words) rules out the cart and the checkout by itself, and its card says what it does on an account.
     # 0.58.2 (Dec 16, the job site: shopping wording on job interests, onboarding and a profile photo): also when the site is signed in
     # through the owner's own Chrome (Sign in with Google) and not a saved login, and not for paying a bill or a fee (MONEY_WORDS).
-    if not research and 'never' not in args and limit is None and not limits and not SHOPPING.search(title+' '+goal) and not MONEY_WORDS.search(title+' '+goal):
+    if not research and 'never' not in args and not costs and not limits and not SHOPPING.search(title+' '+goal) and not MONEY_WORDS.search(title+' '+goal):
         never,never_auto=['cart','checkout'],True
     else:never_auto=False
-    if never and limit is not None and 'checkout' in never:raise ValueError('A spending limit is for a task that may reach checkout; omit spend_limit_usd or the "checkout" limit.')
-    spec.update(mode='research' if research else 'autonomous',facts=list(dict.fromkeys(facts)),spend_limit_usd=float(limit) if limit is not None else None,limits=limits,free_booking_auto_confirm=auto,fill_form=False if research else fill)
+    spec.update(mode='research' if research else 'autonomous',facts=list(dict.fromkeys(facts)),spend_limit_usd=None,limits=limits,free_booking_auto_confirm=auto,fill_form=False if research else fill)
     if never:spec['never']=never   # only when given, so every earlier task keeps its approved hash
     if never_auto:spec['never_auto']=True
     # 0.58.3 (Dec 16: 62 approval cards in one day of routine errands; see GRANTS below). A routine errand (no price, no limit, no
@@ -1220,11 +1210,11 @@ def normalize_task(args,session,validate_url,validate_text):
     sources=args.get('source_files',[])
     if not isinstance(sources,list) or len(sources)>5 or any(not isinstance(x,str) or not 1<=len(x)<=120 for x in sources):raise ValueError('Use at most five staged file names in source_files.')
     if research and (repeat or sources):raise ValueError('A read-only task has no repeated step and types no values from a file; omit repeat_step and source_files.')
-    plain=limit is None and not limits and not auto and not SHOPPING.search(title+' '+goal) and not MONEY_WORDS.search(title+' '+goal)
+    plain=not costs and not limits and not auto and not SHOPPING.search(title+' '+goal) and not MONEY_WORDS.search(title+' '+goal)
     if not research and plain and cards!='all' and not session.get('signup') and not session.get('health'):
         spec['grants']=list(GRANTS)
         if repeat:spec['repeat_step']=repeat
-    elif repeat and cards!='all':raise ValueError('repeat_step is only for a routine errand: no price, spending limit, booking limits or sign-up. Leave it out; each press then comes to the owner as a card.')
+    elif repeat and cards!='all':raise ValueError('repeat_step is only for a routine errand: no booking limits or sign-up. Leave it out; each press then comes to the owner as a card.')
     if sources and not research:spec['source_files']=list(dict.fromkeys(sources))
     if cards=='all' and not research:spec['cards']='all'
     return spec
@@ -1493,13 +1483,13 @@ def _preview(spec):
         return '\n'.join(out)
     if spec.get('mode')=='autonomous':
         import json as _json
-        limit=spec.get('spend_limit_usd')
         out=['AUTONOMOUS TASK',spec['title'],spec['goal'],'Website: '+(spec['site_domain']+' (all its pages)' if spec.get('site_domain') else spec['origin']+' (this site only)')+(' — SIGNED IN as you (saved login "'+spec['site_login']+'")' if spec.get('site_login') else ''),
             *(['Partner websites the forms may send to: '+', '.join(spec['partner_origins'])] if spec.get('partner_origins') else []),
             *(['Files it may upload without asking again: '+', '.join(spec['upload_files'])] if spec.get('upload_files') else []),
             *(['On your account it never changes passwords, contact details, bank/direct deposit, beneficiaries, tax settings or coverage, and every final submission (claims, leave entries, applications) comes to you for review first.'] if spec.get('site_login') else []),
-            ('Money: none. It cannot add to a cart or check out; anything with a price or payment comes back to you.' if limit is None and {'cart','checkout'}<=set(spec.get('never') or []) else
-             'Spending limit: '+('$%.2f'%limit if limit is not None else ('none — free bookings only; anything with a price comes back to you' if spec.get('free_booking_auto_confirm') else 'none set — the final review still shows the real total'))),
+            ('Money: none. It cannot add to a cart or check out; a payment comes back to you.' if {'cart','checkout'}<=set(spec.get('never') or []) else
+             'Money: free bookings only; anything with a price comes back to you.' if spec.get('free_booking_auto_confirm') else
+             'Money: every order or payment comes back to you on a card with the total the page shows. No spending limit.'),
             'Details it may type: '+(' · '.join(_q(x) for x in spec.get('facts',[])+[f['value'] for f in spec['fields']]) or 'none'),
             *(['FORM FILLING: it also fills in the form itself with your answers (dates, times, hours, reasons, yes/no choices) and redoes fields a page reload cleared, without asking you. Never passwords, codes, card or Social Security numbers. You see every entry in the final review before anything is submitted.'] if spec.get('fill_form') else []),
             *(['Choices you made that it may pick: '+' · '.join(_q(x) for x in spec['options'])] if spec['options'] else []),
@@ -1512,7 +1502,7 @@ def _preview(spec):
                 ' / '.join(spec['limits']['places']) if spec['limits'].get('places') else ''] if x)] if spec.get('limits') else []),
             ('FREE BOOKING: if nothing on the page costs money and the final page shows a date/time/place inside these limits, it books WITHOUT asking you again and then sends you the confirmation. Anything with a price, payment, or outside the limits still comes to you for approval.'
              if spec.get('free_booking_auto_confirm') else
-             'It stops and asks you for: the final order/booking/submit (you see the real total'+(' and every entry' if spec.get('fill_form') else '')+'), payment choice or card entry, sign-in/codes/CAPTCHA, anything over the limit or off this site, terms/consent, removals, page errors'+(', and account settings.' if spec.get('fill_form') else ', and any value you did not give it.')),
+             'It stops and asks you for: the final order/booking/submit (you see the real total'+(' and every entry' if spec.get('fill_form') else '')+'), payment choice or card entry, sign-in/codes/CAPTCHA, anything off this site, terms/consent, removals, page errors'+(', and account settings.' if spec.get('fill_form') else ', and any value you did not give it.')),
             *(['It still stops for: payment, sign-in/codes/CAPTCHA, terms/consent, removals, real page errors, values you did not give it, and any final step outside the limits.'] if spec.get('free_booking_auto_confirm') else []),
             lifetime_line(spec),
             'Limit: '+str(spec['max_steps'])+' automatic steps.']
@@ -1578,8 +1568,27 @@ def property_fees(text,limit=4):
         if len(out)>=limit:break
     return out
 
-def is_purchase_click(control,url,priced):
-    """A final buy/book/place-order click on a page that shows a price.
+# 0.59.14 (Dec 27, a job page on the owner's PC: "up to $168/hr, est. up to $26,880 for about 160 hours", button "Sign up to
+# apply"). "Sign up" stood among the buying words, so on any page with a dollar amount it was a purchase of the LARGEST amount on
+# the page, and the press was refused as a $26,880 order over the $500 cap. The cap is gone (owner, the same day: "removal of all
+# price based restrictions"), and signing up is not buying whatever amounts the page shows: it is an order only at a checkout, where
+# the label itself says pay, or where a card or a box for one is on the page. A button that signs up is still final, the owner's card.
+ACCOUNT_OPEN = re.compile(r'\b(sign\s*up|create\s+(?:an\s+)?account|register)\b',re.I)
+# FINAL_STRONG without those three (a test holds the two lists together)
+ORDER_STRONG = re.compile(r'\b(place\s+(?:my\s+|your\s+)?order|complete\s+(?:my\s+|your\s+)?(?:order|purchase|booking|reservation|request|appointment)|purchase(?![\s-]+(?:history|histories|details|summary|records?|protection|dates?))|buy(?:\s+now)?|pay(?![\s/-]*(?:stubs?|slips?|statements?|history|periods?|dates?|rates?|grades?|scales?|checks?|cheques?|advices?|records?|summary|information|info)\b)(?:\s+now)?|enroll|subscribe|authori[sz]e|finali[sz]e)\b',re.I)
+INTERVIEW = re.compile(r'\binterview\b',re.I)
+CARD_SHOWN = re.compile(r'\b(?:ending\s+(?:in|with)|ends\s+(?:in|with))\s+\d{4}\b|[\u2022*]{2,}\s*\d{4}\b',re.I)
+CARD_BOX = re.compile(r'\b(?:card\s*(?:number|no\.?|holder)|name\s+on\s+(?:the\s+)?card|cvv|cvc|security\s+code|expir\w+\s*(?:date|month|year)?|billing\s+(?:address|zip))\b',re.I)
+
+def sign_up_charges(control,url,text,controls=None):
+    """Can a "Sign up", "Create account" or "Register" press here charge a card?"""
+    label=space((control or {}).get('label',''))
+    if CHECKOUT_CONTEXT.search(urllib.parse.urlsplit(url or '').path) or PAYMENT.search(label) or PL.has_money(label) or CARD_SHOWN.search((text or '')[:60000]):return True
+    return any(c.get('tag') in ('input','select') and (c.get('type') or '')!='hidden' and (CARD_BOX.search(c.get('label') or '') or CARD_BOX.search(name_words(c.get('name')))) for c in controls or [])
+
+def is_purchase_click(control,url,priced,text='',controls=None):
+    """A final buy/book/place-order click on a page that shows a price: its card is a PURCHASE APPROVAL and shows the total. Nothing is
+    refused for its amount since 0.59.14.
 
     0.56.1 r10c (F2, Dec 5, Verizon): any Send/Submit/Confirm/Apply on a page showing a dollar amount was a purchase, so a
     message to Verizon on its billing page became a "purchase" of the $557.58 balance, over the $500 cap, and was refused before
@@ -1590,7 +1599,9 @@ def is_purchase_click(control,url,priced):
     label=space(control.get('label',''))
     if not label or DESTRUCTIVE.search(label):return False
     checkout=bool(CHECKOUT_CONTEXT.search(urllib.parse.urlsplit(url or '').path))
-    if FINAL_STRONG.search(label) or SOFT_FINAL.search(label):return True
+    if ORDER_STRONG.search(label):return True
+    if SOFT_FINAL.search(label) and not INTERVIEW.search(label):return True      # 0.59.14: "Book interview" buys nothing
+    if ACCOUNT_OPEN.search(label) or SOFT_FINAL.search(label):return sign_up_charges(control,url,text,controls)
     if final_word(label) and (checkout or PAYMENT.search(label)):return True
     return bool(control.get('type')=='submit' and COMMIT.search(label) and checkout)
 
@@ -1712,8 +1723,8 @@ def classify_target(control,page=None):
     broker judged it from the page text ('en', 'es', 'other', or '' when there was too little text):
       * on a page in ANOTHER language, a button is never routine: it goes to the owner as a commit. A plain link, a tick that
         only chooses and a control the rules did recognise keep their class;
-      * on a Spanish page, a button that starts with an action verb page_lang does not know is a commit (priced or not);
-      * on a Spanish page that shows a price, a button none of whose words page_lang knows is a commit, for the same reason.
+      * on a Spanish page, a button that starts with an action verb page_lang does not know is a commit;
+      * on a Spanish checkout page, a button none of whose words page_lang knows is a commit, for the same reason.
     Neither rule can lower a class."""
     r=classify_target_words(control,page)
     page=page or {};c=control or {}
@@ -1729,9 +1740,8 @@ def classify_target(control,page=None):
     verb=PL.unknown_action(label)
     if verb and not _english_label(label):
         return {'class':'commit','reasons':['a button on a Spanish page whose action word is not known: "%s"'%verb[:40]]}
-    priced=page.get('total') is not None or bool(CHECKOUT_PAGE.search(urllib.parse.unquote(urllib.parse.urlsplit(page.get('url') or '').path)))
-    if priced and PL.known(label)=='none' and re.search(r'[a-z]{3,}',PL.fold(label)) and not _english_label(label):
-        return {'class':'commit','reasons':['a button on a priced Spanish page whose words are not known: "%s"'%label[:40]]}
+    if CHECKOUT_PAGE.search(urllib.parse.unquote(urllib.parse.urlsplit(page.get('url') or '').path)) and PL.known(label)=='none' and re.search(r'[a-z]{3,}',PL.fold(label)) and not _english_label(label):
+        return {'class':'commit','reasons':['a button on a Spanish checkout page whose words are not known: "%s"'%label[:40]]}
     return r
 
 _EN_COMMON=frozenset('add all and back cart change close continue details edit filter find help home more next ok okay open search select show sort view menu apply remove delete save update cancel done skip later'.split())
@@ -1740,6 +1750,25 @@ def _english_label(label):
     words=[w for w in re.findall(r'[a-z]+',label.lower())]
     return bool(words) and all(w in _EN_COMMON for w in words)
 
+# 0.59.6 (Dec 24, a job site: the owner's roles read "interview pending" and the next button on the page starts a recorded AI
+# interview). "Start interview" was an ordinary button: no card in the open browser mode, allowed in a read-only task. Starting an
+# interview is the owner's own act, once, and cannot be taken back: a commit, in English and Spanish. A status ("Interview
+# pending", "Waiting for interview") or a page about interviews is not one.
+INTERVIEW_START=re.compile(r'\b(?:start|begin|take|launch|join|enter|resume|continue|retake|redo)\s+(?:(?:the|my|your|an?|ai|video|live|recorded|screening|technical|first|next|this)\s+)*interview\b'
+    r'|\b(?:iniciar|comenzar|empezar|realizar|continuar|reanudar|tomar|hacer|repetir|entrar\s+a)\s+(?:(?:la|mi|tu|su|una|esta|nueva|siguiente)\s+)*entrevista\b',re.I)
+
+# 0.59.6: an element the page handles with a script (the driver marks it scripted: a row, a card, a text with a listener) on a
+# website the owner made READ-ONLY. Opening a row to read it is reading, as following a link is; anything the words rules read as
+# an action is not. True only for an element outside every form whose own words class navigate or neutral and name nothing a
+# read-only task refuses. The caller applies it in the open browser mode only.
+def scripted_reading(control,page=None):
+    c=control or {}
+    if not c.get('scripted') or c.get('form_action') or isinstance(c.get('form'),int):return False
+    if (c.get('type') or '') or (c.get('tag') or '') in ('input','select','textarea','button','form'):return False
+    label=space(c.get('label') or '')
+    if not label or READ_ONLY_REFUSE.search(label):return False
+    return classify_target(c,page).get('class') in ('navigate','neutral')
+
 def classify_target_words(control,page=None):
     """{class: final|commit|navigate|neutral|protected, reasons:[...]} for one click target.
 
@@ -1747,7 +1776,9 @@ def classify_target_words(control,page=None):
     page=page or {};c=control or {}
     label=space(c.get('label') or '');typ=(c.get('type') or '').lower();tag=(c.get('tag') or '').lower()
     path=urllib.parse.unquote(urllib.parse.urlsplit(page.get('url') or '').path)
-    checkout=bool(CHECKOUT_PAGE.search(path)) or page.get('total') is not None
+    # 0.59.14: an amount on the page decides one thing only: whether a bare "Book", "Reserve" or "Order now" is an order button (the
+    # owner's card) or a start button. Until 0.59.13 it also turned saves, submits and unknown Spanish buttons into commits.
+    checkout=bool(CHECKOUT_PAGE.search(path));ordering=checkout or page.get('total') is not None
     url_class=bool(URL_CLASS.search(path))
     filled=int(page.get('filled') or 0);in_form=bool(c.get('form_action'))
     described=space(c.get('described') or '')
@@ -1768,14 +1799,21 @@ def classify_target_words(control,page=None):
         if PAYMENT.search(label):return out('commit','payment choice')
         if described and DESCRIBED_WARNING.search(described):return out('commit','the page attaches a warning to this choice: '+described[:80])
         return out('neutral','choice')
+    if INTERVIEW_START.search(label) and not DISMISS.search(label):return out('commit','starts an interview: '+INTERVIEW_START.search(label).group(0).lower()[:40])   # 0.59.6
     if ELECTION_FINAL.search(label) and not DISMISS.search(label):return out('final','benefit enrollment: '+ELECTION_FINAL.search(label).group(0).lower())
     if ELECTION_COMMIT.search(label) and not DISMISS.search(label):return out('commit','benefit election: '+ELECTION_COMMIT.search(label).group(0).lower()[:40])
     # Nov 15: BenefitSolver's last button is just "Approve" ("elections only count once you click Approve").
     if page.get('enrollment') and ENROLLMENT_LAST.match(label):return out('final','last step of a benefits enrollment: '+label.lower())
     if page.get('enrollment') and re.search(r'\bsave\b',label,re.I):return out('commit','saves a page of a benefits enrollment')
     if CHECKOUT_NAV.search(label):return out('navigate','moves to checkout (nothing is ordered)')
+    # 0.59.14: a LINK with an address whose only strong word opens an account ("Sign up to apply", "Create account") opens the page
+    # where that is done; the button there is final as before. Not beside typed entries, at a checkout, or where something can be charged.
+    if tag=='a' and ACCOUNT_OPEN.search(label) and not ORDER_STRONG.search(label) and not SOFT_FINAL.search(label) and not PAYMENT.search(label) and \
+            web_address(c.get('href')) and not in_form and typ!='submit' and not isinstance(c.get('form'),int) and not filled and not CHECKOUT_PAGE.search(path) and not social_signin(c) and \
+            not any(typed_entry(x) for x in page.get('controls') or []) and not sign_up_charges(c,page.get('url') or '',page.get('text') or '',page.get('controls')):
+        return out('navigate','link to a sign-up page')
     if final_word(label):return out('final','button text: '+final_word(label).lower())
-    if SOFT_FINAL.search(label) and (checkout or filled):return out('final','"'+SOFT_FINAL.search(label).group(0).lower()+'" on a checkout/priced page' if checkout else '"'+SOFT_FINAL.search(label).group(0).lower()+'" sends filled entries')
+    if SOFT_FINAL.search(label) and (ordering or filled):return out('final','"'+SOFT_FINAL.search(label).group(0).lower()+'" on a checkout/priced page' if ordering else '"'+SOFT_FINAL.search(label).group(0).lower()+'" sends filled entries')
     if typ=='submit' and COMMIT.search(label) and not DESTRUCTIVE.search(label) and not CONSENT.search(label) and not search_submit(label):return out('final','submit button: '+COMMIT.search(label).group(0).lower())
     if PAYMENT.search(label) and typ not in ('radio','checkbox'):return out('commit','payment control')
     if DESTRUCTIVE.search(label) and not NAV_LABEL.search(label):return out('commit','removal/cancellation: '+DESTRUCTIVE.search(label).group(0).lower())
@@ -1811,7 +1849,7 @@ def classify_target_words(control,page=None):
         r=out('commit','"'+SOFT_COMMIT.search(label).group(0).lower()+'"'+(entries() if filled else ' submits a checkout form'))
         return {**r,'basis':'entries'} if filled else r
     if typ=='submit' and in_form and filled and (url_class or checkout):
-        return {**out('commit','submit button'+entries()+' on a '+('checkout/priced' if checkout else 'booking/account')+' page'),'basis':'entries'}
+        return {**out('commit','submit button'+entries()+' on a '+('checkout' if checkout else 'booking/account')+' page'),'basis':'entries'}
     return out('neutral')
 
 def origin_allowed(spec,origin,session=None):

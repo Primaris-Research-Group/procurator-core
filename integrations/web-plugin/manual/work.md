@@ -4,7 +4,7 @@ title: Background tasks, agents, quality checks and matters
 audience: both
 status: proven
 keywords: [background task, job, jobs, task id, long task, research, report, agent, agents, verifier, routing, here:, matter, deadline, fact sheet, weak answer, grade, jobs, job]
-commands: [/jobs, /job, /jobcancel, /routing, /agents, /agent, /agentonce, /agentdefault, /matters, /matter, /weak, /grade, /answerbench, /mcprun, /activity]
+commands: [/assign, /jobs, /job, /jobcancel, /routing, /agents, /agent, /agentonce, /agentdefault, /matters, /matter, /weak, /grade, /answerbench, /mcprun, /activity]
 tools: [work_start, work_status, work_get, work_note, work_notes_read, work_finish, work_wait, work_suggest_agent, agents_info, matter_get, matter_save, date_calc]
 since: 0.30.0
 ---
@@ -12,10 +12,12 @@ since: 0.30.0
 Work that needs several sources, long documents or careful checking runs as a **background task** (ids like `T-12`) while the chat stays free. Each task runs under one of twelve agents: General, Coding, Deep research, Browser workflow, Medical, Health records, Legal, Financial analysis, Phone call workflow, Correspondence, Document analyst, Verifier.
 
 ## How to use it
-- Ask normally; big requests start a task by themselves and the chat tells you the id in one line. Start a message with `here:` to keep it in the chat (the chat reminds you once a day). `/routing off` turns this off; `/routing auto` back on. A short request to reword, reframe, shorten or add to what the assistant just wrote always stays in the chat.
-- **What you get (0.56.3):** a task still at work after 20 seconds sends two lines: its title, then agent · model · verifier · budget · `/job T-12 to change or stop`. A third line, `Note:`, appears only when you might act on it (a health task, or no verifier model available). The result opens with one line: what ran, who checked it (`verified by … ✓`, or `UNVERIFIED` with the reason), the cost and the time. A quick task sends only its result. `/job T-12` shows the rest: why this agent and setup, the matter, memory used and the change commands.
-- **The check:** a task with a verifier is read by a model from another family. When the task runs on a GPT model, Claude Opus checks high-stakes work and Claude Sonnet the rest; if the server refuses one, the other checks it. Correspondence drafts are checked at medium and high stakes.
-- **Browsers:** a task closes the browsers it opened when it ends, and when it stops to ask you something. It keeps them open only when you have something to do there (a sign-in or an approval). It never closes your own browser.
+- Ask normally: the assistant does the work itself, in the chat. A background task starts when you say so ("as a background task"), accept its offer, or for heavy work (legal, research, 25+ documents), on Sonnet or Sol at most unless you name a model (`/routing`). "Do it yourself" keeps a request in the chat. Long work goes in parts: say "continue".
+- **While tasks run (0.59.10):** up to 6 work sessions at once on a server that allows it. To change a running task, tell the assistant, or send `/job T-12 tell WHAT CHANGES`: the task picks it up at its next step. `/routing takeover on`: a new request sent while the assistant is still working hands the first one to a task.
+- **A reply that reaches its budget (0.59.11)** is saved: "assign an agent" (`/assign`) hands it over with all it read (`/manual models`).
+- **What you get (0.56.3):** a task still at work after 20 seconds sends two lines: its title, then agent · model · verifier · budget · `/job T-12 to change or stop`. The result opens with one line: what ran, who checked it (`verified by … ✓`, or `UNVERIFIED` with the reason), the cost and the time. `/job T-12` shows the rest: why this agent and setup, the matter, memory used and the change commands.
+- **The check:** a task with a verifier is read by a model from another family, Sonnet or Sol at most. Correspondence drafts are checked at medium and high stakes.
+- **Browsers:** a task closes the browsers it opened when it ends, and when it stops to ask you something. It never closes your own browser.
 - **Google Docs:** a doc the assistant makes is named with its title, without the title repeated above your text (ask for a heading if you want one). It corrects a doc it made in place by exact find-and-replace, however long: same link, with a copy of the doc as it was in "Earlier versions". It can copy a doc, and put a finished file into a private folder of your own Drive that you name (never a shared one; nothing else there is changed). A full rewrite still gets a new link. Long records are built in parts (emails and their attachments copied by the server, in date order) and made as Part 1, Part 2… docs.
 - `/jobs` lists what runs, then **Waiting for you** (since when and why), then the recent tasks, and who holds each browser; a task parked on a browser task says where that task stands (approved and being carried out, approved but not running, a step waiting for your card), `/job T-12` shows progress, `/job T-12 full` the whole result; `/jobcancel T-12` stops it (notes are kept).
 - **A task waiting for you (0.57.6)** closes by itself when a follow-up that continued it has delivered ("continued in T-13"), or when the browser task it prepared, approved after it stopped, finishes or is stopped by you. Once you have handled one yourself, close it: `/jobcancel T-12` (or `/job T-12 close`), all of them: `/jobcancel waiting`, or **Close** on the dashboard. A closed task keeps its notes and result and shows as "closed" with the reason.
@@ -24,7 +26,7 @@ Work that needs several sources, long documents or careful checking runs as a **
 - Missing facts do not stop a task: it delivers with marked `[blanks]`. A task that must stop says why.
 - **Long tasks (hotfix 5):** a task keeps up to 400,000 characters of notes (about 1,500 findings). Each work session sees the newest notes in full and reads the older ones with `work_notes_read`, so a catalogue of a hundred emails is written from all of them. For a big catalogue, give it room: `/job T-12 budget 3`.
 - **Matters** keep a fact sheet with sources and deadlines: `/matters`, `/matter NAME`, `/matter NAME deadline LABEL = YYYY-MM-DD + 30 days`. Deadline dates are computed by the server, never by the model.
-- **A matter's documents (0.56.3):** `/matter NAME folder LINK-OR-NAME` says which Google Drive folder holds them. Tasks and the chat look there, and at the fact sheet, before asking you for a document. A request to draft a letter, memo, demand, notice or appeal for a matter runs as a task under the matter's agent (checked), not in the chat; rewording what it wrote stays in the chat.
+- **A matter's documents (0.56.3):** `/matter NAME folder LINK-OR-NAME` says which Google Drive folder holds them. Tasks and the chat look there, and at the fact sheet, before asking you for a document.
 - **A provider out of credit (0.56.3):** when Anthropic or OpenAI refuses requests for the account (no credit, quota used up, key refused), you get one message saying so. Until it answers again, tasks run on the other provider's models where one is set up, a check done by a model of the same family is labelled as such, and health tasks wait (Anthropic only). A task that cannot go on stops at once with the reason and keeps its notes.
 - Quality: `/weak T-12 what was wrong` turns a weak answer into a test case; `/grade T-12` grades an answer; `/answerbench` runs the cases.
 - `/mcprun ID` starts a task that Claude Desktop or ChatGPT queued through the remote connector.
@@ -47,4 +49,4 @@ Work that needs several sources, long documents or careful checking runs as a **
 | Too slow or too costly | Effort or model is high | `/job T-12 effort medium` or `/effort jobs medium` |
 
 ## Limits
-At most 3 tasks at once on the standard 8 GB server; each can split into up to 4 helpers.
+At most 6 work sessions at once on an 8 GB server, helpers included; a task can split into up to 4 helpers.

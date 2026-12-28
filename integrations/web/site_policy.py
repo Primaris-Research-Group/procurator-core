@@ -1,16 +1,18 @@
-"""Per-site routing policy for the browser (Nov 5 2026, from the site access map).
+"""Which websites the browser may use: every one, unless the owner says otherwise (0.59.14).
 
-Some sites forbid or block outside agents, and pushing a browser at them risks the owner's own accounts
-(Amazon cut off Meta's Muse in Sept 2026; eBay suspended users; Chase, Schwab and Citi block agent logins;
-Wells Fargo makes the customer liable for everything an agent does). The broker checks this table before a
-browser opens and before any step is prepared, so the model cannot drift into those sites.
+Until 0.59.13 this file held a table of websites PROCURATOR did not browse or only read (LinkedIn, Facebook, Instagram, TikTok, Amazon,
+eBay, Yelp, the airlines, Google search and others), taken from the site access map of Nov 5. The owner took it out on December 27:
+"remove all website restrictions including Indeed, linked in etc". Several of those websites do not allow automation in their terms
+and may restrict an account; that is the owner's to weigh, for his own accounts. What a website itself does stands: a human check, a
+sign-in or a block is still shown to the owner and never worked around.
 
-Modes:
-  never          no browser at all (banks, brokerages, payment apps, Meta social sites, Google search pages)
+Modes (the owner's own rules, /sitepolicy SITE MODE):
+  browser        normal rules (task approvals, final reviews, purchase approval): the default for every website
   read_only      public reading only: open pages and follow links; no typing, choosing, buttons or saved logins
-  owner_final    the bot may fill the cart/checkout, but the final Buy/Place order is pressed by the owner (takeover)
-  browser        normal rules (task approvals, final reviews, purchase approval)
-Owner overrides (/sitepolicy) can change any mode except the fixed financial "never" list.
+  owner_final    the bot may fill the cart/checkout, but the final Buy/Place order is pressed by the owner
+  never          no browser at all
+Banks, brokerages and payment apps (FINANCE) are "never" until the owner opens one (/sitepolicy chase.com browser) or all of them
+(/sitepolicy banks browser): money moved there does not come back. Until 0.59.13 he could not.
 """
 import json
 import re
@@ -21,42 +23,11 @@ FINANCE = ('chase.com', 'jpmorganchase.com', 'wellsfargo.com', 'bankofamerica.co
            'sofi.com', 'navyfederal.org', 'synchrony.com', 'mysynchrony.com', 'chime.com', 'tdbank.com', 'regions.com', 'huntington.com',
            'citizensbank.com', 'key.com', 'mtb.com', 'santanderbank.com', 'td.com', 'usaa.com', 'penfed.org', 'coinbase.com',
            'kraken.com', 'binance.us', 'marcus.com', 'goldmansachs.com', 'barclaysus.com', 'bmo.com', 'firstcitizens.com')
-FIXED = {d: ('never', 'Banks, brokerages and payment apps: the assistant never signs in or browses them (several block agents, and '
-             'some make you liable for anything an agent does). Use statements in email, or ask them to check themselves.') for d in FINANCE}
-DEFAULTS = {
-    **{d: ('never', 'Meta\'s terms forbid automating personal Instagram/Facebook accounts; risk of account suspension.') for d in
-       ('instagram.com', 'facebook.com', 'messenger.com', 'threads.net', 'threads.com')},
-    # 0.28.0 (plan v2 B7): social sites are reached through their official APIs only (social connectors, /postsend).
-    **{d: ('never', 'Social sites are reached only through their official APIs (social_* tools with your /postsend approval); browser automation risks the account.')
-       for d in ('tiktok.com', 'linkedin.com')},
-    'google.com': ('never', 'Google blocks automated search pages. Use google_search (Google answers with sources), web_search, news_headlines or the Google tools instead.'),
-    # Nov 5: both forbid automated access in their terms; OpenEvidence accounts are NPI-verified and can be suspended.
-    'openevidence.com': ('never', 'OpenEvidence forbids bots and agents and can suspend their NPI-verified account. Use evidence_search; for OpenEvidence itself, write the exact question for them to paste into the app.'),
-    'mdcalc.com': ('never', 'MDCalc forbids automated access. Use clinical_calc; for a score it lacks, name the MDCalc calculator for them to run themselves.'),
-    'amazon.com': ('read_only', 'Amazon blocks outside shopping agents and can restrict the customer\'s account. Read product pages only; '
-                   'for a purchase, send them the product link (or /webtakeover) so the owner buys it themselves.'),
-    'ebay.com': ('read_only', 'eBay restricts agents and has suspended users\' accounts. Read listings only; the owner bids or buys themselves.'),
-    'yelp.com': ('read_only', 'Yelp does not allow agent bookings or quotes without a paid license. Read only; book through the business\'s own site or by phone.'),
-    **{d: ('read_only', 'Airlines block agent bookings (Delta, United terms). Compare fares by reading or with web_search; for booking, '
-           'send them the flight details and link, or open a browser for them to finish with /webtakeover.') for d in
-       ('delta.com', 'united.com', 'aa.com', 'southwest.com', 'jetblue.com', 'alaskaair.com', 'spirit.com', 'flyfrontier.com',
-        'hawaiianairlines.com', 'allegiantair.com', 'suncountry.com', 'breezeairways.com')},
-    # 0.34.3 (Nov 11): the owner's ChatGPT and Claude accounts are read only through project_sources (its own read-only login,
-    # which also covers the ChatGPT Library). A site login there would give a signed-in browser that can type and send.
-    **{d: ('read_only', 'Your ChatGPT and Claude accounts are read through the project reader (project_sources: projects, chats and the ChatGPT Library), '
-           'which has its own read-only login (/projectconnect). No separate site login is used for them.') for d in ('chatgpt.com', 'claude.ai')},
-    'walmart.com': ('owner_final', 'Walmart shows a human-verification step agents cannot pass; prepare the cart, and the owner presses the final order button themselves.'),
-    'target.com': ('owner_final', 'Prepare the cart; the owner presses the final order button themselves.'),
-}
-# 0.20.7 (Nov 7 batteries, W12): Google's SEARCH pages block bots, but Google Flights, Hotels and Maps work in a real browser
-# and are the best fare/route sources, so those paths open normally while the rest of google.com stays off-limits.
-PATH_RULES = {
-    'google.com': (
-        ('/travel/', 'browser', 'Google Flights and Google Hotels (read and compare; nothing is booked on Google).'),
-        ('/maps', 'browser', 'Google Maps (places, hours, directions).'),
-        ('/flights', 'browser', 'Google Flights (read and compare; nothing is booked on Google).'),
-    ),
-}
+BANKS = 'banks'          # the owner's word for all of FINANCE in one rule
+FINANCE_WHY = ('Banks, brokerages and payment apps stay closed until the owner opens them (/sitepolicy SITE browser, or /sitepolicy banks browser for all): '
+               'money moved there does not come back. Use statements in email, or ask them to check themselves.')
+DEFAULTS = {}            # {domain: (mode, reason)}: none (0.59.14)
+PATH_RULES = {}          # {domain: ((path prefix, mode, reason), ...)}: none (0.59.14; Google Flights and Maps needed them while google.com was closed)
 MODES = ('never', 'read_only', 'owner_final', 'browser')
 DOMAIN = re.compile(r'^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$')
 
@@ -71,20 +42,28 @@ def match(host, table):
     return best
 
 
+def closed(overrides=None):
+    """The banks and payment sites that are closed now (what a driver on a computer stops by itself)."""
+    return [d for d in FINANCE if policy(d, overrides)['mode'] == 'never']
+
+
 def policy(host, overrides=None, path=''):
-    """Effective policy for a hostname (and, for a few sites, the page path): {'domain','mode','reason','source'}."""
-    d = match(host, FIXED)
+    """Effective policy for a hostname (and, where a rule has one, the page path): {'domain','mode','reason','source'}. The owner's rule
+    for a website first, then his rule for all banks, then what is built in."""
+    overrides = overrides or {}
+    o = match(host, [d for d in overrides if d != BANKS])
+    if o:
+        return {'domain': o, 'mode': overrides[o], 'reason': 'Set by the owner (/sitepolicy).', 'source': 'owner'}
+    d = match(host, FINANCE)
     if d:
-        return {'domain': d, 'mode': 'never', 'reason': FIXED[d][1], 'source': 'fixed'}
+        if overrides.get(BANKS) in MODES:
+            return {'domain': d, 'mode': overrides[BANKS], 'reason': 'Set by the owner for all banks and payment sites (/sitepolicy banks).', 'source': 'owner'}
+        return {'domain': d, 'mode': 'never', 'reason': FINANCE_WHY, 'source': 'default'}
     pr = match(host, PATH_RULES)
     if pr and path:
         for prefix, mode, reason in PATH_RULES[pr]:
             if path.lower().startswith(prefix):
                 return {'domain': pr + prefix.rstrip('/'), 'mode': mode, 'reason': reason, 'source': 'default'}
-    overrides = overrides or {}
-    o = match(host, overrides)
-    if o:
-        return {'domain': o, 'mode': overrides[o], 'reason': 'Set by the owner (/sitepolicy).', 'source': 'owner'}
     d = match(host, DEFAULTS)
     if d:
         return {'domain': d, 'mode': DEFAULTS[d][0], 'reason': DEFAULTS[d][1], 'source': 'default'}
@@ -93,10 +72,8 @@ def policy(host, overrides=None, path=''):
 
 def set_override(overrides, domain, mode):
     domain = (domain or '').lower().strip().removeprefix('https://').removeprefix('http://').split('/')[0].removeprefix('www.')
-    if not DOMAIN.match(domain):
-        raise ValueError('Give a website like amazon.com.')
-    if match(domain, FIXED):
-        raise ValueError('%s is on the fixed list of banks and payment sites; the assistant never browses it.' % domain)
+    if domain != BANKS and not DOMAIN.match(domain):
+        raise ValueError('Give a website like amazon.com, or "banks" for all banks and payment sites.')
     out = dict(overrides or {})
     if mode == 'default':
         out.pop(domain, None)
@@ -132,8 +109,8 @@ MASK_SELECTORS = ('input[type=password]', 'input[autocomplete=current-password]'
 def view(host, path='', health_hosts=(), overrides=None):
     """{'view': show|mask|hide, 'reason'} for the Live view of a page."""
     host = (host or '').lower().rstrip('.')
-    if match(host, FIXED) or (match(host, DEFAULTS) and DEFAULTS[match(host, DEFAULTS)][0] == 'never'):
-        return {'view': 'hide', 'reason': 'bank, payment or never-browsed site'}
+    if match(host, FINANCE) or policy(host, {k: v for k, v in (overrides or {}).items() if v in MODES})['mode'] == 'never':
+        return {'view': 'hide', 'reason': 'bank, payment or never-browsed site'}      # 0.59.14: a bank the owner opened is still not shown
     if match(host, set(health_hosts)) or any(h in host for h in HEALTH_PORTAL_HINTS):
         return {'view': 'hide', 'reason': 'health portal'}
     o = match(host, overrides or {})

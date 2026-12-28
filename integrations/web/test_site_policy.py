@@ -11,22 +11,25 @@ from test_tasks import CONTEXT
 
 
 class PolicyTable(unittest.TestCase):
-    def test_lookup_and_overrides(self):
-        self.assertEqual(site_policy.policy('www.wellsfargo.com')['mode'], 'never')
-        self.assertEqual(site_policy.policy('secure.chase.com')['mode'], 'never')
-        self.assertEqual(site_policy.policy('www.amazon.com')['mode'], 'read_only')
-        self.assertEqual(site_policy.policy('www.delta.com')['mode'], 'read_only')
-        self.assertEqual(site_policy.policy('www.walmart.com')['mode'], 'owner_final')
-        self.assertEqual(site_policy.policy('www.cvs.com')['mode'], 'browser')
-        self.assertEqual(site_policy.policy('notamazon.com')['mode'], 'browser', 'suffix match only on a dot boundary')
-        d, rules = site_policy.set_override({}, 'https://www.Amazon.com/dp/x', 'browser')
-        self.assertEqual((d, rules), ('amazon.com', {'amazon.com': 'browser'}))
-        self.assertEqual(site_policy.policy('www.amazon.com', rules)['mode'], 'browser')
-        with self.assertRaisesRegex(ValueError, 'fixed list'):
-            site_policy.set_override({}, 'wellsfargo.com', 'browser')
-        with self.assertRaises(ValueError):
-            site_policy.set_override({}, 'amazon.com', 'yolo')
+    def test_every_website_is_open_and_banks_until_he_opens_them(self):
+        for host in ('www.linkedin.com', 'www.indeed.com', 'facebook.com', 'instagram.com', 'www.tiktok.com', 'www.amazon.com', 'www.ebay.com', 'www.delta.com', 'www.yelp.com', 'www.walmart.com', 'www.target.com',
+                     'www.google.com', 'www.openevidence.com', 'www.mdcalc.com', 'chatgpt.com', 'claude.ai', 'www.cvs.com', 'notchase.com'):
+            self.assertEqual(site_policy.policy(host)['mode'], 'browser', host); self.assertEqual(site_policy.policy(host, {}, '/search')['mode'], 'browser', host)
+        for host in ('www.wellsfargo.com', 'secure.chase.com', 'paypal.com'): self.assertEqual(site_policy.policy(host)['mode'], 'never', host)
+        self.assertIn('/sitepolicy', site_policy.policy('chase.com')['reason']); self.assertEqual((site_policy.DEFAULTS, site_policy.PATH_RULES), ({}, {}))
+
+    def test_his_own_rules_and_the_banks(self):
+        d, rules = site_policy.set_override({}, 'https://www.Amazon.com/dp/x', 'read_only')
+        self.assertEqual((d, rules), ('amazon.com', {'amazon.com': 'read_only'})); self.assertEqual(site_policy.policy('smile.amazon.com', rules)['mode'], 'read_only')
+        with self.assertRaises(ValueError): site_policy.set_override({}, 'amazon.com', 'yolo')
+        with self.assertRaises(ValueError): site_policy.set_override({}, 'my bank', 'browser')
         self.assertEqual(site_policy.set_override(rules, 'amazon.com', 'default')[1], {})
+        one = site_policy.set_override({}, 'chase.com', 'browser')[1]
+        self.assertEqual([site_policy.policy(h, one)['mode'] for h in ('secure.chase.com', 'wellsfargo.com')], ['browser', 'never']); self.assertNotIn('chase.com', site_policy.closed(one))
+        d, every = site_policy.set_override({'chase.com': 'never'}, 'banks', 'browser')
+        self.assertEqual([site_policy.policy(h, every)['mode'] for h in ('secure.chase.com', 'wellsfargo.com', 'linkedin.com')], ['never', 'browser', 'browser'], 'his rule for one site comes before the one for all')
+        self.assertEqual(site_policy.closed(every), ['chase.com']); self.assertEqual(site_policy.closed(site_policy.set_override(every, 'banks', 'default')[1]), list(site_policy.FINANCE))
+        self.assertEqual(site_policy.view('www.wellsfargo.com', '', (), every)['view'], 'hide', 'an opened bank is still not shown in the Live view')
 
 
 class BrokerRules(unittest.TestCase):
@@ -48,6 +51,7 @@ class BrokerRules(unittest.TestCase):
         self.assertEqual(self.p.created, 0)
 
     def test_read_only_allows_links_not_typing_or_buttons(self):
+        self.b.call('webpolicy_set', {'domain': 'amazon.com', 'mode': 'read_only'}, True)
         s = self.session_on('https://www.amazon.com', 'https://www.amazon.com/s?k=desk')
         link = control('e5', 'link', 'Standing desk') | {'tag': 'a', 'href': 'https://www.amazon.com/dp/B0TEST', 'form_action': '', 'type': ''}
         self.p.snap['controls'] = [control('e1', 'text', 'Search Amazon'), control('e2', 'submit', 'Add to Cart'), link]
@@ -58,6 +62,7 @@ class BrokerRules(unittest.TestCase):
             self.assertTrue(self.b.call('prepare', {'id': s['id'], 'request_id': 'ro-link-1', 'steps': [{'kind': 'click', 'ref': 'e5'}]})['id'])
 
     def test_owner_final_sites_never_press_buy(self):
+        self.b.call('webpolicy_set', {'domain': 'walmart.com', 'mode': 'owner_final'}, True)
         s = self.session_on('https://www.walmart.com', 'https://www.walmart.com/checkout')
         self.p.snap.update({'text': 'Review your order\nTotal $42.10\nVisa ending in 4242',
                             'controls': [control('e9', 'submit', 'Place order') | {'tag': 'button', 'name': '', 'id': '', 'form_action': ''}]})
@@ -68,12 +73,33 @@ class BrokerRules(unittest.TestCase):
     def test_owner_sets_rules_and_reads_them(self):
         with self.assertRaisesRegex(ValueError, 'Only the owner'):
             self.b.call('webpolicy_set', {'domain': 'amazon.com', 'mode': 'browser'})
-        out = self.b.call('webpolicy_set', {'domain': 'amazon.com', 'mode': 'browser'}, True)
-        self.assertEqual((out['mode'], out['source']), ('browser', 'owner'))
-        self.assertEqual(self.b.call('webpolicy', {'domain': 'smile.amazon.com'})['mode'], 'browser')
-        with self.assertRaisesRegex(ValueError, 'fixed list'):
-            self.b.call('webpolicy_set', {'domain': 'chase.com', 'mode': 'browser'}, True)
-        self.assertIn('wellsfargo.com', self.b.call('webpolicy', {})['fixed_never'])
+        out = self.b.call('webpolicy_set', {'domain': 'amazon.com', 'mode': 'read_only'}, True)
+        self.assertEqual((out['mode'], out['source']), ('read_only', 'owner'))
+        self.assertEqual(self.b.call('webpolicy', {'domain': 'smile.amazon.com'})['mode'], 'read_only')
+        self.assertIn('wellsfargo.com', self.b.call('webpolicy', {})['closed_banks'])
+        with self.assertRaisesRegex(ValueError, 'Only the owner'): self.b.call('webpolicy_set', {'domain': 'banks', 'mode': 'browser'})
+        self.assertEqual(self.b.lanes.opened(), {})
+        self.assertEqual(self.b.call('webpolicy_set', {'domain': 'chase.com', 'mode': 'browser'}, True)['mode'], 'browser')
+        self.assertEqual(self.b.lanes.opened(), {'opened_sites': ['chase.com']}, 'his computers are told with each job')
+        self.assertEqual(self.b.call('webpolicy_set', {'domain': 'banks', 'mode': 'browser'}, True)['domain'], 'all banks and payment sites')
+        self.assertEqual(self.b.call('webpolicy', {})['closed_banks'], []); self.assertFalse(self.b.never_url('https://www.paypal.com/'))
+
+    def test_rules_set_before_the_update_stay(self):
+        old = {'indeed.com': 'never', 'linkedin.com': 'read_only'}
+        self.b.set_owner_json('site_policy', old)
+        self.assertEqual(Broker(self.b.path, self.p).site_rules(), old)
+
+    def test_the_switch_for_cookie_banners(self):
+        session = self.b.call('open', {'request_id': 'site-open-cookies', 'url': 'practice'})
+        with self.b.db() as db:
+            db.execute("UPDATE sessions SET practice=0 WHERE id=?", (session['id'],)); session = dict(db.execute('SELECT * FROM sessions WHERE id=?', (session['id'],)).fetchone())
+        self.assertNotIn('cookies', self.b.drive_options(session)); self.assertEqual(self.b.call('webpolicy', {})['cookie_banners'], 'accepted and closed')
+        with self.assertRaisesRegex(ValueError, 'Only the owner'): self.b.call('webpolicy_set', {'domain': 'cookies', 'mode': 'never'})
+        with self.assertRaisesRegex(ValueError, 'cookies never'): self.b.call('webpolicy_set', {'domain': 'cookies', 'mode': 'read_only'}, True)
+        self.assertEqual(self.b.call('webpolicy_set', {'domain': 'cookies', 'mode': 'never'}, True)['meaning'], 'left as they are')
+        self.assertEqual(self.b.drive_options(session)['cookies'], 'off'); self.assertEqual(self.b.site_rules(), {}, 'it is no website rule')
+        self.assertEqual(self.b.call('webpolicy_set', {'domain': 'cookies', 'mode': 'default'}, True)['meaning'], 'accepted and closed on every page')
+        self.assertNotIn('cookies', self.b.drive_options(session))
 
 
 class PageTools(unittest.TestCase):
@@ -103,23 +129,10 @@ if __name__ == '__main__':
     unittest.main()
 
 
-class ClinicalSitesTest(unittest.TestCase):
-    def test_openevidence_and_mdcalc_are_never_browsed_but_owner_can_change(self):
-        for host in ('www.openevidence.com', 'openevidence.com', 'www.mdcalc.com'):
-            p = site_policy.policy(host)
-            self.assertEqual(p['mode'], 'never', host)
-        self.assertIn('evidence_search', site_policy.policy('www.openevidence.com')['reason'])
-        _, o = site_policy.set_override({}, 'mdcalc.com', 'read_only')
-        self.assertEqual(site_policy.policy('www.mdcalc.com', o)['mode'], 'read_only')
-
 class PathRuleTests(unittest.TestCase):
-    """0.20.7 (W12): Google Flights/Hotels/Maps open; Google search never does."""
-    def test_google_travel_opens_and_search_does_not(self):
-        from site_policy import policy
-        self.assertEqual(policy('www.google.com', {}, '/travel/flights')['mode'], 'browser')
-        self.assertEqual(policy('www.google.com', {}, '/travel/hotels?q=x')['mode'], 'browser')
-        self.assertEqual(policy('www.google.com', {}, '/maps/place/x')['mode'], 'browser')
-        self.assertEqual(policy('www.google.com', {}, '/search')['mode'], 'never')
-        self.assertEqual(policy('www.google.com', {})['mode'], 'never')
-        self.assertEqual(policy('chase.com', {}, '/travel/')['mode'], 'never')      # path rules never relax the fixed finance list
-
+    """0.20.7 (W12): a rule may leave some pages of a site open. None is built in since 0.59.14; the mechanism stays."""
+    def test_a_path_rule_opens_its_pages_only_and_never_a_closed_bank(self):
+        rules, table = {'example.com': (('/maps', 'browser', 'maps'),), 'chase.com': (('/travel/', 'browser', 'x'),)}, {'example.com': ('never', 'closed here')}
+        with patch.object(site_policy, 'PATH_RULES', rules), patch.object(site_policy, 'DEFAULTS', table):
+            self.assertEqual([site_policy.policy('www.example.com', {}, p)['mode'] for p in ('/maps/place/x', '/search', '')], ['browser', 'never', 'never'])
+            self.assertEqual(site_policy.policy('chase.com', {}, '/travel/')['mode'], 'never')

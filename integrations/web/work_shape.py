@@ -40,11 +40,17 @@ TRANSFER = re.compile(
     r"|(?:task|codex|handover|handoff|hand-off|work|research)\s+(?:packet|pack|package)"
     r"|save\s+(?:this|these|them|it|that)\s+(?:as|to|in|into)|(?:show|send|give|get)\s+me\s+(?:the|all|my|those|these|every)"
     r"|list\s+(?:the|all|my|every)|dump|extract\s+the\s+text|full\s+text)\b", re.I)
+# 0.59.9 (T-161, Dec 26): "review the guide ... fold it into a personal manual" was run as moving records: Haiku at low effort, no
+# reasoning, and the result was an index with "0 of your records in full" where a readable guide was asked for. Writing a manual, a
+# guide or a summary from what is read is reasoning, and so is being asked to review, study or learn something. And pages of a
+# website are not the owner's records: nothing there can be "copied in full by code".
 ANALYSIS = re.compile(
-    r"\b(?:analy[sz]e|analysis|assess\w*|evaluat\w+|advis\w+|advice|recommend\w*|opinion|strateg\w+|argu\w+|draft\w*|write|rewrite|compose"
+    r"\b(?:review\w*|study|learn\w*|understand\w*|familiar\w*|manual|guide|handbook|primer|overview|cheat\s*sheet|digest|readable|plain[- ]language|in[- ]depth"
+    r"|analy[sz]e|analysis|assess\w*|evaluat\w+|advis\w+|advice|recommend\w*|opinion|strateg\w+|argu\w+|draft\w*|write|rewrite|compose"
     r"|reply|respond|answer\s+(?:him|her|them|it)|summar\w+|explain\w*|why|whether|should\s+(?:i|we)|compar\w+|research\w*|investigat\w+"
     r"|find\s+out|determin\w+|timeline|chronolog\w+|interpret\w*|critique|review\s+and|what\s+(?:are|is)\s+my\s+(?:options|chances|rights)"
     r"|what\s+do\s+you\s+think|look\s+up|search\s+the\s+web|online)\b", re.I)
+ON_THE_WEB = re.compile(r"\b(?:websites?|web\s*pages?|site|browser|tab|online|link|url|https?://\S+|guidelines?|documentation|help\s+(?:center|pages?)|portal|platform)\b", re.I)
 OWN_RECORDS = re.compile(
     r"\b(?:e-?mails?|mail|inbox|messages?|correspond\w+|threads?|conversations?|notes?|records?|documents?|docs?|files?|attachments?|pdfs?"
     r"|transcripts?|letters?|drive|folders?|packets?|texts?|voicemails?|calls?|library|icloud|gmail|outlook)\b", re.I)
@@ -140,7 +146,7 @@ def classify(request, research=False, drafting=False, deep=False, health=False):
         why = 'health work keeps its own rules'
     elif research or drafting or deep:
         why = 'you asked for research, a draft or depth'
-    elif moves and records and not thinks:
+    elif moves and records and not thinks and not ON_THE_WEB.search(text):
         shape, why = 'transfer', 'it asks to move your records ("%s"), not to reason about them' % moves.group(0).strip().lower()[:40]
     elif thinks:
         why = 'it asks for reasoning ("%s")' % thinks.group(0).strip().lower()[:30]

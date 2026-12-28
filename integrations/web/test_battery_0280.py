@@ -249,8 +249,7 @@ class Battery(unittest.TestCase):
         self.assertIn('Primaris context', ctx)
         self.b.call('library_update', {'item': n['id'], 'use_chat': False}, True)
         self.assertEqual(self.b.call('library_pinned', {}, False)['context'], '')
-        with self.assertRaisesRegex(ValueError, 'Unsupported file'):
-            self.lib_add(b'\x00\x01\x02\xff\xfe binary', 'blob.bin')
+        self.assertEqual(self.lib_add(b'\x00\x01\x02\xff\xfe binary', 'blob.bin')['status'], 'stored_only')      # 0.59.13: any file is kept (was: refused)
         with self.assertRaisesRegex(ValueError, 'short name'):
             self.lib_add(b'hello', 'a.txt', collection='Bad Name!')
         d = self.lib_add(b'# Notes\n\nplain markdown body', 'notes.md')
@@ -308,9 +307,9 @@ class ManifestV2(unittest.TestCase):
         self.assertEqual(pol['tools']['home_command']['effect'], 'physical')
         self.assertEqual(pol['manifest_version'], 2)
 
-    def test_site_policy_social_sites_never(self):
-        for host in ('www.tiktok.com', 'linkedin.com', 'instagram.com'):
-            self.assertEqual(site_policy.policy(host)['mode'], 'never', host)
+    def test_site_policy_social_sites_are_open(self):
+        for host in ('www.tiktok.com', 'linkedin.com', 'instagram.com', 'www.indeed.com'):      # 0.59.14, the owner's decision
+            self.assertEqual(site_policy.policy(host)['mode'], 'browser', host)
 
 
 if __name__ == '__main__':

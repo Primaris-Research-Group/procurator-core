@@ -265,6 +265,11 @@
    "outbound": true,
    "risk": "own_write"
   },
+  "chat_send_file": {
+   "class": "general",
+   "connector": "library",
+   "risk": "own_write"
+  },
   "cite_fetch": {
    "class": "general",
    "connector": "research",
@@ -1082,6 +1087,11 @@
    "connector": "conversations",
    "risk": "read"
   },
+  "slack_read": {
+   "class": "general",
+   "connector": "slack",
+   "risk": "read"
+  },
   "sms_cancel": {
    "class": "general",
    "connector": "sms",
@@ -1213,6 +1223,11 @@
    "class": "general",
    "connector": "browser",
    "risk": "own_write"
+  },
+  "web_continue_as": {
+   "class": "general",
+   "connector": "browser",
+   "risk": "owner"
   },
   "web_grid_fill": {
    "class": "general",
@@ -1384,6 +1399,16 @@
    "class": "general",
    "connector": "background-work",
    "risk": "read"
+  },
+  "work_steer": {
+   "class": "general",
+   "connector": "background-work",
+   "risk": "own_write"
+  },
+  "work_stop": {
+   "class": "general",
+   "connector": "background-work",
+   "risk": "own_write"
   },
   "work_suggest_agent": {
    "class": "general",

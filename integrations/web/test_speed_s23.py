@@ -32,8 +32,8 @@ class Orders(Provider):
 
 
 class Protocol(unittest.TestCase):
-    def test_the_server_asks_with_39_and_the_driver_knows_39(self):
-        self.assertEqual(DRIVER_PROTO, 39)
+    def test_the_server_asks_with_40_and_the_driver_knows_39_and_40(self):
+        self.assertEqual(DRIVER_PROTO, 40)      # 40 since 0.59.14 (Chrome's account box)
         self.assertIn('const PROTO_PENDING=39;', RUNNER.read_text())
 
     def test_pending_is_volatile_on_both_ends(self):

@@ -445,6 +445,27 @@ class Machine(unittest.TestCase):
         self.assertEqual(d.prepare_input['origins'], ['https://app.jobs.example.com', 'https://ai.jobs.example.com'])
         self.m.release(S1)
 
+    def test_an_address_that_was_not_saved_is_named(self):
+        """1.9.4: before and after Google; only an address-shaped value, so the owner can add it (vault-google add ... --also)."""
+        entry, record = self.m.google_store('jobsite', 'a jobs site', 'https://app.jobs.example.com/access', 'owner@example.com')
+        self.m.passkey_confirm(entry, {'record': VM.sha(record), 'assertion': approve(self.key, VM.challenge_of(VM.passkey_add_request('mac', VM.sha(record))))})
+        job = {'request': R1, 'entry': entry, 'session_id': S1, 'sealed': record}
+        says = {}
+        def d(op, payload, secret=None):
+            return says[op]
+        for origin, tail in (('https://ai.jobs.example.com', 'google_page_on_other_address https://ai.jobs.example.com'), ('https://x/<script>', 'wrong_address'), (None, 'wrong_address')):
+            says['prepare'] = {'ok': False, 'reason': 'wrong_address', 'origin': origin}
+            with self.assertRaises(VM.VaultError) as e:
+                self.m.prepare(job, d)
+            self.assertEqual(str(e.exception), 'sign-in page refused: ' + tail)
+        says['prepare'] = {'ok': True, 'origin': 'https://app.jobs.example.com', 'step': 'google'}
+        for origin, reason in (('https://ai.jobs.example.com', 'google_came_back_elsewhere https://ai.jobs.example.com'), ('javascript:x', 'wrong_address')):
+            out = self.m.prepare(job, d)
+            says['google'] = {'status': 'failed', 'reason': 'wrong_address', 'origin': origin}
+            r = self.m.fill({'request': R1, 'sealed': record, 'assertion': self.assertion(out, record, entry=entry)}, d)
+            self.assertEqual((r['status'], r['reason']), ('failed', reason))
+            self.assertIsNone(self.m.locked(S1))
+
     def test_the_droplet_accepts_a_google_login_record_as_it_stands(self):
         import signin_vault as SV
         entry, record = self.m.google_store('jobsite', 'a jobs site', 'https://app.jobs.example.com/access', 'owner@example.com')

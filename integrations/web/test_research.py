@@ -39,7 +39,7 @@ class ResearchTests(unittest.TestCase):
     def test_research_cannot_carry_buying_or_booking_settings(self):
         sess={'id':'a'*16,'origin':'https://www.example.com','practice':0,'timeout_seconds':900}
         url=lambda v:(v,'https://www.example.com');txt=lambda v,n=600:str(v)[:n]
-        for extra in ({'spend_limit_usd':20},{'free_booking_auto_confirm':True,'limits':{'dates':['2026-11-13']}},{'fill_form':True},{'upload_files':['a.pdf']}):
+        for extra in ({'free_booking_auto_confirm':True,'limits':{'dates':['2026-11-13']}},{'fill_form':True},{'upload_files':['a.pdf']}):
             with self.assertRaisesRegex(ValueError,'read-only'):
                 normalize_task({'request_id':'x'*8,'session_id':'a'*16,'title':'t','goal':'g','mode':'research',**extra},sess,url,txt)
 

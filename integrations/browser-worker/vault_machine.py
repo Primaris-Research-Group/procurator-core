@@ -271,6 +271,24 @@ class Machine:
         s = self.state()
         return bool(s.get('paired_at') and s.get('passkeys') and s.get('origin'))
 
+    # ---------------------------------------------------------------- 1.9.5: the owner's "any address" switch, kept at this machine
+    def any_address(self):
+        """True when the owner switched it on AT THIS MACHINE (browser_worker.py vault-any-address on). Then a sign-in asked for on
+        the page that is open (`here`) may run on an https address that is not among the login's sealed ones, once his passkey has
+        signed that exact address. Off unless he did: the droplet cannot set it, and a sealed login never widens by itself."""
+        return self.state().get('any_address') is True
+
+    def set_any_address(self, on):
+        s = self.state()
+        if not self.paired():
+            raise VaultError('this machine is not paired with the vault yet (run: browser_worker.py vault-pair)')
+        if on:
+            s['any_address'] = True
+        else:
+            s.pop('any_address', None)
+        self._save_state(s)
+        return self.any_address()
+
     def revoke(self, key_hashes):
         """1.8.2: keys of computers the owner removed from the vault (SHA-256 of the public key). Never sealed for again
         (vault_import.copy_job). Returns the state."""
@@ -630,9 +648,18 @@ class Machine:
         meta.pop('username', None)
         origins, login = check_meta(meta, never)
         m, extras = check_map(job.get('map')), clean_extras(job.get('extras'), 120)
+        # 1.9.5: `here` = the sign-in runs on the page that is open in this browser, as it is (no fresh load of the saved address,
+        # whose one-visit token may be old). Never with a map. The page must be on one of the sealed addresses, unless the owner
+        # switched "any address" on AT THIS MACHINE (any_address below): then one other https address is taken, named to the
+        # droplet as off_list, and it is that address the owner's passkey signs (fill_request) before anything is typed.
+        here = job.get('here') is True
+        if here:
+            m, extras = None, {}
+        hint = job.get('hint') if here and isinstance(job.get('hint'), str) and len(job.get('hint')) <= 120 else ''
         self.locks[sid] = (rid, self.now() + REQUEST_S)
         try:
-            out = driver('prepare', {'login_url': login, 'origins': origins, **({'map': m, 'extras': extras} if m else {})})
+            out = driver('prepare', {'login_url': login, 'origins': list(origins), **({'map': m, 'extras': extras} if m else {}),
+                                     **({'here': True, 'any_address': self.any_address(), 'hint': hint} if here else {})})
         except Exception:
             self.release(sid)
             raise
@@ -646,19 +673,26 @@ class Machine:
                 raise VaultError('sign-in page refused: %s %s%s' % (reason, detail, (' | ' + ' | '.join(sample)) if sample else ''))
             # 1.6.1: where the sign-in form (or the site) actually is, so the owner can add that address to the login.
             where = str(out.get('origin') or '')
-            if reason in ('sign_in_on_other_address', 'sign_in_moved_to_other_site') and re.match(r'^https?://[a-z0-9.:-]{1,100}$', where, re.I):
+            if reason in ('sign_in_on_other_address', 'sign_in_moved_to_other_site', 'open_page_on_other_address') and re.match(r'^https?://[a-z0-9.:-]{1,100}$', where, re.I):
                 reason += ' ' + where
             raise VaultError('sign-in page refused: %s' % reason)
+        off = False
         if out.get('origin') not in origins:
-            self.release(sid)
-            raise VaultError('sign-in page refused: wrong_address')
+            # 1.9.5: only the open page's own address, only in `here`, only with this machine's switch on, https, never a refused site.
+            o = out.get('origin')
+            if not (here and out.get('off_list') is True and self.any_address() and isinstance(o, str) and len(o) <= 120 and origin_of(o) == o
+                    and (o.startswith('https://') or o in test_origins()) and not never(o)):
+                self.release(sid)
+                raise VaultError('sign-in page refused: wrong_address')
+            origins, off = origins + [o], True
         nonce, expires = b64u(secrets.token_bytes(32)), int(self.now()) + REQUEST_S
         self.pending[rid] = {'entry': entry, 'session_id': sid, 'origin': out['origin'], 'origins': origins, 'nonce': nonce, 'expires': expires,
                              'kind': kind, 'sealed_sha': sha(job['sealed']) if kind == 'login' else None, 'code_tries': 0, 'filled': False,
                              'map': m, 'extras': extras, 'map_sha': sha(canon(m)) if m else '', 'extras_sha': sha(canon(extras)) if m else ''}
         draft = out.get('draft') if isinstance(out.get('draft'), dict) and len(json.dumps(out.get('draft'))) <= 8000 else None
         return {'ok': True, 'origin': out['origin'], 'nonce': nonce, 'expires': expires, 'step': out.get('step'), 'mode': 'stored' if kind == 'login' else 'ask',
-                'machine': s['machine'], **({'draft': draft} if draft else {}), **({'map_ok': True, 'picked': clean_extras(out.get('picked'), 80)} if m else {})}
+                'machine': s['machine'], **({'draft': draft} if draft and not here else {}), **({'map_ok': True, 'picked': clean_extras(out.get('picked'), 80)} if m else {}),
+                **({'here': True} if here else {}), **({'off_list': True} if off else {})}
 
     def _prepare_passkey(self, job, driver, never, rid, entry, sid, s):
         """1.4.0: a site passkey sign-in. The record must be the one kept here, confirmed by the owner."""
@@ -682,7 +716,10 @@ class Machine:
         host = urllib.parse.urlsplit(str(out.get('origin') or '')).hostname or ''
         if not out.get('ok'):
             self.release(sid)
-            raise VaultError('sign-in page refused: %s' % str(out.get('reason') or 'no reason')[:80])
+            reason, where = str(out.get('reason') or 'no reason')[:80], str(out.get('origin') or '')
+            if google and reason == 'wrong_address' and re.match(r'^https?://[a-z0-9.:-]{1,100}$', where, re.I):
+                reason = 'google_page_on_other_address ' + where      # 1.9.4: the owner is told which address to add
+            raise VaultError('sign-in page refused: %s' % reason)
         if out.get('origin') not in origins and (google or not host_within(host, rec['rp_id'])):
             self.release(sid)
             raise VaultError('sign-in page refused: wrong_address')
@@ -703,7 +740,10 @@ class Machine:
             out = {'status': 'failed', 'reason': 'driver_error'}
         status = out.get('status') if out.get('status') in ('signed_in', 'failed', 'refused') else 'failed'
         self.release(sid)
-        return {'ok': True, 'status': status, 'reason': str(out.get('reason') or '')[:60], 'passkey': cred, 'close_browser': out.get('reason') == 'driver_error'}
+        reason, where = str(out.get('reason') or '')[:60], str(out.get('origin') or '')
+        if status == 'failed' and reason == 'wrong_address' and re.match(r'^https?://[a-z0-9.:-]{1,100}$', where, re.I):
+            reason = 'google_came_back_elsewhere ' + where            # 1.9.4: named, so the owner can add it (--also)
+        return {'ok': True, 'status': status, 'reason': reason, 'passkey': cred, 'close_browser': out.get('reason') == 'driver_error'}
 
     def _fill_passkey(self, p, sid, driver, cred):
         rec = self.site_passkeys().get(p['entry'])

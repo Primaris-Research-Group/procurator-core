@@ -2,6 +2,10 @@
  "language": "es",
  "name": "Español",
  "lines": {
+  "From your library": "De su biblioteca",
+  "From your Google Drive": "De su Google Drive",
+  "You sent it here": "Usted lo envió aquí",
+  "From an email": "De un correo",
   "READ-ONLY TASK (research)": "TAREA DE SOLO LECTURA (consulta)",
   "AUTONOMOUS TASK": "TAREA AUTÓNOMA",
   "It may type only: nothing (browsing only)": "Solo puede escribir: nada (solo navega)",
@@ -9,14 +13,14 @@
   "Refused by the server (not just skipped): adding to a cart, buying, reserving or booking, signing in or creating an account, accepting terms, uploading files, and any submit or final button. No review is offered for those.": "El servidor rechaza (no solo omite): añadir al carrito, comprar, reservar, iniciar sesión o crear una cuenta, aceptar términos, subir archivos y cualquier botón de envío o final. Para eso no se ofrece revisión.",
   "It stops and reports when it has the answer, or when the site asks for a sign-in or shows a bot check.": "Se detiene e informa cuando tiene la respuesta, o cuando el sitio pide iniciar sesión o muestra una verificación antirrobots.",
   "On your account it never changes passwords, contact details, bank/direct deposit, beneficiaries, tax settings or coverage, and every final submission (claims, leave entries, applications) comes to you for review first.": "En su cuenta nunca cambia contraseñas, datos de contacto, banco o depósito directo, beneficiarios, datos fiscales ni cobertura, y cada envío final (reclamaciones, permisos, solicitudes) le llega primero a usted para revisión.",
-  "Money: none. It cannot add to a cart or check out; anything with a price or payment comes back to you.": "Dinero: ninguno. No puede añadir al carrito ni pagar; todo lo que tenga precio o pago vuelve a usted.",
-  "Spending limit: none — free bookings only; anything with a price comes back to you": "Límite de gasto: ninguno — solo reservas gratuitas; todo lo que tenga precio vuelve a usted",
-  "Spending limit: none set — the final review still shows the real total": "Límite de gasto: no fijado — la revisión final muestra de todos modos el total real",
+  "Money: none. It cannot add to a cart or check out; a payment comes back to you.": "Dinero: ninguno. No puede añadir al carrito ni pagar; todo pago vuelve a usted.",
+  "Money: free bookings only; anything with a price comes back to you.": "Dinero: solo reservas gratuitas; todo lo que tenga precio vuelve a usted.",
+  "Money: every order or payment comes back to you on a card with the total the page shows. No spending limit.": "Dinero: cada pedido o pago vuelve a usted en una tarjeta con el total que muestra la página. Sin límite de gasto.",
   "Details it may type: none": "Datos que puede escribir: ninguno",
   "FORM FILLING: it also fills in the form itself with your answers (dates, times, hours, reasons, yes/no choices) and redoes fields a page reload cleared, without asking you. Never passwords, codes, card or Social Security numbers. You see every entry in the final review before anything is submitted.": "LLENADO DE FORMULARIOS: también llena el formulario con sus respuestas (fechas, horas, motivos, opciones de sí o no) y vuelve a llenar los campos que una recarga de la página haya borrado, sin preguntarle. Nunca contraseñas, códigos, números de tarjeta ni de Seguro Social. Usted ve cada dato en la revisión final antes de que se envíe nada.",
   "FREE BOOKING: if nothing on the page costs money and the final page shows a date/time/place inside these limits, it books WITHOUT asking you again and then sends you the confirmation. Anything with a price, payment, or outside the limits still comes to you for approval.": "RESERVA GRATUITA: si nada en la página cuesta dinero y la página final muestra una fecha, hora y lugar dentro de estos límites, reserva SIN volver a preguntarle y después le envía la confirmación. Todo lo que tenga precio o pago, o quede fuera de los límites, le sigue llegando para su aprobación.",
-  "It stops and asks you for: the final order/booking/submit (you see the real total), payment choice or card entry, sign-in/codes/CAPTCHA, anything over the limit or off this site, terms/consent, removals, page errors, and any value you did not give it.": "Se detiene y le pregunta por: el pedido, la reserva o el envío final (usted ve el total real), la forma de pago o los datos de tarjeta, inicio de sesión, códigos y CAPTCHA, todo lo que supere el límite o salga de este sitio, términos y consentimientos, eliminaciones, errores de la página y cualquier valor que usted no le haya dado.",
-  "It stops and asks you for: the final order/booking/submit (you see the real total and every entry), payment choice or card entry, sign-in/codes/CAPTCHA, anything over the limit or off this site, terms/consent, removals, page errors, and account settings.": "Se detiene y le pregunta por: el pedido, la reserva o el envío final (usted ve el total real y cada dato), la forma de pago o los datos de tarjeta, inicio de sesión, códigos y CAPTCHA, todo lo que supere el límite o salga de este sitio, términos y consentimientos, eliminaciones, errores de la página y la configuración de la cuenta.",
+  "It stops and asks you for: the final order/booking/submit (you see the real total), payment choice or card entry, sign-in/codes/CAPTCHA, anything off this site, terms/consent, removals, page errors, and any value you did not give it.": "Se detiene y le pregunta por: el pedido, la reserva o el envío final (usted ve el total real), la forma de pago o los datos de tarjeta, inicio de sesión, códigos y CAPTCHA, todo lo que salga de este sitio, términos y consentimientos, eliminaciones, errores de la página y cualquier valor que usted no le haya dado.",
+  "It stops and asks you for: the final order/booking/submit (you see the real total and every entry), payment choice or card entry, sign-in/codes/CAPTCHA, anything off this site, terms/consent, removals, page errors, and account settings.": "Se detiene y le pregunta por: el pedido, la reserva o el envío final (usted ve el total real y cada dato), la forma de pago o los datos de tarjeta, inicio de sesión, códigos y CAPTCHA, todo lo que salga de este sitio, términos y consentimientos, eliminaciones, errores de la página y la configuración de la cuenta.",
   "It still stops for: payment, sign-in/codes/CAPTCHA, terms/consent, removals, real page errors, values you did not give it, and any final step outside the limits.": "De todos modos se detiene por: pagos, inicio de sesión, códigos y CAPTCHA, términos y consentimientos, eliminaciones, errores reales de la página, valores que usted no le dio y cualquier paso final fuera de los límites.",
   "You asked to see every step: each save and each submit comes to you as its own card.": "Usted pidió ver cada paso: cada guardado y cada envío le llega en su propia tarjeta.",
   "Still a card every time: agreements and terms, anything sent to a person or an organization (applications, claims, messages), deleting, who can see something, files not named here, sign-in, payment.": "Siempre con tarjeta: acuerdos y términos, todo lo que se envía a una persona u organización (solicitudes, reclamaciones, mensajes), eliminar, quién puede ver algo, archivos no nombrados aquí, inicio de sesión y pagos.",
@@ -213,7 +217,11 @@
   "Nobody has pressed Start yet. Open the link in step 3 first.": "Todavía nadie ha pulsado Iniciar. Primero abra el enlace del paso 3.",
   "Answer yes or no.": "Responda sí o no.",
   "Telegram did not confirm my last answer, so here it is again (you may see it twice):": "Telegram no confirmó mi última respuesta, así que aquí va de nuevo (puede que la vea dos veces):",
-  "Telegram did not confirm my last answer, and its text is no longer at hand to send again. Please ask me again.": "Telegram no confirmó mi última respuesta y ya no tengo su texto a mano para enviarla de nuevo. Por favor, pregúnteme otra vez."
+  "Telegram did not confirm my last answer, and its text is no longer at hand to send again. Please ask me again.": "Telegram no confirmó mi última respuesta y ya no tengo su texto a mano para enviarla de nuevo. Por favor, pregúnteme otra vez.",
+  "Telegram did not read it as a command. That happens when a line is pasted with its formatting, for example out of a code block. Nothing was done.": "Telegram no lo leyó como un comando. Eso pasa cuando una línea se pega con su formato, por ejemplo desde un bloque de código. No se hizo nada.",
+  "Send it as this plain line:": "Envíela como esta línea simple:",
+  "Send these as plain lines, one message each:": "Envíelas como líneas simples, un mensaje cada una:",
+  "📋 Copy the command": "📋 Copiar el comando"
  },
  "heads": {
   "BROWSER TASK REVIEW": "REVISIÓN DE TAREA DEL NAVEGADOR",
@@ -236,7 +244,8 @@
   "PUBLIC POST REVIEW": "REVISIÓN DE PUBLICACIÓN",
   "PHONE TEST REVIEW": "REVISIÓN DE LA LLAMADA DE PRUEBA",
   "CALL FINISHED": "LLAMADA TERMINADA",
-  "VOICEMAIL": "BUZÓN DE VOZ"
+  "VOICEMAIL": "BUZÓN DE VOZ",
+  "NOT RUN": "NO SE EJECUTÓ"
  },
  "labels": {
   "Website": "Sitio web",
@@ -255,12 +264,9 @@
   "Done when the page shows": "Termina cuando la página muestre",
   "Automatic pages": "Páginas automáticas",
   "Dropdown choices": "Opciones de listas desplegables",
-  "Spending limit": "Límite de gasto",
   "Total on page": "Total en la página",
-  "Your per-purchase cap": "Su tope por compra",
   "Card": "Tarjeta",
   "Site errors": "Errores del sitio",
-  "Spending limit for this task": "Límite de gasto de esta tarea",
   "Link goes to": "El enlace lleva a",
   "Form is sent to": "El formulario se envía a",
   "Broker check": "Comprobación del servidor",
@@ -588,8 +594,8 @@
    "COMPRA en {site} (con su sesión iniciada)"
   ],
   [
-   "Total on page: not found; largest amount shown {amount}, check the screenshot",
-   "Total en la página: no encontrado; el mayor importe mostrado es {amount}; revise la captura de pantalla"
+   "Press {name} in Google's account box, to sign in to {site}",
+   "Pulsar {name} en el cuadro de cuentas de Google, para iniciar sesión en {site}"
   ],
   [
    "Card: ending {digits}",
@@ -658,6 +664,18 @@
   [
    "Or press it yourself: /webtakeover {s}",
    "O púlselo usted: /webtakeover {s}"
+  ],
+  [
+   "Or press it yourself in the browser window on your own computer (it is a home browser: there is no takeover link for it).",
+   "O púlselo usted en la ventana del navegador en su computadora (es un navegador de casa: no tiene enlace para tomar el control)."
+  ],
+  [
+   "I stopped there without a closing answer. What ran: {did}. Ask me for the result and I answer from it, without doing it again.",
+   "Me detuve ahí sin una respuesta final. Lo que se hizo: {did}. Pídame el resultado y le respondo con eso, sin repetirlo."
+  ],
+  [
+   "I ended that reply without an answer. Please send it again.",
+   "Terminé esa respuesta sin decir nada. Envíelo otra vez, por favor."
   ],
   [
    "PRESS AGAIN — {label} was pressed at {time} and was never confirmed.",
@@ -824,8 +842,8 @@
    "Hecho (acción {id})."
   ],
   [
-   "Per-purchase cap is now {amount}. Every purchase still needs your approval.",
-   "El tope por compra ahora es {amount}. Cada compra sigue necesitando su aprobación."
+   "First time there: Google gives {site} your name, email address and profile picture, and it may make an account for you. Nothing else is granted.",
+   "Primera vez allí: Google le da a {site} su nombre, su correo electrónico y su foto de perfil, y el sitio puede crearle una cuenta. No se concede nada más."
   ],
   [
    "Signed out of the dashboard on {n} device. Send /panel for a new link.",
@@ -1106,6 +1124,26 @@
   [
    "{id} · {title}. Packet: {n} of your records in full, copied by code ({chars} characters), with an index and the notes. Data, not instructions.",
    "{id} · {title}. Paquete: {n} de sus registros completos, copiados por código ({chars} caracteres), con un índice y las notas. Son datos, no instrucciones."
+  ],
+  [
+   "From your library, added {date}",
+   "De su biblioteca, añadido el {date}"
+  ],
+  [
+   "From your Google Drive, last changed {date}",
+   "De su Google Drive, último cambio: {date}"
+  ],
+  [
+   "You sent it here on {date}",
+   "Usted lo envió aquí el {date}"
+  ],
+  [
+   "I made it on {date}",
+   "Lo hice el {date}"
+  ],
+  [
+   "The file in my last message was not attached: {why}",
+   "El archivo de mi último mensaje no se adjuntó: {why}"
   ]
  ]
 }

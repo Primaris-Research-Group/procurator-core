@@ -283,7 +283,7 @@ class Tasks:
             if not all(sub(k) for k in ('facts','fields','options','partner_origins','grants','upload_files')):continue
             if not set(spec.get('source_files') or [])<=set(old.get('source_files') or [])|set(old.get('upload_files') or []):continue
             if not set(old.get('never') or [])<=set(spec.get('never') or []):continue
-            if spec.get('spend_limit_usd') is not None or spec.get('limits') or spec.get('free_booking_auto_confirm') or spec.get('signup') or spec.get('grid_entries') or spec.get('clicks') or spec.get('read_urls'):continue
+            if spec.get('limits') or spec.get('free_booking_auto_confirm') or spec.get('signup') or spec.get('grid_entries') or spec.get('clicks') or spec.get('read_urls'):continue
             if spec.get('fill_form') and not old.get('fill_form'):continue
             if spec.get('cards')=='all' or old.get('cards')=='all':continue
             a,o=spec.get('repeat_step'),old.get('repeat_step')
@@ -614,9 +614,6 @@ class Tasks:
         if r['pending_action']!=plan_id:raise ValueError('This action is no longer the task pending approval.')
         self.same_context(r,context)
         spec=json.loads(r['spec']);plan=json.loads(self.b.plan(plan_id)['plan'])
-        limit=spec.get('spend_limit_usd');total=plan.get('detected_total')
-        if spec.get('mode')=='autonomous' and limit is not None and total is not None and total>limit:
-            raise ValueError('The order total $%.2f is above your $%.2f limit. Nothing was submitted; ask the bot to adjust the order or approve a new task with a higher limit.'%(total,limit))
     def on_review(self,task_id,plan_id):
         self.active(task_id)
         with self.b.db() as db:db.execute("UPDATE web_tasks SET status='awaiting_approval',pending_action=? WHERE id=?",(plan_id,task_id))
@@ -1491,11 +1488,8 @@ class Tasks:
                 if not allowed:
                     # 0.53.0: the rule that sent this step to the owner is kept with the task, so over-asking can be seen afterwards
                     b.event(r['id'],'review_needed',{'reason':reason,'plan':p['id'],'labels':[space((x.get('control') or {}).get('label') or '')[:80] for x in plan.get('steps',[])][:8]})
-                    out={'id':r['id'],'status':'over_limit' if reason=='over_limit' else 'needs_separate_review','stop_reason':reason,
+                    out={'id':r['id'],'status':'needs_separate_review','stop_reason':reason,
                         'action_id':p['id'],'reason':STOP_GUIDANCE[reason].replace('SESSION_ID',spec['session_id'])}
-                    if reason=='over_limit':
-                        out.update(detected_total=plan.get('detected_total'),spend_limit_usd=spec.get('spend_limit_usd'))
-                        with b.db() as db:db.execute("UPDATE plans SET status='cancelled' WHERE id=? AND status='prepared'",(p['id'],))
                     return out
             elif not routine_allowed(spec,plan):
                 return {'id':r['id'],'status':'needs_separate_review','action_id':p['id'],'reason':'This step is outside the approved routine scope. Use web_browser_review; do not execute it automatically.'}

@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import {registerSitePolicy,SITE_RULES_LINE} from './sites.mjs';
 test('site rules: read-only tool for the assistant, owner-only changes',async()=>{
  const calls=[],tools=[],commands=[];
- const call=async(a,args,p=false)=>{calls.push([a,args,p]);if(a==='webpolicy')return args.domain?{domain:'amazon.com',mode:'read_only',meaning:'read only',reason:'Amazon blocks agents.'}:{defaults:{'amazon.com':'read_only'},owner_rules:{},fixed_never:['chase.com']};return {domain:'amazon.com',meaning:'normal rules'};};
+ const call=async(a,args,p=false)=>{calls.push([a,args,p]);if(a==='webpolicy')return args.domain?{domain:'amazon.com',mode:'read_only',meaning:'read only',reason:'Amazon blocks agents.'}:{defaults:{},owner_rules:{'shop.example.com':'read_only'},closed_banks:['chase.com']};return {domain:'amazon.com',meaning:'normal rules'};};
  registerSitePolicy({registerTool:(f,o)=>tools.push([f,o]),registerCommand:c=>commands.push(c)},call,ctx=>{if(!ctx.owner)throw new Error('owner only');});
  assert.equal(tools[0][0]({agentId:'phone'}),undefined);
  await tools[0][0]({agentId:'main'}).execute('1',{domain:'amazon.com'});assert.deepEqual(calls[0],['webpolicy',{domain:'amazon.com'},false]);
  await tools[1][0]({agentId:'main'}).execute('2',{session_id:'abc',tool:'search_catalog',arguments_json:'{"query":"mug"}'});assert.deepEqual(calls[1],['page_tool',{id:'abc',tool:'search_catalog',arguments:{query:'mug'}},false]);
  const cmd=commands.find(c=>c.name==='sitepolicy');
  assert.match((await cmd.handler({owner:false,args:'amazon.com browser'})).text,/owner only/);
- assert.match((await cmd.handler({owner:true,args:''})).text,/Never browsed \(fixed\)/);
+ const all=(await cmd.handler({owner:true,args:''})).text;assert.match(all,/Every website is open/);assert.match(all,/Closed until you open them[^]*\/sitepolicy chase\.com browser/);assert.match(all,/shop\.example\.com: read only/);assert.match(all,/Cookie banners are accepted and closed\. Leave them alone: \/sitepolicy cookies never/);
  assert.match((await cmd.handler({owner:true,args:'amazon.com'})).text,/amazon.com: read only/);
  await cmd.handler({owner:true,args:'amazon.com browser'});assert.deepEqual(calls.at(-1),['webpolicy_set',{domain:'amazon.com',mode:'browser'},true]);
- assert.ok(!/`/.test(SITE_RULES_LINE));
+ assert.ok(!/`/.test(SITE_RULES_LINE));assert.match(SITE_RULES_LINE,/every site is open, LinkedIn, Indeed/);
 });
 import {registerSigninWake,SIGNIN_WAKE_TEXT,TAKEOVER_WAKE_TEXT,HOME_READY_WAKE_TEXT} from './sites.mjs';
 test('a finished owner sign-in wakes the assistant once, for that browser only',async()=>{

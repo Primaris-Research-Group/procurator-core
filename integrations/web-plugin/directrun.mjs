@@ -84,7 +84,9 @@ export async function awaitRun(gateway, first, { timeoutMs = 900000, sessionKey,
       if (last?.role === 'assistant') text = textOfContent(last.content ?? last.text).trim();
     } catch { }
   }
-  return { status: 'ok', text, last: lastBlock || text };
+  // 0.59.10: a run the gateway calls finished whose only output is an error (a provider that refused or limited the request).
+  const errs = (Array.isArray((final?.result ?? final)?.payloads) ? (final.result ?? final).payloads : []).filter(x => x && x.isError && String(x.text ?? '').trim()).map(x => String(x.text).trim());
+  return { status: 'ok', text, last: lastBlock || text, ...(errs.length && !text ? { failed: errs.join(' ').slice(0, 600) } : {}) };
 }
 
 // 0.20.7 (Nov 7 browser batteries): OpenClaw 2026.10.9 keeps one set of stdio MCP helper processes (Google, gog, workspace)

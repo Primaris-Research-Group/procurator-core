@@ -93,11 +93,14 @@ class Tests(unittest.TestCase):
         self.assertEqual((pic['kind'], pic['mime'], pic['status']), ('image', 'image/png', 'stored_only'))
         self.assertEqual(self.lib.recent(10)['items'][0]['title'], 'screenshot.png')
 
-    def test_voice_notes_and_videos_are_not_kept(self):
-        for raw, name in ((OGG, 'voice.ogg'), (b'\x00\x00\x00\x18ftypmp42' + b'\x00' * 30, 'clip.mp4'), (b'whatever', 'note.m4a')):
-            with self.assertRaisesRegex(LibraryError, 'not kept'):
+    def test_voice_notes_are_not_kept_and_videos_and_audio_files_are(self):
+        for raw, name in ((b'OggS' + b'\x00' * 24 + b'OpusHead' + b'\x00' * 40, 'voice.ogg'), (b'whatever', 'file_3.oga')):
+            with self.assertRaisesRegex(LibraryError, 'voice notes are not kept'):
                 self.lib.capture(raw, name)
         self.assertEqual(self.lib.status()['items'], 0)
+        for raw, name, mime in ((b'\x00\x00\x00\x18ftypmp42' + b'\x00' * 30, 'clip.mp4', 'video/mp4'), (b'\x00\x00\x00\x14ftypqt  ' + b'\x00' * 30, 'site.mov', 'video/quicktime'), (b'ID3' + b'\x00' * 40, 'talk.mp3', 'audio/mpeg'), (b'OggS' + b'\x00' * 24 + b'\x01vorbis' + b'\x00' * 40, 'song.ogg', 'audio/ogg')):
+            it = self.lib.capture(raw, name)      # 0.59.13: any file the owner may ask for again
+            self.assertEqual((it['status'], it['mime'], self.lib.original_bytes(it['id'])[0]), ('stored_only', mime, raw), name)
 
     def test_empty_and_oversize_files_are_refused_with_a_reason(self):
         with self.assertRaisesRegex(LibraryError, 'empty'):
