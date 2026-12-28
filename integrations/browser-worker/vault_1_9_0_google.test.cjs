@@ -173,7 +173,9 @@ test('a "Sign in with Google" button that leads to another address: its look-ali
   const t = await tabs(); assert.ok(!t[0].startsWith(E), 'the tab left that address: ' + t[0]);
 });
 test('already signed in to the site: nothing is pressed', async () => {
-  const out = await signin({}, '/home');
+  const prep = await driver({op: 'prepare', login_url: A + '/home', origins: [A], google: true});
+  assert.equal(prep.ok, false); assert.equal(prep.reason, 'already_signed_in', J(prep));        // 1.9.4: said before the owner is asked
+  const out = await driver({op: 'google', origins: [A], account: OWNER});                       // and by the step itself, as before
   assert.equal(out.status, 'signed_in', J(out)); assert.equal(out.reason, 'already_signed_in');
   assert.equal(out.pressed, false); assert.equal(HITS.length, 0, J(out));
 });

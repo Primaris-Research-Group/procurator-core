@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {sessionKind} from './recall.mjs';
+import {ownersTurn} from './ownerturn.mjs';
 import {turnTools, doneLine} from './turnfail.mjs';
 import {gathered, browsersOf, ownerWords, noteChunks, replyText, SYSTEM_START} from './takeover.mjs';
 
@@ -189,15 +190,10 @@ export function parseAssign(args, models = []) {
 
 export function registerAssign(api, {assign, ownerContext = () => { }, models = [], turnNote = ''} = {}) {
   const inChat = ctx => ctx?.agentId === 'main' && sessionKind(ctx?.sessionKey) === 'chat';
-  const owners = ctx => {
-    const named = ctx.senderId != null || ctx.channel != null || ctx.isAuthorizedSender != null;
-    if (!named) return ctx.sessionKey === 'agent:main:main';
-    try { ownerContext(ctx); return true; } catch { return false; }
-  };
   // "assign an agent" as the whole message: done in code, no model call (as quickcmd.mjs).
   const reply = async (event, ctx) => {
     try {
-      if (!inChat(ctx) || !owners(ctx)) return;
+      if (!ownersTurn(ctx, ownerContext)) return;
       const said = String(event?.cleanedBody ?? event?.body ?? event?.text ?? event?.prompt ?? '');
       const it = assignIntent(said);
       if (!it || !assign.progress.open(ctx.sessionKey)) return;                       // nothing saved: an ordinary message

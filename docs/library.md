@@ -5,7 +5,7 @@ The library is the owner's reference shelf on their own server: documents, notes
 ## What gets saved
 - **Automatically (Telegram):** each file sent to the assistant. One copy per file; a repeat only notes that it was sent again. `/library auto off` turns this off.
 - **By you:** dashboard Library tab (upload, paste a note), `/library add DRIVE_FILE_ID COLLECTION`.
-- Readable types are indexed (PDF, Word, text, Markdown, CSV, JSON, saved emails with attachments as parts, chat exports). Pictures, spreadsheets and other binaries are kept as originals without text. Voice notes and video are not saved. Limit: 25 MB per file.
+- Readable types are indexed (PDF, Word, text, Markdown, CSV, JSON, saved emails with attachments as parts, chat exports). Pictures, spreadsheets, drawings, videos, audio files and every other type are kept as originals without text. Voice notes are not saved. Limit: 25 MB per file.
 
 ## Pictures
 A picture you send (JPEG, PNG, GIF, WebP) is described once (about 80 words, visible text transcribed) so it can be found by what it shows or says. Card, key, password and Social Security numbers are removed from the description; people are never identified. Limits: 100 pictures and $0.50 a day; extra pictures are described the next day. The original is kept unchanged. `/library caption off` turns this off.
@@ -49,9 +49,16 @@ It reads the folder with the same read-only Google tool that opens your Drive do
 | `/library forget lib_ID` | delete from the server |
 
 ## Dashboard
-Filter by source, download the original, see status (`kept without text`, locked, sent again), delete or move several at once, switch autosave and confirmations, the Drive inbox, saving the assistant's outputs, and encryption.
+The files come first, each with **Download** and **Send to chat** under its name. Filter by source, download the original, see status (`kept without text`, locked, sent again), delete or move several at once, switch autosave and confirmations, the Drive inbox, saving the assistant's outputs, and encryption.
+
+## Getting a file back (0.59.13)
+- **In the chat:** ask for it ("send me my latest resume here", "put the budget Excel from my Drive in this chat"). The assistant uses `chat_send_file`: the file itself arrives, unchanged, any type, up to 50 MB. It can come from the library, Google Drive, or the files of the chat. A Google Doc or Slides file is sent as PDF, a Sheet as Excel, or as Word, PowerPoint, CSV or text when asked.
+- **On the dashboard:** Library tab, **Download**, or **Send to chat**.
+- A file sent from Google Drive or the chat is also kept in the library (up to 25 MB, while `/library auto` is on). It is not copied back to Drive.
+- **On a website** (a résumé for a job application): the assistant can take the file from the library or Google Drive into the site's upload field. That goes to the website, so it keeps its own review.
+- No approval is needed for the chat: the only place a file can go is your own Telegram chat. Sending anything to someone else is still an email or a post with its own approval.
 
 ## What the assistant can do
-`library_search`, `library_read`, `library_list` (filters), `library_recent`, and `library_attach` (picture, MP4/MOV or PDF into a mail or post draft; you approve the exact file). It cannot edit or delete items, and it can save a document it wrote (`library_save_output`) only while you have `/library outputs on`.
+`library_search`, `library_read`, `library_list` (filters), `library_recent`, and `library_attach` (picture, MP4/MOV or PDF into a mail or post draft; you approve the exact file), and `chat_send_file` (above). It cannot edit or delete items, and it can save a document it wrote (`library_save_output`) only while you have `/library outputs on`.
 
 Security: see `docs/security-model.md`, "Library autosave".

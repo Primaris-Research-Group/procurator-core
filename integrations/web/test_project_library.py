@@ -86,12 +86,11 @@ class LibraryTests(unittest.TestCase):
         r = self.b.call('project_library', {'service': 'claude'})
         self.assertEqual(r['status'], 'no_library'); self.assertIn('per project', r['note']); self.assertEqual(self.p.created, 0)
 
-    def test_no_site_login_for_chatgpt_or_claude(self):
+    def test_a_site_login_for_chatgpt_or_claude_is_his_to_make(self):
         for host in ('chatgpt.com', 'claude.ai', 'www.chatgpt.com'):
-            self.assertEqual(site_policy.policy(host)['mode'], 'read_only')
-        with self.assertRaisesRegex(ValueError, 'No sign-in link sent'):
-            self.b.sites.call('site_signin_request', {'site': 'chatgpt'}, False)
-        with self.assertRaisesRegex(ValueError, 'No saved login'):
+            self.assertEqual(site_policy.policy(host)['mode'], 'browser')      # 0.59.14: no website is closed by a built-in list
+        self.b.call('webpolicy_set', {'domain': 'claude.ai', 'mode': 'read_only'}, True)      # his own rule still closes one
+        with self.assertRaisesRegex(ValueError, 'No signed-in browsing on claude.ai'):
             self.b.sites.call('site_connect', {'site': 'claude', 'url': 'https://claude.ai/login'}, True)
         # the project reader itself still opens (it never goes through the site policy)
         self.b.call('project_connect', {'service': 'claude'}, True)

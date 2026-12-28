@@ -128,8 +128,8 @@ function askBroker(args, timeout) {
   });
 }
 export function brokerRunner(ask = askBroker, inbox = INBOX, fsx = fs) {
-  return async (args, {buffer = false, timeout = 120000} = {}) => {
-    const r = await ask(args, timeout);
+  return async (args, {buffer = false, timeout = 120000, large = false} = {}) => {
+    const r = await ask(large ? [...args, '--large'] : args, timeout);
     if (r?.json !== undefined) return JSON.stringify(r.json);
     if (!/^[a-f0-9]{32}\.bin$/.test(String(r?.file))) throw new Error('Google sent an answer that could not be read.');
     const file = path.join(inbox, r.file);
@@ -138,9 +138,10 @@ export function brokerRunner(ask = askBroker, inbox = INBOX, fsx = fs) {
 }
 export function gogRunner(base = BASE) {
   const viaSignin = brokerRunner();
-  return (args, {buffer = false, timeout = 120000} = {}) => !hasGog(base) ? viaSignin(args, {buffer, timeout}) : new Promise((resolve, reject) => {
+  // large (0.59.13): a file on its way into the owner's chat, which takes 50 MB; everything that is read stays at 20 MB.
+  return (args, {buffer = false, timeout = 120000, large = false} = {}) => !hasGog(base) ? viaSignin(args, {buffer, timeout, large}) : new Promise((resolve, reject) => {
     let g; try { g = gogEnv(base); } catch { reject(new Error('The Google connector is not configured on this server.')); return; }
-    execFile(`${base}/vendor/gog-0.47.1`, [...g.prefix, ...args], {env: g.env, timeout, maxBuffer: MAX + 1024 * 1024, encoding: buffer ? 'buffer' : 'utf8'}, (err, stdout, stderr) => {
+    execFile(`${base}/vendor/gog-0.47.1`, [...g.prefix, ...args], {env: g.env, timeout, maxBuffer: (large ? 50 * 1000 * 1000 : MAX) + 1024 * 1024, encoding: buffer ? 'buffer' : 'utf8'}, (err, stdout, stderr) => {
       if (err) {
         const why = String(stderr || err.message || '').replace(/[\r\n]+/g, ' ').replace(/[A-Za-z0-9_-]{60,}/g, '…').slice(0, 220);
         reject(new Error(/not ?found|404/i.test(why) ? 'Google says this file or message was not found (or the account cannot see it).' : 'Google fetch failed: ' + (why || 'no details')));

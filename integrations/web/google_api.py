@@ -56,7 +56,11 @@ INBOX = Path('/run/procurator-web/inbox')
 INBOX_NAME = re.compile(r'[a-f0-9]{32}\.bin')
 FOLDER = 'application/vnd.google-apps.folder'
 DOC = 'application/vnd.google-apps.document'
-EXPORT = {'txt': 'text/plain', 'csv': 'text/csv', 'pdf': 'application/pdf'}
+EXPORT = {'txt': 'text/plain', 'csv': 'text/csv', 'pdf': 'application/pdf', 'png': 'image/png',      # png: a drawing
+          'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation'}
+SEND_FILE = 50_000_000                  # 0.59.13: a file on its way into the owner's chat (Telegram's limit) may be larger than one that is read
 WORKSPACE_NAME = 'PROCURATOR'
 GLOBAL_FLAGS = {'--readonly', '--json', '--no-input', '--gmail-no-send', '--force'}
 
@@ -101,6 +105,8 @@ def refusal(status, body, feature, write):
                            'https://console.cloud.google.com/apis/library/%s' % (name, api), 'api_off')
     if 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' in text or 'insufficientPermissions' in text or 'insufficient authentication scopes' in text:
         return permission(feature)
+    if 'exportSizeLimitExceeded' in text:
+        return GoogleError('Google does not convert a file this large (its limit is 10 MB for the converted file).', 'limit')
     if status == 404:
         return GoogleError('Google says this item was not found (or the account cannot see it).', 'not_found')
     if status == 429 or 'rateLimitExceeded' in text or 'userRateLimitExceeded' in text:
@@ -221,8 +227,8 @@ class GoogleApi:
         if not 200 <= status < 300:
             raise refusal(status, got, feature, write)
         if want == 'bytes':
-            if len(got) > MAX_FILE:
-                raise GoogleError('That file is larger than 20 MB; it cannot be read here.')
+            if len(got) > (limit or MAX_FILE):
+                raise GoogleError('That file is larger than %d MB; it cannot be %s.' % ((50, 'sent into the chat') if limit else (20, 'read here')), 'limit')
             return got
         try:
             return json.loads(got) if got.strip() else {}
@@ -391,11 +397,12 @@ class GoogleApi:
 
     def drive_download(self, a):
         fid = self._file_id(a.pos[0])
+        cap = SEND_FILE if '--large' in a.on else None
         if a.get('--format'):
             if a.get('--format') not in EXPORT:
                 raise GoogleError('That Google command is not available on this server.')
-            return self.ask('drive', 'GET', '%s/files/%s/export' % (DRIVE, fid), [('mimeType', EXPORT[a.get('--format')])], want='bytes', timeout=120)
-        return self.ask('drive', 'GET', '%s/files/%s' % (DRIVE, fid), [('alt', 'media'), ('supportsAllDrives', 'true')], want='bytes', timeout=180)
+            return self.ask('drive', 'GET', '%s/files/%s/export' % (DRIVE, fid), [('mimeType', EXPORT[a.get('--format')])], want='bytes', timeout=120, limit=cap)
+        return self.ask('drive', 'GET', '%s/files/%s' % (DRIVE, fid), [('alt', 'media'), ('supportsAllDrives', 'true')], want='bytes', timeout=180, limit=cap)
 
     def docs_cat(self, a):
         """The text of a Google Doc, every tab, tables cell by cell."""
@@ -482,7 +489,7 @@ class GoogleApi:
         ('drive', 'get'): ('drive_get', 'read', 'read docs', 1, 1, ('--fields',), (), ()),
         ('drive', 'search'): ('drive_search', 'read', 'read', 1, 1, ('--max',), ('--raw-query',), ()),
         ('drive', 'ls'): ('drive_ls', 'read', 'read', 0, 0, ('--parent', '--max'), (), ()),
-        ('drive', 'download'): ('drive_download', 'read', 'read', 1, 1, ('--format', '--out'), (), ()),
+        ('drive', 'download'): ('drive_download', 'read', 'read', 1, 1, ('--format', '--out'), ('--large',), ()),
         ('docs', 'cat'): ('docs_cat', 'read', 'read docs', 1, 1, ('--max-bytes',), ('--all-tabs',), ()),
         ('drive', 'mkdir'): ('drive_mkdir', 'write', 'docs', 1, 1, ('--parent',), (), ()),
         ('drive', 'upload'): ('drive_upload', 'write', 'docs', 1, 1, ('--name', '--parent', '--mime-type', '--convert-to'), (), ()),

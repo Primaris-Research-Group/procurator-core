@@ -265,6 +265,11 @@
    "outbound": true,
    "risk": "own_write"
   },
+  "chat_send_file": {
+   "class": "general",
+   "connector": "library",
+   "risk": "own_write"
+  },
   "cite_fetch": {
    "class": "general",
    "connector": "research",
@@ -1218,6 +1223,11 @@
    "class": "general",
    "connector": "browser",
    "risk": "own_write"
+  },
+  "web_continue_as": {
+   "class": "general",
+   "connector": "browser",
+   "risk": "owner"
   },
   "web_grid_fill": {
    "class": "general",

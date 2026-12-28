@@ -57,7 +57,7 @@ The web broker runs with a read-only view of the system. The few setup changes t
 ## Principles
 - **The owner is the human in the loop.** Anything that leaves their hands waits for their approval of its exact content; they can take over any browser and stop everything (`/stopall`). The assistant never deploys, restarts or changes the server.
 - **It does not pretend to be a person:** no CAPTCHA solving, no humanized input, no proxies or rotating addresses, no social sign-in.
-- **It respects sites that say no:** banks, brokerages and payment apps are never browsed; social sites only through their official APIs; Google's search pages are not scraped (`/gsearch` uses Google's API under its terms).
+- **Websites:** every one is open except banks, brokerages and payment apps, which only the owner opens (`/sitepolicy`, 0.59.14), and what he closes himself. A human check, a block or an account warning stops the assistant; nothing works around one. `/gsearch` uses Google's API under its terms.
 - **It tells the truth about itself:** no fake success; features carry the proof level they have earned; missing facts are delivered as marked blanks, never invented.
 - **No telemetry:** PROCURATOR's own code sends nothing to the project.
 

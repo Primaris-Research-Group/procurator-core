@@ -47,6 +47,8 @@ def step_kind(step, plan):
         return step['kind']
     if step['kind'] == 'click_xy':
         return 'click'           # position clicks are never final/commit (refused at prepare)
+    if step['kind'] == 'account_box':
+        return 'click'           # 0.59.14: a sign-in may be needed again on the same page; its card, when it needs one, is asked each time
     if step['kind'] == 'key':    # 0.55.1 (R2-B): Enter is classed at prepare as the form's own submit button would be (classify_key)
         return 'submit' if (step.get('target_class') or {}).get('class') in ('final', 'commit') else 'click'
     cls = (step.get('target_class') or classify_target(step['control'], {'url': plan.get('url'), 'total': plan.get('detected_total')}))['class']

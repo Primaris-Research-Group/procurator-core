@@ -14,7 +14,7 @@ since: 0.27.0
 - `/homeoff` stops all device control at once (survives restarts); `/homeon` turns it back on.
 
 ## Social posts
-Posts are drafted, previewed (account, visibility, media, exact text) and published only with `/postsend`. `/poststatus ID`, `/postcancel ID`; `/connections` lists connected accounts. Personal social sites are never browsed.
+Posts are drafted, previewed (account, visibility, media, exact text) and published only with `/postsend`. `/poststatus ID`, `/postcancel ID`; `/connections` lists connected accounts. Social sites also open in the browser (`/manual sites`).
 
 ## Code builds
 A build runs on your Mac or PC and ends as a **draft pull request**: `/buildreview ID` then `/buildapprove`; `/buildfrom SLUG` starts a build a coding packet describes; `/buildstatus`, `/buildlog ID`, `/buildnote ID message`, `/buildcancel ID`.
@@ -25,4 +25,4 @@ With PROCURATOR-X installed, **GitHub is connected with a token, not in a browse
 Not proven: no real home device or social account is connected, and no recent live build is recorded. The safety rules above are Tested.
 
 ## Limits
-No device or account is connected on a standard install; the commands answer that nothing is connected. Smoke, CO and leak devices are never turned off, and personal social sites are never browsed.
+No device or account is connected on a standard install; the commands answer that nothing is connected. Smoke, CO and leak devices are never turned off.

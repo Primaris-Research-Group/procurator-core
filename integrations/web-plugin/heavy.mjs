@@ -17,6 +17,7 @@
 // same paths as any task (agents.mjs modelFor and scope). The full setup stays in job.heavy.full for /job T-N run.
 import fs from 'node:fs';
 import {sessionKind} from './recall.mjs';
+import {ownersTurn as isOwnersTurn} from './ownerturn.mjs';
 import {lastOwnerText} from './urgent.mjs';
 import {attachedFiles, recentInboundFiles} from './library-autosave.mjs';
 import {resolveFile} from './docread.mjs';
@@ -302,12 +303,7 @@ export function registerHeavy(api, {dw, call, ownerContext, options = {}} = {}) 
   const loaded = async () => { if (dw && !dw.loaded) await dw.load(); };
   const fsx = options.fs || fs, resolve = options.resolve || (a => resolveFile(a, {fsx, ...(options.roots ? {roots: options.roots} : {})})), handled = new Map();
   const notify = (text, key) => dw.notify(text, key).catch(() => { });
-  const ownersTurn = ctx => {
-    if (!ctx || ctx.agentId !== 'main' || sessionKind(ctx.sessionKey) !== 'chat') return false;
-    const named = ctx.senderId != null || ctx.channel != null || ctx.isAuthorizedSender != null;
-    if (!named) return ctx.sessionKey === 'agent:main:main';
-    try { ownerContext(ctx); return true; } catch { return false; }
-  };
+  const ownersTurn = ctx => isOwnersTurn(ctx, ownerContext);
   // "prep" or "run here" as the whole message, while exactly one task waits for that choice (or the task is named): no model call.
   try {
     api.on?.('before_agent_reply', async (event, ctx) => {

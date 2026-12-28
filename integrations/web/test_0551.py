@@ -147,17 +147,18 @@ class NeverEverywhere(unittest.TestCase):
         sid = self.open(True)
         self.run_step(sid, {'ok': True, 'snapshot': dict(self.p.snap)})
         acts = [kw for op, kw in self.p.kw if op == 'act']
-        self.assertTrue(acts and 'chase.com' in acts[-1]['never']['fixed'])
+        self.assertTrue(acts and acts[-1]['never']['defaults'].get('chase.com') == 'never')
+        self.assertEqual(acts[-1]['never']['fixed'], {}, 'nothing he cannot open (0.59.14)')
 
     def test_the_driver_and_the_broker_answer_alike(self):
         import re, shutil, subprocess
         if not shutil.which('node'):
             self.skipTest('node not found')
         with self.b.db() as db:
-            db.execute("INSERT OR REPLACE INTO owner_settings(key,value) VALUES('site_policy',?)", (json.dumps({'example.org': 'never', 'facebook.com': 'browser'}),))
+            db.execute("INSERT OR REPLACE INTO owner_settings(key,value) VALUES('site_policy',?)", (json.dumps({'example.org': 'never', 'facebook.com': 'browser', 'paypal.com': 'browser', 'credit.chase.com': 'browser'}),))
         src = (Path(__file__).resolve().parent.parent / 'web-plugin' / 'runner.cjs').read_text()
         fn = re.search(r'\nfunction neverPolicy\(u,never\)\{.*?\n\}\n', src, re.S).group(0)
-        urls = ['https://www.chase.com/login', 'https://notchase.com/', 'https://www.google.com/', 'https://www.google.com/search?q=1',
+        urls = ['https://www.chase.com/login', 'https://credit.chase.com/x', 'https://www.linkedin.com/feed', 'https://www.schwab.com/', 'https://notchase.com/', 'https://www.google.com/', 'https://www.google.com/search?q=1',
                 'https://www.google.com/travel/flights', 'https://www.google.com/maps/x', 'https://a.example.org/', 'https://www.facebook.com/',
                 'https://www.amazon.com/dp/1', 'https://www.instagram.com/x', 'https://www.example-shop.com/', 'http://paypal.com/', 'about:blank']
         r = subprocess.run(['node', '-e', fn + ';const [spec,urls]=JSON.parse(process.argv[1]);for(const u of urls)console.log(neverPolicy(u,spec))',
@@ -182,7 +183,7 @@ class NoSocialSignIn(NeverEverywhere):
             for n, step in enumerate(({'kind': 'click', 'ref': 'e0'}, {'kind': 'click', 'ref': 'e1'}, {'kind': 'click', 'ref': 'e2'},
                                       {'kind': 'key', 'key': 'Enter', 'ref': 'e0'},
                                       {'kind': 'navigate', 'url': 'https://appleid.apple.com/auth/authorize?client_id=x'})):
-                with self.assertRaisesRegex(ValueError, 'never signs in with Google, Apple'):
+                with self.assertRaisesRegex(ValueError, 'call web_continue_as|does not sign in with Apple'):
                     self.b.call('prepare', {'id': sid, 'request_id': 'social-%d-%d' % (relaxed, n), 'steps': [step]})
 
     def test_an_ordinary_sign_in_button_and_a_brand_filter_still_work(self):
@@ -191,7 +192,7 @@ class NoSocialSignIn(NeverEverywhere):
             self.assertEqual(self.b.call('prepare', {'id': sid, 'request_id': 'social-ok-%d' % n, 'steps': [{'kind': 'click', 'ref': ref}]})['status'], 'prepared')
 
     def test_a_provider_sign_in_page_does_not_open(self):
-        with self.assertRaisesRegex(ValueError, 'never signs in with'):
+        with self.assertRaisesRegex(ValueError, 'does not open a provider'):
             self.b.call('open', {'request_id': 'social-open-0001', 'url': 'https://appleid.apple.com/auth/authorize?client_id=x'})
 
     def test_the_vault_driver_never_picks_a_social_button(self):

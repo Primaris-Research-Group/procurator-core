@@ -166,7 +166,7 @@ def never_site(domain, broker=None):
                 return 'it is %s' % why
     try:
         import site_policy
-        if site_policy.match(d, site_policy.FIXED):
+        if site_policy.match(d, site_policy.FINANCE):
             return 'it is a bank, a brokerage or a payment app'
     except Exception:
         pass

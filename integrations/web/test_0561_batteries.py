@@ -119,7 +119,7 @@ class TheVaultOpensItsBrowserWithoutTheFirstRead(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'public HTTPS website'):
             self.b.open_for_vault('http://localhost:8080/login', 'pc')
         with self.assertRaises(ValueError):                                            # a never-list website stays closed to the vault too
-            self.b.open_for_vault('https://www.%s/login' % sorted(site_policy.FIXED)[0], 'pc')
+            self.b.open_for_vault('https://www.%s/login' % sorted(site_policy.FINANCE)[0], 'pc')
         self.assertEqual(self.ops(), []); self.assertFalse(getattr(self.b._vault_open, 'on', False))
 
 

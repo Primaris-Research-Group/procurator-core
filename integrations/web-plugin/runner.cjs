@@ -3,10 +3,10 @@ const {chromium}=require(process.env.PROCURATOR_PLAYWRIGHT_PATH || '/app/node_mo
 const crypto=require('node:crypto');
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 // Display-only fields (change markers, saved-login notices) never invalidate an approval.
-const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending'];   // 0.45.8: light_read; 0.48.0: pending
+const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending','chrome_box','cookie_banner'];   // 0.45.8: light_read; 0.48.0: pending; 0.50.0: chrome_box
 // 0.37.0: what covers a control changes as the page moves; it is shown to the model and never part of an approval.
 const CONTROL_VOLATILE=['covered_by','options_count'];   // options_count: how many choices an open list shows right now
-const DRIVER_VERSION='0.48.1';   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
+const DRIVER_VERSION='0.50.0';   // 0.50.0 (web 0.59.14, Dec 27): Chrome's own account box ("Continue as NAME") is read and pressed (see chromeBox), an amount in a site's box no longer answers it Cancel. Earlier:   // 0.49.0 (web 0.59.6, Dec 25): what a page handles with a script is listed too (scripted), a text the model asks for gets a ref (text_target), the point probe reads the element's own text and gives its size. Earlier:   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
 // The broker says which reading features it understands (proto). Everything added since 0.36.0 is sent only when asked
 // for, so a newer driver on a home machine keeps working with an older server, and the other way round.
 const PROTO_EXTRAS=37;
@@ -17,6 +17,9 @@ const PROTO_LONG_VALUES=38;
 // 0.48.0 (web 0.59.0, speed S3): a server that asks with proto 39 also gets pending (requests of the page's own that were still
 // out when the page was read). It is never part of the exact-page check (VOLATILE), and an older server never sees it.
 const PROTO_PENDING=39;
+// 0.50.0: a server that asks with proto 40 is told when Chrome's own account box stands over the page (chrome_box) and whether the
+// page has a Google sign-in button (google_button). Never part of the exact-page check (VOLATILE); an older server never sees it.
+const PROTO_BOX=40;
 const LONG_FILL=1000;   // a longer entry is never typed key by key (see fillReviewedField)
 // 0.46.3 (web 0.57.0, Dec 9, practice quiz: the picture of a question was read from a screenshot of the whole page, where it was
 // a few hundred pixels wide, and the owner was asked to approve a click to enlarge it). A look in figure mode (figure:true) now
@@ -325,7 +328,7 @@ async function chooseOption(page,loc,live,value){
   throw new Error('Choice did not register');
 }
 // One document's serializer (main page or an inlined frame). Runs inside the page.
-const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extras=false,textLimit=12000,wholeText=false,longValues=false})=>{
+const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extras=false,textLimit=12000,wholeText=false,longValues=false,scripted:listScripted=false})=>{
     const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[aria-hidden="true"],[inert]');
     const preview=projectPreview?Array.from(document.querySelectorAll('[role="dialog"],dialog[open]')).filter(visible).at(-1):null;
     const main=projectScope?(preview||document.querySelector('main,[role="main"]')):null;
@@ -475,6 +478,73 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
       return true;
     }).slice(0,12);
     custom.push(...drops);
+    // 0.49.0 (web 0.59.6; Dec 24, a job list on the PC: the title of an applied job could not be pressed, the page read listed no
+    // control for it). A page can answer a click on ANY element: a row with a listener, a card whose list holds the listener
+    // (React and its kind put one listener on the root), a span with role="link". None of them is a button or a link, so none was
+    // listed and the only way left was a picture of the page (web_look) and a click by position. Listed now, marked scripted:
+    //   markup        an interactive role this list never had (link, tab, menu item, switch, tree item), or an onclick attribute
+    //   pointer root  the outermost element the page gives the hand cursor (its children inherit it)
+    //   text target   with `find`: the innermost element that holds exactly that text, whatever it is made of
+    // Never: an element inside a real control (the control is the thing to press), a region (a pointer cursor on half the page),
+    // an element with no name. What may be pressed is still the server's decision, by the element's own words.
+    // This runs INSIDE THE BROWSER: every pattern is literal here (see the 0.38.6 note below).
+    const sScripted=[],sSet=new Set(),sLabel=new Map(),sText=new Set(),sHand=new Set();
+    if(listScripted&&!projectScope){
+      const STD='a[href],button,input,select,textarea,summary,label,option,[role="button"],[role="option"],[role="radio"],[role="checkbox"],[role="combobox"],[role="textbox"],[role="searchbox"],[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]';
+      // What is a control of its own inside a card: a real control, or an element this list names by its markup.
+      const NEST=STD+',[role="link"],[role="tab"],[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],[role="switch"],[role="treeitem"],[onclick]';
+      const listed=new Set(queried.concat(custom));
+      const inStd=e=>{for(let p=upDrop(e),d=0;p&&d<40;p=upDrop(p),d++)if(p.nodeType===1&&p.matches(STD))return true;return false;};
+      const norm=t=>String(t||'').replace(/\s+/g,' ').trim();
+      // The element's own words: its text without the text of the real controls inside it (a card's "Save" button is not its name).
+      const ownText=e=>{let out='';const walk=n=>{for(const c of n.childNodes){if(out.length>400)return;if(c.nodeType===3)out+=c.nodeValue;else if(c.nodeType===1){if(c.matches(NEST)||/^(script|style|noscript|template)$/.test(c.localName))out+=' ';else{walk(c);if(c.shadowRoot)walk(c.shadowRoot);out+=' ';}}}};walk(e);if(e.shadowRoot)walk(e.shadowRoot);return norm(out);};
+      const nameOf=e=>norm(e.getAttribute('aria-label')||ownText(e)||e.getAttribute('title')||e.getAttribute('alt')||(e.querySelector&&e.querySelector('img[alt]')?e.querySelector('img[alt]').getAttribute('alt'):'')||(e.querySelector&&e.querySelector('svg title')?e.querySelector('svg title').textContent:'')).slice(0,300);
+      const cand=[];
+      const add=(e,why)=>{if(!e||e.nodeType!==1||sSet.has(e)||e===document.body||e===document.documentElement)return false;
+        if(listed.has(e)&&!(e.getAttribute('tabindex')==='-1'&&!e.getAttribute('role')))return false;
+        if(e.matches(STD)||inStd(e)||!visible(e)||(dialog&&!inDialog(e))||e.hasAttribute('data-procurator-slot')||e.hasAttribute('data-procurator-cursor'))return false;
+        const name=nameOf(e);if(!name)return false;
+        sSet.add(e);sLabel.set(e,name);cand.push({e,why});return true;};
+      for(const root of roots)for(const e of root.querySelectorAll('[role="link"],[role="tab"],[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],[role="switch"],[role="treeitem"],[onclick]'))add(e,'markup');
+      // Pointer roots. A region is not a control: more than 300 characters of its own words, or most of the window.
+      let walked=0;
+      for(const root of roots){if(walked>12000)break;for(const e of root.querySelectorAll('*')){if(++walked>12000)break;
+        if(sSet.has(e)||listed.has(e)||!e.getClientRects().length)continue;
+        let cs;try{cs=getComputedStyle(e);}catch{continue;}
+        if(cs.cursor!=='pointer')continue;
+        const up=upDrop(e);if(up&&up.nodeType===1){let ps;try{ps=getComputedStyle(up);}catch{}if(ps&&ps.cursor==='pointer')continue;}
+        const r=e.getBoundingClientRect();if(r.width*r.height>innerWidth*innerHeight*0.5)continue;
+        if(ownText(e).length>300)continue;
+        add(e,'pointer');}}
+      // Text targets: the innermost elements whose whole text is what was asked for. Exact ones only when there are any.
+      const want0=norm(find).toLowerCase();
+      if(want0.length>=3){
+        const first=want0.split(' ')[0],exact=[],partial=[],seenT=new Set();
+        for(const root of roots){const top=root.nodeType===9?(root.body||root.documentElement):root;if(!top)continue;
+          const tw=document.createTreeWalker(top,NodeFilter.SHOW_TEXT);let n,count=0;
+          while((n=tw.nextNode())&&++count<30000&&exact.length+partial.length<60){
+            const v=n.nodeValue;if(!v||v.length<2)continue;const lv=v.toLowerCase();
+            if(!lv.includes(first)&&!first.includes(norm(lv))&&!want0.includes(norm(lv)))continue;
+            let p=n.parentElement,hit=null,t='';
+            for(let d=0;d<5&&p&&p!==document.body&&p!==document.documentElement;d++,p=p.parentElement){t=norm(p.textContent).toLowerCase();if(t.includes(want0)){hit=p;break;}if(t.length>want0.length+200)break;}
+            if(!hit||seenT.has(hit)||/^(script|style|noscript|template|option)$/.test(hit.localName))continue;seenT.add(hit);
+            if(t===want0)exact.push(hit);else if(t.length<=want0.length+60)partial.push(hit);}}
+        // The same words can stand elsewhere on the page (a heading, an instruction). The page's hand cursor over one of them says
+        // which is meant to be pressed: those come first and say so (pointer). Without it the row around each (near) tells them apart.
+        const hand=e=>{try{return getComputedStyle(e).cursor==='pointer';}catch{return false;}};
+        const pool=exact.length?exact:partial,order=pool.filter(hand).concat(pool.filter(e=>!hand(e)));
+        let taken=0;
+        for(const e of order){if(taken>=8)break;
+          if(sSet.has(e)||add(e,'text')){sText.add(e);if(hand(e))sHand.add(e);taken++;}}
+      }
+      // At most 40 beside the text targets: what was asked for first, then what is on the screen, then the page's order.
+      const onScreen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth;};
+      const asked=e=>!!want0&&sLabel.get(e).toLowerCase().includes(want0);
+      const texts=cand.filter(c=>sText.has(c.e)),rest=cand.filter(c=>!sText.has(c.e));
+      const ranked=rest.filter(c=>asked(c.e)).concat(rest.filter(c=>!asked(c.e)&&onScreen(c.e)),rest.filter(c=>!asked(c.e)&&!onScreen(c.e))).slice(0,40);
+      for(const c of texts.concat(ranked))sScripted.push(c.e);
+      for(const e of Array.from(sSet))if(!sScripted.includes(e)){sSet.delete(e);sLabel.delete(e);}
+    }
     // A real <select> hidden behind a styled replacement (opacity 0, aria-hidden, display:none)
     // is still the field the site reads. Expose it when its label or wrapper is on screen.
     const shown=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
@@ -485,19 +555,24 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
     // abbr) is not part of a name on any site: the control says "required" by itself.
     const labelText=l=>{const named=l.matches&&!l.matches('.slds-form-element__label')?l.querySelector('.slds-form-element__label'):null;const copy=(named||l).cloneNode(true);
       for(const child of copy.querySelectorAll('input,textarea,select,button,abbr[title="required" i],abbr.slds-required'))child.remove();return (copy.textContent||'').replace(/^\s*\*\s*/,'');};
-    const controls=queried.concat(custom).map((e,index)=>{
+    const controls=queried.filter(e=>!sSet.has(e)).concat(custom,sScripted).map((e,index)=>{
       const hidden_native=!visible(e)&&hiddenNative(e);
       if((!visible(e)&&!hidden_native)||e.type==='hidden'||(dialog&&!inDialog(e)))return null;
       // 0.46.0 (the Salesforce kit): a tab's panel, a dialog or a document region that can only take the keyboard focus is where
       // controls live, not one of them (a Lightning tab set listed its whole panel as a control named with every word in it).
       if(/^(tabpanel|dialog|alertdialog|document)$/.test(e.getAttribute('role')||'')&&!e.isContentEditable&&!/^(input|textarea|select|button|a|summary)$/.test(e.localName))return null;
+      // 0.49.0: an element that can only take the script's focus (tabindex="-1", no role) and holds other controls is where controls
+      // live (a single-page app's focus wrapper), like the tab panel above: it was listed as one control named with every word in it.
+      if(listScripted&&!sSet.has(e)&&e.getAttribute('tabindex')==='-1'&&!e.getAttribute('role')&&!e.isContentEditable&&!/^(input|textarea|select|button|a|summary)$/.test(e.localName)&&!e.localName.includes('-')
+        &&(sScripted.some(o=>o!==e&&e.contains(o))||queried.some(o=>o!==e&&e.contains(o))))return null;
       elements.push(e);
       const type=typeof e.type==='string'?e.type.toLowerCase():'';
       // A wrapping <label> contains the select's option text as well as its name.
       // Capture the field label itself so exact task grants remain stable.
       const labelledBy=refs(e,'aria-labelledby','ariaLabelledByElements').map(t=>t.textContent||'').join(' ');
-      const isCustom=custom.includes(e);
+      const isCustom=custom.includes(e),isScripted=sSet.has(e);
       let label=(e.getAttribute('aria-label')||labelledBy||Array.from(e.labels||[]).map(labelText).join(' ')||(isCustom||hidden_native?labelFor(e)||e.getAttribute('label'):'')||textOf(e)||e.getAttribute('placeholder')||'').replace(/\s+/g,' ').trim().slice(0,300);
+      if(isScripted)label=sLabel.get(e)||label;   // 0.49.0: its own words, without the real controls inside it
       // 0.46.0 (the platform kits): an old-style button (<input type="submit" value="Save">) is named by its value, as a browser names
       // it for a screen reader, and a picture button by its alt text. The server pages of the big business platforms (Visualforce,
       // classic portals, older ERP screens) use little else, and such a button was listed with NO name: the rules that judge a
@@ -545,7 +620,8 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
       if(hidden_native)hints.hidden_native=true;
       if(isCustom)hints.custom_field=true;
       if(e.isContentEditable&&e.tagName!=='INPUT'&&e.tagName!=='TEXTAREA')hints.editable=true;   // 0.45.0
-      if(drops.includes(e))hints.drop_zone=true;   // 0.45.0: a box that takes a dropped file
+      if(drops.includes(e))hints.drop_zone=true;
+      if(isScripted){hints.scripted=true;if(sText.has(e)){hints.text_target=true;if(sHand.has(e))hints.pointer=true;}}   // 0.49.0   // 0.45.0: a box that takes a dropped file
       if(extras){
         // 0.37.0 control hints: what a field accepts, so the model does not have to guess and retry.
         if(type==='number'||type==='range'||fmt)for(const k of ['min','max','step']){const v=e.getAttribute(k);if(v!==null&&v!=='')hints[k]=String(v).slice(0,30);}
@@ -646,6 +722,10 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
       if(t.length<=c.label.length+8){let p=elements[i].parentElement;for(let depth=0;depth<6&&p;depth++,p=p.parentElement){const x=(p.innerText||'').replace(/\s+/g,' ').trim();if(x.length>c.label.length+8){t=x;break;}}}
       if(t.length>c.label.length+8)c.near=t.slice(0,160);
     });
+    // 0.49.0: a scripted element always says which row it is in ("Primary Care Physician" twice on a list of jobs: the row has the
+    // status and the date). The nearest box around it that says more, when that box is a row and not the page.
+    controls.forEach((c,i)=>{if(!c.scripted||c.near)return;const up=n=>n.parentElement||(n.getRootNode&&n.getRootNode().host)||null;
+      for(let p=up(elements[i]),d=0;p&&d<6&&p!==document.body&&p!==document.documentElement;p=up(p),d++){const x=(p.innerText||'').replace(/\s+/g,' ').trim();if(x.length>c.label.length+8){if(x.length<=400)c.near=x.slice(0,160);break;}}});
     const actions=controls.filter(c=>c.tag!=='a'),links=controls.filter(c=>c.tag==='a');
     // Over the cap, drop header/nav/footer buttons before any form control (document order kept).
     // 0.20.7: `find` (a word or two from the model) puts matching controls first, so the Sort menu or a store picker on a
@@ -818,7 +898,7 @@ async function inlineFrames(page,result,{frameOrigins=[],boxes=false}={}){
     try{
       const el=await frame.frameElement();const box=await el.boundingBox();if(!box||box.width<20||box.height<20)continue;
       const sel=prefix.get(frame.parentFrame())+(await elementPath(el))+' >> internal:control=enter-frame >> ';
-      const sub=await frame.evaluate(SERIALIZE,{query:CONTROL_QUERY,projectScope:false,projectPreview:false,boxes,extras:!!RUN.extras,wholeText:!!RUN.wholeText,longValues:!!RUN.longValues});
+      const sub=await frame.evaluate(SERIALIZE,{query:CONTROL_QUERY,projectScope:false,projectPreview:false,boxes,extras:!!RUN.extras,wholeText:!!RUN.wholeText,longValues:!!RUN.longValues,find:typeof RUN.find==='string'?RUN.find.slice(0,80):'',scripted:RUN.input?.scripted!==false});
       n++;prefix.set(frame,sel);RUN.frames.set(n,frame);const base=offset.get(frame.parentFrame())||[0,0],at=[base[0]+box.x,base[1]+box.y];offset.set(frame,at);
       const tag='f'+n,shown=inherits?mainOrigin:origin;
       if(typeof sub._full==='string'){RUN.frameTexts.push({origin:shown,text:sub._full});delete sub._full;delete sub._behind;}
@@ -910,7 +990,10 @@ async function tabInfo(p){
 }
 // The task's tab: the first one that no other open tab opened. With one tab open nothing is asked of Chrome.
 async function mainPage(context){
-  const pages=context.pages().filter(p=>!p.isClosed());if(pages.length<2)return pages[0]||null;
+  // 0.50.0: the window Chrome itself opens when Google wants to see the owner after a pick in Chrome's account box has no opener, so it
+  // counted as a tab of its own and could be taken for the task's page. While another website is open, it never is.
+  const live=context.pages().filter(p=>!p.isClosed()),sites=live.filter(p=>/^https?:/.test(p.url())&&originOfUrl(p.url())!==googleIdp());
+  const pages=sites.length?live.filter(p=>originOfUrl(p.url())!==googleIdp()):live;if(pages.length<2)return pages[0]||null;
   const infos=await Promise.all(pages.map(tabInfo)),ids=new Set(infos.map(i=>i.targetId).filter(Boolean));
   return pages.find((p,i)=>!infos[i].openerId||!ids.has(infos[i].openerId))||pages[0];
 }
@@ -1249,14 +1332,14 @@ function sealLongValues(result){
 }
 async function snapshot(page,{projectScope=false,projectPreview=false,boxes=false,frameOrigins=RUN.frameOrigins,find=RUN.input?.find,textOffset=RUN.input?.operation==='snapshot'?RUN.input?.text_offset:0}={}) {
   const extras=!!RUN.extras&&!projectScope;
-  RUN.frameTexts=[];RUN.fullText=null;RUN.frames=new Map();RUN.doc=false;
+  RUN.frameTexts=[];RUN.fullText=null;RUN.frames=new Map();RUN.doc=false;RUN.find=typeof find==='string'?find:'';
   // 0.44.0: an hour grid is read first: its cells are marked and left out of the control list below, and the grid is one entry.
   // 0.45.8 (web 0.55.0, release 4.2): a LIGHT read, asked for by the server after a read that did not complete on a heavy page,
   // leaves out the slow parts: embedded frames are not inlined and hour grids are not read. Everything else is the same read.
   const light=RUN.input?.light===true&&!projectScope;
   const grids=projectScope||projectPreview||light?[]:await GRID.readGrids(page);
   const result=await page.evaluate(SERIALIZE,{query:CONTROL_QUERY,projectScope,projectPreview,boxes,find:typeof find==='string'?find.slice(0,80):'',textOffset:Number.isInteger(textOffset)&&textOffset>0?textOffset:0,
-    extras,textLimit:extras?RUN.textLimit:12000,wholeText:extras&&!!RUN.wholeText,longValues:extras&&!!RUN.longValues});
+    extras,textLimit:extras?RUN.textLimit:12000,wholeText:extras&&!!RUN.wholeText,longValues:extras&&!!RUN.longValues,scripted:!projectScope&&!projectPreview&&RUN.input?.scripted!==false});
   if(typeof result._full==='string'){RUN.fullText=result._full;RUN.fullBehind=!!result._behind;delete result._full;delete result._behind;}
   // 0.46.0: the platform's name and our note, for a server that asked for the newer fields; the page's word is checked against our list
   {const pf=extras?platformOf(result._platform,result._shadow):null;delete result._platform;delete result._shadow;if(pf)result.platform=pf;}
@@ -1345,6 +1428,28 @@ async function readableSnapshot(page,solve,options={}){
 const RESOLVE=id=>{
   const REG=window[Symbol.for('owner.ids')],ref=REG&&REG.byId&&REG.byId.get(id),e=ref&&ref.deref();
   return e&&e.isConnected?e:null;
+};
+// 0.49.0: where to press a scripted element. A card answers a click anywhere on it, and its middle may be one of the real
+// buttons it holds ("Save", "Withdraw"): pressing there presses that button. The point is on the element's OWN words (then its
+// middle, then its edges), must hit the element or something inside it, and is never on a real control inside it. Returns the
+// point from the element's corner, or null when every point is covered. Runs INSIDE THE BROWSER: nothing from this file's scope.
+const SAFE_POINT=e=>{
+  const STD='a[href],button,input,select,textarea,summary,label,[role="button"],[role="option"],[role="radio"],[role="checkbox"],[role="combobox"],[role="link"],[role="tab"],[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],[role="switch"],[role="treeitem"],[onclick]';
+  const r=e.getBoundingClientRect();if(!(r.width>0&&r.height>0))return null;
+  const up=n=>n.parentElement||(n.getRootNode&&n.getRootNode().host)||null;
+  const deep=(x,y)=>{let h=document.elementFromPoint(x,y);while(h&&h.shadowRoot){const inner=h.shadowRoot.elementFromPoint(x,y);if(!inner||inner===h)break;h=inner;}return h;};
+  const pts=[];const tw=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n,k=0;
+  while((n=tw.nextNode())&&k<60){k++;if(!n.nodeValue.trim())continue;const pe=n.parentElement,c=pe&&pe.closest(STD);if(c&&c!==e&&e.contains(c))continue;
+    const g=document.createRange();g.selectNodeContents(n);for(const b of g.getClientRects())if(b.width>2&&b.height>2){pts.push([b.left+Math.min(b.width/2,24),b.top+b.height/2]);break;}}
+  pts.push([r.left+r.width/2,r.top+r.height/2],[r.left+Math.min(10,r.width/2),r.top+Math.min(10,r.height/2)],[r.right-Math.min(10,r.width/2),r.top+r.height/2]);
+  for(const [x,y] of pts){
+    if(!(x>=0&&y>=0&&x<innerWidth&&y<innerHeight))continue;
+    const h=deep(x,y);if(!h)continue;
+    let ok=false,real=false;for(let c=h,d=0;c&&d<60;c=up(c),d++){if(c===e){ok=true;break;}if(c.nodeType===1&&c.matches(STD)){real=true;break;}}
+    if(!ok||real)continue;
+    return {x:Math.max(0,Math.round(x-r.left-e.clientLeft)),y:Math.max(0,Math.round(y-r.top-e.clientTop))};
+  }
+  return null;
 };
 async function handleFor(page,control){
   const sid=control&&control.stable_id;
@@ -1918,7 +2023,8 @@ async function snapshotSafe(page){
 // neighbour: nothing found is still "Control changed".
 async function liveControl(page,current,ctl,kind,mode){
   const live=findLive(current,ctl,kind,mode);
-  if(live||!current||!(current.controls_truncated||current.navigation_truncated))return live;
+  // 0.49.0: a text target is listed only in a read that asks for its words, and a scripted element may be past the 40 that are listed
+  if(live||!current||!(current.controls_truncated||current.navigation_truncated||ctl?.scripted))return live;
   const words=String(ctl?.label||ctl?.name||'').replace(/\s+/g,' ').trim().slice(0,80);
   if(!words||words===String(RUN.input?.find||'').trim())return null;
   let wide;try{wide=await snapshot(page,{find:words});}catch{return null;}
@@ -2224,12 +2330,14 @@ async function probePoint(page,x,y){
     if(!(x>=0&&y>=0&&x<innerWidth&&y<innerHeight))return {in_viewport:false};
     let e=document.elementFromPoint(x,y);
     while(e&&e.shadowRoot){const inner=e.shadowRoot.elementFromPoint(x,y);if(!inner||inner===e)break;e=inner;}
-    const hit=e&&(e.closest('button,a[href],input,select,textarea,label,[role="button"],[role="link"],[role="option"],[role="tab"],[role="menuitem"],[role="checkbox"],[role="radio"],[onclick],[tabindex]')||e);
+    // 0.49.0: a focus wrapper (tabindex="-1" with no role) is not the thing under the pointer: its text was taken as the target's label
+    const hit=e&&(e.closest('button,a[href],input,select,textarea,label,[role="button"],[role="link"],[role="option"],[role="tab"],[role="menuitem"],[role="checkbox"],[role="radio"],[onclick],[tabindex]:not([tabindex="-1"]),[tabindex="-1"][role]')||e);
     if(!hit)return {in_viewport:true,found:false};
     const label=(hit.getAttribute('aria-label')||hit.innerText||hit.value||hit.getAttribute('title')||hit.getAttribute('alt')||'').replace(/\s+/g,' ').trim().slice(0,120);
     const PICTURE='img,canvas,svg,picture,figure';
     const media=hit.matches(PICTURE)||(!(hit.innerText||'').trim()&&!hit.matches('button,a[href],input,select,textarea,label')&&!!hit.querySelector('img,canvas,svg')&&!hit.querySelector('button,a[href],input,select,textarea'));
-    return {in_viewport:true,found:true,media,tag:hit.tagName.toLowerCase(),type:typeof hit.type==='string'?hit.type.toLowerCase():'',role:hit.getAttribute('role')||'',label,
+    const box=hit.getBoundingClientRect();
+    return {in_viewport:true,found:true,media,w:Math.round(box.width),h:Math.round(box.height),tag:hit.tagName.toLowerCase(),type:typeof hit.type==='string'?hit.type.toLowerCase():'',role:hit.getAttribute('role')||'',label,
       href:hit.tagName==='A'?hit.href:'',form_action:(f=>{if(!f)return '';if(typeof f.action==='string')return f.action;const a=f.getAttribute('action');try{return a?new URL(a,f.baseURI).href:f.ownerDocument.URL;}catch(_){return '';}})(hit.form),described:(hit.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).map(id=>document.getElementById(id)?.textContent||'').join(' ').replace(/\s+/g,' ').trim().slice(0,160)};
   },[x,y]);
 }
@@ -2829,11 +2937,294 @@ async function run(input,progress,connect){
   }
   return out;
 }
+// ---------- 0.50.0 (web 0.59.14, Dec 27 2026, a job site on the PC): Chrome's own account box ----------
+// "Sign in to jobs.example with google.com · Continue as Alex": the box belongs to Chrome, not to the page, so no page read showed it
+// and nothing could press it; the owner had to walk to the PC. Chrome describes it over its DevTools (domain FedCm): who offers the
+// accounts, which website it is for, each account's name and address, and whether that account was used on this website before. The
+// vault's Google sign-in has worked through it since worker 1.9.4; here it is a step of its own, for the owner's request in the chat.
+// WHO LISTENS. Chrome 159 ends itself (SIGTRAP, 9 of 9 tries) when a new listener is attached (FedCm.enable) while Google is still
+// checking an account somebody picked, and that lasts until the page is left, also after Google's window is closed. An account can be
+// picked by the owner at the screen at any time, so no operation of this driver ever attaches one. The watch does (--watch, one per
+// browser, started with it): it attaches to every tab when the tab opens and stays. The operations ask it over a socket only this user
+// can open (box_socket, from the worker). A cloud browser has no watch: there only Google's button and Google's window are handled.
+// What stays: only Google's box, only for the website of the open page, only ONE named account, one press. An account that was never
+// used on this website (Google would now share the owner's name, address and picture with it) is picked only when the step says the
+// owner approved exactly that (first_time_ok). Google's own window, when Google opens one: the account's tile, and for an approved
+// first time its Continue; a password, a passkey, a code or "verify it's you" is the owner's, and that window is left open for him.
+const GOOGLE='https://accounts.google.com';
+const googleIdp=()=>process.env.PROCURATOR_TEST_GOOGLE||GOOGLE;
+const originOfUrl=u=>{try{return new URL(String(u||'')).origin;}catch{return '';}};
+// The watch's side: every tab's box, and the answer to "which box?" and "pick this account".
+async function watchBoxes(context,socketPath,{fresh=true,write=()=>{}}={}){
+  const tabs=new Map(),known=new Set();
+  const attach=async(page,opening)=>{
+    if(known.has(page))return;known.add(page);
+    let cdp;try{cdp=await context.newCDPSession(page);}catch{return;}
+    const info=await cdp.send('Target.getTargetInfo').catch(()=>null),id=info&&info.targetInfo&&info.targetInfo.targetId;if(!id)return;
+    const t={open:null,cdp,on:false};tabs.set(id,t);
+    cdp.on('FedCm.dialogShown',e=>{t.open=e;});
+    cdp.on('FedCm.dialogClosed',e=>{if(t.open&&t.open.dialogId===e.dialogId)t.open=null;});
+    const listen=()=>{if(t.on)return;t.on=true;cdp.send('FedCm.enable',{disableRejectionDelay:true}).catch(()=>{});};
+    page.on('close',()=>{tabs.delete(id);known.delete(page);});
+    // a tab that was already in use when this watch started (it replaces one that ended): from its next page on (see above)
+    if(opening||fresh||!/^https?:/.test(page.url()))listen();
+    else page.on('framenavigated',f=>{if(f===page.mainFrame())listen();});
+  };
+  context.on('page',p=>{attach(p,true).catch(()=>{});});
+  await Promise.all(context.pages().map(p=>attach(p,false).catch(()=>{})));
+  const net=require('node:net'),fs=require('node:fs');
+  const answer=async m=>{
+    const t=tabs.get(String(m.tab||''));
+    if(m.cmd==='box')return {ok:true,watched:!!(t&&t.on),box:t&&t.open||null};
+    if(m.cmd==='pick'){
+      if(!t||!t.open||t.open.dialogId!==m.dialog||!(t.open.accounts||[])[m.index]||t.open.accounts[m.index].email!==m.email)return {ok:false,why:'box_changed'};
+      try{await t.cdp.send('FedCm.selectAccount',{dialogId:m.dialog,accountIndex:m.index});t.open=null;return {ok:true};}catch(e){return {ok:false,why:String(e?.message||e).slice(0,120)};}
+    }
+    return {ok:false,why:'unknown'};
+  };
+  const server=net.createServer(c=>{let buf='';c.on('error',()=>{});c.setEncoding('utf8');c.on('data',async d=>{
+    buf+=d;if(buf.length>4000)return c.destroy();const i=buf.indexOf('\n');if(i<0)return;
+    let m;try{m=JSON.parse(buf.slice(0,i));}catch{return c.destroy();}
+    c.end(JSON.stringify(await answer(m),WELL_FORMED)+'\n');});});
+  try{fs.unlinkSync(socketPath);}catch{}
+  const mask=process.umask(0o177);
+  await new Promise(r=>{server.on('error',()=>r());server.listen(socketPath,()=>r());});process.umask(mask);
+  process.on('exit',()=>{try{fs.unlinkSync(socketPath);}catch{}});
+  write({event:'boxes',ready:server.listening});
+  return {tabs,server};
+}
+function askWatch(m,ms=2500){
+  const at=RUN.input&&RUN.input.box_socket;
+  if(typeof at!=='string'||!at)return Promise.resolve(null);
+  return new Promise(r=>{
+    let buf='';const done=v=>{clearTimeout(t);c.destroy();r(v);};
+    const c=require('node:net').connect(at),t=setTimeout(()=>done(null),ms);
+    c.setEncoding('utf8');c.on('error',()=>done(null));c.on('data',d=>{buf+=d;});c.on('end',()=>{try{done(JSON.parse(buf));}catch{done(null);}});
+    c.write(JSON.stringify(m)+'\n');
+  });
+}
+const boxOf=async tab=>{const r=tab?await askWatch({cmd:'box',tab}):null;return r&&r.ok?r.box:null;};
+const boxText=(x,n)=>wellFormed(String(x||'').replace(/\s+/g,' ').trim().slice(0,n));
+function boxView(e,url){
+  if(!e)return null;
+  let host='';try{host=new URL(url).hostname.toLowerCase();}catch{}
+  const named=String(e.title||'').toLowerCase().match(/[a-z0-9-]+(\.[a-z0-9-]+)+/g)||[];
+  const accounts=(Array.isArray(e.accounts)?e.accounts:[]).slice(0,8).map((a,i)=>({index:i,name:boxText(a.name||a.givenName,80),email:boxText(a.email,120).toLowerCase(),
+    google:originOfUrl(a.idpConfigUrl)===googleIdp(),used_here:a.loginState==='SignIn'}));
+  return {type:boxText(e.dialogType,40),title:boxText(e.title,160),site:host,for_this_site:named.some(n=>host===n||host.endsWith('.'+n)),accounts};
+}
+// Google's button on the page: drawn by Google in a frame of its own, or the site's own ("Continue with Google"). Marked, never pressed here.
+const GOOGLE_BUTTON=G=>{
+  for(const e of document.querySelectorAll('[data-procurator-g]'))e.removeAttribute('data-procurator-g');
+  const vis=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&Number(s.opacity)>0.05&&r[0].width>8&&r[0].height>8&&!e.disabled;};
+  for(const f of document.querySelectorAll('iframe')){let u;try{u=new URL(f.src);}catch{continue;}
+    if(u.origin===G&&u.pathname.startsWith('/gsi/button')&&vis(f)){f.setAttribute('data-procurator-g','1');return 'frame';}}
+  const label=e=>String(e.innerText||e.getAttribute('aria-label')||e.title||e.value||(e.querySelector&&e.querySelector('img[alt]')||{alt:''}).alt||'').replace(/\s+/g,' ').trim();
+  const IS=/^(?:(?:sign ?(?:in|up)|log ?in|continue|connect|join|register|sign ?up or (?:sign|log) ?in|iniciar sesi[oó]n|inicia sesi[oó]n|acceder|accede|continuar|contin[uú]a|registrarse|registrarme|reg[ií]strate|ingresar|ingresa|entrar) (?:with|using|via|con|mediante) )?google(?: account)?$/i;
+  const b=[...document.querySelectorAll('button,a,[role=button],[role=link],input[type=button],input[type=submit]')].filter(vis).find(e=>IS.test(label(e)));
+  if(b){b.setAttribute('data-procurator-g','1');return 'button';}
+  return '';
+};
+// Which screen of Google's own window this is. Tiles are named by address; the caller presses by number.
+const GOOGLE_SCREEN=()=>{
+  const vis=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>8&&r[0].height>8;};
+  const text=String(document.body&&document.body.innerText||'').replace(/\s+/g,' ').slice(0,4000);
+  const tiles=[...document.querySelectorAll('[data-identifier]')];
+  const shown=tiles.map((e,i)=>({i,e})).filter(x=>vis(x.e)).map(x=>({index:x.i,email:String(x.e.getAttribute('data-identifier')||'').trim().toLowerCase()}));
+  if(shown.length)return {kind:'chooser',tiles:shown.slice(0,8)};
+  const inputs=[...document.querySelectorAll('input')].filter(vis);
+  if(inputs.some(e=>e.type==='password')||/\/challenge\/|\/pwd\b|\/signin\/v\d\/sl\//.test(location.pathname)||/verify it.s you|confirm it.s you|use your passkey|2-step verification|try another way|too many failed attempts|verifica que eres t[uú]|confirma que eres t[uú]|verificaci[oó]n en dos pasos/i.test(text))return {kind:'verify'};
+  if(inputs.some(e=>e.type==='email'||e.id==='identifierId'||e.type==='tel'))return {kind:'signed_out'};
+  if(/wants (?:to )?(?:access|additional access)|wants access to|select what .{1,60} can access|see, edit|quiere acceder|solicita acceso/i.test(text))return {kind:'access'};
+  if(/google will (?:share|allow)|to continue, google|by continuing, google|google compartir[aá]|google permitir[aá]/i.test(text)){
+    const go=[...document.querySelectorAll('button,[role=button]')].filter(vis).findIndex(e=>/^(?:continue|confirm|continuar|confirmar)$/i.test(String(e.innerText||'').trim()));
+    return {kind:'first_time',go};}
+  return {kind:'other'};
+};
+const wantedAccount=(list,want)=>{
+  const w=String(want||'').trim().toLowerCase();
+  if(!w)return list.length===1?list[0]:null;
+  const mail=list.filter(a=>a.email===w);if(mail.length===1)return mail[0];
+  return null;
+};
+// One request of the owner's: pick the account in Chrome's box; when no box is open, press Google's button first and answer what opens.
+async function continueAs(page,step,{effect,opened,until}){
+  const G=googleIdp(),context=page.context(),want=String(step.account||'').trim().toLowerCase(),first=step.first_time_ok===true;
+  const tab=(await tabInfo(page)).targetId||'';let shown=await boxOf(tab),win=null,picked='',pickedAt=0,who=null,pressed=false,began=false;
+  const onPage=p=>{if(!win)win=p;};context.on('page',onPage);
+  const start=()=>{if(!began){began=true;effect();}};
+  // Google's window is this step's own business: it is not a tab the site opened for the session
+  const forget=()=>{for(let i=opened.length-1;i>=0;i--)if(opened[i]===win)opened.splice(i,1);};
+  const shut=async()=>{if(win&&!win.isClosed())await win.close().catch(()=>{});};
+  const out=(status,more={})=>({status,pressed_button:pressed,...(who?{email:who.email,name:who.name||''}:{}),...more});
+  try{
+    if(!shown){
+      await sleep(350);shown=await boxOf(tab);
+      if(!shown){
+        const g=await page.evaluate(GOOGLE_BUTTON,G).catch(()=>'');
+        if(!g)return out('no_box');
+        const loc=page.locator('[data-procurator-g="1"]').first();
+        await loc.scrollIntoViewIfNeeded({timeout:3000}).catch(()=>{});
+        start();pressed=true;await loc.click({timeout:6000});
+      }
+    }
+    const from=page.url(),t0=Date.now();let tile=0,went=0,agreed=0;
+    while(Date.now()<until){
+      await sleep(250);
+      const b=win?null:await boxOf(tab);
+      if(b&&b.dialogId!==picked){
+        const v=boxView(b,page.url());
+        if(v.type==='ConfirmIdpLogin')return out('stopped',{reason:'google_signed_out',box:v});
+        if(v.type==='AutoReauthn'){who=v.accounts[0]||who;picked=b.dialogId;pickedAt=Date.now();continue;}
+        if(v.type!=='AccountChooser')return out('stopped',{reason:'google_error',box:v});
+        const mine=v.accounts.filter(a=>a.google);
+        if(!mine.length)return out('stopped',{reason:'not_google',box:v});
+        if(!v.for_this_site)return out('stopped',{reason:'other_site',box:v});
+        const a=wantedAccount(mine,want);
+        if(!a)return out('stopped',{reason:want?'account_not_there':'which_account',box:v});
+        if(!a.used_here&&!first)return out('stopped',{reason:'first_time',box:v,email:a.email,name:a.name});
+        start();who=a;picked=b.dialogId;pickedAt=Date.now();
+        const r=await askWatch({cmd:'pick',tab,dialog:b.dialogId,index:a.index,email:(b.accounts||[])[a.index].email},8000);
+        if(!r||!r.ok)return out('stopped',{reason:'box_changed'});
+        continue;
+      }
+      if(win){
+        forget();
+        if(win.isClosed()){went=went||Date.now();if(Date.now()-went>1200)return out('continued');continue;}
+        if((tile||agreed)&&page.url()!==from)return out('continued',{window_open:true});   // the site went on; its window is still there
+        const o=originOfUrl(win.url());
+        if(!o||o==='null')continue;
+        if(o!==G){                                    // Google sent the window on: the site finishes in it and closes it, or keeps it
+          went=went||Date.now();if(Date.now()-went>6000)return out('continued',{window_open:true});continue;}
+        const g=await win.evaluate(GOOGLE_SCREEN).catch(()=>null);
+        if(!g||g.kind==='other')continue;
+        if(g.kind==='chooser'){
+          if(tile){if(Date.now()-tile>12000)return out('stopped',{reason:'google_did_not_finish',window_open:true});continue;}
+          const a=wantedAccount(g.tiles,want);
+          if(!a){const accounts=g.tiles.map(x=>({email:x.email}));await shut();return out('stopped',{reason:want?'account_not_there':'which_account',accounts});}
+          who={email:a.email};tile=Date.now();start();
+          await win.locator('[data-identifier]').nth(a.index).click({timeout:5000}).catch(()=>{});
+          continue;}
+        if(g.kind==='first_time'){
+          if(!first){await shut();return out('stopped',{reason:'first_time'});}
+          if(agreed){if(Date.now()-agreed>12000)return out('stopped',{reason:'google_did_not_finish',window_open:true});continue;}
+          if(!(g.go>=0))return out('stopped',{reason:'google_wants_the_owner',window_open:true});
+          start();agreed=Date.now();
+          await win.evaluate(i=>{const vis=e=>{const r=e.getClientRects();if(!r.length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&r[0].width>8&&r[0].height>8;};
+            const b=[...document.querySelectorAll('button,[role=button]')].filter(vis)[i];if(b)b.click();},g.go).catch(()=>{});
+          continue;}
+        if(g.kind==='access'){await shut();return out('stopped',{reason:'google_asks_access'});}
+        return out('stopped',{reason:g.kind==='signed_out'?'google_signed_out':'google_wants_the_owner',window_open:true});
+      }
+      if(pickedAt){                                   // the box was answered: the page moves on by itself, or takes a moment
+        if(page.url()!==from||Date.now()-pickedAt>4000)return out('continued');
+        continue;}
+      if(originOfUrl(page.url())===G){                // the site's own button took this tab to Google
+        return out('stopped',{reason:'google_in_this_tab'});}
+      if(Date.now()-t0>15000)return out('stopped',{reason:'nothing_opened'});
+    }
+    return out(pickedAt||tile?'continued':'stopped',pickedAt||tile?{}:{reason:'nothing_opened'});
+  }finally{
+    context.off('page',onPage);if(win)forget();
+    await page.evaluate(()=>{for(const e of document.querySelectorAll('[data-procurator-g]'))e.removeAttribute('data-procurator-g');}).catch(()=>{});
+  }
+}
+// What a page read adds: the box that stands over the page now.
+async function lookForBox(page){
+  let on='';try{on=new URL(page.url()).protocol;}catch{}
+  if(!/^https?:$/.test(on))return {};
+  if(!RUN.input||!RUN.input.box_socket)return {};
+  const b=await boxOf((await tabInfo(page)).targetId||'');
+  return b?{chrome_box:boxView(b,page.url())}:{};
+}
+// 0.50.0 (Dec 27; the owner: "automatically and without user input accept and close the cookie consent banner on all pages"): a cookie
+// notice is accepted and gone before the page is read, in code: no card, no model call, no question. COOKIE_BUTTON runs INSIDE THE
+// BROWSER (nothing from this file's scope) in the page and in a consent service's own frame, and returns the one button to press:
+//   · the button of a consent service known by its id, or
+//   · a button whose own words accept, understand or close, in a box that speaks of cookies and is a layer over the page or is
+//     named after cookies or consent.
+// Never a box that asks for anything else: one with a field to type in, a tick box that is not about cookies, a question about age,
+// or words that agree to terms (such a box is only closed with its own X). Never a link to another page. Each button is tried twice at most.
+const COOKIE_BUTTON=()=>{
+  const deep=(sel,root=document)=>{const out=[],roots=new Set();const walk=r=>{if(roots.has(r)||roots.size>400)return;roots.add(r);for(const e of r.querySelectorAll(sel))out.push(e);for(const h of r.querySelectorAll('*'))if(h.shadowRoot)walk(h.shadowRoot);};walk(root);return out;};
+  const up=n=>n.parentElement||(n.getRootNode&&n.getRootNode().host)||null;
+  const seen=e=>{const r=e.getBoundingClientRect();if(!(r.width>2&&r.height>2)||r.bottom<=0||r.right<=0||r.top>=innerHeight||r.left>=innerWidth)return false;const s=getComputedStyle(e);if(s.visibility==='hidden'||s.display==='none'||s.pointerEvents==='none')return false;
+    for(let n=e,d=0;n&&d<30;n=up(n),d++)if(Number(getComputedStyle(n).opacity)<0.05)return false;return true;};
+  const tried=window[Symbol.for('owner.cookies')]||(Object.defineProperty(window,Symbol.for('owner.cookies'),{value:new WeakMap(),enumerable:false}),window[Symbol.for('owner.cookies')]);
+  const usable=e=>!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&seen(e)&&(tried.get(e)||0)<2;
+  const take=e=>{tried.set(e,(tried.get(e)||0)+1);return e;};
+  const KNOWN='#onetrust-accept-btn-handler,#accept-recommended-btn-handler,#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll,#CybotCookiebotDialogBodyButtonAccept,#CybotCookiebotDialogBodyLevelButtonAccept,#truste-consent-button,#didomi-notice-agree-button,[data-testid="uc-accept-all-button"],.fc-cta-consent,#hs-eu-confirmation-button,.osano-cm-accept-all,.iubenda-cs-accept-btn,#axeptio_btn_acceptAll,.cmplz-accept,#wt-cli-accept-all-btn,#cookie_action_close_header,.cky-btn-accept,#ccc-recommended-settings,.t-acceptAllButton,[data-cookiefirst-action="accept"],#shopify-pc__banner__btn-accept,.cc-window .cc-allow,.cc-window .cc-dismiss,.qc-cmp2-summary-buttons button[mode="primary"],#sp-cc-accept,.cookie-notice-container #cn-accept-cookie';
+  for(const e of deep(KNOWN))if(usable(e))return take(e);
+  const label=e=>String(e.innerText||e.value||'').replace(/\s+/g,' ').trim()||String(e.getAttribute('aria-label')||e.title||'').replace(/\s+/g,' ').trim();
+  const YES=[
+    /^(?:yes,? )?(?:i )?(?:accept|agree|allow|consent|approve|enable)(?: to)?(?: (?:all|the|use|of|our|these|optional|additional|recommended|cookies?|settings|tracking|and|&|close|continue|proceed|everything))*[.!]?$|^(?:accept|agree|allow)(?: all)?(?: cookies)?,? (?:and|&) (?:close|continue|proceed)$|^(?:s[ií],? )?(?:acept(?:ar|o)|permit(?:ir|o)|estoy de acuerdo|de acuerdo)(?: (?:todas?|todos?|las|el|uso|de|cookies|y|cerrar|continuar))*$|^(?:tout accepter|accepter|j['’]accepte|autoriser)(?: (?:tout|tous|toutes|les|cookies|et|fermer|continuer))*$|^(?:alle[ns]? )?(?:cookies )?(?:akzeptieren|zulassen|erlauben|zustimmen|annehmen)$|^(?:ich )?(?:akzeptiere|stimme zu)$|^accett(?:a|o)(?: (?:tutti|tutto|i|cookie|e|chiudi|continua))*$|^(?:aceitar|aceito|permitir|concordo)(?: (?:todos|tudo|os|cookies|e|fechar|continuar))*$|^(?:alles? |alle cookies )?(?:accepteren|toestaan)$|^akkoord$/i,
+    /^(?:ok(?:ay)?|got it|i understand|understood|i['’]m ok with (?:that|this|cookies)|that['’]s (?:ok|fine)|sounds good|sure|entendido|vale|d['’]accord|verstanden|einverstanden|ho capito|entendi)[.!,]?(?: thanks?(?: you)?)?[.!]?$/i,
+    /^(?:close|dismiss|hide|continue|cerrar|continuar|fermer|schlie(?:ß|ss)en|chiudi|fechar|sluiten|[x×✕✖✗]|(?:close|dismiss|hide) (?:this |the )?(?:cookie |cookies |consent |privacy )?(?:banner|notice|message|dialog|popup|pop-up|bar|cookies))$/i];
+  const COOKIE=/\bcookies?\b|tracking technolog|galletas inform/i,NAMED=/cookie|consent|gdpr|ccpa|\bcmp\b/i;
+  const TERMS=/(?:agree|accept|consent|acept\w*|acuerdo)(?:ing|s)?(?: to| with| con)? (?:our |the |these |los |nuestros )?(?:terms|conditions|user agreement|membership agreement|license|t[eé]rminos|condiciones)/i;
+  const AGE=/\b(?:18|19|21)\+|\b(?:over|under|at least|mayor(?:es)? de) (?:the age of )?(?:13|16|18|19|21)\b|years of age|date of birth/i;
+  const KIND=/cookie|necessary|essential|required|functional|performance|analytic|statistic|preference|marketing|targeting|advertis|personali[sz]|social media|necesari|funcional|rendimiento|an[aá]li|publicidad/i;
+  let best=null,at=9;
+  for(const e of deep('button,[role="button"],input[type="button"],input[type="submit"],a')){
+    if(e.tagName==='A'&&!/^(?:#.*|javascript:.*)?$/i.test(e.getAttribute('href')||''))continue;
+    const said=label(e);if(!said||said.length>60)continue;
+    const rank=YES.findIndex(r=>r.test(said));if(rank<0||rank>=at||!usable(e))continue;
+    // the box: the smallest one around the button that speaks of cookies and lies over the page, or carries such a name
+    let box=null,layer=false,named=false,text='';
+    for(let n=up(e),d=0;n&&n!==document.body&&n!==document.documentElement&&d<14;n=up(n),d++){
+      const cs=getComputedStyle(n),t=String(n.innerText||'');
+      if(t.length>6000)break;
+      if(cs.position==='fixed'||cs.position==='sticky'||(cs.position==='absolute'&&Number(cs.zIndex)>0)||n.tagName==='DIALOG'||/dialog/.test(n.getAttribute('role')||''))layer=true;
+      if(NAMED.test(n.id+' '+String(n.getAttribute('class')||'')+' '+(n.getAttribute('aria-label')||'')+' '+n.tagName+' '+(n.getAttribute('data-testid')||'')))named=true;
+      if(t.length>=25&&COOKIE.test(t)&&(layer||named)){box=n;text=t;break;}
+    }
+    // a consent service's frame holds nothing but the notice
+    if(!box&&window!==window.top){const t=String(document.body&&document.body.innerText||'');if(t.length>=25&&t.length<9000&&COOKIE.test(t.slice(0,3000))&&NAMED.test(location.href)){box=document.body;text=t;}}
+    if(!box||AGE.test(text))continue;
+    if(rank<2&&TERMS.test(text))continue;
+    if(deep('input,textarea,select,[contenteditable="true"]',box).some(f=>{
+      if(!seen(f)&&f.type!=='checkbox')return false;
+      if(/^(?:button|submit|reset|hidden|image)$/.test(f.type||''))return false;
+      if(f.type==='checkbox'||f.type==='radio'){const l=[...(f.labels||[])].map(x=>x.innerText).join(' ')||f.getAttribute('aria-label')||f.name||f.id||'';return !KIND.test(l+' '+f.name+' '+f.id);}
+      return true;}))continue;
+    best=e;at=rank;if(!at)break;
+  }
+  return best?take(best):null;
+};
+const COOKIE_FRAME=/consent|cookie|privacy-mgmt|privacymanager|trustarc|truste|onetrust|quantcast|didomi|usercentrics|cookiebot|sp_message|cmp|gdpr/i;
+const COOKIE_WORDS=/cookie|consent|gdpr|privacy|acept|accept/i;
+const COOKIE_STEP=/cookie|consent|accept|agree|allow|reject|decline|necessary|preferences|settings|understand|got it|acept|rechaz/i;
+// Presses the page's cookie notice away. Returns the words of the button that was pressed, or null. Never throws: a page whose notice
+// stays is read with it, as before.
+async function closeCookies(page,deadline=Date.now()+8000){
+  let on='';try{on=new URL(page.url()).protocol;}catch{}
+  if(!/^https?:$/.test(on))return null;
+  let pressed=null;
+  for(let round=0;round<3&&Date.now()<deadline-1500;round++){
+    let hit=null;
+    for(const f of page.frames()){
+      if(f!==page.mainFrame()&&!COOKIE_FRAME.test(f.url()+' '+f.name()))continue;
+      const h=await within(f.evaluateHandle(COOKIE_BUTTON),2500).catch(()=>null),e=h&&h.asElement&&h.asElement();
+      if(e){hit=e;break;}
+      if(h&&h.dispose)h.dispose().catch(()=>{});
+    }
+    if(!hit)break;
+    const since=Date.now(),said=await hit.evaluate(e=>String(e.innerText||e.value||e.getAttribute('aria-label')||e.title||'').replace(/\s+/g,' ').trim().slice(0,60)).catch(()=>'');
+    try{await hit.click({timeout:1500,noWaitAfter:true});}catch{await hit.evaluate(e=>{if(e.isConnected)e.click();}).catch(()=>{});}
+    let gone=false;for(const until=Date.now()+1500;Date.now()<until&&!gone;){gone=await within(hit.evaluate(e=>{const r=e.getBoundingClientRect(),s=e.isConnected&&getComputedStyle(e);return !e.isConnected||!(r.width>0&&r.height>0)||s.visibility==='hidden'||r.top>=innerHeight||r.bottom<=0||Number(s.opacity)<0.05;}),1000).catch(()=>true);if(!gone)await page.waitForTimeout(100).catch(()=>{});}
+    hit.dispose().catch(()=>{});
+    // some sites load the page again once the answer is given
+    await page.waitForLoadState('domcontentloaded',{timeout:Math.max(500,Math.min(6000,deadline-Date.now()))}).catch(()=>{});
+    await quiet(page,since,{wait:'frame',limit:Math.max(300,Math.min(2500,deadline-Date.now()))}).catch(()=>{});
+    if(gone){pressed=said||'close';break;}
+  }
+  return pressed;
+}
 // 0.47.0: how a site's own dialog is answered. alert: OK (it only informs; its text is reported, often a validation message).
 // confirm, prompt and beforeunload: OK once, only on an operation the server marked dialog_ok (an approved final or commit step),
 // and never when the box names another action (delete, cancel an order or account, a payment or an amount); otherwise Cancel
 // ("Stay on page"), which commits nothing, and the text goes back so the owner can approve that exact box.
-const DIALOG_OTHER_ACTION=/\b(?:delet\w*|remov\w*|cancel\s+(?:your\s+|the\s+|this\s+)?(?:order|appointment|booking|reservation|subscription|account|membership|claim|request)|close\s+(?:your\s+|the\s+)?account|unsubscrib\w*|transfer|refund|pay(?:ment)?|charg\w*|purchas\w*|buy)\b|[$€£]\s?\d/i;
+const DIALOG_OTHER_ACTION=/\b(?:delet\w*|remov\w*|cancel\s+(?:your\s+|the\s+|this\s+)?(?:order|appointment|booking|reservation|subscription|account|membership|claim|request)|close\s+(?:your\s+|the\s+)?account|unsubscrib\w*|transfer|refund|pay(?:ment)?|charg\w*|purchas\w*|buy)\b/i;   // 0.50.0: an amount alone ("apply for the $168/hr role?") is no longer a reason
 function dialogRule(type,message,input,log){
   if(type==='alert')return 'ok';
   const allowed=input&&input.operation==='act'&&input.dialog_ok===true;
@@ -2975,7 +3366,15 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       if(text==='browserbase-solving-started')solve.active=true;
       else if(['browserbase-solving-finished','browserbase-solving-errored'].includes(text))solve.active=false;
     });
-    const read=()=>readableSnapshot(page,solve,{read:()=>snapshot(page,{projectScope:!!input.project_scope,projectPreview:['project_file','claude_sources','claude_file'].includes(input.operation)}),waitMs:Math.min((input.wait_seconds??(input.operation==='init'?30:15))*1000,Math.max(0,deadline-Date.now()-4000))});
+    // 0.50.0: a cookie notice is accepted before the page is read, and again when it came up while the page loaded (closeCookies).
+    let cookies=null;const cookieTime=()=>Math.min(Date.now()+8000,deadline-15000);
+    const read=async()=>{
+      if(input.cookies!=='off')cookies=await closeCookies(page,cookieTime())||cookies;
+      let got=await readPage();
+      if(input.cookies!=='off'&&!cookies&&!/^verif/.test(got.readiness?.state||'')&&(COOKIE_WORDS.test(got.text||'')||(got.overlays||[]).some(o=>o.kind==='cookie_banner'))){cookies=await closeCookies(page,cookieTime());if(cookies)got=await readPage();}
+      if(cookies)got.cookie_banner={closed:true,button:cookies};
+      return got;};
+    const readPage=()=>readableSnapshot(page,solve,{read:()=>snapshot(page,{projectScope:!!input.project_scope,projectPreview:['project_file','claude_sources','claude_file'].includes(input.operation)}),waitMs:Math.min((input.wait_seconds??(input.operation==='init'?30:15))*1000,Math.max(0,deadline-Date.now()-4000))});
     const originOK=()=>input.practice?page.url()==='about:blank':inScope(input,page.url());
     if(input.operation==='owner_state'||input.operation==='owner_choose'||(input.with_state&&(input.operation==='owner_login'||input.operation==='owner_code'))){
       // 0.34.4 sign-in card: each owner step answers with what the page asks for next. Owner-only, like the steps below.
@@ -3563,7 +3962,10 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
     // since it attached), up to 4 s; a read with nothing out costs nothing more.
     if(input.operation==='snapshot'&&!scrolled&&!shown){const t=TRACK.get(page);
       if(t&&[...t.inflight.values()].some(x=>x.doc||Date.now()-x.at<LONG_POLL_MS)){phase('wait_page');RUN.pending=await pageWait(page,Date.now()-2000,Math.max(500,Math.min(4000,deadline-Date.now()-15000)),150);}}
-    phase('snapshot_before');let before=input.operation==='act'?await snapshot(page):await read();
+    phase('snapshot_before');
+    // 0.50.0: a notice that came up after the page was reviewed would lie over the button; not when the step itself is about cookies.
+    if(input.operation==='act'&&input.cookies!=='off'&&Array.isArray(input.steps)&&!input.steps.some(x=>COOKIE_STEP.test(String(x?.control?.label||''))))await closeCookies(page,cookieTime());
+    let before=input.operation==='act'?await snapshot(page):await read();
     if(extras&&(input.operation==='snapshot'||input.operation==='init'))before.driver=DRIVER_VERSION;
     if(RUN.pending&&Number(input.proto)>=PROTO_PENDING&&(input.operation==='snapshot'||input.operation==='init'))before.pending={...RUN.pending,note:PENDING_NOTE};
     let wholeText=null;
@@ -3591,6 +3993,8 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
         ...(!found.total&&!frames.length&&wholeText===null?{note:'Not in what is loaded now. Results that load as the page scrolls were not searched: repeat with scroll=all.'}:{})};
       if(shown&&shown.shown&&typeof before.visible_text!=='string')before.visible_text=await page.evaluate(VISIBLE_TEXT).catch(()=>'');
     }
+    const boxes40=extras&&Number(input.proto)>=PROTO_BOX;
+    if(boxes40&&(input.operation==='snapshot'||input.operation==='init'))Object.assign(before,await lookForBox(page));
     if(input.operation!=='act')return {ok:true,snapshot:before};
     if(input.operation==='act') {
       // 0.20.7 (Nov 7 browser batteries): routine steps (typing, choosing, navigate/neutral clicks, navigation) were rejected as
@@ -3699,6 +4103,9 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
             const loc=await locatorFor(page,live);effect();await loc.press(step.key,{timeout:8000});
           } else {effect();await page.keyboard.press(step.key);}
           if(step.key==='Enter')clicked=true;   // a search sent with Enter may open results or a document like a click
+        } else if(step.kind==='account_box') {
+          // 0.50.0: "Continue as NAME" in Chrome's own box, or behind Google's button
+          var accountBox=await continueAs(page,step,{effect,opened,until:Math.min(Date.now()+30000,deadline-14000)});
         } else if(step.kind==='upload') {
           // Phase 6: an owner-approved file, read from the broker inbox, attached under its own name.
           const file=inboxPath(step.file_path,'.bin');if(!file)throw new Error('Manual input required');
@@ -3738,6 +4145,16 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
           const loc=await locatorFor(page,live);
           if(step.kind==='fill'){effect();const f=await fillReviewedField(loc,step.value,live);fills.push({ref:live.ref,ok:f.ok,method:f.method,...(f.unreadable?{unreadable:true}:{})});}
           else if(step.kind==='select'){effect();const method=await chooseOption(page,loc,live,step.value);fills.push({ref:live.ref,ok:true,method});}
+          else if(step.kind==='click'&&live.scripted){
+            // 0.49.0: an element the page handles with a script. Brought into view, pressed once with the real mouse on its own
+            // words (SAFE_POINT), never on a real control inside it. Playwright still refuses when something else is on top.
+            await loc.evaluate(e=>e.scrollIntoView({block:'center',inline:'nearest'})).catch(()=>{});
+            const at=await loc.evaluate(SAFE_POINT);
+            if(!at)throw new Error('Scripted control is covered: another element intercepts pointer events at every point of it');
+            effect();
+            try{await loc.click({position:at,timeout:15000});}
+            catch(clickError){if(REBUILT.test(String(clickError?.message||'')))withdraw('detached_before_click');throw clickError;}
+          }
           else if(step.kind==='click'){
             // Trial runs Playwright's actionability checks without clicking: a
             // covered/hidden button fails here and is reported as not clicked.
@@ -3799,7 +4216,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
           const away=await leftSite(step);
           if(away){context.off('page',onNewTab);
             let host='';try{host=new URL(away).hostname;}catch{}
-            return {ok:false,kind:'left_site',...(RUN.tabLimit?{tab_limit:true}:{}),url:String(away).slice(0,600),host:host.slice(0,120),new_tab:originOK(),steps_done:stepsDone+1,...(kept?{tab_kept:true,tab:kept.tab}:{}),...closedTabs()};}
+            return {ok:false,kind:'left_site',...(RUN.tabLimit?{tab_limit:true}:{}),url:String(away).slice(0,600),host:host.slice(0,120),new_tab:originOK(),steps_done:stepsDone+1,...(kept?{tab_kept:true,tab:kept.tab}:{}),...(typeof accountBox!=='undefined'&&accountBox?{account_box:accountBox}:{}),...closedTabs()};}
         }
         if(!originOK())throw new Error('Origin changed after action');
         stepsDone++;
@@ -3833,6 +4250,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       after.downloads=docs.map(d=>({name:d.name,bytes:d.bytes||0,pages:d.pages||0,read:!d.error,saved_as:d.saved||null,error:d.error||null}));
       after.text=downloadText(docs,downloads)+'\n\n'+after.text;
     }
+    if(boxes40)Object.assign(after,await lookForBox(page));
     if(input.operation!=='act')return {ok:true,snapshot:after};
     // Validator signal: what observably changed because of this action.
     const ids=x=>new Set(x.controls.map(c=>c.stable_id));const b=ids(before),a=ids(after);
@@ -3848,7 +4266,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
     // 0.45.9 (web 0.55.1, R3-A): typing whose entry could not be read back (the box was replaced as it was typed into) is not done:
     // reported as incomplete ("page changed"), so the server re-reads the page and the entry is redone, never counted as typed.
     if(input.operation==='act'&&fills.some(f=>f.unreadable))return {ok:false,kind:'fields_incomplete',reason:'page_changed',steps_done:stepsDone,fills,snapshot:after,...closedTabs()};
-    return {ok:true,snapshot:after,progress:changes,fills,...closedTabs()};
+    return {ok:true,snapshot:after,progress:changes,fills,...(typeof accountBox!=='undefined'&&accountBox?{account_box:accountBox}:{}),...closedTabs()};
   } catch(error){if(process.env.PROCURATOR_DEBUG)console.error("DEBUG",error?.stack);
     const notDispatched=input.operation==='act'&&effects===0&&stage!=='snapshot_after';
     // Typing and dropdown choices (no clicks, no navigation) that stopped midway submitted nothing:
@@ -3899,7 +4317,7 @@ const WELL_FORMED=(k,v)=>typeof v==='string'?wellFormed(v):v;
 // the operation; any other box is held for the person at the screen, never answered by itself. Lines in: {"cmd":"after_ok",
 // "until":ms} and {"cmd":"answer","id":N,"accept":bool}. Lines out: {"event":"dialog"|"closed"|"answered"|"ready"|"lost",...}.
 async function watchDialogs(connectUrl,{connect=(url,o)=>chromium.connectOverCDP(url,o),write=l=>process.stdout.write(JSON.stringify(l,WELL_FORMED)+'\n'),
-  input=process.stdin,now=Date.now,checkEvery=2000,onLost=()=>process.exit(4)}={}){
+  input=process.stdin,now=Date.now,checkEvery=2000,onLost=()=>process.exit(4),boxSocket='',fresh=true}={}){
   const browser=await connect(connectUrl,{timeout:25000});
   const context=browser.contexts()[0];if(!context)throw new Error('No browser context');
   const held=new Map();let n=0,okUntil=0,tick=null;const okLog=[];
@@ -3937,11 +4355,12 @@ async function watchDialogs(connectUrl,{connect=(url,o)=>chromium.connectOverCDP
       }
     }
   });
+  const boxes=boxSocket?await watchBoxes(context,boxSocket,{fresh,write}).catch(()=>null):null;   // 0.50.0: Chrome's account box
   write({event:'ready',version:DRIVER_VERSION});
-  return {browser,held};
+  return {browser,held,boxes};
 }
 if(require.main===module&&process.argv[2]==='--watch'){
- watchDialogs(String(process.argv[3]||'')).catch(e=>{process.stdout.write(JSON.stringify({event:'lost',why:String(e?.message||e).slice(0,160)})+'\n',()=>process.exit(5));});
+ watchDialogs(String(process.argv[3]||''),{boxSocket:String(process.argv[4]||''),fresh:process.argv[5]!=='again'}).catch(e=>{process.stdout.write(JSON.stringify({event:'lost',why:String(e?.message||e).slice(0,160)})+'\n',()=>process.exit(5));});
 }
 else if(require.main===module){
  RUN.letGo=true;   // 0.45.10: one operation, then this process ends
@@ -3987,4 +4406,4 @@ else if(require.main===module){
 // 0.38.6: exported for runner.scope.test.cjs, which asks each for its own source and proves it names no
 // module constant. A function sent to the browser cannot see Node scope; 0.38.5 shipped one that did.
 const BROWSER_SIDE={OUTLOOK_ROWS,OUTLOOK_STATE,OUTLOOK_SCROLL,OUTLOOK_POINT,OUTLOOK_UNFOLD,OUTLOOK_MESSAGE,DOM_QUIET,PAGE_TEXT,PANELS,PANEL_BY_ID,PANEL_INFO,PANEL_OP,PDF_BYTES,RESOLVE,SCROLLER,SCROLL_PARENT,SERIALIZE,SHOW_MATCH,VISIBLE_TEXT};
-module.exports={pageWait,trackPage,quiet,PROTO_PENDING,liveControl,watchDialogs,dialogRule,DIALOG_OTHER_ACTION,PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};
+module.exports={SAFE_POINT,pageWait,trackPage,quiet,PROTO_PENDING,liveControl,watchDialogs,dialogRule,DIALOG_OTHER_ACTION,PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};

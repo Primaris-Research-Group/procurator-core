@@ -3,7 +3,7 @@
 capability_route(site, intent) -> api | mcp | playbook | browse:cloud | browse:home | takeover, with the reason.
 Prefer a structured source over a browser whenever one exists:
 - flights: Duffel offer search (read-only; booking stays with the owner via the airline/agency site),
-- account balances: SimpleFIN Bridge (read-only, only if the owner connected it; banks are never browsed),
+- account balances: SimpleFIN Bridge (read-only, only if the owner connected it; banks are closed until he opens one),
 - Shopify stores: the Shop MCP connector,
 - sites marked never: the owner does it themselves (takeover);
 - everything else: a browser. 0.48.0: which one is the route planner's choice (routes.py through lanes.choose): a home
@@ -59,11 +59,11 @@ class Router:
             alternatives.append('travel_search_links + browser (prefer the PC for Expedia-group sites)')
         elif BALANCE.search(intent) and (rule['mode'] == 'never' or not host):
             if self.key('simplefin'):
-                route, reason = 'api', 'balances come read-only from SimpleFIN Bridge (account_balances); bank sites are never browsed'
+                route, reason = 'api', 'balances come read-only from SimpleFIN Bridge (account_balances); bank sites are closed until the owner opens one'
             else:
-                route, reason = 'takeover', 'banks are never browsed and SimpleFIN is not connected; the owner checks it themselves'
+                route, reason = 'takeover', 'bank sites are closed (the owner opens one with /sitepolicy SITE browser) and SimpleFIN is not connected; the owner checks it themselves'
         elif rule['mode'] == 'never':
-            route, reason = 'takeover', host + ' is never browsed by the assistant: ' + rule.get('reason', '')
+            route, reason = 'takeover', host + ' is closed to the assistant: ' + rule.get('reason', '')
         elif shopify and SHOP.search(intent):
             route, reason = 'mcp', host + ' is a Shopify store: use the Shop connector (search, cart, checkout link for them to pay)'
             alternatives.append('browse:cloud')
@@ -292,7 +292,7 @@ class Router:
     def balances(self, opener=urllib.request.urlopen):
         access = self.key('simplefin')
         if not access:
-            raise ValueError('Account balances need SimpleFIN Bridge connected on the server (bin/set-web-key.sh simplefin). Banks are never browsed.')
+            raise ValueError('Account balances need SimpleFIN Bridge connected on the server (bin/set-web-key.sh simplefin).')
         p = urllib.parse.urlsplit(access)
         if p.scheme != 'https' or not p.username:
             raise ValueError('The saved SimpleFIN access URL is not valid; set it again with bin/set-web-key.sh simplefin.')

@@ -66,7 +66,7 @@ class SlackViews:
                 'it cannot send, react or change anything.</p><div class="msg ok" id="slack-msg" role="status" aria-live="polite"%s>%s</div>'
                 '<p>In many workspaces an administrator has to approve the app first. What the assistant reads in Slack goes to your AI model, so connect the '
                 'workspace of an employer or a hospital only if they allow it.</p>%s'
-                '<details%s><summary><b>Connect a workspace</b></summary><ol class="setup-guide">'
+                '<details%s><summary><b>Connect a workspace</b></summary><ol class="steps">'
                 '<li><a href="%s" target="_blank" rel="noopener">Open Slack\'s create-app page, filled in ↗</a> Choose the workspace, check the summary (it asks for %d '
                 'permissions, all to read) and press Create.<details><summary>The page is not filled in?</summary><p>Choose Create New App, then From a manifest, and paste '
                 'this text:</p><button class="small" type="button" data-copy="slack-manifest">Copy</button><pre id="slack-manifest">%s</pre></details></li>'

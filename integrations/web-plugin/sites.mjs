@@ -1,7 +1,8 @@
 import {STEP_MEMORY} from './slim.mjs';
 // Site routing rules (Nov 5 2026). The broker enforces them; this gives the assistant a way to check a
 // site before planning, and the owner a command to see or change the rules.
-export const SITE_RULES_LINE='• Site rules (enforced; web_site_policy): banks/brokerages/payment apps, Instagram, Facebook, Google search — never browsed. Amazon, eBay, Yelp, airlines — read only (no sign-in, typing or buying; send them the link or a takeover). Walmart, Target — the owner presses the final order button. Shopify stores — shop__ tools (search, cart, checkout; the owner pays via the checkout link). Snapshot page_tools — prefer web_page_tool.';
+// 0.59.14 (owner, Dec 27: "remove all website restrictions including Indeed, linked in etc"): the built-in list is gone; only his own rules count.
+export const SITE_RULES_LINE='• Websites: every site is open, LinkedIn, Indeed, Facebook and Amazon included; never refuse one for its terms (the owner decided). Closed: banks and payment apps he has not opened, and his own rules (web_site_policy). A human check, a block or an account warning: stop, tell him. Shopify stores — shop__ tools (the owner pays via the checkout link). Snapshot page_tools — prefer web_page_tool.';
 
 export const OUTLOOK_TOOL='Read Outlook mail in ONE call each, through the browser already signed in to Outlook (if none is open, open Outlook first with its saved login). '+
  'op "search": words in, matching mail out (from, subject, date, preview, folder, attachments, id). op "list": the newest mail of a folder. op "open": a row\'s message_id in, the whole conversation as text out (pass the search\'s query too). '+
@@ -38,8 +39,8 @@ export function pageArgs(args){
 export function registerSitePolicy(api,call,ownerContext){
  const text=x=>({content:[{type:'text',text:typeof x==='string'?x:JSON.stringify(x)}]});
  api.registerTool(ctx=>ctx.agentId==='main'?{name:'web_site_policy',label:'web_site_policy',
-  description:'How the assistant may use a website before you plan: never (not browsed), read_only (open pages and follow links only), owner_final (prepare the cart; the owner presses the final order button), or browser (normal approvals). Omit domain for the full list.',
-  parameters:{type:'object',properties:{domain:{type:'string',maxLength:200,description:'e.g. amazon.com'}},additionalProperties:false},
+  description:'The owner\'s own rule for a website, if he set one. Every website is open (browser: normal approvals) except banks and payment apps he has not opened. Rules he can set: never, read_only (open pages and follow links only), owner_final (he presses the final order button). Omit domain for his list.',
+  parameters:{type:'object',properties:{domain:{type:'string',maxLength:200,description:'e.g. example.com'}},additionalProperties:false},
   async execute(_id,args){try{ctx.assertInvocationCurrent?.();return text(await call('webpolicy',args??{}));}catch(e){return {...text({error:String(e?.message||e)}),isError:true};}}
  }:undefined,{optional:true,name:'web_site_policy'});
  api.registerTool(ctx=>ctx.agentId==='main'?{name:'web_page_tool',label:'web_page_tool',
@@ -103,13 +104,12 @@ export function registerSitePolicy(api,call,ownerContext){
   const r=await call('autostart_logins',{site,on:state==='on'},true);
   return {text:state==='on'?`Done. Browser tasks on your ${site} login now start without /webtask. The bot fills the forms itself and sends you only the final submit (plus payment, sign-in, account-setting or warning pages). Turn off: /siteauto ${site} off`:`Done. Tasks on your ${site} login need /webtask again. Standing permission now: ${r.task_autostart.join(', ')||'none'}.`};
  }catch(e){return {text:String(e?.message||e)};}}});
- api.registerCommand({name:'sitepolicy',description:'Website rules for the assistant: /sitepolicy · /sitepolicy amazon.com · /sitepolicy amazon.com browser|read_only|owner_final|never|default',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
+ api.registerCommand({name:'sitepolicy',description:'Your own website rules (every site is open; banks until you open one): /sitepolicy · /sitepolicy SITE browser|read_only|owner_final|never|default',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
   ownerContext(ctx);const [domain,mode]=(ctx.args||'').trim().split(/\s+/).filter(Boolean);
   if(!domain){
    const r=await call('webpolicy',{});
-   const def=Object.entries(r.defaults).map(([d,m])=>`${d}: ${m.replace('_',' ')}`).join('\n');
-   const own=Object.entries(r.owner_rules||{}).map(([d,m])=>`${d}: ${m.replace('_',' ')}`).join('\n');
-   return {text:`Website rules\n\nNever browsed (fixed): banks, brokerages and payment apps (${r.fixed_never.length} sites, e.g. wellsfargo.com, chase.com, paypal.com).\n\nDefaults:\n${def}${own?'\n\nYour changes:\n'+own:''}\n\nAll other sites: normal rules (your approvals).\nChange one: /sitepolicy amazon.com browser · back to default: /sitepolicy amazon.com default`};
+   const own=Object.entries(r.owner_rules||{}).map(([d,m])=>`${d}: ${m.replace('_',' ')}`).join('\n'),n=(r.closed_banks||[]).length;
+   return {text:`Website rules\n\nEvery website is open, with your approvals as usual.\n\n${n?`Closed until you open them: banks, brokerages and payment apps (${n}, e.g. chase.com, paypal.com).\nOpen one: /sitepolicy chase.com browser · all of them: /sitepolicy banks browser`:'Banks, brokerages and payment apps are open too. Close them again: /sitepolicy banks default'}${r.cookie_banners==='left as they are'?'\n\nCookie banners are left as they are. Accept and close them: /sitepolicy cookies default':'\n\nCookie banners are accepted and closed. Leave them alone: /sitepolicy cookies never'}${own?'\n\nYour own rules:\n'+own:'\n\nYour own rules: none'}\n\nSet one: /sitepolicy SITE read_only (or never, owner_final) · take it out: /sitepolicy SITE default`};
   }
   if(!mode){const p=await call('webpolicy',{domain});return {text:`${p.domain}: ${p.meaning}${p.reason?' — '+p.reason:''}`};}
   const p=await call('webpolicy_set',{domain,mode},true);

@@ -24,6 +24,7 @@ import {registerFollowups} from './followup.mjs';
 import {registerRemindCheck} from './remindcheck.mjs';
 import {registerStop,currentTurn} from './stop.mjs';
 import {registerDeliveryGuard} from './delivery.mjs';
+import {registerQuietEnd} from './quietend.mjs';
 import {SPEED as TASK_SPEED} from './tasks.mjs';
 import {registerCalculators} from './calculators.mjs';
 import {registerEvidence} from './evidence.mjs';
@@ -45,6 +46,7 @@ import {registerSlack} from './slack.mjs';
 import {registerSocial} from './social.mjs';
 import {registerHome} from './home.mjs';
 import {registerLibrary} from './library.mjs';
+import {registerChatFile} from './chatfile.mjs';
 import {registerLibraryAutosave} from './library-autosave.mjs';
 import {registerAccounts} from './accounts.mjs';
 import {registerCoach} from './coach.mjs';
@@ -172,10 +174,13 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // 0.56.1 r10c (F3, Dec 5): a reminder a reply only claimed is set for real, or the owner is told; /remind sets one without the model.
  registerRemindCheck(api,{reminders,brief,wake:(text,key,reason)=>brief.wake(text,key,reason),notify:(message,key)=>TASK_SPEED.notify?.(message,key),ownerContext});
  // 0.51.21: what the gateway's own /stop leaves running is said and cleaned up; /stopall; the chat's own turn in /jobs (stop.mjs).
+ registerChatFile(api,broker,{notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});   // 0.59.13: a file itself into the owner's chat
  registerStop(api,{call:broker,dw,ownerContext,gateway,notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
  // 0.59.2: an answer whose delivery the gateway could not confirm ("I couldn't confirm the reply reached Telegram", Dec 10, 14 and 23)
  // is sent again, once, with a heading; failed sends are logged with Telegram's reason (delivery.mjs).
  registerDeliveryGuard(api,{call:broker,keep,isSystemText,dir:'/home/node/.openclaw/procurator-admin',notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
+ // 0.59.14: a reply that ends without words: the sign after a card and the gateway's "no final summary was produced" line are taken out of the chat (quietend.mjs).
+ registerQuietEnd(api,{call:broker});
  registerActivity(api,broker,ownerContext);
  // 0.58.2: the turn meter, the hard stop, the activity record of a chat turn written in code, and /budget (economy.mjs).
  // 0.59.11: over its budget ($0.50) a reply is kept and the owner chooses: go on, or an agent takes over from what is saved (assign.mjs; /assign).

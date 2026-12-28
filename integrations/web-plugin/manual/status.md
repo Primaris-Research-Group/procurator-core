@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.59.11)
+title: What is proven, tested and not proven (release 0.59.14)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -19,14 +19,14 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Dashboard (guide: /manual dashboard) | Partly proven | Dec 3 battery, findings fixed; security rows not run |
 | Approval fingerprints, owner-socket check | Tested | 0.55.2 |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
+| "Continue as YOU" (Google); cookie banners accepted | Tested | 0.59.14: real Chrome, stand-in pages; not live |
 | A reply over budget handed to an agent (`/assign`) | Tested | 0.59.11; not live |
 | PRESS AGAIN card; the page read again 5, 15 and 45 s after a press | Tested | 0.56.1: lab page in real Chrome; not live |
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
 | 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, Windows installer, heavy research asked first, fewer cards, locked-Mac pause | Tested | Not live; the lock pause simulated |
-| Page vision: a picture at full size | Tested | 0.57.0; no live medical image |
+| Page vision: a picture at full size; an offline machine's last check-in | Tested | 0.57.0; no live medical image |
 | Routines: fewer cards for an approved step (`/manual routines`) | Tested | 0.57.0: test pages; none run live |
-| Offline machine: last check-in, what was using it | Tested | 0.57.0 |
 | After the vault's password, verification finishes in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not live |
 | The vault opens its own browser without a first page read | Tested | 0.56.1; not yet live |
 | Page watch on the Mac and PC | Tested | 0.56.1: lab pages |
@@ -47,22 +47,21 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Slack, read only | Tested | Not live |
 | Text messages after `/smssend` | Not proven | |
 | Phone calls after `/callapprove` (summary, transcript) | Proven | Real calls in Nov |
-| Listen-in calls | Proven | Live by Nov 11 |
-| Phone menus (keypad presses) | Tested | |
+| Listen-in calls | Proven | Live by Nov 11 (keypad presses: tested) |
 | Calls and voicemail on a new server, in Spanish | Proven | Dec 23; orders by phone: tested |
 | Background tasks (`/jobs`), restart resume | Proven | Work-engine live gate passed (three tasks) |
 | Twelve agents, routing to background tasks | Tested | Runs inside every background task |
 | Spanish (`/language es`): chat, cards, installers, setup, dashboard | Partly proven | One new owner, Dec 22; no fluent review |
 | Task packets end to end, the Composer | Not proven | Never run end to end live |
-| Code builds on your Mac or PC | Not proven | No recent live build recorded |
-| Memory search, nightly summaries, matters | Tested | |
-| Reading ChatGPT and Claude project files | Proven | Live Nov 4 |
+| Code builds on your Mac or PC | Not proven | No recent live build |
+| Reading ChatGPT and Claude projects | Proven | Live Nov 4 |
 | Library autosave (files you send) | Proven | Live by Nov 11 |
-| Google Drive documents (whole-document reading) | Proven | Live reads in Nov |
+| Any file into the chat; memory search, nightly summaries, matters | Tested | |
+| Google Drive documents, read whole | Proven | Live in Nov |
 | Google by one sign-in (new server) | Tested | Calendar live Dec 23 |
-| Google Search (`/gsearch`) | Proven | Deploy test runs a live search |
+| Google Search (`/gsearch`) | Proven | Deploy test runs one live |
 | ChatGPT and Claude mirror (`/sync`), remote connector | Not proven | First live sync not recorded |
-| Library extras (Drive mirror, captions, encryption) | Tested | No real Drive mirror run recorded |
+| Library extras (Drive mirror, captions, encryption) | Tested | No real mirror run |
 
 ## Browsing
 | Feature | Status | Evidence / what is missing |
@@ -75,7 +74,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Open browser (any address) and 4 tabs | Tested | 0.54.3 to 0.54.5; live checks pending |
 | Hour grids (duty hours) | Not proven | Never run live |
 | Type-then-send on one card | Tested | 0.55.0 |
-| Never-list on every page and redirect, no social sign-in | Tested | 0.55.1 |
+| Closed websites, on every page and redirect | Tested | 0.55.1 |
 | Bot checks and CAPTCHAs | Limit | Never solved by PROCURATOR; you clear them |
 
 ## Sign-ins and the vault

@@ -108,7 +108,7 @@ class FilterTickTests(unittest.TestCase):
         t=tick('Red');ctx={'filled':0,'protected':False}
         self.assertFalse(filter_tick(t,{'url':SITE+'/checkout/shipping'},{},ctx))
         self.assertFalse(filter_tick(t,{'url':SITE+'/cart'},{},ctx))
-        self.assertFalse(filter_tick(t,{'url':SITE+'/c','detected_total':12.5},{},ctx))
+        self.assertTrue(filter_tick(t,{'url':SITE+'/c','detected_total':12.5},{},ctx))   # 0.59.14: a price on the page is no reason
         self.assertFalse(filter_tick(t,{'url':SITE+'/register'},{},ctx))
         self.assertFalse(filter_tick(t,{'url':SITE+'/c'},{'signup':True},ctx))
         self.assertFalse(filter_tick(t,{'url':SITE+'/c'},{},{'filled':1,'protected':False}),'travels with typed entries')

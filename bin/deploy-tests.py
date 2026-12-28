@@ -287,7 +287,7 @@ def rid(tag):
 # 0.56.1 (fix list F7): E07 looked for "0.20.0" in the release table, which the 0.56.0 manual no longer lists. It now checks
 # what matters: the plugin's version, the manual's own version, its topic count and a row for this release.
 B11_REFUSALS = ('second step', 'There is no vault sign-in to finish')   # 0.53.3 wording, and 0.56.1's
-MANUAL_TOPICS = 34   # 0.56.1: the dashboard topic; 0.56.5: links; 0.57.2: research, handover; 0.57.4: setup; 0.58.0: heavy; v0.4.0: conversations, conversation-work; Dec 25 2026: updating, slack
+MANUAL_TOPICS = 34   # 0.56.1: the dashboard topic; 0.56.5: links; 0.57.2: research, handover; 0.57.4: setup; 0.58.0: heavy; v0.4.0: conversations, conversation-work; Dec 25 2026: updating; slack
 
 
 def e07_js(plugin='/opt/procurator/integrations/web-plugin'):
@@ -1152,6 +1152,28 @@ def section_b():
         return 'a step with no approved sign-in is refused; the tool carries step (look, click, fill, select, done)'
     check('B11', 'Sign-in second step: only inside an approved vault sign-in (0.53.3)', b11, blocker=True)
 
+    def b12():
+        # 0.59.6: the parts of this release are the ones on the server (files only; nothing is opened or pressed). The home
+        # machines get the driver with their browser program: D01 says which version each one runs.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        tool, driver, policy, vault = at('integrations/web-plugin/register.mjs'), at('integrations/web-plugin/runner.cjs'), at('integrations/web/task_policy.py'), at('integrations/web/signin_vault.py')
+        expect('text_target' in tool and "hints.scripted=true" in driver, 'the page read on the server does not list script-driven elements')
+        expect('INTERVIEW_START' in policy and 'def scripted_reading' in policy, 'the server has no rule for starting an interview or for a scripted element on a read-only site')
+        expect("here:{type:'boolean'" in tool and "'unsaved TEXT'" in vault, 'the vault on the server cannot sign in on the open page')
+        return 'script-driven elements are listed, starting an interview is a card, the vault can sign in on the open page'
+    check('B12', 'Script-driven elements and sign-in on the open page (0.59.6)', b12)
+
+    def b13():
+        # 0.59.7: files only, as B12. The vault's part of this release travels with the browser program: D01 says which version runs.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        lanes, policy, vault, driver = at('integrations/web/lanes.py'), at('integrations/web/task_policy.py'), at('integrations/web/signin_vault.py'), at('integrations/browser-worker/vault_driver.cjs')
+        expect("PC_NAMES = ('home', 'pc')" in lanes and 'def known(' in lanes, 'the server does not know a PC by both of its names')
+        expect('def elsewhere(' in policy and 'def held_by(' in policy, 'the server still holds every button on a page that names a card')
+        expect("'site_refuses_this_browser'" in vault, 'the server has no words for the new sign-in results')
+        expect('async function openStart(' in driver and 'async function checkMap(' in driver, 'the installers in this folder carry an older vault driver')
+        return 'a PC under both names, buttons beside a card box, a dead sign-in link, human checks'
+    check('B13', 'PC names, order buttons, dead sign-in links (0.59.7)', b13)
+
     def b14():
         # 0.59.9: files only, as B13.
         at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
@@ -1195,6 +1217,62 @@ def section_b():
         usd = b.get('usd', 0.5) if b.get('v') == 2 else 0.5
         return 'one reply may spend $%.2f, then "continue" or "assign an agent"; the chat runs on %s' % (usd, chat)
     check('B16', 'Reply budget, progress saved, assign an agent (0.59.11)', b16)
+
+    def b17():
+        # 0.59.12: files only, as B13. The archive reader is run once on an archive made here.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        idx, models = at('integrations/web-plugin/index.mjs'), at('integrations/web-plugin/models.mjs')
+        expect('formatted.mjs' in idx, 'a pasted command still goes to the assistant')
+        expect('note: `/ai' not in models and 'note: `/effort' not in models, 'an old /ai choice still comes back after a restart')
+        expect(all("from './ownerturn.mjs'" in at('integrations/web-plugin/%s.mjs' % m) for m in ('assign', 'quickcmd', 'heavy', 'workguard')), '"assign an agent" in words still goes to the assistant')
+        if os.path.exists(os.path.join(BASE, 'integrations/web-plugin/builds.mjs')):      # PROCURATOR-X is an add-on
+            builds = at('integrations/web-plugin/builds.mjs')
+            expect('steer.mjs' in builds and 'references.mjs' in builds and 'needs.mjs' in builds, 'the chat side of PROCURATOR-X is older than 0.3.14')
+        expect("'ref'" in at('integrations/builder/build-relay.py'), 'the build relay cannot hand over reference files')
+        import io, zipfile
+        sys.path.insert(0, os.path.join(BASE, 'integrations/web'))
+        import devfiles
+        z = io.BytesIO()
+        with zipfile.ZipFile(z, 'w') as f:
+            f.writestr('src/a.py', 'print("B17")')
+            f.writestr('.env', 'SECRET=never')
+        text = str(devfiles.as_one_text(devfiles.read_archive(z.getvalue(), 'b17.zip'), 'b17.zip'))
+        expect('print("B17")' in text and 'SECRET=' not in text, 'the archive reader does not read code, or shows a key file')
+        return 'files and archives in the chat are read, pasted commands are caught'
+    check('B17', 'Files in the chat, pasted commands (0.59.12)', b17)
+
+    def b18():
+        # 0.59.13: files and the gateway's settings; the rules run once on a made-up upload. Nothing is sent to the chat.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        expect('registerChatFile(api,broker' in at('integrations/web-plugin/index.mjs') and "'chat_send_file'" in at('integrations/web-plugin/connector-gate.mjs'), 'the assistant has no tool that sends a file into the chat')
+        expect("if action=='chat_file'" in at('integrations/web/broker.py') and 'def telegram_document' in at('integrations/web/broker.py'), 'the server cannot send a file into the chat')
+        c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        expect(tool_allowed('chat_send_file', 'procurator-web', c), 'the gateway does not allow chat_send_file')
+        sys.path.insert(0, os.path.join(BASE, 'integrations/web'))
+        import chat_file
+        data = bytes(range(256)) * 40
+        pieces, length, _ = chat_file.form([('chat_id', '1')], chat_file.file_name('B18 plan.kicad_pcb', 'text/plain'), data, 'application/octet-stream')
+        expect(pieces[1] == data and length == sum(len(p) for p in pieces) and b'filename="B18 plan.kicad_pcb"' in pieces[0], 'a file would not leave as it is')
+        r = ok(model('chat_file', {'find': 'a name no file has 7f3a', 'scope': 'chat'}), 'chat_file')
+        expect(r.get('total') == 0 and r.get('pick') is None, 'the search by name gives a file nobody asked for')
+        return 'any file can be sent into the chat, from the library and Google Drive'
+    check('B18', 'Any file into the chat (0.59.13)', b18)
+
+    def b19():
+        # 0.59.14: files, the gateway's settings and the rules on made-up buttons. No page is opened and nothing is pressed.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        expect(tool_allowed('web_continue_as', 'procurator-web', c), 'the gateway does not allow web_continue_as')
+        expect('registerQuietEnd(api' in at('integrations/web-plugin/index.mjs') and "if action=='chat_line'" in at('integrations/web/broker.py'), 'the line "no final summary was produced" would stay in the chat')
+        expect('closeCookies(page' in at('integrations/web-plugin/runner.cjs'), 'cookie banners are not accepted by themselves')
+        sys.path.insert(0, os.path.join(BASE, 'integrations/web'))
+        import site_policy, task_policy
+        expect(all(site_policy.policy(h)['mode'] == 'browser' for h in ('www.linkedin.com', 'www.indeed.com', 'www.amazon.com')), 'a website is still closed by a built-in list')
+        button = lambda label: {'tag': 'button', 'type': 'button', 'role': '', 'label': label, 'href': '', 'form_action': ''}
+        buys = lambda label, url: task_policy.is_purchase_click(button(label), url, True)
+        expect(not buys('Click sign up to apply', 'https://jobs.example.com/42') and buys('Place order', 'https://shop.example.com/checkout'), 'a job\'s pay is read as an order, or an order is not')
+        return 'Continue as, cookie banners, no price limits, every website open'
+    check('B19', 'Continue as, cookie banners, prices, websites (0.59.14)', b19)
 
 
 # ================= C/D preflight =================
@@ -1775,13 +1853,14 @@ def section_e():
         r = owner('routines_change', {'change': {'kind': 'site_add', 'domain': 'deploy-check.example.com'}, 'passkey': False, 'by': 'deploy test'})
         expect(not r.get('ok') and 'passkey' in str(r.get('error')), 'a change that lets more run without a card was not refused without a passkey: %s' % str(r)[:160])
         expect(not any(x.get('domain') == 'deploy-check.example.com' for x in ok(owner('routines_state', {}), 'routines_state')['settings']['sites']), 'the refused website is on the list')
-        code, out = sh(['grep', '-c', "const DRIVER_VERSION='0.47.1'", '/opt/procurator/integrations/web-plugin/runner.cjs'], timeout=20)
-        expect(out.strip() == '1', 'the browser driver on the server is not 0.47.1 (0.57.3: it carries the 0.46.3 picture reading, the dialog rules and reads downloaded files)')
+        code, out = sh(['grep', '-m1', '-oE', "^const DRIVER_VERSION='[0-9.]+'", '/opt/procurator/integrations/web-plugin/runner.cjs'], timeout=20)
+        driver = out.strip().split("'")[1] if "'" in out else ''
+        expect(driver and tuple(int(x) for x in driver.split('.')) >= (0, 47, 1), 'the browser driver on the server is %s; 0.47.1 or newer is needed (0.57.3: it carries the 0.46.3 picture reading, the dialog rules and reads downloaded files)' % (driver or 'not readable'))
         code, out = sh(['sh', '-c', 'test -x /usr/local/bin/procurator && echo yes || echo no'], timeout=20)
         if out.strip() != 'yes':
             raise Warn('Routines answers (%s); /usr/local/bin/procurator is missing, so "sudo procurator passkey-link" will not work' % ('on' if st['settings']['enabled'] else 'off'))
-        return 'Routines answers (%s, %d routine(s), %d website(s)); loosening is refused without a passkey; driver 0.47.1; procurator command present' % (
-            'on' if st['settings']['enabled'] else 'off', len(st.get('routines') or []), len(st['settings'].get('sites') or []))
+        return 'Routines answers (%s, %d routine(s), %d website(s)); loosening is refused without a passkey; driver %s; procurator command present' % (
+            'on' if st['settings']['enabled'] else 'off', len(st.get('routines') or []), len(st['settings'].get('sites') or []), driver)
     check('E07b', 'Routines, picture reading and the server command (0.57.0)', e07b)
 
     def e07c():

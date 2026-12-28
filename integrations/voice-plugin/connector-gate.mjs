@@ -161,9 +161,11 @@ export const DIRECT_TOOLS = new Set([
   'web_task_prepare', 'web_task_review', 'web_task_get', 'web_task_step', 'web_task_complete', 'web_task_list',
   'web_task_playbook', 'web_site_policy', 'web_owner_facts',
   // sign-in
-  'web_vault_logins', 'web_vault_signin', 'web_site_logins',
+  'web_vault_logins', 'web_vault_signin', 'web_continue_as', 'web_site_logins',
   // reading and search
   'web_read', 'google_search', 'search_web',
+  // a file into the chat (0.59.13: behind the search the assistant did not look for it, and drafted an email)
+  'chat_send_file',
   // memory and the activity log
   'memory_search', 'memory_read', 'activity_report',
   // background work

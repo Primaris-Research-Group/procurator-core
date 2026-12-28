@@ -90,9 +90,9 @@ class BrokerTests(unittest.TestCase):
         self.assertIn('BROWSER ACTION REVIEW — ' + a['id'], msg)
         self.assertNotIn('PURCHASE', msg)
 
-    def test_paying_the_balance_is_still_a_purchase_over_the_cap(self):
-        with self.assertRaisesRegex(ValueError, r'\$557\.58, over the owner.s \$500\.00 per-purchase cap'):
-            self.prepare('vz-pay-1', 'e3')
+    def test_paying_the_balance_is_still_a_purchase_card(self):
+        a = self.prepare('vz-pay-1', 'e3'); self.b.call('review', {'id': a['id']})       # 0.59.14: any amount, and always his card
+        self.assertIn('PURCHASE APPROVAL', self.p.messages[-1]); self.assertEqual(self.p.acts, 0)
 
     def test_disconnect_is_prepared_as_a_commit(self):
         a = self.prepare('vz-disc-1', 'e4'); plan = json.loads(self.b.plan(a['id'])['plan'])

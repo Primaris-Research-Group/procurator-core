@@ -784,10 +784,6 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
         except Exception:
             cards = 0
         try:
-            cap = b.purchase_cap()
-        except Exception:
-            cap = None
-        try:
             siteauto = b.task_autostart()
         except Exception:
             siteauto = []
@@ -800,7 +796,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
         except Exception:
             models = None
         return {'model': self.model_info(), 'models': models, 'quiet_mode': bool(self.sessions.get('quiet_mode')), 'daily_budget_usd': self.sessions.get('daily_budget_usd'),
-                'purchase_cap_usd': cap, 'purchase_cards': cards, 'siteauto': siteauto, 'logins': logins, 'devices': self.sessions.devices(sid),
+                'purchase_cards': cards, 'siteauto': siteauto, 'logins': logins, 'devices': self.sessions.devices(sid),
                 'defaults': {'cadence': 240, 'hours': '07:00-21:00', 'max_parallel_packets': 2}}
 
     # ---------- API dispatch ----------
@@ -918,6 +914,9 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
                 return {'item': item, 'message': 'Note saved to %s.' % item['collection']}
             if len(parts) == 3 and parts[0] == 'library' and parts[2] == 'update':
                 return {'item': self.broker.call('library_update', {'item': parts[1], **{k: body.get(k) for k in ('collection', 'use_chat', 'use_packets', 'pinned', 'title')}}, True), 'message': 'Saved.'}
+            if len(parts) == 3 and parts[0] == 'library' and parts[2] == 'send':      # 0.59.13: the file itself into their Telegram chat
+                r = self.broker.call('chat_file', {'item': parts[1], 'scope': 'owner'}, True)
+                return {'sent': r.get('sent'), 'message': 'Telegram did not confirm. Look in the chat before you send it again.' if r.get('sent') == 'unknown' else 'It is in your Telegram chat.'}
             if parts == ['library', 'drive']:
                 r = self.broker.call('library_drive', {'op': body.get('op'), 'alias': body.get('alias') or None, 'value': body.get('value')}, True)
                 return {**r, 'message': {'on': 'Drive mirror on.', 'off': 'Drive mirror off. Copies already in Drive are left as they are.', 'sync': 'Copying existing files in the background.',
@@ -1511,13 +1510,13 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
         return ('<div class="grid">' + self.language_card().replace('%', '%%') + self.appearance_card(cookies) + '<section class="card"><h2>Chat model (now in use)</h2><div class="big">%s</div><div class="sub">fallback: %s</div><p class="sub">Read-only here. Switch in Telegram: <span class="tg">/ai</span> then /ai_sonnet · /ai_opus · /ai_sol · /ai_terra. Per-packet models are set on each packet\'s page.</p></section>%s'
                 '<section class="card"><h2>Pause packet work (quiet mode)</h2><p class="small">No packet work session starts while this is on. Browser tasks, calls and builds that are already running finish; your chat and builds you approve keep working.</p><div class="actions"><button class="%s" data-post="/settings" data-body=\'{"quiet_mode":%s}\'>%s</button></div></section>'
                 '<section class="card"><h2>Daily budget (pauses packet work)</h2><form class="inline" data-post="/settings" data-msg="#msg"><div><label>Assistant spend per day ($, blank = none)</label><input type="text" name="daily_budget_usd" aria-label="Daily budget in dollars" value="%s" style="width:120px"></div><button class="primary">Save</button></form><p class="sub">Warns you in Telegram at 80%% and pauses packet work sessions at 100%% (chat, calls and approved tasks continue).</p></section>'
-                '<section class="card"><h2>Purchases</h2><div class="kv"><b>Per-purchase cap</b><span>%s</span><b>Saved cards</b><span>%s</span></div><p class="sub">Change with <span class="tg">/spendcap AMOUNT</span> and <span class="tg">/spendcard</span> in Telegram. Card details are never shown here.</p></section>'
+                '<section class="card"><h2>Purchases</h2><div class="kv"><b>Cards it may use</b><span>%s</span></div><p class="sub">Every order comes to you as a card with its total. Limit it to certain cards with <span class="tg">/spendcard</span> in Telegram. Card details are never shown here.</p></section>'
                 '<section class="card"><h2>Saved logins and standing permission</h2><ul class="plain">%s</ul><p class="sub">Standing permission (tasks start without /webtask): %s. Change with <span class="tg">/siteauto NAME on</span> · <span class="tg">/siteauto NAME off</span>. Final submits are always reviewed.</p></section>'
                 '<section class="card"><h2>Defaults</h2><div class="kv"><b>Packet cadence</b><span>%d min</span><b>Waking hours</b><span>%s ET</span><b>Packets ticking at once</b><span>%d</span></div></section>'
                 '<section class="card wide"><h2>Dashboard devices (up to %d)</h2><ul class="plain">%s</ul><p class="sub">Sign out everywhere: <span class="tg">/panel logout</span> in Telegram.</p></section>'
                 + self.routines_settings_card().replace('%', '%%') + self.passkeys_html(sid).replace('%', '%%') + self.google_card(sid).replace('%', '%%') + self.slack_card(sid).replace('%', '%%') + self.connections_card().replace('%', '%%') + self.remote_connector_card().replace('%', '%%') + self.handover_settings_card().replace('%', '%%') + self.keys_card(sid).replace('%', '%%') + self.facts_card(sid).replace('%', '%%') + '</div>') % (
             esc(s['model']['label']), esc(', '.join(s['model']['fallbacks']) or 'none'), models_card, 'primary' if not s['quiet_mode'] else 'danger', 'false' if s['quiet_mode'] else 'true', 'Turn quiet mode off' if s['quiet_mode'] else 'Turn quiet mode on',
-            ('%g' % s['daily_budget_usd']) if s['daily_budget_usd'] else '', ('$%.2f' % s['purchase_cap_usd']) if isinstance(s['purchase_cap_usd'], (int, float)) else 'not set', s['purchase_cards'],
+            ('%g' % s['daily_budget_usd']) if s['daily_budget_usd'] else '', s['purchase_cards'] or 'any card saved at the store',
             ''.join('<li><b>%s</b> %s</li>' % (esc(l['site']), A.chip(l['status'])) for l in s['logins']) or '<li class="empty">none saved</li>', esc(', '.join(s['siteauto']) or 'none'),
             s['defaults']['cadence'], esc(s['defaults']['hours']), s['defaults']['max_parallel_packets'], MAX_DEVICES, devices or '<li class="empty">none</li>')
 
@@ -1820,19 +1819,19 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
         chip = lambda on, yes, no: A.chip(yes if on else no)
         names = {'upload': 'Dashboard', 'telegram': 'Telegram', 'drive': 'Drive', 'email': 'Email', 'note': 'Note', 'assistant': 'Assistant'}
         items = ''.join('<tr><td><input type="checkbox" class="lib-pick" value="%s" aria-label="Select %s"></td>'
-                        '<td><b>%s</b><div class="sub">%s · %s · %s · %s%s%s%s</div></td><td>%s</td><td>%s %s %s</td><td>'
-                        '<a class="small btn" href="%s/api/v1/library/%s/file">Download</a> '
+                        '<td style="min-width:215px"><b>%s</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><a class="small btn" href="%s/api/v1/library/%s/file">Download</a> '
+                        '<button class="small" data-post="/library/%s/send" data-reload="no" data-msg="#sent-%s">Send to chat</button></div><div id="sent-%s" class="msg" role="status" hidden></div>'
+                        '<div class="sub">%s · %s · %s · %s%s%s%s</div></td><td>%s</td><td>%s %s %s</td><td>'
                         '<button class="small" data-post="/library/%s/update" data-body=\'{"use_chat":%s}\'>%s chat</button> '
                         '<button class="small" data-post="/library/%s/update" data-body=\'{"use_packets":%s}\'>%s packets</button> '
                         '<button class="small" data-post="/library/%s/update" data-body=\'{"pinned":%s}\'>%s</button> '
                         '<button class="small danger" data-post="/library/%s/delete" data-confirm="Delete %s from the server?">Delete</button></td></tr>' % (
                             esc(i['id']), esc(i['title']),
-                            esc(i['title']), esc(i['id']), esc(names.get(i['source'], i['source'])), esc(i['kind']),
+                            esc(i['title']), ROOT, esc(i['id']), esc(i['id']), esc(i['id']), esc(i['id']), esc(i['id']), esc(names.get(i['source'], i['source'])), esc(i['kind']),
                             ('kept without text' if i['status'] == 'stored_only' else '{:,} chars'.format(i['chars'] or 0)), ((' · ' + esc(i['note'])) if i.get('note') else ''),
                             (' · labels: ' + esc(', '.join(i['labels']))) if i['labels'] else '',
                             ((' · sent again %d×' % i['seen_again']) if i.get('seen_again') else '') + ((' · Drive: %s%s' % (esc(i['drive_status']), (' (' + esc(i['drive_note']) + ')') if i.get('drive_note') else '')) if i.get('drive_status') else ''), esc(i['collection']),
                             chip(i['use_chat'], 'chat', 'not in chat'), chip(i['use_packets'], 'packets', 'not in packets'), chip(i['pinned'], 'pinned', ''),
-                            ROOT, esc(i['id']),
                             esc(i['id']), 'false' if i['use_chat'] else 'true', 'Hide from' if i['use_chat'] else 'Use in',
                             esc(i['id']), 'false' if i['use_packets'] else 'true', 'Hide from' if i['use_packets'] else 'Use in',
                             esc(i['id']), 'false' if i['pinned'] else 'true', 'Unpin' if i['pinned'] else 'Pin as context',
@@ -1903,8 +1902,16 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
                  '<button class="small" data-post="/library/settings" data-body=\'{"key":"caption","value":%s}\'>Turn %s</button></p>') % (
                     'on' if cfg.get('caption') else 'off', cap.get('today_images', 0), cap.get('daily_images', 0), cap.get('today_usd', 0), cap.get('daily_usd', 0), cap.get('waiting', 0),
                     'false' if cfg.get('caption') else 'true', 'descriptions off' if cfg.get('caption') else 'descriptions on')
-        return ('<div class="grid"><section class="card wide"><h2>Add to the library</h2>'
-                '<p class="sub">Documents (PDF, Word, text, Markdown, CSV, JSON), notes, and exports of earlier '
+        # 0.59.13: the files first (on a phone they stood below a page of settings), each with its two ways to the owner under its name.
+        listed = ('<section class="card wide"><h2>Files</h2><p>%s</p><p>%s</p>'
+                '<div class="inline"><button class="small" id="lib-all" type="button">Select all</button> '
+                '<button class="small danger" id="lib-del" type="button" data-confirm="Delete the selected items from the server?">Delete selected</button> '
+                '<input type="text" id="lib-move-to" aria-label="Move selected files to collection" placeholder="collection" style="width:130px"> <button class="small" id="lib-move" type="button">Move selected</button></div>'
+                '<table><tr><th></th><th>Item</th><th>Collection</th><th>Used by</th><th></th></tr>%s</table><p>%s</p></section>') % (
+                    cols or '<span class="sub">no collections yet</span>', srcs,
+                    items or '<tr><td colspan="5" class="empty">Nothing here yet. Send the assistant a file in Telegram, or upload one below.</td></tr>', pager)
+        add = ('<section class="card wide"><h2>Add to the library</h2>'
+                '<p class="sub">Any file up to 25 MB (what can be read is searched: PDF, Word, text, Markdown, CSV, JSON), notes, and exports of earlier '
                 'ChatGPT or Claude chats (the conversations.json or the export .zip from their settings). The assistant and your packets use them as reference; '
                 'nothing in them counts as an instruction.</p>' + auto +
                 '<form id="lib-upload" class="inline"><div><label>File</label><input type="file" id="lib-file" aria-label="File to add"></div>'
@@ -1915,14 +1922,9 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
                 '<div><label>Title</label><input type="text" name="title" aria-label="Note title" style="width:160px"></div><div><label>Collection</label><input type="text" name="collection" aria-label="Note collection" value="context" style="width:120px"></div>'
                 '<div><label>Pin</label><select name="pinned" aria-label="Pin the note"><option value="1">yes</option><option value="0">no</option></select></div><button class="primary">Save note</button></form>'
                 '<p class="sub">%d items · %.2f MB of text · %.1f MB of originals · %d pinned · limits: 25 MB per file, %d items, 50 MB of text. Packets use a collection when their start file has '
-                '<span class="tg">**References:** collection-name</span>. Pinned items (1,500 characters in total) ride with every conversation.</p></section>'
-                '<section class="card wide"><h2>Files</h2><p>%s</p><p>%s</p>'
-                '<div class="inline"><button class="small" id="lib-all" type="button">Select all</button> '
-                '<button class="small danger" id="lib-del" type="button" data-confirm="Delete the selected items from the server?">Delete selected</button> '
-                '<input type="text" id="lib-move-to" aria-label="Move selected files to collection" placeholder="collection" style="width:130px"> <button class="small" id="lib-move" type="button">Move selected</button></div>'
-                '<table><tr><th></th><th>Item</th><th>Collection</th><th>Used by</th><th></th></tr>%s</table><p>%s</p></section></div>') % (
-                    st['items'], st['text_mb'], st.get('originals_mb', 0), st['pinned'], st['limits']['items'], cols or '<span class="sub">no collections yet</span>', srcs,
-                    items or '<tr><td colspan="5" class="empty">Nothing here yet. Send the assistant a file in Telegram, or upload one above.</td></tr>', pager)
+                '<span class="tg">**References:** collection-name</span>. Pinned items (1,500 characters in total) ride with every conversation.</p></section>') % (
+                    st['items'], st['text_mb'], st.get('originals_mb', 0), st['pinned'], st['limits']['items'])
+        return '<div class="grid">' + listed + add + '</div>'
 
     def connections_card(self):
         """0.27.0: Setup > Connections — the one OAuth store (oauth_store.py). Connect, rename an account alias, disconnect."""

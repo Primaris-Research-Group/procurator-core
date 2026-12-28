@@ -207,6 +207,7 @@ WAITS = ('waiting_owner', 'needs_code', 'needs_choice')
 STALL_S = {'preparing': 150, 'surveying': 300, 'filling': 150, 'consulting': 240}
 FOLLOW_UP = ('signed_in', 'failed', 'refused', 'expired', 'needs_info', 'second_step')   # 0.51.15: the owner declined himself, so that one needs no report
 MAPS_FROM = (1, 7, 0)       # 0.51.6: the browser worker that follows sign-in maps
+HERE_FROM = (1, 9, 5)       # 0.59.4: the browser worker that can sign in on the page that is open (here=true)
 MAX_FAILS = 3
 # 0.51.3 (Nov 23 test report): a try counts toward the lock only when a password was actually submitted and the site did not
 # accept it. Before, any 'failed' counted, so three driver hiccups before Enter (not_typed_as_expected, driver_error) or three
@@ -292,6 +293,13 @@ def passkey_record_of(blob):
     return d
 
 
+def google_also(d):
+    """0.59.4: the other addresses of a "Sign in with Google" login (worker 1.9.0): they stand in the record the owner approved. [] for
+    a site passkey, whatever its record says: only a Google login has them."""
+    also = d.get('also') if isinstance(d, dict) and d.get('via') == 'google' else None
+    return [o for o in also if isinstance(o, str) and origin_of(o) == o and (o.startswith('https://') or o in test_origins())][:4] if isinstance(also, list) else []
+
+
 def show(fp):
     return '-'.join(fp[i:i + 4] for i in range(0, 24, 4))
 
@@ -359,7 +367,8 @@ class SignInVault:
             CREATE TABLE IF NOT EXISTS proofs(machine TEXT PRIMARY KEY,public_key TEXT,fingerprint TEXT,assertion TEXT,passkeys TEXT,at REAL);
             CREATE TABLE IF NOT EXISTS revoked(key_sha TEXT PRIMARY KEY,machine TEXT,at REAL);''')
             for table, col in (('requests', 'map_sha TEXT'), ('requests', 'extras_sha TEXT'), ('requests', 'message TEXT'), ('requests', 'info TEXT'),
-                               ('requests', 'cost REAL'), ('entries', 'secret_names TEXT'), ('requests', 'choices TEXT'), ('requests', 'touched REAL')):
+                               ('requests', 'cost REAL'), ('entries', 'secret_names TEXT'), ('requests', 'choices TEXT'), ('requests', 'touched REAL'),
+                               ('requests', 'here INTEGER'), ('requests', 'unsaved TEXT')):      # 0.59.4
                 try:
                     db.execute('ALTER TABLE %s ADD COLUMN %s' % (table, col))     # 0.51.6
                 except sqlite3.OperationalError:
@@ -449,6 +458,7 @@ class SignInVault:
             pk = self._passkey_offer(name) if row else None
             if pk:
                 v['passkey_offer'] = {'code': show(sha(pk['record'])), 'site': pk['d']['site'], 'label': pk['d']['label'], 'rp_id': pk['d']['rp_id'],
+                                      'google': pk['d'].get('via') == 'google', 'also': google_also(pk['d']),
                                       'login_url': pk['d']['login_url']}
             imp = self.imports.view(name) if row else None      # 0.57.4: a password import waiting from this computer
             if imp:
@@ -544,7 +554,7 @@ class SignInVault:
         path = Path(self.lanes.root) / name / 'vault-passkey-approval.json'
         path.write_text(json.dumps({'record': sha(record), 'assertion': {'credential_id': body.get('credential_id'), 'response': body.get('response')}}))
         os.chmod(path, 0o600)
-        self.log('passkey_saved', d['rp_id'], site=d['site'], machine=name, origin=origin_of(d['login_url']), cred_id=proof['cred_id'])
+        self.log('google_login_saved' if d.get('via') == 'google' else 'passkey_saved', d['rp_id'], site=d['site'], machine=name, origin=origin_of(d['login_url']), cred_id=proof['cred_id'])
         return {'message': 'Approved. The %s finishes on its own in a few seconds: watch its window.' % self.lanes.label({'name': name}), 'site': d['site']}
 
     def passkey_add_decline(self, name):
@@ -555,6 +565,8 @@ class SignInVault:
         path.write_text(json.dumps({'record': sha(o['record']), 'declined': True}))
         os.chmod(path, 0o600)
         self.log('passkey_declined', o['d']['rp_id'], site=o['d']['site'], machine=name)
+        if o['d'].get('via') == 'google':
+            return {'message': 'Declined. The machine deletes the login it was adding.'}
         return {'message': 'Declined. The machine deletes the passkey it made; also delete it in the site\'s security settings.'}
 
     def machine_remove(self, name):
@@ -593,6 +605,16 @@ class SignInVault:
             if m.get('name') == machine:
                 try:
                     return tuple(int(x) for x in re.findall(r'\d+', str(m.get('version') or ''))[:3]) >= MAPS_FROM
+                except ValueError:
+                    return False
+        return False
+
+    def here_ok(self, machine):
+        """0.59.4: the machine's browser worker can sign in on the page that is open (1.9.5 or later)."""
+        for m in self.lanes.machines():
+            if m.get('name') == machine:
+                try:
+                    return tuple(int(x) for x in re.findall(r'\d+', str(m.get('version') or ''))[:3]) >= HERE_FROM
                 except ValueError:
                     return False
         return False
@@ -741,6 +763,7 @@ class SignInVault:
             if not r:
                 raise ValueError('No such login.')
             holders = [x['machine'] for x in db.execute('SELECT machine FROM sealed WHERE entry=?', (str(eid),))]
+            google = bool(r['mode'] == 'passkey' and self._google(str(eid)))
             db.execute('DELETE FROM sealed WHERE entry=?', (str(eid),))
             db.execute('DELETE FROM entries WHERE id=?', (str(eid),))
             db.execute('DELETE FROM maps WHERE site=?', (r['site'],))           # 0.51.6
@@ -750,6 +773,9 @@ class SignInVault:
             return {'message': 'Removed "%s" and its sealed copies.' % r['site']}
         gone = [m for m in holders if (self._job(m, {'action': 'forget', 'entry': str(eid)}, timeout=20, grace=5) or {}).get('ok')]
         left = [self.lanes.label({'name': m}) for m in holders if m not in gone]
+        if google:
+            return {'message': 'Removed "%s".%s Nothing needs deleting on the site: this login only pressed its Google button.' % (
+                r['site'], (' The %s was offline: run vault-google remove %s on it.' % (' and '.join(left), r['site'])) if left else '')}
         return {'message': 'Removed "%s". %s Also delete the passkey you made for PROCURATOR in the site\'s security settings.' % (
             r['site'], ('The %s deleted its key.' % ' and '.join(self.lanes.label({'name': m}) for m in gone)) if gone else '') + (
             (' The %s was offline: run vault-passkey remove %s on it.' % (' and '.join(left), r['site'])) if left else '')}
@@ -780,17 +806,26 @@ class SignInVault:
         return [{'id': r['id'], 'site': r['site'], 'label': r['label'], 'origins': json.loads(r['origins']), 'login_url': r['login_url'], 'mode': r['mode'],
                  'machines': sorted(copies.get(r['id'], [])), 'locked': bool(r['locked']), 'fails': r['fails'], 'updated': r['updated'],
                  'secret_names': self.secret_names(r), 'map': self._map_view(r['site']), 'extras': self.extras_for(r['site']),
-                 **({'rp_id': self._rp_of(r['id'])} if r['mode'] == 'passkey' else {})} for r in rows]
+                 **({'rp_id': self._rp_of(r['id']), **self._google(r['id'])} if r['mode'] == 'passkey' else {})} for r in rows]
 
     def _map_view(self, site):
         m = self.map_for(site)
         return {'text': SM.describe(m['map']), 'source': m['source'], 'state': m['state'], 'updated': m['updated'], 'notes': m['map'].get('notes', '')} if m else None
 
-    def _rp_of(self, entry):
+    def _record_of(self, entry):
         with self.db() as db:
             c = db.execute('SELECT blob FROM sealed WHERE entry=? LIMIT 1', (entry,)).fetchone()
-        d = passkey_record_of(c['blob']) if c else None
+        return passkey_record_of(c['blob']) if c else None
+
+    def _rp_of(self, entry):
+        d = self._record_of(entry)
         return d['rp_id'] if d else ''
+
+    def _google(self, entry):
+        """0.59.4: {'google': True, 'also': [...]} when this login is entered with "Sign in with Google" (made at a computer with
+        vault-google add, worker 1.9.0). It travels as a record of the passkey kind; before, every text called it a passkey."""
+        d = self._record_of(entry)
+        return {'google': True, 'also': google_also(d)} if d and d.get('via') == 'google' else {}
 
     # ---------------------------------------------------------------- requests
     def _req(self, rid):
@@ -974,7 +1009,21 @@ class SignInVault:
                 'needs_owner_info': 'The site asks for something besides the user ID and password. Do what ask_owner says, then ask for the sign-in again.',
                 'second_step': SECOND_STEP_NOTE}
         status = TO_MODEL.get(r['state'], r['state'])
+        google = bool(r.get('mode') == 'passkey' and self._google(r['entry']))
+        if google:                                       # 0.59.4: "it has not tried the password yet" was said of a login that has none
+            text.update({'waiting_for_owner': 'The owner was sent the approval link on their phone. Wait, then call web_vault_signin again with this request id to check. '
+                                              'This login has no password: after the approval the computer presses the site\'s Google button and picks the owner\'s saved Google account.',
+                         'signing_in': 'The owner HAS approved; the computer is signing in with Google. Call again with this request id in a few seconds. Do not tell the owner to approve anything.',
+                         'failed': 'The sign-in with Google stopped before the site was signed in. Tell the owner what tell_owner says, with the reason. Do not start another try by yourself; '
+                                   'when he asks again, start it.',
+                         'refused': 'The machine did not sign in. Tell the owner what tell_owner says.'})
+            if str(r.get('reason') or '').endswith('already_signed_in'):
+                text['refused'] = ('Nothing was needed: that computer\'s browser is ALREADY signed in to this site. Take a fresh snapshot of this same browser and go on with the task. '
+                                   'Do not ask the owner to approve or to sign in. If the page shows someone else\'s account, stop and say whose.')
         note = text.get(status, '')
+        if status == 'waiting_for_owner' and r.get('unsaved'):
+            note += (' The open page is on %s, an address that is NOT saved with this login; the owner\'s approval card says so and he decides there. '
+                     'Tell him that in one line, as it is. Do not tell him the address is safe or that it is the right website.' % r['unsaved'])
         w = self.windows.get(r['id'])
         if w and w['until'] > self.now() and status in ('needs_code', 'needs_owner_choice'):
             note += (' OR, when the owner answers in this chat instead (he says where the code should go, or gives you the code), finish it yourself: '
@@ -994,10 +1043,25 @@ class SignInVault:
             note += (' This site holds its sign-in button behind an "I am human" box that only a person may tick (the vault never ticks it). '
                      'Tell the owner now, in one line: before approving, tick "I am human" in the PROCURATOR browser window on the %s (at the computer '
                      'or by remote desktop); after he approves, the vault waits about 25 seconds for it.' % self.lanes.label({'name': r.get('machine')}))
-        if status == 'failed' and r.get('reason') != 'site_shows_human_check_page':
+        if status == 'failed' and google:
+            note += ' If that browser now shows a blank page (about:blank), the vault left it so on purpose when it closed Google\'s page. Open the site again before reading it.'
+        elif status == 'failed' and r.get('reason') != 'site_shows_human_check_page':
             # 0.51.8 (Nov 25, Walmart: the assistant read the cleared tab as "moved outside Walmart's site"; the owner saw a blank page).
             note += (' If that browser now shows a blank page (about:blank), the vault left it so on purpose after emptying the password box; '
                      'it is not another website. Say so if the owner asks, and open the site again before reading the page.')
+        if status == 'refused' and not r.get('here') and r.get('mode') != 'passkey':
+            # 0.59.4: the vault's own fresh load of the saved address found no way to a sign-in form (an electronics shop, Dec 24: the
+            # saved address carried a one-visit token and the site answered it with an error page, five times). The form the owner can
+            # reach by the site's own links is signed in on with here=true, without loading the saved address again.
+            why = str(r.get('reason') or '')
+            why = why[len('sign-in page refused: '):] if why.startswith('sign-in page refused: ') else why
+            if why.split(' ')[0] in ('stuck_before_sign_in', 'no_sign_in_fields', 'page_did_not_load', 'sign_up_form_only', 'site_had_a_problem'):
+                note += (' Nothing was typed and no try was used. The page the vault loads for itself is the SAVED sign-in address; if that address is the '
+                         'problem (the site shows an error page there, or the link is old), a new try the same way ends the same way. When the owner asks '
+                         'to try again or to sign in on the page that is open: reach the site\'s sign-in form through its own links with the ordinary '
+                         'browser tools (its homepage, then Sign in), then call web_vault_signin site=%s here=true session_id=<that browser>. That signs '
+                         'in on the open page and loads nothing. Once per ask of the owner, never in a loop. Also tell him that saving the login again in '
+                         'Vault with the site\'s plain sign-in address (one without a token in it) fixes it for good.' % r['site'])
         tip = self.advice(r) if status in ('failed', 'refused') else None
         if status in ('failed', 'refused') and str(r.get('reason') or '').startswith('stuck_') and r.get('message'):
             tip = r['message']
@@ -1014,7 +1078,7 @@ class SignInVault:
                 **({'reason': r['reason']} if r.get('reason') and status in ('failed', 'refused') else {}),
                 **({'tell_owner': tip} if tip else {}),
                 **({'second_step': {'minutes_left': max(0, int((w['until'] - self.now()) // 60)), 'steps_left': max(0, SECOND_STEP_ACTS - w['acts'])}} if w and w['until'] > self.now() else {}),
-                'tries_left': self.tries_left(r['entry']), 'lock_rule': STRIKE_RULE}
+                **({'kind': 'google'} if google else {'tries_left': self.tries_left(r['entry']), 'lock_rule': STRIKE_RULE})}
 
     def signin(self, a):
         """Model-callable. {site, session_id?, browser?, reason?} starts a sign-in; {request} reports on one. Never returns a secret."""
@@ -1058,8 +1122,19 @@ class SignInVault:
         # had to open the site, and opening a site the owner had once signed in to by hand demanded that manual sign-in again, so the
         # vault could never start. Now: the browser named by session_id if it is usable, else a home browser already open on this
         # login's website, else the vault opens the saved sign-in page itself on a machine that holds the login (the one the owner named).
+        # 0.59.4 (Dec 24, an electronics shop on the PC: five refusals, nothing typed). The address saved with that login carried a
+        # token the site makes anew at every visit, so the page the vault opened for itself was always the site's "Sorry, something
+        # went wrong", while the owner had the real form open in that browser. here=true: the sign-in runs ON THE PAGE THAT IS OPEN in
+        # the browser named (or the one open home browser), as it is. No fresh load of the saved address, no survey and no map: the
+        # machine checks the open page as it checks a fresh one and looks for the form itself. A page on an address that is not saved
+        # with the login is taken only when the owner switched "any address" on at that machine; the approval card then names the
+        # address and says so, and his passkey signs that exact address.
+        here = a.get('here') is True
+        if here and e['mode'] == 'passkey':
+            raise ValueError('here=true is for a login saved with a password. "%s" signs in with Google or a passkey, which needs its own fresh page: '
+                             'call web_vault_signin site=%s again without here.' % (site, site))
         self._carry(e, a.get('session_id'), a.get('browser'))      # 0.57.7: the login is taken to the computer that lacks it first
-        s = self._session_for(e, a.get('session_id'), a.get('browser'))
+        s = self._session_here(e, a.get('session_id'), a.get('browser')) if here else self._session_for(e, a.get('session_id'), a.get('browser'))
         machine, sid = self.lanes.parts(s['provider_id'])
         with self.db() as db:
             copy = db.execute('SELECT blob FROM sealed WHERE entry=? AND machine=?', (e['id'], machine)).fetchone()
@@ -1067,6 +1142,9 @@ class SignInVault:
         where = self.lanes.label({'name': machine})
         if not paired or not copy:
             raise ValueError(self._not_on_text(e, machine))
+        if here and not self.here_ok(machine):
+            raise ValueError('The browser program on the owner\'s %s is older than 1.9.5 and cannot sign in on the open page yet (it would load the saved '
+                             'address again). Tell the owner to update the browser program on that computer; until then call without here.' % where)
         if e['locked']:
             if (e['fails'] or 0) < MAX_FAILS:       # 0.45.2: the site said the account is locked
                 raise ValueError('The login "%s" is locked because the website said the account is locked. The owner signs in there first, then saves it again on the dashboard (Vault).' % site)
@@ -1114,11 +1192,13 @@ class SignInVault:
             db.execute('DELETE FROM requests WHERE created<?', (self.now() - 30 * 86400,))
             rid = secrets.token_hex(8)
             task = re.sub(r'[\x00-\x1f\x7f<>]', ' ', str(a.get('reason') or '')).strip()[:140]
-            db.execute('INSERT INTO requests(id,entry,site,machine,session_id,task,state,mode,created,touched) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                       (rid, e['id'], site, machine, s['id'], task, 'preparing', e['mode'], self.now(), self.now()))
+            db.execute('INSERT INTO requests(id,entry,site,machine,session_id,task,state,mode,created,touched,here) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                       (rid, e['id'], site, machine, s['id'], task, 'preparing', e['mode'], self.now(), self.now(), 1 if here else None))
         for old, why in ended:
             self.log('ended', why, r=self._req(old))
             self.run_async(self._cancel_quiet, machine, old)
+        if here:
+            return self._prepare(rid, None)               # 0.59.4: the open page as it is; a map's presses start from the saved address
         # 0.51.6: with a worker that follows sign-in maps, a site with no map (or a stale one) is read by the sign-in agent first.
         if e['mode'] != 'passkey' and self.maps_ok(machine):
             m = self.map_for(site)
@@ -1183,6 +1263,9 @@ class SignInVault:
                     'it is then sealed for every paired machine. Do not offer a manual sign-in.' % e['site'])
         other = have[0]
         there = ' and '.join(self.lanes.noun(m) for m in have)
+        if e['mode'] == 'passkey' and self._google(e['id']):
+            return ('The login "%s" signs in with the owner\'s Google account, and it was added on the owner\'s %s only. Sign in there with web_vault_signin site=%s browser=%s. '
+                    'For the %s the owner adds it at that computer (vault-google add). Do not offer a manual sign-in.' % (e['site'], there, e['site'], machine_word(other), noun))
         if e['mode'] == 'passkey':
             return ('The login "%s" signs in with a site passkey, and that passkey lives on the owner\'s %s only (a passkey\'s key never leaves the computer that made it). '
                     'Sign in there with web_vault_signin site=%s browser=%s. For the %s the owner adds a passkey for this site at that computer (vault-passkey add). '
@@ -1265,6 +1348,36 @@ class SignInVault:
             raise ValueError('The sign-in page opened in the cloud browser, not on a home machine, so the vault cannot use it (it was closed). Ask the owner to wake the %s.' % self.lanes.noun(m))
         return s
 
+    def _session_here(self, e, session_id=None, want=None):
+        """0.59.4: the open home browser whose page a here=true sign-in runs on. Never opens one: the page must be there already."""
+        how = ('Open the website in a home browser, go to its sign-in form with the ordinary browser tools (for example the site\'s own "Sign in" '
+               'link), then call web_vault_signin site=%s here=true session_id=<that browser>.' % e['site'])
+        if session_id:
+            try:
+                s = self.b.session(session_id)
+            except ValueError:
+                s = None
+            if not s or s.get('status') not in (None, 'open'):
+                raise ValueError('Browser %s is not open, so there is no open page to sign in on. %s' % (str(session_id)[:40], how))
+            if not str(s.get('provider_id') or '').startswith('home:'):
+                raise ValueError('Vault sign-ins run only in a home browser (Mac or PC), and browser %s is in the cloud. %s' % (s['id'], how))
+            return s
+        found = []
+        for row in getattr(self.b, 'open_browsers', lambda: [])():
+            pid = str(row.get('provider_id') or '')
+            if row.get('status') != 'open' or not pid.startswith('home:') or (want and str(want) != 'home' and self.lanes.named(want) != self.lanes.parts(pid)[0]):
+                continue
+            try:
+                found.append(self.b.session(row['id']))
+            except ValueError:
+                continue
+        if len(found) == 1:
+            return found[0]
+        if not found:
+            raise ValueError('here=true signs in on the page that is open, and no home browser is open. %s' % how)
+        raise ValueError('here=true signs in on the page that is open, and %d home browsers are open (%s). Call again with the session_id of the one '
+                         'that shows the sign-in form.' % (len(found), ', '.join(x['id'] for x in found[:6])))
+
     def _where(self, r):
         s = self.b.session(r['session_id'])
         machine, sid = self.lanes.parts(s['provider_id'])
@@ -1285,6 +1398,14 @@ class SignInVault:
             return self.model_view(self._req(rid))
         payload = {'action': 'prepare', 'request': rid, 'entry': e['id'], 'session_id': sid, 'sealed': copy['blob']}
         plain = {}
+        here = bool(r.get('here')) and e['mode'] != 'passkey'
+        if here:
+            m = None
+            try:                                           # which tab, when several are open: the one this browser works in (a hint, never trusted)
+                hint = origin_of(str(self.b.session(r['session_id']).get('origin') or '')) or ''
+            except Exception:
+                hint = ''
+            payload.update(here=True, hint=hint[:120])
         if m:
             fields = SM.extras_of(m['map'])
             saved = self.extras_for(site)
@@ -1326,15 +1447,23 @@ class SignInVault:
             return self.model_view(self._req(rid))
         origin, nonce = str(out.get('origin') or ''), str(out.get('nonce') or '')
         good = origin in json.loads(e['origins'])
+        unsaved = ''
+        if not good and here and out.get('here') is True and out.get('off_list') is True and origin_of(origin) == origin \
+                and (origin.startswith('https://') or origin in test_origins()):
+            # 0.59.4: the open page is on an address that is not saved with this login, and the machine (its own "any address" switch
+            # is on) took it. Kept with the request: the approval card and the message say it, and the passkey signs this address.
+            good, unsaved = True, origin
         if e['mode'] == 'passkey' and not good:        # a passkey sign-in may move to the site's own sign-in host (ubereats.com -> auth.uber.com)
             d = passkey_record_of(copy['blob'])
             host = urllib.parse.urlsplit(origin).hostname or ''
-            good = bool(d) and host_within(host, d['rp_id']) and (origin.startswith('https://') or origin in test_origins())
+            # 0.59.4 (Dec 24, a jobs site: its sign-in address moves to a host beside it, saved with --also): a Google login's other
+            # addresses are part of the record the owner approved, and the machine has checked the page against that same record.
+            good = bool(d) and (host_within(host, d['rp_id']) or origin in google_also(d)) and (origin.startswith('https://') or origin in test_origins())
         if not good or not B64U.match(nonce) or not isinstance(out.get('expires'), int):
             self._job(machine, {'action': 'cancel', 'request': rid}, timeout=20)
             self._set(rid, state='refused', reason='the machine answered with an address that is not on this login')
             return self.model_view(self._req(rid))
-        if not m and isinstance(out.get('draft'), dict) and self.maps_ok(machine) and e['mode'] != 'passkey':
+        if not m and not here and isinstance(out.get('draft'), dict) and self.maps_ok(machine) and e['mode'] != 'passkey':
             # 0.51.6: no agent map: the machine's own reading becomes the map. If it found other boxes the form needs (New
             # Innovations' Institution), ask the owner before the approval link goes out.
             dm = SM.build_from_draft(out['draft'], e['login_url'])
@@ -1345,7 +1474,7 @@ class SignInVault:
                     self._job(machine, {'action': 'cancel', 'request': rid}, timeout=20)
                     return self._needs_info(rid, self._info(dm, p_miss, s_miss))
         picked = {k: re.sub(r'[\x00-\x1f\x7f<>]', ' ', str(v))[:80] for k, v in (out.get('picked') or {}).items() if k in plain} if m and isinstance(out.get('picked'), dict) else {}
-        stopped = self._anchor(r, e)                       # 0.56.1 (F14): a browser taken over from another website is this login's now
+        stopped = self._anchor(r, e, origin if unsaved else None)   # 0.56.1 (F14): a browser taken over from another website is this login's now
         if stopped:
             try:
                 self.b.provider.telegram('The browser on your %s was working on "%s" for another website. The vault has put the %s sign-in page there, so that task was stopped.'
@@ -1353,15 +1482,18 @@ class SignInVault:
             except Exception:
                 pass
         self._set(rid, state='waiting_owner', origin=origin, nonce=nonce, expires=float(out['expires']), step=str(out.get('step') or '')[:12],
-                  map_sha=SM.sha(m['map']) if m else '', extras_sha=SM.sha(plain) if m else '', info=json.dumps({'picked': picked}) if picked else None)
+                  map_sha=SM.sha(m['map']) if m else '', extras_sha=SM.sha(plain) if m else '', info=json.dumps({'picked': picked}) if picked else None,
+                  unsaved=unsaved or None)
         r = self._req(rid)
-        self.log('requested', r=r)
+        self.log('requested', ('on the open page' + ('; ADDRESS NOT SAVED with this login' if unsaved else '')) if here and out.get('here') is True else '', r=r)
         link = '%s/assistant/dashboard/vault/approve/%s' % (self.public_base, rid)
         also = (' It will also fill: %s.' % ', '.join('%s "%s"' % (f.get('label') or f['name'], plain[f['name']]) for f in SM.extras_of(m['map']) if f['name'] in plain)) if m and plain else ''
         try:
             # 0.45.1: Telegram opens links in its own browser, which cannot use passkeys (live test, Nov 21). 0.46.0: Chrome or Safari.
-            self.b.provider.telegram('Sign-in request: %s on your %s%s.%s\nApprove with Face ID within 3 minutes, in Chrome or Safari (not Telegram\'s own browser: '
-                                     'tap and hold the link and open it in your browser).\n%s' % (e['label'], where, ' with its passkey' if e['mode'] == 'passkey' else '', also, link))
+            warn = ('\nNOT A SAVED ADDRESS: the open page is on %s, which is not saved with this login. Approve only if that is the website you mean; '
+                    'a look-alike address would get the real password.' % origin) if unsaved else ''
+            self.b.provider.telegram('Sign-in request: %s on your %s%s.%s%s\nApprove with Face ID within 3 minutes, in Chrome or Safari (not Telegram\'s own browser: '
+                                     'tap and hold the link and open it in your browser).\n%s' % (e['label'], where, (' with your Google account' if self._google(e['id']) else ' with its passkey') if e['mode'] == 'passkey' else '', also, warn, link))
         except Exception:
             pass
         return self.model_view(r)
@@ -1486,7 +1618,8 @@ class SignInVault:
         self.log(reason, str(why)[:150], r=self._req(rid))
 
     def logins_for_model(self):
-        return {'logins': [{'site': e['site'], 'label': e['label'], 'machines': e['machines'], 'kind': 'passkey' if e['mode'] == 'passkey' else 'password',
+        return {'logins': [{'site': e['site'], 'label': e['label'], 'machines': e['machines'],
+                            'kind': 'google' if e.get('google') else 'passkey' if e['mode'] == 'passkey' else 'password',
                             'asks_phone_for_password': e['mode'] == 'ask', 'locked': e['locked'],
                             'tries_left': 0 if e['locked'] else max(0, MAX_FAILS - (e['fails'] or 0))} for e in self.entries()],
                 # 0.57.7 (Dec 12, ALDI: the assistant refused the PC from this list, "saved only for the Mac"): the list is where a login is
@@ -1494,7 +1627,7 @@ class SignInVault:
                 'note': ('Use web_vault_signin with the site name in a home browser. You never see or type the password. "machines" is where each login is '
                          'held right now, NOT a limit: a saved password works on every paired computer. Asked for a sign-in on a computer that does not hold it '
                          'yet, call web_vault_signin with browser= that computer: the vault carries the login there first, by itself. Never tell the owner a '
-                         'password is "only for" one computer, and never refuse from this list. (kind "passkey" is the exception: a site passkey stays on the computer that made it.)'),
+                         'password is "only for" one computer, and never refuse from this list. (kinds "passkey" and "google" are the exception: a site passkey, or a sign-in with the owner\'s Google account, works only on the computer where he added it.)'),
                 'lock_rule': STRIKE_RULE}
 
     # ---------------------------------------------------------------- the owner's side (dashboard, passkey session)
@@ -1504,10 +1637,11 @@ class SignInVault:
             e = db.execute('SELECT label,mode FROM entries WHERE id=?', (r['entry'],)).fetchone()
             m = db.execute("SELECT public_key FROM machines WHERE name=? AND state='paired'", (r['machine'],)).fetchone()
         rp = self._rp_of(r['entry']) if r['mode'] == 'passkey' else ''
-        return {'id': r['id'], 'entry': r['entry'], 'site': r['site'], 'label': e['label'] if e else r['site'], 'machine': r['machine'], 'rp_id': rp,
+        return {'id': r['id'], 'google': bool(r['mode'] == 'passkey' and self._google(r['entry'])), 'entry': r['entry'], 'site': r['site'], 'label': e['label'] if e else r['site'], 'machine': r['machine'], 'rp_id': rp,
                 'machine_label': self.lanes.label({'name': r['machine']}), 'machine_key': m['public_key'] if m else None, 'origin': r['origin'], 'task': r['task'] or '',
                 'mode': r['mode'], 'state': r['state'], 'expires': r['expires'], 'reason': r['reason'] or '', 'step': r['step'] or '',
-                'message': r.get('message') or '', 'choices': json.loads(r.get('choices') or '[]') if r['state'] == 'needs_choice' else [], **self._approval_extras(r)}
+                'message': r.get('message') or '', 'choices': json.loads(r.get('choices') or '[]') if r['state'] == 'needs_choice' else [], **self._approval_extras(r),
+                'here': bool(r.get('here')), 'unsaved': r.get('unsaved') or ''}
 
     def _approval_extras(self, r):
         """0.51.6: what the approval card shows besides the address: the map in plain words and each plain extra field's value."""
@@ -1591,6 +1725,14 @@ class SignInVault:
                                   'Nothing more was typed.',
         'sign_in_on_other_address': 'Nothing was typed. The sign-in form of %(label)s is on %(where)s, which is not one of the addresses saved with this login. '
                                     'In Vault, save the login again with %(where)s as its sign-in page address (or add it under Other addresses), then ask again.',
+        'open_page_on_other_address': 'Nothing was typed. The page that is open on your %(machine)s is on %(where)s, which is not one of the addresses saved with '
+                                      '%(label)s. Either add that address to the login in Vault, or, to approve such addresses one sign-in at a time on your '
+                                      'phone, switch it on at that computer: vault-any-address on.',
+        'several_tabs_open': 'Nothing was typed. Several tabs are open in that browser on your %(machine)s and the vault could not tell which one shows the '
+                             '%(label)s sign-in. Close the other tabs and ask again.',
+        'no_open_page': 'Nothing was typed. No page is open in that browser on your %(machine)s, so there was nothing to sign in on.',
+        'password_on_page': 'Nothing was typed. The open page on your %(machine)s already has something in a password box, so the vault left it alone. '
+                            'Reload the sign-in page and ask again.',
         'sign_in_moved_to_other_site': 'Nothing was typed. The saved address for %(label)s led to another website (%(where)s). Check the sign-in address saved in Vault.',
         'already_signed_in': 'The browser on your %(machine)s is already signed in to %(label)s. Nothing was typed.',
         'site_blocks_automation': '%(label)s says it does not allow automated or AI access. Nothing was typed, and the vault will not try to get around it.',
@@ -1649,6 +1791,27 @@ class SignInVault:
                                  'Check the saved user ID and password in Vault.',
     }
 
+    # 0.59.4: where a "Sign in with Google" login stops (worker 1.9.0 names them; until now the owner read the bare word). Nothing is
+    # typed in any of them and none counts as a try.
+    GOOGLE_ADVICE = {
+        'google_wants_verification': 'Google wants you to confirm it is you (your passkey, password or a second step). Only you can: at your %(machine)s, open %(label)s in the PROCURATOR '
+                                     'browser window, sign in with Google once yourself, then ask again.',
+        'google_not_signed_in': 'The PROCURATOR browser on your %(machine)s is not signed in to Google any more. Sign in there once yourself, then ask again.',
+        'google_account_not_signed_in': 'The Google account saved with this login is not signed in in the PROCURATOR browser on your %(machine)s. Sign in to it there once, then ask again.',
+        'google_asks_consent': 'It is the first time this Google account is used for %(label)s in that browser, and Google wants to share your name and address with the site. That is yours to '
+                               'accept: sign in to %(label)s with Google once yourself on your %(machine)s, then ask again.',
+        'google_button_led_elsewhere': 'Stopped: the Google button of %(label)s did not lead to Google. Nothing was picked.',
+        'google_box_for_another_site': 'Stopped: Chrome\'s Google box named another website, not %(label)s. Nothing was picked.',
+        'google_did_not_open': 'The Google button of %(label)s was pressed and Google never appeared. If your %(machine)s has an older browser helper, update it (Machines shows "update"), then ask again.',
+        'google_did_not_finish': 'Your Google account was picked, but Google did not finish the sign-in to %(label)s. Ask again in a minute.',
+        'site_did_not_sign_in': 'Google finished, but %(label)s still shows its sign-in page. It may not know this Google account. Look at it on your %(machine)s.',
+        'no_google_button': 'The page of %(label)s showed no Google button; nothing was pressed. You may be signed in there already: look at it on your %(machine)s. If not, check the sign-in address saved with this login.',
+        'google_page_on_other_address': 'Nothing was pressed. The sign-in page of %(label)s opened on %(where)s, an address you did not approve with this login. If it belongs to the site, add '
+                                        'the login again on your %(machine)s with vault-google add and --also %(where)s.',
+        'google_came_back_elsewhere': 'Google finished, and %(label)s then went to %(where)s, an address you did not approve with this login. You may be signed in. If it belongs to the site, '
+                                      'add the login again on your %(machine)s with vault-google add and --also %(where)s.',
+    }
+
     # 0.50.4 (Okta adapter, worker 1.5.0): what an Okta sign-in stopped on, in the owner's words. The machine reports a kind only.
     OKTA_ADVICE = {
         'okta_device_app_required': '%(label)s wants Okta Verify running on this computer (FastPass), which the vault cannot use. Nothing more was typed. '
@@ -1687,7 +1850,7 @@ class SignInVault:
         key = key[len('sign-in page refused: '):] if key.startswith('sign-in page refused: ') else key
         key, _, where = key.partition(' ')
         where = where if re.match(r'^https?://[A-Za-z0-9.:-]{1,100}$', where) else 'another address'
-        words = self.ADVICE.get(key) or self.OKTA_ADVICE.get(key) or (self.OKTA_GENERIC if key.startswith('okta_') else None)
+        words = self.ADVICE.get(key) or self.GOOGLE_ADVICE.get(key) or self.OKTA_ADVICE.get(key) or (self.OKTA_GENERIC if key.startswith('okta_') else None)
         if not words:
             return None
         with self.db() as db:
@@ -1757,9 +1920,12 @@ class SignInVault:
         self.log(state, reason, r=r)
         words = {'signed_in': 'Signed in on your %s.', 'needs_code': 'The site asks for a one-time code. Enter it below.',
                  'failed': 'The site did not accept the sign-in on your %s. The password box was cleared.', 'refused': 'Your %s refused to type this login.'}[state]
+        google = bool(r['mode'] == 'passkey' and self._google(r['entry']))
+        if google and state in ('failed', 'refused'):        # 0.59.4: there is no password box to clear and no password to reject
+            words = 'The sign-in with Google did not finish on your %s. Nothing was typed.'
         if state in ('failed', 'refused') and self.advice(r, reason):
             words = self.advice(r, reason)
-        if state == 'failed' and out is not None:
+        if state == 'failed' and out is not None and not google:
             left = self.tries_left(r['entry'])
             if reason == 'site_says_account_locked':
                 pass
@@ -1989,7 +2155,7 @@ class SignInVault:
                            'request=%s step={...}: the owner\'s choice, the site\'s own send or continue button, the code he sends you; then step '
                            '{op:"done"} when the account shows.' % (rid, rid))}
 
-    def _anchor(self, r, e):
+    def _anchor(self, r, e, at=None):
         """0.56.1 (F14): the vault was given a browser that was opened for another website (Dec 2: the pet insurance sign-in ran in the
         browser kept from a Walmart task, which then answered for Walmart's rules). The machine has put the sign-in page there in
         a fresh tab and closed the others, so the browser is this login's now: it is re-anchored on the login's website, and a
@@ -1999,11 +2165,12 @@ class SignInVault:
             s = self.b.session(r['session_id'])
             if s.get('practice') or s.get('project_source'):
                 return stopped
-            domains = {site_domain(o) for o in json.loads(e['origins'] or '[]')} | {site_domain(e['login_url'])}
+            # 0.59.4: `at` = the address of the open page of a here=true sign-in when it is not a saved one: the browser is anchored there.
+            domains = {site_domain(at)} if at else {site_domain(o) for o in json.loads(e['origins'] or '[]')} | {site_domain(e['login_url'])}
             was = site_domain(str(s.get('origin') or ''))
             if was in domains:
                 return stopped
-            if not self.b.rehome(s, e['login_url'], force=True):
+            if not self.b.rehome(s, (at + '/') if at else e['login_url'], force=True):
                 return stopped
             with self.b.db() as db:
                 rows = db.execute("SELECT id,spec FROM web_tasks WHERE status IN ('active','awaiting_approval','needs_attention','paused','reviewed','draft')").fetchall()

@@ -82,7 +82,7 @@ class RouterTests(Base):
         with self.assertRaisesRegex(ValueError, 'airport codes'): self.b.router.flights({'origin': 'Atlanta', 'destination': 'MIA', 'departure_date': '2026-12-01'})
 
     def test_simplefin_balances_and_missing_keys(self):
-        with self.assertRaisesRegex(ValueError, 'never browsed'): self.b.call('balances', {})
+        with self.assertRaisesRegex(ValueError, 'need SimpleFIN Bridge connected'): self.b.call('balances', {})
         self.key('simplefin', 'https://u%40x:p@bridge.simplefin.org/simplefin'); sent = {}
         def opener(req, timeout):
             sent['url'] = req.full_url; sent['auth'] = req.get_header('Authorization')

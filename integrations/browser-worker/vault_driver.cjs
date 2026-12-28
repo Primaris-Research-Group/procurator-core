@@ -679,7 +679,7 @@ async function afterSignin(page,prefs){
 // focus is), empty it with keys, type key by key (keydown, input, keyup for each character), then Tab out (blur, change). All of it
 // is real input sent through Chrome (isTrusted), none of it a script. The fixed short pause between keys only lets the page keep up.
 const KEY_DELAY=20;
-let START_USED='saved';   // 1.9.6: which start the page was opened from (saved / no_query / home)
+let START_USED='saved';   // 1.9.6: which start the page was opened from (saved / no_query / home; open_page: `here`)
 let LAST=null;   // the last box typed into (pressSubmit goes back to it before Enter)
 // 1.7.4: from the box up through each root it sits in (closed ones too): the box is the focused element of its root, its root's host
 // that of the next one, up to the document.
@@ -1240,8 +1240,29 @@ const GBTN=SM.withWords((G)=>{
   const held=!frame&&!btn&&[...document.querySelectorAll('button,[role=button],input[type=button],input[type=submit]')].some(e=>seenAll(e)&&(e.disabled||e.getAttribute('aria-disabled')==='true')&&IS.test(label(e)));
   const signout=ctl.some(e=>/^(sign|log) ?out\b/i.test(label(e)));
   const form=[...document.querySelectorAll('input')].some(e=>vis(e)&&(e.type==='password'||e.type==='email'||/username|email/.test(e.getAttribute('autocomplete')||'')));
-  return {frame,btn:!!btn,signout,form,held};
+  // 1.9.4: anything a visitor who is NOT signed in would press (used only to say "already signed in", never pressed)
+  const entry=ctl.some(e=>/^(sign|log) ?(in|on|up)\b|^(register|join (now|free|for free|us)|create (an |your )?account|continue with)\b/i.test(label(e)));
+  return {frame,btn:!!btn,signout,form,entry,held};
 });
+// 1.9.4 (Dec 24: three job sites whose sign-in address sends a visitor who is signed in straight to his account, with no "Log out" in
+// sight). Before the owner is asked for anything: is he in already? Said only when it is plain: a sign-out control and no sign-in box;
+// or the saved sign-in address moved, by itself, to another page of a saved address, and for three seconds that page shows no Google
+// button, no sign-in box, nothing to sign in or register with, no human check, and its own address is not a sign-in address.
+const SIGNIN_PATH=/(^|[\/_.-])(log-?in|sign-?in|sign-?up|sso|auth|oauth2?|register|welcome|verify|challenge|blocked|error|denied)([\/_.-]|$)/i;
+async function alreadyIn(page,origins,login){
+  const from=new URL(login),G=googleOrigin(),end=Date.now()+7000;let calm=0;
+  while(Date.now()<end){
+    const g=await page.evaluate(GBTN,G).catch(()=>null),u=new URL(page.url());
+    if(g&&(g.frame||g.btn))return false;               // the page to sign in on
+    // 1.9.6: a dead saved address starts the search on the site's home page; that is this driver's own doing, not the site saying "you are in"
+    const moved=START_USED!=='home'&&(u.origin!==from.origin||u.pathname.replace(/\/+$/,'')!==from.pathname.replace(/\/+$/,''));
+    const inside=g&&!g.form&&origins.includes(u.origin)&&(g.signout||(moved&&!g.entry&&!g.held&&!SIGNIN_PATH.test(u.pathname)));
+    calm=inside?calm+1:0;
+    if(calm>=(g&&g.signout?2:7))return await wallState(page,1500)==='none'&&!(await humanCheck(page));
+    await sleep(450);
+  }
+  return false;
+}
 // Google's page: which screen it is. Only the saved account's tile is ever marked.
 const GSCREEN=SM.withWords((account)=>{
   for(const e of document.querySelectorAll('[data-procurator-g]'))e.removeAttribute('data-procurator-g');
@@ -1257,6 +1278,37 @@ const GSCREEN=SM.withWords((account)=>{
   if(/wants (to )?access|wants additional access|google will share|by continuing, google|to continue, google will share/i.test(text))return {kind:'consent'};
   return {kind:'other'};
 });
+// 1.9.4 (Dec 24, a jobs site on the PC): Chrome may answer Google's button with ITS OWN account box ("Sign in to example.com with
+// google.com", the FedCM dialog) instead of a Google window. That box is part of the browser, not of any page, so no page read ever
+// showed it and the run ended google_did_not_open with the box standing there. Chrome describes it to this driver (its DevTools
+// domain FedCm): the accounts, whose they are, the site it names. The same rules as on Google's own page: only a box of Google's for
+// this very website, only the ONE saved account, once, and only when the owner has used it on this site before ("SignIn"). A first
+// time ("SignUp") shares his name and address with the site: that is his to press, and picking it here would tell Google that he
+// had been shown the notice. A box that is not answered is closed, never left standing.
+async function chromeBox(page){
+  const b={cdp:null,open:null,picked:'',at:0};
+  try{
+    const cdp=await page.context().newCDPSession(page);
+    cdp.on('FedCm.dialogShown',e=>{b.open=e;});
+    cdp.on('FedCm.dialogClosed',e=>{if(b.open&&b.open.dialogId===e.dialogId)b.open=null;});
+    await cdp.send('FedCm.enable',{disableRejectionDelay:true});
+    b.cdp=cdp;
+  }catch(e){note(e);}                                // a Chrome without it: Google's window or page, as before
+  return b;
+}
+function boxStep(e,G,account,host){
+  if(e.dialogType==='ConfirmIdpLogin')return {stop:['failed','google_not_signed_in']};
+  if(e.dialogType!=='AccountChooser'&&e.dialogType!=='AutoReauthn')return {stop:['failed','google_did_not_finish']};
+  const all=(Array.isArray(e.accounts)?e.accounts:[]).map((a,i)=>({i,idp:originOf(String(a.idpConfigUrl||'')),email:String(a.email||'').trim().toLowerCase(),known:a.loginState==='SignIn'}));
+  const google=all.filter(a=>a.idp===G);
+  if(!google.length)return {stop:['refused','google_button_led_elsewhere']};
+  const named=String(e.title||'').toLowerCase().match(/[a-z0-9-]+(\.[a-z0-9-]+)+/g)||[];
+  if(!named.some(n=>host===n||host.endsWith('.'+n)))return {stop:['refused','google_box_for_another_site']};
+  const mine=google.filter(a=>a.email===account);
+  if(mine.length!==1)return {stop:['failed','google_account_not_signed_in']};
+  if(!mine[0].known)return {stop:['failed','google_asks_consent']};
+  return e.dialogType==='AutoReauthn'?{wait:true}:{pick:mine[0].i};
+}
 async function googleSignin(page,origins,input){
   const G=googleOrigin(),account=String(input.account||'').trim().toLowerCase(),here=originOf(page.url());
   if(account)MASK.push(account,String(input.account));
@@ -1266,7 +1318,9 @@ async function googleSignin(page,origins,input){
   if(!(await secure(page)))return {status:'refused',reason:'certificate_problem',typed:false};
   const ctx=page.context(),wait=Math.min(Math.max(Number(input.verify_wait_s)||0,0),20)*1000;   // the worker gives one driver run 75 s in all
   let auth=null,pressed=false;const onPage=p=>{if(pressed&&!auth)auth=p;};
+  let box={cdp:null,open:null,picked:'',at:0};
   const stop=async(status,reason)=>{                 // nothing of Google's is left on screen for the next job
+    if(box.cdp&&box.open)await box.cdp.send('FedCm.dismissDialog',{dialogId:box.open.dialogId,triggerCooldown:false}).catch(()=>{});
     if(auth&&!auth.isClosed())await auth.close().catch(()=>{});
     if(!origins.includes(originOf(page.url())))await page.goto('about:blank',{timeout:8000}).catch(()=>{});   // Google's address, or any other
     return {status,reason,typed:false,pressed};};
@@ -1297,6 +1351,8 @@ async function googleSignin(page,origins,input){
     }
     if(!f||!(f.frame||f.btn))return f&&f.signout&&!f.form?{status:'signed_in',reason:'already_signed_in',typed:false,pressed}:{status:'refused',reason:'no_google_button',typed:false};
     ctx.on('page',onPage);
+    box=await chromeBox(page);
+    const from=page.url();
     at('google:press');pressed=true;const t0=Date.now();
     if(f.frame){
       // Google draws its button in a frame of its own address. A frame of another website that was there before this run
@@ -1310,16 +1366,27 @@ async function googleSignin(page,origins,input){
     while(Date.now()<end){
       await sleep(400);
       if(auth&&auth.isClosed())break;                // Google's window finished (or was closed): the site's page says how it went
+      const b=box.open;
+      if(b&&b.dialogId!==box.picked){                // 1.9.4: Chrome's own account box
+        at('google:chrome_box');
+        const w=boxStep(b,G,account,new URL(page.url()).hostname.toLowerCase());
+        if(w.stop)return await stop(...w.stop);
+        box.picked=b.dialogId;box.at=Date.now();
+        if(w.pick!==undefined){await box.cdp.send('FedCm.selectAccount',{dialogId:b.dialogId,accountIndex:w.pick}).catch(e=>note(e));at('google:chrome_box_chosen');}
+        continue;}
       const target=auth||page,o=originOf(target.url());
       if(!o)continue;                                // a window that is still opening
       if(o!==G){
         if(origins.includes(o)){                     // still (or again) on the site's own address
           if(target===page&&saw)break;
+          if(box.at){                                // the box was answered; Google may still open a window of its own (it is `auth` then)
+            if(target===page&&(page.url()!==from||Date.now()-box.at>6000))break;
+            continue;}
           if(!saw&&Date.now()-t0>12000)return await stop('refused','google_did_not_open');
           continue;}
         // neither the site nor Google: nothing is pressed there. After Google, it is the site bringing the visitor back on an
         // address that was not saved with the login (the owner adds it: vault-google add ... --also ADDRESS).
-        return saw?await stop('failed','wrong_address'):await stop('refused','google_button_led_elsewhere');
+        return saw||box.at?{...await stop('failed','wrong_address'),origin:o}:await stop('refused','google_button_led_elsewhere');
       }
       saw=true;
       const s=await target.evaluate(GSCREEN,account).catch(()=>null);
@@ -1335,12 +1402,12 @@ async function googleSignin(page,origins,input){
       if(Date.now()>=verifyUntil)return await stop('failed',s.kind==='identifier'?'google_not_signed_in':'google_wants_verification');
     }
     at('google:back');
-    const done=Date.now()+15000;let good=0;
+    const done=Date.now()+(box.at?25000:15000);let good=0;
     while(Date.now()<done){
       await sleep(500);
       const o=originOf(page.url());
       if(o===G||!o)continue;
-      if(!origins.includes(o))return await stop('failed','wrong_address');
+      if(!origins.includes(o))return {...await stop('failed','wrong_address'),origin:o};
       if(await humanCheck(page))return await stop('failed',SAID.human_check);
       const g=await page.evaluate(GBTN,G).catch(()=>null);
       if(!g)continue;
@@ -1349,12 +1416,13 @@ async function googleSignin(page,origins,input){
         return {status:'signed_in',typed:false,pressed};}}
       else good=0;
     }
-    return await stop('failed',saw?'site_did_not_sign_in':'google_did_not_open');   // never the three-try lock's word: no password was used
+    return await stop('failed',saw||box.at?'site_did_not_sign_in':'google_did_not_open');   // never the three-try lock's word: no password was used
   }catch(e){
     note(e);return await stop('failed','driver_error');
   }finally{
     ctx.off('page',onPage);
     if(auth&&!auth.isClosed())await auth.close().catch(()=>{});
+    if(box.cdp){await box.cdp.send('FedCm.disable').catch(()=>{});await box.cdp.detach().catch(()=>{});}
   }
 }
 
@@ -1467,8 +1535,45 @@ async function main(input){
     }
     if(input.op==='pk_capture')return await capture(context,input);
     if(input.op==='prepare'){
+      // 1.9.5 (Dec 24, an electronics shop on the PC: five refusals in a row, nothing typed). A sign-in address may carry a token
+      // that the site makes anew for every visit (/identity/signin?token=tid:...). Saved with the login, it is an old token by the
+      // next day, and the site answers the fresh tab below with "Sorry, something went wrong" and no form, although the owner had
+      // the real form open in that browser a moment before. `here`: the sign-in runs on THE PAGE AS IT IS. No new tab and no load;
+      // the open page is checked exactly as a fresh one is (address, https, certificate, one sign-in form, where the form sends).
+      // Only for a login with a password (a Google or passkey login needs its own fresh page), and never with a map: a map's
+      // presses start from the saved address.
+      // The address: still one of the login's own, as before. With `any_address` (the switch the owner sets AT THIS MACHINE,
+      // vault-any-address on; off unless he did), a page on another https address is taken too. It is then that one exact
+      // address that goes on the owner's approval card and into what his passkey signs, so the password is typed only where
+      // he said yes with Face ID; vault_machine.py holds every later step of this sign-in to the saved addresses plus that one.
+      let page,offList=false;
+      const here=input.here===true&&!input.google&&!input.rp&&!input.map;
+      if(here){
+        at('prepare:here');START_USED='open_page';
+        const open=context.pages().filter(p=>/^https?:/i.test(p.url()));
+        let pick=open.length===1?open[0]:null;
+        if(!pick&&open.length>1){                     // several tabs: the one the assistant works in (the droplet's hint), else the one in front
+          const hint=typeof input.hint==='string'?originOf(input.hint):'';
+          const byHint=hint?open.filter(p=>originOf(p.url())===hint):[];
+          if(byHint.length===1)pick=byHint[0];
+          else{const front=[];for(const p of open)if(await p.evaluate(()=>document.visibilityState==='visible').catch(()=>false))front.push(p);
+            if(front.length===1)pick=front[0];}
+        }
+        if(!pick)return {ok:false,reason:open.length?'several_tabs_open':'no_open_page'};
+        page=pick;
+        for(const p of context.pages())if(p!==page)await p.close().catch(()=>{});
+        await focusTab(page);
+        await page.waitForLoadState('domcontentloaded',{timeout:8000}).catch(()=>{});
+        const origin=originOf(page.url());
+        if(await anyPasswordTyped(page))return {ok:false,reason:'password_on_page',origin};
+        if(!origins.includes(origin)){
+          if(input.any_address!==true)return {ok:false,reason:'open_page_on_other_address',origin};
+          if(!(page.url().startsWith('https://')||TEST.has(origin)))return {ok:false,reason:'not_https',origin};
+          origins.push(origin);offList=true;
+        }
+      }else{
       // A fresh tab loaded by this code; every other tab of the session is closed, so nothing left on a page survives.
-      const page=await context.newPage();
+      page=await context.newPage();
       for(const p of context.pages())if(p!==page)await p.close().catch(()=>{});
       await focusTab(page);
       at('prepare:open');PATIENT=true;
@@ -1476,13 +1581,17 @@ async function main(input){
       if(!started.ok)return {ok:false,reason:'page_did_not_load',origin:originOf(page.url())};
       if(started.refused)return {ok:false,reason:'site_refuses_this_browser',origin:originOf(page.url())};
       START_USED=started.start;
+      }
       if(input.google){                              // 1.9.0: a "Sign in with Google" login needs the right website, not a form
         await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await sleep(800);
         const origin=originOf(page.url());
         if(!origins.includes(origin))return {ok:false,reason:'wrong_address',origin};
         if(!(page.url().startsWith('https://')||TEST.has(origin)))return {ok:false,reason:'not_https',origin};
         if(!(await secure(page)))return {ok:false,reason:'certificate_problem',origin};
-        return {ok:true,origin,step:'google',start:START_USED};
+        if(await alreadyIn(page,origins,input.login_url))return {ok:false,reason:'already_signed_in',origin:originOf(page.url())};
+        const now=originOf(page.url());                 // it may have moved while it was read: what the owner is shown is where it stands
+        if(!origins.includes(now))return {ok:false,reason:'wrong_address',origin:now};
+        return {ok:true,origin:now,step:'google',start:START_USED};
       }
       if(input.rp){                                  // 1.4.0: a passkey login needs the right website, not a form
         await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await sleep(800);
@@ -1492,7 +1601,7 @@ async function main(input){
         if(!(await secure(page)))return {ok:false,reason:'certificate_problem',origin};
         return {ok:true,origin,step:'passkey',start:START_USED};
       }
-      const site=siteOf(hostOf(input.login_url));
+      const site=siteOf(hostOf(here?page.url():input.login_url));
       if(input.map){
         // 1.7.0: a map from the droplet. Its presses lead to the form; its boxes must all be there; plain extra fields (an
         // Institution) are filled now, before the owner approves, and shown on the approval card. Any mismatch: nothing typed.
@@ -1534,7 +1643,7 @@ async function main(input){
       if(!s.ok)return {ok:false,reason:s.reason,origin:s.origin};
       // 1.7.0: without a map, this driver's own reading is sent back as a draft map, with any other box the form requires.
       if(s.s.gate&&!s.s.check){const g=await gateCheck(page,s).catch(()=>null);if(g)s.s.check=seenOf(g);}   // 1.9.6: what holds the form, for the owner's message
-      return {ok:true,origin:s.origin,step:s.s.gate?'check':s.step,pressed:s.pressed.length,start:START_USED,...(s.s.check?{check:s.s.check}:{}),...(input.map?{map_ok:true,picked:input.picked||{}}:{draft:await draftOf(page,s)})};
+      return {ok:true,origin:s.origin,step:s.s.gate?'check':s.step,pressed:s.pressed.length,start:START_USED,...(here?{here:true}:{}),...(offList&&s.origin===origins[origins.length-1]?{off_list:true}:{}),...(s.s.check?{check:s.s.check}:{}),...(input.map?{map_ok:true,picked:input.picked||{}}:{draft:await draftOf(page,s)})};
     }
     if(input.op==='outline'){
       // 1.7.0: the survey. The saved sign-in page, opened fresh (or the page as it is), read as an outline. Nothing is typed here.

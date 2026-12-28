@@ -1,35 +1,43 @@
 ---
 id: sites
-title: Site rules: the never-list, read-only sites, final buttons
+title: Site rules: every website is open; banks when you open them
 audience: both
 status: tested
-keywords: [site policy, never list, never-list, banned site, bank, brokerage, paypal, amazon, ebay, walmart, target, airline, read only, owner final, google search, social sites, sitepolicy]
+keywords: [site policy, site rules, website rules, blocked site, banned site, bank, brokerage, paypal, linkedin, indeed, facebook, instagram, amazon, read only, owner final, google search, social sites, sitepolicy]
 commands: [/sitepolicy, /siteauto, /weblane, /healthsite]
 tools: [web_site_policy]
 since: 0.18.0
 ---
-## The four modes
+## What is open
+**Every website** (0.59.14): LinkedIn, Indeed, Facebook, Instagram, TikTok, Amazon, eBay, Yelp, airlines, Google search and the rest, signed in too, under the normal rules: your cards for what sends, orders, pays or agrees. The list that closed them or made them read-only is gone.
+
+**Banks, brokerages and payment apps** are closed until you open them. Money moved there does not come back.
+- One: `/sitepolicy chase.com browser` · all: `/sitepolicy banks browser` · closed again: `/sitepolicy banks default`.
+- On a Mac or PC this needs its browser program 1.9.7 or newer. The vault does not keep bank passwords.
+
+**What a website does itself still counts.** Some (LinkedIn, Indeed, Facebook and Instagram among them) do not allow automation in their terms and may limit an account: your decision, for your accounts. A human check, a block or a warning about your account stops the assistant, and it tells you.
+
+## Your own rules
+`/sitepolicy` lists them; `/sitepolicy SITE` shows one; `/sitepolicy SITE MODE` sets one; `/sitepolicy SITE default` takes it out.
+
 | Mode | Meaning |
 |---|---|
-| never | No browser at all. Banks, brokerages, payment apps, personal social sites, Google search pages, and sites that forbid agents. |
-| read_only | Reading only: open pages and follow links; no typing, choices, buttons or sign-in. Amazon, eBay, Yelp, airlines, ChatGPT and Claude. |
-| owner_final | The assistant fills the cart or form; **you** press the final order button (with `/webtakeover` or at the machine). Walmart, Target. |
-| browser | Normal rules: task approval, final-step cards, spend limit. |
+| browser | Normal rules: task approval, final-step cards |
+| read_only | Open pages and follow links; no typing, choices, buttons or sign-in |
+| owner_final | The assistant fills the cart or form; **you** press the final order button |
+| never | No browser at all |
 
-The reason for each default is shown by `/sitepolicy DOMAIN` (most are a site's own terms or a risk to your account).
-
-## Commands
-- `/sitepolicy` lists your changes; `/sitepolicy amazon.com` shows one site; `/sitepolicy DOMAIN browser|read_only|owner_final|never|default` changes it.
-- The fixed financial list (banks, brokerages, payment apps) **cannot** be changed.
-- Google Flights, Hotels and Maps pages open normally; for searches use `/gsearch` (Google answers with sources).
+- Cookie banners are accepted and closed on every page. `/sitepolicy cookies never` leaves them alone; `/sitepolicy cookies default` turns it on again.
+- Rules you set before 0.59.14 stay. The built-in list of closed and read-only sites is gone.
+- For searches `/gsearch` is faster than Google's own page.
 - `/healthsite DOMAIN` marks a site as a health portal (your machines only, read-only, nothing kept).
 
 ## Status
-Tested (0.55.1): the never-list is checked on every page the browser lands on, after redirects, in the open browser and inside approved tasks; "Continue with Google / Apple / Facebook / Microsoft" is refused on every path.
+Tested: your rules are checked before a browser opens, before every step, and on every page it lands on, after redirects too. The open list (0.59.14) is tested, not yet used live.
 
 ## Troubleshooting
 | You see | What it means | What to do |
 |---|---|---|
-| "on the never-list" | The site or a redirect is banned | Do it yourself; or `/sitepolicy` if it is not a fixed site |
-| "read only" when you asked to buy | The site blocks agents | It sends you the link; buy it yourself |
-| It stops at the order button | owner_final site | Press it yourself with `/webtakeover` or at the machine |
+| "Not opened — chase.com" or "never-list" | A bank you have not opened, or your own rule | `/sitepolicy SITE browser` |
+| "read-only for the assistant" | Your own rule | `/sitepolicy SITE default` |
+| "refused on this PC" for a bank you opened | That computer's browser program is older than 1.9.7 | Run the new installer there |

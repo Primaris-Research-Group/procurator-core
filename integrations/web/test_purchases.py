@@ -1,4 +1,4 @@
-"""Purchases on the owner's own store accounts (Nov 4): one approval with total + card last 4, per-purchase cap."""
+"""Purchases on the owner's own store accounts (Nov 4): one approval with total + card last 4 (no cap since 0.59.14)."""
 import json
 import tempfile
 import time
@@ -56,12 +56,12 @@ class BrokerTests(unittest.TestCase):
                             'controls': [control('e2', 'tel', 'Phone number'), button('e8', 'Continue', 'button'), button('e9', 'Complete booking')]})
     def prepare(self, rid, ref):
         return self.b.call('prepare', {'id': self.s['id'], 'request_id': rid, 'steps': [{'kind': 'click', 'ref': ref}]})
-    def test_book_click_gets_one_purchase_approval_with_total_card_and_cap(self):
+    def test_book_click_gets_one_purchase_approval_with_total_and_card(self):
         a = self.prepare('buy-hotel-1', 'e9'); plan = json.loads(self.b.plan(a['id'])['plan'])
         pu = plan['purchase']
-        self.assertEqual((pu['site'], pu['signed_in'], pu['total'], pu['card_last4'], pu['cap']), ('hotels.com', True, 289.4, ['4242'], 500.0))
+        self.assertEqual((pu['site'], pu['signed_in'], pu['total'], pu['card_last4']), ('hotels.com', True, 289.4, ['4242']))
         self.b.call('review', {'id': a['id']}); msg = self.p.messages[-1]
-        for want in ['PURCHASE APPROVAL — ', 'PURCHASE on hotels.com (signed in as you)', 'Total on page: $289.40', 'Your per-purchase cap: $500.00',
+        for want in ['PURCHASE APPROVAL — ', 'PURCHASE on hotels.com (signed in as you)', 'Total on page: $289.40',
                      'Card: ending 4242', 'Check-out Sun, Nov 15', '/webapprove ' + a['id'], '/webtakeover ' + self.s['id']]:
             self.assertIn(want, msg)
         self.assertNotIn('purchase', json.loads(self.b.plan(self.prepare('continue-1', 'e8')['id'])['plan']))  # plain Continue
@@ -77,24 +77,15 @@ class BrokerTests(unittest.TestCase):
         self.p.snap['text'] = '\n'.join(['Place your order', 'USB-C cable, qty 2', 'Order total: $19.98', 'Pay with Visa ending in 4242'])
         a = self.prepare('buy-cable-1', 'e9'); self.b.call('review', {'id': a['id']})
         self.assertNotIn('Paid at the property', self.p.messages[-1])
-    def test_cap_blocks_over_limit_orders_and_only_owner_changes_it(self):
-        self.p.snap['text'] = PAGE.replace('Total $289.40', 'Total $1,289.40')
-        with self.assertRaisesRegex(ValueError, r'\$1289\.40, over the owner.s \$500\.00 per-purchase cap'):
-            self.prepare('buy-hotel-2', 'e9')
-        with self.assertRaisesRegex(ValueError, 'Only the owner'):
-            self.b.call('purchase_cap', {'amount': 2000})
-        for bad in [0, 20000, '500', True]:
-            with self.assertRaises(ValueError): self.b.call('purchase_cap', {'amount': bad}, True)
-        self.assertEqual(self.b.call('purchase_cap', {'amount': 1500}, True)['purchase_cap_usd'], 1500.0)
-        self.assertEqual(self.b.call('purchase_cap', {})['purchase_cap_usd'], 1500.0)
-        self.assertTrue(self.prepare('buy-hotel-3', 'e9')['id'])
-    def test_lowering_the_cap_after_review_stops_the_approval(self):
-        a = self.prepare('buy-hotel-4', 'e9'); self.b.call('review', {'id': a['id']})
-        self.b.call('purchase_cap', {'amount': 100}, True)
+    def test_no_amount_refuses_an_order_and_the_card_shows_it(self):
+        self.p.snap['text'] = PAGE.replace('Total $289.40', 'Total $1,289.40')       # until 0.59.13: refused over $500
+        a = self.prepare('buy-hotel-2', 'e9'); self.b.call('review', {'id': a['id']}); msg = self.p.messages[-1]
+        self.assertIn('PURCHASE APPROVAL', msg); self.assertIn('Total on page: $1289.40', msg); self.assertNotIn('cap', msg)
+        self.assertEqual(self.p.acts, 0, 'nothing is ordered without his approval')
+        with self.b.db() as db: db.execute("INSERT INTO owner_settings(key,value) VALUES('purchase_cap_usd','100')")      # a cap he set before the update
         p = self.b.plan(a['id'])
-        with self.assertRaisesRegex(ValueError, 'now over your \\$100.00'):
-            self.b.call('execute', {'id': a['id'], 'hash': p['hash'][:16], 'context': CONTEXT}, True)
-        self.assertEqual(self.p.acts, 0)
+        self.assertEqual(self.b.call('execute', {'id': a['id'], 'hash': p['hash'][:16], 'context': CONTEXT}, True)['status'], 'completed')
+        self.assertIsNone(self.b.call('purchase_cap', {'amount': 2000}, True)['purchase_cap_usd'])
 
     def test_purchase_card_rule_refuses_other_or_unknown_cards(self):
         with self.assertRaisesRegex(ValueError, 'Only the owner'):

@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { QuietEnd, registerQuietEnd, closing, wordless, SIGN } from './quietend.mjs';
+
+const KEY = 'agent:main:main', CTX = { agentId: 'main', sessionKey: KEY }, OWNER = '100000001';
+process.env.PROCURATOR_OWNER_ID ||= OWNER;
+const LINE = 'The tool run finished, but no final summary was produced. I did not repeat any completed actions.';
+const OTHER = 'I finished the turn, but it did not produce a visible reply. Please try again, or start a new session if this keeps happening.';
+const card = { content: [{ type: 'text', text: JSON.stringify({ id: 'c7', status: 'reviewed', review_delivered_to_owner: true }) }] };
+function rig() {
+  const hooks = {}, calls = [];
+  registerQuietEnd({ on: (n, f) => { hooks[n] = f; } }, { call: async (...a) => { calls.push(a); return { ok: true }; } });
+  return { hooks, calls, start: (runId = 'r1') => hooks.before_prompt_build({ runId }, CTX), tool: (toolName, result, error) => hooks.after_tool_call({ toolName, result, error }, CTX),
+    sent: (content, more = {}) => hooks.message_sent({ to: 'telegram:' + OWNER, content, success: true, messageId: '4711', ...more }, { channelId: 'telegram', sessionKey: KEY }) };
+}
+
+test('after a card the sign and both gateway lines are taken out of the chat', async () => {
+  for (const said of [SIGN, SIGN + '\n', '👆🏼', LINE, OTHER]) {
+    const r = rig(); r.start(); r.tool('web_browser_snapshot', { content: [] }); r.tool('web_browser_review', card);
+    await r.sent(said); assert.deepEqual(r.calls, [['chat_line', { message_id: '4711' }, true]], said);
+  }
+});
+test('a file that went into the chat counts, an email that was sent does not', async () => {
+  let r = rig(); r.start(); r.tool('chat_send_file', { content: [{ type: 'text', text: '{"sent":true}' }] }); await r.sent(LINE); assert.equal('text' in r.calls[0][1], false);
+  r = rig(); r.start(); r.tool('mail_send', { content: [{ type: 'text', text: '{"sent":true}' }] }); await r.sent(LINE); assert.match(r.calls[0][1].text, /What ran: /);
+});
+test('when nothing reached him the line becomes what was done, and nothing is said to be done again', async () => {
+  const r = rig(); r.start(); r.tool('web_read', { content: [] }); r.tool('web_read', { content: [] }); r.tool('web_task_step', { content: [{ type: 'text', text: '{"review_delivered_to_owner":false}' }] });
+  await r.sent(LINE);
+  assert.deepEqual(r.calls[0].slice(0, 1).concat(r.calls[0][2]), ['chat_line', true]);
+  assert.equal(r.calls[0][1].text, 'I stopped there without a closing answer. What ran: task step; 2 page reads or lookups. Ask me for the result and I answer from it, without doing it again.');
+  assert.equal(closing(undefined), 'I ended that reply without an answer. Please send it again.');
+});
+test('a card of an earlier reply does not count for this one; the same reply\'s next model call keeps it', async () => {
+  const r = rig(); r.start('r1'); r.tool('web_browser_review', card); r.start('r1'); await r.sent(LINE); assert.equal('text' in r.calls[0][1], false);
+  r.start('r2'); await r.sent(LINE); assert.equal(r.calls[1][1].text, closing(undefined));
+});
+test('a tool that failed delivered nothing', async () => {
+  const r = rig(); r.start(); r.tool('web_browser_review', card, 'socket closed'); await r.sent(LINE); assert.match(r.calls[0][1].text, /Please send it again/);
+});
+test('ordinary answers, other chats and failed sends are left alone', async () => {
+  const r = rig(); r.start(); r.tool('web_browser_review', card);
+  for (const said of ['The card is above. ' + SIGN, 'It said: "' + LINE + '" because …', 'Done.', '']) await r.sent(said);
+  await r.sent(LINE, { success: false }); await r.sent(LINE, { messageId: undefined });
+  await r.hooks.message_sent({ to: 'x', content: LINE, success: true, messageId: '1' }, { channelId: 'telegram', conversationId: '999' });
+  assert.deepEqual(r.calls, []);
+  assert.equal(wordless(null), false);
+});
+test('only the owner\'s chat is counted, and only a few replies are kept', () => {
+  const r = rig(); r.hooks.before_prompt_build({ runId: 'x' }, { agentId: 'health', sessionKey: 'agent:health:main' });
+  const s = new QuietEnd(); for (let i = 0; i < 40; i++) s.start('k' + i, 'r'); assert.equal(s.turns.size, 12);
+});
+test('it is registered, watches message_sent only, and a card asks for the sign', () => {
+  const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  assert.match(read('./index.mjs'), /registerQuietEnd\(api,\{call:broker\}\)/);
+  assert.doesNotMatch(read('./quietend.mjs'), /on\('(?:message_sending|reply_payload_sending)'/);
+  assert.match(read('../web/broker.py'), /end this turn with exactly 👆 and nothing else/);
+});

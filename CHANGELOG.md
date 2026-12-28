@@ -2,6 +2,40 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.14 — 2026-12-27 — the assistant signs in with "Continue as", opens every website, reads Slack, and puts any file in the chat (web 0.59.14, mail 0.9.17, voice 0.10.0, worker 1.9.7, driver 0.50.0)
+
+0.59.4 to 0.59.6 and 0.59.12 to 0.59.14 were built and used on the maintainer's own server first; this release brings them here, on top of 0.59.8 to 0.59.11 below. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.7): "Continue as", cookie banners, elements handled with a script and the new vault sign-ins travel with it.
+
+**Websites and buying**
+
+- **`web_continue_as`: Chrome's own account box, and a site's Google button.** The box ("Sign in to … with google.com · Continue as …") belongs to Chrome, not to the page, so no page read showed it. The browser program listens for it from the moment a browser starts, and a read says that it is there. The tool picks the account and says whether the site let the owner in; it also works through the site's own Google button and the account list behind it. An account Google already knows on that site goes at once; the first time, one card, because Google then gives the site the owner's name, email and picture. Several accounts: it asks. Never a password, a passkey, a code or Google's own permission screens. (Listening only from the browser's start is on purpose: Chrome 159 crashes when a program begins to listen while Google is still checking a picked account.)
+- **Every website is open.** The built-in table of sites that were closed or only read is empty. Rules you set with `/sitepolicy` stay, and it still closes a site (`never`, `read_only`, `owner_final`). Banks, brokerages and payment apps are closed until you open them: `/sitepolicy SITE browser`, or `/sitepolicy banks browser` for all. Some sites forbid automated use in their terms and may limit an account; a human check still stops the assistant.
+- **No price limits.** The per-purchase cap, a task's spending limit and every rule that read an amount on the page as a reason to stop are gone: a job's pay was read as an order over the cap. What decides is the button and the address. An order, a payment or a checkout still comes as a card with the total the page shows, and nothing is bought without your approval. `/spendcap` says so; `/spendcard` is unchanged. "Sign up", "Apply" and "Start" are not buying words.
+- **Cookie banners are accepted and closed by themselves**, in code, before a page is read and when one comes up late: no card, no model call. Only a box that is about cookies; never one that asks for anything else (terms, an age, a sign-up, a tick box about something else). `/sitepolicy cookies never` turns it off.
+- **Elements a page handles with a script** (a row, a card, a title without a link) are listed and pressed like links. Starting an interview is always a card.
+- A refusal on a home computer no longer offers a takeover link, which exists only for cloud browsers.
+
+**The vault**
+
+- **Sign in with Google works when Chrome answers with its own account box,** and a site you are signed in to already is said before you are asked. A Google login is added at the computer (`vault-google add`) and approved on the Vault page.
+- **Sign in on the page that is open** ("sign in on this page"): the vault loads nothing and asks for Face ID as always. An address that was not saved is refused and named, unless you switch on any address at that computer (`vault-any-address on`, off by default).
+
+**Slack, read only**
+
+- One new tool, `slack_read`: channels, threads, search, people and direct messages, with names, your time zone and links. Nothing read is kept. A workspace is connected on **Settings › Slack** with an app of your own that has read permissions only. **Not used with a live workspace yet.**
+
+**The chat**
+
+- **`chat_send_file`: ask for any file and the file itself arrives in the chat,** from the library or Google Drive, any type, up to 50 MB. The Library tab has **Send to chat** beside **Download**, and keeps every type of file.
+- **"Assign an agent", "close the browsers", "show me the notes" and "run here" work in words on Telegram.** The gateway names the sender differently before a reply than for a command, and the check took the owner for someone else.
+- **"The tool run finished, but no final summary was produced" is gone.** It followed cards since November. The gateway requires words after a message of the owner and does not take NO_REPLY there, and PROCURATOR's own instruction after a card asked for exactly that. A card now asks for the sign 👆, which is taken out of the chat again; a line of the gateway that still comes is deleted after a card or a file, and otherwise changed into what was done.
+
+**The installer** says where to run it when it is started on a Mac by mistake, and changes nothing there.
+
+**Tests:** new suites for every part, in real Chrome with stand-ins for Google, sign-in pages and banners, and the plugin on the pinned gateway 2026.10.9 with a stand-in Telegram server and a scripted model. On the maintainer's own server since December 27.
+
+**Not proven:** Slack has not met a live workspace, and "Continue as" and the cookie rules have few live runs behind them. The iCloud connector is not in this release.
+
 ## 0.59.11 — 2026-12-27 — the assistant does the work, a reply keeps to its budget, and an agent can take over with everything already read (web 0.59.11, mail 0.9.17, voice 0.10.0, worker 1.9.6, driver 0.48.1)
 
 Three steps built one after the other (0.59.9, 0.59.10 and 0.59.11) and brought here together. **Update the server.** The computers' browser program is unchanged (worker 1.9.6).

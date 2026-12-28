@@ -64,8 +64,8 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(self.decide({'kind':'fill','control':control('e0','text','Card Number'),'value':'123 Main St'})[1],'login')
         self.assertEqual(self.decide({'kind':'fill','control':control('e0','text','Note')|{'value':'[manual entry only]'},'value':'31901'})[1],'sensitive')
     def test_spending_limit_stops_clicks_but_not_typing(self):
-        self.assertEqual(self.decide(click('Add to Order'),detected_total=45.10)[1],'over_limit')
-        self.assertEqual(self.decide(click('Checkout'),detected_total=45.10)[1],'over_limit')
+        self.assertEqual(self.decide(click('Add to Order'),detected_total=45.10),(True,'routine'))   # 0.59.14: no amount stops a step
+        self.assertEqual(self.decide(click('Checkout'),detected_total=45.10),(True,'routine'))
         self.assertEqual(self.decide(click('Add to Order'),detected_total=39.99),(True,'routine'))
         self.assertEqual(self.decide({'kind':'fill','control':control('e0','text','ZIP'),'value':'31901'},detected_total=99.0),(True,'routine'))
     def test_page_error_stops_clicks_that_send(self):
@@ -89,7 +89,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(self.decide(click('Sign in'),page_errors=notice)[1],'login')
         self.assertFalse(self.decide(click('Pay now'),page_errors=notice)[0])
         self.assertFalse(self.decide(click('Remove item'),page_errors=notice)[0])
-        self.assertEqual(self.decide(click('Add to Order'),page_errors=notice,detected_total=45.10)[1],'over_limit')
+        self.assertEqual(self.decide(click('Add to Order'),page_errors=notice,detected_total=45.10),(True,'routine'))
     def test_order_totals(self):
         self.assertEqual(order_totals('Subtotal $18.99\nDelivery Fee $5.99\nTotal\n$27.43')[0],27.43)
         self.assertEqual(order_totals('Subtotal: $1,018.50')[0],1018.5)
@@ -102,10 +102,10 @@ class NormalizeTests(unittest.TestCase):
         return normalize_task(base|args,self.session,lambda u:(u,ORIGIN),lambda v,n=500:v if isinstance(v,str) else '')
     def test_autonomous_fields(self):
         s=self.norm(mode='autonomous',facts=['123 Main St'],spend_limit_usd=40,options=['Delivery'])
-        self.assertEqual((s['mode'],s['facts'],s['spend_limit_usd'],s['max_steps']),('autonomous',['123 Main St'],40.0,40))
+        self.assertEqual((s['mode'],s['facts'],s['spend_limit_usd'],s['max_steps']),('autonomous',['123 Main St'],None,40))
         self.assertEqual(self.norm(mode='autonomous',max_steps=60)['max_steps'],60)
     def test_rejects_secrets_cards_and_bad_limits(self):
-        for bad in [{'facts':['4111 1111 1111 1111']},{'facts':['password hunter2']},{'spend_limit_usd':0},{'spend_limit_usd':'40'},{'max_steps':61}]:
+        for bad in [{'facts':['4111 1111 1111 1111']},{'facts':['password hunter2']},{'max_steps':61}]:
             with self.assertRaises(ValueError,msg=bad):self.norm(mode='autonomous',**bad)
     def test_exact_mode_unchanged(self):
         s=self.norm();self.assertNotIn('mode',s)
@@ -128,7 +128,7 @@ class FlowTests(unittest.TestCase):
         t=self.b.call('task_prepare',{'request_id':'pizza-task-1','session_id':self.s['id'],'title':'Pizza','goal':'Large pepperoni and a 2-liter, delivery.',
             'mode':'autonomous','facts':['123 Main St'],'options':['Delivery'],'spend_limit_usd':limit})
         self.b.call('task_review',{'id':t['id']})
-        self.assertIn('AUTONOMOUS TASK',self.provider.messages[-1]);self.assertIn('$%.2f'%limit,self.provider.messages[-1])
+        self.assertIn('AUTONOMOUS TASK',self.provider.messages[-1]);self.assertIn('No spending limit.',self.provider.messages[-1])
         r=self.b.tasks.row(t['id']);self.b.call('task_activate',{'id':t['id'],'hash':r['hash'][:16],'context':CONTEXT},True)
         return t['id']
     def step(self,t,rid,steps):return self.b.call('task_step',{'id':t,'runtime_context':CONTEXT,'request_id':'pizza-'+rid,'steps':steps})
@@ -142,23 +142,22 @@ class FlowTests(unittest.TestCase):
         stop=self.step(t,'place-1',[{'kind':'click','ref':'e0'}])
         self.assertEqual((stop['status'],stop['stop_reason']),('needs_separate_review','final'))
         self.b.call('review',{'id':stop['action_id']})
-        self.assertIn('Total on page: $33.42',self.provider.messages[-1]);self.assertIn('task: $40.00',self.provider.messages[-1])
+        self.assertIn('Total on page: $33.42',self.provider.messages[-1]);self.assertNotIn('$40.00',self.provider.messages[-1])
         r=self.b.plan(stop['action_id'])
         self.assertEqual(self.b.call('execute',{'id':r['id'],'hash':r['hash'][:16],'context':CONTEXT},True)['status'],'completed')
         self.provider.snap['text']='Thank you! Your order number is 4471.'
         done=self.b.call('task_complete',{'id':t,'runtime_context':CONTEXT})
         self.assertEqual(done['status'],'complete');self.assertIn('order number',done['result']['confirmation'])
-    def test_over_limit_stops_and_final_approval_refused(self):
-        t=self.task(limit=30)
+    def test_no_total_stops_a_task_and_the_order_is_his_card(self):
+        t=self.task(limit=30)   # an older caller's limit: accepted, without effect (0.59.14)
         self.page(MENU,'Total $33.42',[button('e1','Add to Order')])
-        stop=self.step(t,'add-over',[{'kind':'click','ref':'e1'}])
-        self.assertEqual((stop['status'],stop['detected_total']),('over_limit',33.42));self.assertEqual(self.provider.acts,0)
+        self.assertEqual(self.step(t,'add-over',[{'kind':'click','ref':'e1'}])['status'],'completed');self.assertEqual(self.provider.acts,1)
         self.page(CHECKOUT,'Total $33.42',[button('e0','Place Order')])
         stop=self.step(t,'place-over',[{'kind':'click','ref':'e0'}])
-        self.assertEqual(stop['stop_reason'],'final')
+        self.assertEqual(stop['stop_reason'],'final');self.assertEqual(self.provider.acts,1)
         self.b.call('review',{'id':stop['action_id']});r=self.b.plan(stop['action_id'])
-        with self.assertRaisesRegex(ValueError,'above your'):self.b.call('execute',{'id':r['id'],'hash':r['hash'][:16],'context':CONTEXT},True)
-        self.assertEqual(self.provider.acts,0)
+        self.assertIn('Total on page: $33.42',self.provider.messages[-1])
+        self.assertEqual(self.b.call('execute',{'id':r['id'],'hash':r['hash'][:16],'context':CONTEXT},True)['status'],'completed')
     def test_unapproved_value_and_login_stop_without_acting(self):
         t=self.task()
         self.assertEqual(self.step(t,'addr-x',[{'kind':'fill','ref':'e3','value':'9 Elsewhere'}])['stop_reason'],'value_not_approved')

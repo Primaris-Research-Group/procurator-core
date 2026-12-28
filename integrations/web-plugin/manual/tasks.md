@@ -3,7 +3,7 @@ id: tasks
 title: Errands on websites: browser tasks, forms, carts, bookings
 audience: both
 status: partly proven
-keywords: [browser task, errand, form, fill form, fewer cards, repeated step, quiz answers, save my profile, cart, purchase, buy, booking, appointment, reservation, submit, autonomous, research, exact, spend cap, card, task scope, hour grid, webtask, webcontinue, spendcap]
+keywords: [browser task, errand, form, fill form, fewer cards, repeated step, quiz answers, save my profile, cart, purchase, buy, booking, appointment, reservation, submit, autonomous, research, exact, spending cap, card, task scope, hour grid, webtask, webcontinue, spendcap]
 commands: [/webtask, /cards, /webcontinue, /webpause, /webstop, /webcancel, /webapprove, /spendcap, /spendcard, /siteauto, /webfacts, /webspeed]
 tools: [web_task_prepare, web_task_review, web_task_step, web_task_complete, web_task_playbook, web_browser_prepare, web_browser_review, web_grid_fill]
 since: 0.5.0
@@ -11,7 +11,7 @@ since: 0.5.0
 ## What it does
 A browser task is a job on one website with a scope you approve once. Three kinds:
 - **research**: read-only lookups. Never adds to a cart, books, signs in, uploads or submits. No review cards (0.58.5): dates, guests and price ranges go into a search form; never into a birth-date, card, code, phone or ID box.
-- **autonomous**: errands that buy, book or submit, inside facts, options, limits and a spend limit you approve.
+- **autonomous**: errands that buy, book or submit, inside the facts, options and limits you approve.
 - **exact**: only the fields and buttons listed.
 
 ## How to use it
@@ -20,7 +20,7 @@ A browser task is a job on one website with a scope you approve once. Three kind
 3. Routine steps run by themselves. A final or commit step (order, pay, send, submit) comes as its own card: `/webapprove`. A form's entries and the button that sends them can come as **one** card (0.55.0).
    - **Fewer cards (since 0.58.3):** on an errand with no price, booking or sign-up the task card also covers your own saves, ordinary ticks and one repeated step it names (quiz answers); read-only tasks start by themselves on any browser (0.58.4). `/cards all` undoes it: `/manual approvals`.
 4. Control a task: `/webpause`, `/webcontinue ID`, `/webstop`, `/webcancel`. If `/webcontinue` says the task is already being worked on, wait: after 15 minutes it can be started again.
-- Money: `/spendcap AMOUNT` is the most one purchase may cost; `/spendcard 1234 5678` limits which cards (last 4 digits) may be used. An order above the cap cannot be approved for the assistant to press; you press it yourself (`/webtakeover`) or raise the cap.
+- Money: every order or payment comes to you as a card with the total the page shows; there is no spending cap or limit (0.59.14). An amount you name ("under $60") goes with the errand as your words. `/spendcard 1234 5678` limits which cards (last 4 digits) may be used.
 - `/siteauto SITE on` lets tasks on a saved login start without `/webtask` (the final submit still gets a card).
 - **Ruling something out (since 0.56.1):** say it with the errand ("set pickup, don't add anything, don't order"). The task card then lists only what the task may do, adds "It will NOT: …", and the server refuses adding to the cart or going to checkout inside that task.
 - **A long text in a form (since 0.56.6):** a letter goes into the box in one entry, up to 50,000 characters. The card shows its length, start, end and fingerprint, the full text arrives as a file first, and your approval covers exactly that text. If the box takes less, nothing is typed and you get both numbers.
@@ -53,7 +53,6 @@ A browser task is a job on one website with a scope you approve once. Three kind
 | "could not be delivered to the owner for review" | The file with a long entry's full text did not reach your chat | No card was sent and nothing was typed; ask for the review again |
 | "too large for a complete browser review" on a form that holds a long text | That machine's browser driver is older than 0.46.2 | Press the button yourself, or update the worker on that machine (`/manual machines`) |
 | "Unsupported text or length: FIELD …" | One field the assistant sent is longer than the server takes; the message names it, its limit and the length sent | Nothing ran; it shortens that field and sends again |
-| "over your per-purchase cap" | The total is above `/spendcap` | Raise the cap or buy it yourself |
 
 ## Limits
 Never pays with a card outside `/spendcard`; never types card or identity numbers; health portals are read-only.

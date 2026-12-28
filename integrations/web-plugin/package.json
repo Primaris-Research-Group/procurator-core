@@ -1,6 +1,6 @@
 {
   "name": "openclaw-plugin-procurator-web",
-  "version": "0.59.11",
+  "version": "0.59.14",
   "private": true,
   "type": "module",
   "files": [
@@ -22,6 +22,7 @@
     "stop.mjs",
     "sent.mjs",
     "delivery.mjs",
+    "quietend.mjs",
     "health.mjs",
     "index.mjs",
     "addons.mjs",
@@ -52,6 +53,7 @@
     "turnfail.mjs",
     "takeover.mjs",
     "assign.mjs",
+    "ownerturn.mjs",
     "usage.mjs",
     "webbench.mjs",
     "webextras.mjs",
@@ -67,6 +69,7 @@
     "owner-config.mjs",
     "home.mjs",
     "library.mjs",
+    "chatfile.mjs",
     "memory-folders.mjs",
     "library-autosave.mjs",
     "library-drive-inbox.mjs",

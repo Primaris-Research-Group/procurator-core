@@ -15,6 +15,7 @@ Find your symptom; each row names the topic with the details (`/manual TOPIC`). 
 |---|---|---|---|
 | No reply | A long turn is running, or the gateway restarted | Wait a minute; `/stop` ends the turn; `/jobs` shows what runs | start |
 | A reply ends with "PROCURATOR error" and a code | The reply failed. The message says what happened, what had already run and what to do. P-CTX-1: it read more than one model call holds. P-CTX-2: the conversation is too long. P-MOD-429, P-MOD-BILL, P-MOD-AUTH, P-MOD-5XX: the AI provider (rate limit, billing, key, outage). P-TIME: out of time. P-NET: a connection dropped. P-RUN-0: anything else | Follow the "Next" line, usually "continue". `/errors` lists the last failed replies | settings |
+| "The tool run finished, but no final summary was produced" | Nothing failed: a reply ended without words, mostly after a card (until 0.59.13) | Nothing. Since 0.59.14 the line is taken out, or changed into what was done | approvals |
 | "Auto-compaction failed before the next model request" | The chat system's own line for P-CTX-1. Until 0.59.8 a reply that read a long document in pieces was lost this way | Say "continue". A reply now stops reading at the limit ("PROCURATOR READING LIMIT"), writes up what it has and goes on when you say "continue". The usual cause was several long pages read in one step | work |
 | A message sent while the assistant was working was folded into its reply | That is how the chat system handles it | A correction belongs there. For a separate request: `/routing takeover on` | settings |
 | A running task is doing the wrong thing | It cannot see your later messages by itself | Tell the assistant what should change, or `/job T-12 tell WHAT CHANGES`; `/jobcancel T-12` stops it | work |
@@ -25,7 +26,7 @@ Find your symptom; each row names the topic with the details (`/manual TOPIC`). 
 | Approval refused: "expired" | Too late (10 or 30 minutes) | Ask for the review again | approvals |
 | Every approval refused after an update | Owner-socket check misreads the gateway | Administrator: see `/manual admin` | admin |
 | It names a command that does not exist | A wrong answer | `/manual commands` lists every real command; report it | assistant |
-| A feature others have is missing here, or the assistant offers an older way | This server, or the assistant running on it, is on an older release | `/manual releases` shows the release that runs. Administrator: update, then restart the assistant | updating |
+| A feature others have is missing here | This server, or the running assistant, is on an older release | `/manual releases` shows which. Administrator: update, then restart the assistant | updating |
 
 ## Browser
 | Symptom | Likely cause | What to do | Topic |
@@ -41,7 +42,7 @@ Find your symptom; each row names the topic with the details (`/manual TOPIC`). 
 | "chosen without seeing" / "NOT SEEN" on a card | The assistant could not look at a picture the step depends on | Look yourself (`/webshot`), or ask it to look again | approvals |
 | Signed out / sign-in page | Session ended | "use the vault" (Face ID) or sign in at the machine | signin |
 | CAPTCHA, "press and hold", bot check | Human check | You clear it (`/webtakeover` or at the machine), then say done | signin |
-| "on the never-list" / "read only" | Site rule | Do it yourself, or see `/sitepolicy` | sites |
+| "on the never-list" / "read only" | A bank you have not opened, or your own rule | `/sitepolicy SITE browser` | sites |
 | "fields incomplete" | An entry did not stick; nothing was sent | It retypes; if it repeats, finish by takeover | tasks |
 | Page "did not complete" | Slow page | Ask again; it retries a lighter read | browser |
 | Screenshot missing | Picture step failed | `/webshot` again (each open browser answers) | browser |

@@ -6,7 +6,7 @@ status: tested
 keywords: [slack, workspace, slack channel, channels, slack message, thread, slack search, direct message, dm, colleague, coworkers, xoxp, slack token, connect slack, disconnect slack]
 commands: [/manual]
 tools: [slack_read]
-since: 0.59.4
+since: 0.59.5
 ---
 ## What it does
 The assistant reads your Slack to answer questions about it: "what did the design channel decide this week?", "find the message about the budget", "what did Ana write me on Monday?". It only reads. It cannot send, react, join a channel or mark anything as read, and new messages do not wake it.

@@ -124,11 +124,10 @@ class WhatStaysACard(unittest.TestCase):
         self.assertTrue(ok, reason); return p.get('_granted')
 
     def test_money(self):
-        self.no(plan(btn('Save'), HS, typed=2, values=FIELDS, detected_total=12.5))
+        self.yes(plan(btn('Save'), HS, typed=2, values=FIELDS, detected_total=12.5))      # 0.59.14: an amount on the page is no reason for a card
         self.no(plan(btn('Save'), 'https://app.example-jobs.org/checkout/review', typed=2, values=FIELDS))
         self.no(plan(btn('Save payment method'), HS, typed=2, values=FIELDS))
         self.no(plan(btn('Save'), HS, typed=2, values=FIELDS + [{'label': 'Card number', 'value': '', 'checked': False, 'type': 'text'}]))
-        self.no(plan(btn('Submit Your Answer'), SITE + '/q/1', detected_total=5.0))
         self.no(plan(btn('Save'), 'https://app.example-jobs.org/settings/billing', typed=2, values=FIELDS))
 
     def test_agreements_and_who_can_see(self):

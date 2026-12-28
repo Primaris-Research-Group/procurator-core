@@ -1,7 +1,7 @@
 ---
 title: Site policy and platform kits
 product: core
-release: 0.57.5
+release: 0.59.14
 status: tested
 audience: engineer
 ---
@@ -18,15 +18,14 @@ The broker checks a site's mode before a browser opens and before any step is pr
 | `never` | No browser at all |
 | `read_only` | Public reading only: open pages and follow links; no typing, choosing, buttons or saved logins |
 | `owner_final` | The assistant may fill the cart or checkout; you press the final buy button yourself |
-| `browser` | The normal rules: task approvals, final reviews, the purchase cap |
+| `browser` | The normal rules: task approvals and final reviews |
 
-The shipped table:
+**Every website is `browser` (0.59.14).** The table of websites that were closed or read-only (social sites, stores, airlines, Google's search pages) was taken out by the owner on Dec 27, 2026. Several of them do not allow automation in their terms and may restrict an account; whether to use the assistant there is the owner's decision for his own accounts. What a website does itself still stops the assistant: a human check, a block, a warning.
 
-- **Fixed `never`, no override:** 46 banks, brokerages, card issuers, payment apps and crypto exchanges. Several block agents, and some make the customer liable for anything an agent does.
-- **`never` by default:** Meta's social sites (their terms forbid automating personal accounts), other social sites (reached only through their official APIs), and Google's search pages (use `/gsearch`).
+- **Closed until the owner opens them:** 46 banks, brokerages, card issuers, payment apps and crypto exchanges (`FINANCE`): `/sitepolicy SITE browser`, or `/sitepolicy banks browser` for all. A home computer refuses them by itself unless the job names the site as opened (worker 1.9.7).
 - **Health portals** open only on your own computers, read-only for records, and are never sent to the cloud browser.
 
-You change any other site with `/sitepolicy SITE MODE`. To propose a change to the shipped table, change `site_policy.py` with a test and say why in the pull request (a site's terms, a block, a liability rule).
+The owner's own rules (`/sitepolicy SITE MODE`) come before anything built in. `DEFAULTS` and `PATH_RULES` still work for a distribution that wants a table of its own.
 
 ## Platform kits
 

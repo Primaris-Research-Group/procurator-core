@@ -77,7 +77,7 @@ class NormalizeTests(unittest.TestCase):
         s = self.norm(limits=LIMITS, free_booking_auto_confirm=True)
         self.assertEqual(s['limits']['time_from'], '12:00'); self.assertTrue(s['free_booking_auto_confirm'])
         for bad in [{'free_booking_auto_confirm': True}, {'limits': {'places': ['Macon Rd']}, 'free_booking_auto_confirm': True},
-                    {'limits': LIMITS, 'free_booking_auto_confirm': True, 'spend_limit_usd': 10}, {'limits': {'dates': ['Nov 4']}},
+                    {'limits': {'dates': ['Nov 4']}},
                     {'limits': {'time_from': '17:00', 'time_to': '12:00'}}, {'limits': {'time_from': '12:00'}}, {'free_booking_auto_confirm': 'yes', 'limits': LIMITS}]:
             with self.assertRaises(ValueError, msg=bad): self.norm(**bad)
         with self.assertRaises(ValueError):
@@ -98,7 +98,7 @@ class FlowTests(unittest.TestCase):
                                          'mode': 'autonomous', 'facts': ['31901'], 'limits': limits, 'free_booking_auto_confirm': True})
         self.b.call('task_review', {'id': t['id']})
         msg = self.provider.messages[-1]
-        self.assertIn('FREE BOOKING', msg); self.assertIn(_clock(limits['time_from']) + '–' + _clock(limits['time_to']), msg); self.assertIn('no further approval', msg); self.assertIn('Spending limit: none — free bookings only', msg)
+        self.assertIn('FREE BOOKING', msg); self.assertIn(_clock(limits['time_from']) + '–' + _clock(limits['time_to']), msg); self.assertIn('no further approval', msg); self.assertIn('Money: free bookings only; anything with a price comes back to you.', msg)
         r = self.b.tasks.row(t['id']); self.b.call('task_activate', {'id': t['id'], 'hash': r['hash'][:16], 'context': CONTEXT}, True)
         return t['id']
     def step(self, t, rid, steps): return self.b.call('task_step', {'id': t, 'runtime_context': CONTEXT, 'request_id': 'cvs-' + rid, 'steps': steps})

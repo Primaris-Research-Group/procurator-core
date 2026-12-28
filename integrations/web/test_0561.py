@@ -201,7 +201,7 @@ class TheScreenFallsBackAndNeverKeepsAWeakVerdict(Watch):
         self.assertEqual((seen, self.calls['openai']), ([True, False], 1))      # the portal's text never went to the other provider
         import inspect, broker as broker_mod
         calls = [l for l in inspect.getsource(broker_mod).splitlines() if 'self.guard.screen(' in l and 'Events(' not in l]
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 4)                                          # 0.59.14: the first "Continue as" on a website too
         self.assertTrue(all('fallback=not self.health_session(s)' in l for l in calls))    # every browser call site decides by the session
 
     def test_a_verdict_made_without_a_model_is_asked_again_after_ten_minutes(self):
@@ -391,17 +391,16 @@ class AnUnconfirmedPressCanBePressedAgainOnce(Quiz):
         self.assertEqual(blocked({**s, 'health': 'acmelab'}, snap, c, None), 'this is a health portal')
         self.assertEqual(blocked(s, snap, c, None, purchase={'amount': 12.0}), 'this is an order or a payment')
         self.assertEqual(blocked(s, snap, c, {'mode': 'owner_final', 'domain': 'x'}), 'on this site the owner presses the final button themselves')
-        self.assertEqual(blocked(s, {**snap, 'text': 'Total due today $19.99'}, c, None), 'the page shows a price, a payment or a checkout')
-        self.assertEqual(blocked(s, {**snap, 'url': SITE + 'checkout/review'}, c, None), 'the page shows a price, a payment or a checkout')
-        self.assertEqual(blocked(s, snap, answer('Pay now'), None), 'the page shows a price, a payment or a checkout')
+        self.assertIsNone(blocked(s, {**snap, 'text': 'Total due today $19.99'}, c, None))      # 0.59.14: an amount on the page is no reason
+        self.assertEqual(blocked(s, {**snap, 'url': SITE + 'checkout/review'}, c, None), 'the page is a payment or a checkout')
+        self.assertEqual(blocked(s, snap, answer('Pay now'), None), 'the page is a payment or a checkout')
         self.assertEqual(blocked(s, {**snap, 'controls': snap['controls'] + [field('e9', 'password', 'Password')]}, c, None), 'this is a sign-in or account-security page')
         self.assertEqual(blocked(s, snap, answer('Change password'), None), 'this is a sign-in or account-security page')
         self.assertEqual(blocked(s, snap, answer('Delete my submission'), None), 'this button cancels, deletes or removes something')
 
-    def test_a_page_with_a_price_gets_no_press_again_card(self):
+    def test_an_amount_on_the_page_is_no_reason_to_refuse_the_press_again_card(self):
         first = self.unconfirmed(); self.page(QUIZ_TEXT + '\nRenew your subscription for $39.00')
-        with self.assertRaisesRegex(ValueError, r'not offered for approval again, because the page shows a price, a payment or a checkout\. .*at that computer|not offered for approval again, because the page shows a price'):
-            self.prepare('again', repeat_of=first)
+        self.assertEqual(self.prepare('again', repeat_of=first)['status'], 'prepared')      # until 0.59.13: "the page shows a price"
 
 
 class ThePageIsReadAgainAfterAnUnconfirmedPress(Quiz):
@@ -477,12 +476,11 @@ class ThePageIsReadAgainAfterAnUnconfirmedPress(Quiz):
         self.assertFalse(self.b.after_press_schedule({'id': 'f' * 16}, plan, {**self.b.session(self.sid), 'health': 'acmelab'}))
         self.assertFalse(self.b.after_press_schedule({'id': 'f' * 16}, {'steps': [{'kind': 'click', 'target_class': {'class': 'navigate'}}]}, self.b.session(self.sid)))
 
-    def test_a_price_on_the_page_changes_what_the_owner_is_told(self):
+    def test_a_price_on_the_page_changes_nothing_in_what_the_owner_is_told(self):
         first = self.unconfirmed(); t0 = time.time(); sent = len(self.p.messages)
         self.p.snap = {**self.p.snap, 'text': QUIZ_TEXT + '\nRenew for $39.00'}
         for at in (6, 16, 46): self.b.after_press_tick(t0 + at)
-        told = self.p.messages[sent]
-        self.assertIn('I do not offer a second press here (the page shows a price, a payment or a checkout)', told); self.assertNotIn('PRESS AGAIN', told)
+        self.assertNotIn('I do not offer a second press here', self.p.messages[sent])
 
 
 import test_guard as TG
@@ -693,7 +691,6 @@ class TheTaskCardSaysOnlyWhatTheTaskMayDo(Base):
             with self.assertRaisesRegex(ValueError, 'never lists what the owner ruled out'): self.task('r561-never-bad' + str(len(str(bad))), never=bad)
         with self.assertRaisesRegex(ValueError, 'read-only task already refuses'):
             self.b.call('task_prepare', {'request_id': 'r561-never-ro01', 'session_id': self.sid, 'title': 'Look', 'goal': 'Find the price of black beans.', 'mode': 'research', 'never': ['cart']})
-        with self.assertRaisesRegex(ValueError, 'spending limit is for a task that may reach checkout'): self.task('r561-never-lim1', never=['checkout'], spend_limit_usd=20)
 
     def test_which_buttons_count(self):
         hit = lambda word, label: TP.task_forbids({'never': [word]}, {'kind': 'click', 'control': {'label': label}})

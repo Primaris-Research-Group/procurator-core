@@ -4,7 +4,7 @@ import {registerWeb} from './register.mjs';
 const context={channel:'telegram',isAuthorizedSender:true,senderId:'100000001'};
 test('browser tools never expose execution or takeover',async()=>{
  const tools=[],commands=[];registerWeb({registerTool:t=>tools.push(t),registerCommand:c=>commands.push(c)},async()=>({}));
- assert.equal(tools.length,26);   // 0.51.15: web_owner_screenshot; 0.54.0: web_task_requirements; 0.54.3: web_browser_tab
+ assert.equal(tools.length,27);   // 0.59.14: web_continue_as; 0.51.15: web_owner_screenshot; 0.54.0: web_task_requirements; 0.54.3: web_browser_tab
  assert(tools.some(t=>t.name==='web_vault_extra'));assert(!tools.filter(t=>t.name!=='web_send_takeover_link').some(t=>/approve|execute|takeover|evaluate|connect/.test(t.name)));assert(tools.some(t=>t.name==='web_send_signin_link'));assert.equal(commands.length,21);   // hotfix 7: /drivehealth
    /* 0.56.1: /keyexpiry; 0.58.3: /cards */ assert(commands.some(c=>c.name==='webtrace')&&commands.some(c=>c.name==='webguard'));
 });
@@ -52,17 +52,20 @@ test('siteconnect help has no tappable web address; siteready explains a still-s
  assert.match(ready,/still shows a sign-in page/);assert.doesNotMatch(ready,/is ready/);
 });
 
-test('/spendcap shows and sets the per-purchase cap for the owner only',async()=>{
+test('/spendcap says there is no cap any more, for the owner only, and sets nothing (0.59.14)',async()=>{
  const commands={},calls=[];
- registerWeb({registerTool(){},registerCommand:c=>commands[c.name]=c,on(){}},async(action,args,privileged)=>{calls.push([action,args,privileged]);return {purchase_cap_usd:args.amount??500};});
- assert.match((await commands.spendcap.handler({...context,args:''})).text,/Per-purchase cap: \$500\.00/);
- assert.match((await commands.spendcap.handler({...context,args:'$1,200'})).text,/now \$1200\.00/);
- assert.deepEqual(calls[1],['purchase_cap',{amount:1200},true]);
- assert.match((await commands.spendcap.handler({...context,args:'lots'})).text,/Use \/spendcap AMOUNT/);
- assert.doesNotMatch((await commands.spendcap.handler({...context,senderId:'999',args:'5000'})).text,/now/);
- assert.equal(calls.length,2);
+ registerWeb({registerTool(){},registerCommand:c=>commands[c.name]=c,on(){}},async(...a)=>{calls.push(a);return {};});
+ for(const args of ['','$1,200'])assert.match((await commands.spendcap.handler({...context,args})).text,/There is no spending cap[^]*Every order still comes to you as a card/);
+ assert.doesNotMatch((await commands.spendcap.handler({...context,senderId:'999',args:''})).text,/no spending cap/);
+ assert.equal(calls.length,0);
 });
-
+test('web_continue_as: one tool for Chrome\'s account box and the Google button (0.59.14)',async()=>{
+ const tools=[],calls=[];registerWeb({registerTool:t=>tools.push(t),registerCommand(){},on(){}},async(...a)=>{calls.push(a);return {status:'completed',account_box:{status:'continued'},result:{snapshot:{url:'https://jobs.example.com/home',title:'Home',text:'Welcome',controls:[],chrome_box:{title:'Sign in to example.com with google.com'}}}};});
+ const t=tools.find(x=>x.name==='web_continue_as');assert.deepEqual(t.parameters.required,['id','request_id']);assert.deepEqual(Object.keys(t.parameters.properties),['id','request_id','account','note']);
+ const out=await t.execute('1',{id:'a'.repeat(16),request_id:'jobs-signin-1',account:'Alex'});
+ assert.deepEqual(calls[0].slice(0,2),['continue_as',{id:'a'.repeat(16),request_id:'jobs-signin-1',account:'Alex'}]);assert.match(out.content[0].text,/continued/);assert.match(out.content[0].text,/chrome_box/,'the model is told of a box that stands over the page');
+ const prepare=tools.find(x=>x.name==='web_browser_prepare');assert.ok(!JSON.stringify(prepare.parameters).includes('account_box'),'the step has one way in');
+});
 test('siteconnect leads with the phone sign-in page when available',async()=>{
  const commands={};
  registerWeb({registerTool(){},registerCommand:c=>commands[c.name]=c,on(){}},async()=>({site:'leaveco',origin:'https://www.leaveco.example',live_view_url:'https://www.browserbase.com/devtools-fullscreen/abc',signin_url:'https://assistant.example.com/assistant/signin/'+'T'.repeat(43)}));
@@ -115,7 +118,9 @@ test('0.37.0: the snapshot tool carries find_text, match, panel and ref, says th
 test('0.45.0 sign-in vault: the model names a site and gets a status; no tool takes or returns a secret',async()=>{
  const tools=[],calls=[];registerWeb({registerTool:t=>tools.push(t),registerCommand(){}},async(...args)=>{calls.push(args);return {status:'waiting_for_owner',request:'a'.repeat(16),site:'benefits',note:'x'};});
  const signin=tools.find(t=>t.name==='web_vault_signin'),list=tools.find(t=>t.name==='web_vault_logins');
- assert.deepEqual(Object.keys(signin.parameters.properties).sort(),['browser','reason','request','session_id','site','step']);   // 0.51.14: browser; session_id optional; 0.53.3: step
+ assert.deepEqual(Object.keys(signin.parameters.properties).sort(),['browser','here','reason','request','session_id','site','step']);   // 0.51.14: browser; session_id optional; 0.53.3: step; 0.59.4: here
+ assert.equal(signin.parameters.properties.here.type,'boolean');assert.match(signin.description,/here=true: SIGN IN ON THE PAGE THAT IS OPEN/);
+ assert.match(signin.description,/never tell him an address is safe or the right website yourself/);
  assert.deepEqual(signin.parameters.properties.browser.enum,['mac','pc']);
  assert.match(signin.description,/DEFAULT WAY TO SIGN IN/);assert.match(signin.description,/never offer a manual sign-in/);
  assert.equal(signin.parameters.additionalProperties,false);

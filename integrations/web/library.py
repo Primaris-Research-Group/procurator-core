@@ -22,14 +22,15 @@ Rules
 Autosave (0.33.0): every file the owner sends in Telegram is captured (capture()) into the "uploads" collection, chat on, packets off,
 never pinned. The plugin hook hands the bytes over through the inbox; this module sniffs by content, never by name, and keeps one copy
 per file content (a resend is a duplicate). Saved emails (.eml) are decoded by docread; locked (rights-protected / encrypted) mail,
-old Office files, spreadsheets and other binaries are kept as originals with status stored_only (found by name and date, no text);
-voice notes and videos are not kept. Settings (auto, quiet, collection, caption, attachments) live in the library database.
+old Office files, spreadsheets, videos, audio files and other binaries are kept as originals with status stored_only (found by name and date, no text);
+voice notes are not kept. Settings (auto, quiet, collection, caption, attachments) live in the library database.
 Photo captions (0.33.1): a stored picture is described once by the vision model (look.Look.describe) so it can be found by what it shows or says;
 the caption becomes part 0, is scrubbed of card, key and Social Security numbers, and is labeled like any other text. Daily budget and image cap apply.
 """
 import hashlib
 import io
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -75,7 +76,7 @@ CAPTION_MIMES = ('image/jpeg', 'image/png', 'image/gif', 'image/webp')
 # 0.56.1 r10c (F4): a document photo read in full for a task (photoread.py), at most this many a day.
 TRANSCRIBE_DAILY_IMAGES = 40
 TRANSCRIBE_DAILY_USD = 3.00
-MEDIA_EXT = ('.ogg', '.oga', '.opus', '.mp3', '.m4a', '.aac', '.wav', '.flac', '.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi')
+VOICE_EXT = ('.oga', '.opus')
 MAX_CONVERSATIONS = 2000
 CHUNK = 1800
 PIN_TOTAL = 1500
@@ -185,12 +186,20 @@ def image_mime(raw):
 
 
 def unsupported_media(raw, name):
-    """Why audio and video are not kept (None when the file is not one). Decided from the bytes first, the name second."""
-    audio = raw[:4] == b'OggS' or raw[:3] == b'ID3' or raw[:2] in (b'\xff\xfb', b'\xff\xf3') or (raw[:4] == b'RIFF' and raw[8:12] in (b'WAVE', b'AVI '))
-    video = (raw[4:8] == b'ftyp' and raw[8:12] not in (b'heic', b'heix', b'hevc', b'mif1', b'msf1')) or raw[:4] == b'\x1a\x45\xdf\xa3'
-    if audio or video or (name or '').lower().endswith(MEDIA_EXT):
-        return 'Not saved: voice notes, audio and videos are not kept in the library.'
+    """Why a voice note is not kept (None for every other file). It is a message, not a file: Telegram records it as Opus in Ogg.
+    0.59.13: videos and audio files are kept like any other file (the owner asks for them back in the chat or on the dashboard)."""
+    if raw[:4] == b'OggS' and b'OpusHead' in raw[:200] or (name or '').lower().endswith(VOICE_EXT):
+        return 'Not saved: voice notes are not kept in the library.'
     return None
+
+
+def media_mime(raw, name):
+    """audio/... or video/... for a sound or video file, else ''."""
+    heic = raw[8:12] in (b'heic', b'heix', b'hevc', b'mif1', b'msf1')
+    kind = ('video/mp4' if raw[4:8] == b'ftyp' and not heic else 'video/webm' if raw[:4] == b'\x1a\x45\xdf\xa3' else 'audio/ogg' if raw[:4] == b'OggS'
+            else 'audio/mpeg' if raw[:3] == b'ID3' or raw[:2] in (b'\xff\xfb', b'\xff\xf3') else {b'WAVE': 'audio/x-wav', b'AVI ': 'video/x-msvideo'}.get(raw[8:12], '') if raw[:4] == b'RIFF' else '')
+    named = mimetypes.guess_type(name or '')[0] or ''
+    return named if kind and named.startswith(('audio/', 'video/')) else kind
 
 
 def sniff_kind(raw, name):
@@ -369,7 +378,7 @@ class Library:
         raw = bytes(raw)
         col, use_chat, use_packets, pinned = self._settings(a)
         try:
-            kind = sniff_kind(raw, name)
+            kind = 'binary' if keep_unreadable and media_mime(raw, name) else sniff_kind(raw, name)
         except LibraryError:
             if not keep_unreadable:
                 raise
@@ -434,9 +443,9 @@ class Library:
             note = 'Archive: ' + devfiles.summary(archive)
         elif kind == 'binary':
             ext = (name or '').lower().rsplit('.', 1)[-1] if '.' in (name or '') else ''
-            item_kind, mime = 'document', 'application/octet-stream'
+            item_kind, mime = 'document', media_mime(raw, name) or 'application/octet-stream'
             status = 'stored_only'
-            note = archive_note or (('Kept as an original; the library cannot read .%s files, so it is found by name and date only.' % ext) if ext else 'Kept as an original; the library cannot read this kind of file.')
+            note = archive_note or ('%s kept as an original; it has no text, so it is found by name and date.' % ('Video' if mime.startswith('video/') else 'Audio') if mime != 'application/octet-stream' else None) or (('Kept as an original; the library cannot read .%s files, so it is found by name and date only.' % ext) if ext else 'Kept as an original; the library cannot read this kind of file.')
         elif kind in ('pdf', 'docx', 'pptx', 'xlsx'):
             if not self.extractor:
                 raise LibraryError('Document extraction is not available on this server.')
@@ -470,7 +479,10 @@ class Library:
         if parts:
             self._index(iid, parts)
         item = self.item(iid)
-        self._changed('upload', item)
+        if a.get('mirror') is False:      # 0.59.13: a copy of a file that is in the owner's Drive already does not go back there
+            self.drive_set(iid, 'skipped', 'it came from your Google Drive')
+        else:
+            self._changed('upload', item)
         return self.item(iid)
 
     def _changed(self, op, item):

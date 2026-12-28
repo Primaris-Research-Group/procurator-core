@@ -138,6 +138,9 @@
   "web_vault_signin": {
    "risk": "owner"
   },
+  "web_continue_as": {
+   "risk": "owner"
+  },
   "web_vault_extra": {
    "risk": "own_write",
    "note": "keeps a plain extra sign-in field the owner gave in chat (an institution); shown on the approval card; secret-like fields refused"
@@ -151,6 +154,7 @@
    "bench_stop",
    "cancel",
    "close",
+   "continue_as",
    "extract",
    "extract_cap",
    "get",

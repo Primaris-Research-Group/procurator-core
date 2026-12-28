@@ -96,7 +96,7 @@ class TravelLinkTests(Base):
         self.assertTrue(urls['skyscanner.com'].startswith('https://www.skyscanner.com/transport/flights/atl/gye/270504/270514/?adultsv2=2'))
         self.assertTrue(out['for_him']['url'].startswith('https://www.google.com/travel/flights?q=')); self.assertIn('also for them', out['for_him']['site'])
         self.assertEqual(urls['google.com/travel/flights'], out['for_him']['url'])                  # 0.20.7: Google Flights is browsable too
-        self.assertEqual(self.b.site_rule('https://www.google.com/search?q=x')['mode'], 'never')
+        self.assertEqual(self.b.site_rule('https://www.google.com/search?q=x')['mode'], 'browser')   # 0.59.14: no website is closed by a built-in list
         for l in out['links']:
             self.assertNotEqual(self.b.site_rule(l['url'])['mode'], 'never', l['site'])          # every link is a site the browser may open
 
