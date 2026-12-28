@@ -2,6 +2,17 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.16 — 2026-12-27 — iCloud as an open page in the owner's own browser (web 0.59.16, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+Until now every icloud.com address was refused, from the time when it stood for iCloud mail only. **Update the server.** The computers need nothing new after 0.59.15 (browser program 1.9.8).
+
+- **Notes, Reminders, iCloud Drive, Photos, Calendar and Contacts open as icloud.com** in the browser on the owner's Mac or PC, never in the cloud browser, not by a route for one task or a site rule either. The owner signs in there once by hand: `/homesignin icloud.com pc`, then `/homeready icloud pc`. A signed-out page is recognised and said with the way in.
+- **Reading and downloads run at once; every change is a card** (`icloud_web.py`), in the open browser mode, inside an approved task and under its grants. iCloud saves as you type and has no Save button, so typing in a note, a tick, an icon without a name, New, Delete, Move and Share all count as changes. The mark is part of the plan and of its fingerprint.
+- **Find My is only looked at:** sound, lost mode, erase and remove are refused, with no card. Apple Account pages are read only.
+- iCloud mail stays with the mail tools; `icloud.com/mail` still answers with their names.
+
+Tested on made-up iCloud pages in a real Chrome and on Apple's signed-out pages. Not yet used with a signed-in account.
+
 ## 0.59.15 — 2026-12-27 — a long review goes on by itself, what the browser downloads is in the library, and Chrome's own boxes come to the chat (web 0.59.15, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
 
 Three failures of one evening. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.8): downloads and permission boxes travel with it. The long reviews need only the server.

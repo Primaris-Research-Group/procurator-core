@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.59.15)
+title: What is proven, tested and not proven (release 0.59.16)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -20,9 +20,9 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Approval fingerprints, owner-socket check | Tested | 0.55.2 |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
 | "Continue as YOU"; cookie banners; Chrome's boxes; downloads | Tested | Not live |
-| Long reviews in parts | Tested | 0.59.15; not live |
+| Long reviews in parts; icloud.com on your Mac or PC (0.59.16) | Tested | Not live |
 | A reply over budget handed to an agent (`/assign`) | Tested | 0.59.11; not live |
-| PRESS AGAIN card; the page read again after a press | Tested | 0.56.1: lab page; not live |
+| PRESS AGAIN card; the page read again after a press | Tested | 0.56.1; not live |
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
 | 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, Windows installer, heavy research asked first, fewer cards, locked-Mac pause | Tested | Not live; the lock pause simulated |
@@ -34,7 +34,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Salesforce sites and native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab; not yet live |
 | The read names a page's platform (Salesforce, Microsoft, ServiceNow, SAP, Oracle) | Tested | marker pages only; only Salesforce has a lab |
 | Credit applications refused; errand search typing and removals need no extra cards | Tested | 0.56.1; not live |
-| A completed task keeps your Mac or PC browser open | Tested | 0.56.0-h1: unit tests; live check pending |
+| A completed task keeps your Mac or PC browser open | Tested | 0.56.0-h1; live check pending |
 | Gmail and iCloud: read, search, draft, send after `/mailsend` | Proven | Daily use |
 | Long emails in numbered review parts (up to 12,000 characters) | Tested | Mail 0.9.8; live send pending |
 | iCloud sending through the relay (relay 4) | Partly proven | Live Dec 23; stress-tested on stand-ins |
@@ -91,7 +91,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 ## Machines, health and the rest
 | Feature | Status | Evidence / what is missing |
 |---|---|---|
-| Mac and PC as browsers, your machines first, cloud fallback | Proven | Pilot on the Mac; Outlook on the PC |
+| Mac and PC as browsers, your machines first, cloud fallback | Proven | Mac pilot; Outlook on the PC |
 | Health portals read on your home machine | Partly proven | A lab portal read live Nov 16 |
 | Health grants, bookings, pharmacy | Not proven | |
 | iPhone health pairing | Not proven | The iPhone app is not released |

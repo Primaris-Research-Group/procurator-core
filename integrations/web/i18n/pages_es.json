@@ -1317,7 +1317,7 @@
   "Mail, Send mail": "Correo y Envío de correo",
   "Shown with your address on mail the assistant sends from Gmail and iCloud:": "Se muestra con su dirección en el correo que el asistente envía desde Gmail e iCloud:",
   "The server refused the password.": "El servidor rechazó la contraseña.",
-  "Reminders, Notes and iMessage live only on a Mac: install the PROCURATOR Companion there to add them.": "Recordatorios, Notas e iMessage solo existen en una Mac: para añadirlos hace falta PROCURATOR Companion en esa Mac.",
+  "Notes, Reminders, iCloud Drive and Photos open as icloud.com in the browser on your Mac or PC (sign in once: /homesignin icloud.com). iMessage is not reachable.": "Notas, Recordatorios, iCloud Drive y Fotos se abren como icloud.com en el navegador de su Mac o PC (inicie sesión una vez: /homesignin icloud.com). iMessage no está disponible.",
   "Calendar, Contacts, Tasks and Drive use \"Sign in with Google\" below (no password to copy).": "Calendario, Contactos, Tareas y Drive usan \"Iniciar sesión con Google\", más abajo (sin contraseña que copiar).",
   "Read only in this release: PROCURATOR reads and searches this mailbox; it sends from Gmail or iCloud.": "En esta versión, solo lectura: PROCURATOR lee y busca en este buzón; envía desde Gmail o iCloud.",
   "Read a Gmail with Google sign-in": "Leer un Gmail con el inicio de sesión de Google",

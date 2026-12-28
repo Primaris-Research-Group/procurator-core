@@ -1292,6 +1292,27 @@ def section_b():
         return 'long reviews go on in parts, downloads reach the library, Chrome\'s boxes reach the chat (browser program 1.9.8 on each computer)'
     check('B20', 'Long reviews, downloads into the library, Chrome\'s own boxes (0.59.15)', b20)
 
+    def b21():
+        # 0.59.16: the rules for icloud.com on made-up steps. No page is opened, nothing is read or sent.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('icloud_b21', os.path.join(BASE, 'integrations/web/icloud_web.py'))
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        page = 'https://www.icloud.com/notes'
+        step = lambda label, kind='click', **c: {'kind': kind, 'control': {'tag': 'button', 'label': label, **c}}
+        for s in (step('Delete'), step('New Note'), step(''), step('Note body', 'fill', tag='div', role='textbox')):
+            expect(m.judge(s, page, lambda c: False), 'a change in iCloud would not be a card: %r' % s['control']['label'])
+        expect(m.judge(step('Lease, Yesterday', tag='div', role='row'), page, lambda c: False) is None, 'opening a note would need a card')
+        try:
+            m.judge(step('Play Sound'), 'https://www.icloud.com/find', lambda c: False)
+            refused = False
+        except ValueError:
+            refused = True
+        expect(refused, 'a Find My action is not refused')
+        text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
+        expect("if st.get('icloud'):return False" in text and "if icloud and lane!='home'" in text, 'the broker does not use the iCloud rules')
+        return 'typing, ticks, New, Delete and unnamed icons in iCloud are cards; Find My is only looked at; home browsers only'
+    check('B21', 'icloud.com on the Mac or PC (0.59.16)', b21)
+
 
 # ================= C/D preflight =================
 def busy():

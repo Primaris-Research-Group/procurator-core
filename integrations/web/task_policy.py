@@ -732,6 +732,7 @@ def autonomous_decision(spec,plan):
     for step in plan['steps']:
         kind=step['kind']
         if task_forbids(spec,step):return False,'task_forbids'   # 0.56.1: the owner ruled this out when he approved the task
+        if step.get('icloud'):return False,'icloud_change'   # 0.59.16: before every grant and approved word (icloud_web.py)
         if kind=='click_xy':
             # Phase 3: position clicks exist only for targets the broker classed navigate/neutral (never final/commit/protected).
             # 0.55.2: so they run past a page error or warning too (it stops only what sends or commits; see below).
@@ -855,6 +856,7 @@ STOP_GUIDANCE={
     'signup_credentials':'Account creation reached the private part (password, security question, verification code, CAPTCHA or an identity number). Do not type it and do not click the create button. Call web_send_signin_link with this site now: the owner finishes these fields in THIS browser, taps Create account themselves, then taps "I\'m signed in" and you are woken to continue here.',
     'sensitive':'Sensitive field. The owner must enter it via /webtakeover.',
     'account_protected':'Account-protected step on a signed-in site (password, contact details, bank/direct deposit, beneficiaries, tax, coverage cancellation). Never do this automatically: send web_browser_review only if the owner explicitly asked for exactly this change, otherwise stop and ask.',
+    'icloud_change':'This changes something in the owner\'s iCloud, which saves at once, so it is the owner\'s card, also inside an approved task. Send web_browser_review for action_id; say in one line what will change.',
     'destructive':'Removal/cancellation control. Send web_browser_review if it is really needed.',
     'consent':'Terms, consent or marketing control. Send web_browser_review; never accept terms automatically.',
     'checkbox':'Checkbox outside the approved choices. Send web_browser_review if it is needed.',
@@ -1265,7 +1267,7 @@ def research_decision(spec,plan):
     known=' '.join(sorted(facts)).lower()
     for step in plan['steps']:
         kind=step['kind']
-        if kind=='upload':return False,'read_only'
+        if kind=='upload' or step.get('icloud'):return False,'read_only'   # icloud: 0.59.16 (icloud_web.py)
         if kind=='navigate':
             path=urllib.parse.unquote(urllib.parse.urlsplit(step['url']).path)
             if CHECKOUT_PAGE.search(path) or AUTH.search(path) or FINAL_PATH.search(path):return False,'read_only'
@@ -1338,7 +1340,7 @@ def exact_routine_allowed(spec,plan):
     """
     for step in plan['steps']:
         kind=step['kind']
-        if kind not in ('navigate','fill','select','click'):return False
+        if kind not in ('navigate','fill','select','click') or step.get('icloud'):return False
         if kind=='navigate':
             if step['url'] not in spec['read_urls']:return False
             continue

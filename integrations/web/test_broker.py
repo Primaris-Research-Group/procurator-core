@@ -253,7 +253,7 @@ class Tests(unittest.TestCase):
         stored=json.loads(self.b.plan(p['id'])['plan']);self.assertEqual(stored['steps'][0]['control']['selector'],'input:nth-of-type(1)')
         self.assertNotIn('selector',self.b.call('snapshot',{'id':self.s['id']})['snapshot']['controls'][0])
     def test_private_destinations_and_email_sites_rejected(self):
-        for target in ['file:///etc/passwd','http://example.com','https://user:pass@example.com','https://mail.google.com','https://www.icloud.com','https://localhost']:
+        for target in ['file:///etc/passwd','http://example.com','https://user:pass@example.com','https://mail.google.com','https://www.icloud.com/mail','https://p52-caldav.icloud.com','https://localhost']:
             with self.subTest(target=target),self.assertRaises(ValueError):url(target,resolve=False)
         with patch('socket.getaddrinfo',return_value=[(2,1,6,'',('169.254.169.254',443))]):
             with self.assertRaises(ValueError):url('https://example.com')
