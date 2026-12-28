@@ -620,6 +620,17 @@ def task_removes(control,spec):
     named={w for w in re.findall(r"[a-z][a-z'-]{2,}",(label+' '+space(str(c.get('group') or ''))).lower()) if w not in ABOUT_STOP and w not in REMOVE_WORDS}
     plural=lambda ws:ws|{w[:-1] for w in ws if w.endswith('s') and len(w)>3}|{w[:-2] for w in ws if w.endswith('es') and len(w)>4}
     return bool(plural(named)&plural(asked))
+CART_WORDS = re.compile(r"\b(?:cart|basket|bag|trolley|carrito|cesta)\b", re.I)
+CART_SUBTOTAL = re.compile(r"\b(?:subtotal|estimated\s+total|cart\s+total|item\s+total)\b", re.I)
+CART_NOT_HERE = re.compile(r"/(?:account|address|wallet|payment|billing|settings|security|member|subscription|profile|device|orders?)\w*(?:[/?#]|$)", re.I)
+def cart_removal(control,url,text=''):
+    """0.59.16: this button takes one item out of a cart. Doing it again after a look costs nothing (the item is gone or it is not), so
+    it is not kept to one press like a button that sends, orders or pays. Whether it needs a card is decided as before."""
+    c=control or {};label=space(c.get('label',''))
+    if not re.match(r'^\W*(?:remove|delete|eliminar|quitar)\b',label,re.I) or REMOVE_NEVER.search(label) or PAYMENT.search(label):return False
+    if CART_NOT_HERE.search(urllib.parse.urlsplit(str(url or '')).path):return False
+    where=' '.join(re.split(r'[^a-z]+',urllib.parse.unquote(str(url or '')).lower()))+' '+label+' '+space(str(c.get('group') or ''))+' '+space(str(c.get('near') or ''))
+    return bool(CART_WORDS.search(where) or (CART_WORDS.search(text or '') and CART_SUBTOTAL.search(text or '')))
 # ------------------------------------------------------------------------------------------ 0.58.3: task grants
 # Dec 16, 2026: one day of routine errands (a practice quiz, a job-site profile, a resume) sent the owner 62 approval cards: 18 for
 # "Submit Your Answer", 15 for Save on his own profile, 4 ticks, 3 uploads of the file he had just given, 2 for a menu classed as a
@@ -846,6 +857,7 @@ def autonomous_decision(spec,plan):
         if page_err and cls not in ('navigate','neutral'):return False,'page_error'
         if cls in ('final','commit','protected'):return False,cls
     if preapproved_final and plan.get('injection_flags'):return False,'injection'
+    if preapproved_final and plan.get('unconfirmed_before'):return False,'final'   # 0.59.16: an earlier one here was never confirmed: the owner's card, which says so
     return True,('final_preapproved' if preapproved_final else 'routine')
 
 STOP_GUIDANCE={

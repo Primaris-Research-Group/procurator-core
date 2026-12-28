@@ -2,9 +2,21 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
-## 0.59.16 — 2026-12-27 — iCloud as an open page in the owner's own browser (web 0.59.16, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+## 0.59.16 — 2026-12-27 — an unconfirmed press no longer locks the browser, and iCloud opens as a page in the owner's own browser (web 0.59.16, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
 
 Until now every icloud.com address was refused, from the time when it stood for iCloud mail only. **Update the server.** The computers need nothing new after 0.59.15 (browser program 1.9.8).
+
+**No lock after an unconfirmed press**
+
+Taking an item out of a grocery cart timed out, and after that no page opened on any website until the owner had typed a `/webresolve` line. One unconfirmed step held up every browser.
+
+- **It holds up nothing now.** Other browsers, new pages and the task itself go on. In that one browser the assistant looks at the page before its next step, by itself. Nobody has to type anything; `/webresolve` still answers, and is not needed.
+- **An item in a cart may be taken out again** after a look. It was kept to one press like an order button.
+- **What stays:** a final button (order, payment, submit) is not pressed twice by itself; a second press is still the owner's PRESS AGAIN card.
+- **New:** a card for a final button says **CHECK FIRST** when an earlier one on that website was never confirmed within the last day, also from another browser or task. A free booking that a task could confirm by itself becomes a card in that case.
+- Fixed before it shipped: a second new note or a second delete in iCloud would have been refused as a second press.
+
+**iCloud in the browser**
 
 - **Notes, Reminders, iCloud Drive, Photos, Calendar and Contacts open as icloud.com** in the browser on the owner's Mac or PC, never in the cloud browser, not by a route for one task or a site rule either. The owner signs in there once by hand: `/homesignin icloud.com pc`, then `/homeready icloud pc`. A signed-out page is recognised and said with the way in.
 - **Reading and downloads run at once; every change is a card** (`icloud_web.py`), in the open browser mode, inside an approved task and under its grants. iCloud saves as you type and has no Save button, so typing in a note, a tick, an icon without a name, New, Delete, Move and Share all count as changes. The mark is part of the plan and of its fingerprint.

@@ -1312,6 +1312,14 @@ def section_b():
         return 'typing, ticks, New, Delete and unnamed icons in iCloud are cards; Find My is only looked at; home browsers only'
     check('B21', 'icloud.com on the Mac or PC (0.59.16)', b21)
 
+    def b22():
+        # 0.59.16: no step in one browser holds up another. Read from the code; nothing is opened.
+        text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
+        expect('def look_first(' in text and 'def hold(' not in text, 'an unconfirmed step still locks every browser')
+        expect('def unconfirmed_before(' in text, 'a new order card does not warn about an unconfirmed one')
+        return 'an unconfirmed press locks nothing; a second order card says CHECK FIRST'
+    check('B22', 'An unconfirmed press locks nothing (0.59.16)', b22)
+
 
 # ================= C/D preflight =================
 def busy():
@@ -1326,9 +1334,9 @@ def busy():
          if not (st_ == 'active' and (json.loads(spec or '{}').get('mode') == 'research') and exp and exp < now)]
     if t:
         return 'browser task %s is %s (end it with /webstop %s if it is finished)' % (t[0][0], t[0][1], t[0][0]) + ('; %d more' % (len(t) - 1) if len(t) > 1 else '')
-    p = db.execute("SELECT id,status FROM plans WHERE status IN ('uncertain','executing','verification_pending')").fetchall()
+    p = db.execute("SELECT id,status FROM plans WHERE status='executing'").fetchall()
     if p:
-        return 'action %s is %s (/webresolve first)' % p[0]
+        return 'a browser step ran a moment ago (%s, %s); not interrupting it' % p[0]
     return None
 
 

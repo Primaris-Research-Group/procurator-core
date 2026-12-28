@@ -20,7 +20,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Approval fingerprints, owner-socket check | Tested | 0.55.2 |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
 | "Continue as YOU"; cookie banners; Chrome's boxes; downloads | Tested | Not live |
-| Long reviews in parts; icloud.com on your Mac or PC (0.59.16) | Tested | Not live |
+| Long reviews; icloud.com; no lock after an unconfirmed press | Tested | Not live |
 | A reply over budget handed to an agent (`/assign`) | Tested | 0.59.11; not live |
 | PRESS AGAIN card; the page read again after a press | Tested | 0.56.1; not live |
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
