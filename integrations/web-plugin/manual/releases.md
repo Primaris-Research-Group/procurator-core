@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.59.15 (worker 1.9.8) | Dec 27 | Long reviews go on in parts and no longer run out of room; downloads are in the library; Chrome's location and camera boxes as buttons |
 | 0.59.14 (worker 1.9.7) | Dec 27 | "Continue as YOU" is pressed; cookie banners accepted; no price limits; every website open (banks until you open them) |
 | 0.59.13 | Dec 27 | Ask for any file: it comes into this chat |
 | 0.59.12 | Dec 27 | Files you send are read (code, .zip) and can go with a build; pasted commands run or say why not |
@@ -47,6 +48,6 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 | 0.57.0 (driver 0.46.3) | Dec 9 | Routines: a step approved 3 times in a clean run can be saved (dashboard, passkey) and then runs with one card a run or none; `/routines` (`/manual routines`). Install: the first passkey is made in Setup step 4 (QR code), `sudo procurator passkey-link`. Quiz run: a picture is read at full size, enlarging one needs no card, one message per approved step, an offline machine's cause is not guessed |
 | 0.56.3 to 0.56.6 | Dec 6-9 | Long text in web forms: one entry up to 50,000 characters. Fixes from the checkout, legal-matter and email runs; background tasks on the Claude models; research: two verifier rounds, `document_look`; the assistant knows its version and links (`/manual links`); deploys survive a dropped connection |
 | 0.56.1 (worker 1.7.27) | Dec 2-3 | PRESS AGAIN card for an unconfirmed press; refused and expiring model keys reported (`/keyexpiry`); "NOT SEEN" on cards; verification finished with you in chat after the vault's password; a page that runs away is stopped and loaded again; credit applications are yours alone. Salesforce Lightning pages and native shadow DOM are read (driver 0.46.0); styled upload boxes take the file (0.46.1). |
-| 0.56.0 (and -h1) | Dec 2 | Hotfix: a completed browser task leaves your own Mac or PC browser open. This manual: one source for `/manual` and the assistant, the status table, troubleshooting, drift checks. Dashboard review against the provider consoles: cost with estimates, sources and models, machines needing updates, accounts connected on the server, one attention inbox (also for PROCURATOR-X) |
+| 0.56.0 (and -h1) | Dec 2 | A completed browser task leaves your own Mac or PC browser open. This manual, for `/manual` and the assistant. Dashboard review fixes |
 | 0.53 to 0.55 (mail 0.9.6 to 0.9.10, voice 0.8.10, workers 1.7.24 to 1.7.25) | Nov 30 to Dec 2 | Live-pilot browsing fixes, task requirements and route ladder, open browser mode, one card for entries and their send button, outside-review fixes |
 | up to 0.52.7 | Nov 4 to 30 | Telegram, email, calls, browsing, dashboard, memory, health module, packets, installer, library, background work, models, passkeys, sign-in vault, agents |

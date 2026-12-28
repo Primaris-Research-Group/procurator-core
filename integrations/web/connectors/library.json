@@ -32,6 +32,10 @@
   "chat_send_file": {
    "risk": "own_write",
    "note": "A file from the library, Google Drive or this chat into the owner's own Telegram chat. The chat id is the server's, never an argument."
+  },
+  "web_save_file": {
+   "risk": "own_write",
+   "note": "The PDF open in the browser, or a file in the Downloads folder of the owner's PC or Mac, into the owner's library. Reads only on the website; nothing is pressed."
   }
  },
  "actions": {
@@ -43,7 +47,8 @@
    "library_attach",
    "library_save_output",
    "library_pinned",
-   "chat_file"
+   "chat_file",
+   "web_save_file"
   ]
  },
  "setup": "Dashboard > Library (upload); files sent in Telegram are saved automatically (/library auto on|off, /library recent). /library drive inbox set FOLDER_LINK copies a Drive folder in; /library outputs on lets the assistant save what it writes."

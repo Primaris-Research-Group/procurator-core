@@ -15,7 +15,7 @@ It is built as an **extension of you**: anything that sends, posts, calls, submi
 
 ## How to talk to it
 - Write as you would to an assistant: "Find my last Verizon bill and tell me the total", "Draft a reply to the clinic", "Call the pharmacy and ask if my refill is ready".
-- Big requests (several sources, long documents) start as **background tasks** by themselves; the chat tells you the task id (`/jobs`). Start a message with `here:` to keep it in the chat.
+- Long documents and reviews: just ask. When one reply is full, the next part starts by itself and the last one gives the whole answer (0.59.15). Heavy work (legal, research) may run as a **background task** (`/jobs`).
 - `/welcome` runs the short welcome interview (name, city, work, what you want help with).
 - `/permissions` shows what it may read, do by itself, do only with your approval, and never do.
 - `/quick on|off`: short housekeeping messages (close the browser, close all browsers, what is running) are answered without the AI.

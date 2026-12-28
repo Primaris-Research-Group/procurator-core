@@ -256,10 +256,10 @@ export class TurnBudget {
 
 const num = n => Math.max(0, Math.round(n)).toLocaleString('en-US');
 export const READ_WARN = left => `\n[PROCURATOR, not from the page or the owner] This reply has room for about ${num(left)} more characters of reading. Start writing the answer or the document from what you have read; read only what you still need.`;
-export const READ_STOP = '[PROCURATOR READING LIMIT, not from the page or the owner] Not read: this reply is at its reading limit. Write up what you have and say where you stopped; "continue" goes on from there.';
+export const READ_STOP = '[PROCURATOR READING LIMIT, not from the page or the owner] Not read: this reply is at its reading limit. Write up what you have now and end with the line "Reading on: <what is left to read>": PROCURATOR then starts the next part by itself.';
 export const READ_TEXT = ({shown, total}) => `\n[PROCURATOR READING LIMIT, not from the page or the owner] This reply has read as much as one model call can hold. ` +
   `This result is shortened: ${num(shown)} of its ${num(total)} characters are above, the rest was left out. Past this limit the next model call is refused and the whole reply is lost, so do NOT read more in this reply. ` +
-  'Now: (1) put what you have learned so far into your answer, or into the document the owner asked for; (2) say in one line where you stopped and that "continue" goes on from there. ' +
+  'Now: (1) put what you have learned so far into your answer, or into the document the owner asked for; (2) if something the owner asked for is still unread, end your reply with this last line: "Reading on: <what is left to read>". PROCURATOR then starts the next part by itself; do not ask the owner to say anything. ' +
   'What you read in this reply is not kept word for word in later replies: anything you will need must be in what you write now.';
 // A conversation in tokens, as the provider will count it: tool results at READ.realCPT characters a token, everything else at READ.textCPT.
 export function conversationTokens(messages) {
@@ -353,7 +353,7 @@ export function turnRecord(event, runId = '') {
 const providerError = event => { const ms = Array.isArray(event?.messages) ? event.messages : [], last = ms[ms.length - 1]; return event?.success !== false && last?.role === 'assistant' && last.stopReason === 'error'; };
 
 // over(event, turn): keeps what an over-budget reply had read and done and returns {text}, the owner's choice (assign.mjs), or null.
-export function registerEconomy(api, {budget, call, gateway = null, notify = null, ownerContext = () => { }, over = null, offerMs = OFFER_MS, saveWaitMs = SAVE_WAIT_MS,
+export function registerEconomy(api, {budget, call, gateway = null, notify = null, ownerContext = () => { }, over = null, readOn = null, offerMs = OFFER_MS, saveWaitMs = SAVE_WAIT_MS,
                                       setTimer = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); return t; }} = {}) {
   const on = (name, fn, id) => { try { api.on?.(name, fn, {registrationId: id}); } catch { } };
   on('before_prompt_build', (e, ctx) => { try { if (ctx?.agentId === 'main' && sessionKind(ctx.sessionKey) === 'chat') { budget.begin(ctx.sessionKey, ctx.runId ?? e?.runId ?? null); budget.beginRead(ctx.sessionKey, e?.messages); } } catch { } }, 'procurator-economy-begin');
@@ -411,6 +411,7 @@ export function registerEconomy(api, {budget, call, gateway = null, notify = nul
         // A reply that wrote itself up: the choice follows it. One the owner stopped (success false) is kept without a word.
         else if (saved?.text && notify && event?.success !== false) setTimer(() => { void Promise.resolve(notify(saved.text, 'over:' + (saved.id || Date.now()))).catch(() => { }); }, offerMs);
       }
+      if (readOn && t && !providerError(event)) { try { readOn.ended(key, event, t); } catch (e) { console.warn('[procurator-web] long read: ' + String(e?.message || e).slice(0, 160)); } }      // 0.59.15: a read longer than one reply goes on by itself
       const rec = turnRecord(event, event?.runId ?? ctx?.runId ?? '');
       if (rec && call) await call('activity_report', rec).catch(() => { });
     } catch { } finally { if (ctx?.agentId === 'main' && sessionKind(key) === 'chat') budget.end(key); }

@@ -129,7 +129,7 @@ test('/manual: topics, pages, status line, search by plain words', async () => {
   const browser = (await m.handler({args: 'browser'})).text;
   assert.match(browser, /^Browsing websites.*· Status: Partly proven/);
   assert.doesNotMatch(browser, /\|---|\*\*|`/, 'plain text in Telegram');
-  assert.match(browser, /▸ Troubleshooting\n• "The page check did not complete" — The page was slow or heavy — /);
+  assert.match(browser, /page 1 of 2/); assert.match((await m.handler({args: 'browser 2'})).text, /▸ Troubleshooting\n• "The page check did not complete" — The page was slow or heavy — /);
   assert.match((await m.handler({args: 'safety'})).text, /^Approvals and safety/);   // an old section name still works
   assert.match((await m.handler({args: 'card expired'})).text, /^• \[/);            // words that are not a topic: a search
   assert.match((await m.handler({args: 'find screenshot'})).text, /\[browser/);

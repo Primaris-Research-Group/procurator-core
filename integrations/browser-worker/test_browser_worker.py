@@ -1,5 +1,6 @@
 """Home browser lane (web 0.19.0, Phase 5): relay contract, per-machine isolation, never-list, and an end-to-end run
 broker -> relay -> worker -> real Chrome on this machine (skipped without a local Chrome and playwright-core)."""
+import base64
 import importlib.util
 import io
 import json
@@ -722,6 +723,91 @@ class InstallerTests(unittest.TestCase):
             code, out = resolve()
             self.assertEqual(code, 2, name + ': no server and no terminal to ask on: it stops')
             self.assertIn('PROCURATOR_HOST=root@<your server>', out)
+
+class FilesForTheLibrary(unittest.TestCase):
+    """1.9.8 (web 0.59.15): what the browser downloads, and a file in this computer's Downloads folder, go to the server."""
+    A, B = ('/run/procurator-web/inbox/web-%s.bin' % (c * 32) for c in 'ab')
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        os.environ['PROCURATOR_BROWSER_HOME'] = self.tmp.name
+        self.w = load('bw_files', HERE / 'browser_worker.py'); self.home = Path(self.tmp.name)
+        self.dl = self.home / 'Downloads'; self.dl.mkdir()
+        self.w.INBOX = str(self.home / 'inbox')
+        m = unittest.mock.patch.dict(os.environ, {'HOME': str(self.home)}); m.start(); self.addCleanup(m.stop)
+
+    def put(self, name, data=b'x', at=1000):
+        p = self.dl / name; p.write_bytes(data); os.utime(p, (at, at)); return p
+
+    def test_places_are_mapped_and_only_the_servers_own(self):
+        inp, back = self.w.localize({'download_to': [self.A, '/etc/passwd', '/run/procurator-web/inbox/../web-' + 'c' * 32 + '.bin'], 'save_to': self.B, 'steps': []})
+        self.assertEqual(sorted(back.values()), [self.A, self.B]); self.assertEqual(inp['download_to'][1:], [None, None])
+        self.assertTrue(inp['download_to'][0].startswith(self.w.INBOX)); self.assertTrue(inp['save_to'].startswith(self.w.INBOX))
+        Path(inp['download_to'][0]).write_bytes(b'file')
+        self.assertEqual(self.w.pack_files(back), {self.A: base64.b64encode(b'file').decode()})
+
+    def test_the_owners_file_comes_before_the_trace_when_both_do_not_fit(self):
+        a, z = self.home / 'a.bin', self.home / 'z.zip'; a.write_bytes(b'1' * 600); z.write_bytes(b'2' * 600)
+        with unittest.mock.patch.object(self.w, 'SEND_MAX', 1000):
+            self.assertEqual(list(self.w.pack_files({str(z): '/run/procurator-web/inbox/trace-ab-12345678.zip', str(a): self.A})), [self.A])
+
+    def test_downloads_are_listed_newest_first_and_never_a_password_or_key_file(self):
+        self.put('Intake_Packet (1).pdf', at=3000); self.put('Intake_Packet.pdf', at=2000); self.put('notes.txt')
+        for n in ('Chrome Passwords.csv', 'bitwarden_export.json', 'id_rsa', 'server.pem', 'vault.kdbx', '.hidden', 'movie.mp4.crdownload'): self.put(n, at=9000)
+        (self.dl / 'link.pdf').symlink_to('/etc/hostname'); (self.dl / 'folder').mkdir()
+        r = self.w.downloads_job({}, {'find': ''}); self.assertEqual([f['name'] for f in r['files']], ['Intake_Packet (1).pdf', 'Intake_Packet.pdf', 'notes.txt'])
+        self.assertEqual(self.w.downloads_job({}, {'find': 'intake PACKET 1'})['total'], 1)
+        for n in ('Chrome Passwords.csv', 'link.pdf', 'folder', '../inbox/x', 'nothing.pdf'):
+            self.assertEqual(self.w.downloads_job({}, {'name': n, 'to': self.A})['kind'], 'no_such_file', n)
+
+    def test_one_file_by_its_exact_name(self):
+        self.put('a.pdf', b'PDFDATA')
+        r = self.w.downloads_job({}, {'name': 'a.pdf', 'to': self.A}); self.assertEqual(base64.b64decode(r['files'][self.A]), b'PDFDATA')
+        self.assertEqual(json.loads(r['raw'])['file']['bytes'], 7)
+        self.assertEqual(self.w.downloads_job({}, {'name': 'a.pdf', 'to': '/etc/x'})['kind'], 'bad_place')
+        with unittest.mock.patch.object(self.w, 'FILE_MAX', 3): self.assertEqual(self.w.downloads_job({}, {'name': 'a.pdf', 'to': self.A})['kind'], 'too_large')
+
+
+class ChromesOwnBoxes(unittest.TestCase):
+    """1.9.8 (web 0.59.15): permission boxes of Chrome's own: reported, answered, and the lasting answers kept at this computer."""
+    KEY, SITE = 'abcdef0123456789', 'https://apps.example.com'
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        os.environ['PROCURATOR_BROWSER_HOME'] = self.tmp.name
+        self.w = load('bw_asks', HERE / 'browser_worker.py'); self.cfg = {'profiles': {}}
+        self.d = self.w.DialogWatch(self.cfg); self.said = []
+        self.d.procs[self.KEY] = {'proc': None, 'port': 1, 'sock': ''}
+        self.d.talk = lambda key, msg, timeout=15: (self.said.append((key, msg)), {'ok': True, 'closed': 1, 'open': 1})[1]
+        self.saved = []; self.w.save_config = lambda c: self.saved.append(json.loads(json.dumps(c)))
+
+    def ask(self, kinds=('geolocation',), i=1): self.d.event(self.KEY, {'event': 'ask', 'id': i, 'kinds': list(kinds), 'origin': self.SITE})
+
+    def test_an_open_box_is_in_the_next_check_in_until_it_is_gone(self):
+        self.ask(); self.assertTrue(self.d.changed)
+        self.assertEqual([(a['session'], a['origin'], a['kinds']) for a in self.d.open_asks()], [(self.KEY, self.SITE, ['geolocation'])])
+        self.d.event(self.KEY, {'event': 'ask_closed', 'id': 1}); self.assertEqual(self.d.open_asks(), [])
+
+    def test_notifications_are_refused_here_and_never_reported(self):
+        self.ask(['notifications']); self.assertEqual(self.d.open_asks(), [])
+        self.d.settle(); self.d.settle()
+        self.assertEqual(self.said, [(self.KEY, {'cmd': 'permission', 'origin': self.SITE, 'kinds': ['notifications'], 'decision': 'never'})]); self.assertEqual(self.saved, [])
+
+    def test_never_and_always_are_kept_and_set_again_this_time_is_not(self):
+        job = lambda d, **o: self.w.permission_job(self.cfg, self.d, {'session_id': self.KEY, 'origin': self.SITE, 'kinds': ['geolocation'], 'decision': d, **o})
+        self.assertEqual(job('once')['closed'], 1); self.assertEqual(self.saved, [])
+        job('never'); self.assertEqual(self.saved[-1]['chrome_permissions'], {self.SITE: {'geolocation': 'never'}})
+        self.d.event(self.KEY, {'event': 'ready'}); self.assertEqual(self.said[-1][1], {'cmd': 'permission_rules', 'rules': {self.SITE: {'geolocation': 'never'}}})
+        job('forget'); self.assertEqual(self.saved[-1]['chrome_permissions'], {})
+        for bad in ({'decision': 'yes'}, {'origin': 'file:///etc'}, {'kinds': ['cookies']}): self.assertFalse(self.w.permission_job(self.cfg, self.d, {'session_id': self.KEY, 'origin': self.SITE, 'kinds': ['geolocation'], 'decision': 'never', **bad})['ok'])
+
+    def test_what_the_server_keeps_of_a_check_in(self):
+        os.environ.setdefault('PROCURATOR_LANES_DIR', self.tmp.name)
+        r = load('relay_asks', REPO / 'builder' / 'build-relay.py')
+        good = {'session': self.KEY, 'origin': self.SITE, 'kinds': ['geolocation'], 'since': 5}
+        self.assertEqual(r.asks_of([good, {**good, 'origin': 'https://a.example/<b>'}, {**good, 'kinds': 'x'}, 'x', {**good, 'session': '../x'}]), [good]); self.assertEqual(r.asks_of(None), [])
+        self.assertTrue(r.INBOX_FILE.match('web-' + 'a' * 32 + '.bin')); self.assertFalse(r.INBOX_FILE.match('web-../x.bin'))
+
 
 if __name__ == '__main__':
     unittest.main()

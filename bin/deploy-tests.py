@@ -1274,6 +1274,23 @@ def section_b():
         return 'Continue as, cookie banners, no price limits, every website open'
     check('B19', 'Continue as, cookie banners, prices, websites (0.59.14)', b19)
 
+    def b20():
+        # 0.59.15: files, the gateway's settings and the relay's rules on made-up values. No page is opened, nothing is read or sent.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        room = ((((c.get('agents') or {}).get('defaults') or {}).get('compaction')) or {}).get('maxActiveTranscriptBytes')
+        expect(room, 'the gateway does not shorten a long conversation before a reply (agents.defaults.compaction.maxActiveTranscriptBytes)')
+        expect('new ReadOn({' in at('integrations/web-plugin/index.mjs'), 'a long review does not go on by itself')
+        expect(tool_allowed('web_save_file', 'procurator-web', c), 'the gateway does not allow web_save_file')
+        expect("name:'webask'" in at('integrations/web-plugin/sites.mjs'), '/webask is missing')
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('relay_b20', os.path.join(BASE, 'integrations/builder/build-relay.py'))
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        expect(m.INBOX_FILE.match('web-' + 'a' * 32 + '.bin') and not m.INBOX_FILE.match('web-../x.bin'), 'the relay does not take a downloaded file')
+        expect(m.asks_of([{'session': 'a' * 16, 'origin': 'https://example.com', 'kinds': ['geolocation']}]), 'the relay drops a permission box')
+        return 'long reviews go on in parts, downloads reach the library, Chrome\'s boxes reach the chat (browser program 1.9.8 on each computer)'
+    check('B20', 'Long reviews, downloads into the library, Chrome\'s own boxes (0.59.15)', b20)
+
 
 # ================= C/D preflight =================
 def busy():

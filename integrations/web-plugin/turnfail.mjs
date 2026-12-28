@@ -128,14 +128,15 @@ export class TurnErrors {
 // settleMs: how long after a provider error to wait for the gateway's next attempt before telling the owner (its attempts came up
 // to 23 seconds apart). A failure the gateway itself calls final is told at once.
 export const SETTLE_MS = 30000;
-export function registerTurnFail(api, {errors = new TurnErrors(), notify = null, ownerContext = () => { }, budget = null, timeZone = 'America/New_York',
+export function registerTurnFail(api, {errors = new TurnErrors(), notify = null, ownerContext = () => { }, budget = null, recover = null, timeZone = 'America/New_York',
                                       settleMs = SETTLE_MS, setTimer = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); return t; }, clearTimer = clearTimeout} = {}) {
   const sent = new Set(), waiting = new Map();      // run id -> {timer, out}
-  const tell = async (id, out) => {
+  const tell = async (id, out, again = null) => {
     if (sent.has(id)) return null;
     sent.add(id); if (sent.size > 200) sent.delete(sent.values().next().value);
     errors.add({code: out.code, title: out.title, err: out.err.slice(0, 400), acted: out.tools.acted, reads: out.tools.reads});
     console.log(`[procurator-web] turn error ${out.code} (${out.title}): ${out.err.slice(0, 200) || 'no error text'}`);
+    if (again && again()) return {...out, again: true};      // 0.59.15: done again by itself, and the owner was told so (readon.mjs)
     if (notify) await Promise.resolve(notify(out.text, id)).catch(() => { });
     return out;
   };
@@ -151,8 +152,9 @@ export function registerTurnFail(api, {errors = new TurnErrors(), notify = null,
       if (budget?.get?.(key)?.stopped) return null;            // the turn budget stopped it and told the owner so (economy.mjs)
       if (sent.has(id)) return null;
       const tools = turnTools(event), out = {...explain({err: f.err, tools}), err: f.err, tools};
-      if (!f.soft || !(settleMs > 0)) return await tell(id, out);
-      waiting.set(id, {out, timer: setTimer(() => { waiting.delete(id); void tell(id, out); }, settleMs)});
+      const again = recover ? () => { try { return !!recover(key, event, out); } catch { return false; } } : null;
+      if (!f.soft || !(settleMs > 0)) return await tell(id, out, again);
+      waiting.set(id, {out, timer: setTimer(() => { waiting.delete(id); void tell(id, out, again); }, settleMs)});
       if (waiting.size > 50) { const [old, w] = waiting.entries().next().value; clearTimer(w.timer); waiting.delete(old); }
       return out;
     } catch { return null; }

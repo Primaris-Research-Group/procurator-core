@@ -125,7 +125,7 @@ test('a shortened result keeps its start and tells the reply what to do; errors,
   assert.deepEqual(cut.content[1], {type: 'image', data: 'x'});
   assert.equal(cut.content.at(-1).text, READ_TEXT({shown: room, total: 90000}));
   assert.match(cut.content.at(-1).text, /^\n\[PROCURATOR READING LIMIT, not from the page or the owner\] This reply has read as much as one model call can hold\. This result is shortened: [\d,]+ of its 90,000 characters are above/);
-  assert.match(cut.content.at(-1).text, /do NOT read more in this reply/); assert.match(cut.content.at(-1).text, /"continue" goes on from there/);
+  assert.match(cut.content.at(-1).text, /do NOT read more in this reply/); assert.match(cut.content.at(-1).text, /end your reply with this last line: "Reading on: <what is left to read>"\. PROCURATOR then starts the next part by itself/);
   b.toolStart(KEY);
   const after = b.fit(KEY, 'web_read', result(30000));
   assert.equal(size(after) - after.content.at(-1).text.length, READ.after, 'past the limit a read is a stub');

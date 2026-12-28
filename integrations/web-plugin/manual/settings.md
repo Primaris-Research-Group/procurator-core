@@ -15,7 +15,7 @@ since: 0.20.0
 | `/routing takeover on\|off` | A new, separate request sent while the assistant is still working on one (after 45 seconds or 3 steps): a background task takes over the first and the assistant answers the new one. A correction or an addition stays with the reply in progress. Never while a step that sends, signs in or calls is under way | off |
 | `/routing ask\|auto\|off` | Who does the work. `ask`: the assistant, in the chat. A background task starts when you ask for one, or by itself for heavy work (legal work, research, an analysis of 25 or more documents), on Sonnet or Sol at most. `auto`: big requests start background tasks by themselves. `off`: PROCURATOR neither starts one nor stops the assistant from starting one | ask |
 | `/budget usd 0.5` | What one reply may spend before it stops and you choose: "continue", or "assign an agent" (`/assign`) | $0.50 |
-| `/budget read on\|off` | Stop one reply from reading more than a model call can hold (a reply that does is lost) | on |
+| `/budget read on\|off` | A long read goes on in parts by itself, up to 8 parts or about $2 for one request; off: no limit, and a reply that reads too much is lost | on |
 | `/memory on\|off` | Memory saving | on |
 | `/library auto on\|off` | Saving files you send | on |
 | `/webrelaxed on\|off` | Open browser (any address, light sign-in steps) | off on new installs |

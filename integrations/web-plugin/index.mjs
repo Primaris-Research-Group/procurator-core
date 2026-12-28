@@ -68,6 +68,8 @@ import {withCommandLines} from './cmdlines.mjs';
 import {TurnBudget,withTurnBudget,registerEconomy} from './economy.mjs';
 import {TurnErrors,registerTurnFail} from './turnfail.mjs';
 import {Progress,Assign,registerAssign} from './assign.mjs';
+import {ReadOn,registerReadOn} from './readon.mjs';
+import {sessionKind} from './recall.mjs';
 import {withLanguage,sendInLanguage,keep} from './i18n.mjs';
 import {registerLanguage} from './lang.mjs';
 export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and Administrative Workflows',description:'Private workflow checkpoints, bounded owner-approved browser tasks and exact final-action approvals.',register(api){
@@ -188,9 +190,13 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  const assign=new Assign(new Progress('/home/node/.openclaw/procurator-admin'),{dw,call:broker,budget,usedHealth:usedHealthTools,isSystem:isSystemText,busy:()=>!!currentTurn(),
   openBrowsers:async()=>((await broker('status',{}))?.sessions||[]).filter(s=>s?.status==='open').map(s=>s.id),handover:(holder,title,sessions)=>broker('work_handover',{holder,title,sessions},true)});
  registerAssign(api,{assign,ownerContext,models:Object.keys(PRESETS),turnNote:TURN_NOTE});
- registerEconomy(api,{budget,call:broker,gateway,ownerContext,over:(event,turn)=>assign.keep(event,turn),notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-budget:'+key})});
+ // 0.59.15: a read longer than one reply goes on in parts by itself, and a reply that ran out of room is done again once (readon.mjs).
+ const readOn=new ReadOn({run:(text,key)=>chat(text,{sessionKey:key,key:'procurator-readon:'+Date.now()}),compact:key=>gateway('sessions.compact',{key},240000),busy:()=>!!currentTurn(),on:()=>budget.settings().read,
+  notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-'+key})});
+ registerReadOn(api,readOn,{isChat:key=>sessionKind(key)==='chat'});
+ registerEconomy(api,{budget,call:broker,gateway,ownerContext,readOn,over:(event,turn)=>assign.keep(event,turn),notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-budget:'+key})});
  // 0.59.9: a reply of the chat that fails gets a code, its cause, what had run and what to do next (turnfail.mjs; /errors).
- registerTurnFail(api,{errors:new TurnErrors('/home/node/.openclaw/procurator-admin'),budget,ownerContext,notify:async(message,key)=>{if(/^PROCURATOR error P-MOD-429/.test(message)){try{dw.rateHold();}catch{}}return gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-turn-error:'+key});}});
+ registerTurnFail(api,{errors:new TurnErrors('/home/node/.openclaw/procurator-admin'),budget,ownerContext,recover:(key,event,out)=>readOn.failed(key,event,out),notify:async(message,key)=>{if(/^PROCURATOR error P-MOD-429/.test(message)){try{dw.rateHold();}catch{}}return gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-turn-error:'+key});}});
  // 0.59.10: a new request sent while the chat is working on one (takeover.mjs; off until /routing takeover on).
  Object.assign(takeover,{gateway,dw,usedHealth:usedHealthTools,isSystem:isSystemText,
   isOwner:(event,ctx)=>{const who=String(event?.senderId??ctx?.senderId??''),me=String(ownerId());return String(ctx?.channelId||event?.channel||'')==='telegram'&&!!me&&(who===me||who.endsWith(':'+me));},
