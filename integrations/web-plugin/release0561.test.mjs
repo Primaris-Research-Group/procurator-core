@@ -81,19 +81,20 @@ test('both step tools take repeat_of, described as the owner\'s request and neve
  }
 });
 
-test('after an unconfirmed press the owner is told what happens next, and that /webresolve presses nothing',()=>{
+test('after an unconfirmed press the owner is told what happens next, and that nothing is held up (0.59.16)',()=>{
  const line=approvedLine({id:'a1',status:'uncertain'},true,{queued:false,status:'needs_attention'});
  assert.match(line,/reading the page again over the next 45 seconds/);
- assert.match(line,/not pressed again unless you ask for that and approve a PRESS AGAIN card/);
- assert.match(line,/\/webresolve \(the system sends you the line\) only unblocks the browser/);
- assert.match(SRC,/name==='webresolve'\?'Acknowledge an unconfirmed browser action so the browser can be used again\. Nothing is pressed again, and it does not allow a second press\.'/);
+ assert.match(line,/not pressed a second time unless you ask for that and approve a PRESS AGAIN card/);
+ assert.doesNotMatch(line,/webresolve/);assert.match(line,/Everything else goes on/);
+ assert.match(approvedLine({id:'a1',status:'uncertain'},true,{queued:true}),/Everything else goes on\. I’m continuing the task\.$/);
+ assert.match(SRC,/name==='webresolve'\?'Not needed any more/);
 });
 
 test('the assistant is woken with the same rule: report, and repeat only at the owner\'s request',()=>{
  const text=wakeText({kind:'web_action',ref:'a1b2c3d4e5f60718',browser:'1122334455667788',status:'uncertain',site:'quiz.example.org'});
  assert.match(text,/Never press it again on your own/);
  assert.match(text,/Only if he then asks for it to be pressed again, prepare the same step with repeat_of set to that action id/);
- assert.match(text,/it unblocks the browser; it does not press anything/);
+ assert.match(text,/nothing is held up and he has nothing to type/);
 });
 
 test('after an approved repeat outside the task, the reply gives the line that continues the task',()=>{

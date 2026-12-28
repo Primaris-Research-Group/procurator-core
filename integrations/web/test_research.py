@@ -105,7 +105,7 @@ class LivePageTests(unittest.TestCase):
         r=self.step('x',[{'kind':'click','ref':'e1'}])
         self.assertEqual(r['status'],'verification_pending');self.p.run=original
         self.b.call('close',{'id':self.s['id']})
-        self.b.hold()
+        self.b.settle_closed()
         self.assertEqual(self.b.plan(r['id'])['status'],'acknowledged_uncertain')
         self.assertEqual(self.b.call('open',{'request_id':'practice-next','url':'practice'})['status'],'open')
     def test_a_final_step_still_needs_the_exact_page(self):

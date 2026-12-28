@@ -164,6 +164,13 @@ class Broker(Lanes):
     def b_plan(self, pid):
         return json.loads(self.b.plan(pid)['plan'])
 
+    def test_a_second_note_is_not_refused_as_a_second_press(self):
+        sid = self.open(controls=[c('e1', 'New Note')])
+        for n in (1, 2):
+            p = self.prepare(sid, {'kind': 'click', 'ref': 'e1'}, 'icloud-note-%d' % n); self.b.call('review', {'id': p['id']})
+            out = self.b.call('execute', {'id': p['id'], 'hash': self.b.plan(p['id'])['hash'][:16]}, True)
+            self.assertEqual((out['status'], len(self.acts())), ('completed', n))
+
     def test_the_mark_is_part_of_what_is_approved(self):
         sid = self.open(controls=[c('e1', 'New Note')])
         self.assertTrue(self.b_plan(self.prepare(sid, {'kind': 'click', 'ref': 'e1'})['id'])['steps'][0]['icloud'])

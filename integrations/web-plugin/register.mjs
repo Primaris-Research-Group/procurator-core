@@ -12,7 +12,7 @@ export function approvedLine(r,final,resumed){
  if(r.status==='completed')return (final?'Done; I’m reading the page to confirm it went through before calling it complete.':'Done.')+(go?(final?'':next):next);
  if(r.status==='stale')return 'Not done: the page changed after your card in a way the card did not show, so nothing was pressed.'+(go?' I’ll read the page again and send a new card only if it is still needed.':next);
  if(r.status==='verification_pending')return 'Pressed, but the page was slow to show the result.'+(go?' I’m reading it now; nothing will be pressed again.':next);
- if(r.status==='uncertain')return 'Pressed, but I can’t tell whether it went through. I’m reading the page again over the next 45 seconds and will tell you what it shows. It is not pressed again unless you ask for that and approve a PRESS AGAIN card; /webresolve (the system sends you the line) only unblocks the browser.';
+ if(r.status==='uncertain')return 'Pressed, but I can’t tell whether it went through. I’m reading the page again over the next 45 seconds and will tell you what it shows. It is not pressed a second time unless you ask for that and approve a PRESS AGAIN card. Everything else goes on.'+(go?next:'');
  if(r.status==='not_dispatched')return 'Not done: nothing was pressed.'+next;
  if(r.status==='refused_duplicate')return 'Not pressed again: that button was already pressed once.'+next;
  if(r.status==='left_site')return 'The link opens '+(r.left_site?.host||'another website')+'; I’m continuing there myself.';
@@ -227,7 +227,7 @@ export function registerWeb(api,call=broker){
   }
   return {text:`Browser action ${r.id}: ${r.status}. Do not retry a submission. Inspect the page or use browser takeover first.`};
  }catch(e){return {text:e.message};}}});
- for(const [name,action] of [['webcancel','cancel'],['webresolve','resolve'],['webtakeover','takeover']])api.registerCommand({name,description:name==='webtakeover'?'Open a private live browser for manual login or verification.':name==='webresolve'?'Acknowledge an unconfirmed browser action so the browser can be used again. Nothing is pressed again, and it does not allow a second press.':'Cancel a pending browser action.',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
+ for(const [name,action] of [['webcancel','cancel'],['webresolve','resolve'],['webtakeover','takeover']])api.registerCommand({name,description:name==='webtakeover'?'Open a private live browser for manual login or verification.':name==='webresolve'?'Not needed any more: an unconfirmed press no longer holds up the browser. Marks one as seen; nothing is pressed.':'Cancel a pending browser action.',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
   ownerContext(ctx);
   if(action==='takeover'){
    // Nov 6: the private phone page (picture, typing boxes, password manager; live page on a computer), not the raw live view.
@@ -236,6 +236,7 @@ export function registerWeb(api,call=broker){
    return {text:`Private browser ${p.id} on ${p.site} (works on your phone):\n\n${p.page_url}\n\nOn the iPhone: the page says what the site is asking for; fill the boxes there (your password manager works), or open “Show the page” to tap the page itself. Tap "I’m done" when finished and the assistant continues. Never send passwords or codes in chat. Works for ${p.minutes} minutes.`};
   }
   const r=await call(action,{id:ctx.args?.trim()},true);
+  if(action==='resolve')return {text:'Noted. This line is not needed any more: an unconfirmed press no longer holds up the browser.'};
   return {text:`Browser action ${r.id}: ${r.status}.`};
  }catch(e){return {text:e.message};}}});
 }

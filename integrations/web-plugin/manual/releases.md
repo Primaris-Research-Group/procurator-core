@@ -12,7 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
-| 0.59.16 | Dec 27 | icloud.com opens on your Mac or PC: Notes, Reminders, Drive, Photos; every change is a card |
+| 0.59.16 | Dec 27 | An unconfirmed press no longer locks the browser; icloud.com opens on your Mac or PC, changes by card |
 | 0.59.15 (worker 1.9.8) | Dec 27 | Long reviews go on in parts; downloads are in the library; Chrome's location and camera boxes as buttons |
 | 0.59.14 (worker 1.9.7) | Dec 27 | "Continue as YOU" is pressed; cookie banners accepted; no price limits; every website open (banks until you open them) |
 | 0.59.13 | Dec 27 | Ask for any file: it comes into this chat |

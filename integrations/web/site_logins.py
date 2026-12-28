@@ -520,11 +520,8 @@ class SiteLogins:
             if inplace and (inplace['created'] + inplace['timeout_seconds']) - now < 300:
                 inplace = None
             if inplace:
-                with self.b.db() as db:
-                    busy = db.execute("SELECT id FROM plans WHERE session_id=? AND status IN ('executing','uncertain','verification_pending') LIMIT 1",
-                                      (inplace['id'],)).fetchone()
-                if busy:
-                    raise ValueError('An action is still being checked in browser ' + inplace['id'] + '; resolve it before asking them to sign in.')
+                if inplace['id'] in self.b.pressing():
+                    raise ValueError('A step was made in browser ' + inplace['id'] + ' a moment ago and its page is still being read. Ask them to sign in again in a minute.')
         if inplace:
             # Nov 5 Leaveco: a sign-in in a separate private browser did not carry over to the next browser (twice), so the
             # owner signs in to the SAME browser the assistant is using, then the assistant continues there.
@@ -690,13 +687,13 @@ class SiteLogins:
         with self.b.db() as db:
             cloud = [x['id'] for x in db.execute("SELECT id,provider_id FROM sessions WHERE status IN ('open','creating') ORDER BY created").fetchall()
                      if lane_of(x['provider_id']) == 'cloud']
-            acting = {x['session_id'] for x in db.execute("SELECT session_id FROM plans WHERE status IN ('executing','uncertain','verification_pending')").fetchall()}
         need = len(cloud) - cap + 1
         if need <= 0:
             return
+        acting = self.b.pressing()
         idle = [x for x in cloud if x not in acting]
         if len(idle) < need:
-            raise ValueError('Another browser is in the middle of an action; finish or resolve it first (browser ' + sorted(acting & set(cloud))[0] + ').')
+            raise ValueError('Another browser is in the middle of an action; try again in a minute (browser ' + sorted(acting & set(cloud))[0] + ').')
         for other in idle[:need]:
             try:
                 self.b.call('close', {'id': other})

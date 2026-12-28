@@ -189,7 +189,7 @@ class FlowTests(unittest.TestCase):
         self.provider.run=covered
         self.assertEqual(self.step(t,'add-covered',[{'kind':'click','ref':'e1'}])['status'],'not_dispatched')
         self.provider.run=original
-        self.b.hold()  # no /webresolve needed
+        self.b.look_first(self.s['id'])  # nothing to look at first
         self.assertEqual(self.b.tasks.row(t)['status'],'active')
         self.assertEqual(self.step(t,'add-covered',[{'kind':'click','ref':'e1'}])['status'],'not_dispatched')  # same ID never replays
         self.assertEqual(self.step(t,'add-retry',[{'kind':'click','ref':'e1'}])['status'],'completed')
@@ -204,7 +204,7 @@ class FlowTests(unittest.TestCase):
         r=self.step(t,'addr-reload',[{'kind':'fill','ref':'e3','value':'123 Main St'}])
         self.assertEqual(r['status'],'fields_incomplete');self.assertIn('redo only the missing',r['recover'])
         self.provider.run=original
-        self.b.hold()  # no /webresolve needed
+        self.b.look_first(self.s['id'])  # nothing to look at first
         self.assertEqual(self.b.tasks.row(t)['status'],'active')
         self.assertEqual(self.step(t,'addr-reload',[{'kind':'fill','ref':'e3','value':'123 Main St'}])['status'],'fields_incomplete')  # same ID never replays
         self.assertEqual(self.step(t,'addr-redo',[{'kind':'fill','ref':'e3','value':'123 Main St'}])['status'],'completed')
@@ -217,14 +217,14 @@ class FlowTests(unittest.TestCase):
             return original(s,op,**kw)
         self.provider.run=crash
         self.assertEqual(self.step(t,'addr-crash',[{'kind':'fill','ref':'e3','value':'123 Main St'}])['status'],'fields_incomplete')
-        self.b.hold()
+        self.b.look_first(self.s['id'])
         # 0.20.7: a crashed ROUTINE click ("Add to Order", neutral) submitted nothing: it waits for the next page read of this
         # browser (no /webresolve, no hold on other browsers once that browser is closed). A crashed FINAL press still holds.
         r=self.step(t,'add-crash',[{'kind':'click','ref':'e1'}])
         self.assertEqual(r['status'],'verification_pending')
-        with self.assertRaisesRegex(ValueError,'pending'):self.b.hold()
+        with self.assertRaisesRegex(ValueError,'Look at the page first'):self.b.look_first(self.s['id'])
         self.provider.run=original
-        self.b.call('snapshot',{'id':self.s['id']});self.b.hold()   # the read settles it
+        self.b.call('snapshot',{'id':self.s['id']});self.b.look_first(self.s['id'])   # the read settles it
         self.assertEqual(self.b.plan(r['id'])['status'],'completed')
         self.provider.run=crash
         self.page(MENU,'Total $33.42',[button('e5','Place order',kind='submit')])
@@ -232,19 +232,19 @@ class FlowTests(unittest.TestCase):
         self.b.call('review',{'id':p['id']});h=self.b.plan(p['id'])['hash'][:16]
         r=self.b.call('execute',{'id':p['id'],'hash':h},True)
         self.assertEqual(r['status'],'uncertain');self.provider.run=original
-        self.assertIn('\n/webresolve '+r['id'],self.provider.messages[-1]);self.assertNotIn('`',self.provider.messages[-1])
-        with self.assertRaisesRegex(ValueError,'unconfirmed'):self.b.hold()
-        # Closing that browser does not release a final press; /webresolve does.
+        # 0.59.16: a crashed FINAL press holds up no other browser either, and the owner has nothing to type.
+        self.assertIn('BROWSER ACTION UNCONFIRMED',self.provider.messages[-1]);self.assertNotIn('/webresolve',self.provider.messages[-1])
+        with self.assertRaisesRegex(ValueError,'Look at the page first'):self.b.look_first(self.s['id'])
         self.b.call('close',{'id':self.s['id']})
-        with self.assertRaisesRegex(ValueError,'unconfirmed'):self.b.hold()
-        self.b.call('resolve',{'id':r['id']},True);self.b.hold()
+        self.assertEqual(self.b.call('open',{'request_id':'after-final-crash','url':'practice'})['status'],'open')
+        self.assertEqual(self.b.plan(r['id'])['status'],'acknowledged_uncertain')
     def test_old_uncertain_typing_is_released_on_restart(self):
         t=self.task();original=self.provider.run
         self.provider.run=lambda s,op,**kw:(_ for _ in ()).throw(RuntimeError('x')) if op=='act' else original(s,op,**kw)
         r=self.step(t,'addr-old',[{'kind':'fill','ref':'e3','value':'123 Main St'}]);self.provider.run=original
         with self.b.db() as db:db.execute("UPDATE plans SET status='uncertain' WHERE id=?",(r['id'],))
-        with self.assertRaises(ValueError):self.b.hold()
-        b2=Broker(self.b.path,self.provider);b2.hold()
+        with self.assertRaises(ValueError):self.b.look_first(self.s['id'])
+        b2=Broker(self.b.path,self.provider);b2.look_first(self.s['id'])
         self.assertEqual(b2.plan(r['id'])['status'],'fields_incomplete')
 
 class DriverProtocolV2Tests(unittest.TestCase):
