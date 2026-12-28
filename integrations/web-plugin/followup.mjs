@@ -37,7 +37,7 @@ export function wakeText(e) {
       'Then continue the request he made. If the next step needs his approval too, do NOT send a chat message about this one: put what happened in the ' +
       'next card\'s why line (for example "Q4 was correct. Selected B for Q5, …"), send the review, and reply with exactly NO_REPLY, so he gets one card and not three messages. ' +
       'Otherwise tell him in one or two lines what happened. Never press it again on your own; if the status is ' +
-      '"uncertain", say what the page shows now and that he will get a /webresolve line (it unblocks the browser; it does not press anything). ' +
+      '"uncertain", say what the page shows now and go on with the rest of the request; nothing is held up and he has nothing to type. ' +
       'Only if he then asks for it to be pressed again, prepare the same step with repeat_of set to that action id: he gets a PRESS AGAIN card ' +
       'and decides. If "stale" or "not_dispatched", nothing was pressed and you may ask for a fresh review.';
   }

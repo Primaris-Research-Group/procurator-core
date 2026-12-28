@@ -171,13 +171,13 @@ class Tests(unittest.TestCase):
         self.provider.remote_status='COMPLETED'
         self.assertEqual(self.b.call('open',{'request_id':'after-provider-ended','url':'practice'})['status'],'open')
         self.assertEqual(self.b.session(self.s['id'])['status'],'closed')
-    def test_session_recovery_never_clears_uncertain_submission(self):
+    def test_an_unconfirmed_submission_holds_up_no_other_browser_and_is_never_taken_for_done(self):
         p,args=self.reviewed(steps=[{'kind':'click','ref':'e1'}]);self.provider.fail=True
         self.assertEqual(self.b.call('execute',args,True)['status'],'uncertain')
         self.provider.remote_status='COMPLETED'
         self.assertEqual(self.b.call('status',{})['sessions'],[])
-        with self.assertRaises(ValueError):self.b.call('open',{'request_id':'after-uncertain-submit','url':'practice'})
-        self.assertEqual(self.b.plan(p['id'])['status'],'uncertain')
+        self.assertEqual(self.b.call('open',{'request_id':'after-uncertain-submit','url':'practice'})['status'],'open')
+        self.assertEqual(self.b.plan(p['id'])['status'],'acknowledged_uncertain')
         self.assertEqual(self.provider.acts,1)
     def test_definitive_creation_rejection_does_not_block_or_retry_same_request(self):
         self.b.call('close',{'id':self.s['id']})
@@ -253,7 +253,7 @@ class Tests(unittest.TestCase):
         stored=json.loads(self.b.plan(p['id'])['plan']);self.assertEqual(stored['steps'][0]['control']['selector'],'input:nth-of-type(1)')
         self.assertNotIn('selector',self.b.call('snapshot',{'id':self.s['id']})['snapshot']['controls'][0])
     def test_private_destinations_and_email_sites_rejected(self):
-        for target in ['file:///etc/passwd','http://example.com','https://user:pass@example.com','https://mail.google.com','https://www.icloud.com','https://localhost']:
+        for target in ['file:///etc/passwd','http://example.com','https://user:pass@example.com','https://mail.google.com','https://www.icloud.com/mail','https://p52-caldav.icloud.com','https://localhost']:
             with self.subTest(target=target),self.assertRaises(ValueError):url(target,resolve=False)
         with patch('socket.getaddrinfo',return_value=[(2,1,6,'',('169.254.169.254',443))]):
             with self.assertRaises(ValueError):url('https://example.com')

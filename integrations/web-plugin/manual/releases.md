@@ -12,8 +12,9 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.59.18 | Dec 27 | No lock after an unconfirmed press; icloud.com on your Mac or PC |
 | 0.59.17 | Dec 27 | Newest models: Sonnet 5.6, Opus 5.6, GPT-6.3 Astra |
-| 0.59.15 (worker 1.9.8) | Dec 27 | Long reviews go on in parts and no longer run out of room; downloads are in the library; Chrome's location and camera boxes as buttons |
+| 0.59.15 (worker 1.9.8) | Dec 27 | Long reviews in parts; downloads in the library; Chrome's boxes as buttons |
 | 0.59.14 (worker 1.9.7) | Dec 27 | "Continue as YOU" is pressed; cookie banners accepted; no price limits; every website open (banks until you open them) |
 | 0.59.13 | Dec 27 | Ask for any file: it comes into this chat |
 | 0.59.12 | Dec 27 | Files you send are read (code, .zip) and can go with a build; pasted commands run or say why not |

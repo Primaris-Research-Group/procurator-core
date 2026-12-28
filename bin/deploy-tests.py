@@ -1293,6 +1293,35 @@ def section_b():
         return 'long reviews go on in parts, downloads reach the library, Chrome\'s boxes reach the chat (browser program 1.9.8 on each computer)'
     check('B20', 'Long reviews, downloads into the library, Chrome\'s own boxes (0.59.15)', b20)
 
+    def b21():
+        # 0.59.18: the rules for icloud.com on made-up steps. No page is opened, nothing is read or sent.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('icloud_b21', os.path.join(BASE, 'integrations/web/icloud_web.py'))
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        page = 'https://www.icloud.com/notes'
+        step = lambda label, kind='click', **c: {'kind': kind, 'control': {'tag': 'button', 'label': label, **c}}
+        for s in (step('Delete'), step('New Note'), step(''), step('Note body', 'fill', tag='div', role='textbox')):
+            expect(m.judge(s, page, lambda c: False), 'a change in iCloud would not be a card: %r' % s['control']['label'])
+        expect(m.judge(step('Lease, Yesterday', tag='div', role='row'), page, lambda c: False) is None, 'opening a note would need a card')
+        try:
+            m.judge(step('Play Sound'), 'https://www.icloud.com/find', lambda c: False)
+            refused = False
+        except ValueError:
+            refused = True
+        expect(refused, 'a Find My action is not refused')
+        text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
+        expect("if st.get('icloud'):return False" in text and "if icloud and lane!='home'" in text, 'the broker does not use the iCloud rules')
+        return 'typing, ticks, New, Delete and unnamed icons in iCloud are cards; Find My is only looked at; home browsers only'
+    check('B21', 'icloud.com on the Mac or PC (0.59.18)', b21)
+
+    def b22():
+        # 0.59.18: no step in one browser holds up another. Read from the code; nothing is opened.
+        text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
+        expect('def look_first(' in text and 'def hold(' not in text, 'an unconfirmed step still locks every browser')
+        expect('def unconfirmed_before(' in text, 'a new order card does not warn about an unconfirmed one')
+        return 'an unconfirmed press locks nothing; a second order card says CHECK FIRST'
+    check('B22', 'An unconfirmed press locks nothing (0.59.18)', b22)
+
 
 NEW_MODELS_JS = r"""
 // 0.59.17: one small question to each new Claude, in the shape PROCURATOR and the gateway use; the OpenAI models are only looked up. Prints JSON.
@@ -1328,9 +1357,9 @@ def busy():
          if not (st_ == 'active' and (json.loads(spec or '{}').get('mode') == 'research') and exp and exp < now)]
     if t:
         return 'browser task %s is %s (end it with /webstop %s if it is finished)' % (t[0][0], t[0][1], t[0][0]) + ('; %d more' % (len(t) - 1) if len(t) > 1 else '')
-    p = db.execute("SELECT id,status FROM plans WHERE status IN ('uncertain','executing','verification_pending')").fetchall()
+    p = db.execute("SELECT id,status FROM plans WHERE status='executing'").fetchall()
     if p:
-        return 'action %s is %s (/webresolve first)' % p[0]
+        return 'a browser step ran a moment ago (%s, %s); not interrupting it' % p[0]
     return None
 
 

@@ -70,11 +70,11 @@ The worker on that computer does not carry the driver the server expects (@DRIVE
 
 The page watch stopped a page process that used 150% of a processor for a minute, held 2 GB of memory twice in a row, or answered nothing for a minute while working flat out. It loaded the page again in the same tab. Ask the assistant to carry on; a step that was running did not finish and is not repeated by itself. `tail -5 ~/Procurator/browser/logs/worker.log` on the computer shows the `watch:` line. If the watch itself misbehaves, add `"watch": {"off": true}` to `~/Procurator/browser/config.json` and restart the worker; everything else works without it.
 
-## A press is "unconfirmed" and the browser is held
+## A press is "unconfirmed"
 
 **You see:** "SECOND PRESS NOT OFFERED", "unconfirmed".
 
-The button may already have been pressed. Read the "WHAT THE PAGE SHOWS" message (it comes within 45 seconds) or look with `/webshot`. Then `/webresolve` releases the browser. To have it pressed again, ask, and approve the PRESS AGAIN card.
+The button may already have been pressed. Read the "WHAT THE PAGE SHOWS" message (it comes within 45 seconds) or look with `/webshot`. Nothing is locked: the browser stays usable. To have it pressed again, ask, and approve the PRESS AGAIN card.
 
 ## A reader fault
 

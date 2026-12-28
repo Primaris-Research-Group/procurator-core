@@ -620,6 +620,17 @@ def task_removes(control,spec):
     named={w for w in re.findall(r"[a-z][a-z'-]{2,}",(label+' '+space(str(c.get('group') or ''))).lower()) if w not in ABOUT_STOP and w not in REMOVE_WORDS}
     plural=lambda ws:ws|{w[:-1] for w in ws if w.endswith('s') and len(w)>3}|{w[:-2] for w in ws if w.endswith('es') and len(w)>4}
     return bool(plural(named)&plural(asked))
+CART_WORDS = re.compile(r"\b(?:cart|basket|bag|trolley|carrito|cesta)\b", re.I)
+CART_SUBTOTAL = re.compile(r"\b(?:subtotal|estimated\s+total|cart\s+total|item\s+total)\b", re.I)
+CART_NOT_HERE = re.compile(r"/(?:account|address|wallet|payment|billing|settings|security|member|subscription|profile|device|orders?)\w*(?:[/?#]|$)", re.I)
+def cart_removal(control,url,text=''):
+    """0.59.18: this button takes one item out of a cart. Doing it again after a look costs nothing (the item is gone or it is not), so
+    it is not kept to one press like a button that sends, orders or pays. Whether it needs a card is decided as before."""
+    c=control or {};label=space(c.get('label',''))
+    if not re.match(r'^\W*(?:remove|delete|eliminar|quitar)\b',label,re.I) or REMOVE_NEVER.search(label) or PAYMENT.search(label):return False
+    if CART_NOT_HERE.search(urllib.parse.urlsplit(str(url or '')).path):return False
+    where=' '.join(re.split(r'[^a-z]+',urllib.parse.unquote(str(url or '')).lower()))+' '+label+' '+space(str(c.get('group') or ''))+' '+space(str(c.get('near') or ''))
+    return bool(CART_WORDS.search(where) or (CART_WORDS.search(text or '') and CART_SUBTOTAL.search(text or '')))
 # ------------------------------------------------------------------------------------------ 0.58.3: task grants
 # Dec 16, 2026: one day of routine errands (a practice quiz, a job-site profile, a resume) sent the owner 62 approval cards: 18 for
 # "Submit Your Answer", 15 for Save on his own profile, 4 ticks, 3 uploads of the file he had just given, 2 for a menu classed as a
@@ -732,6 +743,7 @@ def autonomous_decision(spec,plan):
     for step in plan['steps']:
         kind=step['kind']
         if task_forbids(spec,step):return False,'task_forbids'   # 0.56.1: the owner ruled this out when he approved the task
+        if step.get('icloud'):return False,'icloud_change'   # 0.59.18: before every grant and approved word (icloud_web.py)
         if kind=='click_xy':
             # Phase 3: position clicks exist only for targets the broker classed navigate/neutral (never final/commit/protected).
             # 0.55.2: so they run past a page error or warning too (it stops only what sends or commits; see below).
@@ -845,6 +857,7 @@ def autonomous_decision(spec,plan):
         if page_err and cls not in ('navigate','neutral'):return False,'page_error'
         if cls in ('final','commit','protected'):return False,cls
     if preapproved_final and plan.get('injection_flags'):return False,'injection'
+    if preapproved_final and plan.get('unconfirmed_before'):return False,'final'   # 0.59.18: an earlier one here was never confirmed: the owner's card, which says so
     return True,('final_preapproved' if preapproved_final else 'routine')
 
 STOP_GUIDANCE={
@@ -855,6 +868,7 @@ STOP_GUIDANCE={
     'signup_credentials':'Account creation reached the private part (password, security question, verification code, CAPTCHA or an identity number). Do not type it and do not click the create button. Call web_send_signin_link with this site now: the owner finishes these fields in THIS browser, taps Create account themselves, then taps "I\'m signed in" and you are woken to continue here.',
     'sensitive':'Sensitive field. The owner must enter it via /webtakeover.',
     'account_protected':'Account-protected step on a signed-in site (password, contact details, bank/direct deposit, beneficiaries, tax, coverage cancellation). Never do this automatically: send web_browser_review only if the owner explicitly asked for exactly this change, otherwise stop and ask.',
+    'icloud_change':'This changes something in the owner\'s iCloud, which saves at once, so it is the owner\'s card, also inside an approved task. Send web_browser_review for action_id; say in one line what will change.',
     'destructive':'Removal/cancellation control. Send web_browser_review if it is really needed.',
     'consent':'Terms, consent or marketing control. Send web_browser_review; never accept terms automatically.',
     'checkbox':'Checkbox outside the approved choices. Send web_browser_review if it is needed.',
@@ -1265,7 +1279,7 @@ def research_decision(spec,plan):
     known=' '.join(sorted(facts)).lower()
     for step in plan['steps']:
         kind=step['kind']
-        if kind=='upload':return False,'read_only'
+        if kind=='upload' or step.get('icloud'):return False,'read_only'   # icloud: 0.59.18 (icloud_web.py)
         if kind=='navigate':
             path=urllib.parse.unquote(urllib.parse.urlsplit(step['url']).path)
             if CHECKOUT_PAGE.search(path) or AUTH.search(path) or FINAL_PATH.search(path):return False,'read_only'
@@ -1338,7 +1352,7 @@ def exact_routine_allowed(spec,plan):
     """
     for step in plan['steps']:
         kind=step['kind']
-        if kind not in ('navigate','fill','select','click'):return False
+        if kind not in ('navigate','fill','select','click') or step.get('icloud'):return False
         if kind=='navigate':
             if step['url'] not in spec['read_urls']:return False
             continue

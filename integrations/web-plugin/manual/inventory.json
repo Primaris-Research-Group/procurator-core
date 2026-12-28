@@ -725,7 +725,7 @@
   {
    "name": "webresolve",
    "plugin": "web",
-   "description": "Acknowledge an unconfirmed browser action so the browser can be used again. Nothing is pressed again, and it does not allow a second press."
+   "description": "Not needed any more: an unconfirmed press no longer holds up the browser. Marks one as seen; nothing is pressed."
   },
   {
    "name": "webshot",

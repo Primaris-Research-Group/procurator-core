@@ -159,10 +159,10 @@ class NothingTyped(Base):
             with self.assertRaises(ValueError, msg=str(kw)[:60]): self.compose(**kw)
         self.assertEqual([op for op, _ in self.p.ops if op != 'snapshot'], [])
 
-    def test_only_in_an_open_outlook_browser_and_never_with_a_step_unsettled(self):
+    def test_only_in_an_open_outlook_browser_and_an_unconfirmed_step_does_not_stop_it(self):
         out = self.compose()
         with self.b.db() as db: db.execute("UPDATE plans SET status='uncertain' WHERE id=?", (out['id'],))
-        with self.assertRaisesRegex(ValueError, 'unconfirmed'): self.compose()
+        self.assertEqual(self.compose(request_id='outlook-after-unconfirmed-1')['status'], out['status'])   # 0.59.18: it reads the page itself before it types
         with self.b.db() as db: db.execute("UPDATE plans SET status='cancelled'"); db.execute('UPDATE sessions SET origin=? WHERE id=?', ('https://example.org', self.s['id']))
         self.refused('No browser is open on Outlook.*call outlook_compose again'); self.refused('not on Outlook', id=self.s['id'])
 
