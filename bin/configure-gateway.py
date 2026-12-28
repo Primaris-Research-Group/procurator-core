@@ -14,6 +14,7 @@ the plugin load itself fails).
     sudo python3 bin/configure-gateway.py [--timezone America/New_York] [--with-voice] [--dry-run]
 """
 import argparse
+import importlib.util
 import json
 import os
 import subprocess
@@ -38,8 +39,10 @@ def plugin_manifest(name):
 # 0.56.3: Opus is listed too, so a high-stakes background task's verifier can run on it (owner decision, Dec 6). Models already
 # on the list (the owner's /ai choices) are kept.
 MODELS = {
-    'anthropic/claude-sonnet-5-5': {'alias': 'sonnet', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000}},
-    'anthropic/claude-opus-5-5': {'alias': 'opus', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 60000}},
+    'anthropic/claude-sonnet-5-6': {'alias': 'sonnet', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000, 'thinking': 'medium'}},
+    'anthropic/claude-opus-5-6': {'alias': 'opus', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 60000, 'thinking': 'medium'}},
+    'anthropic/claude-sonnet-5-5': {'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000}},      # 0.59.17: behind 5.6
+    'anthropic/claude-opus-5-5': {'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 60000}},
 }
 
 
@@ -47,6 +50,31 @@ def agent_models(current=None):
     out = {k: v for k, v in (current or {}).items() if isinstance(k, str) and isinstance(v, dict)}
     for ref, entry in MODELS.items():
         out.setdefault(ref, json.loads(json.dumps(entry)))
+    return out
+
+
+def latest():
+    spec = importlib.util.spec_from_file_location('latest_models', ROOT / 'bin' / 'latest-models-config-update.py')
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+def model_moves(existing, moves):
+    """0.59.17: the settings that name an older model than this version's, moved to the newest one, as items of the batch (each server once:
+    bin/latest-models-config-update.py keeps the list of moves made in state/model-moves.json)."""
+    if not existing or not moves:
+        return []
+    new, changes = latest().apply(json.loads(json.dumps(existing)), moves)
+    if not changes:
+        return []
+    out = []
+    for path in ('agents.entries.main.model', 'agents.defaults.modelPolicy.allow', 'agents.entries.main.modelPolicy.allow', 'models.providers.openai.models',
+                 'plugins.entries.voice-call.config.reports.summaryModel', 'plugins.entries.voice-call.subagent.allowedModels'):
+        a, b = existing, new
+        for k in path.split('.'):
+            a = a.get(k) if isinstance(a, dict) else None; b = b.get(k) if isinstance(b, dict) else None
+        if b is not None and a != b:
+            out.append({'path': path, 'value': b})
     return out
 
 
@@ -83,7 +111,7 @@ def voice_on(existing):
     return bool(isinstance(pv, dict) and pv.get('enabled', True) and vc.get('enabled', True) and (vc.get('config') or {}).get('fromNumber'))
 
 
-def batch(timezone, with_voice=False, existing=None, ddg=True):
+def batch(timezone, with_voice=False, existing=None, ddg=True, moves=None):
     with_voice = with_voice or voice_on(existing)
     plugins = PLUGINS + (['voice-plugin'] if with_voice else [])
     container_root = os.environ.get('PROCURATOR_CONTAINER_ROOT', str(ROOT))   # compose mounts the plugins at the same path
@@ -109,15 +137,16 @@ def batch(timezone, with_voice=False, existing=None, ddg=True):
         {'path': 'agents.defaults.heartbeat', 'value': {'agentId': 'main', 'every': '0m'}},
         {'path': 'agents.defaults.systemAgent', 'value': {'agentId': 'main'}},
         {'path': 'agents.defaults.userTimezone', 'value': timezone},
-        {'path': 'agents.defaults.models', 'value': agent_models((existing or {}).get('agents', {}).get('defaults', {}).get('models'))},
+        {'path': 'agents.defaults.models', 'value': agent_models(latest().apply(json.loads(json.dumps(existing)))[0]['agents']['defaults']['models'] if existing else None)},
         {'path': 'agents.defaults.contextPruning', 'value': {'mode': 'cache-ttl', 'ttl': '5m', 'tools': {'allow': ['web_browser_snapshot', 'web_fetch', 'web_search', 'google_search']},
             'hardClear': {'enabled': True, 'placeholder': '[Older read-only page result pruned. Inspect a fresh source; saved approvals and task receipts remain authoritative.]'}}},
         {'path': 'agents.defaults.compaction', 'value': {'mode': 'safeguard', 'identifierPolicy': 'strict', 'recentTurnsPreserve': 6, 'midTurnPrecheck': {'enabled': True},
-            'maxActiveTranscriptBytes': '140kb', 'keepRecentTokens': 12000}},      # 0.59.15: room before a reply (web-plugin/readon.mjs)
+            'keepRecentTokens': 12000}},      # 0.59.15: web-plugin/readon.mjs asks for the shortening; never maxActiveTranscriptBytes (see there)
         {'path': 'plugins.load.paths', 'value': paths},
     ]
     for pid, e in entries.items():
         out.append({'path': 'plugins.entries.' + pid, 'value': e})
+    out += model_moves(existing, moves)
     out += [
         {'path': 'plugins.entries.anthropic', 'value': {'enabled': True, 'config': {'sessionCatalog': {'enabled': False}}}},
         {'path': 'tools.profile', 'value': 'messaging'},
@@ -255,8 +284,11 @@ def main(argv=None):
     ddg = ensure_duckduckgo(run, state)
     if not ddg:
         print('Web search plugin (DuckDuckGo) could not be installed now; web pages can still be read. Re-run this script later to add it.')
-    items = batch(a.timezone, a.with_voice, existing, ddg=ddg)
+    lm = latest(); todo, done = lm.pending(str(state))
+    items = batch(a.timezone, a.with_voice, existing, ddg=ddg, moves=todo)
     refused = apply(items, run, state)
+    if todo and not any(p.startswith('agents.') for p in refused):
+        lm.mark(str(state), done, state / 'openclaw.json' if (state / 'openclaw.json').exists() else None)
     fatal = [p for p in refused if p.startswith('plugins.')]
     print('Gateway configured: %d settings, %d tools allowed%s.' % (len(items) - len(refused), len(next(i for i in items if i['path'] == 'tools.alsoAllow')['value']),
           (', not accepted by this OpenClaw: ' + ', '.join(refused)) if refused else ''))

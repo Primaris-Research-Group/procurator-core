@@ -624,7 +624,7 @@ CART_WORDS = re.compile(r"\b(?:cart|basket|bag|trolley|carrito|cesta)\b", re.I)
 CART_SUBTOTAL = re.compile(r"\b(?:subtotal|estimated\s+total|cart\s+total|item\s+total)\b", re.I)
 CART_NOT_HERE = re.compile(r"/(?:account|address|wallet|payment|billing|settings|security|member|subscription|profile|device|orders?)\w*(?:[/?#]|$)", re.I)
 def cart_removal(control,url,text=''):
-    """0.59.16: this button takes one item out of a cart. Doing it again after a look costs nothing (the item is gone or it is not), so
+    """0.59.18: this button takes one item out of a cart. Doing it again after a look costs nothing (the item is gone or it is not), so
     it is not kept to one press like a button that sends, orders or pays. Whether it needs a card is decided as before."""
     c=control or {};label=space(c.get('label',''))
     if not re.match(r'^\W*(?:remove|delete|eliminar|quitar)\b',label,re.I) or REMOVE_NEVER.search(label) or PAYMENT.search(label):return False
@@ -743,7 +743,7 @@ def autonomous_decision(spec,plan):
     for step in plan['steps']:
         kind=step['kind']
         if task_forbids(spec,step):return False,'task_forbids'   # 0.56.1: the owner ruled this out when he approved the task
-        if step.get('icloud'):return False,'icloud_change'   # 0.59.16: before every grant and approved word (icloud_web.py)
+        if step.get('icloud'):return False,'icloud_change'   # 0.59.18: before every grant and approved word (icloud_web.py)
         if kind=='click_xy':
             # Phase 3: position clicks exist only for targets the broker classed navigate/neutral (never final/commit/protected).
             # 0.55.2: so they run past a page error or warning too (it stops only what sends or commits; see below).
@@ -857,7 +857,7 @@ def autonomous_decision(spec,plan):
         if page_err and cls not in ('navigate','neutral'):return False,'page_error'
         if cls in ('final','commit','protected'):return False,cls
     if preapproved_final and plan.get('injection_flags'):return False,'injection'
-    if preapproved_final and plan.get('unconfirmed_before'):return False,'final'   # 0.59.16: an earlier one here was never confirmed: the owner's card, which says so
+    if preapproved_final and plan.get('unconfirmed_before'):return False,'final'   # 0.59.18: an earlier one here was never confirmed: the owner's card, which says so
     return True,('final_preapproved' if preapproved_final else 'routine')
 
 STOP_GUIDANCE={
@@ -1279,7 +1279,7 @@ def research_decision(spec,plan):
     known=' '.join(sorted(facts)).lower()
     for step in plan['steps']:
         kind=step['kind']
-        if kind=='upload' or step.get('icloud'):return False,'read_only'   # icloud: 0.59.16 (icloud_web.py)
+        if kind=='upload' or step.get('icloud'):return False,'read_only'   # icloud: 0.59.18 (icloud_web.py)
         if kind=='navigate':
             path=urllib.parse.unquote(urllib.parse.urlsplit(step['url']).path)
             if CHECKOUT_PAGE.search(path) or AUTH.search(path) or FINAL_PATH.search(path):return False,'read_only'

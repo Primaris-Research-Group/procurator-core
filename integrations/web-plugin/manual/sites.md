@@ -17,7 +17,7 @@ since: 0.18.0
 
 **What a website does itself still counts.** Some (LinkedIn, Indeed, Facebook and Instagram among them) do not allow automation in their terms and may limit an account: your decision, for your accounts. A human check, a block or a warning about your account stops the assistant, and it tells you.
 
-## iCloud (0.59.16)
+## iCloud (0.59.18)
 Your Notes, Reminders, iCloud Drive, Photos, Calendar and Contacts open as icloud.com in the browser on your Mac or PC, never in the cloud browser.
 1. `/homesignin icloud.com pc` (or `mac`): a Chrome window opens on that computer. Sign in there yourself, tick **Keep me signed in**, and trust the browser.
 2. `/homeready icloud pc`.
@@ -45,7 +45,7 @@ Your Notes, Reminders, iCloud Drive, Photos, Calendar and Contacts open as iclou
 - `/healthsite DOMAIN` marks a site as a health portal (your machines only, read-only, nothing kept).
 
 ## Status
-Tested: your rules are checked before a browser opens, before every step, and on every page it lands on, after redirects too. The open list (0.59.14) is tested, not yet used live. iCloud (0.59.16): tested on made-up pages in a real Chrome and on Apple's signed-out pages; not yet with a signed-in account.
+Tested: your rules are checked before a browser opens, before every step, and on every page it lands on, after redirects too. The open list (0.59.14) is tested, not yet used live. iCloud (0.59.18): tested on made-up pages in a real Chrome and on Apple's signed-out pages; not yet with a signed-in account.
 
 ## Troubleshooting
 | You see | What it means | What to do |

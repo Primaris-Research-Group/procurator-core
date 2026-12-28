@@ -20,9 +20,10 @@ import re
 import secrets
 import time
 import urllib.request
+import claude_api
 
-LAB_MODEL = 'claude-sonnet-5-5'   # accuracy matters more than price here; every row is still checked against the page
-PRICES = {LAB_MODEL: (3.0, 15.0)}
+LAB_MODEL = claude_api.SONNET   # accuracy matters more than price here; every row is still checked against the page
+PRICES = {LAB_MODEL: claude_api.PRICES[LAB_MODEL]}
 MAX_ROWS = 200
 NEAR = 500                          # a value must appear within this many characters after its test name
 CRITICAL = re.compile(r'(?i)\b(?:critical|panic|alert value|call(?:ed)? (?:to|the) (?:physician|provider))\b|^(?:HH|LL|C|\*+)$')
@@ -50,10 +51,7 @@ def call_lab_model(key, title, host, page_text, timeout=90):
     body = {'model': LAB_MODEL, 'max_tokens': 8000, 'system': PROMPT,
             'messages': [{'role': 'user', 'content': 'PAGE: "' + title[:200] + '" on ' + host + '\n\n<page>\n' +
                           re.sub(r'<(/?)\s*page\b', lambda m: '‹' + m.group(1) + 'page', page_text) + '\n</page>'}]}
-    req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(),
-        headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = json.load(r)
+    out = claude_api.post(key, body, timeout, opener=urllib.request.urlopen)
     raw = ''.join(b.get('text', '') for b in out.get('content', []) if b.get('type') == 'text')
     u = out.get('usage') or {}
     pin, pout = PRICES[LAB_MODEL]

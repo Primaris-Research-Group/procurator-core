@@ -2,9 +2,9 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
-## 0.59.16 — 2026-12-27 — an unconfirmed press no longer locks the browser, and iCloud opens as a page in the owner's own browser (web 0.59.16, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+## 0.59.18 — 2026-12-27 — an unconfirmed press no longer locks the browser, and iCloud opens as a page in the owner's own browser (web 0.59.18, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
 
-Until now every icloud.com address was refused, from the time when it stood for iCloud mail only. **Update the server.** The computers need nothing new after 0.59.15 (browser program 1.9.8).
+Until now every icloud.com address was refused, from the time when it stood for iCloud mail only. **Update the server.** Built on 0.59.17. The computers need nothing new after browser program 1.9.8.
 
 **No lock after an unconfirmed press**
 
@@ -25,13 +25,29 @@ Taking an item out of a grocery cart timed out, and after that no page opened on
 
 Tested on made-up iCloud pages in a real Chrome and on Apple's signed-out pages. Not yet used with a signed-in account.
 
+## 0.59.17 — 2026-12-27 — the newest models: Claude Sonnet 5.6 and Opus 5.6, GPT-6.3 Astra (web 0.59.17, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+**Update the server and restart the assistant.** Built on 0.59.15. (0.59.16 was never released: it is part of 0.59.18.)
+
+**Models** (checked Dec 27 on the makers' own pages)
+
+- **Claude Sonnet 5.5 becomes 5.6 and Opus 5.5 becomes 5.6** (Dec 21), **GPT-6.2 Astra becomes 6.3 Astra** (Dec 11). Same prices. Claude Haiku 5.5, Claude Fable 5.2, GPT-6.2 Sol, GPT-6.1 Terra and the realtime voice 2.1 are still the newest of their kind.
+- **Each server's choices are moved once** (`bin/latest-models-config-update.py`): the chat's model and fallbacks, the gateway's default, the allow lists, call summaries. Your `/effort` goes along. An older model picked later with `/ai` stays. The phone agent keeps Sonnet 5.5: 5.6 always thinks first, and on a live call that is a pause.
+- **Claude 5.6 refuses requests that 5.5 took:** a tool it is forced to use, thinking switched off, sampling settings, an edited history. All direct calls go through `claude_api.py`, which writes them the way 5.6 takes them.
+- **The model before it stands behind each new Claude.** If 5.6 refuses a request, 5.5 answers: in the chat, in background tasks and their checks (for six hours), and in every direct call.
+- Sonnet 5.6 and Opus 5.6 run at medium effort, Anthropic's own default; the pinned gateway would start them at high. The meter knows their cache price (5% of input).
+
+**Tests:** the complete plugin on the pinned gateway 2026.10.9 against a stand-in for Anthropic's API that enforces the 5.6 migration guides: replies with tools, a second and a later message (all earlier thinking kept, nothing dropped), a background task with its check, `/ai opus` and back, a long conversation shortened once, a message that arrives meanwhile, and all of it again with 5.6 closed.
+
+**Not proven before the update:** a call to the real Claude 5.6. The deployment test makes the first ones on your server: one small question each to Sonnet 5.6 and Opus 5.6 (check E05b, under one cent).
+
 ## 0.59.15 — 2026-12-27 — a long review goes on by itself, what the browser downloads is in the library, and Chrome's own boxes come to the chat (web 0.59.15, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
 
 Three failures of one evening. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.8): downloads and permission boxes travel with it. The long reviews need only the server.
 
 **Long reviews**
 
-- **A reply no longer dies with "Context overflow" (P-CTX-1).** A review stopped after three reads because the conversation was full before it began: Claude shortens a long conversation on its own side and reports the short size, so the gateway's copy grew unseen, and after `/ai` the next model got it whole. The gateway now shortens the conversation before a reply starts, by the size of its own copy (`compaction.maxActiveTranscriptBytes`, 140 KB; it keeps the last 12,000 tokens as they are).
+- **A reply no longer dies with "Context overflow" (P-CTX-1).** A review stopped after three reads because the conversation was full before it began: Claude shortens a long conversation on its own side and reports the short size, so the gateway's copy grew unseen, and after `/ai` the next model got it whole. When a reply ends and the conversation is over about 36,000 tokens, PROCURATOR has the gateway shorten it before the next message (it keeps the last 12,000 tokens as they are).
 - **A read longer than one reply goes on in parts by itself** (`readon.mjs`). The reply that is full writes up what it has and ends with "Reading on: …"; the next part starts a few seconds later, and the last part gives the complete answer. Up to 8 parts or about $2 for one request, then you are asked. Your own next message comes first. `/budget read off` turns it off.
 - **A reply that still runs out of room is done again once, by itself,** after the conversation has been shortened, when it had only read. A reply that had acted is yours to continue, as before.
 

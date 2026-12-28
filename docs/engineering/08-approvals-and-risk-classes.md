@@ -124,6 +124,6 @@ These hold whatever the prompt, a card, a packet or a setting says:
 
 ## When a press is unconfirmed
 
-If a page did not answer, the assistant never presses again by itself. The page is read again (never reloaded) 5, 15 and 45 seconds after the press and you are told what it shows. Nothing is held up meanwhile (0.59.16): other browsers and the task go on, and in that browser the assistant reads the page before its next step (`look_first`). A card for a final button on the same website within a day says that the earlier one was never confirmed (`unconfirmed_before`), and a booking that a task could confirm by itself becomes a card. A second press needs its own **PRESS AGAIN** card; a third is not offered.
+If a page did not answer, the assistant never presses again by itself. The page is read again (never reloaded) 5, 15 and 45 seconds after the press and you are told what it shows. Nothing is held up meanwhile (0.59.18): other browsers and the task go on, and in that browser the assistant reads the page before its next step (`look_first`). A card for a final button on the same website within a day says that the earlier one was never confirmed (`unconfirmed_before`), and a booking that a task could confirm by itself becomes a card. A second press needs its own **PRESS AGAIN** card; a third is not offered.
 
 The user-side guide to all of this is [Approvals and safety](../../integrations/web-plugin/manual/approvals.md).

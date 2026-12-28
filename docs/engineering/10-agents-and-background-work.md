@@ -86,7 +86,7 @@ Research whose estimate is $2 or more (`/heavy limit`, $0.50 to $25) stops befor
 
 One model call holds a limited amount. Three layers keep a long review alive:
 
-1. **Room before the reply.** The gateway shortens the conversation before a reply once its own copy is over 140 KB (`agents.defaults.compaction.maxActiveTranscriptBytes`, with `keepRecentTokens` 12,000; `bin/configure-gateway.py`). Without it the copy grows unseen on a provider that shortens on its own side, and the next model after `/ai` gets it whole.
+1. **Room for the next reply.** When a reply ends and the gateway's copy of the conversation is over about 36,000 tokens (without the system prompt), PROCURATOR asks the gateway to shorten it a few seconds later (`sessions.compact`; the last 12,000 tokens stay as they are). Without it the copy grows unseen on a provider that shortens on its own side, and the next model after `/ai` gets it whole. Do not use the gateway's own `compaction.maxActiveTranscriptBytes` for this: on Claude and on OpenAI's API its copy holds the whole system prompt, so the limit is reached on every message.
 2. **Parts** (`web-plugin/readon.mjs`). At the reading limit (`economy.mjs`) a reply writes up what it has and ends with "Reading on: …". The next part starts by itself after five seconds, with the owner's request and what is left; the last part writes the complete answer. Up to 8 parts or about $2 for one request. The owner's own message drops a part that has not started.
 3. **Once more.** A reply that still fails with P-CTX-1 or P-CTX-2 and had only read is done again once, after `sessions.compact`. A reply that had acted is never repeated.
 
@@ -95,6 +95,8 @@ One model call holds a limited amount. Three layers keep a long review alive:
 The gateway's billing wording is recognised at the first refusal, which ends the retries. The owner gets one message naming the account. Tasks move to another provider's models where one is set up; a task with no other provider waits for credit (8 tries, 15.5 minutes apart) instead of running empty sessions; health tasks wait. Gemini closes the fallback lists when its key is on the gateway.
 
 ## Models
+
+**A new model (0.59.17).** The list is one file, `integrations/web-plugin/model-catalog.json`. `bin/latest-models-config-update.py` moves a server's choices to the newest release of each model, once. Claude 5.6 refuses requests that 5.5 took (a forced tool, thinking switched off, sampling settings, an edited history), so direct calls go through `integrations/web/claude_api.py`, which shapes them, and every new Claude has the one before it behind it: in the chat (first fallback), in background tasks (`stepBack` in `agents.mjs`) and in direct calls. Before adding a model, run the gateway against a stand-in that enforces the maker's migration guide.
 
 The chat and each agent choose from the models whose keys are on the server (`/ai`): Claude Opus, Sonnet and Haiku, and GPT models when an OpenAI key is added. Haiku 5.5 (0.57.5) is the cheapest and fastest, suited to quick one-step requests; long multi-step work does better on Sonnet. `bin/chat-default-config-update.py` (0.58.2) makes Haiku the chat's default at medium effort, with Terra as its fallback. The meter prices each call, including the higher rate for a prompt over 100,000 tokens. Routine browser steps can run on a cheaper model than the chat (`/webspeed`).
 

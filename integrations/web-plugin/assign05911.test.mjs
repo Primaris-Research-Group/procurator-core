@@ -193,7 +193,7 @@ test('on Haiku the reading limit stays under the size at which it costs five tim
   assert.equal(b.limitTokens(KEY), gate); assert.ok(gate > 100000, 'the gateway\'s own limit alone is over it');
   b.chatModel = () => HAIKU; assert.equal(b.limitTokens(KEY), 95000);
   b.add(KEY, {input: 1, output: 1}, 'claude-haiku-5-5'); b.chatModel = null; assert.equal(b.limitTokens(KEY), 95000, 'the model that answered last, as the gateway names it');
-  b.add(KEY, {input: 1, output: 1}, 'anthropic/claude-sonnet-5-5'); assert.equal(b.limitTokens(KEY), gate);
+  b.add(KEY, {input: 1, output: 1}, 'anthropic/claude-sonnet-5-6'); assert.equal(b.limitTokens(KEY), gate);
 });
 
 // ---- the review of Dec 26

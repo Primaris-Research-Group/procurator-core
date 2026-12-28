@@ -222,7 +222,7 @@ class Calibration(unittest.TestCase):
             if c['id'] == 'P02':
                 raise TimeoutError()
             return {'pass': answer == 'right', 'why': 'w'}
-        res = bench_pilot.calibrate(bench_pilot.load_cases(self.root), bench_pilot.load_grades(self.root / 'grades.csv'), 'claude-sonnet-5-5', 'k',
+        res = bench_pilot.calibrate(bench_pilot.load_cases(self.root), bench_pilot.load_grades(self.root / 'grades.csv'), 'claude-sonnet-5-6', 'k',
                                     call=call, jobs=2, sleep=lambda s: None)
         self.assertEqual((res['cases'], res['judged'], res['agree']), (4, 3, 2))
         self.assertEqual((res['false_pass'], res['false_fail'], res['judge_failed'], res['missing']), (['P03'], [], ['P02'], ['P09']))

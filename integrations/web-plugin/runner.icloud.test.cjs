@@ -1,5 +1,5 @@
 'use strict';
-// web 0.59.16 (Dec 27, 2026): icloud.com in the owner's own browser. The page here is made up (names, notes and files too), in the shape
+// web 0.59.18 (Dec 27, 2026): icloud.com in the owner's own browser. The page here is made up (names, notes and files too), in the shape
 // Apple's web apps have: the app sits in a frame of the same website, buttons are icons with or without a name, the note is an editable
 // region, the reminders have tick boxes, and the list of notes answers a click with a listener. A real Chrome reads it with the real
 // driver; then the broker's rules (icloud_web.py) say of every control whether it reads or is the owner's card.

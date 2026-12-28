@@ -178,7 +178,7 @@ class TaskTests(unittest.TestCase):
             result=self.b.call('execute',args,True)
         self.assertEqual(result['status'],'verification_pending')
         self.b.call('snapshot',{'id':self.s['id']})
-        self.assertEqual(self.b.plan(result['id'])['status'],'acknowledged_uncertain')   # 0.59.16: looked at, not confirmed; the task goes on
+        self.assertEqual(self.b.plan(result['id'])['status'],'acknowledged_uncertain')   # 0.59.18: looked at, not confirmed; the task goes on
         self.assertEqual(self.b.tasks.row(t)['status'],'active')
         with self.assertRaises(ValueError):self.b.call('task_complete',{'id':t,'runtime_context':CONTEXT})
     def test_acknowledged_uncertain_request_never_replays_after_native_resume(self):

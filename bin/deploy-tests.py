@@ -407,7 +407,7 @@ def section_a():
         # list replaces the default); agents.defaults.models is the catalog. Background tasks are sessions of the main agent.
         cfg = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
         agents = cfg.get('agents') or {}
-        need = ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5']
+        need = ['anthropic/claude-opus-5-6', 'anthropic/claude-sonnet-5-6']
         own = ((agents.get('entries') or {}).get('main') or {}).get('modelPolicy') or {}
         default = (agents.get('defaults') or {}).get('modelPolicy') or {}
         where, allow = ('agents.entries.main.modelPolicy.allow', own.get('allow')) if isinstance(own.get('allow'), list) else \
@@ -1278,8 +1278,9 @@ def section_b():
         # 0.59.15: files, the gateway's settings and the relay's rules on made-up values. No page is opened, nothing is read or sent.
         at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
         c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
-        room = ((((c.get('agents') or {}).get('defaults') or {}).get('compaction')) or {}).get('maxActiveTranscriptBytes')
-        expect(room, 'the gateway does not shorten a long conversation before a reply (agents.defaults.compaction.maxActiveTranscriptBytes)')
+        k = (((c.get('agents') or {}).get('defaults') or {}).get('compaction')) or {}
+        expect(str(k.get('maxActiveTranscriptBytes') or '').lower() != '140kb', 'the conversation would be shortened before every message (agents.defaults.compaction.maxActiveTranscriptBytes)')
+        expect('readOn.room(' in at('integrations/web-plugin/economy.mjs'), 'a long conversation is not shortened between two messages')
         expect('new ReadOn({' in at('integrations/web-plugin/index.mjs'), 'a long review does not go on by itself')
         expect(tool_allowed('web_save_file', 'procurator-web', c), 'the gateway does not allow web_save_file')
         expect("name:'webask'" in at('integrations/web-plugin/sites.mjs'), '/webask is missing')
@@ -1288,11 +1289,12 @@ def section_b():
         m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
         expect(m.INBOX_FILE.match('web-' + 'a' * 32 + '.bin') and not m.INBOX_FILE.match('web-../x.bin'), 'the relay does not take a downloaded file')
         expect(m.asks_of([{'session': 'a' * 16, 'origin': 'https://example.com', 'kinds': ['geolocation']}]), 'the relay drops a permission box')
+        expect('readOn.room(' in at('integrations/web-plugin/economy.mjs'), 'a long conversation is not shortened between two messages')
         return 'long reviews go on in parts, downloads reach the library, Chrome\'s boxes reach the chat (browser program 1.9.8 on each computer)'
     check('B20', 'Long reviews, downloads into the library, Chrome\'s own boxes (0.59.15)', b20)
 
     def b21():
-        # 0.59.16: the rules for icloud.com on made-up steps. No page is opened, nothing is read or sent.
+        # 0.59.18: the rules for icloud.com on made-up steps. No page is opened, nothing is read or sent.
         import importlib.util
         spec = importlib.util.spec_from_file_location('icloud_b21', os.path.join(BASE, 'integrations/web/icloud_web.py'))
         m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
@@ -1310,16 +1312,37 @@ def section_b():
         text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
         expect("if st.get('icloud'):return False" in text and "if icloud and lane!='home'" in text, 'the broker does not use the iCloud rules')
         return 'typing, ticks, New, Delete and unnamed icons in iCloud are cards; Find My is only looked at; home browsers only'
-    check('B21', 'icloud.com on the Mac or PC (0.59.16)', b21)
+    check('B21', 'icloud.com on the Mac or PC (0.59.18)', b21)
 
     def b22():
-        # 0.59.16: no step in one browser holds up another. Read from the code; nothing is opened.
+        # 0.59.18: no step in one browser holds up another. Read from the code; nothing is opened.
         text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
         expect('def look_first(' in text and 'def hold(' not in text, 'an unconfirmed step still locks every browser')
         expect('def unconfirmed_before(' in text, 'a new order card does not warn about an unconfirmed one')
         return 'an unconfirmed press locks nothing; a second order card says CHECK FIRST'
-    check('B22', 'An unconfirmed press locks nothing (0.59.16)', b22)
+    check('B22', 'An unconfirmed press locks nothing (0.59.18)', b22)
 
+
+NEW_MODELS_JS = r"""
+// 0.59.17: one small question to each new Claude, in the shape PROCURATOR and the gateway use; the OpenAI models are only looked up. Prints JSON.
+const {checkAccess}=await import(process.env.MODELS_MJS||'/opt/personal-admin-assistant/integrations/web-plugin/models.mjs');
+const key=process.env.ANTHROPIC_API_KEY,out={};
+const ask=async id=>{
+ if(!key)return 'no Anthropic key';
+ try{
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:AbortSignal.timeout(45000),
+   headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-beta':'thinking-binding-controls-2026-08-01'},
+   body:JSON.stringify({model:id,max_tokens:2000,thinking:{type:'adaptive',block_binding:{prefix_mismatch_behavior:'drop_block'}},output_config:{effort:'low'},
+    messages:[{role:'user',content:'Reply with the word ready and nothing else.'}]})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)return `HTTP ${r.status} ${String(j?.error?.message||'').slice(0,160)}`;
+  return (j.content||[]).some(b=>b.type==='text'&&b.text.trim())?'ok':`no answer (${j.stop_reason})`;
+ }catch(e){return String(e?.message||e).slice(0,120);}
+};
+for(const id of ['claude-sonnet-5-6','claude-opus-5-6'])out[id]=await ask(id);
+if(process.env.OPENAI_API_KEY){const a=await checkAccess('openai/gpt-6.3-astra');out['gpt-6.3-astra']=a.ok?'ok':a.reason;}
+console.log(JSON.stringify(out));
+"""
 
 # ================= C/D preflight =================
 def busy():
@@ -1850,6 +1873,21 @@ def section_e():
             raise Warn('Haiku 5.5 is allowed for the routine-step worker but is not in the gateway model catalog (it runs with default parameters); /ai haiku once adds it')
         return 'Haiku 5.5 available to the routine-step worker and allowed by the gateway (%s)' % (where or 'no model policy: every model allowed')
     check('E05', 'Cheap model for routine steps is reachable', e05)
+
+    def e05b():
+        if MODE == 'quick':
+            raise Skip('quick mode')
+        code, out = sh(['docker', 'exec', '-i', GATEWAY, 'node', '--input-type=module'], timeout=150, inp=NEW_MODELS_JS)
+        try:
+            r = json.loads((out.strip().splitlines() or [''])[-1])
+        except Exception:
+            raise Warn('could not check: ' + out.strip()[-160:])
+        bad = {k: v for k, v in r.items() if v != 'ok'}
+        if bad:
+            raise Warn('%s. The model before it answers instead, so nothing stops; show this line to whoever maintains PROCURATOR'
+                       % '; '.join('%s: %s' % kv for kv in sorted(bad.items())))
+        return 'Claude Sonnet 5.6 and Opus 5.6 each answered one small question%s' % ('; GPT-6.3 Astra is open to your account' if 'gpt-6.3-astra' in r else '')
+    check('E05b', 'The newest models answer this server (0.59.17; under one cent)', e05b)
 
     def e06():
         st = ok(owner('recall_status'), 'recall_status')

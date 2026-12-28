@@ -12,7 +12,7 @@ Design, decided after reviewing LifeOS and the market (claude/PROCURATOR_ECOSYST
            lights up: Mail (IMAP imap.mail.me.com), Send (SMTP smtp.mail.me.com:587, when the host can reach it), Calendar
            (CalDAV caldav.icloud.com), Contacts (CardDAV contacts.icloud.com). No OAuth, no developer account, no scopes.
            Reminders, Notes and iMessage are NOT reachable this way (Apple dropped CalDAV for Reminders in iOS 13); Notes and
-           Reminders open as icloud.com in the owner's own browser (0.59.16, icloud_web.py).
+           Reminders open as icloud.com in the owner's own browser (0.59.18, icloud_web.py).
   Google   one Google account email + app password (myaccount.google.com/apppasswords; needs 2-Step Verification; not offered on
            Workspace accounts since May 2025) lights up Mail (IMAP imap.gmail.com) and Send (SMTP smtp.gmail.com:587). Calendar,
            Contacts, Tasks and Drive need OAuth: the page offers "Sign in with Google" through oauth_store (provider 'google',

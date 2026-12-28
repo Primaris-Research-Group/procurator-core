@@ -15,7 +15,7 @@ How it works
     sent to the model, and the rendered files are scanned again before saving.
   * Health: sessions of kind health are emptied when saved (the packet holds what is needed), and the Composer cannot create a
     grant — the owner approves grants in Telegram (/healthgrant).
-  * Model calls go straight from the broker to the Anthropic API (Sonnet 5.5), capped per session; spend is kept here and
+  * Model calls go straight from the broker to the Anthropic API (Sonnet 5.6), capped per session; spend is kept here and
     shown on the dashboard's Usage tab as "Packet Composer".
 """
 import datetime as dt
@@ -32,6 +32,7 @@ import urllib.error
 import urllib.request
 from contextlib import contextmanager
 from pathlib import Path
+import claude_api
 
 import orchestrator
 import packets
@@ -43,7 +44,7 @@ except Exception:  # pragma: no cover
     EASTERN = dt.timezone(dt.timedelta(hours=-5))
 
 # The owner chooses the model (web 0.24.0): /ai composer MODEL in Telegram, the dashboard Settings tab, or per session on its page.
-# Default Sonnet 5.5. Prices are USD per million input / output tokens (estimates, as models.mjs).
+# Default Sonnet 5.6. Prices are USD per million input / output tokens (estimates, as models.mjs).
 # 0.42.0: from web-plugin/model-catalog.json (one list for the plugin and the broker). A model without a price there is
 # charged at the highest catalog price, so the session cap still holds.
 import model_catalog
@@ -792,12 +793,9 @@ TOOLS = [
 ]
 
 
-def anthropic_call(key, system, messages, tools, model=MODEL, timeout=60):
+def anthropic_call(key, system, messages, tools, model=MODEL, timeout=90):
     body = {'model': model, 'max_tokens': MAX_TOKENS, 'system': system, 'messages': messages, 'tools': tools}
-    req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(),
-                                 headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r)
+    return claude_api.post(key, body, timeout, effort='medium', opener=urllib.request.urlopen)      # 0.59.17
 
 
 def openai_call(key, body, timeout=90):
@@ -919,7 +917,7 @@ class Composer:
             except Exception:
                 ref = None
             name = next((k for k, v in MODELS.items() if ref == '%s/%s' % (v[0], v[1])), None)
-            return (name, 'same as the chat') if name else (DEFAULT_MODEL, 'the chat uses a model the Composer cannot run; using Sonnet 5.5')
+            return (name, 'same as the chat') if name else (DEFAULT_MODEL, 'the chat uses a model the Composer cannot run; using Sonnet 5.6')
         return (c, 'chosen for this session' if choice else 'your Composer default') if c in MODELS else (DEFAULT_MODEL, 'default')
 
     def set_model(self, sid, choice):

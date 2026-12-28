@@ -81,7 +81,7 @@ test('both step tools take repeat_of, described as the owner\'s request and neve
  }
 });
 
-test('after an unconfirmed press the owner is told what happens next, and that nothing is held up (0.59.16)',()=>{
+test('after an unconfirmed press the owner is told what happens next, and that nothing is held up (0.59.18)',()=>{
  const line=approvedLine({id:'a1',status:'uncertain'},true,{queued:false,status:'needs_attention'});
  assert.match(line,/reading the page again over the next 45 seconds/);
  assert.match(line,/not pressed a second time unless you ask for that and approve a PRESS AGAIN card/);

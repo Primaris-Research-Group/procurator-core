@@ -51,7 +51,7 @@ A read-only task starts by itself with a notice (in any browser since 0.58.4), a
 ## Unconfirmed actions
 If a press may or may not have happened (the page did not answer), the assistant never presses it again by itself.
 - **What you get.** "BROWSER ACTION UNCONFIRMED", then within 45 seconds "UNCONFIRMED PRESS, WHAT THE PAGE SHOWS": the page is read again (never reloaded) 5, 15 and 45 seconds after the press, and you are told whether the button is still busy, whether the form is back as it was, and any result or error.
-- **Nothing is locked (since 0.59.16).** Every browser stays usable, a task goes on, and you have nothing to type. In that browser the assistant looks at the page before its next step. `/webresolve` is not needed any more.
+- **Nothing is locked (since 0.59.18).** Every browser stays usable, a task goes on, and you have nothing to type. In that browser the assistant looks at the page before its next step. `/webresolve` is not needed any more.
 - **A new card for an order** or another final button on that website, within a day, starts with **CHECK FIRST**: the earlier one was never confirmed.
 - **Press again (since 0.56.1).** If you want it pressed again, say so. You get a card that starts with **PRESS AGAIN**: which button, when it was pressed, that it may send twice, and what the page shows now. Approve it with its `/webapprove` line like any card. One repeat per press; a third press is not offered.
 - **Never offered** on an order or payment, a page that shows a price or a checkout, a health portal, a sign-in or account page, a site where you press the final button yourself, or a button that cancels, deletes or removes. There you press it yourself (`/webtakeover` on the cloud browser; at the computer for your Mac or PC).

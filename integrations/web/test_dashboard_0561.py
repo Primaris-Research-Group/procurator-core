@@ -170,7 +170,7 @@ class SetupSeesOpenAIWhereverItIs(Base):
             w = self.dash.openai_words({})
         self.assertIn('The chat runs on a GPT model', w)
         self.assertNotIn('No OpenAI key', w)
-        with mock.patch.object(self.dash, 'model_info', lambda: {'primary': 'anthropic/claude-sonnet-5-5'}):
+        with mock.patch.object(self.dash, 'model_info', lambda: {'primary': 'anthropic/claude-sonnet-5-6'}):
             self.assertIn('No OpenAI key', self.dash.openai_words({}))
 
 

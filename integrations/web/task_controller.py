@@ -621,7 +621,7 @@ class Tasks:
         if not task_id:return
         r=self.row(task_id)
         if r['status'] in ('cancelled','complete','expired','paused'):return
-        # 0.59.16: an unconfirmed step does not stop the task: its next step looks at the page first (broker.look_first), and a final button is not pressed twice
+        # 0.59.18: an unconfirmed step does not stop the task: its next step looks at the page first (broker.look_first), and a final button is not pressed twice
         state='active' if status in ('completed','stale','not_dispatched','fields_incomplete','refused_duplicate','left_site','uncertain','verification_pending') else 'needs_attention'
         with self.b.db() as db:db.execute('UPDATE web_tasks SET status=?,pending_action=NULL WHERE id=?',(state,task_id))
         if state=='needs_attention':self.forget_stuck_step(task_id,json.loads(r['spec']),'needs attention after '+str(status))

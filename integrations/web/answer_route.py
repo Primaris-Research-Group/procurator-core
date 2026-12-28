@@ -35,6 +35,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+import claude_api
 
 from agent_select import SELECT_MODEL, fence
 
@@ -191,11 +192,8 @@ def tool_call(key, model, tool, text, max_tokens=500, timeout=8, tries=1, sleep=
     body = {'model': model, 'max_tokens': max_tokens, 'tools': [tool], 'tool_choice': {'type': 'tool', 'name': tool['name']},
             'messages': [{'role': 'user', 'content': text}]}
     for attempt in range(tries):
-        req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(),
-                                     headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                out = json.loads(r.read().decode())
+            out = claude_api.post(key, body, timeout, opener=urllib.request.urlopen)      # 0.59.17: as the model takes it
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503, 529) and attempt + 1 < tries:
                 sleep(2 + 3 * attempt)

@@ -61,9 +61,36 @@ test('a reply that had acted is not repeated by itself, and other failures are t
 });
 test('economy.mjs hands a finished reply over with its meter, and the limit texts ask for the line', async () => {
   const seen = [], hooks = {}, budget = new TurnBudget(null), k = KEY;
-  registerEconomy({on: (n, f) => { hooks[n] = f; }, registerCommand() { }}, {budget, readOn: {ended: (key, e, t) => seen.push([key, t.cuts])}});
+  registerEconomy({on: (n, f) => { hooks[n] = f; }, registerCommand() { }}, {budget, readOn: {ended: (key, e, t) => seen.push([key, t.cuts]), room() { }}});
   budget.begin(k, 'r1'); budget.beginRead(k, [{role: 'user', content: ASK}]); budget.turn(k).cuts = 2;
   await hooks.agent_end(reply(ASK, 'x'), {agentId: 'main', sessionKey: k, runId: 'r1'}); assert.deepEqual(seen, [[k, 2]]);
   for (const t of [READ_STOP, READ_TEXT({shown: 1, total: 2})]) { assert.match(t, /Reading on: </); assert.doesNotMatch(t, /"continue"/); }
   assert.equal(ON_LINE.exec('Sigo leyendo: chats 4 a 9')[1], 'chats 4 a 9'); assert.ok(PART_TEXT({request: 'r', part: 2, left: ''}).includes('COMPLETE answer'));
+});
+// 0.59.15 as first built asked the gateway itself for this (compaction.maxActiveTranscriptBytes). On Claude the gateway writes the whole system
+// prompt into its copy, so the setting was over its limit on every message (found Dec 27 on the real gateway, before it was installed).
+const LONG = {success: true, messages: [{role: 'user', content: 'x'.repeat(90000)}, {role: 'assistant', content: 'y'.repeat(90000)}]}, SHORT = {success: true, messages: [{role: 'user', content: 'Hello'}, {role: 'assistant', content: 'Hi'}]};
+test('a long conversation is shortened once after the reply, between two messages; a short one never', async () => {
+  const done = [], {r, fire} = lab({compact: async k => { done.push(k); return {ok: true, compacted: true}; }});
+  assert.equal(r.room(KEY, SHORT), false); await fire(); assert.deepEqual(done, []);
+  assert.equal(r.room(KEY, LONG), true); assert.deepEqual(done, [], 'not during the reply'); await fire(); assert.deepEqual(done, [KEY]);
+  assert.equal(r.room(KEY, SHORT), false, 'shortened: nothing more to do');
+  const off = lab({compact: async k => done.push(k), on: () => false}); assert.equal(off.r.room(KEY, LONG), false, '/budget read off');
+});
+test('it waits for a reply that is running, leaves the shortening to a part that follows, and does not ask again after every reply when it failed', async () => {
+  const done = []; let busy = true, ok = false;
+  const {r, fire} = lab({busy: () => busy, compact: async k => { done.push(k); return ok ? {compacted: true} : {compacted: false, reason: 'guard_blocked'}; }});
+  r.room(KEY, LONG); await fire(); assert.deepEqual(done, [], 'the owner wrote again; the end of that reply comes back here');
+  busy = false; r.room(KEY, LONG); await fire(); assert.equal(done.length, 1);
+  assert.equal(r.room(KEY, LONG), false, 'the same conversation is not asked for again'); ok = true;
+  const grown = {messages: [...LONG.messages, {role: 'user', content: 'z'.repeat(90000)}]}; assert.equal(r.room(KEY, grown), true); await fire(); assert.equal(done.length, 2); assert.equal(r.room(KEY, LONG), true, 'it worked: the ordinary limit again');
+  const p = lab({compact: async k => { done.push('part ' + k); }});
+  p.r.ended(KEY, {success: true, messages: [{role: 'user', content: ASK}, ...LONG.messages.slice(1), {role: 'assistant', content: 'y'.repeat(60000) + '\nReading on: the rest'}]}, {cuts: 1, usd: 0.1});
+  assert.equal(p.r.room(KEY, LONG), false); await p.fire(); assert.equal(done.at(-1), 'part ' + KEY); assert.equal(p.ran.length, 1);
+});
+test('economy.mjs reports every reply\'s end, a failed one too', async () => {
+  const seen = [], hooks = {}, budget = new TurnBudget(null);
+  registerEconomy({on: (n, f) => { hooks[n] = f; }, registerCommand() { }}, {budget, readOn: {ended: () => null, room: (k, e) => seen.push([k, e.success])}});
+  for (const success of [true, false]) { budget.begin(KEY, 'r'); await hooks.agent_end({success, messages: LONG.messages}, {agentId: 'main', sessionKey: KEY, runId: 'r'}); }
+  assert.deepEqual(seen, [[KEY, true], [KEY, false]]);
 });

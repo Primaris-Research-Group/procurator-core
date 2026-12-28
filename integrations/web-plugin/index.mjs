@@ -144,7 +144,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
   check:(text,tool)=>broker('health_taint_check',{tool,text:String(text||'').slice(0,60000),destination:null,audience:'self'})});
  // 0.49.0: agents. Tasks run under an agent the broker chooses and tunes (agent_profiles.py); this side resolves models, writes the
  // agent block of each session and publishes the tool-scope lookup every plugin's connector gate reads (fail closed).
- const agentsSide=new AgentsSide({call:broker,presets:PRESETS,chatRef:()=>dw.chatRef||'anthropic/claude-sonnet-5-5'}).publish();agentsSide.engine=dw;dw.agents=agentsSide;
+ const agentsSide=new AgentsSide({call:broker,presets:PRESETS,chatRef:()=>dw.chatRef||PRESETS.sonnet.ref}).publish();agentsSide.engine=dw;dw.agents=agentsSide;
  registerAgents(api,{side:agentsSide,call:broker,ownerContext});
  registerDeepWork(api,{dw,clock,ownerContext,exclude:usedHealthTools});
  // 0.49.1: answer quality (quality.mjs): routing in code, the finish gate, the gap-closing round, web_read, matter fact sheets and

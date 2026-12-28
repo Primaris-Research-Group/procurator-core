@@ -1,4 +1,4 @@
-"""0.59.16: icloud.com in the owner's own Chrome. Reading runs; what changes something is a card, in every mode; Find My is looked at only.
+"""0.59.18: icloud.com in the owner's own Chrome. Reading runs; what changes something is a card, in every mode; Find My is looked at only.
 Made-up pages: how Apple's real pages name their controls is not tested here."""
 import json
 import unittest

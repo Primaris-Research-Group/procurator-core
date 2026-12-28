@@ -272,4 +272,4 @@ if __name__ == '__main__':  # pragma: no cover - manual run on the server
     with tempfile.TemporaryDirectory() as tmp:
         make = lambda: Composer(os.path.join(tmp, 'bench-%d.sqlite3' % time.time_ns()), key_reader=anthropic_key, openai_reader=openai_key, background=False)
         started = time.time()
-        print(report([run_persona(p, make, key) for p in personas], 'Claude Sonnet 5.5 (default)', started))
+        print(report([run_persona(p, make, key) for p in personas], 'Claude Sonnet 5.6 (default)', started))

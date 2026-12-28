@@ -42,7 +42,7 @@ def page_key(url):
 
 def step_kind(step, plan):
     if step.get('again') and step['kind'] in ('click', 'key'):
-        return 'click'           # 0.59.16: an item out of a cart, a change in iCloud (its own card each time): never kept to one press
+        return 'click'           # 0.59.18: an item out of a cart, a change in iCloud (its own card each time): never kept to one press
     if step['kind'] == 'navigate':
         return 'nav'
     if step['kind'] in ('fill', 'select', 'upload'):

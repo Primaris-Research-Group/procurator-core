@@ -85,7 +85,7 @@ class ComposeDashboardTests(unittest.TestCase):
         self.login()
         st, page = self.req('/settings')
         self.assertIn('Default models (editable)', page); self.assertIn('name="composer_model"', page)
-        self.assertIn('<option value="sonnet" selected>Claude Sonnet 5.5</option>', page)
+        self.assertIn('<option value="sonnet" selected>Claude Sonnet 5.6</option>', page)
         st, j = self.req('/api/settings', {'composer_model': 'opus', 'packet_model': 'sonnet'})
         self.assertEqual(st, 200); self.assertIn('Packet Composer model opus', j['message'])
         self.assertEqual(self.b.model_settings.all(), {'composer': 'opus', 'packets': 'sonnet'})

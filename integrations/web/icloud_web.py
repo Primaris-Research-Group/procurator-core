@@ -1,4 +1,4 @@
-"""icloud.com in the browser (0.59.16, Dec 27 2026).
+"""icloud.com in the browser (0.59.18, Dec 27 2026).
 
 Until now every icloud.com address was refused, from the time when it stood for one thing only: iCloud mail, which has tools of its own.
 The owner expected his iCloud to work "as an open iCloud page on my PC browser". It does now, under four rules:

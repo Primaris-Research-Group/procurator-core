@@ -11,7 +11,7 @@ import {ChatFile} from './chatfile.mjs';
 const OWNER=ownerId();
 const INBOX='/run/procurator-web/inbox';
 export const UPLOAD_ROOTS=(process.env.PROCURATOR_UPLOAD_ROOTS||'/home/node/.openclaw/media/,/home/node/.openclaw/workspace/,/home/node/.openclaw/procurator-admin/').split(',').filter(Boolean);
-export const TASK_MODELS={haiku:'anthropic/claude-haiku-5-5',terra:'openai/gpt-6.1-terra',sonnet:'anthropic/claude-sonnet-5-5'};
+export const TASK_MODELS={haiku:'anthropic/claude-haiku-5-5',terra:'openai/gpt-6.1-terra',sonnet:'anthropic/claude-sonnet-5-6'};
 const MAX_UPLOAD=20*1024*1024;
 
 // 0.59.13: a library item or a Drive file for a website's upload field; a path goes the way it always went.

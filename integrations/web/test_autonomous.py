@@ -232,7 +232,7 @@ class FlowTests(unittest.TestCase):
         self.b.call('review',{'id':p['id']});h=self.b.plan(p['id'])['hash'][:16]
         r=self.b.call('execute',{'id':p['id'],'hash':h},True)
         self.assertEqual(r['status'],'uncertain');self.provider.run=original
-        # 0.59.16: a crashed FINAL press holds up no other browser either, and the owner has nothing to type.
+        # 0.59.18: a crashed FINAL press holds up no other browser either, and the owner has nothing to type.
         self.assertIn('BROWSER ACTION UNCONFIRMED',self.provider.messages[-1]);self.assertNotIn('/webresolve',self.provider.messages[-1])
         with self.assertRaisesRegex(ValueError,'Look at the page first'):self.b.look_first(self.s['id'])
         self.b.call('close',{'id':self.s['id']})
