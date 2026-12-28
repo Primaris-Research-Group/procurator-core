@@ -1,6 +1,6 @@
 """0.59.13: any file into the owner's own chat (chat_file.py, Broker.chat_file, Provider.telegram_document).
 The upload is read back by a small stand-in Telegram server over HTTP, so what is compared is what would really arrive."""
-import hashlib, http.server, io, json, os, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile
+import hashlib, http.server, io, json, os, shutil, socket, sys, tempfile, threading, time, unittest, urllib.error, urllib.request, zipfile
 from email.parser import BytesParser
 from pathlib import Path
 from unittest import mock
@@ -88,6 +88,8 @@ class Base(unittest.TestCase):
         self.addCleanup(lambda: [t.join(60) for t in threading.enumerate() if '_ocr' in t.name])
 
     def keep(self, data, name, at=None, **over):
+        if name.lower().endswith('.pdf') and not shutil.which('pdftotext'):
+            self.skipTest('pdftotext not installed here (the server has it)')   # like test_library_autosave_broker.py
         it = self.lib.capture(data, name, a={'use_chat': True, **over})
         if at:
             import calendar, time
