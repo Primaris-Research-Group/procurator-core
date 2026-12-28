@@ -49,6 +49,7 @@ import {registerLibrary} from './library.mjs';
 import {registerChatFile} from './chatfile.mjs';
 import {registerLibraryAutosave} from './library-autosave.mjs';
 import {registerAccounts} from './accounts.mjs';
+import {registerIcloudAssets,usedIcloud} from './icloud-assets.mjs';
 import {registerCoach} from './coach.mjs';
 import {DeepWork,TurnClock,withTurnClock,withSteer,registerDeepWork,brokerStore} from './deepwork.mjs';
 import {Takeover,withTakeover,registerTakeover} from './takeover.mjs';
@@ -72,6 +73,8 @@ import {ReadOn,registerReadOn} from './readon.mjs';
 import {sessionKind} from './recall.mjs';
 import {withLanguage,sendInLanguage,keep} from './i18n.mjs';
 import {registerLanguage} from './lang.mjs';
+// A reply that never leaves the owner's chat, and why: not moved to background work, not kept in chat memory.
+const heldBack=event=>usedHealthTools(event)?'health':usedIcloud(event)?'icloud':false;
 export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and Administrative Workflows',description:'Private workflow checkpoints, bounded owner-approved browser tasks and exact final-action approvals.',register(api){
  // 0.20.0: record every tool and command this plugin registers, for the manual (support.mjs).
  // 0.25.0: every tool passes the connector gate (declared in a manifest; outbound tools checked for health details).
@@ -116,6 +119,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  registerSocial(api,broker,ownerContext);   // 0.27.0: public posts (/postsend), media, connections, inbound events
  registerHome(api,broker,ownerContext);     // 0.28.0: home policy (/homeapprove, /homeoff, /homegrant), devices, /livereveal
  registerAccounts(api,broker,ownerContext);  // 0.29.0: Apple account tools (calendar_apple_*, contacts_apple_search, accounts_list)
+ registerIcloudAssets(api,broker,ownerContext);  // iCloud on the owner's computers: ten icloud_* tools, /icloudapprove, /icloudcancel, /icloudcheck
  registerLibraryAutosave(api,broker);  // 0.33.0: every file the owner sends in Telegram is saved to the library
  registerLibrary(api,broker,ownerContext);  // 0.28.0: reference library the owner uploads (library_*), pinned project context
  // 0.52.2: LIVE STATUS, MISSIONS, MEMORY and BACKGROUND TASKS are in a conversation once, and again when they change or a
@@ -146,7 +150,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // agent block of each session and publishes the tool-scope lookup every plugin's connector gate reads (fail closed).
  const agentsSide=new AgentsSide({call:broker,presets:PRESETS,chatRef:()=>dw.chatRef||'anthropic/claude-sonnet-5-5'}).publish();agentsSide.engine=dw;dw.agents=agentsSide;
  registerAgents(api,{side:agentsSide,call:broker,ownerContext});
- registerDeepWork(api,{dw,clock,ownerContext,exclude:usedHealthTools});
+ registerDeepWork(api,{dw,clock,ownerContext,exclude:heldBack});
  // 0.49.1: answer quality (quality.mjs): routing in code, the finish gate, the gap-closing round, web_read, matter fact sheets and
  // deadline dates, and the answer bench (/routing, /matters, /matter, /weak, /grade, /answerbench).
  dw.gate=true;registerQuality(api,{dw,clock,call:broker,ownerContext});
@@ -187,7 +191,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // 0.58.2: the turn meter, the hard stop, the activity record of a chat turn written in code, and /budget (economy.mjs).
  // 0.59.11: over its budget ($0.50) a reply is kept and the owner chooses: go on, or an agent takes over from what is saved (assign.mjs; /assign).
  budget.chatModel=()=>dw.chatRef||null;
- const assign=new Assign(new Progress('/home/node/.openclaw/procurator-admin'),{dw,call:broker,budget,usedHealth:usedHealthTools,isSystem:isSystemText,busy:()=>!!currentTurn(),
+ const assign=new Assign(new Progress('/home/node/.openclaw/procurator-admin'),{dw,call:broker,budget,usedHealth:usedHealthTools,usedPrivate:usedIcloud,isSystem:isSystemText,busy:()=>!!currentTurn(),
   openBrowsers:async()=>((await broker('status',{}))?.sessions||[]).filter(s=>s?.status==='open').map(s=>s.id),handover:(holder,title,sessions)=>broker('work_handover',{holder,title,sessions},true)});
  registerAssign(api,{assign,ownerContext,models:Object.keys(PRESETS),turnNote:TURN_NOTE});
  // 0.59.15: a read longer than one reply goes on in parts by itself, and a reply that ran out of room is done again once (readon.mjs).
@@ -198,7 +202,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // 0.59.9: a reply of the chat that fails gets a code, its cause, what had run and what to do next (turnfail.mjs; /errors).
  registerTurnFail(api,{errors:new TurnErrors('/home/node/.openclaw/procurator-admin'),budget,ownerContext,recover:(key,event,out)=>readOn.failed(key,event,out),notify:async(message,key)=>{if(/^PROCURATOR error P-MOD-429/.test(message)){try{dw.rateHold();}catch{}}return gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-turn-error:'+key});}});
  // 0.59.10: a new request sent while the chat is working on one (takeover.mjs; off until /routing takeover on).
- Object.assign(takeover,{gateway,dw,usedHealth:usedHealthTools,isSystem:isSystemText,
+ Object.assign(takeover,{gateway,dw,usedHealth:usedHealthTools,usedPrivate:usedIcloud,isSystem:isSystemText,
   isOwner:(event,ctx)=>{const who=String(event?.senderId??ctx?.senderId??''),me=String(ownerId());return String(ctx?.channelId||event?.channel||'')==='telegram'&&!!me&&(who===me||who.endsWith(':'+me));},
   relate:(first,second)=>broker('answer_relate',{first,second},true),
   handover:(holder,title,sessions)=>broker('work_handover',{holder,title,sessions},true)});
@@ -240,7 +244,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // 0.26.0: optional health and wellness coach (/coach on): questionnaire, calorie plan, energy balance, metrics, fixed-text reminders.
  registerCoach(api,broker,ownerContext,{gateway,wake:(text,key,reason)=>brief.wake(text,key,reason)});
  // 0.20.0: conversation memory (recall.mjs + broker recall.py) and the agent support module (manual, identity, /manual).
- registerRecall(api,broker,ownerContext,{exclude:usedHealthTools});
+ registerRecall(api,broker,ownerContext,{exclude:heldBack});
  // v0.4.0 (MA-01): conversations with their own threads and routes (conversations.mjs + broker conversations.py). Off until
  // `sudo procurator features on conversations`; until then no conversation session has a scope, so none gets tools.
  registerConversations(api,broker,{gateway,ownerContext,posts:true});   // MA-03: /x, /xrun, /shared and the shared-context tools; MA-05: dashboard messages

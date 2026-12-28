@@ -2,6 +2,28 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.16 — 2026-12-27 — iCloud on your own computers, switched off (web 0.59.16, mail 0.9.17, voice 0.10.0, worker 1.9.9, driver 0.51.0)
+
+**Update the server, restart the assistant, then run the installer again on each computer you want to pair** (browser program 1.9.9). Nothing changes until you switch a part on.
+
+A new connector, `icloud-assets`. **Every part is off until you switch it on** under Accounts on the dashboard, and **nothing has run with a real iCloud account yet.** The Reminders app for the Mac and the Windows helper build and pass their made-up checks on GitHub's Macs and Windows machines; nobody has paired them on a computer of their own.
+
+- **Ten tools in your own chat:** find iCloud Drive files and picked photos on a paired Windows PC, ask about a picture, search and read Apple Notes and iCloud Reminders on a paired Mac, look up Apple Contacts, and get the steps for Find My.
+- **An import or a change is only prepared.** The review shows the whole content and runs once, after `/icloudapprove ID CODE`. `/icloudcancel` drops it. When nobody saw how it ended it is never repeated: `/icloudcheck`.
+- **Pairing:** type the code the computer shows, signed in with your passkey. Switching off or removing a computer counts at once, also for a review that waits.
+- **Not available to** background tasks, packets, groups or phone calls. No second source is tried when a computer is off.
+- The Accounts page and the assistant no longer say that Notes and Reminders cannot be reached.
+- **Tests written to break it found ten faults, all fixed:** `/icloudcheck` could call an addition to a note done that never ran; pairing a Mac again freed an action with an unknown end; six kinds of invisible characters were not spelled out in a review; adding to a note that is only a title ended as "unknown"; an accented word was not found without its accent; a revision could carry free text past the fence around other people's words; an empty file and a HEIC photo got the wrong explanation; a number typed in full-width or Arabic digits was "not found"; and one in the made-up browser page.
+
+**Install and roll back:** `docs/engineering/icloud-assets.md`, with a proof matrix per platform. **Tests:** `tests/test_icloud_assets_*.py`, `test_dashboard_icloud.py`, `icloud-assets.test.mjs`. The isolated browser tests (made-up pages only) need Chrome and are skipped without it; CI does not run them.
+
+**What is read stays in your chat, also with the features of 0.59.8 to 0.59.15.** The connector was built on 0.59.7. Laid over the later releases, four of them would have let its content out; each has a test now:
+
+- "Assign an agent", a takeover and the move to background work after the chat's time limit leave a reply that used iCloud where it is. Such a reply is not kept in chat memory either.
+- An imported file cannot go to a code build as a reference file.
+- A task or a helper no longer finds an imported file by name to send it into the chat; your own chat still can.
+- A `.zip` with the name of a text file is not imported.
+
 ## 0.59.15 — 2026-12-27 — a long review goes on by itself, what the browser downloads is in the library, and Chrome's own boxes come to the chat (web 0.59.15, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
 
 Three failures of one evening. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.8): downloads and permission boxes travel with it. The long reviews need only the server.

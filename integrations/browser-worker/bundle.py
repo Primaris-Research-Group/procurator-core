@@ -29,7 +29,9 @@ version = re.search(rb"VERSION = '([^']+)'", worker).group(1).decode()
 # and the driver that types. Built with fixed times so the installer only changes when a file does.
 buf = io.BytesIO()
 with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0) as gz, tarfile.open(fileobj=gz, mode='w') as tar:
-    for name, src in (('vault_machine.py', os.path.join(HERE, 'vault_machine.py')), ('vault_import.py', os.path.join(HERE, 'vault_import.py')), ('webauthn.py', os.path.join(HERE, '..', 'web', 'webauthn.py')),
+    for name, src in (('vault_machine.py', os.path.join(HERE, 'vault_machine.py')), ('vault_import.py', os.path.join(HERE, 'vault_import.py')),
+                      # iCloud assets: the pipe to the owner's Windows helper (off until switched on at the PC)
+                      ('icloud_assets_bridge.py', os.path.join(HERE, 'icloud_assets_bridge.py')), ('webauthn.py', os.path.join(HERE, '..', 'web', 'webauthn.py')),
                       ('vault_driver.cjs', os.path.join(HERE, 'vault_driver.cjs')),
                       ('signin_map.cjs', os.path.join(HERE, 'signin_map.cjs')),
                       # 1.9.2: sign-in pages in Spanish; the phrases are the server's own table

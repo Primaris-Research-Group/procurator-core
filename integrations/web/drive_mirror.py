@@ -13,6 +13,7 @@ Reliability follows the other outward actions:
   * a Google sign-in that needs renewing pauses the whole mirror without dropping jobs;
   * deleting a library item trashes the Drive copy (never a permanent delete); changing its collection moves it.
 Health-labeled items are skipped unless the owner allows them (/library drive health on); camera and presence labeled items never leave.
+A private import (library.PRIVATE_SOURCES, iCloud) never leaves either: not when it arrives, not in "copy existing files", not from a queued job.
 """
 import json
 import secrets
@@ -112,6 +113,8 @@ class Mirror:
 
     # ---------- library hook ----------
     def _allowed(self, item):
+        if self.lib.private(item):
+            return False, 'private source'
         labels = set(item.get('labels') or [])
         if labels & set(NEVER):
             return False, 'camera or presence label'
@@ -195,7 +198,9 @@ class Mirror:
         return found[0]['id'] if found else None
 
     def upload(self, item, token):
-        data, _ = self.lib.original_bytes(item['id'])
+        data, held = self.lib.original_bytes(item['id'])
+        if self.lib.private(held):
+            raise DriveError('This file is never copied to Drive.')
         mime = item.get('mime') or 'application/octet-stream'
         for attempt in (0, 1):
             parent = self.ensure_folder(item['collection'], token)

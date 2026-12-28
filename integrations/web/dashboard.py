@@ -46,6 +46,7 @@ import dashboard_routines as DRT   # 0.57.0: Routines (learned approvals)
 import dashboard_handover as DCW   # 0.57.2: Handover and the research trail and ledger
 import dashboard_setup as DSU   # 0.57.4: the Install Manager's setup guide
 import dashboard_phone as DPH   # 0.57.4: Phone page (Twilio, number, voicemail forwarding)
+import dashboard_icloud as DIC   # the iCloud card (Accounts)
 import dashboard_google as DGO  # 0.59.1: the Google card (Settings › Connections)
 import dashboard_slack as DSL   # the Slack card, after Google's
 import dashboard_conversations as DCV   # v0.4.0 MA-05: talk to PROCURATOR-X and the runs
@@ -280,7 +281,7 @@ class Sessions:
         return bool(r and r['expires'] >= self.now())
 
 
-class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DCV.ConversationViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
+class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DIC.ICloudViews, DP.PasskeyViews, DV.VaultViews, DAG.AgentViews, DCV.ConversationViews, DMEM.MemoryViews, DSRCH.SearchViews, DRT.RoutineViews, DEX.ExportViews, DCW.HandoverViews, DSU.SetupViews, DPH.PhoneViews, DK.KeysViews):   # 0.46.1: add-on views first, from their manifests
     def __init__(self, broker, state_dir, db_path, vitals=None, now=time.time):
         self.broker, self.state, self.now = broker, Path(state_dir), now
         self.sessions = Sessions(db_path, now)
@@ -829,6 +830,8 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
                 r = self.google_api_views(method, parts, body, sid)   # 0.59.1: the Google card
             if r is None:
                 r = self.slack_api_views(method, parts, body, sid)    # the Slack card
+            if r is None:
+                r = self.icloud_api_views(method, parts, body, sid)   # the iCloud card on Accounts
             if r is None:
                 r = self.keys_api(method, parts, body, sid)    # 0.57.5: Settings › API keys, owner facts
             if r is None:
@@ -1810,14 +1813,14 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
         """0.28.0: Library — what the owner chooses to put on the server for the assistant and packets to use.
         0.33.0: files sent in Telegram land here by themselves; filter by where they came from, download the original, act on several at once."""
         q1 = lambda k: (query.get(k) or [None])[0]
-        source = q1('source') if q1('source') in ('upload', 'drive', 'telegram', 'email', 'note', 'assistant') else None
+        source = q1('source') if q1('source') in ('upload', 'drive', 'telegram', 'email', 'note', 'assistant', 'icloud') else None
         page = max(0, int(q1('page'))) if str(q1('page') or '').isdigit() else 0
         PAGE = 50
         lib = self.broker.call('library_list', {k: v for k, v in {'collection': q1('collection'), 'source': source, 'limit': PAGE, 'offset': page * PAGE}.items() if v is not None}, True)
         st = self.broker.call('library_status', {}, True)
         cfg = self.broker.call('library_setting', {}, True)
         chip = lambda on, yes, no: A.chip(yes if on else no)
-        names = {'upload': 'Dashboard', 'telegram': 'Telegram', 'drive': 'Drive', 'email': 'Email', 'note': 'Note', 'assistant': 'Assistant', 'web': 'Web'}
+        names = {'upload': 'Dashboard', 'telegram': 'Telegram', 'drive': 'Drive', 'email': 'Email', 'note': 'Note', 'assistant': 'Assistant', 'web': 'Web', 'icloud': 'iCloud'}
         items = ''.join('<tr><td><input type="checkbox" class="lib-pick" value="%s" aria-label="Select %s"></td>'
                         '<td style="min-width:215px"><b>%s</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><a class="small btn" href="%s/api/v1/library/%s/file">Download</a> '
                         '<button class="small" data-post="/library/%s/send" data-reload="no" data-msg="#sent-%s">Send to chat</button></div><div id="sent-%s" class="msg" role="status" hidden></div>'
@@ -1839,7 +1842,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
         keep = ('&collection=' + urllib.parse.quote(q1('collection'))) if q1('collection') else ''
         cols = ' '.join('<a class="chip" href="%s/library?collection=%s">%s (%d)</a>' % (ROOT, esc(c['collection']), esc(c['collection']), c['items']) for c in lib['collections'])
         srcs = ' '.join('<a class="chip%s" href="%s/library%s">%s</a>' % (' active' if (k or None) == source else '', ROOT, ('?source=' + k + keep) if k else (('?' + keep[1:]) if keep else ''), label)
-                        for k, label in (('', 'All'), ('telegram', 'Telegram'), ('upload', 'Dashboard'), ('drive', 'Drive'), ('email', 'Email'), ('assistant', 'Assistant')))
+                        for k, label in (('', 'All'), ('telegram', 'Telegram'), ('upload', 'Dashboard'), ('drive', 'Drive'), ('email', 'Email'), ('icloud', 'iCloud'), ('assistant', 'Assistant')))
         total = lib.get('total', len(lib['items']))
         base = '%s/library?%s%s' % (ROOT, ('source=' + source) if source else '', keep)
         pager = ' '.join(filter(None, [
@@ -2466,7 +2469,7 @@ def handler_for(dash):
                 elif rest == '/activity':
                     body, tab = dash.page_activity(query), 'activity'
                 elif rest == '/accounts':
-                    body, tab = dash.page_accounts(), 'accounts'
+                    body, tab = dash.page_accounts() + '<div class="grid">' + dash.icloud_card(sid) + '</div>', 'accounts'
                 elif rest == '/setup':
                     body, tab = dash.page_setup(), 'setup'
                 elif rest == '/phone':

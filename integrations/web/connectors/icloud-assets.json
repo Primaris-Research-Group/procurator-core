@@ -1,0 +1,60 @@
+{
+ "manifest_version": 2,
+ "id": "icloud-assets",
+ "version": "0.1.0",
+ "title": "iCloud on the owner's computers",
+ "description": "iCloud Drive files and picked photos from a paired Windows PC, Apple Notes and iCloud Reminders from a paired Mac, a read-only look into Apple Contacts, and the steps for Find My. Every part is off until the owner switches it on in the dashboard. An import or a write is only prepared here: it happens after the owner's own approval line, once.",
+ "class": "general",
+ "source": "core",
+ "plugin": "procurator-web",
+ "auth": {
+  "type": "local"
+ },
+ "tools": {
+  "icloud_status": {
+   "risk": "read"
+  },
+  "icloud_files": {
+   "risk": "read"
+  },
+  "icloud_import_preview": {
+   "risk": "draft"
+  },
+  "icloud_image_analyze": {
+   "risk": "read"
+  },
+  "icloud_notes_read": {
+   "risk": "read"
+  },
+  "icloud_notes_preview": {
+   "risk": "draft"
+  },
+  "icloud_reminders_read": {
+   "risk": "read"
+  },
+  "icloud_reminders_preview": {
+   "risk": "draft"
+  },
+  "icloud_contacts_view": {
+   "risk": "read"
+  },
+  "icloud_find_my": {
+   "risk": "draft"
+  }
+ },
+ "actions": {
+  "web": [
+   "icloud_status",
+   "icloud_files",
+   "icloud_import_preview",
+   "icloud_image_analyze",
+   "icloud_notes_read",
+   "icloud_notes_preview",
+   "icloud_reminders_read",
+   "icloud_reminders_preview",
+   "icloud_contacts_view",
+   "icloud_find_my"
+  ]
+ },
+ "setup": "Dashboard, Accounts, iCloud on your computers. Helpers: integrations/icloud-assets."
+}

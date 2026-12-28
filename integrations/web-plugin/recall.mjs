@@ -103,7 +103,8 @@ export function registerRecall(api, call, ownerContext, { every = 60000, setTime
     try {
       if (ctx?.agentId !== 'main' || sessionKind(ctx?.sessionKey) !== 'chat') return;
       if (event?.success === false) return;
-      if (exclude && healthRecall !== 'on' && exclude(event)) return;   // health turn: not recorded, not summarized
+      const held = exclude && exclude(event);                 // 'health', 'icloud' (0.59.16), or true (health)
+      if (held && !(held !== 'icloud' && healthRecall === 'on')) return;   // not recorded, not summarized
       const { owner, reply } = turnFrom(event);
       if (!owner && !reply) return;
       void call('recall_turn', { session_kind: 'chat', owner_text: owner.slice(0, 4000), reply_text: reply.slice(0, 6000), run_id: String(event?.runId || ctx?.runId || '').slice(0, 80) }, true)

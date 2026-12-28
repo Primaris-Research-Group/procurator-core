@@ -80,3 +80,15 @@ test('/library encrypt reports plainly and tells the owner to back up the key',a
  assert.match((await cmd.handler({args:'encrypt off'})).text,/turned back into plain files/);
  assert.match((await cmd.handler({args:'encrypt wat'})).text,/Use \/library encrypt/);
 });
+
+test('only the owner\'s own chat may see iCloud imports, and the model cannot claim to be it',async()=>{
+ const {scopeOf}=await import('./library.mjs');
+ for(const k of ['agent:main:main','agent:main:telegram:direct:100000001'])assert.deepEqual(scopeOf(k),{scope:'chat',owner_chat:true},k);
+ for(const k of ['','other','agent:other:main','agent:main:subagent:1','agent:main:cron:1','agent:main:deepwork-4-l1','agent:main:webtask-1','agent:main:conv-1','agent:main:telegram:group:-100'])
+  assert.deepEqual(scopeOf(k),{scope:'chat',owner_chat:false},k);
+ assert.deepEqual(scopeOf('agent:main:mission-trip'),{scope:'packets',packet:'trip',owner_chat:false});
+ const made=[],calls=[];
+ registerLibrary({registerTool:f=>made.push(f({sessionKey:'agent:main:subagent:1'})),registerCommand(){}},async(a,x)=>{calls.push([a,x]);return {};},()=>{},{timers:false});
+ await made.find(t=>t.name==='library_search').execute('1',{query:'x',owner_chat:true,scope:'chat'});
+ assert.equal(calls.at(-1)[1].owner_chat,false);
+});

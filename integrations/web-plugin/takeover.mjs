@@ -26,6 +26,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {sessionKind} from './recall.mjs';
 import {ACTING} from './economy.mjs';
+import {isIcloudRead} from './icloud-assets.mjs';
 import {turnTools, doneLine} from './turnfail.mjs';
 
 export const DEFAULTS = Object.freeze({on: false, min_seconds: 45, min_steps: 3});
@@ -121,9 +122,9 @@ export const FALLBACK_NOTE = first => `[PROCURATOR] Your reply to the owner's ea
   'Its finished steps are in this conversation. Answer the message above first, briefly, then go on with the earlier request from where it stopped; check before repeating any step that sends, submits or changes something.';
 
 export class Takeover {
-  constructor(dir = null, {now = () => Date.now(), gateway = null, dw = null, relate = null, handover = null, isOwner = () => true, isSystem = () => false, usedHealth = null,
+  constructor(dir = null, {now = () => Date.now(), gateway = null, dw = null, relate = null, handover = null, isOwner = () => true, isSystem = () => false, usedHealth = null, usedPrivate = null,
                            relateMs = RELATE_MS, endWaitMs = END_WAIT_MS, log = m => console.log('[procurator-web] takeover: ' + m)} = {}) {
-    Object.assign(this, {now, gateway, dw, relate, handover, isOwner, isSystem, usedHealth, relateMs, endWaitMs, log});
+    Object.assign(this, {now, gateway, dw, relate, handover, isOwner, isSystem, usedHealth, usedPrivate, relateMs, endWaitMs, log});
     this.file = dir ? path.join(dir, 'takeover.json') : null; this.mem = {};
     this.runs = new Map();      // chat session key -> the reply now running there
     this.notes = new Map();     // chat session key -> {text, at}: for the next reply
@@ -204,6 +205,7 @@ export class Takeover {
       const acting = r.open.map(o => o.name).filter(n => ACTING.test(n) || NEVER.test(n) || WRITES.test(n));
       if (acting.length) return this.record(none('guarded', 'a step that acts is in flight: ' + acting.join(', ')));
       if ([...r.names].some(n => HEALTH.test(n))) return this.record(none('guarded', 'the reply used health records, which never move to a background task'));
+      if ([...r.names].some(isIcloudRead)) return this.record(none('guarded', 'the reply used your iCloud, which stays in this chat'));
       if (r.request.length < REQUEST_MIN) return this.record(none('guarded', 'the earlier request is not known'));
       if (!this.dw?.loaded || !this.gateway || !this.relate) return none('other', 'the task engine is not ready');
       let rel = null;
@@ -223,6 +225,7 @@ export class Takeover {
       // ---- start the task
       try {
         if (ev && this.usedHealth && this.usedHealth(ev)) throw new Error('the reply used health records');
+        if (ev && this.usedPrivate && this.usedPrivate(ev)) throw new Error('the reply used your iCloud');
         const tools = ev ? turnTools(ev) : {acted: [], reads: r.steps}, read = ev ? gathered(ev) : '', browsers = ev ? browsersOf(ev) : [];
         const title = clean(r.request, 70) + (r.request.length > 70 ? '…' : '');
         const notes = noteChunks(read, 'Read and called in the chat before this task took over (raw tool results)');

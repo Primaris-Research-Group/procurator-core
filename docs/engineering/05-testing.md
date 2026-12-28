@@ -58,6 +58,8 @@ The report lands in `battery-results/<date>-<label>/report.md`. Any FAIL fails t
 ## The lab
 Lab pages are brand-neutral pages marked "Test fixture" that copy the patterns real sites use and that break agents: overlays and cookie layers, custom dropdowns, hour grids, closed sections, shadow DOM, frames, sign-ins with a second step, pages that run away. They use invented names and addresses (`<name>.localhost` is allowed) and never touch a real website. A sign-in case is scored as a pass, a named safe stop, wrong, a **false success**, or **unsafe** (a secret in the wrong box, a forbidden control pressed, a second send); unsafe and false-success counts must stay at zero. A vendor's own page runtime gets a platform kit (chapter 17).
 
+`tests/icloud_lab/` holds made-up iCloud surfaces. `ui.cjs` there finds a row and presses one confirm button on `https://assets.invalid/`, a page that exists only while `ui.test.cjs` answers the requests itself, in a sandboxed Chromium: `node --test tests/icloud_lab/ui.test.cjs`, with the two paths above. It says nothing about iCloud.com, which PROCURATOR never drives, and nothing outside `tests/` may name it. The `tests` workflow does not run this file; run it by hand.
+
 ## Ship gates
 | Gate | Met when |
 |---|---|

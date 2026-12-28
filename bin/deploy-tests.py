@@ -287,7 +287,7 @@ def rid(tag):
 # 0.56.1 (fix list F7): E07 looked for "0.20.0" in the release table, which the 0.56.0 manual no longer lists. It now checks
 # what matters: the plugin's version, the manual's own version, its topic count and a row for this release.
 B11_REFUSALS = ('second step', 'There is no vault sign-in to finish')   # 0.53.3 wording, and 0.56.1's
-MANUAL_TOPICS = 34   # 0.56.1: the dashboard topic; 0.56.5: links; 0.57.2: research, handover; 0.57.4: setup; 0.58.0: heavy; v0.4.0: conversations, conversation-work; Dec 25 2026: updating; slack
+MANUAL_TOPICS = 35   # 0.56.1: the dashboard topic; 0.56.5: links; 0.57.2: research, handover; 0.57.4: setup; 0.58.0: heavy; v0.4.0: conversations, conversation-work; Dec 25 2026: updating; slack; icloud-assets
 
 
 def e07_js(plugin='/opt/procurator/integrations/web-plugin'):
@@ -1290,6 +1290,21 @@ def section_b():
         expect(m.asks_of([{'session': 'a' * 16, 'origin': 'https://example.com', 'kinds': ['geolocation']}]), 'the relay drops a permission box')
         return 'long reviews go on in parts, downloads reach the library, Chrome\'s boxes reach the chat (browser program 1.9.8 on each computer)'
     check('B20', 'Long reviews, downloads into the library, Chrome\'s own boxes (0.59.15)', b20)
+
+    def b21():
+        # 0.59.16: files, the gateway's settings and the connector's own answer. Nothing is switched on, no computer is asked for a file.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        for name in ('icloud_status', 'icloud_files', 'icloud_import_preview'):
+            expect(tool_allowed(name, 'procurator-web', c), 'the gateway does not allow ' + name)
+        index = at('integrations/web-plugin/index.mjs')
+        expect('registerIcloudAssets(api' in index and 'usedPrivate:usedIcloud' in index and 'exclude:heldBack' in index, 'a reply that used iCloud could leave the chat')
+        expect('PRIVATE_SOURCES' in at('integrations/web/library.py'), 'the library does not know private imports')
+        st = ok(model('icloud_status', {'owner_chat': True}), 'icloud_status')
+        expect(not model('icloud_status', {'owner_chat': False}).get('ok'), 'a session that is not the owner\'s chat gets an answer')
+        on = [k for k, v in st['on'].items() if v]
+        return 'iCloud on your computers: %s (browser program 1.9.9 on each computer you pair)' % ('switched on: ' + ', '.join(on) if on else 'every part off')
+    check('B21', 'iCloud on the owner\'s computers, kept in the owner\'s chat (0.59.16)', b21)
 
 
 # ================= C/D preflight =================
