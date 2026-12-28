@@ -28,6 +28,7 @@ from project_sources import ProjectSources
 from site_logins import SiteLogins,looks_signed_out,in_scope,site_domain,browse_domain
 import site_policy
 import continue_as
+import claude_api
 
 BASE=Path('/opt/procurator')
 # 0.38.6 (machine battery P0): overridable so a test rig can stand the broker up in a temp directory.
@@ -1139,7 +1140,7 @@ class Broker:
         import research
         self.research=research.Research(str(Path(path).with_name('research.sqlite3')),health=self.agent_health_text,scrub=__import__('recall').scrub,
             task_info=self.research_task_info,matter_of=lambda t:self.matters.resolve(t),key_reader=anthropic_key,
-            caller=lambda key,text:answer_route.tool_call(key,'claude-sonnet-5-5',research.Research.SEED_TOOL,text,max_tokens=8000,timeout=150))
+            caller=lambda key,text:answer_route.tool_call(key,claude_api.SONNET,research.Research.SEED_TOOL,text,max_tokens=8000,timeout=150))
         try:self.research_backfill()
         except Exception:pass
         # 0.57.2: cite_fetch (citations.py): a case, regulation or U.S. Code section by its citation, from a primary source, kept for reuse.

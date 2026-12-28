@@ -23,7 +23,7 @@ function harness({script, plan = () => SETUP(), notify = null, store = memorySto
   };
   const call = async action => action === 'agent_plan' ? plan() : action === 'agent_task_overrides' ? {overrides: []} : {ok: true};
   dw = new DeepWork(fs.mkdtempSync(path.join(os.tmpdir(), 'r10-')), {store, gateway, notify: notify ? (m, k) => notify(m, k, sent) : async (m, k) => { sent.push([m, k]); }, check: async () => ({tainted: false, allowed: true})});
-  const side = new AgentsSide({call, presets: PRESETS, env: {}, chatRef: () => 'anthropic/claude-sonnet-5-5'}); side.engine = dw; dw.agents = side;
+  const side = new AgentsSide({call, presets: PRESETS, env: {}, chatRef: () => 'anthropic/claude-sonnet-5-6'}); side.engine = dw; dw.agents = side;
   return {dw, sent};
 }
 async function settle(dw) { for (let i = 0; i < 80 && dw.active.size; i++) await Promise.all([...dw.active.values()]); }

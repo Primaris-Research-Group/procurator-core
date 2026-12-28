@@ -83,7 +83,7 @@ import {awaitRun,retireSession,chunks} from './directrun.mjs';
 import {sessionKind,turnFrom,textOf} from './recall.mjs';
 import {TURN_NOTE} from './capabilities.mjs';
 import {turnBlocks} from './turnblocks.mjs';
-import {agentText, verifierText, parseVerdict, applyReplaces, setupLine, reasonsLine, startNotice, startNote, resultHead, providerProblem, familyOf, PROVIDER_NAMES, agentSlug as agentIdOf} from './agents.mjs';
+import {agentText, verifierText, parseVerdict, applyReplaces, setupLine, reasonsLine, startNotice, startNote, resultHead, providerProblem, requestRefused, familyOf, PROVIDER_NAMES, agentSlug as agentIdOf} from './agents.mjs';
 import {gateFinish, openItems, gapText, BLOCKED} from './quality.mjs';
 import {loadPolicy} from './connector-gate.mjs';
 import {prepText, finishText} from './heavy.mjs';   // 0.58.0: the session texts of a prep and a finish run
@@ -1115,6 +1115,8 @@ export class DeepWork {
       Object.assign(leg, {outcome, ended: new Date(this.now()).toISOString(), notes_added: job.notes.filter(x => x.part === k).length - before});
       if (job.status !== 'running' || part.status !== 'running') return this.save(job);
       if (outcome !== 'ok' && UNAVAILABLE_RE.test(outcome)) { Object.assign(leg, {unavailable: true, outcome: 'lost (the gateway was unavailable: ' + outcome.slice(0, 140) + ')'}); part.retry_at = this.now() + RETRY_MS; return this.save(job); }
+      const sb = outcome !== 'ok' && requestRefused(outcome) ? this.agents?.stepBack?.(model?.ref) : null;      // 0.59.17: as for the lead
+      if (sb) { Object.assign(leg, {unavailable: true, outcome: `${sb.from} refused the request; ${sb.to} goes on`}); this.save(job); continue; }
       if (part.waiting) { Object.assign(leg, {waited: true, outcome: outcome === 'ok' ? 'waiting for the browser' : outcome + '; waiting for the browser'}); return this.save(job); }
       // Ended normally with a real report but without work_finish: that report is the part's.
       if (outcome === 'ok' && reply.trim().length >= 200 && !/^DONE\b/.test(reply.trim()) && !(await this.allowed(reply, 'work_finish'))) {
@@ -1201,6 +1203,9 @@ export class DeepWork {
         return this.save(job);
       }
       if (job.rate_tries && outcome === 'ok' && !RATE_RE.test(runError)) delete job.rate_tries;
+      // 0.59.17: the model refused the request itself. The one before it goes on with the task; not counted as a work session.
+      const sb = job.status === 'running' && requestRefused(runError) ? this.agents?.stepBack?.(model?.ref) : null;
+      if (sb) { Object.assign(leg, {unavailable: true, outcome: `${sb.from} refused the request; ${sb.to} goes on`}); this.save(job); continue; }
       // 0.56.3 (T-79, Dec 6): the provider refused the run for its account (out of credit, key refused). Another session on the
       // same model would fail the same way: the owner is told once, and the task goes on with a model of another provider when
       // one can stand in (never a health task), or stops now with the reason in its first words.
@@ -1656,6 +1661,7 @@ export class DeepWork {
       outcome = `${pp.name} refused the run (${pp.why})`;
       if (retried < 2) { logRun(job, {status: 'not run', reason: outcome}); this.save(job); return this.verifyJob(id, retried + 1); }
     }
+    if (outcome !== 'ok' && retried < 2 && requestRefused(runError) && this.agents?.stepBack?.(m.ref)) { logRun(job, {status: 'not run', reason: outcome}); this.save(job); return this.verifyJob(id, retried + 1); }      // 0.59.17
     if (outcome !== 'ok') { job.verify = {status: 'not run', model: m.label, reason: outcome}; logRun(job, {status: 'not run', reason: outcome}); this.save(job); return false; }
     const v = parseVerdict(reply);
     if (v.verdict === 'issues' && (await this.allowed(v.report, 'work_note'))) v.report = '(details withheld: they carry health data)';

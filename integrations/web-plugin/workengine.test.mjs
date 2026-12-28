@@ -170,7 +170,7 @@ test('task packets share the pool and keep one record: each own-model work sessi
   };
   const keep = setInterval(() => { }, 20);   // packetRunner's own timer does not keep the test alive
   try {
-  const run = packetRunner(gateway, {opus: {ref: 'anthropic/claude-opus-5-5', label: 'Opus'}}, async () => ({}), {quickMs: 20, engine: h.dw});
+  const run = packetRunner(gateway, {opus: {ref: 'anthropic/claude-opus-5-6', label: 'Opus'}}, async () => ({}), {quickMs: 20, engine: h.dw});
   assert.equal(await run('MISSION TICK', {mission: 'bg', model: 'opus'}), 'accepted');
   assert.equal(h.dw.freeSlots(), 1, 'the packet holds one of the two work sessions');
   const rec = h.dw.jobs().find(j => j.kind === 'packet');

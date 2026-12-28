@@ -15,8 +15,9 @@ when Haiku's answer does not check out or is unsure.
 import json
 import re
 import urllib.request
+import claude_api
 
-FIRST, SECOND = 'claude-haiku-5-5', 'claude-sonnet-5-5'
+FIRST, SECOND = 'claude-haiku-5-5', claude_api.SONNET
 PRICES = {FIRST: (1.0, 5.0), SECOND: (2.0, 10.0)}         # USD per million tokens (estimates, as in look.py)
 SURVEY_ACTIONS = ('step', 'map', 'stop', 'stuck')
 CONSULT_ACTIONS = ('continue', 'signed_in', 'needs_code', 'stop', 'stuck')
@@ -118,10 +119,7 @@ def compact(outline):
 
 def anthropic_call(key, model, content, max_tokens=900, timeout=40):
     body = {'model': model, 'max_tokens': max_tokens, 'messages': [{'role': 'user', 'content': content}]}
-    req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(),
-                                 headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = json.load(r)
+    out = claude_api.post(key, body, timeout, opener=urllib.request.urlopen)
     return ''.join(b.get('text', '') for b in out.get('content', []) if b.get('type') == 'text'), out.get('usage') or {}
 
 

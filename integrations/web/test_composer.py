@@ -367,10 +367,10 @@ class ModelChoiceTests(Base):
     def test_default_is_sonnet_and_the_owner_default_applies_to_new_replies(self):
         sid = self.c.new()['id']
         self.say(sid, 'x', [('reply', {'message': 'ok', 'status': 'collecting'})])
-        self.assertEqual(self.model.calls[-1]['model'], 'claude-sonnet-5-5')
+        self.assertEqual(self.model.calls[-1]['model'], 'claude-sonnet-5-6')
         self.settings.set('composer', 'opus')
         self.say(sid, 'y', [('reply', {'message': 'ok', 'status': 'collecting'})])
-        self.assertEqual(self.model.calls[-1]['model'], 'claude-opus-5-5')
+        self.assertEqual(self.model.calls[-1]['model'], 'claude-opus-5-6')
         g = self.c.get(sid)
         self.assertEqual((g['model'], g['model_choice'], g['model_why']), ('opus', 'default', 'your Composer default'))
         with self.c.db() as db:
@@ -398,9 +398,9 @@ class ModelChoiceTests(Base):
         self.c.set_model(sid, 'main')
         self.oa.script = ['Hi! What do you need?']
         self.assertEqual(self.c.message(sid, 'hello')['model'], 'terra')
-        self.main[0] = 'anthropic/claude-opus-5-5'
+        self.main[0] = 'anthropic/claude-opus-5-6'
         self.say(sid, 'x', [('reply', {'message': 'ok', 'status': 'collecting'})])
-        self.assertEqual(self.model.calls[-1]['model'], 'claude-opus-5-5')
+        self.assertEqual(self.model.calls[-1]['model'], 'claude-opus-5-6')
         self.main[0] = 'somevendor/unknown'
         g = self.c.get(sid)
         self.assertEqual(g['model'], 'sonnet'); self.assertIn('cannot run', g['model_why'])
@@ -606,7 +606,7 @@ class BenchTests(Base):
         warn = dict(persona, expect_types=['call'])
         r = CB.run_persona(warn, make, 'k', owner)
         self.assertEqual(r['verdict'], 'WARN'); self.assertIn('step types missing: call', r['why'])
-        text = CB.report([r], 'Claude Sonnet 5.5', 0)
+        text = CB.report([r], 'Claude Sonnet 5.6', 0)
         self.assertIn('WARN P1-leaveco', text)
 
     def test_owner_simulator_sees_the_conversation_from_the_owner_side(self):

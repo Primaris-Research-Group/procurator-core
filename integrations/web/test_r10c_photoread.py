@@ -54,7 +54,7 @@ class Reading(unittest.TestCase):
         self.assertNotIn('4111 1111 1111 1111', r['text'])                # card-like numbers removed
         self.assertIn('[card number removed]', r['text'])
         self.assertTrue(r['text'].startswith('<untrusted'), 'fenced for the assistant like page text')
-        self.assertEqual(self.calls, [('claude-sonnet-5-5', 1)])
+        self.assertEqual(self.calls, [('claude-sonnet-5-6', 1)])
         r2 = self.read(it['id'])
         self.assertEqual(len(self.calls), 1, 'read once, then kept')
         self.assertTrue(r2['reading']['saved'])

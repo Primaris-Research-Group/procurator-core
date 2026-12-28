@@ -96,6 +96,8 @@ The gateway's billing wording is recognised at the first refusal, which ends the
 
 ## Models
 
+**A new model (0.59.17).** The list is one file, `integrations/web-plugin/model-catalog.json`. `bin/latest-models-config-update.py` moves a server's choices to the newest release of each model, once. Claude 5.6 refuses requests that 5.5 took (a forced tool, thinking switched off, sampling settings, an edited history), so direct calls go through `integrations/web/claude_api.py`, which shapes them, and every new Claude has the one before it behind it: in the chat (first fallback), in background tasks (`stepBack` in `agents.mjs`) and in direct calls. Before adding a model, run the gateway against a stand-in that enforces the maker's migration guide.
+
 The chat and each agent choose from the models whose keys are on the server (`/ai`): Claude Opus, Sonnet and Haiku, and GPT models when an OpenAI key is added. Haiku 5.5 (0.57.5) is the cheapest and fastest, suited to quick one-step requests; long multi-step work does better on Sonnet. `bin/chat-default-config-update.py` (0.58.2) makes Haiku the chat's default at medium effort, with Terra as its fallback. The meter prices each call, including the higher rate for a prompt over 100,000 tokens. Routine browser steps can run on a cheaper model than the chat (`/webspeed`).
 
 ## Matters

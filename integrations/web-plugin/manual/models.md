@@ -11,6 +11,7 @@ since: 0.13.0
 ## Models
 - `/ai` shows the chat model and the list with prices; `/ai NAME` switches (shortcuts `/ai_sonnet`, `/ai_opus`, `/ai_fable`, `/ai_sol`, `/ai_astra`, `/ai_terra`, `/ai_haiku`). `/ai new` lists newer models your accounts offer.
 - **Haiku 5.5** (0.57.5) costs a tenth of Terra and is fastest; it is strongest at quick one-step requests. `/ai haiku` switches the chat to it; `python3 bin/chat-default-config-update.py PATH` on the server makes it the default at medium effort, with Terra as its fallback. Long multi-step jobs (sign-ins, forms, research) do better on Sonnet or Terra. A model call whose conversation is over 100K tokens costs 5x on Haiku; the chat compacts at 80K and stops reading at 95K, so it normally stays under that.
+- **The newest models (0.59.17, checked Dec 27):** Claude Sonnet 5.6, Opus 5.6, Haiku 5.5 and Fable 5.2; GPT-6.2 Sol, GPT-6.1 Terra and GPT-6.3 Astra. Sonnet and Opus think at medium effort unless you set another. If a 5.6 model refuses a request, the 5.5 one answers instead. An update moves the older choices once; an older model you pick later stays.
 - `/ai packets MODEL` and `/ai composer MODEL` set the model for missions and the Composer.
 - **Effort** (how hard a model thinks): `/effort low|medium|high|xhigh|max [MODEL]`; `/effort jobs LEVEL` for background tasks only; `/effort default`. A `/think` in the chat wins for the chat. Background tasks think at medium at most; heavy work and "research this…" run at high, and an effort you name for a task (`/job T-7 effort high`) wins.
 
@@ -23,7 +24,7 @@ since: 0.13.0
 - `/weblook N` caps page-vision checks per task (30 by default, at most 6 on one unchanged page); `/webextract AMOUNT` caps the daily budget for long-page answers.
 - `/gsearch cap N` and `/gsearch budget AMOUNT` cap Google Search.
 - `/webstats week` shows completion, approvals and cost per site.
-- The dashboard's **Usage** tab: cost per day, per source (your chat, background tasks, browser tasks, packets, calls, tests) and per model. A `*` marks an estimate from list prices: the gateway reports no cost for GPT-6.1 Terra or GPT-6.2 Sol, so their cost is estimated (cached input 5%, cache writes 125% of the input price, as the OpenAI console bills them). The provider consoles are the bill.
+- The dashboard's **Usage** tab: cost per day, per source (your chat, background tasks, browser tasks, packets, calls, tests) and per model. A `*` marks an estimate from list prices: the gateway reports no cost for the GPT models or for Claude 5.6, so their cost is estimated (cached input 5%, cache writes 125% of the input price). The provider consoles are the bill.
 
 ## Status
 Proven: model switching, effort, `/meter`. Browser tasks cost about 12 cents each in the live pilot ($4.72 for 40 tasks).

@@ -169,7 +169,7 @@ reports = v.setdefault('reports', {})
 if reports.get('includeTranscript') is not True:
     reports['includeTranscript'] = True; changes.append('call reports now include the transcript')
 # Nov 5 (0.7.1): the summary model is named explicitly (the main assistant's model), not inherited.
-main_model = ((c.get('agents') or {}).get('defaults') or {}).get('model', {}).get('primary') or 'anthropic/claude-sonnet-5-5'
+main_model = ((c.get('agents') or {}).get('defaults') or {}).get('model', {}).get('primary') or 'anthropic/claude-sonnet-5-6'
 if not reports.get('summaryModel'):
     reports['summaryModel'] = main_model; changes.append('call summaries use ' + main_model)
 if (v.get('responseTimeoutMs') or 30000) < 90000:

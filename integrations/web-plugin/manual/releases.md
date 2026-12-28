@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.59.17 | Dec 27 | Newest models: Sonnet 5.6, Opus 5.6, GPT-6.3 Astra |
 | 0.59.15 (worker 1.9.8) | Dec 27 | Long reviews go on in parts and no longer run out of room; downloads are in the library; Chrome's location and camera boxes as buttons |
 | 0.59.14 (worker 1.9.7) | Dec 27 | "Continue as YOU" is pressed; cookie banners accepted; no price limits; every website open (banks until you open them) |
 | 0.59.13 | Dec 27 | Ask for any file: it comes into this chat |
@@ -26,7 +27,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 | 0.59.3 (mail 0.9.17) | Dec 23 | Calls turn on on a new server; iCloud replies go out |
 | 0.59.2 (driver 0.48.1, worker 1.9.3, mail 0.9.16) | Dec 23 | Fixes from a new owner's install |
 | 0.59.1 (mail 0.9.15, voice 0.10.0) | Dec 22 | Calls and Google on a new server; orders by phone (`/callme`); calls in Spanish |
-| 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing; Outlook writing in one step |
+| 0.59.0 (driver 0.48.0, worker 1.9.2, mail 0.9.14) | Dec 22 | Faster browsing; Outlook in one step |
 | 0.58.9 | Dec 21 | One look; Settings › Appearance |
 | 0.58.8 (mail 0.9.13, voice 0.9.2) | Dec 21 | Spanish from the first step: installers, setup, dashboard |
 | 0.58.7 (mail 0.9.12, voice 0.9.1) | Dec 21 | Spanish: `/language es`, approval cards, web pages |

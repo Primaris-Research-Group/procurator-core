@@ -82,7 +82,7 @@ test('0.52.1: a pilot case reports its own blind line and the model use of its c
   if(m==='send'){sent.push(params.message);if(params.message==='LIVE PILOT p1 report')finish();return {};}
   if(m==='agent'){
    // the case's own conversation, a browser-task worker conversation, and somebody else's turn that must not be counted
-   hooks.llm_output({usage:{input:1000,output:200,cost:{total:0.02}},model:'anthropic/claude-sonnet-5-5'},{sessionKey:params.sessionKey});
+   hooks.llm_output({usage:{input:1000,output:200,cost:{total:0.02}},model:'anthropic/claude-sonnet-5-6'},{sessionKey:params.sessionKey});
    hooks.llm_output({usage:{input_tokens:400,output_tokens:100,costUsd:0.001},model:'anthropic/claude-haiku-5-5'},{sessionKey:'agent:main:webtask-0123456789abcdef'});
    hooks.llm_output({usage:{input:9999,output:9999,cost:{total:9}},model:'x'},{sessionKey:'agent:main:telegram:direct:1'});
    return {status:'ok',result:{payloads:[{text:'answer for '+params.sessionKey}]}};}

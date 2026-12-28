@@ -28,7 +28,7 @@ class CatalogTest(unittest.TestCase):
 
     def test_new_models_and_history(self):
         self.assertEqual(model_settings.REFS['sol'], 'openai/gpt-6.2-sol')
-        self.assertEqual(composer.MODELS['astra'], ('openai', 'gpt-6.2-astra', (8.0, 40.0), 'GPT-6.2 Astra'))
+        self.assertEqual(composer.MODELS['astra'], ('openai', 'gpt-6.3-astra', (8.0, 40.0), 'GPT-6.3 Astra'))
         self.assertEqual(composer.MODELS['fable'][1], 'claude-fable-5-2')
         # Usage recorded under older models still has a name on the dashboard.
         self.assertEqual(dashboard.MODEL_LABELS['openai/gpt-6.1-sol'], 'GPT-6.1 Sol')
@@ -38,7 +38,7 @@ class CatalogTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             s = model_settings.ModelSettings(Path(d) / 'model-settings.json')
             self.assertEqual(s.set('composer', 'astra')['composer'], 'astra')
-            self.assertEqual(s.describe()['composer']['label'], 'GPT-6.2 Astra')
+            self.assertEqual(s.describe()['composer']['label'], 'GPT-6.3 Astra')
             with self.assertRaises(ValueError):
                 s.set('packets', 'gpt-9')
         self.assertIn('fable', packets.MODELS)
@@ -46,10 +46,10 @@ class CatalogTest(unittest.TestCase):
     def test_a_broken_catalog_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / 'c.json'
-            f.write_text(json.dumps({'presets': {'opus': {'ref': 'anthropic/claude-opus-5-5'}}}))
+            f.write_text(json.dumps({'presets': {'opus': {'ref': 'anthropic/claude-opus-5-6'}}}))
             with self.assertRaises(ValueError):
                 model_catalog.load(f)
-            f.write_text(json.dumps({'presets': {'sonnet': {'ref': 'anthropic/claude-sonnet-5-5'}, 'x': {'ref': 'google/gemini'}}}))
+            f.write_text(json.dumps({'presets': {'sonnet': {'ref': 'anthropic/claude-sonnet-5-6'}, 'x': {'ref': 'google/gemini'}}}))
             with self.assertRaises(ValueError):
                 model_catalog.load(f)
 

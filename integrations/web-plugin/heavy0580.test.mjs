@@ -102,7 +102,7 @@ test('"run": the owner chose the API after being told; the task runs under its f
   const j = h.dw.get('T-1');
   assert.equal(j.status, 'done'); assert.equal(j.heavy.decided, 'run'); assert.equal(j.verify.status, 'pass');
   assert.ok(sessions(h.calls).includes('agent:main:deepwork-1-p1-l1'), 'helpers ran');
-  assert.ok(patches(h.calls).some(p => p[0] === 'agent:main:deepwork-1-l1' && p[1] === 'anthropic/claude-sonnet-5-5'));
+  assert.ok(patches(h.calls).some(p => p[0] === 'agent:main:deepwork-1-l1' && p[1] === 'anthropic/claude-sonnet-5-6'));
   assert.equal(h.broker.filter(b => b[0] === 'heavy_check').length, 1, 'the gate is not asked again');
   await assert.rejects(h.side.choose('T-1', 'run'), /this choice is for a task that stopped as heavy research/);
 });
@@ -210,7 +210,7 @@ test('finish: the owner\'s return starts one mid-tier session of the other famil
   assert.equal(r.id, 'T-1');
   assert.match(r.text, /^Kept as C1 on T-1: [\d,]+ characters, 2 findings\.\nCitation check: 3 pack items cited, 1 not in the pack \(S9\); 2 quoted passages, 1 not found in the cited record\.\nT-1: finishing here on Claude Sonnet \(the other model family than ChatGPT; at most \$0\.75\)/);
   await settle(h.dw);
-  assert.deepEqual(patches(h.calls).at(-1), ['agent:main:deepwork-1-l2', 'anthropic/claude-sonnet-5-5']);
+  assert.deepEqual(patches(h.calls).at(-1), ['agent:main:deepwork-1-l2', 'anthropic/claude-sonnet-5-6']);
   assert.equal(patches(h.calls).length, 2, 'two sessions in all: the collector and the finisher (no verifier, no open-items round)');
   const fin = h.broker.filter(b => b[0] === 'heavy_setup').at(-1)[1];
   assert.equal(fin.phase, 'finishing'); assert.equal(fin.app, 'chatgpt'); assert.equal(fin.spent, 0.21); assert.equal(fin.legs, 1);

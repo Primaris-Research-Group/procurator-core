@@ -23,8 +23,11 @@ const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 // 80,000 tokens every model call above that size rewrote the conversation to the prompt cache (Nov 26: 82% of the OpenAI bill).
 // The same values as bin/cache-config-update.py, which every deploy applies.
 export const OPENAI_CONTEXT_CAP = 130000;
+// 0.59.17: the pinned gateway is older than Claude 5.6 and would start it at high effort; Anthropic's own default is medium. So for these
+// models "the default" is written down (here, in applyEffort, and in bin/latest-models-config-update.py).
+export const EFFORT_NAMED = /^anthropic\/claude-(?:opus|sonnet)-5-6$/;
 export function paramsFor(ref) {
-  return providerOf(ref) === 'openai' ? {responsesServerCompaction: false, responsesCompactEndpoint: false} : {anthropicServerCompaction: true, anthropicCompactThreshold: 80000};
+  return providerOf(ref) === 'openai' ? {responsesServerCompaction: false, responsesCompactEndpoint: false} : {anthropicServerCompaction: true, anthropicCompactThreshold: 80000, ...(EFFORT_NAMED.test(ref) ? {thinking: 'medium'} : {})};
 }
 function presetFrom(name, e) {
   const openai = providerOf(e.ref) === 'openai';
@@ -33,7 +36,7 @@ function presetFrom(name, e) {
     note: [e.about, price ? `${money(price[0])} in / ${money(price[1])} out per million tokens` : 'price not in the catalog',
       Array.isArray(e.price_long) && e.long_over ? `${money(e.price_long[0])} / ${money(e.price_long[1])} for a reply whose conversation is over ${Math.round(e.long_over / 1000)}K tokens` : '',
       openai ? 'billed to your OpenAI account' : ''].filter(Boolean).join(' · '),
-    fallback: e.fallback || (e.ref === 'anthropic/claude-sonnet-5-5' ? 'anthropic/claude-opus-5-5' : 'anthropic/claude-sonnet-5-5'),
+    fallback: e.fallback || (/^anthropic\/claude-sonnet-/.test(e.ref) ? 'anthropic/claude-opus-5-6' : 'anthropic/claude-sonnet-5-6'),
     params: paramsFor(e.ref), ...(openai ? {runtime: 'openclaw'} : {}),
     efforts: Array.isArray(e.efforts) && e.efforts.length ? e.efforts.filter(x => EFFORTS.includes(x)) : EFFORTS.slice(),
     defaultEffort: e.provider_default_effort || null, ...(e.custom ? {custom: true} : {})};
@@ -149,6 +152,8 @@ export function patchFor(name, config, presets = PRESETS, env = process.env) {
   if (p.runtime && !entry.agentRuntime) entry.agentRuntime = {id: p.runtime};
   const fallbacks = fallbacksFor(p, presets, env);
   const patch = {agents: {entries: {main: {model: {primary: p.ref, fallbacks}}}, defaults: {models: {[p.ref]: entry}}}};
+  // 0.59.17: the model before this one, its first fallback, has to be on the gateway's list too.
+  if (/^anthropic\//.test(p.fallback) && !config?.agents?.defaults?.models?.[p.fallback] && !patch.agents.defaults.models[p.fallback]) patch.agents.defaults.models[p.fallback] = {params: paramsFor(p.fallback)};
   // An OpenAI fallback this box has not used needs its own entry (runtime and local compaction) and its context cap, as a primary does.
   const openaiRows = () => { const rows = config?.models?.providers?.openai?.models; return patch.models?.providers?.openai?.models || (Array.isArray(rows) ? rows : []); };
   for (const ref of fallbacks.slice(1)) {
@@ -400,6 +405,7 @@ export class ModelSwitch {
     if (!ref) return `Unknown model "${target}". Choices: ${Object.keys(all).join(', ')}.`;
     const p = all[this.nameOf(ref)];
     if (level !== 'default' && p && !p.efforts.includes(level)) return `${p.label} does not accept ${level} effort. It accepts: ${p.efforts.join(', ')}.`;
+    if (level === 'default' && EFFORT_NAMED.test(ref)) level = p?.defaultEffort || 'medium';
     const before = effortOf(config, ref) ?? 'default';
     if (before === level) return `${this.labelOf(ref)} already uses ${level === 'default' ? 'its default effort' : level + ' effort'}.`;
     if (this.pending) return 'Still applying an earlier change; try again in a minute.';
@@ -441,7 +447,7 @@ export class ModelSwitch {
 }
 
 // 0.24.0: two more choices, kept by the broker (web/model_settings.py) because the broker runs them:
-//   /ai composer MODEL  the Packet Composer (default Claude Sonnet 5.5)
+//   /ai composer MODEL  the Packet Composer (default Claude Sonnet)
 //   /ai packets MODEL   packet work sessions for packets WITHOUT their own Model line (default main = the chat's /ai model)
 // MODEL is a catalog name (model-catalog.json) or main. A packet's own Model line (/mission model NAME MODEL) always wins.
 export const SCOPES = {composer: 'Packet Composer', packets: 'Packet work sessions (packets without their own Model)'};

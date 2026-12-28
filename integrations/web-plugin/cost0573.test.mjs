@@ -32,7 +32,7 @@ function harness({script, plan = () => SETUP()} = {}) {
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c0573-'));
   dw = new DeepWork(dir, {store: memoryStore(), gateway, notify: async (m, k) => { sent.push([m, k]); }, check: async () => ({tainted: false, allowed: true}), startNoticeMs: 0, suggestHoldMs: 0});
-  const side = new AgentsSide({call, presets: PRESETS, env: {}, chatRef: () => 'anthropic/claude-sonnet-5-5'}); side.engine = dw; dw.agents = side;
+  const side = new AgentsSide({call, presets: PRESETS, env: {}, chatRef: () => 'anthropic/claude-sonnet-5-6'}); side.engine = dw; dw.agents = side;
   return {dw, calls, sent};
 }
 async function settle(dw) { for (let i = 0; i < 60 && dw.active.size; i++) await Promise.all([...dw.active.values()]); }
@@ -128,9 +128,9 @@ test('fix round text: edits, not a rewrite', async () => {
 });
 
 test('Gemini closes the chat\'s fallbacks only when its key is on the gateway, and gets its place on the model list', () => {
-  assert.deepEqual(fallbacksFor(PRESETS.terra, PRESETS, {ANTHROPIC_API_KEY: 'a'}), ['anthropic/claude-sonnet-5-5']);
-  assert.deepEqual(fallbacksFor(PRESETS.terra, PRESETS, {ANTHROPIC_API_KEY: 'a', GEMINI_API_KEY: 'g'}), ['anthropic/claude-sonnet-5-5', LAST_RESORT]);
-  assert.deepEqual(fallbacksFor(PRESETS.sonnet, PRESETS, {OPENAI_API_KEY: 'o', GEMINI_API_KEY: 'g'}), ['anthropic/claude-opus-5-5', PRESETS.sol.ref, LAST_RESORT]);
+  assert.deepEqual(fallbacksFor(PRESETS.terra, PRESETS, {ANTHROPIC_API_KEY: 'a'}), ['anthropic/claude-sonnet-5-6']);
+  assert.deepEqual(fallbacksFor(PRESETS.terra, PRESETS, {ANTHROPIC_API_KEY: 'a', GEMINI_API_KEY: 'g'}), ['anthropic/claude-sonnet-5-6', LAST_RESORT]);
+  assert.deepEqual(fallbacksFor(PRESETS.sonnet, PRESETS, {OPENAI_API_KEY: 'o', GEMINI_API_KEY: 'g'}), ['anthropic/claude-sonnet-5-5', PRESETS.sol.ref, LAST_RESORT]);
   const patch = patchFor('terra', {agents: {defaults: {models: {}}}}, PRESETS, {ANTHROPIC_API_KEY: 'a', GEMINI_API_KEY: 'g'});
   assert.deepEqual(patch.agents.defaults.models[LAST_RESORT], {alias: 'gflash'});
 });
