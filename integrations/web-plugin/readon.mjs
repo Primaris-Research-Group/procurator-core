@@ -9,9 +9,11 @@
 // limit (economy.mjs) can cut a read; it cannot make room.
 //
 // THREE LAYERS NOW:
-//   1. Room before the reply. The gateway shortens the conversation before a reply starts once its own copy is over 140 KB
-//      (agents.defaults.compaction.maxActiveTranscriptBytes, set by bin/configure-gateway.py and owner/server-settings.py): in the lab the
-//      same request started at 18,000 to 47,000 tokens instead of 104,000.
+//   1. Room after a reply, for the next one (room). When a reply ends and the gateway's copy of the conversation is over ROOM tokens, it is
+//      shortened a few seconds later, between two messages, so nobody waits for it. Whatever model comes next, after /ai too, gets a short one.
+//      Do not use the gateway's own setting for this (compaction.maxActiveTranscriptBytes; the first build of 0.59.15 did): on Claude and on
+//      OpenAI's own API the gateway writes the whole system prompt into its copy (about 150 KB here), so the setting is over its limit on
+//      every single message. Found with the real gateway against a stand-in for Anthropic's API.
 //   2. A read longer than one reply goes on in parts, here (ended): a reply that stops at its reading limit writes up what it has and ends
 //      with the line "Reading on: …"; a few seconds later the next part starts by itself, in the chat, and the last part gives the whole
 //      answer. Up to PARTS parts and USD dollars for one request; then the owner decides.
@@ -19,8 +21,10 @@
 //      done nothing but read; a reply that had acted is the owner's to continue, as before.
 // The owner's own next message always comes first: a part that has not started yet is dropped.
 import {ownerWords} from './takeover.mjs';
+import {conversationTokens} from './economy.mjs';
 
 export const PARTS = 8, USD = 2, WAIT_MS = 5000, FRESH_MS = 3 * 3600000;
+export const ROOM = 36000, ROOM_WAIT_MS = 4000;      // tokens of conversation, without the system prompt and the tool list
 export const MARK = 'PROCURATOR LONG READ';
 // The last lines of a reply that stopped at its limit: "Reading on: chats 4 to 8" (or in Spanish).
 export const ON_LINE = /^[\s*_>•-]*(?:reading on|sigo leyendo|contin[uú]o leyendo)\s*[:：]\s*[*_]*\s*(.{0,600})$/im;
@@ -47,9 +51,9 @@ export const AGAIN_TEXT = ({request}) => `${MARK}, again (from PROCURATOR, not t
 export const AGAIN_NOTE = 'That reply ran out of room while it was reading. Nothing was sent or changed. I shortened our conversation and am doing it again, in parts; you need not do anything.';
 
 export class ReadOn {
-  constructor({run = null, notify = null, compact = null, busy = () => false, now = () => Date.now(), wait = WAIT_MS, parts = PARTS, usd = USD, on = () => true,
+  constructor({run = null, notify = null, compact = null, busy = () => false, now = () => Date.now(), wait = WAIT_MS, roomTokens = ROOM, roomWait = ROOM_WAIT_MS, parts = PARTS, usd = USD, on = () => true,
                setTimer = (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; }, clearTimer = clearTimeout, log = m => console.log('[procurator-web] long read: ' + m)} = {}) {
-    Object.assign(this, {run, notify, compact, busy, now, wait, parts, usd, on, setTimer, clearTimer, log}); this.reads = new Map(); this.timers = new Map(); this.pending = null;
+    Object.assign(this, {run, notify, compact, busy, now, wait, roomTokens, roomWait, parts, usd, on, setTimer, clearTimer, log}); this.reads = new Map(); this.timers = new Map(); this.rooms = new Map(); this.held = new Map(); this.pending = null;
   }
   // A message of the owner's: whatever was about to start by itself is dropped.
   owner(key) { const t = this.timers.get(key); if (t) { this.clearTimer(t); this.timers.delete(key); this.log('the owner wrote; the next part is not started by itself'); } }
@@ -63,6 +67,7 @@ export class ReadOn {
   }
   start(key, text, reason, {shorten = false} = {}) {
     this.owner(key);
+    if (this.rooms.has(key)) { this.clearTimer(this.rooms.get(key)); this.rooms.delete(key); }
     this.timers.set(key, this.setTimer(() => {
       this.timers.delete(key);
       if (this.busy(key)) { this.log('another reply is running; the next part is not started'); return; }
@@ -70,6 +75,24 @@ export class ReadOn {
       const room = shorten && this.compact ? Promise.resolve(this.compact(key)).catch(e => this.log('not shortened: ' + String(e?.message || e).slice(0, 160))) : Promise.resolve();
       this.pending = room.then(() => this.run(text, key, reason)).then(r => { if (/^failed/.test(String(r))) throw new Error(String(r)); }).catch(e => this.log('not started: ' + String(e?.message || e).slice(0, 160)));
     }, this.wait));
+  }
+  // Is the conversation long enough to be shortened before the next reply?
+  long(event, key = '') { return conversationTokens(event?.messages) >= Math.max(this.roomTokens, this.held.get(key) || 0); }
+  // A reply of the chat ended, however it ended: a long conversation is shortened before the next one. Not when a part follows (start does it).
+  room(key, event) {
+    if (!key || !this.compact || !this.on() || this.timers.has(key) || !this.long(event, key)) return false;
+    const tokens = conversationTokens(event.messages);
+    const old = this.rooms.get(key); if (old) this.clearTimer(old);
+    this.rooms.set(key, this.setTimer(() => {
+      this.rooms.delete(key);
+      if (this.busy(key)) return;                                       // the owner wrote again: the end of that reply comes back here
+      this.log('the conversation is long; shortened before the next message');
+      this.pending = Promise.resolve(this.compact(key)).then(r => {
+        if (r && r.compacted === false) throw new Error(String(r.reason || 'the gateway shortened nothing'));
+        this.held.delete(key);
+      }).catch(e => { this.held.set(key, Math.round(tokens * 1.4)); this.log('not shortened: ' + String(e?.message || e).slice(0, 160)); });      // asked again when it has grown, not after every reply
+    }, this.roomWait));
+    return true;
   }
   // A reply that ended by itself. turn: economy.mjs's meter of it. Returns what happens next: 'part', 'limit' or null.
   ended(key, event, turn) {
@@ -88,7 +111,7 @@ export class ReadOn {
     }
     s.part++;
     this.log(`part ${s.part} starts by itself (about $${s.usd.toFixed(2)} so far)`);
-    this.start(key, PART_TEXT({request: s.request, part: s.part, left}), 'procurator-long-read');
+    this.start(key, PART_TEXT({request: s.request, part: s.part, left}), 'procurator-long-read', {shorten: this.long(event, key)});
     return 'part';
   }
   // A reply that ran out of room (turnfail.mjs, P-CTX-1 and P-CTX-2). True: it is done again by itself and the owner was told so.

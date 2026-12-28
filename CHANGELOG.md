@@ -8,7 +8,7 @@ Three failures of one evening. **Update the server, restart the assistant, then 
 
 **Long reviews**
 
-- **A reply no longer dies with "Context overflow" (P-CTX-1).** A review stopped after three reads because the conversation was full before it began: Claude shortens a long conversation on its own side and reports the short size, so the gateway's copy grew unseen, and after `/ai` the next model got it whole. The gateway now shortens the conversation before a reply starts, by the size of its own copy (`compaction.maxActiveTranscriptBytes`, 140 KB; it keeps the last 12,000 tokens as they are).
+- **A reply no longer dies with "Context overflow" (P-CTX-1).** A review stopped after three reads because the conversation was full before it began: Claude shortens a long conversation on its own side and reports the short size, so the gateway's copy grew unseen, and after `/ai` the next model got it whole. When a reply ends and the conversation is over about 36,000 tokens, PROCURATOR has the gateway shorten it before the next message (it keeps the last 12,000 tokens as they are).
 - **A read longer than one reply goes on in parts by itself** (`readon.mjs`). The reply that is full writes up what it has and ends with "Reading on: …"; the next part starts a few seconds later, and the last part gives the complete answer. Up to 8 parts or about $2 for one request, then you are asked. Your own next message comes first. `/budget read off` turns it off.
 - **A reply that still runs out of room is done again once, by itself,** after the conversation has been shortened, when it had only read. A reply that had acted is yours to continue, as before.
 

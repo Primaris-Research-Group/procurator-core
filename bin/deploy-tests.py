@@ -1278,8 +1278,9 @@ def section_b():
         # 0.59.15: files, the gateway's settings and the relay's rules on made-up values. No page is opened, nothing is read or sent.
         at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
         c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
-        room = ((((c.get('agents') or {}).get('defaults') or {}).get('compaction')) or {}).get('maxActiveTranscriptBytes')
-        expect(room, 'the gateway does not shorten a long conversation before a reply (agents.defaults.compaction.maxActiveTranscriptBytes)')
+        k = (((c.get('agents') or {}).get('defaults') or {}).get('compaction')) or {}
+        expect(str(k.get('maxActiveTranscriptBytes') or '').lower() != '140kb', 'the conversation would be shortened before every message (agents.defaults.compaction.maxActiveTranscriptBytes)')
+        expect('readOn.room(' in at('integrations/web-plugin/economy.mjs'), 'a long conversation is not shortened between two messages')
         expect('new ReadOn({' in at('integrations/web-plugin/index.mjs'), 'a long review does not go on by itself')
         expect(tool_allowed('web_save_file', 'procurator-web', c), 'the gateway does not allow web_save_file')
         expect("name:'webask'" in at('integrations/web-plugin/sites.mjs'), '/webask is missing')

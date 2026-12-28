@@ -412,6 +412,7 @@ export function registerEconomy(api, {budget, call, gateway = null, notify = nul
         else if (saved?.text && notify && event?.success !== false) setTimer(() => { void Promise.resolve(notify(saved.text, 'over:' + (saved.id || Date.now()))).catch(() => { }); }, offerMs);
       }
       if (readOn && t && !providerError(event)) { try { readOn.ended(key, event, t); } catch (e) { console.warn('[procurator-web] long read: ' + String(e?.message || e).slice(0, 160)); } }      // 0.59.15: a read longer than one reply goes on by itself
+      if (readOn) { try { readOn.room(key, event); } catch (e) { console.warn('[procurator-web] long read: ' + String(e?.message || e).slice(0, 160)); } }      // 0.59.15: a long conversation is shortened between two messages
       const rec = turnRecord(event, event?.runId ?? ctx?.runId ?? '');
       if (rec && call) await call('activity_report', rec).catch(() => { });
     } catch { } finally { if (ctx?.agentId === 'main' && sessionKind(key) === 'chat') budget.end(key); }

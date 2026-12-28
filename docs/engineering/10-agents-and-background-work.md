@@ -86,7 +86,7 @@ Research whose estimate is $2 or more (`/heavy limit`, $0.50 to $25) stops befor
 
 One model call holds a limited amount. Three layers keep a long review alive:
 
-1. **Room before the reply.** The gateway shortens the conversation before a reply once its own copy is over 140 KB (`agents.defaults.compaction.maxActiveTranscriptBytes`, with `keepRecentTokens` 12,000; `bin/configure-gateway.py`). Without it the copy grows unseen on a provider that shortens on its own side, and the next model after `/ai` gets it whole.
+1. **Room for the next reply.** When a reply ends and the gateway's copy of the conversation is over about 36,000 tokens (without the system prompt), PROCURATOR asks the gateway to shorten it a few seconds later (`sessions.compact`; the last 12,000 tokens stay as they are). Without it the copy grows unseen on a provider that shortens on its own side, and the next model after `/ai` gets it whole. Do not use the gateway's own `compaction.maxActiveTranscriptBytes` for this: on Claude and on OpenAI's API its copy holds the whole system prompt, so the limit is reached on every message.
 2. **Parts** (`web-plugin/readon.mjs`). At the reading limit (`economy.mjs`) a reply writes up what it has and ends with "Reading on: …". The next part starts by itself after five seconds, with the owner's request and what is left; the last part writes the complete answer. Up to 8 parts or about $2 for one request. The owner's own message drops a part that has not started.
 3. **Once more.** A reply that still fails with P-CTX-1 or P-CTX-2 and had only read is done again once, after `sessions.compact`. A reply that had acted is never repeated.
 
