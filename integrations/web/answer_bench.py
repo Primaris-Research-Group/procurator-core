@@ -5,7 +5,7 @@ the owner read it. This module grades one answer against:
   1. General checks in code, for every answer: a dead end on a drafting request, a deadline left vague, PROCURATOR's internal
      names in the owner's text, and items left "not verified".
   2. The case's own patterns: text that must appear and text that must not.
-  3. The case's rubric lines, judged by a model (Sonnet 5.5, forced tool call). Skipped for health-labeled answers and when no
+  3. The case's rubric lines, judged by a model (Sonnet 5.6, one tool call). Skipped for health-labeled answers and when no
      key is set; the code checks still run.
 
 Cases. Shipped cases (bench/answers/*.json) use public facts only and carry a good and a bad sample answer, so the checks
@@ -22,11 +22,12 @@ import sys
 import time
 from contextlib import closing
 from pathlib import Path
+import claude_api
 
 from agent_select import fence
 from answer_route import tool_call
 
-JUDGE_MODEL = 'claude-sonnet-5-5'
+JUDGE_MODEL = claude_api.SONNET
 CASE_DIR = Path(__file__).resolve().parent / 'bench' / 'answers'
 DRAFTING = re.compile(r'\b(draft|write|prepare|compose|letter|reply|respond|appeal|memo|statement|rebuttal|email)\b', re.I)
 DEAD_END = re.compile(r"\b(?:can(?:'|’)?t|cannot|could ?n(?:'|’)?t|could not|unable to|not able to)\s+(?:yet\s+)?(?:draft|write|prepare|complete|produce|finish|do)\b", re.I)

@@ -32,8 +32,8 @@ def usage_doc(today):
                        'tasks': {'calls': 3, 'input': 1500, 'output': 500, 'cacheRead': 120000, 'cacheWrite': 25000, 'cost': 0.4},
                        'browser': {'calls': 1, 'input': 500, 'output': 100, 'cacheRead': 20000, 'cacheWrite': 5000, 'cost': 0.1}},
                 'by_model': {'gpt-6.1-terra': {'calls': 2, 'input': 1000, 'output': 300, 'cacheRead': 60000, 'cacheWrite': 10000, 'cost': 0, 'est': 0.2},
-                             'claude-sonnet-5-5': {'calls': 4, 'input': 2000, 'output': 600, 'cacheRead': 140000, 'cacheWrite': 30000, 'cost': 0.5}},
-                'model': 'claude-sonnet-5-5'},
+                             'claude-sonnet-5-6': {'calls': 4, 'input': 2000, 'output': 600, 'cacheRead': 140000, 'cacheWrite': 30000, 'cost': 0.5}},
+                'model': 'claude-sonnet-5-6'},
         # written before 0.56.0: no by_model (shown under the day's last model, and the page says so)
         '2000-01-01': {'total': {'calls': 1, 'input': 1, 'output': 1, 'cacheRead': 0, 'cacheWrite': 0, 'cost': 0}, 'model': 'gpt-6.1-terra'}}}
 
@@ -80,11 +80,11 @@ class UsageTests(Base):
         doc['days'][dashboard.day_key(time.time() - 86400)] = doc['days'].pop('2000-01-01')
         self.write_usage(doc)
         u = self.dash.usage(14)
-        self.assertEqual(set(u['by_model']), {'gpt-6.1-terra', 'claude-sonnet-5-5'})
-        self.assertEqual(u['by_model']['claude-sonnet-5-5']['calls'], 4)
+        self.assertEqual(set(u['by_model']), {'gpt-6.1-terra', 'claude-sonnet-5-6'})
+        self.assertEqual(u['by_model']['claude-sonnet-5-6']['calls'], 4)
         self.assertEqual(u['by_model']['gpt-6.1-terra']['calls'], 3)          # 2 today + 1 from the old day, under its last model
         self.assertEqual(u['model_days_approx'], 1)
-        self.assertEqual(u['models']['claude-sonnet-5-5'], 2000 + 140000 + 30000 + 600)   # cached tokens count (they were left out)
+        self.assertEqual(u['models']['claude-sonnet-5-6'], 2000 + 140000 + 30000 + 600)   # cached tokens count (they were left out)
         page = self.dash.page_usage()
         self.assertIn('recorded before the per-model split', page)
         self.assertIn('In (with cache)', page)

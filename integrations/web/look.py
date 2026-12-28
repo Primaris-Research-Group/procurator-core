@@ -15,10 +15,11 @@ import re
 import time
 import urllib.request
 import uuid
+import claude_api
 
 from task_policy import classify_target, space
 
-LOOK_MODEL = 'claude-sonnet-5-5'        # on-demand web_look
+LOOK_MODEL = claude_api.SONNET             # on-demand web_look
 AUTO_MODEL = 'claude-haiku-5-5'         # automatic checks
 OPENAI_MODEL = 'gpt-6.1-terra'          # fallback when there is no Anthropic key or Anthropic fails (plan decision 2)
 PRICES = {LOOK_MODEL: (2.0, 10.0), AUTO_MODEL: (1.0, 5.0), OPENAI_MODEL: (1.0, 5.0)}   # USD per million tokens (estimates; see models.mjs)
@@ -94,15 +95,12 @@ def image_type(image_b64):
     return None
 
 
-def vision_call(key, model, image_b64, marks, question, timeout=40, prompt=None, media_type='image/jpeg'):
+def vision_call(key, model, image_b64, marks, question, timeout=60, prompt=None, media_type='image/jpeg'):
     listing = '\n'.join('%s: %s %s "%s"' % (m['ref'], m.get('tag', ''), m.get('type', ''), m.get('label', '')) for m in marks[:80])
     body = {'model': model, 'max_tokens': 900, 'messages': [{'role': 'user', 'content': [
         {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': image_b64}},
         {'type': 'text', 'text': (prompt or PROMPT) + '\n\nMarked controls:\n' + (listing or '(none)') + '\n\nQUESTION: ' + question[:500]}]}]}
-    req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(),
-        headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = json.load(r)
+    out = claude_api.post(key, body, timeout, opener=urllib.request.urlopen)
     raw = ''.join(b.get('text', '') for b in out.get('content', []) if b.get('type') == 'text')
     m = re.search(r'\{.*\}', raw, re.S)
     return (json.loads(m.group(0)) if m else {'answer': raw[:600]}), _cost(model, out.get('usage') or {})
@@ -132,10 +130,7 @@ def caption_call(key, model, image_b64, mime, timeout=60):
     body = {'model': model, 'max_tokens': 900, 'messages': [{'role': 'user', 'content': [
         {'type': 'image', 'source': {'type': 'base64', 'media_type': mime, 'data': image_b64}},
         {'type': 'text', 'text': CAPTION_PROMPT}]}]}
-    req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(),
-        headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = json.load(r)
+    out = claude_api.post(key, body, timeout, opener=urllib.request.urlopen)
     return ''.join(b.get('text', '') for b in out.get('content', []) if b.get('type') == 'text').strip(), _cost(model, out.get('usage') or {})
 
 
@@ -156,10 +151,7 @@ def document_call(key, model, images, prompt=DOC_PROMPT, timeout=120):
     """A full reading of one picture, given as 1-2 (base64, mime) pieces. Plain text back, cost in USD."""
     content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': m, 'data': b}} for b, m in images] + [{'type': 'text', 'text': prompt}]
     body = {'model': model, 'max_tokens': 3000, 'messages': [{'role': 'user', 'content': content}]}
-    req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=json.dumps(body).encode(),
-        headers={'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = json.load(r)
+    out = claude_api.post(key, body, timeout, opener=urllib.request.urlopen)
     return ''.join(b.get('text', '') for b in out.get('content', []) if b.get('type') == 'text').strip(), _cost(model, out.get('usage') or {})
 
 
@@ -269,7 +261,7 @@ class Look:
             a = False
         o = bool(self._openai())
         if a:
-            return 'available (Anthropic: Sonnet 5.5 on demand, Haiku 5.5 automatic%s)' % ('; OpenAI as fallback' if o else '')
+            return 'available (Anthropic: Sonnet 5.6 on demand, Haiku 5.5 automatic%s)' % ('; OpenAI as fallback' if o else '')
         return 'available (OpenAI %s only; no Anthropic key)' % OPENAI_MODEL if o else 'OFF (no ANTHROPIC_API_KEY or OPENAI_API_KEY in the server .env)'
 
     def available(self):

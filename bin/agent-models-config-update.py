@@ -31,9 +31,11 @@ import shutil
 import sys
 import time
 
-MODELS = {
-    'anthropic/claude-sonnet-5-5': {'alias': 'sonnet', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000}},
-    'anthropic/claude-opus-5-5': {'alias': 'opus', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 60000}},
+MODELS = {       # 0.59.17: Sonnet 5.6 and Opus 5.6; the 5.5 ones stay listed behind them (bin/latest-models-config-update.py moves the choices)
+    'anthropic/claude-sonnet-5-6': {'alias': 'sonnet', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000, 'thinking': 'medium'}},
+    'anthropic/claude-opus-5-6': {'alias': 'opus', 'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 60000, 'thinking': 'medium'}},
+    'anthropic/claude-sonnet-5-5': {'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 80000}},
+    'anthropic/claude-opus-5-5': {'params': {'cacheRetention': 'short', 'anthropicServerCompaction': True, 'anthropicCompactThreshold': 60000}},
 }
 # 0.57.8 (the server's record of browser task 4b2df8d2, Dec 13: "worker on claude-haiku-5-5 failed: model not allowed"): the
 # routine-step worker of a browser task (/webspeed, on by default) is a session of the main agent too, on Haiku unless the owner
@@ -61,7 +63,7 @@ def apply(c):
         if ref in models:
             continue
         e = json.loads(json.dumps(entry))
-        if e.get('alias') in taken:        # an alias the owner already gave another model stays theirs
+        if e.get('alias') and e['alias'] in taken:        # an alias the owner already gave another model stays theirs
             e.pop('alias')
         models[ref] = e
         apply._added.add(ref)
@@ -113,7 +115,7 @@ def effective_allow(c, agent='main'):
     return None
 
 
-PREFERRED_FALLBACK = ('openai/gpt-6.2-sol', 'openai/gpt-6.1-terra', 'anthropic/claude-sonnet-5-5')
+PREFERRED_FALLBACK = ('openai/gpt-6.2-sol', 'openai/gpt-6.1-terra', 'anthropic/claude-sonnet-5-6', 'anthropic/claude-sonnet-5-5')
 
 
 def cross_provider_fallback(c):
@@ -143,13 +145,14 @@ def self_test():
                                            'models': {'anthropic/claude-sonnet-5-5': {'alias': 'sonnet', 'params': {'cacheRetention': 'long'}}}}}})
     m = c['agents']['defaults']['models']
     assert m['anthropic/claude-sonnet-5-5'] == {'alias': 'sonnet', 'params': {'cacheRetention': 'long'}}, 'an existing entry is never changed'
-    assert m['anthropic/claude-opus-5-5']['alias'] == 'opus' and ch == ['agents.defaults.models.anthropic/claude-opus-5-5: added (alias opus)'], ch
+    assert m['anthropic/claude-opus-5-6']['alias'] == 'opus' and len(ch) == 3 and 'agents.defaults.models.anthropic/claude-opus-5-6: added (alias opus)' in ch, ch
+    assert 'alias' not in m['anthropic/claude-sonnet-5-6'] and 'alias' not in m['anthropic/claude-opus-5-5'], 'an alias in use is not taken'
     assert c['agents']['defaults']['model'] == {'primary': 'anthropic/claude-sonnet-5-5'}, 'the main model is never changed'
     assert apply(c)[1] == [], 'idempotent'
     c2, ch2 = apply({})
-    assert set(c2['agents']['defaults']['models']) == set(MODELS) and len(ch2) == 2, ch2
+    assert set(c2['agents']['defaults']['models']) == set(MODELS) and len(ch2) == len(MODELS), ch2
     c3, _ = apply({'agents': {'defaults': {'models': {'openai/gpt-6.1-terra': {'alias': 'opus'}}}}})
-    assert 'alias' not in c3['agents']['defaults']['models']['anthropic/claude-opus-5-5'], 'an alias in use is not taken'
+    assert 'alias' not in c3['agents']['defaults']['models']['anthropic/claude-opus-5-6'], 'an alias in use is not taken'
     assert 'openai/gpt-6.1-terra' in c3['agents']['defaults']['models'], 'nothing is removed'
     # The chat's fallbacks: all on Anthropic, and the box already uses an OpenAI model -> one OpenAI fallback is added, once.
     box = {'agents': {'entries': {'main': {'model': {'primary': 'anthropic/claude-sonnet-5-5', 'fallbacks': ['anthropic/claude-opus-5-5']}}},
@@ -166,7 +169,7 @@ def self_test():
     pol = {'agents': {'defaults': {'models': {'anthropic/claude-sonnet-5-5': {}}},
                       'entries': {'main': {'modelPolicy': {'allow': ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol']}}, 'phone': {'model': 'anthropic/claude-sonnet-5-5'}}}}
     c5, ch5 = apply(pol)
-    assert c5['agents']['entries']['main']['modelPolicy']['allow'] == ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol', 'anthropic/claude-sonnet-5-5', 'anthropic/claude-opus-5-5', 'anthropic/claude-haiku-5-5'], ch5
+    assert c5['agents']['entries']['main']['modelPolicy']['allow'] == ['openai/gpt-6.1-terra', 'openai/gpt-6.2-sol', *MODELS, 'anthropic/claude-haiku-5-5'], ch5
     assert 'anthropic/claude-haiku-5-5' not in c5['agents']['defaults']['models'], 'the worker model is allowed, not added to the catalog'
     assert 'modelPolicy' not in c5['agents']['entries']['phone'] and 'modelPolicy' not in c5['agents']['defaults'], 'a policy is never created'
     assert effective_allow(c5) == c5['agents']['entries']['main']['modelPolicy']['allow'] and not [x for x in apply(c5)[1] if 'modelPolicy' in x], 'idempotent'

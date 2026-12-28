@@ -25,10 +25,11 @@ export function readUsage(u){
 // reads were 10% and OpenAI writes 100%, and OpenAI's cache writes were most of its bill (Terra: $200.58 of $311.70 in 30 days).
 // Only the meter and the dashboard use estimates: task and packet budgets still count what the gateway reports.
 // 0.57.5: Haiku 5.5 costs 5x for a model call whose prompt is over 100K tokens (price_long, long_over in model-catalog.json).
-let PRICES=null,CACHE=null,LONG=null;
+let PRICES=null,CACHE=null,LONG=null,READS=null;
 export function priceOf(model,catalog=null){
- if(!PRICES||catalog){PRICES=new Map();LONG=new Map();CACHE=null;try{const c=catalog||JSON.parse(fs.readFileSync(new URL('./model-catalog.json',import.meta.url),'utf8'));
+ if(!PRICES||catalog){PRICES=new Map();LONG=new Map();READS=new Map();CACHE=null;try{const c=catalog||JSON.parse(fs.readFileSync(new URL('./model-catalog.json',import.meta.url),'utf8'));
   for(const group of [c.presets,c.agent_models])for(const v of Object.values(group||{}))if(v?.ref&&Array.isArray(v.price)&&v.price.length===2){PRICES.set(v.ref,v.price);PRICES.set(v.ref.split('/').pop(),v.price);
+   if(v.cache_read>0&&v.cache_read<=1)for(const k of [v.ref,v.ref.split('/').pop()])READS.set(k,v.cache_read);      // 0.59.17: the model's own
    if(Array.isArray(v.price_long)&&v.price_long.length===2&&v.long_over>0)for(const k of [v.ref,v.ref.split('/').pop()])LONG.set(k,{over:v.long_over,price:v.price_long});}
   if(c.cache_pricing&&typeof c.cache_pricing==='object')CACHE=c.cache_pricing;}catch{}}
  const m=String(model||'');return PRICES.get(m)||PRICES.get(m.split('/').pop())||null;
@@ -41,7 +42,8 @@ export function providerOf(model){
 export function cacheRates(model){
  priceOf(model);const c=CACHE||{},d={read:0.1,write:1,...(c.default||{})},p=c[providerOf(model)]||{};
  const ok=v=>Number.isFinite(v)&&v>=0&&v<=4;
- return {read:ok(p.read)?p.read:d.read,write:ok(p.write)?p.write:d.write};
+ const m=String(model||''),own=READS?.get(m)??READS?.get(m.split('/').pop());
+ return {read:own??(ok(p.read)?p.read:d.read),write:ok(p.write)?p.write:d.write};
 }
 export function longPrice(model){priceOf(model);const m=String(model||'');return LONG?.get(m)||LONG?.get(m.split('/').pop())||null;}
 export function estimateCost(u,model){

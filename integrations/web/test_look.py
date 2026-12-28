@@ -57,7 +57,7 @@ class LookTests(unittest.TestCase):
 
     def test_look_returns_text_only_with_known_refs_and_targets(self):
         out = self.b.call('look', {'id': self.s['id'], 'question': 'Where is Thursday?'})
-        self.assertEqual(out['answer'], 'A calendar of dates.'); self.assertEqual(out['model'], 'claude-sonnet-5-5')
+        self.assertEqual(out['answer'], 'A calendar of dates.'); self.assertEqual(out['model'], 'claude-sonnet-5-6')
         self.assertEqual([r['ref'] for r in out['refs_seen']], ['e1'])            # invented refs are dropped
         self.assertEqual(out['unlisted_targets'][0]['target'], 't1')
         self.assertNotIn('image', json.dumps(out)); self.assertNotIn('aGVsbG8=', json.dumps(out))

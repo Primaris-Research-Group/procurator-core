@@ -41,7 +41,7 @@ function harness({script, plan = () => SETUP(), broker = () => undefined, tainte
   };
   dw = new DeepWork(fs.mkdtempSync(path.join(os.tmpdir(), 'quality-')), {store: memoryStore(), gateway, notify: async (m, k) => { sent.push([m, k]); },
     check: async text => ({tainted: tainted(text), allowed: !tainted(text), label_kinds: tainted(text) ? ['health'] : []})});
-  const side = new AgentsSide({call, presets: PRESETS, env: {}, chatRef: () => 'anthropic/claude-sonnet-5-5'}); side.engine = dw; dw.agents = side; dw.gate = gate;
+  const side = new AgentsSide({call, presets: PRESETS, env: {}, chatRef: () => 'anthropic/claude-sonnet-5-6'}); side.engine = dw; dw.agents = side; dw.gate = gate;
   return {dw, calls, sent, asked, call};
 }
 async function settle(dw) { for (let i = 0; i < 80 && dw.active.size; i++) await Promise.all([...dw.active.values()]); }

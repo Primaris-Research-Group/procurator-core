@@ -2,6 +2,22 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.17 — 2026-12-27 — the newest models: Claude Sonnet 5.6 and Opus 5.6, GPT-6.3 Astra (web 0.59.17, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+**Update the server and restart the assistant.** Built on 0.59.15. (0.59.16 is the number of the iCloud connector, a separate draft.)
+
+**Models** (checked Dec 27 on the makers' own pages)
+
+- **Claude Sonnet 5.5 becomes 5.6 and Opus 5.5 becomes 5.6** (Dec 21), **GPT-6.2 Astra becomes 6.3 Astra** (Dec 11). Same prices. Claude Haiku 5.5, Claude Fable 5.2, GPT-6.2 Sol, GPT-6.1 Terra and the realtime voice 2.1 are still the newest of their kind.
+- **Each server's choices are moved once** (`bin/latest-models-config-update.py`): the chat's model and fallbacks, the gateway's default, the allow lists, call summaries. Your `/effort` goes along. An older model picked later with `/ai` stays. The phone agent keeps Sonnet 5.5: 5.6 always thinks first, and on a live call that is a pause.
+- **Claude 5.6 refuses requests that 5.5 took:** a tool it is forced to use, thinking switched off, sampling settings, an edited history. All direct calls go through `claude_api.py`, which writes them the way 5.6 takes them.
+- **The model before it stands behind each new Claude.** If 5.6 refuses a request, 5.5 answers: in the chat, in background tasks and their checks (for six hours), and in every direct call.
+- Sonnet 5.6 and Opus 5.6 run at medium effort, Anthropic's own default; the pinned gateway would start them at high. The meter knows their cache price (5% of input).
+
+**Tests:** the complete plugin on the pinned gateway 2026.10.9 against a stand-in for Anthropic's API that enforces the 5.6 migration guides: replies with tools, a second and a later message (all earlier thinking kept, nothing dropped), a background task with its check, `/ai opus` and back, a long conversation shortened once, a message that arrives meanwhile, and all of it again with 5.6 closed.
+
+**Not proven before the update:** a call to the real Claude 5.6. The deployment test makes the first ones on your server: one small question each to Sonnet 5.6 and Opus 5.6 (check E05b, under one cent).
+
 ## 0.59.15 — 2026-12-27 — a long review goes on by itself, what the browser downloads is in the library, and Chrome's own boxes come to the chat (web 0.59.15, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
 
 Three failures of one evening. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.8): downloads and permission boxes travel with it. The long reviews need only the server.

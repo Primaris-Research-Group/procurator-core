@@ -9,7 +9,7 @@ sandbox's mock pages. Pages: signin_bench_pages.py and browser_tests/signin_fixt
   python3 signin_bench.py              no model: each case's reference answer goes through the same checks a model's answer
                                        gets (signin_agent.check, signin_map.build_from_agent, the machine's press rules). This
                                        proves the deterministic layer accepts the right reading of every real page.
-  python3 signin_bench.py --live       the real agent (Haiku 5.5, then Sonnet 5.5 when needed) answers every case; each answer is
+  python3 signin_bench.py --live       the real agent (Haiku 5.5, then Sonnet 5.6 when needed) answers every case; each answer is
                                        scored against the acceptable answers. Needs the Anthropic key: ANTHROPIC_API_KEY, or run
                                        it on the droplet where PROCURATOR keeps its key (same reader as look.py).
   --only NAME[,NAME]   --json FILE (write the full report)   --repeat N (live: ask N times, to see how steady it is)

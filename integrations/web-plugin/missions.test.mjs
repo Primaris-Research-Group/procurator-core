@@ -91,19 +91,19 @@ test('phase 3: the tick carries the packet brief; a packet with its own model ru
 test('phase 3 / 0.24.3: packetRunner selects the model on the packet session (sessions.patch), never by agent overrides',async()=>{
  const g=[];let reply='Step MAIN/s1 done: confirmation 88213.';
  const gateway=async(method,params)=>{g.push([method,params]);return method==='agent'?{status:'ok',result:{payloads:[{text:reply}]}}:{};};
- const run=packetRunner(gateway,{opus:{ref:'anthropic/claude-opus-5-5',label:'Claude Opus 5.5'}},async()=>({}),{quickMs:50});
+ const run=packetRunner(gateway,{opus:{ref:'anthropic/claude-opus-5-6',label:'Claude Opus 5.6'}},async()=>({}),{quickMs:50});
  assert.equal(await run('TICK',{mission:'sb',model:'opus'}),'accepted');
  await new Promise(r=>setTimeout(r,10));
- assert.deepEqual(g[0],['sessions.patch',{key:'agent:main:mission-sb',model:'anthropic/claude-opus-5-5'}]);
+ assert.deepEqual(g[0],['sessions.patch',{key:'agent:main:mission-sb',model:'anthropic/claude-opus-5-6'}]);
  const agent=g.find(x=>x[0]==='agent')[1];
  assert.equal(agent.sessionKey,'agent:main:mission-sb');assert.equal(agent.provider,undefined);assert.equal(agent.model,undefined);assert.equal(agent.deliver,false);
- assert.match(g.find(x=>x[0]==='send')[1].message,/^Packet sb \(Claude Opus 5.5\):\nStep MAIN\/s1 done/);
- const refused=packetRunner(async m=>{if(m==='sessions.patch')throw new Error('model not allowed');return {};},{opus:{ref:'anthropic/claude-opus-5-5'}},async()=>({}),{quickMs:50});
+ assert.match(g.find(x=>x[0]==='send')[1].message,/^Packet sb \(Claude Opus 5.6\):\nStep MAIN\/s1 done/);
+ const refused=packetRunner(async m=>{if(m==='sessions.patch')throw new Error('model not allowed');return {};},{opus:{ref:'anthropic/claude-opus-5-6'}},async()=>({}),{quickMs:50});
  assert.equal(await refused('TICK',{mission:'sb',model:'opus'}),'failed: model selection refused (model not allowed)');
  g.length=0;reply='NO_REPLY';await run('TICK',{mission:'sb',model:'opus'});await new Promise(r=>setTimeout(r,10));
  assert.ok(!g.some(x=>x[0]==='send'),'NO_REPLY sends nothing');
  assert.match(await run('TICK',{mission:'sb',model:'gpt-9'}),/unknown model/);
- const bad=packetRunner(async m=>{if(m==='agent')throw new Error('unknown method agent');return {};},{opus:{ref:'anthropic/claude-opus-5-5'}},async()=>({}),{quickMs:50});
+ const bad=packetRunner(async m=>{if(m==='agent')throw new Error('unknown method agent');return {};},{opus:{ref:'anthropic/claude-opus-5-6'}},async()=>({}),{quickMs:50});
  assert.match(await bad('TICK',{mission:'sb',model:'opus'}),/failed: unknown method/);
 });
 
@@ -131,8 +131,8 @@ test('every mission tool is declared in the plugin manifest (the gateway refuses
 test('phase 3 (Nov 6): an accepted packet run is waited for, not logged as failed',async()=>{
  const calls=[],logs=[];
  const gateway=async(m,p)=>{calls.push([m,p]);if(m==='agent')return {runId:'r9',status:'accepted'};if(m==='agent.wait')return {status:'ok',terminalReply:{text:'Filed the NJ request.'}};return {};};
- const run=packetRunner(gateway,{opus:{ref:'anthropic/claude-opus-5-5',label:'Claude Opus 5.5'}},async(a,x)=>{logs.push([a,x]);return {};},{quickMs:5});
+ const run=packetRunner(gateway,{opus:{ref:'anthropic/claude-opus-5-6',label:'Claude Opus 5.6'}},async(a,x)=>{logs.push([a,x]);return {};},{quickMs:5});
  await run('TICK',{mission:'bg',model:'opus'});await new Promise(r=>setTimeout(r,20));
- assert.equal(calls.find(c=>c[0]==='send')[1].message,'Packet bg (Claude Opus 5.5):\nFiled the NJ request.');assert.equal(logs.length,0);
+ assert.equal(calls.find(c=>c[0]==='send')[1].message,'Packet bg (Claude Opus 5.6):\nFiled the NJ request.');assert.equal(logs.length,0);
 });
 

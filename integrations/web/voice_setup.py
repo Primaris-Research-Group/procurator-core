@@ -96,7 +96,7 @@ def _owner_language(path):
 
 
 def main_model(config):
-    return (((config.get('agents') or {}).get('defaults') or {}).get('model') or {}).get('primary') or 'anthropic/claude-sonnet-5-5'
+    return (((config.get('agents') or {}).get('defaults') or {}).get('model') or {}).get('primary') or 'anthropic/claude-sonnet-5-6'
 
 
 def build(current, line, cell, public_base, root, owner_file=None, log=None):

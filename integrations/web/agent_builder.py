@@ -21,6 +21,7 @@ import re
 import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor
+import claude_api
 
 import agent_profiles as ap
 
@@ -195,7 +196,7 @@ class Builder:
         msgs = json.loads(r['messages'] or '[]')
         draft = json.loads(r['draft'] or '{}')
         msgs.append({'role': 'user', 'content': message})
-        model = (ap.models().get(SESSION_MODEL) or {}).get('id') or 'claude-sonnet-5-5'
+        model = (ap.models().get(SESSION_MODEL) or {}).get('id') or claude_api.SONNET
         question, summary, status, asked = None, None, 'open', r['questions']
         for _ in range(MAX_STEPS_PER_TURN):
             out = self.caller(key, system_text(self.agents) + '\n\nThe draft so far:\n' + json.dumps(draft, sort_keys=True)[:6000], msgs, TOOLS, model=model)

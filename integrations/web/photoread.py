@@ -7,7 +7,7 @@ totals but "couldn't reliably read" the invoice numbers and service dates, so it
 Now library_read of a picture returns a full reading made the first time it is asked for, then kept:
   - text recognition (tesseract, the same OCR the server runs on scanned PDFs; Telegram photos are at most 1280 px, so a small
     picture is enlarged first when Pillow is present);
-  - a careful vision read of the document (Sonnet 5.5, look.DOC_PROMPT) that writes [unreadable] instead of guessing a digit; a tall
+  - a careful vision read of the document (Sonnet 5.6, look.DOC_PROMPT) that writes [unreadable] instead of guessing a digit; a tall
     or very large picture goes in two overlapping halves, so small print keeps its detail (needs Pillow);
   - a line telling the assistant to ask for the picture again as a File or a PDF when what it needs is unreadable.
 Daily limits: library.TRANSCRIBE_DAILY_IMAGES and TRANSCRIBE_DAILY_USD. Over them, or with no vision key, the caption and the OCR

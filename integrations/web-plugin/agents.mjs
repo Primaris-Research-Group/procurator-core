@@ -35,6 +35,11 @@ export function providerProblem(text, fallback = null) {
   if (!PROVIDER_NAMES[provider]) return null;
   return {provider, kind: credit ? 'credit' : 'key', name: PROVIDER_NAMES[provider], why: credit ? 'the account is out of credit' : 'its API key was refused'};
 }
+// 0.59.17: the provider refused the request itself, not the account: what a brand-new model may do to a gateway older than it (Claude 5.6 and
+// OpenClaw 2026.10.9). The model before it answers then, for STEP_BACK_MS (the chat has the same through its first fallback).
+const REFUSED_RE = /LLM request rejected|invalid_request_error|not_found_error|is not supported for this model|bound to a different conversation/i;
+export const requestRefused = text => REFUSED_RE.test(String(text || '')) && !providerProblem(text, 'anthropic');
+export const STEP_BACK_MS = 6 * 3600000;
 export const PROVIDER_DOWN_MS = 15 * 60000, PROVIDER_NOTICE_MS = 6 * 3600000;
 // What stands in for a model whose provider is unavailable, best first (owner decision, Dec 7: non-health tasks may run on the
 // other provider). Then the chat's own model, then any model that can run.
@@ -48,7 +53,8 @@ export function agentModels(presets, file = CATALOG_URL) {
   const out = {};
   for (const [k, p] of Object.entries(presets || {})) out[k] = {ref: p.ref, label: p.label || k, efforts: p.efforts || EFFORTS, needs: null};
   try {
-    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8')), old = raw.legacy_labels || {};
+    for (const [k, p] of Object.entries(presets || {})) if (p.fallback && old[p.fallback] && familyOf(p.fallback) === familyOf(p.ref)) out[k].before = {ref: p.fallback, label: old[p.fallback]};      // 0.59.17
     for (const [k, e] of Object.entries(raw.agent_models || {})) {
       if (/^[a-z][a-z0-9]{1,15}$/.test(k) && /^(anthropic|openai|google)\/[A-Za-z0-9._-]{3,80}$/.test(e?.ref || ''))
         out[k] = {ref: e.ref, label: e.label || k, efforts: Array.isArray(e.efforts) && e.efforts.length ? e.efforts : EFFORTS, needs: e.needs || null};
@@ -64,11 +70,12 @@ export function clampEffort(effort, accepted) {
 }
 
 export class AgentsSide {
-  constructor({call, presets, env = process.env, chatRef = () => 'anthropic/claude-sonnet-5-5', now = () => Date.now()} = {}) {
+  constructor({call, presets, env = process.env, chatRef = () => '', now = () => Date.now()} = {}) {
     Object.assign(this, {call, env, chatRef, now});
     this.models = agentModels(presets);
     this.engine = null;
     this.allowedRefs = null;   // 0.56.3: the gateway's model allowlist (agents.defaults.models); null = not read yet, or no list
+    this.back = new Map();     // 0.59.17: name -> {m, until}: stepped back to the model before it
     this.down = new Map();     // 0.56.3: provider -> {until, kind, why, noticed}: refusing every request (out of credit, key refused)
   }
   // 0.56.3 (T-79): a provider that refused a run for its account, not for the request. Skipped for PROVIDER_DOWN_MS, then tried
@@ -80,6 +87,16 @@ export class AgentsSide {
     this.down.set(provider, {until: t + PROVIDER_DOWN_MS, kind, why: why || (kind === 'key' ? 'its API key was refused' : 'the account is out of credit'), noticed: tell ? t : was.noticed});
     return tell;
   }
+  // One step back: from a model that refuses the request to the one before it, or null when there is none (or it was done already).
+  stepBack(ref) {
+    this.forward();
+    const [name, m] = Object.entries(this.models).find(([, x]) => x.ref === ref) || [];
+    if (!m?.before || this.back.has(name) || !this.allowed(m.before.ref)) return null;
+    this.back.set(name, {m, until: this.now() + STEP_BACK_MS}); this.models[name] = {...m, ...m.before, before: null};
+    console.warn(`[procurator-web] ${m.label} refused a request; ${m.before.label} runs in its place for ${STEP_BACK_MS / 3600000} hours`);
+    return {from: m.label, to: m.before.label};
+  }
+  forward() { for (const [name, b] of this.back) if (b.until <= this.now()) { this.models[name] = b.m; this.back.delete(name); } }
   isDown(provider) { const d = this.down.get(provider); return !!d && d.until > this.now(); }
   downWhy(provider) { return `${PROVIDER_NAMES[provider] || provider} is unavailable (${this.down.get(provider)?.why || 'it refuses requests'})`; }
   // A model that can run now: its key is set (for a stand-in, the provider's own key must be visible), the gateway lists it,
@@ -125,6 +142,7 @@ export class AgentsSide {
   }
   // A model name from a setup -> {name, ref, label, family, efforts}. leadRef: the lead's resolved ref (for other-family).
   resolve(name, {leadRef = null, health = false, stakes = null, leaves = false} = {}) {
+    this.forward();
     let n = name || 'chat';
     // 0.56.3 (T-79): a model whose provider is unavailable is replaced by one on another provider (non-health tasks only).
     const standIn = (nm, ref, label) => {
@@ -136,7 +154,8 @@ export class AgentsSide {
       return {name: sub, ref: x.ref, label: x.label, family: familyOf(x.ref), efforts: x.efforts, allowed: true, alternates: [], substituted_for: label, provider_down: fam};
     };
     if (n === 'chat') {
-      const ref = this.chatRef() || 'anthropic/claude-sonnet-5-5';
+      const asked = this.chatRef() || this.models.sonnet?.ref || 'anthropic/claude-sonnet-5-6';
+      const stepped = [...this.back].find(([, b]) => b.m.ref === asked), ref = stepped ? this.models[stepped[0]].ref : asked;
       const known = Object.entries(this.models).find(([, m]) => m.ref === ref);
       const label = known ? known[1].label : ref.slice(ref.indexOf('/') + 1);
       if (this.isDown(familyOf(ref))) return standIn(known ? known[0] : 'chat', ref, label);
