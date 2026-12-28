@@ -112,7 +112,8 @@ def batch(timezone, with_voice=False, existing=None, ddg=True):
         {'path': 'agents.defaults.models', 'value': agent_models((existing or {}).get('agents', {}).get('defaults', {}).get('models'))},
         {'path': 'agents.defaults.contextPruning', 'value': {'mode': 'cache-ttl', 'ttl': '5m', 'tools': {'allow': ['web_browser_snapshot', 'web_fetch', 'web_search', 'google_search']},
             'hardClear': {'enabled': True, 'placeholder': '[Older read-only page result pruned. Inspect a fresh source; saved approvals and task receipts remain authoritative.]'}}},
-        {'path': 'agents.defaults.compaction', 'value': {'mode': 'safeguard', 'identifierPolicy': 'strict', 'recentTurnsPreserve': 6, 'midTurnPrecheck': {'enabled': True}}},
+        {'path': 'agents.defaults.compaction', 'value': {'mode': 'safeguard', 'identifierPolicy': 'strict', 'recentTurnsPreserve': 6, 'midTurnPrecheck': {'enabled': True},
+            'keepRecentTokens': 12000}},      # 0.59.15: web-plugin/readon.mjs asks for the shortening; never maxActiveTranscriptBytes (see there)
         {'path': 'plugins.load.paths', 'value': paths},
     ]
     for pid, e in entries.items():

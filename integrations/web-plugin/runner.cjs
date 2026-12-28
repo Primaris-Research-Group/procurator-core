@@ -3,10 +3,10 @@ const {chromium}=require(process.env.PROCURATOR_PLAYWRIGHT_PATH || '/app/node_mo
 const crypto=require('node:crypto');
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 // Display-only fields (change markers, saved-login notices) never invalidate an approval.
-const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending','chrome_box','cookie_banner'];   // 0.45.8: light_read; 0.48.0: pending; 0.50.0: chrome_box
+const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending','chrome_box','cookie_banner','chrome_ask'];   // 0.45.8: light_read; 0.48.0: pending; 0.50.0: chrome_box
 // 0.37.0: what covers a control changes as the page moves; it is shown to the model and never part of an approval.
 const CONTROL_VOLATILE=['covered_by','options_count'];   // options_count: how many choices an open list shows right now
-const DRIVER_VERSION='0.50.0';   // 0.50.0 (web 0.59.14, Dec 27): Chrome's own account box ("Continue as NAME") is read and pressed (see chromeBox), an amount in a site's box no longer answers it Cancel. Earlier:   // 0.49.0 (web 0.59.6, Dec 25): what a page handles with a script is listed too (scripted), a text the model asks for gets a ref (text_target), the point probe reads the element's own text and gives its size. Earlier:   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
+const DRIVER_VERSION='0.51.0';   // 0.51.0 (web 0.59.15, Dec 27): a downloaded file, or a PDF open in a tab, is handed to the server for the owner's library (download_to, save_file); Chrome's own permission boxes are reported and answered (see watchAsks). Earlier:   // 0.50.0 (web 0.59.14, Dec 27): Chrome's own account box ("Continue as NAME") is read and pressed (see chromeBox), an amount in a site's box no longer answers it Cancel. Earlier:   // 0.49.0 (web 0.59.6, Dec 25): what a page handles with a script is listed too (scripted), a text the model asks for gets a ref (text_target), the point probe reads the element's own text and gives its size. Earlier:   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
 // The broker says which reading features it understands (proto). Everything added since 0.36.0 is sent only when asked
 // for, so a newer driver on a home machine keeps working with an older server, and the other way round.
 const PROTO_EXTRAS=37;
@@ -19,7 +19,7 @@ const PROTO_LONG_VALUES=38;
 const PROTO_PENDING=39;
 // 0.50.0: a server that asks with proto 40 is told when Chrome's own account box stands over the page (chrome_box) and whether the
 // page has a Google sign-in button (google_button). Never part of the exact-page check (VOLATILE); an older server never sees it.
-const PROTO_BOX=40;
+const PROTO_BOX=40,PROTO_ASK=41;   // 41 (0.51.0): also when a permission box of Chrome's stands over the page (chrome_ask)
 const LONG_FILL=1000;   // a longer entry is never typed key by key (see fillReviewedField)
 // 0.46.3 (web 0.57.0, Dec 9, practice quiz: the picture of a question was read from a screenshot of the whole page, where it was
 // a few hundred pixels wide, and the owner was asked to approve a click to enlarge it). A look in figure mode (figure:true) now
@@ -589,7 +589,7 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
       const sensitive=type==='password'||/\b(?:password|passcode|passwd|secret|token|ssn|social\s*security|card\s*number|credit\s*card|cvv|cvc|csc|security\s*code|verification\s*code|one\s*time\s*(?:code|pass\w*|pin)|otp|cc\s*(?:number|csc|exp\w*))\b/i.test(words([e.name,e.id,label,e.getAttribute('autocomplete')].join(' ')));
       // Stable per-document element number (survives across snapshots while the node lives).
       let rec=REG.map.get(e);if(!rec){rec={n:REG.next++,gen:REG.gen};REG.map.set(e,rec);}
-      if(!REG.byId.has(rec.n))REG.byId.set(rec.n,new WeakRef(e));
+      if(!REG.byId.has(rec.n)){REG.byId.set(rec.n,new WeakRef(e));if(REG.byId.size>8000)REG.byId.delete(REG.byId.keys().next().value);}   // 0.51.0: the ceiling holds while a page is numbered too, not only at the start of a read
       if(rec.gen===REG.gen&&REG.gen>1)newRefs.push('e'+index);
       const describedEls=refs(e,'aria-errormessage','ariaErrorMessageElements').concat(refs(e,'aria-describedby','ariaDescribedByElements')).filter((t,i,a)=>a.indexOf(t)===i);
       const fieldError=e.getAttribute('aria-invalid')==='true'||(e.validity&&e.matches(':user-invalid'))?(describedEls.map(t=>t.textContent||'').join(' ').replace(/\s+/g,' ').trim().slice(0,200)||'invalid'):'';
@@ -1032,8 +1032,11 @@ async function readDoc(tab){
 }
 // 0.57.3 (B9, Dec 10 Leaveco leave "Designation Notice.pdf"): a file the site sends as a download. While this driver is connected,
 // Chrome hands downloads to it (a temporary folder removed when the step ends), so each one is read here and a copy kept in this
-// machine's Downloads folder (never over a file of the same name), as Chrome would have kept it. Only the text travels.
-const DL_MAX=3,DL_CHARS=60000,TEXT_FILE=/\.(txt|csv|tsv|json|xml|html?|md|ics|vcf)$/i;
+// machine's Downloads folder (never over a file of the same name), as Chrome would have kept it.
+// 0.51.0 (web 0.59.15, Dec 27, a document open on a website was wanted in the library): until then only
+// the text travelled, so the server had nothing to put into the library or the chat. Now the server names a place in its inbox for each
+// file (download_to) and the file itself goes along, up to DL_SEND bytes for all files of a step (the library keeps 25 MB a file).
+const DL_MAX=3,DL_CHARS=60000,DL_SEND=24*1024*1024,TEXT_FILE=/\.(txt|csv|tsv|json|xml|html?|md|ics|vcf)$/i;
 function keepPath(name){
   const os=require('node:os'),path=require('node:path'),fs=require('node:fs');
   // On the PC (WSL), Chrome runs inside Linux; the Windows Downloads folder of the same user is used when Linux has none.
@@ -1044,15 +1047,20 @@ function keepPath(name){
   for(let i=0;i<100;i++){const p=path.join(dir,i?stem+' ('+i+')'+ext:clean);if(!fs.existsSync(p))return p;}
   return null;
 }
-async function readDownloads(list,{deadline=Date.now()+30000,keep=true}={}){
-  const fs=require('node:fs'),out=[];
-  for(const d of list.slice(0,DL_MAX)){
+async function readDownloads(list,{deadline=Date.now()+30000,keep=true,to=[]}={}){
+  const fs=require('node:fs'),out=[];let room=DL_SEND;
+  for(const [n,d] of list.slice(0,DL_MAX).entries()){
     const doc={name:String(d.suggestedFilename()||'download').slice(0,120)};out.push(doc);
     const left=Math.max(2000,Math.min(20000,deadline-Date.now()-8000));
     let p=await within(d.path().catch(()=>null),left);
     if(!p||p==='timeout'){doc.error=p==='timeout'?'not_finished':'download_failed';continue;}
     let buf=null;try{const st=fs.statSync(p);doc.bytes=st.size;if(st.size>PDF_MAX)doc.error='too_large';else buf=fs.readFileSync(p);}catch{doc.error='download_failed';}
     if(keep){const target=keepPath(doc.name);if(target){try{fs.copyFileSync(p,target,fs.constants.COPYFILE_EXCL);doc.saved=require('node:path').basename(target);}catch{}}}
+    const slot=inboxPath(Array.isArray(to)?to[n]:null,'.bin');
+    if(slot&&doc.bytes){
+      if(doc.bytes>room)doc.not_sent='too_large';
+      else try{fs.writeFileSync(slot,buf||fs.readFileSync(p),{mode:0o640});room-=doc.bytes;doc.slot=n;}catch{doc.not_sent='failed';}
+    }
     if(!buf)continue;
     let at=-1;for(let i=0;i<Math.min(buf.length-4,1024);i++)if(buf[i]===0x25&&buf[i+1]===0x50&&buf[i+2]===0x44&&buf[i+3]===0x46){at=i;break;}
     if(at>=0){
@@ -2955,7 +2963,7 @@ const GOOGLE='https://accounts.google.com';
 const googleIdp=()=>process.env.PROCURATOR_TEST_GOOGLE||GOOGLE;
 const originOfUrl=u=>{try{return new URL(String(u||'')).origin;}catch{return '';}};
 // The watch's side: every tab's box, and the answer to "which box?" and "pick this account".
-async function watchBoxes(context,socketPath,{fresh=true,write=()=>{}}={}){
+async function watchBoxes(context,socketPath,{fresh=true,write=()=>{},asks=null}={}){
   const tabs=new Map(),known=new Set();
   const attach=async(page,opening)=>{
     if(known.has(page))return;known.add(page);
@@ -2980,10 +2988,15 @@ async function watchBoxes(context,socketPath,{fresh=true,write=()=>{}}={}){
       if(!t||!t.open||t.open.dialogId!==m.dialog||!(t.open.accounts||[])[m.index]||t.open.accounts[m.index].email!==m.email)return {ok:false,why:'box_changed'};
       try{await t.cdp.send('FedCm.selectAccount',{dialogId:m.dialog,accountIndex:m.index});t.open=null;return {ok:true};}catch(e){return {ok:false,why:String(e?.message||e).slice(0,120)};}
     }
+    if(asks){   // 0.51.0: Chrome's own permission boxes
+      if(m.cmd==='ask'){await asks.look();return {ok:true,ask:await asks.of(String(m.tab||''))};}
+      if(m.cmd==='permission')return asks.decide(m);
+      if(m.cmd==='permission_rules')return asks.rules(m.rules);
+    }
     return {ok:false,why:'unknown'};
   };
   const server=net.createServer(c=>{let buf='';c.on('error',()=>{});c.setEncoding('utf8');c.on('data',async d=>{
-    buf+=d;if(buf.length>4000)return c.destroy();const i=buf.indexOf('\n');if(i<0)return;
+    buf+=d;if(buf.length>60000)return c.destroy();const i=buf.indexOf('\n');if(i<0)return;
     let m;try{m=JSON.parse(buf.slice(0,i));}catch{return c.destroy();}
     c.end(JSON.stringify(await answer(m),WELL_FORMED)+'\n');});});
   try{fs.unlinkSync(socketPath);}catch{}
@@ -2992,6 +3005,85 @@ async function watchBoxes(context,socketPath,{fresh=true,write=()=>{}}={}){
   process.on('exit',()=>{try{fs.unlinkSync(socketPath);}catch{}});
   write({event:'boxes',ready:server.listening});
   return {tabs,server};
+}
+// ---------- 0.51.0 (web 0.59.15, Dec 27 2026, a signing site on the PC): Chrome's own permission boxes ----------
+// "apps.example.com wants to know your location": like the account box it belongs to Chrome, no page read shows it, and nothing could
+// close it. Chrome tells nobody that such a box is open, but it counts the boxes it has shown, by kind (its own statistic
+// Permissions.Prompt.Shown, readable over DevTools). The watch looks at that count every second; when it grew, the box is the visible
+// tab's, for the kinds that tab's site has no answer for yet. Nothing is added to the page.
+// ANSWERING (only on a request of the worker, never by itself): the decision is set for that site (Browser.setPermission; it lasts as
+// long as this watch, so the rules the owner made are set again at every start), the tab is hidden and shown once, because Chrome then
+// gives a waiting location request its answer, and the box is closed by a navigation that ends before it begins: an address that exists
+// nowhere is answered 204 ("no content") inside this browser. The page stays as it is, entries included. A page that asks "Leave site?"
+// is told yes, since nothing is left. A page that waits for a camera or a microphone must ask again, or be loaded again.
+const ASK_KINDS={1:['camera','microphone'],7:['geolocation'],8:['midi'],9:['notifications'],13:['microphone'],14:['camera'],20:['clipboard-read'],25:['window-management'],26:['local-fonts'],27:['idle-detection']};
+const ASK_NAMES=new Set(Object.values(ASK_KINDS).flat()),NOWHERE='https://procurator.invalid/closed';
+const ASK_STATE=async names=>{const states=[];for(const n of names)try{states.push((await navigator.permissions.query(n==='midi'?{name:n,sysex:true}:{name:n})).state);}catch{states.push('unknown');}
+  return {origin:location.origin,born:performance.timeOrigin,states};};
+async function watchAsks(browser,context,{write=()=>{},every=1500,fresh=true,connectUrl=''}={}){
+  const cdp=await browser.newBrowserCDPSession(),open=new Map(),once=new Map(),closing=new Set();let seen=fresh?{}:null,n=0,busy=false;
+  const stat=async query=>{const r=await cdp.send('Browser.getHistograms',{query});return r.histograms||[];};
+  const shown=async()=>{const h=(await stat('Permissions.Prompt.Shown')).find(x=>x.name==='Permissions.Prompt.Shown'),m={};for(const b of h?h.buckets:[])m[b.low]=b.count;return m;};
+  const answered=async()=>(await stat('Permissions.Action.WithDisposition')).reduce((a,h)=>a+h.count,0);
+  const ask=(p,names)=>Promise.race([p.evaluate(ASK_STATE,names).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),700))]);
+  const live=()=>context.pages().filter(p=>!p.isClosed()&&/^https?:/.test(p.url()));
+  const set=(origin,kinds,setting)=>Promise.all(kinds.map(name=>cdp.send('Browser.setPermission',{permission:name==='midi'?{name,sysex:true}:{name},setting,origin}).then(()=>true,()=>false))).then(x=>x.every(Boolean));
+  const drop=id=>{if(open.delete(id))write({event:'ask_closed',id});};
+  const look=async()=>{
+    if(busy)return;busy=true;
+    try{
+      const now=await shown(),first=seen===null,before=seen||{};seen=now;
+      // a box the person answered or closed at the screen, or whose page is gone
+      if(open.size){const a=await answered();
+        for(const [id,x] of open){const st=x.page.isClosed()?null:await ask(x.page,x.kinds);
+          if(x.page.isClosed()||a>x.answered||(st&&(st.born!==x.born||!st.states.includes('prompt'))))drop(id);}}
+      // "this time" ends when no tab of that site is open any more
+      for(const [origin,kinds] of once)if(!live().some(p=>originOfUrl(p.url())===origin)){once.delete(origin);await set(origin,kinds,'prompt');}
+      if(first)return;            // boxes from before this watch: which site they belong to cannot be known
+      for(const [low,count] of Object.entries(now)){
+        if(count<=(before[low]||0))continue;
+        const kinds=ASK_KINDS[low];if(!kinds)continue;
+        // Chrome's own list has the tab used last first.
+        let order=[];try{order=(await(await fetch(String(connectUrl).replace(/\/$/,'')+'/json/list',{signal:AbortSignal.timeout(1500)})).json()).filter(x=>x.type==='page').map(x=>x.id);}catch{}
+        const states=await Promise.all(live().map(async p=>({p,at:(order.indexOf((await tabInfo(p)).targetId)+1)||99,st:await ask(p,kinds)})));
+        const hit=states.filter(x=>x.st&&x.st.states.includes('prompt')).sort((a,b)=>a.at-b.at)[0];
+        if(!hit||[...open.values()].some(x=>x.page===hit.p&&x.kinds.join()===kinds.join()&&x.born===hit.st.born))continue;
+        const id=++n;open.set(id,{page:hit.p,kinds,origin:hit.st.origin,born:hit.st.born,answered:await answered()});
+        write({event:'ask',id,kinds,origin:hit.st.origin});
+      }
+    }catch{}finally{busy=false;}
+  };
+  const timer=setInterval(look,every);timer.unref?.();await look();
+  browser.on('disconnected',()=>clearInterval(timer));
+  // hide and show the tab once, then a navigation that ends before it begins
+  const close=async page=>{
+    const s=await context.newCDPSession(page);closing.add(page);
+    try{
+      // Chrome gives a waiting location request its answer when its tab is hidden and shown again.
+      const seen=()=>Promise.race([page.evaluate(()=>document.visibilityState).catch(()=>''),new Promise(r=>setTimeout(()=>r(''),500))]);
+      const t=await context.newPage();for(let i=0;i<8&&await seen()==='visible';i++)await t.waitForTimeout(100);
+      await t.waitForTimeout(150);await t.close().catch(()=>{});await page.bringToFront().catch(()=>{});
+      for(let i=0;i<8&&await seen()!=='visible';i++)await page.waitForTimeout(100).catch(()=>{});await page.waitForTimeout(250).catch(()=>{});
+      s.on('Fetch.requestPaused',e=>{s.send('Fetch.fulfillRequest',{requestId:e.requestId,responseCode:204}).catch(()=>{});});
+      await s.send('Fetch.enable',{patterns:[{urlPattern:'https://procurator.invalid/*',requestStage:'Request'}]});
+      await Promise.race([s.send('Page.navigate',{url:NOWHERE}).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
+      await page.waitForTimeout(250).catch(()=>{});
+      return true;
+    }catch{return false;}finally{closing.delete(page);await s.detach().catch(()=>{});}
+  };
+  const decide=async m=>{
+    const origin=originOfUrl(m.origin),kinds=(Array.isArray(m.kinds)?m.kinds:[]).filter(k=>ASK_NAMES.has(k)).slice(0,4),setting={never:'denied',always:'granted',once:'granted',forget:'prompt'}[m.decision];
+    if(!origin||!/^https?:/.test(origin)||!kinds.length||!setting)return {ok:false,why:'bad_request'};
+    if(!await set(origin,kinds,setting))return {ok:false,why:'not_set'};
+    if(m.decision==='once')once.set(origin,kinds);else once.delete(origin);
+    const mine=[...open].filter(([,x])=>!x.page.isClosed()&&x.origin===origin&&x.kinds.some(k=>kinds.includes(k)));let closed=0;
+    for(const [id,x] of mine){if(await close(x.page))closed++;drop(id);}
+    return {ok:true,closed,open:mine.length};
+  };
+  const rules=async r=>{let set_=0;for(const [o,by] of Object.entries(r&&typeof r==='object'?r:{}).slice(0,300)){const origin=originOfUrl(o);if(!origin)continue;
+    for(const [k,v] of Object.entries(by||{}))if(ASK_NAMES.has(k)&&(v==='never'||v==='always')&&await set(origin,[k],v==='never'?'denied':'granted'))set_++;}return {ok:true,set:set_};};
+  const of=async tab=>{for(const [,x] of open)if(!x.page.isClosed()&&(await tabInfo(x.page)).targetId===tab)return {kinds:x.kinds,origin:x.origin};return null;};
+  return {open,closing,look,decide,rules,of,stop:()=>clearInterval(timer)};
 }
 function askWatch(m,ms=2500){
   const at=RUN.input&&RUN.input.box_socket;
@@ -3135,7 +3227,9 @@ async function lookForBox(page){
   if(!/^https?:$/.test(on))return {};
   if(!RUN.input||!RUN.input.box_socket)return {};
   const b=await boxOf((await tabInfo(page)).targetId||'');
-  return b?{chrome_box:boxView(b,page.url())}:{};
+  // 0.51.0: a permission box of Chrome's over this page (location, camera ...); the owner answers it, the page can be used meanwhile
+  const a=Number(RUN.input.proto)>=PROTO_ASK?await askWatch({cmd:'ask',tab:(await tabInfo(page)).targetId||''}):null;
+  return {...(b?{chrome_box:boxView(b,page.url())}:{}),...(a&&a.ok&&a.ask?{chrome_ask:a.ask}:{})};
 }
 // 0.50.0 (Dec 27; the owner: "automatically and without user input accept and close the cookie consent banner on all pages"): a cookie
 // notice is accepted and gone before the page is read, in code: no card, no model call, no question. COOKIE_BUTTON runs INSIDE THE
@@ -3354,6 +3448,19 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       if(data.length>15_000_000)return {ok:false,kind:'capture_too_large',bytes:data.length};
       require('node:fs').writeFileSync(target,data,{mode:0o640});
       return {ok:true,bytes:data.length,url:page.url(),snapshot:await snapshot(page)};
+    }
+    if(input.operation==='save_file'){
+      // 0.51.0: the PDF that is open here (in this tab, in a frame of the page, or in a tab the page opened), byte for byte. Nothing is pressed.
+      const target=inboxPath(input.save_to,'.bin');if(!target)return {ok:false,kind:'save_refused'};
+      await settle(page,800);
+      const doc=await isPdfTab(page)?page:(await docTabs(page)).pop()||await pdfFrame(page);
+      if(!doc)return {ok:false,kind:'no_document',url:page.url(),title:(await page.title().catch(()=>'')).slice(0,160)};
+      const got=await within(doc.evaluate(PDF_BYTES,DL_SEND).catch(()=>({error:'fetch_failed'})),40000);
+      if(!got||got==='timeout'||got.error)return {ok:false,kind:'save_failed',reason:got==='timeout'?'timeout':got&&got.error||'fetch_failed',...(got&&got.bytes?{bytes:got.bytes}:{})};
+      const at=doc.url();let name='';if(!/^blob:/.test(at))try{name=decodeURIComponent(new URL(at).pathname.split('/').filter(Boolean).pop()||'').slice(0,120);}catch{}
+      const title=wellFormed(String(await page.title().catch(()=>'')).replace(/\s+/g,' ').trim().slice(0,120));
+      require('node:fs').writeFileSync(target,Buffer.from(got.b64,'base64'),{mode:0o640});
+      return {ok:true,file:{name:/\.pdf$/i.test(name)?name:'',title,bytes:got.bytes},url:page.url()};
     }
     if(MIRROR_OPS.includes(input.operation)){
       // 0.51.1: only a home machine sets input.mirror, and only for a chatgpt-mirror or claude-mirror profile.
@@ -4246,8 +4353,8 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
     if(input.operation==='act'&&downloads.length&&typeof after.text==='string'){
       // 0.57.3 (B9, Dec 10 Leaveco "Designation Notice.pdf": "I downloaded it but can't read the downloaded file"): the file is read
       // on this machine (a PDF by pdf.js, plain text as it is) and a copy is kept in this machine's Downloads folder.
-      const docs=await readDownloads(dlFiles,{deadline,keep:input.keep_downloads!==false});
-      after.downloads=docs.map(d=>({name:d.name,bytes:d.bytes||0,pages:d.pages||0,read:!d.error,saved_as:d.saved||null,error:d.error||null}));
+      const docs=await readDownloads(dlFiles,{deadline,keep:input.keep_downloads!==false,to:input.download_to});
+      after.downloads=docs.map(d=>({name:d.name,bytes:d.bytes||0,pages:d.pages||0,read:!d.error,saved_as:d.saved||null,error:d.error||null,...(d.slot!==undefined?{slot:d.slot}:{}),...(d.not_sent?{not_sent:d.not_sent}:{})}));
       after.text=downloadText(docs,downloads)+'\n\n'+after.text;
     }
     if(boxes40)Object.assign(after,await lookForBox(page));
@@ -4318,10 +4425,13 @@ const WELL_FORMED=(k,v)=>typeof v==='string'?wellFormed(v):v;
 // "until":ms} and {"cmd":"answer","id":N,"accept":bool}. Lines out: {"event":"dialog"|"closed"|"answered"|"ready"|"lost",...}.
 async function watchDialogs(connectUrl,{connect=(url,o)=>chromium.connectOverCDP(url,o),write=l=>process.stdout.write(JSON.stringify(l,WELL_FORMED)+'\n'),
   input=process.stdin,now=Date.now,checkEvery=2000,onLost=()=>process.exit(4),boxSocket='',fresh=true}={}){
-  const browser=await connect(connectUrl,{timeout:25000});
+  // 0.51.0: noDefaults. The library otherwise makes every tab "visible and focused" for as long as it is connected, and this process always
+  // is: a tab could then never be hidden and shown (see watchAsks), and what the owner downloads at the screen went to the library's folder.
+  const browser=await connect(connectUrl,{timeout:25000,noDefaults:true});
   const context=browser.contexts()[0];if(!context)throw new Error('No browser context');
-  const held=new Map();let n=0,okUntil=0,tick=null;const okLog=[];
+  const held=new Map();let n=0,okUntil=0,tick=null,leaving=()=>false;const okLog=[];
   context.on('dialog',d=>{
+    if(d.type()==='beforeunload'&&leaving(d.page())){d.accept().catch(()=>{});return;}   // 0.51.0: a permission box is being closed; the page stays
     const id=++n,type=String(d.type()||''),message=wellFormed(String(d.message()||'').replace(/\s+/g,' ').trim().slice(0,300));
     let url='';try{url=String(d.page()?.url()||'').split('?')[0].slice(0,200);}catch{}
     if(now()<=okUntil&&type!=='alert'){
@@ -4355,9 +4465,11 @@ async function watchDialogs(connectUrl,{connect=(url,o)=>chromium.connectOverCDP
       }
     }
   });
-  const boxes=boxSocket?await watchBoxes(context,boxSocket,{fresh,write}).catch(()=>null):null;   // 0.50.0: Chrome's account box
+  const asks=boxSocket?await watchAsks(browser,context,{write,fresh,connectUrl}).catch(()=>null):null;   // 0.51.0: Chrome's own permission boxes
+  leaving=p=>!!(asks&&asks.closing.has(p));
+  const boxes=boxSocket?await watchBoxes(context,boxSocket,{fresh,write,asks}).catch(()=>null):null;   // 0.50.0: Chrome's account box
   write({event:'ready',version:DRIVER_VERSION});
-  return {browser,held,boxes};
+  return {browser,held,boxes,asks};
 }
 if(require.main===module&&process.argv[2]==='--watch'){
  watchDialogs(String(process.argv[3]||''),{boxSocket:String(process.argv[4]||''),fresh:process.argv[5]!=='again'}).catch(e=>{process.stdout.write(JSON.stringify({event:'lost',why:String(e?.message||e).slice(0,160)})+'\n',()=>process.exit(5));});

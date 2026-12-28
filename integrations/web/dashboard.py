@@ -1817,7 +1817,7 @@ class Dashboard(*ADD.dashboard_mixins(), DGO.GoogleViews, DSL.SlackViews, DP.Pas
         st = self.broker.call('library_status', {}, True)
         cfg = self.broker.call('library_setting', {}, True)
         chip = lambda on, yes, no: A.chip(yes if on else no)
-        names = {'upload': 'Dashboard', 'telegram': 'Telegram', 'drive': 'Drive', 'email': 'Email', 'note': 'Note', 'assistant': 'Assistant'}
+        names = {'upload': 'Dashboard', 'telegram': 'Telegram', 'drive': 'Drive', 'email': 'Email', 'note': 'Note', 'assistant': 'Assistant', 'web': 'Web'}
         items = ''.join('<tr><td><input type="checkbox" class="lib-pick" value="%s" aria-label="Select %s"></td>'
                         '<td style="min-width:215px"><b>%s</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><a class="small btn" href="%s/api/v1/library/%s/file">Download</a> '
                         '<button class="small" data-post="/library/%s/send" data-reload="no" data-msg="#sent-%s">Send to chat</button></div><div id="sent-%s" class="msg" role="status" hidden></div>'

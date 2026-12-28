@@ -2,6 +2,31 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.15 — 2026-12-27 — a long review goes on by itself, what the browser downloads is in the library, and Chrome's own boxes come to the chat (web 0.59.15, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+Three failures of one evening. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.8): downloads and permission boxes travel with it. The long reviews need only the server.
+
+**Long reviews**
+
+- **A reply no longer dies with "Context overflow" (P-CTX-1).** A review stopped after three reads because the conversation was full before it began: Claude shortens a long conversation on its own side and reports the short size, so the gateway's copy grew unseen, and after `/ai` the next model got it whole. When a reply ends and the conversation is over about 36,000 tokens, PROCURATOR has the gateway shorten it before the next message (it keeps the last 12,000 tokens as they are).
+- **A read longer than one reply goes on in parts by itself** (`readon.mjs`). The reply that is full writes up what it has and ends with "Reading on: …"; the next part starts a few seconds later, and the last part gives the complete answer. Up to 8 parts or about $2 for one request, then you are asked. Your own next message comes first. `/budget read off` turns it off.
+- **A reply that still runs out of room is done again once, by itself,** after the conversation has been shortened, when it had only read. A reply that had acted is yours to continue, as before.
+
+**Files from the web**
+
+- **What a browser step downloads goes into the library, the file itself,** up to 25 MB, any type, and from there into the chat (`chat_send_file`). Until now only its text travelled and the file stayed in the computer's Downloads folder. A health portal's downloads are not filed by themselves.
+- **`web_save_file`:** the PDF that is open in the browser, or a file already in the Downloads folder of your PC or Mac, by its name. Only that folder, never a file that holds passwords or keys.
+- The assistant no longer offers a copy it has no way to make.
+
+**Chrome's own boxes**
+
+- **"… wants to know your location", camera, microphone:** noticed, and sent to you as buttons: **Never on this site**, **Allow this time**, **Always on this site**. The box is closed and the page stays as it is, entries included. Only you can answer; the assistant is told that you were asked and goes on. `/webask` lists what is open and what you decided. A website's wish to send notifications is refused and closed by itself.
+- The browser's watch process no longer makes every tab "visible", and no longer takes the place of your own Downloads folder.
+
+**Tests:** the long review on the pinned gateway 2026.10.9 with a scripted model (24 documents, 576,000 characters, 3 parts, one answer; the failure reproduced and recovered); downloads, Chrome's real boxes and the whole path from a click to the chat with a real Chrome, the browser program, the relay and the server.
+
+**Not proven:** a live review on Claude or GPT with these settings; live sites; Windows and Mac Chrome.
+
 ## 0.59.14 — 2026-12-27 — the assistant signs in with "Continue as", opens every website, reads Slack, and puts any file in the chat (web 0.59.14, mail 0.9.17, voice 0.10.0, worker 1.9.7, driver 0.50.0)
 
 0.59.4 to 0.59.6 and 0.59.12 to 0.59.14 were built and used on the maintainer's own server first; this release brings them here, on top of 0.59.8 to 0.59.11 below. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.7): "Continue as", cookie banners, elements handled with a script and the new vault sign-ins travel with it.

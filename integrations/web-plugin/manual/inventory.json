@@ -668,6 +668,11 @@
    "description": "Approve the exact browser steps from their review."
   },
   {
+   "name": "webask",
+   "plugin": "web",
+   "description": "Answer a box of Chrome's own (location, camera, microphone): /webask · /webask CODE never|once|always · /webask SITE ask"
+  },
+  {
    "name": "webbench",
    "plugin": "web",
    "description": "Web test battery: /webbench [quick|full] [cloud|home|both] [C01 C05…] | list | last | stop"
@@ -1651,6 +1656,10 @@
   },
   {
    "name": "web_route",
+   "plugin": "web"
+  },
+  {
+   "name": "web_save_file",
    "plugin": "web"
   },
   {

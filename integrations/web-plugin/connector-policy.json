@@ -1269,6 +1269,11 @@
    "connector": "browser",
    "risk": "read"
   },
+  "web_save_file": {
+   "class": "general",
+   "connector": "library",
+   "risk": "own_write"
+  },
   "web_send_signin_link": {
    "class": "general",
    "connector": "browser",

@@ -14,8 +14,10 @@ PROCURATOR opens a real Chrome browser on your Mac or PC (or a cloud browser whe
 ## How to use it
 - Ask in plain words: "Open the county tax site and find the due date", "Read my latest bill on Verizon", "What does this page say about refunds?".
 - **Links in email:** ask it to open a page from an email; it never needs you to type the address.
-- **Whole pages:** it scrolls and reads everything itself (lists that load as you scroll, PDFs shown in the tab, closed sections). A file the site downloads (a PDF or text file) is read too, and a copy is kept in that machine's Downloads folder.
-- **Cookie banners (0.59.14):** accepted and closed by themselves on every page the assistant opens, before it reads the page: no card (`/sitepolicy cookies never` turns it off). A box that also agrees to terms is only closed with its X; an age question, a sign-up or another tick box is left. Your Mac and PC need browser program 1.9.7.
+- **Whole pages:** it scrolls and reads everything itself (lists that load as you scroll, PDFs shown in the tab, closed sections). A file the site downloads is read (PDF, text) and **goes into your library** (0.59.15, up to 25 MB); ask for it in the chat.
+- **Save a file:** "save the PDF that is open", or "get the packet from my PC's Downloads and send it here".
+- **Chrome's own boxes (0.59.15):** a site that wants your location, camera or microphone: **Never**, **This time**, **Always** as buttons in the chat (`/webask`). Notifications are refused.
+- **Cookie banners (0.59.14):** accepted and closed by themselves on every page the assistant opens, before it reads the page (`/sitepolicy cookies never` turns it off). A box that also agrees to terms is only closed with its X; other boxes are left. These need browser program 1.9.8 on your Mac and PC.
 - **Long pages:** a small, cheap model can answer one question about a long page; daily budget `/webextract AMOUNT` (0 turns it off).
 - **Tabs:** up to 4 per browser. "Open Walmart in a new tab and keep Outlook", "switch back", "close the other tab".
 - **Pictures on a page (since 0.56.1):** the assistant can read a photo, a medical image, a chart or a diagram with a page-vision check in figure mode. Since 0.57.0 the picture is read at its own full size wherever it is on the page (cloud browser; on the Mac and PC once their worker carries driver 0.46.3), so nothing is clicked to enlarge it; in open-browser mode a click that only enlarges or closes a picture needs no card. If it could not see a picture a choice depends on, the card says so ("NOT SEEN").

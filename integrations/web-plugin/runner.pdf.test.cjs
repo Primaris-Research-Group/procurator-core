@@ -63,10 +63,10 @@ async function lab(t){
   // Every call is a new connection, as on the worker: nothing is remembered between them but the browser itself.
   const io={connectUrl,origin:base,url:base+'/',proto:99};
   const read=(extra={})=>run({...io,operation:'snapshot',wait_seconds:0,...extra});
-  const click=async(label,mode='page')=>{const s=(await read()).snapshot;const control=s.controls.find(c=>c.label===label);assert(control,label+' is on the page: '+s.controls.map(c=>c.label).join(' | '));
-    return run({...io,operation:'act',expected:digest(s),expected_mode:mode,expected_page:pageKey(s.url),steps:[{kind:'click',control}]});};
+  const click=async(label,mode='page',extra={})=>{const s=(await read()).snapshot;const control=s.controls.find(c=>c.label===label);assert(control,label+' is on the page: '+s.controls.map(c=>c.label).join(' | '));
+    return run({...io,operation:'act',expected:digest(s),expected_mode:mode,expected_page:pageKey(s.url),steps:[{kind:'click',control}],...extra});};
   const tabs=async()=>{const b=await chromium.connectOverCDP(connectUrl);const u=b.contexts()[0].pages().map(p=>p.url());await b.close();return u;};
-  return {base,read,click,tabs};
+  return {base,read,click,tabs,io};
 }
 
 test('a bill opened in a new tab: the click result already carries its text, and the page keeps its controls',{skip},async t=>{
@@ -155,4 +155,28 @@ test('without pdf.js on the machine the read says so instead of showing an empty
   t.after(()=>{process.env.PROCURATOR_PLAYWRIGHT_PATH=keep;fs.rmSync(fake,{recursive:true,force:true});});
   const s=(await click('Review bill PDF Oct')).snapshot;
   assert.match(s.text,/but its text could not be read: the PDF reader is not installed on this machine/);
+});
+
+// 0.51.0 (web 0.59.15, Dec 27): the file itself goes to the server too, to the places the server named in its inbox.
+const inbox=t=>{const d=fs.mkdtempSync(path.join(os.tmpdir(),'inbox-'))+'/',old=process.env.PROCURATOR_INBOX_PREFIX;process.env.PROCURATOR_INBOX_PREFIX=d;
+  t.after(()=>{if(old===undefined)delete process.env.PROCURATOR_INBOX_PREFIX;else process.env.PROCURATOR_INBOX_PREFIX=old;fs.rmSync(d,{recursive:true,force:true});});return d;};
+test('a downloaded file is put where the server said, byte for byte; a place outside the inbox is not written',{skip},async t=>{
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'dl-home-'));fs.mkdirSync(path.join(home,'Downloads'));
+  const old=process.env.HOME;process.env.HOME=home;t.after(()=>{process.env.HOME=old;fs.rmSync(home,{recursive:true,force:true});});
+  const box=inbox(t),{click}=await lab(t);
+  const s=(await click('Download Jul','page',{download_to:[box+'web-a.bin',box+'web-b.bin']})).snapshot;
+  assert.equal(s.downloads[0].slot,0);assert.deepEqual(fs.readFileSync(box+'web-a.bin'),BILL);assert(!fs.existsSync(box+'web-b.bin'));
+  assert.deepEqual(fs.readFileSync(path.join(home,'Downloads','bill-jul.pdf')),BILL,'and the copy on this computer stays');
+  const out=path.join(home,'web-x.bin'),r=(await click('Download Jul','page',{download_to:[out]})).snapshot;
+  assert.equal(r.downloads[0].slot,undefined);assert(!fs.existsSync(out));
+});
+test('save_file: the PDF open in a tab this page opened, in a frame, or nothing to save; nothing is pressed',{skip},async t=>{
+  const box=inbox(t),{click,io,tabs}=await lab(t),save=n=>run({...io,operation:'save_file',save_to:box+n});
+  const none=await save('web-1.bin');assert.deepEqual([none.ok,none.kind],[false,'no_document']);
+  assert.deepEqual([(await run({...io,operation:'save_file',save_to:'/tmp/web-1.bin'})).kind],['save_refused']);
+  await click('Show statement here');
+  const f=await save('web-2.bin');assert.equal(f.ok,true,JSON.stringify(f));assert.deepEqual(fs.readFileSync(box+'web-2.bin'),BILL);assert.equal(f.file.name,'bill.pdf');
+  await click('Review bill PDF Oct');const before=await tabs();
+  const r=await save('web-3.bin');assert.equal(r.ok,true,JSON.stringify(r));assert.deepEqual(fs.readFileSync(box+'web-3.bin'),BILL);assert.equal(r.file.bytes,BILL.length);
+  assert.deepEqual(await tabs(),before,'the tabs are as they were');
 });

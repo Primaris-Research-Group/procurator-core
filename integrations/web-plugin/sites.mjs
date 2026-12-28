@@ -104,6 +104,11 @@ export function registerSitePolicy(api,call,ownerContext){
   const r=await call('autostart_logins',{site,on:state==='on'},true);
   return {text:state==='on'?`Done. Browser tasks on your ${site} login now start without /webtask. The bot fills the forms itself and sends you only the final submit (plus payment, sign-in, account-setting or warning pages). Turn off: /siteauto ${site} off`:`Done. Tasks on your ${site} login need /webtask again. Standing permission now: ${r.task_autostart.join(', ')||'none'}.`};
  }catch(e){return {text:String(e?.message||e)};}}});
+ // 0.59.15 (Dec 27, a signing site: "wants to know your location"): Chrome's own permission boxes. The buttons under the message send this command.
+ api.registerCommand({name:'webask',description:'Answer a box of Chrome\'s own (location, camera, microphone): /webask · /webask CODE never|once|always · /webask SITE ask',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
+  ownerContext(ctx);const [code,decision]=(ctx.args||'').trim().split(/\s+/).filter(Boolean);
+  const r=await call('web_ask',{...(code?{code}:{}),...(decision?{decision}:{})},true);return {text:r.text};
+ }catch(e){return {text:String(e?.message||e)};}}});
  api.registerCommand({name:'sitepolicy',description:'Your own website rules (every site is open; banks until you open one): /sitepolicy · /sitepolicy SITE browser|read_only|owner_final|never|default',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
   ownerContext(ctx);const [domain,mode]=(ctx.args||'').trim().split(/\s+/).filter(Boolean);
   if(!domain){

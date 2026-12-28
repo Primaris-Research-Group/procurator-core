@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.59.14)
+title: What is proven, tested and not proven (release 0.59.15)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -19,9 +19,10 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Dashboard (guide: /manual dashboard) | Partly proven | Dec 3 battery, findings fixed; security rows not run |
 | Approval fingerprints, owner-socket check | Tested | 0.55.2 |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
-| "Continue as YOU" (Google); cookie banners accepted | Tested | 0.59.14: real Chrome, stand-in pages; not live |
+| "Continue as YOU"; cookie banners; Chrome's boxes; downloads | Tested | Not live |
+| Long reviews in parts | Tested | 0.59.15; not live |
 | A reply over budget handed to an agent (`/assign`) | Tested | 0.59.11; not live |
-| PRESS AGAIN card; the page read again 5, 15 and 45 s after a press | Tested | 0.56.1: lab page in real Chrome; not live |
+| PRESS AGAIN card; the page read again after a press | Tested | 0.56.1: lab page; not live |
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
 | 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, Windows installer, heavy research asked first, fewer cards, locked-Mac pause | Tested | Not live; the lock pause simulated |
