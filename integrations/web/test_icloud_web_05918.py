@@ -1,4 +1,4 @@
-"""0.59.16: icloud.com in the owner's own Chrome. Reading runs; what changes something is a card, in every mode; Find My is looked at only.
+"""0.59.20: icloud.com in the owner's own Chrome. Reading runs; what changes something is a card, in every mode; Find My is looked at only.
 Made-up pages: how Apple's real pages name their controls is not tested here."""
 import json
 import unittest
@@ -160,6 +160,16 @@ class Broker(Lanes):
             self.assertEqual(self.acts(), [], s)
             self.assertEqual(len(self.provider.messages), n + 1)
             self.b.call('cancel', {'id': p['id']})
+
+    def test_a_change_is_a_card_on_the_owners_word_too(self):
+        """0.59.23: /cards word lifts cards for steps he asks for; a change in iCloud stays his card in every mode."""
+        self.b.call('cards_mode', {'mode': 'word'}, True)
+        sid = self.open(controls=[c('e1', 'Delete')]); word = {'said': [{'text': 'delete the lease note', 'age_s': 5}]}
+        p = self.b.call('prepare', {'id': sid, 'request_id': 'icloud-word-01', 'steps': [{'kind': 'click', 'ref': 'e1'}], 'asked': 'delete the lease note', 'owner_word': word})
+        self.assertNotIn('owner_word', self.b_plan(p['id']))
+        out = self.b.call('review', {'id': p['id'], 'owner_word': word})
+        self.assertNotIn('ran_without_card', out)
+        self.assertEqual((self.acts(), len(self.provider.messages)), ([], 1))
 
     def b_plan(self, pid):
         return json.loads(self.b.plan(pid)['plan'])

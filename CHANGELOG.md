@@ -2,7 +2,49 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
-## 0.59.16 — 2026-12-27 — an unconfirmed press no longer locks the browser, and iCloud opens as a page in the owner's own browser (web 0.59.16, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+## 0.59.23 — 2026-12-29 — pages that could not be read, a card instead of a dead end, `/cards word`, and a reason for every failed step (web 0.59.23, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+**Update the server and restart the assistant.** Coming from 0.59.14: everything under 0.59.15 to 0.59.22 below comes with it, and each computer needs the installer once (browser program 1.9.8, from 0.59.15). Coming from 0.59.15 or later: nothing to do on the computers.
+
+- **A page with a line separator in its text is read again.** On Dec 29 every read of a pizza site's home page on the PC "did not complete" while pictures of it worked. Its text holds one U+2028; the driver's JSON leaves that character as it is, and the server cut the answer into lines at it, so a good read counted as no answer. The same for U+2029 and U+0085, for steps, for a browser's start and for the vault. An answer now ends at a newline only (`answer_lines`). The browser program 1.9.8 passes the answer on whole, so the server alone cures it.
+- **A read that does not complete says why.** The old sentence is followed by the reason from the read's own answer, in words, and written to the log. Fixed words only, never page text.
+- **A press by position that submits, removes or commits is a card, no longer a refusal.** An icon without words has no ref, so it could be pressed by no route at all. An order, a payment, a password box and a human check are still not pressed by position.
+- **`/cards word` (off until the owner sends it).** A browser step he asks for in his chat runs with no card when the assistant quotes his own message that asks for it and the server finds the quote in what the plugin recorded of his messages (15 minutes). On his word another provider's sign-in, a credit application and the button beside a password box are pressed too. Still a card: orders and payments, a change in iCloud (0.59.20's rule), a second press, a page with text addressed to the assistant, every step inside a task. Back: `/cards fewer`.
+- **Every tool step that fails carries a reason,** the assistant is told to pass it on, and `/errors` lists the last ones above the failed replies.
+
+- **An update raises the old context limit of OpenAI models** (130,000 tokens to 200,000, see 0.59.21) on servers where `/ai` had written it (`bin/configure-gateway.py`). Any other number stays.
+
+**Limits.** `/cards word` proves that the words are the owner's; whether they cover the step is the assistant's judgment. A message he forwards from someone else is not marked by the gateway and counts as his words. The browser program's own half of the first fix goes with its next version.
+
+**Not proven:** a live read of that page through this version; a real gateway with `/cards word`; a card for an icon on a live site.
+
+## 0.59.22 — 2026-12-28 — an approval is always answered, a late one brings a fresh card, and the log says what a request carries (web 0.59.22, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+**Update the server and restart the assistant.**
+
+Seen in use on Dec 28, on GPT-6.1 Terra:
+
+- **An approval is always answered.** He approved a card, got "Done (action …)", and then nothing; he sent `/webshot` himself. The woken assistant had ended without words, and the gateway's line for that counted as "he has heard from the assistant", so neither the reminder nor the fallback came. Now such a line settles nothing: PROCURATOR itself says what the approval did and sends the page as it is (`followup.mjs`).
+- **An approval after the card's 10 minutes brings a fresh card.** "A fresh Telegram review is required." left him to ask for one in words. The 10 minutes stay; the assistant is now woken to send the same review again on the page as it is, and he approves that one (`register.mjs`).
+- **What a request carries, in the log.** `prompt weight` (every 30 minutes: the system prompt by section, the tool list by tool) and `tools used` (after each reply). Sizes and names only. For making requests lighter from a server's own numbers.
+
+## 0.59.21 — 2026-12-28 — replies on GPT models no longer run out of room, and no "ended without an answer" after a card (web 0.59.21, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+**Update the server and restart the assistant.** Nothing to do on the computers.
+
+Seen in use on Dec 28, on GPT-6.2 Sol and GPT-6.1 Terra: "That reply ran out of room while it was reading … doing it again" twice, and "I ended that reply without an answer. Please send it again." three times. Read from that morning's gateway log, then reproduced on the pinned gateway (OpenClaw 2026.10.9).
+
+- **The reading limit counted less than the gateway does.** Once the provider has reported a count in a conversation, the gateway adds the whole system prompt to it a second time (4 characters a token, times 1.2). The limit of 0.59.10 did not know that, so a reply read on until the gateway refused its next model call, by 1,000 to 4,000 tokens each time. The meter now counts as the gateway does (`economy.mjs`, `again`).
+- **OpenAI models run under a context cap of 200,000 tokens, was 130,000** (Nov 26). The standing instructions and tools take about 65,000 tokens by now; with the second system prompt an OpenAI model had room for about 15,000 tokens of reading in one reply. The models take 1,050,000. The update raises a server that is at 130,000; the conversation itself is still shortened between two messages.
+- **A reply the gateway recovers by itself is left alone.** After an overflow in the middle of a reply the gateway shortens the conversation and goes on with the same reply. PROCURATOR had already written "that reply ran out of room … doing it again" and queued the request a second time: it ran twice. It now asks the gateway first; while that reply still runs, nothing is said and nothing is started.
+- **Shortening between two messages is asked again when the timing was bad.** "Session has an active run" or "has queued work" was taken for a failure, and the conversation was then left alone until it had grown by 40%: 123 messages. Now it is asked again, up to six times.
+- **No "I ended that reply without an answer" after a card.** A model that ends without words is asked again by the gateway, and each asking was taken for a new reply, so the card that had gone out was forgotten. And a turn PROCURATOR starts itself (the wake after an approval) that does nothing and says nothing leaves no line at all.
+
+**Tests:** the pinned gateway with a scripted model and a system prompt as long as the real one. 0.59.20: refused at 118,179 against 110,000, the note, the request queued again. 0.59.21 under the old cap: never over 105,000, no refusal. Under the new cap: a 12-document review in parts, never over 166,000 against 180,000.
+
+**Not proven:** a live reply on GPT-6.2 Sol or GPT-6.1 Terra with this version.
+
+## 0.59.20 — 2026-12-28 — an unconfirmed press no longer locks the browser, and iCloud opens as a page in the owner's own browser (web 0.59.20, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
 
 Until now every icloud.com address was refused, from the time when it stood for iCloud mail only. **Update the server.** The computers need nothing new after 0.59.15 (browser program 1.9.8).
 

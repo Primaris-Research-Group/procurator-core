@@ -8,7 +8,8 @@ What this sets, for every openai/* model the config names:
   - params.responsesServerCompaction = false   (no server-side compaction)
   - params.responsesCompactEndpoint  = false   (budget compaction uses OpenClaw's own summary, not /responses/compact)
   - params.responsesCompactThreshold removed   (unused once the two above are off)
-  - models.providers.openai.models[].contextTokens = CAP  (OpenClaw compacts locally about 20,000 below the cap)
+  - models.providers.openai.models[].contextTokens = CAP  (OpenClaw compacts locally about 20,000 below the cap; 0.59.21: 200,000,
+    and a row still at the old 130,000 is raised)
 and for all agents:
   - agents.defaults.compaction.recentTurnsPreserve = 3    (was 6; 3 is the gateway default)
   - agents.defaults.contextPruning.ttl = "30m"            (was 5m; the OpenAI prompt cache lives 30 minutes)
@@ -31,7 +32,8 @@ Idempotent: a second run reports no changes."""
 import json
 import sys
 
-CAP = 130000
+CAP = 200000        # 0.59.21, was 130,000: see web-plugin/models.mjs OPENAI_CONTEXT_CAP
+OLD_CAP = 130000
 RECENT_TURNS = 3
 PRUNE_TTL = '30m'
 
@@ -152,7 +154,7 @@ def apply(c):
                 if not isinstance(row.get('name'), str):
                     changes.append('models.providers.openai.models[%s].name: (unset) -> %s' % (mid, mid))
                     row['name'] = mid
-                if not isinstance(row.get('contextTokens'), int) or row['contextTokens'] > CAP:
+                if not isinstance(row.get('contextTokens'), int) or row['contextTokens'] > CAP or row['contextTokens'] == OLD_CAP:
                     changes.append('models.providers.openai.models[%s].contextTokens: %s -> %d' % (mid, row.get('contextTokens', '(unset)'), CAP))
                     row['contextTokens'] = CAP
 

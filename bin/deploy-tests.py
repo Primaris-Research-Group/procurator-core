@@ -878,8 +878,10 @@ console.log('A22JSON'+JSON.stringify(out));
             if p.get('responsesServerCompaction') is not False or p.get('responsesCompactEndpoint') is not False or 'responsesCompactThreshold' in p:
                 problems.append('%s compacts on the server' % k)
             r = rows.get(k.split('/', 1)[1])
-            if not r or not isinstance(r.get('contextTokens'), int) or r['contextTokens'] > 130000:
-                problems.append('%s has no 130,000 context cap' % k)
+            if not r or not isinstance(r.get('contextTokens'), int) or r['contextTokens'] > 200000:
+                problems.append('%s has no 200,000 context cap' % k)
+            elif r['contextTokens'] < 200000:
+                problems.append('%s still runs under a context cap of %s: its replies run out of room (0.59.21 sets 200,000)' % (k, r['contextTokens']))
         ttl = (d.get('contextPruning') or {}).get('ttl')
         if ttl == '5m':
             problems.append('pruning runs every 5 minutes')
@@ -906,7 +908,7 @@ console.log('A22JSON'+JSON.stringify(out));
         expect(not problems, '; '.join(problems) + ' (the next deploy sets them again; an /ai switch on an older build or a settings file the gateway put back can undo them)')
         # 0.52.3: the count of direct tools came from the 0.51.13 setting, which 0.52.2 removed; the line still named it, so a
         # passing A24 ended in NameError. Direct tools are now a mark in the plugins, checked above.
-        return '%d OpenAI model(s) compact locally under a 130,000 cap; pruning every %s; %s; gateway chat window off' % (len(openai), ttl, 'Tool Search off' if ts is False else 'direct tools marked in the plugins')
+        return '%d OpenAI model(s) compact locally under a 200,000 cap; pruning every %s; %s; gateway chat window off' % (len(openai), ttl, 'Tool Search off' if ts is False else 'direct tools marked in the plugins')
     check('A24', 'Token economy settings in effect (0.51.13, 0.52.2)', a24)
 
     def a25():
@@ -1293,7 +1295,7 @@ def section_b():
     check('B20', 'Long reviews, downloads into the library, Chrome\'s own boxes (0.59.15)', b20)
 
     def b21():
-        # 0.59.16: the rules for icloud.com on made-up steps. No page is opened, nothing is read or sent.
+        # 0.59.20: the rules for icloud.com on made-up steps. No page is opened, nothing is read or sent.
         import importlib.util
         spec = importlib.util.spec_from_file_location('icloud_b21', os.path.join(BASE, 'integrations/web/icloud_web.py'))
         m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
@@ -1311,15 +1313,15 @@ def section_b():
         text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
         expect("if st.get('icloud'):return False" in text and "if icloud and lane!='home'" in text, 'the broker does not use the iCloud rules')
         return 'typing, ticks, New, Delete and unnamed icons in iCloud are cards; Find My is only looked at; home browsers only'
-    check('B21', 'icloud.com on the Mac or PC (0.59.16)', b21)
+    check('B21', 'icloud.com on the Mac or PC (0.59.20)', b21)
 
     def b22():
-        # 0.59.16: no step in one browser holds up another. Read from the code; nothing is opened.
+        # 0.59.20: no step in one browser holds up another. Read from the code; nothing is opened.
         text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
         expect('def look_first(' in text and 'def hold(' not in text, 'an unconfirmed step still locks every browser')
         expect('def unconfirmed_before(' in text, 'a new order card does not warn about an unconfirmed one')
         return 'an unconfirmed press locks nothing; a second order card says CHECK FIRST'
-    check('B22', 'An unconfirmed press locks nothing (0.59.16)', b22)
+    check('B22', 'An unconfirmed press locks nothing (0.59.20)', b22)
 
 
 # ================= C/D preflight =================

@@ -756,7 +756,7 @@ class Lanes:
         self.started[session_id] = self.now() * 1000
         out, state = self.submit(machine, 'start', {'session_id': session_id, 'profile': profile, 'url': url, **self.opened()}, timeout=45)
         try:
-            r = json.loads(out.strip().splitlines()[-1]) if out.strip() else {}
+            r = json.loads(out.strip().split('\n')[-1]) if out.strip() else {}   # 0.59.23: \n only (broker.answer_lines)
         except ValueError:
             r = {}
         if state == 'withdrawn':

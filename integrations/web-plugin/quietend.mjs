@@ -12,6 +12,14 @@
 //   · the sign or one of the gateway's lines, when a card, a file or a message of this reply is in the chat: the message is deleted;
 //   · the same when nothing of this reply reached the owner: the message is changed into what was done.
 // message_sent only: a message_sending hook would switch off the Telegram preview (sent.mjs).
+//
+// 0.59.21 (Dec 28, the owner's chat on GPT-6.1 Terra: "I ended that reply without an answer. Please send it again." three times in two
+// minutes, each right after a card). Two causes, both in the gateway's log of that morning:
+//   · A model that ends without words is asked again by the gateway ("settled-turn finalization … attempts=2/2"), and each asking
+//     builds the prompt anew. This module took that for a new reply and forgot that the card had gone out. A reply now keeps what the
+//     askings before it did, until the owner writes again.
+//   · A turn PROCURATOR started itself (a wake after an approval, runId "procurator-run:…") that does nothing and says nothing has
+//     nothing to report, and nobody to "send it again": its line is taken out.
 import {sessionKind} from './recall.mjs';
 import {ownerChatSent} from './sent.mjs';
 import {ACTING} from './economy.mjs';
@@ -23,7 +31,8 @@ export const LINES = [/^\s*The tool run finished, but no final summary was produ
 export const wordless = text => SIGN_ONLY.test(String(text ?? '')) || LINES.some(l => l.test(String(text ?? '')));
 // What a tool answers when something of this reply reached the owner's chat.
 const REACHED = /"(?:review_delivered_to_owner|sent_to_owner)"\s*:\s*true/, FILE = 'chat_send_file';
-const KEEP = 12;
+const KEEP = 12, SAME_REPLY_MS = 4 * 60000;
+const OWN_RUN = /^procurator-run:/;
 
 const words = name => String(name).replace(/^web_/, '').replace(/_/g, ' ');
 const textOf = r => typeof r === 'string' ? r : Array.isArray(r?.content) ? r.content.map(c => c?.text ?? '').join('\n') : r == null ? '' : JSON.stringify(r);
@@ -35,11 +44,16 @@ export function closing(turn) {
 }
 
 export class QuietEnd {
-  constructor({now = Date.now} = {}) { this.now = now; this.turns = new Map(); }        // session key -> the reply in progress, or the last one
+  constructor({now = Date.now} = {}) { this.now = now; this.turns = new Map(); this.fresh = new Set(); }
+  // The owner wrote: whatever comes next is a new reply.
+  asked(key) { if (key) { this.fresh.add(key); if (this.fresh.size > 50) this.fresh.delete(this.fresh.values().next().value); } }        // session key -> the reply in progress, or the last one
   start(key, runId = null) {
     const t = this.turns.get(key);
     if (t && runId && t.runId === runId) return t;                                       // the same reply's next model call
-    const n = {runId, at: this.now(), reached: false, acted: new Map(), reads: 0};
+    // The same reply asked again by the gateway (no message of the owner in between): what it did so far stays known.
+    const same = t && !this.fresh.has(key) && this.now() - t.at < SAME_REPLY_MS && !(OWN_RUN.test(String(runId || '')) && !OWN_RUN.test(String(t.runId || '')));
+    this.fresh.delete(key);
+    const n = same ? {...t, runId, at: this.now(), acted: new Map(t.acted)} : {runId, at: this.now(), reached: false, acted: new Map(), reads: 0};
     this.turns.delete(key); this.turns.set(key, n);
     if (this.turns.size > KEEP) this.turns.delete(this.turns.keys().next().value);
     return n;
@@ -59,13 +73,15 @@ export function registerQuietEnd(api, {state = new QuietEnd(), call = null} = {}
   const chat = ctx => ctx?.agentId === 'main' && sessionKind(ctx?.sessionKey) === 'chat';
   let last = null;                                                                       // the owner's chat, for a report that names no session
   on('before_prompt_build', (event, ctx) => { try { if (chat(ctx)) { last = ctx.sessionKey; state.start(ctx.sessionKey, event?.runId ?? ctx?.runId ?? null); } } catch { /* the reply goes on */ } }, 'procurator-quiet-end-start');
+  on('before_dispatch', (event, ctx) => { try { const key = ctx?.sessionKey ?? event?.sessionKey; if (key && sessionKind(key) === 'chat') state.asked(key); } catch { /* the reply goes on */ } }, 'procurator-quiet-end-owner');
   on('after_tool_call', (event, ctx) => { try { if (chat(ctx)) state.tool(ctx.sessionKey, String(event?.toolName || ''), event?.result, !!event?.error || event?.result?.isError === true); } catch { /* counting only */ } }, 'procurator-quiet-end-tool');
   const sent = async (event, ctx) => {
     try {
       if (!wordless(event?.content) || !ownerChatSent(event, ctx, ['chat'])) return null;
       const id = String(event?.messageId ?? ''), t = state.turns.get(ctx?.sessionKey || event?.sessionKey || last);
       if (!/^\d{1,18}$/.test(id) || !call) return null;
-      return await call('chat_line', t?.reached ? {message_id: id} : {message_id: id, text: closing(t)}, true);
+      const nothing = !t?.acted?.size, own = OWN_RUN.test(String(t?.runId || ''));
+      return await call('chat_line', t?.reached || (own && nothing) ? {message_id: id} : {message_id: id, text: closing(t)}, true);
     } catch (e) { console.warn('[procurator-web] a closing line without words was not taken out: ' + (e?.message || e)); return null; }
   };
   on('message_sent', sent, 'procurator-quiet-end-line');

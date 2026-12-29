@@ -201,7 +201,7 @@ class TheScreenFallsBackAndNeverKeepsAWeakVerdict(Watch):
         self.assertEqual((seen, self.calls['openai']), ([True, False], 1))      # the portal's text never went to the other provider
         import inspect, broker as broker_mod
         calls = [l for l in inspect.getsource(broker_mod).splitlines() if 'self.guard.screen(' in l and 'Events(' not in l]
-        self.assertEqual(len(calls), 4)                                          # 0.59.14: the first "Continue as" on a website too
+        self.assertEqual(len(calls), 6)                                          # 0.59.14: the first "Continue as" on a website too; 0.59.23: a position press that commits, and a step that runs on the owner's word
         self.assertTrue(all('fallback=not self.health_session(s)' in l for l in calls))    # every browser call site decides by the session
 
     def test_a_verdict_made_without_a_model_is_asked_again_after_ten_minutes(self):
@@ -420,7 +420,7 @@ class ThePageIsReadAgainAfterAnUnconfirmedPress(Quiz):
         self.assertIn('• 15 s after: the button is enabled again; the form is as it was before the press; no result and no error is shown', told)
         self.assertIn('• 45 s after: the button is enabled again', told)
         self.assertIn('If you want it pressed again, tell me: you get a PRESS AGAIN card to approve.', told)
-        self.assertNotIn('/webresolve', told)                                                 # 0.59.16: nothing is held up
+        self.assertNotIn('/webresolve', told)                                                 # 0.59.20: nothing is held up
         self.assertTrue(told.endswith('I keep reading the page every 2 minutes for 2 hours and tell you if it shows the confirmation.'))   # 0.57.3
         self.assertEqual(set(self.ops), {'snapshot'})                                         # read, never reloaded, nothing pressed
         self.assertEqual([d[2] for d in self.b.after_press_due], [165]); self.assertEqual(self.status(first), 'uncertain')
@@ -501,7 +501,7 @@ class ATaskNeverPressesAgainOnItsOwn(Quiz):
         out = self.step(t, 'first'); self.assertEqual(out['status'], 'needs_separate_review', out)
         first = out['action_id']; self.b.call('review', {'id': first}); self.p.result = {'ok': False}
         res = self.b.call('execute', {'id': first, 'hash': self.b.plan(first)['hash'][:16], 'context': TG.CONTEXT}, True); self.p.result = None
-        self.assertEqual((res['status'], self.b.tasks.row(t)['status']), ('uncertain', 'active'))      # 0.59.16: the task goes on; the look comes first
+        self.assertEqual((res['status'], self.b.tasks.row(t)['status']), ('uncertain', 'active'))      # 0.59.20: the task goes on; the look comes first
         with self.assertRaisesRegex(ValueError, 'Look at the page first'): self.step(t, 'blind')
         self.b.call('snapshot', {'id': self.sid})
         with self.assertRaisesRegex(ValueError, 'ONLY if the owner then asks for it to be pressed again, prepare this same step with repeat_of="%s"' % first): self.step(t, 'alone')

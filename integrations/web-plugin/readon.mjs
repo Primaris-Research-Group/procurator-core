@@ -20,11 +20,21 @@
 //   3. A reply that still runs out of room is done again, once, by itself (failed): the conversation is shortened first. Only when it had
 //      done nothing but read; a reply that had acted is the owner's to continue, as before.
 // The owner's own next message always comes first: a part that has not started yet is dropped.
+//
+// 0.59.21 (Dec 28, the owner's chat on GPT-6.2 Sol and GPT-6.1 Terra; read from that morning's gateway log):
+//   · Layer 3 spoke too soon. A reply that overflows in the middle (after a tool result) is not lost: the gateway shortens the
+//     conversation and goes on with the SAME reply, up to three times. This module had already told the owner "that reply ran out of
+//     room … doing it again" and queued the request a second time, so it ran twice. Now it first asks the gateway to shorten; when the
+//     gateway answers that the reply is still running, it is recovering by itself: nothing is said and nothing is started.
+//   · Layer 1 gave up after one refusal. "Session has an active run" or "has queued work" is not a failure, only bad timing; it was
+//     treated as one and the conversation was left alone until it had grown by 40%: 123 messages by 10:49. It is now asked again.
 import {ownerWords} from './takeover.mjs';
 import {conversationTokens} from './economy.mjs';
 
 export const PARTS = 8, USD = 2, WAIT_MS = 5000, FRESH_MS = 3 * 3600000;
-export const ROOM = 36000, ROOM_WAIT_MS = 4000;      // tokens of conversation, without the system prompt and the tool list
+export const ROOM = 36000, ROOM_WAIT_MS = 4000, ROOM_TRIES = 6, ROOM_AGAIN_MS = 20000;
+// The gateway's answer to sessions.compact while a reply of that conversation runs or waits: bad timing, not a failure.
+export const BUSY = /active run|queued work|retry after it finishes/i;      // tokens of conversation, without the system prompt and the tool list
 export const MARK = 'PROCURATOR LONG READ';
 // The last lines of a reply that stopped at its limit: "Reading on: chats 4 to 8" (or in Spanish).
 export const ON_LINE = /^[\s*_>•-]*(?:reading on|sigo leyendo|contin[uú]o leyendo)\s*[:：]\s*[*_]*\s*(.{0,600})$/im;
@@ -51,9 +61,9 @@ export const AGAIN_TEXT = ({request}) => `${MARK}, again (from PROCURATOR, not t
 export const AGAIN_NOTE = 'That reply ran out of room while it was reading. Nothing was sent or changed. I shortened our conversation and am doing it again, in parts; you need not do anything.';
 
 export class ReadOn {
-  constructor({run = null, notify = null, compact = null, busy = () => false, now = () => Date.now(), wait = WAIT_MS, roomTokens = ROOM, roomWait = ROOM_WAIT_MS, parts = PARTS, usd = USD, on = () => true,
+  constructor({run = null, notify = null, compact = null, busy = () => false, now = () => Date.now(), wait = WAIT_MS, roomTokens = ROOM, roomWait = ROOM_WAIT_MS, roomTries = ROOM_TRIES, roomAgain = ROOM_AGAIN_MS, parts = PARTS, usd = USD, on = () => true,
                setTimer = (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; }, clearTimer = clearTimeout, log = m => console.log('[procurator-web] long read: ' + m)} = {}) {
-    Object.assign(this, {run, notify, compact, busy, now, wait, roomTokens, roomWait, parts, usd, on, setTimer, clearTimer, log}); this.reads = new Map(); this.timers = new Map(); this.rooms = new Map(); this.held = new Map(); this.pending = null;
+    Object.assign(this, {run, notify, compact, busy, now, wait, roomTokens, roomWait, roomTries, roomAgain, parts, usd, on, setTimer, clearTimer, log}); this.reads = new Map(); this.timers = new Map(); this.rooms = new Map(); this.held = new Map(); this.pending = null;
   }
   // A message of the owner's: whatever was about to start by itself is dropped.
   owner(key) { const t = this.timers.get(key); if (t) { this.clearTimer(t); this.timers.delete(key); this.log('the owner wrote; the next part is not started by itself'); } }
@@ -65,15 +75,26 @@ export class ReadOn {
     this.reads.set(key, s); if (this.reads.size > 50) this.reads.delete(this.reads.keys().next().value);
     return s;
   }
-  start(key, text, reason, {shorten = false} = {}) {
+  // note: what the owner is told once it is certain that this starts. standDown: called when it does not, because the gateway still
+  // runs that reply itself.
+  start(key, text, reason, {shorten = false, note = null, standDown = null} = {}) {
     this.owner(key);
     if (this.rooms.has(key)) { this.clearTimer(this.rooms.get(key)); this.rooms.delete(key); }
     this.timers.set(key, this.setTimer(() => {
       this.timers.delete(key);
-      if (this.busy(key)) { this.log('another reply is running; the next part is not started'); return; }
-      // shortened here, not at once: right after a failure the gateway still holds the conversation ("has an active run")
-      const room = shorten && this.compact ? Promise.resolve(this.compact(key)).catch(e => this.log('not shortened: ' + String(e?.message || e).slice(0, 160))) : Promise.resolve();
-      this.pending = room.then(() => this.run(text, key, reason)).then(r => { if (/^failed/.test(String(r))) throw new Error(String(r)); }).catch(e => this.log('not started: ' + String(e?.message || e).slice(0, 160)));
+      if (this.busy(key)) { this.log('another reply is running; the next part is not started'); standDown?.(); return; }
+      // shortened here, not at once. 0.59.21: and what the gateway answers decides. While it still runs that reply (it shortens and
+      // goes on by itself after an overflow in the middle of a reply), nothing is started beside it.
+      const room = shorten && this.compact ? Promise.resolve(this.compact(key)).then(() => true, e => {
+        const said = String(e?.message || e);
+        if (BUSY.test(said)) { this.log('the gateway is still on that reply and recovers it by itself; nothing is started beside it'); standDown?.(); return false; }
+        this.log('not shortened: ' + said.slice(0, 160)); return true;
+      }) : Promise.resolve(true);
+      this.pending = room.then(go => {
+        if (!go) return null;
+        if (note && this.notify) void Promise.resolve(this.notify(note.text, note.id)).catch(() => { });
+        return this.run(text, key, reason);
+      }).then(r => { if (/^failed/.test(String(r))) throw new Error(String(r)); }).catch(e => this.log('not started: ' + String(e?.message || e).slice(0, 160)));
     }, this.wait));
   }
   // Is the conversation long enough to be shortened before the next reply?
@@ -81,18 +102,31 @@ export class ReadOn {
   // A reply of the chat ended, however it ended: a long conversation is shortened before the next one. Not when a part follows (start does it).
   room(key, event) {
     if (!key || !this.compact || !this.on() || this.timers.has(key) || !this.long(event, key)) return false;
-    const tokens = conversationTokens(event.messages);
+    this.roomTry(key, conversationTokens(event.messages), 1);
+    return true;
+  }
+  // 0.59.21: a reply that runs or waits at that moment is bad timing. It is asked again, ROOM_TRIES times in all, 20 seconds apart
+  // and then longer; the end of a later chat reply starts the count afresh.
+  roomTry(key, tokens, n) {
     const old = this.rooms.get(key); if (old) this.clearTimer(old);
+    const later = why => {
+      if (n >= this.roomTries) { this.log(`not shortened after ${n} tries (${why}); asked again after the next reply`); return; }
+      this.roomTry(key, tokens, n + 1);
+    };
     this.rooms.set(key, this.setTimer(() => {
       this.rooms.delete(key);
-      if (this.busy(key)) return;                                       // the owner wrote again: the end of that reply comes back here
-      this.log('the conversation is long; shortened before the next message');
+      if (this.timers.has(key)) return;                                 // a part is about to start: it shortens first itself
+      if (this.busy(key)) { later('a reply is running'); return; }
+      this.log('the conversation is long; shortened before the next message' + (n > 1 ? ` (try ${n})` : ''));
       this.pending = Promise.resolve(this.compact(key)).then(r => {
         if (r && r.compacted === false) throw new Error(String(r.reason || 'the gateway shortened nothing'));
         this.held.delete(key);
-      }).catch(e => { this.held.set(key, Math.round(tokens * 1.4)); this.log('not shortened: ' + String(e?.message || e).slice(0, 160)); });      // asked again when it has grown, not after every reply
-    }, this.roomWait));
-    return true;
+      }).catch(e => {
+        const said = String(e?.message || e);
+        if (BUSY.test(said)) { later('the gateway was busy with that conversation'); return; }
+        this.held.set(key, Math.round(Math.min(tokens * 1.4, tokens + 15000))); this.log('not shortened: ' + said.slice(0, 160));      // a real failure: asked again when it has grown, not after every reply
+      });
+    }, n === 1 ? this.roomWait : this.roomAgain * Math.min(n - 1, 3)));
   }
   // A reply that ended by itself. turn: economy.mjs's meter of it. Returns what happens next: 'part', 'limit' or null.
   ended(key, event, turn) {
@@ -120,9 +154,9 @@ export class ReadOn {
     const {asked} = lastOf(event), s = this.state(key, asked, 0);
     if (!s || s.again || s.request.length < 8 || /^\s*\//.test(s.request)) return false;
     s.again++;
-    this.log(`${code}: the conversation is shortened and the request done again`);
-    if (this.notify) void Promise.resolve(this.notify(AGAIN_NOTE, 'readagain:' + key + ':' + s.at)).catch(() => { });
-    this.start(key, AGAIN_TEXT({request: s.request}), 'procurator-long-read-again', {shorten: true});
+    this.log(`${code}: if the gateway does not go on with that reply by itself, the conversation is shortened and the request done again`);
+    // 0.59.21: the owner is told only when it really starts again; while the gateway recovers the reply itself, this one try is kept.
+    this.start(key, AGAIN_TEXT({request: s.request}), 'procurator-long-read-again', {shorten: true, note: {text: AGAIN_NOTE, id: 'readagain:' + key + ':' + s.at}, standDown: () => { s.again = 0; }});
     return true;
   }
 }

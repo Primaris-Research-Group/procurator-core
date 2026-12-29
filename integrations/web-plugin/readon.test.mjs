@@ -51,8 +51,8 @@ test('P-CTX-1 after reading only: the conversation is shortened, the request don
   const order = [], {r, ran, told, fire} = lab({compact: async k => { order.push('compact ' + k); }}), errors = new TurnErrors(null), shown = [], hooks = {};
   registerTurnFail({on: (n, f) => { hooks[n] = f; }}, {errors, notify: async t => shown.push(t), recover: (k, e, o) => r.failed(k, e, o)});
   const died = asked => ({success: false, runId: 'r' + Math.random(), error: 'Context overflow: prompt too large for the model (precheck).', messages: reply(asked, '').messages.slice(0, 3)});
-  await hooks.agent_end(died(ASK), {agentId: 'main', sessionKey: KEY}); assert.equal(shown.length, 0); assert.match(told[0], /ran out of room.*Nothing was sent or changed.*doing it again/s);
-  await fire(); assert.deepEqual(order, ['compact ' + KEY]); assert.ok(ran[0].text.startsWith(MARK + ', again')); assert.ok(ran[0].text.includes(ASK)); assert.equal(errors.list()[0].code, 'P-CTX-1', '/errors still lists it');
+  await hooks.agent_end(died(ASK), {agentId: 'main', sessionKey: KEY}); assert.equal(shown.length, 0); assert.equal(told.length, 0, '0.59.21: not before it is certain that it starts again');
+  await fire(); assert.deepEqual(order, ['compact ' + KEY]); assert.match(told[0], /ran out of room.*Nothing was sent or changed.*doing it again/s); assert.ok(ran[0].text.startsWith(MARK + ', again')); assert.ok(ran[0].text.includes(ASK)); assert.equal(errors.list()[0].code, 'P-CTX-1', '/errors still lists it');
   await hooks.agent_end(died(ran[0].text), {agentId: 'main', sessionKey: KEY}); assert.equal(shown.length, 1, 'a second time the owner is told, with the code'); assert.match(shown[0], /P-CTX-1/);
 });
 test('a reply that had acted is not repeated by itself, and other failures are told as before', async () => {
@@ -93,4 +93,30 @@ test('economy.mjs reports every reply\'s end, a failed one too', async () => {
   registerEconomy({on: (n, f) => { hooks[n] = f; }, registerCommand() { }}, {budget, readOn: {ended: () => null, room: (k, e) => seen.push([k, e.success])}});
   for (const success of [true, false]) { budget.begin(KEY, 'r'); await hooks.agent_end({success, messages: LONG.messages}, {agentId: 'main', sessionKey: KEY, runId: 'r'}); }
   assert.deepEqual(seen, [[KEY, true], [KEY, false]]);
+});
+
+// Dec 28, 10:05 AM, the owner's chat on GPT-6.2 Sol (that morning's gateway log): the reply overflowed after a tool result, the gateway
+// shortened the conversation and went on with the same reply, and answered. PROCURATOR had meanwhile told the owner "that reply ran out
+// of room … doing it again" and queued the request again: it ran a second time at 10:08.
+const ACTIVE = 'Session agent:main:main has an active run; retry after it finishes.', QUEUED = 'Session agent:main:main has queued work; retry after it finishes.';
+test('0.59.21: while the gateway recovers a reply by itself, nothing is said and nothing runs beside it; a reply that is really lost is still done again', async () => {
+  let gatewayBusy = true; const asked = [];
+  const {r, ran, told, fire} = lab({compact: async k => { asked.push(k); if (gatewayBusy) throw new Error(ACTIVE); return {compacted: true}; }});
+  const died = {success: false, messages: reply(ASK, '').messages.slice(0, 3)};
+  assert.equal(r.failed(KEY, died, {code: 'P-CTX-1', tools: {acted: []}}), true, 'no error message either: the gateway is on it');
+  await fire(); assert.equal(asked.length, 1); assert.deepEqual(told, []); assert.deepEqual(ran, [], 'the request is not queued a second time');
+  gatewayBusy = false;                                                                        // the gateway gave up on it (three tries): now it is this module's
+  assert.equal(r.failed(KEY, died, {code: 'P-CTX-1', tools: {acted: []}}), true);
+  await fire(); assert.equal(told.length, 1); assert.equal(ran.length, 1); assert.ok(ran[0].text.startsWith(MARK + ', again'));
+  assert.equal(r.failed(KEY, {success: false, messages: reply(ran[0].text, '').messages.slice(0, 3)}, {code: 'P-CTX-1', tools: {acted: []}}), false, 'once only, as before');
+});
+test('0.59.21: "has an active run" or "has queued work" is bad timing: the shortening is asked again, and the conversation is not left to grow', async () => {
+  const said = [ACTIVE, QUEUED, null], asked = [];
+  const {r, fire} = lab({compact: async k => { asked.push(k); const e = said[asked.length - 1]; if (e) throw new Error(e); return {compacted: true}; }});
+  assert.equal(r.room(KEY, LONG), true); await fire(); await fire(); assert.equal(asked.length, 2); await fire(); assert.equal(asked.length, 3, 'the third time it went through');
+  await fire(); assert.equal(asked.length, 3, 'and then no more');
+  assert.equal(r.room(KEY, LONG), true, 'nothing was held back: 0.59.20 waited here until the conversation had grown by 40%, 123 messages on Dec 28');
+  const never = lab({compact: async () => { throw new Error(ACTIVE); }, roomTries: 3}); never.r.room(KEY, LONG); for (let i = 0; i < 6; i++) await never.fire();
+  assert.equal(never.r.room(KEY, LONG), true, 'given up for this reply, asked again after the next');
+  const busy = lab({busy: () => true, compact: async k => asked.push('busy ' + k)}); busy.r.room(KEY, LONG); await busy.fire(); await busy.fire(); assert.ok(!asked.includes('busy ' + KEY), 'never while a reply runs');
 });

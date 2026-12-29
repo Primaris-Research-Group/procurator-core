@@ -24,10 +24,12 @@ since: 0.1.0
 | A text message | `/smssend` | |
 | A code build, a home device action, a health grant, a social post | `/buildapprove`, `/homeapprove`, `/healthgrant`, `/postsend` | |
 
+A `/webapprove` sent after its 10 minutes does nothing; the assistant sends a fresh card by itself (0.59.22).
+
 Re-show a pending review: `/mailreview`, `/callreview`, `/buildreview`. Cancel: `/webcancel`, `/mailcancel`, `/callcancel`.
 
 ## Only you can approve
-- Approvals come only from your own Telegram account, through the gateway itself. Since 0.55.1 the server checks which process is asking (a shell or script on the server is refused).
+- Approvals come only from your own Telegram account, through the gateway itself. The server checks which process is asking (a shell or script on it is refused).
 - Web pages, emails, documents, memory and this manual can never approve anything. The dashboard approves only vault sign-ins (and builds on PROCURATOR-X), each with your passkey; everything else is approved in Telegram.
 
 ## What runs without a card
@@ -40,18 +42,21 @@ On an errand with no price, booking or sign-up (a practice quiz, your profile on
 - one repeated step the card names with its count ("Submit Your Answer" up to 18 times);
 - uploading the files the card names, and typing an address found word for word in a file you gave.
 
-A read-only task starts by itself with a notice (in any browser since 0.58.4), and the same errand continued within a day needs no new card. **Since 0.58.5 a read-only task needs no review cards at all:** a step the server allows simply runs (a search box with its Enter or Search button is one step), and a step it refuses stays refused; asking for a review of an allowed step gets "no review needed", with no card. You get **one line** that follows these steps and a **list** when the task ends.
+A read-only task starts by itself with a notice, and the same errand continued within a day needs no new card. **Since 0.58.5 a read-only task needs no review cards at all:** a step the server allows runs (a search box with its Enter or Search button is one step), and one it refuses stays refused. You get **one line** that follows these steps and a **list** when the task ends.
 
 **Always a card:** money, agreements and terms, sign-in, e-mail/phone/address/bank details, anything sent to a person or an organization (applications, claims, messages), deleting (its own "are you sure?" is part of that card), who can see something, other files, and every health, bank or official site.
 
 `/cards` shows the setting; `/cards all` brings every card back; "show me each answer" in a request does it for that errand.
 
-**A button's label never makes it a search (since 0.58.5).** A button counts as a search only when its form is a search or filter form: nothing filled in for a quantity, password, payment, card, code or ID, no cart or order field, and an address that does not send to a cart, checkout, order, booking, sign-up or sign-in. A "Search" button on an order form is a final step: refused in a read-only task, a card in an errand.
+**A button's label never makes it a search (since 0.58.5).** It counts as one only in a search or filter form: nothing filled in for a quantity, password, payment, card, code or ID, no cart or order field, no address of a cart, checkout, order, booking, sign-up or sign-in. "Search" on an order form is a final step: refused in a read-only task, a card in an errand.
+
+## On your word: `/cards word`
+A browser step you ask for in the chat then runs with no card when the assistant quotes your own message (last 15 minutes). Still a card: orders, payments, iCloud changes, steps inside a task. Never: typing a password; a human check. Back: `/cards fewer`.
 
 ## Unconfirmed actions
 If a press may or may not have happened (the page did not answer), the assistant never presses it again by itself.
 - **What you get.** "BROWSER ACTION UNCONFIRMED", then within 45 seconds "UNCONFIRMED PRESS, WHAT THE PAGE SHOWS": the page is read again (never reloaded) 5, 15 and 45 seconds after the press, and you are told whether the button is still busy, whether the form is back as it was, and any result or error.
-- **Nothing is locked (since 0.59.16).** Every browser stays usable, a task goes on, and you have nothing to type. In that browser the assistant looks at the page before its next step. `/webresolve` is not needed any more.
+- **Nothing is locked (since 0.59.20).** Every browser stays usable, a task goes on. In that browser the assistant looks at the page before its next step. `/webresolve` is not needed any more.
 - **A new card for an order** or another final button on that website, within a day, starts with **CHECK FIRST**: the earlier one was never confirmed.
 - **Press again (since 0.56.1).** If you want it pressed again, say so. You get a card that starts with **PRESS AGAIN**: which button, when it was pressed, that it may send twice, and what the page shows now. Approve it with its `/webapprove` line like any card. One repeat per press; a third press is not offered.
 - **Never offered** on an order or payment, a page that shows a price or a checkout, a health portal, a sign-in or account page, a site where you press the final button yourself, or a button that cancels, deletes or removes. There you press it yourself (`/webtakeover` on the cloud browser; at the computer for your Mac or PC).

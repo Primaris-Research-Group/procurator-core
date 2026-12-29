@@ -21,6 +21,10 @@ const owner = text => ({role: 'user', content: [{type: 'text', text}]});
 // The gateway's own check (measured Dec 26): the context the provider last counted, plus this step's results at 1.66 characters a token.
 const GATEWAY_BUDGET = 130000 - 20000;
 const gatewaySees = (realContext, stepChars) => realContext + Math.ceil(stepChars / 1.66);
+// 0.59.21, the same check as it really is once the provider has reported a count: the system prompt is added a second time (4 characters a
+// token, times 1.2). Run on the gateway's own function: 60,000 reported + a 70,200-character system prompt = 81,089 before any result.
+const AGAIN = sysChars => Math.ceil(1.2 * (sysChars / 4 + 24));
+const gatewaySeesAll = (realContext, stepChars, sysChars = READ.sysChars) => realContext + AGAIN(sysChars) + Math.ceil(stepChars / 1.66);
 // A clock the tests move: a model call sits between two steps.
 function clocked() { let t = 1e12; const b = new TurnBudget(null, {now: () => t}); return {b, tick: ms => { t += ms; }}; }
 // One step: every tool of it starts before any ends (the gateway runs a step's tool calls together).
@@ -88,18 +92,18 @@ test('the same reads one after another go through: each weighs its real size onc
 });
 
 test('the provider\'s own count replaces the estimate: a long conversation leaves less room, a compaction gives it back, a new conversation starts over', () => {
-  const {b} = clocked();
+  const {b} = clocked(); b.setCap(KEY, 200000);                                              // 0.59.21: the cap an OpenAI model now runs under
   b.beginRead(KEY, [owner('first')]);
   b.noteUsage(KEY, {input: 300, cacheRead: 79000, cacheWrite: 700, output: 500});           // the reply's last model call: 80,000 tokens of context
   assert.equal(b.usedTokens(KEY), 80500);
   b.beginRead(KEY, [owner('first'), {role: 'assistant', content: [{type: 'text', text: 'done'}]}, owner('and now the guidelines')]);
   assert.equal(b.usedTokens(KEY), 81000, 'the next reply starts from the real count');
   const room = b.readLimit(KEY);
-  assert.ok(room > 25000 && room < 40000, String(room));
-  assert.ok(gatewaySees(81000, room) < GATEWAY_BUDGET);
+  assert.ok(room > 90000 && room < 100000, String(room));
+  assert.ok(gatewaySeesAll(81000, room) < 200000 - 20000 - 10000, String(gatewaySeesAll(81000, room)));
   b.noteUsage(KEY, {contextUsage: {promptTokens: 20000}, input: 999999, output: 100});       // contextUsage is the last call's prompt; input can be the run's total
   assert.equal(b.usedTokens(KEY), 20100);
-  b.noteUsage(KEY, {contextUsage: {promptTokens: 105000}, output: 0});
+  b.noteUsage(KEY, {contextUsage: {promptTokens: 150000}, output: 0});
   assert.equal(b.readLimit(KEY), 0, 'the conversation fills the window');
   b.toolStart(KEY);
   const o = b.fit(KEY, 'web_read', result(40000));
@@ -118,7 +122,8 @@ test('a shortened result keeps its start and tells the reply what to do; errors,
   b.beginRead(KEY, []);
   b.noteUsage(KEY, {contextUsage: {promptTokens: 60000}});
   const room = b.readLimit(KEY);
-  assert.ok(room > 60000 && room < 70000, String(room));
+  assert.ok(room > 25000 && room < 30000, String(room));                                     // under the old 130,000 cap: 0.59.20 allowed 65,920 here, which the gateway refused
+  assert.ok(gatewaySeesAll(60000, room) < GATEWAY_BUDGET && gatewaySeesAll(60000, 65920) > GATEWAY_BUDGET, String(gatewaySeesAll(60000, room)));
   b.toolStart(KEY);
   const cut = b.fit(KEY, 'web_read', {content: [{type: 'text', text: page(90000)}, {type: 'image', data: 'x'}]});
   assert.equal(cut.content[0].text, page(90000).slice(0, room));
@@ -300,4 +305,26 @@ test('a provider error is told once, after the gateway\'s last attempt; an attem
   await api.fire('agent_end', providerError('500 x', 'run-t'), {agentId: 'main', sessionKey: 'agent:main:deepwork-3-l1'});
   await fire();
   assert.equal(sent.length, 2);
+});
+
+test('0.59.21, Dec 28: after the first model call of a reply the gateway counts the system prompt twice; the meter stops the reading before that', () => {
+  // The owner's chat on GPT-6.2 Sol, 10:05 AM: five messages in the conversation, and 30 seconds of reading later the gateway counted
+  // 113,968 tokens against 110,000. 0.59.20 had measured the room without the second system prompt.
+  const {b} = clocked(); b.setCap(KEY, 130000);
+  b.beginRead(KEY, [owner('review the PDF, the emails and the chats')]);
+  b.noteInput(KEY, {systemPrompt: 'x'.repeat(96000), tools: [{name: 't', description: 'd'.repeat(90000)}], historyMessages: [], prompt: 'review'});
+  assert.equal(b.again(KEY), 0, 'a context this meter estimated holds the system prompt once already');
+  b.noteUsage(KEY, {contextUsage: {promptTokens: 66000}, output: 400});                      // the reply's first model call, as OpenAI counted it
+  assert.equal(b.again(KEY), AGAIN(96000));
+  b.toolStart(KEY); b.toolStart(KEY); b.toolStart(KEY);
+  const kept = [40000, 40000, 40000].map(n => size(b.fit(KEY, 'web_browser_extract', result(n)) || result(n))).reduce((a, n) => a + n, 0);
+  assert.ok(gatewaySeesAll(66400, kept, 96000) < GATEWAY_BUDGET, `the gateway's own count stays under its budget: ${gatewaySeesAll(66400, kept, 96000)}`);
+  assert.ok(gatewaySeesAll(66400, 55000, 96000) > GATEWAY_BUDGET, 'what 0.59.20 let through here was over it');
+  // Under the 200,000 cap the same reply reads all three whole.
+  const c = clocked().b; c.setCap(KEY, 200000); c.beginRead(KEY, [owner('review')]); c.noteInput(KEY, {systemPrompt: 'x'.repeat(96000), tools: [], historyMessages: [], prompt: 'review'});
+  c.noteUsage(KEY, {contextUsage: {promptTokens: 66000}, output: 400});
+  c.toolStart(KEY); c.toolStart(KEY); c.toolStart(KEY);
+  assert.deepEqual([30000, 30000, 30000].map(n => (c.fit(KEY, 'web_browser_extract', result(n)) || result(n)).content[0].text.length), [30000, 30000, 30000], 'none is shortened');
+  assert.ok(gatewaySeesAll(66400, 90000, 96000) < 180000 - 20000);
+  c.shrunk(KEY); assert.equal(c.again(KEY), 0, 'after a compaction no count of the provider is left');
 });

@@ -38,6 +38,9 @@ test('/cards shows the mode, changes it as the owner only, and refuses anything 
   assert.match(all.text, /^Approval cards: ALL\. Every save, tick and submit comes to you as its own card/);
   assert.deepEqual(calls.at(-1), ['cards_mode', {mode: 'all'}, true]);
   assert.match((await cmd.handler({owner: true, args: 'fewer'})).text, /Still a card every time: money, agreements, sign-in/);
-  assert.equal((await cmd.handler({owner: true, args: 'none'})).text, 'Use /cards fewer or /cards all.');
+  const word = await cmd.handler({owner: true, args: 'word'});      // 0.59.23: on the owner's word
+  assert.match(word.text, /^Approval cards: ON YOUR WORD\.[^]*Still a card: an order or a payment[^]*Back to cards: \/cards fewer/);
+  assert.deepEqual(calls.at(-1), ['cards_mode', {mode: 'word'}, true]);
+  assert.equal((await cmd.handler({owner: true, args: 'none'})).text, 'Use /cards fewer, /cards all or /cards word.');
   assert.equal((await cmd.handler({owner: false, args: 'all'})).text, 'Owner only.');
 });

@@ -45,11 +45,16 @@ test('0.37.1: every main turn carries the rules for presenting options, browser 
  const {RESEARCH_GUIDANCE}=await import('./workflow.mjs');
  for(const want of [/how the list is ordered/,/one recommendation/,/source named/,/compare like with like/,/total for the whole stay or order for each choice and say which is cheaper/,
   /paid at the property and not included in the total/,/resort, destination or facility fee, parking, deposit/,/find_text="resort fee"/,/site-wide wording/,
-  /\/spendcap\) is a ceiling, not the owner's budget/,/browser_time\.closes/,/never work it out yourself/,/no time limit/,
+  /browser_time\.closes/,/never work it out yourself/,/no time limit/,
   /never tell the owner to open, start or restart an app/,/do not check again and again/,/message from the system when it is back/,
   /The owner makes every election/,/never pick, keep, waive or decline/,/Never edit beneficiaries or dependents/,/come only from the owner/])assert.match(RESEARCH_GUIDANCE,want);
  const hooks=[];registerWorkflows({on:(name,fn,o)=>hooks.push({name,fn}),registerTool(){},registerCommand(){}},{call:async()=>({})});
  const h=hooks.find(x=>x.name==='before_prompt_build');
  assert.match(h.fn({},{agentId:'main',hookInvocation:{assertActive(){}}}).appendSystemContext,/PRESENTING OPTIONS/);
  assert.ok(RESEARCH_GUIDANCE.length<4600,RESEARCH_GUIDANCE.length);
+});
+
+test('0.59.22: the guidance no longer names the spending cap, which 0.59.14 removed', async () => {
+  const {ADMIN_GUIDANCE, RESEARCH_GUIDANCE} = await import('./workflow.mjs');
+  assert.doesNotMatch(ADMIN_GUIDANCE + RESEARCH_GUIDANCE, /spendcap|per-purchase limit/);
 });

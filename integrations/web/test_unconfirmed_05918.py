@@ -1,4 +1,4 @@
-"""0.59.16 (Dec 27 2026): a step that was not confirmed holds up nothing else. Taking the milk out of a grocery cart timed out, and
+"""0.59.20 (Dec 27 2026): a step that was not confirmed holds up nothing else. Taking the milk out of a grocery cart timed out, and
 after that no page opened on any website until the owner typed a /webresolve line. What stays: the assistant looks at that page before
 its next step there, a final button is not pressed twice, and a card says when an earlier order on that website was never confirmed."""
 import json

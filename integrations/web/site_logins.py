@@ -105,7 +105,7 @@ def looks_signed_out(snapshot):
     path = urllib.parse.urlsplit(snapshot.get('url', '')).path
     if LOGIN_PATH.search(path + '/'):
         return True
-    if icloud_web.signed_out(snapshot):   # 0.59.16: icloud.com shows one "Sign In" button and no password field
+    if icloud_web.signed_out(snapshot):   # 0.59.20: icloud.com shows one "Sign In" button and no password field
         return True
     return any(c.get('type') == 'password' for c in snapshot.get('controls', []))
 

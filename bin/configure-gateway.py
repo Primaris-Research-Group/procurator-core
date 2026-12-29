@@ -50,6 +50,19 @@ def agent_models(current=None):
     return out
 
 
+OPENAI_CAP_OLD, OPENAI_CAP = 130000, 200000      # 0.59.21: web-plugin/models.mjs OPENAI_CONTEXT_CAP
+
+
+def raised_openai_rows(existing):
+    """0.59.23: the gateway's OpenAI model rows with the context cap of 0.59.21, or None when nothing is to change. `/ai` writes the cap when
+    it adds a model, so a server that used one before 0.59.21 kept 130,000 through every update, and its replies went on running out of
+    room. Only a row at exactly the old cap is raised: another number is the owner's own."""
+    rows = ((((existing or {}).get('models') or {}).get('providers') or {}).get('openai') or {}).get('models')
+    if not isinstance(rows, list) or not any(isinstance(r, dict) and r.get('contextTokens') == OPENAI_CAP_OLD for r in rows):
+        return None
+    return [{**r, 'contextTokens': OPENAI_CAP} if isinstance(r, dict) and r.get('contextTokens') == OPENAI_CAP_OLD else r for r in rows]
+
+
 def memory_mb():
     try:
         return int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemTotal:'))) // 1024
@@ -137,6 +150,9 @@ def batch(timezone, with_voice=False, existing=None, ddg=True):
     for sid, script in GOOGLE_SERVERS.items():
         if script.rsplit('/', 1)[1] not in named and script.split('/')[1] not in named:
             out.append({'path': 'mcp.servers.' + sid, 'value': {'command': 'node', 'args': [container_root + '/' + script]}})
+    rows = raised_openai_rows(existing)
+    if rows:
+        out.append({'path': 'models.providers.openai.models', 'value': rows})
     for s in SKILLS_OFF:
         out.append({'path': 'skills.entries.' + s, 'value': {'enabled': False}})
     return out

@@ -162,7 +162,7 @@ class NothingTyped(Base):
     def test_only_in_an_open_outlook_browser_and_an_unconfirmed_step_does_not_stop_it(self):
         out = self.compose()
         with self.b.db() as db: db.execute("UPDATE plans SET status='uncertain' WHERE id=?", (out['id'],))
-        self.assertEqual(self.compose(request_id='outlook-after-unconfirmed-1')['status'], out['status'])   # 0.59.16: it reads the page itself before it types
+        self.assertEqual(self.compose(request_id='outlook-after-unconfirmed-1')['status'], out['status'])   # 0.59.20: it reads the page itself before it types
         with self.b.db() as db: db.execute("UPDATE plans SET status='cancelled'"); db.execute('UPDATE sessions SET origin=? WHERE id=?', ('https://example.org', self.s['id']))
         self.refused('No browser is open on Outlook.*call outlook_compose again'); self.refused('not on Outlook', id=self.s['id'])
 

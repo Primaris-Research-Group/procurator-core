@@ -156,3 +156,21 @@ test('0.54.3: web_browser_tab passes op, url and tab to the broker\'s tab action
  assert.deepEqual(calls[0].slice(0,2),['tab',{id:'a'.repeat(16),op:'open',url:'https://www.walmart.com/'}]);
  assert.match(tools.find(t=>t.name==='web_browser_open').description,/NEW TAB/);
 });
+
+// Dec 28, 11:01 AM: the owner approved a card eleven minutes after it came, got "A fresh Telegram review is required." and had to ask for one.
+test('0.59.22: an approval that comes after the card\'s 10 minutes brings a fresh card by itself; nothing is done on the old one', async () => {
+ const {LATE, LATE_SENT, LATE_ASK, lateText} = await import('./register.mjs');
+ const commands = [], woke = [], calls = [];
+ registerWeb({registerTool() { }, registerCommand: c => commands.push(c)}, async (action, args) => { calls.push(action); if (action === 'execute') throw new Error('A fresh Telegram review is required.'); return {id: 'a'.repeat(16), session_id: 'c'.repeat(16), plan: {steps: [{kind: 'fill', control: {label: 'Message', type: 'textarea'}, value: 'Hello   there'}, {kind: 'fill', control: {label: 'Password', type: 'password'}, value: 'hunter2'}, {kind: 'click', control: {label: 'Send'}}]}}; });
+ const cmd = commands.find(c => c.name === 'webapprove'), ctx = {...context, args: 'a'.repeat(16) + ' ' + 'b'.repeat(16)};
+ const old = LATE.wake;
+ try {
+  LATE.wake = async (text, key, reason) => { woke.push({text, key, reason}); return 'accepted'; };
+  assert.equal((await cmd.handler(ctx)).text, LATE_SENT);
+  assert.equal(woke.length, 1); assert.match(woke[0].text, /Browser c{16}\. Its steps were: fill "Message" = "Hello there"; fill "Password"; click "Send"\./); assert.doesNotMatch(woke[0].text, /hunter2/); assert.equal(lateText('a'.repeat(16)).includes('Its steps'), false); assert.match(woke[0].text, /^APPROVAL CAME TOO LATE .*not a message he typed.*nothing was done.*prepare the SAME steps again.*send the review now\. Do not ask him/s);
+  assert.equal(woke[0].reason, 'procurator-late-approval'); assert.ok(calls.includes('execute'), 'the approval itself was refused by the server, as before');
+  LATE.wake = async () => 'not_admitted'; assert.equal((await cmd.handler(ctx)).text, LATE_ASK, 'the assistant could not be woken: he is told to ask');
+  LATE.wake = null; assert.equal((await cmd.handler(ctx)).text, LATE_ASK);
+  LATE.wake = async () => { woke.push('stranger'); return 'accepted'; }; await cmd.handler({...ctx, senderId: '123'}); assert.ok(!woke.includes('stranger'), 'only the owner\'s own late approval does this');
+ } finally { LATE.wake = old; }
+});

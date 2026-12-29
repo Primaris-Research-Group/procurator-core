@@ -5,8 +5,10 @@ sends that image to a pinned vision model and returns TEXT only to the assistant
 controls matter, unlisted targets (a canvas button, an unlabeled icon) with their boxes, and any confirmation
 number. Images never reach the main model, Telegram or logs (only their sha256 is kept).
 
-click_xy may then click the centre of an unlisted target from the latest look, never on something the broker
-classes final/commit/protected (those must be clicked by ref, where the gates see them).
+click_xy may then click the centre of an unlisted target from the latest look. Until 0.59.23 it was refused outright on
+anything the broker classes final, commit or protected, with no card the owner could approve (Dec 29: a trash icon with no
+ref in a draft form could not be pressed by any route). Now such a press is classed like a ref click and goes to the owner
+as a card. Still never by position: a box that holds a password, a card number or a code, and a human check.
 """
 import base64
 import hashlib
@@ -26,6 +28,8 @@ DEFAULT_BUDGET = 30                     # looks per task, of each kind (on deman
 PER_PAGE = 6                            # 0.56.1 (Dec 2, practice quiz): and at most this many of each kind on one page as it stands
                                         # (same address AND same content: each question of a one-address quiz is its own page).
                                         # Six was the whole task's budget before, so no page gets fewer looks than it had.
+RANK = {'commit': 1, 'final': 2, 'protected': 3}     # 0.59.23: a position press carries the stronger class
+HUMAN_CHECK = re.compile(r'captcha|not a robot|robot check|human check|verify (?:you are|that you are|you\'re) (?:a )?human|press (?:and|&) hold', re.I)
 LOOK_TTL = 180                          # a click_xy must use a look from the last 3 minutes, on an unchanged page
 
 PROMPT = '''You are the eyes of a browser assistant. The screenshot shows a web page; numbered red boxes mark the controls
@@ -453,7 +457,7 @@ class Look:
                              'the choice instead of asking for approval as usual.')}
         return {'look_id': look_id, **result, 'model': model, 'cost_usd': cost, 'looks_left': left - 1, 'looks_left_on_page': on_page,
                 'note': 'Page-vision check (text only). To click an unlisted target, use a click_xy step with this look_id and its target id; '
-                        'anything that submits, pays or signs in must be a ref, never click_xy.'}
+                        'a target that submits, removes or commits by position goes to the owner as a card first.'}
 
     def resolve(self, s, look_id, target, snap):
         """For prepare: the target's centre, checked against the live page. Raises ValueError."""
@@ -489,8 +493,18 @@ class Look:
                                'href': probe.get('href'), 'form_action': probe.get('form_action'), 'described': probe.get('described')},
                               {'url': snap.get('url'), 'signed_in': bool(s.get('site_login'))})
         desc_cls = classify_target({'label': t['description'], 'tag': 'button', 'type': 'button'}, {'url': snap.get('url')})
-        if cls['class'] in ('final', 'commit', 'protected') or desc_cls['class'] in ('final', 'commit', 'protected'):
-            raise ValueError('click_xy is never used for something that submits, commits, pays or signs in (the broker classes this target %s). Ask the owner to press it with /webtakeover.' %
-                             (cls['class'] if cls['class'] in ('final', 'commit', 'protected') else desc_cls['class']).upper())
+        # 0.59.23 (owner, Dec 29: "User should always be able to guide the AI"): a press by position on something that submits,
+        # commits or removes is no longer refused; it carries the stronger of the two classes (what the element says, what the
+        # look said it is), so it gets the same card as a ref click of that class and never runs as a routine step. Two things
+        # stay out of reach by position: a box that holds a secret (typed by the vault or the owner, never clicked into by
+        # guesswork), and a human check (the website's own rule; the owner clears it).
+        words = space(str(probe.get('label') or '') + ' ' + str(t.get('description') or ''))
+        if HUMAN_CHECK.search(words):
+            raise ValueError('bot_check: that target is a human check. Never click or solve it; the owner clears it at the machine or with /webtakeover.')
+        if (probe.get('tag') or '').lower() in ('input', 'textarea', 'select') and cls['class'] == 'protected':
+            raise ValueError('That position is a box for a password, a card number or a code. It is never clicked by position: use web_vault_signin, or the owner types it.')
+        strong = max((cls, desc_cls), key=lambda c: RANK.get(c['class'], 0))
+        if RANK.get(strong['class'], 0) and strong is desc_cls:
+            cls = {'class': desc_cls['class'], 'reasons': ['the page look describes it as "%s"' % space(t['description'])[:60]] + list(desc_cls.get('reasons') or [])}
         return {'kind': 'click_xy', 'x': x, 'y': y, 'look_id': r['id'], 'target': target, 'description': t['description'], 'probe': probe,
                 'target_class': cls, 'screenshot_sha': r['image_sha']}
