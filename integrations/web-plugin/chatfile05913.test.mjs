@@ -29,7 +29,7 @@ test('a library id and a media ref go straight to the broker, and only the owner
   const r = rig();
   assert.equal(json(await r.use({file: LIB})).sent, true); await r.use({file: '`' + REF + '`'}); await r.use({file: 'MEDIA:' + REF});
   await r.use({file: LIB}, 'agent:main:deepwork-7-l1'); await r.use({file: LIB}, 'agent:main:mission-taxes');
-  assert.deepEqual(r.calls, [{scope: 'chat', direct: true, item: LIB}, {scope: 'chat', direct: true, media: REF}, {scope: 'chat', direct: true, media: REF}, {scope: 'chat', item: LIB}, {scope: 'packets', packet: 'taxes', item: LIB}]);
+  assert.deepEqual(r.calls, [{scope: 'chat', owner_chat: true, direct: true, item: LIB}, {scope: 'chat', owner_chat: true, direct: true, media: REF}, {scope: 'chat', owner_chat: true, direct: true, media: REF}, {scope: 'chat', owner_chat: false, item: LIB}, {scope: 'packets', packet: 'taxes', owner_chat: false, item: LIB}]);
 });
 
 test('Google Drive: any type as it is, Google\'s own formats as a file, by id or link', async () => {
@@ -41,7 +41,7 @@ test('Google Drive: any type as it is, Google\'s own formats as a file, by id or
   const r = rig({files});
   assert.equal(json(await r.use({file: `https://drive.google.com/file/d/${ID}/view?usp=sharing`})).sent, true);
   const {file, data, ...rest} = r.calls[0];
-  assert.deepEqual([rest, String(data)], [{scope: 'chat', direct: true, name: 'pump housing.dwg', mime, source: 'drive', drive_id: ID, date: '2026-12-20'}, 'bytes of ' + ID]);
+  assert.deepEqual([rest, String(data)], [{scope: 'chat', owner_chat: true, direct: true, name: 'pump housing.dwg', mime, source: 'drive', drive_id: ID, date: '2026-12-20'}, 'bytes of ' + ID]);
   assert.match(file, /^[a-f0-9]{32}\.bin$/); assert.deepEqual(fs.readdirSync(r.inbox), [], 'no copy is left behind');
   assert.equal(r.runs.at(-1)[1].large, true, '31 MB is more than the reader takes, and Telegram takes it');
   for (const [k, as, want] of [['Doc', undefined, 'Doc.pdf'], ['Doc', 'docx', 'Doc.docx'], ['Sheet', undefined, 'Sheet.xlsx'], ['Sheet', 'csv', 'Sheet.csv'], ['Slides', undefined, 'Slides.pdf'], ['Slides', 'pptx', 'Slides.pptx'], ['Draw', undefined, 'Draw.pdf']]) {
@@ -88,7 +88,7 @@ test('Dec 27, 10:31: the reply that said "attached below" over a MEDIA line now 
   const settle = () => new Promise(k => setTimeout(k, 20));
   const said = `Your latest resume PDF is attached below: Pat Doe resume.pdf (305 KB).\n\nMEDIA:${REF}\n\nIf you want the other version, tell me.`;
   out(said); out(said); await settle();
-  assert.deepEqual(r.calls, [{scope: 'chat', direct: true, media: REF}]); assert.deepEqual(r.notes, []);
+  assert.deepEqual(r.calls, [{scope: 'chat', owner_chat: true, direct: true, media: REF}]); assert.deepEqual(r.notes, []);
   out('MEDIA:resume of someone.pdf'); await settle();
   assert.equal(r.notes.length, 1); assert.match(r.notes[0], /^The file in my last message was not attached: /);
   const n = r.calls.length;

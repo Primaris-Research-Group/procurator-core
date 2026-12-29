@@ -393,6 +393,21 @@
    "description": "Open a Chrome window on a home machine to sign in to a site once: /homesignin leaveco [mac|pc], /homesignin hotels.com, or /homesignin NAME https://site.com/ [mac|pc] for a new website."
   },
   {
+   "name": "icloudapprove",
+   "plugin": "web",
+   "description": "Approve the exact iCloud import, note or reminder from its review, once: /icloudapprove ID CODE"
+  },
+  {
+   "name": "icloudcancel",
+   "plugin": "web",
+   "description": "Cancel an iCloud review; nothing is done: /icloudcancel ID"
+  },
+  {
+   "name": "icloudcheck",
+   "plugin": "web",
+   "description": "What became of an iCloud action with an unknown end; it is never repeated: /icloudcheck ID [done|not_done]"
+  },
+  {
    "name": "idioma",
    "plugin": "web",
    "description": "Cambiar el idioma de PROCURATOR: /idioma es (Español) o /idioma en (English)."
@@ -1187,6 +1202,46 @@
    "plugin": "web"
   },
   {
+   "name": "icloud_contacts_view",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_files",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_find_my",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_image_analyze",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_import_preview",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_notes_preview",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_notes_read",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_reminders_preview",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_reminders_read",
+   "plugin": "web"
+  },
+  {
+   "name": "icloud_status",
+   "plugin": "web"
+  },
+  {
    "name": "library_attach",
    "plugin": "web"
   },
@@ -1219,16 +1274,16 @@
    "plugin": "mail"
   },
   {
+   "name": "mail_attachment_to_media",
+   "plugin": "web"
+  },
+  {
    "name": "mail_cancel_draft",
    "plugin": "mail"
   },
   {
    "name": "mail_create_draft",
    "plugin": "mail"
-  },
-  {
-   "name": "mail_attachment_to_media",
-   "plugin": "web"
   },
   {
    "name": "mail_get_draft",
@@ -1515,6 +1570,18 @@
    "plugin": "web"
   },
   {
+   "name": "shared_context_save",
+   "plugin": "web"
+  },
+  {
+   "name": "shared_context_search",
+   "plugin": "web"
+  },
+  {
+   "name": "slack_read",
+   "plugin": "web"
+  },
+  {
    "name": "sms_cancel",
    "plugin": "mail"
   },
@@ -1529,18 +1596,6 @@
   {
    "name": "sms_status",
    "plugin": "mail"
-  },
-  {
-   "name": "shared_context_save",
-   "plugin": "web"
-  },
-  {
-   "name": "shared_context_search",
-   "plugin": "web"
-  },
-  {
-   "name": "slack_read",
-   "plugin": "web"
   },
   {
    "name": "social_accounts",
@@ -1747,14 +1802,6 @@
    "plugin": "web"
   },
   {
-   "name": "work_steer",
-   "plugin": "web"
-  },
-  {
-   "name": "work_stop",
-   "plugin": "web"
-  },
-  {
    "name": "work_note",
    "plugin": "web"
   },
@@ -1768,6 +1815,14 @@
   },
   {
    "name": "work_status",
+   "plugin": "web"
+  },
+  {
+   "name": "work_steer",
+   "plugin": "web"
+  },
+  {
+   "name": "work_stop",
    "plugin": "web"
   },
   {

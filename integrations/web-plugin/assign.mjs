@@ -11,7 +11,7 @@
 //   4. "continue" and over budget again: the progress adds up. The agent gets all of it, under the first request.
 //
 // Never kept or moved: a reply that used health records (health details do not go into task records; dw.allowed is asked for each piece
-// before a task starts). Nothing starts without the owner's word.
+// before a task starts), and a reply that used the owner's iCloud (icloud-assets.mjs usedIcloud). Nothing starts without the owner's word.
 import fs from 'node:fs';
 import path from 'node:path';
 import {sessionKind} from './recall.mjs';
@@ -98,9 +98,9 @@ export const ASSIGN_CONTEXT = ({tools, usd, calls, rounds, browsers, reply}) => 
   reply ? `What the assistant last wrote to the owner about it (its own words, not checked):\n"""\n${reply}\n"""` : ''].filter(Boolean).join('\n');
 
 export class Assign {
-  constructor(progress, {dw = null, call = null, usedHealth = null, isSystem = () => false, handover = null, openBrowsers = null, busy = () => false, budget = null, now = () => Date.now(),
+  constructor(progress, {dw = null, call = null, usedHealth = null, usedPrivate = null, isSystem = () => false, handover = null, openBrowsers = null, busy = () => false, budget = null, now = () => Date.now(),
                          log = m => console.log('[procurator-web] assign: ' + m)} = {}) {
-    Object.assign(this, {progress, dw, call, usedHealth, isSystem, handover, openBrowsers, busy, budget, now, log}); this.starting = new Set();
+    Object.assign(this, {progress, dw, call, usedHealth, usedPrivate, isSystem, handover, openBrowsers, busy, budget, now, log}); this.starting = new Set();
   }
   // economy.mjs, when a reply of the chat ended over budget: keep it, and give the owner's choice as text. Synchronous on purpose.
   keep(event, turn) {
@@ -113,6 +113,11 @@ export class Assign {
     if (health || before?.health) {
       if (before) this.progress.put({...before, at, read: '', reply: '', browsers: [], health: true});
       return {id: null, text: `That reply reached its budget of ${money(usd)}. It used your health records, which never go to a background task, so nothing was saved for an agent. Say "continue" and I go on here.`};
+    }
+    let kept = false; try { kept = !!this.usedPrivate?.(event); } catch { kept = true; }
+    if (kept || before?.icloud) {
+      if (before) this.progress.put({...before, at, read: '', reply: '', browsers: [], icloud: true});
+      return {id: null, text: `That reply reached its budget of ${money(usd)}. It used your iCloud, and what comes from there stays in this chat, so nothing was saved for an agent. Say "continue" and I go on here.`};
     }
     const request = before ? before.request : ownerWords(raw).trim().slice(0, 12000);
     if (request.length < REQUEST_MIN) return {id: null, text: `That reply reached its budget of ${money(usd)}. Say "continue" and I go on from where it stopped.`};
@@ -148,6 +153,7 @@ export class Assign {
       return 'Nothing to hand over: no reply has stopped at its budget in the last 12 hours. For a task from the start, ask for it "as a background task".';
     }
     if (row.health) return 'That request used your health records, so it stays in this chat. Say "continue" and I go on.';
+    if (row.icloud) return 'That request used your iCloud, so it stays in this chat. Say "continue" and I go on.';
     if (this.busy()) return 'I am working on a reply right now. Send /stop to end it, or wait for it, then say "assign an agent"; the progress is kept.';
     let agent = null;
     if (name) { agent = await this.agentId(name); if (!agent) return `There is no agent called "${clean(name, 40)}". /agents lists them. Say "assign an agent" and PROCURATOR picks one; the progress is kept.`; }

@@ -36,7 +36,7 @@ since: 0.1.0
 ## Calendar, tasks, contacts
 - Google Calendar: list, find free time, create and update your own events and reminders by itself. A change that notifies other people, and any deletion, comes as a card: `/calapprove`. "Remind me" sets a calendar pop-up plus an assistant reminder.
 - Google on a new server: one card, Settings › Connections › Google (client, **Connect Google**, **Test Google**).
-- Google Tasks: list, add, complete. Google Contacts and the iPhone contacts: search.
+- Google Tasks: list, add, complete. Google Contacts and the iPhone contacts: search only; asks if several match.
 
 ## Text messages
 Drafted like email; sent only after `/smssend`.

@@ -1,7 +1,7 @@
 ---
 title: PROCURATOR in Spanish (Español)
 product: core
-release: 0.59.15
+release: 0.59.16
 status: tested
 audience: owner
 ---
@@ -105,6 +105,8 @@ Tarda unos diez minutos y termina con un enlace de configuración.
 - Windows: [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd)
 
 Si el instalador se abre en inglés, pulse la tecla **E** en los primeros seis segundos. La computadora y el panel muestran el mismo código; si coinciden, apruebe en su teléfono con **Mismo código: añadir**.
+
+**Sus contactos de Apple.** Con su cuenta de Apple conectada en el panel (**Cuentas**), pida por ejemplo «busque el teléfono de Ana en mis contactos». Se busca por nombre, por correo o por al menos cuatro cifras del número; los acentos no importan. Si coinciden varias personas, le pregunta cuál es. Solo lee: no añade, cambia ni borra contactos, y encontrar uno no envía nada. Una llamada o un correo a esa persona sigue necesitando su aprobación. Si revoca la contraseña de aplicación en Apple, pulse también **Comprobar de nuevo** o desconecte la cuenta en el panel: hasta entonces, una copia de la agenda puede responder durante diez minutos como máximo.
 
 **Para cambiar de idioma:** envíe `/language es` o `/language en` a su bot.
 

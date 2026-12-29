@@ -2281,8 +2281,9 @@ export function registerDeepWork(api, {dw, clock, ownerContext, exclude = null, 
       if (!timedOut || took < RESCUE_MIN_MS) return;
       const {owner} = turnFrom(event);
       if (!owner || owner.length < 20) return;
-      if (exclude && exclude(event)) {
-        void dw.notify('That request ran past the chat time limit. Because it used your health records, I did not move it to background work automatically. Ask again and I will do it in smaller steps in this chat.', 'procurator-deepwork-health:' + Date.now()).catch(() => { });
+      const held = exclude && exclude(event);                 // 'health', 'icloud' (0.59.16), or true (health)
+      if (held) {
+        void dw.notify('That request ran past the chat time limit. Because it used your ' + (held === 'icloud' ? 'iCloud' : 'health records') + ', I did not move it to background work automatically. Ask again and I will do it in smaller steps in this chat.', 'procurator-deepwork-health:' + Date.now()).catch(() => { });
         return;
       }
       const gathered = turnWork(event);

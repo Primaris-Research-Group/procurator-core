@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.59.15)
+title: What is proven, tested and not proven (release 0.59.16)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -25,10 +25,10 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | PRESS AGAIN card; the page read again after a press | Tested | 0.56.1: lab page; not live |
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
-| 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, Windows installer, heavy research asked first, fewer cards, locked-Mac pause | Tested | Not live; the lock pause simulated |
+| 0.57.2 to 0.58.5: research reuse, site dialogs, Windows installer, heavy research asked first, locked-Mac pause | Tested | Not live |
 | Page vision: a picture at full size; an offline machine's last check-in | Tested | 0.57.0; no live medical image |
 | Routines: fewer cards for an approved step (`/manual routines`) | Tested | 0.57.0: test pages; none run live |
-| After the vault's password, verification finishes in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not live |
+| After the vault's password, verification finishes in chat | Tested | 0.56.1: replays; not live |
 | The vault opens its own browser without a first page read | Tested | 0.56.1; not yet live |
 | Page watch on the Mac and PC | Tested | 0.56.1: lab pages |
 | Salesforce sites and native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab; not yet live |
@@ -46,6 +46,7 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Gmail, Yahoo, AOL by app password: read (0.57.4), send (0.58.6) | Partly proven | Gmail reading live Dec 22 on a new server; sends not live |
 | Calendar events and reminders | Tested | No live record |
 | Slack, read only | Tested | Not live |
+| iCloud on your computers | Tested | Made-up data; no real account |
 | Text messages after `/smssend` | Not proven | |
 | Phone calls after `/callapprove` (summary, transcript) | Proven | Real calls in Nov |
 | Listen-in calls | Proven | Live by Nov 11 (keypad presses: tested) |

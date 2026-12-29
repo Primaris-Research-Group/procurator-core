@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.59.16 (worker 1.9.9) | Dec 27 | iCloud files from your PC, Notes and Reminders from your Mac; off at first (`/manual icloud-assets`) |
 | 0.59.15 (worker 1.9.8) | Dec 27 | Long reviews go on in parts and no longer run out of room; downloads are in the library; Chrome's location and camera boxes as buttons |
 | 0.59.14 (worker 1.9.7) | Dec 27 | "Continue as YOU" is pressed; cookie banners accepted; no price limits; every website open (banks until you open them) |
 | 0.59.13 | Dec 27 | Ask for any file: it comes into this chat |
@@ -32,7 +33,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 | 0.58.7 (mail 0.9.12, voice 0.9.1) | Dec 21 | Spanish: `/language es`, approval cards, web pages |
 | 0.58.6 (mail 0.9.11) | Dec 21 | Long Google Docs corrected in place; every agent reads every research source. Email: read in full, reply, forward, attach; app-password mailboxes |
 | 0.58.5 | Dec 19 | Read-only tasks: "read only" or "stay on this site" is checked against what the task did; no review cards. A locked Mac pauses its task |
-| 0.58.4 | Dec 17 | Read-only tasks start by themselves on any browser; your saved email on sign-up forms |
+| 0.58.4 | Dec 17 | Read-only tasks start by themselves on any browser |
 | 0.58.3 | Dec 16 | Fewer approval cards on routine errands: the task card also covers saving your own edits, ordinary ticks and a repeated step it names (quiz answers); `/cards all` undoes it |
 | 0.58.2 (with 0.58.1) | Dec 16 | Chat on Haiku 5.5 (`/ai terra` back); `/budget` per reply; browser steps on the cheaper worker. A waiting task borrows your idle browser; one errand no longer cancels another |
 | 0.58.0 | Dec 15 | Heavy research (likely $2+ on the API) waits for you: prepare it for your ChatGPT or Claude plan (`/handover prep ID`), run it here (`/job ID run`) or drop it; `/heavy` sets the limit |
@@ -50,4 +51,4 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 | 0.56.1 (worker 1.7.27) | Dec 2-3 | PRESS AGAIN card for an unconfirmed press; refused and expiring model keys reported (`/keyexpiry`); "NOT SEEN" on cards; verification finished with you in chat after the vault's password; a page that runs away is stopped and loaded again; credit applications are yours alone. Salesforce Lightning pages and native shadow DOM are read (driver 0.46.0); styled upload boxes take the file (0.46.1). |
 | 0.56.0 (and -h1) | Dec 2 | A completed browser task leaves your own Mac or PC browser open. This manual, for `/manual` and the assistant. Dashboard review fixes |
 | 0.53 to 0.55 (mail 0.9.6 to 0.9.10, voice 0.8.10, workers 1.7.24 to 1.7.25) | Nov 30 to Dec 2 | Live-pilot browsing fixes, task requirements and route ladder, open browser mode, one card for entries and their send button, outside-review fixes |
-| up to 0.52.7 | Nov 4 to 30 | Telegram, email, calls, browsing, dashboard, memory, health module, packets, installer, library, background work, models, passkeys, sign-in vault, agents |
+| up to 0.52.7 | Nov 4 to 30 | Telegram, email, calls, browsing, dashboard, memory, health, packets, library, background work, passkeys, vault, agents |

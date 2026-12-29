@@ -80,6 +80,7 @@ class Extractor:
         self.root = root
         self.lock = threading.Lock()
         self.jobs = {}
+        self.dropped = set()
 
     def _path(self, name):
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -112,6 +113,22 @@ class Extractor:
                 return None  # interrupted by a restart; re-capture and resume
             return record
 
+    def forget(self, key):
+        """Drop this key's cached text now, unless another key still needs it. Text recognition that is running drops it when it ends."""
+        with self.lock:
+            index = self._read('index.json', {})
+            entry = index.pop(key, None)
+            if not entry:
+                return
+            self._write('index.json', index)
+            sha = entry['sha']
+            if any(v['sha'] == sha and time.time() - v['t'] <= CACHE_TTL for v in index.values()):
+                return
+            if sha in self.jobs:
+                self.dropped.add(sha)
+            else:
+                self._path(sha + '.json').unlink(missing_ok=True)
+
     def store_text(self, key, text, method, extra=None):
         """Cache text that needs no extraction (a Google Doc exported as text, a CSV, a .txt file, a chat transcript) under the
         same index. extra: small metadata kept with the record (a chat's title, url, turns, attached file names)."""
@@ -137,6 +154,7 @@ class Extractor:
             index = {k: v for k, v in index.items() if time.time() - v['t'] <= CACHE_TTL}
             index[key] = {'sha': sha, 't': time.time()}
             self._write('index.json', index)
+            self.dropped.discard(sha)
             record = self._read(sha + '.json')
             if record and (record['status'] != 'running' or sha in self.jobs):
                 return record
@@ -213,3 +231,6 @@ class Extractor:
             shutil.rmtree(work, ignore_errors=True)
             with self.lock:
                 self.jobs.pop(sha, None)
+                if sha in self.dropped:
+                    self.dropped.discard(sha)
+                    self._path(sha + '.json').unlink(missing_ok=True)

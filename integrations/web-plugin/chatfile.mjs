@@ -176,7 +176,7 @@ export function registerChatFile(api, call, {notify = null, sender = new ChatFil
         done.set(line, now());
         void (async () => {
           let why;
-          try { const r = await sender.send(line, null, {scope: 'chat', direct: true}); if (r?.sent) return; why = r?.link ? `it is ${r.size}, and Telegram takes 50 MB. Open it here: ${r.link}` : 'no single file has that name.'; } catch (e) { why = String(e?.message || e).slice(0, 300); }
+          try { const r = await sender.send(line, null, {scope: 'chat', owner_chat: true, direct: true}); if (r?.sent) return; why = r?.link ? `it is ${r.size}, and Telegram takes 50 MB. Open it here: ${r.link}` : 'no single file has that name.'; } catch (e) { why = String(e?.message || e).slice(0, 300); }
           await notify?.(`The file in my last message was not attached: ${why}`, 'procurator-chatfile:' + now());
         })().catch(() => {});
       }

@@ -1,6 +1,6 @@
 {
   "name": "openclaw-plugin-procurator-web",
-  "version": "0.59.15",
+  "version": "0.59.16",
   "private": true,
   "type": "module",
   "files": [
@@ -75,6 +75,7 @@
     "library-autosave.mjs",
     "library-drive-inbox.mjs",
     "accounts.mjs",
+    "icloud-assets.mjs",
     "slim.mjs",
     "toolscope.mjs",
     "promptscope.mjs",

@@ -646,7 +646,7 @@ class MemoryIndex:
             return []
         try:
             lib = self.library() if callable(self.library) else self.library
-            r = lib.search(q, scope='chat', limit=limit)
+            r = lib.search(q, scope='agents', limit=limit)      # what any session may see: private imports are found with library_search only
         except Exception:
             return []
         out = []
