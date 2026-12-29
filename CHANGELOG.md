@@ -12,6 +12,7 @@ All notable changes to PROCURATOR. The project was built as one owner's assistan
 - **`/cards word` (off until the owner sends it).** A browser step he asks for in his chat runs with no card when the assistant quotes his own message that asks for it and the server finds the quote in what the plugin recorded of his messages (15 minutes). On his word another provider's sign-in, a credit application and the button beside a password box are pressed too. Still a card: orders and payments, a change in iCloud (0.59.20's rule), a second press, a page with text addressed to the assistant, every step inside a task. Back: `/cards fewer`.
 - **Every tool step that fails carries a reason,** the assistant is told to pass it on, and `/errors` lists the last ones above the failed replies.
 
+- **An update renews the relay the computers connect to** (`bin/install.sh`). It is a copy made when a computer joins, and updates left it as it was: a server on 0.59.14 would have refused the downloads and permission boxes of 0.59.15.
 - **An update raises the old context limit of OpenAI models** (130,000 tokens to 200,000, see 0.59.21) on servers where `/ai` had written it (`bin/configure-gateway.py`). Any other number stays.
 
 **Limits.** `/cards word` proves that the words are the owner's; whether they cover the step is the assistant's judgment. A message he forwards from someone else is not marked by the gateway and counts as his words. The browser program's own half of the first fix goes with its next version.

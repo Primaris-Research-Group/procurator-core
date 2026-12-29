@@ -82,7 +82,7 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from [its own repository]
 - **PROCURATOR-X** (an add-on from its own repository): code builds on your own Mac or PC with Claude Code or Codex. A Markdown packet becomes a verified draft pull request that the other agent reviewed and you approve ([editions](docs/editions.md)).
 - **Remote MCP connector, dashboard API, custom agents, connector manifests**: [the engineering guide](docs/engineering/README.md).
 
-Counted from the code (0.59.23): **243 model tools** across **43 connector manifests**, **148 owner commands**, **12 built-in agents**, more than **3,800 automated tests** in **471 test files**. CI runs every suite, and a fresh install on a new machine, on every push.
+Counted from the code (0.59.23): **243 model tools** across **43 connector manifests**, **148 owner commands**, **12 built-in agents**, more than **3,800 automated tests** in **472 test files**. CI runs every suite, and a fresh install on a new machine, on every push.
 
 ## Install
 
