@@ -201,7 +201,7 @@ class TheScreenFallsBackAndNeverKeepsAWeakVerdict(Watch):
         self.assertEqual((seen, self.calls['openai']), ([True, False], 1))      # the portal's text never went to the other provider
         import inspect, broker as broker_mod
         calls = [l for l in inspect.getsource(broker_mod).splitlines() if 'self.guard.screen(' in l and 'Events(' not in l]
-        self.assertEqual(len(calls), 4)                                          # 0.59.14: the first "Continue as" on a website too
+        self.assertEqual(len(calls), 6)                                          # 0.59.14: the first "Continue as" on a website too; 0.59.23: a position press that commits, and a step that runs on the owner's word
         self.assertTrue(all('fallback=not self.health_session(s)' in l for l in calls))    # every browser call site decides by the session
 
     def test_a_verdict_made_without_a_model_is_asked_again_after_ten_minutes(self):
@@ -315,7 +315,7 @@ class AnUnconfirmedPressCanBePressedAgainOnce(Quiz):
     def test_the_owner_approves_one_more_press_on_a_card_that_says_what_it_is(self):
         first = self.unconfirmed()
         self.assertIn('I am reading the page again over the next 45 seconds', next(m for m in self.p.messages if m.startswith('BROWSER ACTION UNCONFIRMED')))
-        with self.assertRaisesRegex(ValueError, 'A previous browser action is unconfirmed'): self.prepare('alone')
+        with self.assertRaisesRegex(ValueError, 'Look at the page first'): self.prepare('alone')
         again = self.prepare('again', repeat_of=first)
         plan = json.loads(self.b.plan(again['id'])['plan'])
         self.assertEqual((plan['repeat_of']['plan'], plan['repeat_of']['label']), (first, 'Submit Your Answer'))
@@ -357,7 +357,7 @@ class AnUnconfirmedPressCanBePressedAgainOnce(Quiz):
         self.assertIn('no confirmation and no error on the page since the earlier press, so it may have gone through. The page now: the button is enabled again; '
                       'the form is as it was before the press; no result and no error is shown.', said)
         self.assertIn('ONLY if the owner then asks for it to be pressed again, prepare this same step with repeat_of="%s"' % first, said)
-        self.assertIn('/webresolve does not allow a second press', said)
+        self.assertNotIn('/webresolve', said)
 
     def test_only_the_owners_own_approval_presses_again(self):
         first = self.unconfirmed(); again = self.prepare('again', repeat_of=first); acts = self.p.acts
@@ -378,7 +378,7 @@ class AnUnconfirmedPressCanBePressedAgainOnce(Quiz):
     def test_repeat_of_names_that_press_and_nothing_else(self):
         first = self.unconfirmed()
         with self.assertRaisesRegex(ValueError, '16-character action id'): self.prepare('bad', repeat_of='the last one')
-        with self.assertRaisesRegex(ValueError, 'A previous browser action is unconfirmed'): self.prepare('other', repeat_of='0' * 16)
+        with self.assertRaisesRegex(ValueError, 'Look at the page first'): self.prepare('other', repeat_of='0' * 16)
         with self.assertRaisesRegex(ValueError, 'repeat_of is only for pressing again a final button'):
             self.b.call('prepare', {'id': self.sid, 'request_id': 'r561-quiz-fill', 'steps': [{'kind': 'fill', 'ref': 'e0', 'value': 'jane@example.com'}], 'repeat_of': first})
         self.b.call('resolve', {'id': first}, True)
@@ -420,7 +420,7 @@ class ThePageIsReadAgainAfterAnUnconfirmedPress(Quiz):
         self.assertIn('• 15 s after: the button is enabled again; the form is as it was before the press; no result and no error is shown', told)
         self.assertIn('• 45 s after: the button is enabled again', told)
         self.assertIn('If you want it pressed again, tell me: you get a PRESS AGAIN card to approve.', told)
-        self.assertIn('/webresolve ' + first, told)
+        self.assertNotIn('/webresolve', told)                                                 # 0.59.20: nothing is held up
         self.assertTrue(told.endswith('I keep reading the page every 2 minutes for 2 hours and tell you if it shows the confirmation.'))   # 0.57.3
         self.assertEqual(set(self.ops), {'snapshot'})                                         # read, never reloaded, nothing pressed
         self.assertEqual([d[2] for d in self.b.after_press_due], [165]); self.assertEqual(self.status(first), 'uncertain')
@@ -457,8 +457,7 @@ class ThePageIsReadAgainAfterAnUnconfirmedPress(Quiz):
         told = self.p.messages[sent]
         self.assertIn('• 5 s after: the page shows it went through', told); self.assertIn('nothing needs pressing again', told)
         self.assertNotIn('PRESS AGAIN', told); self.assertEqual(self.b.after_press_due, [])
-        self.assertEqual(self.status(first), 'uncertain')                                     # the owner still settles it: /webresolve
-        self.assertTrue(told.endswith('/webresolve ' + first))
+        self.assertNotIn('/webresolve', told)
 
     def test_the_same_form_back_is_evidence_never_proof_of_failure(self):
         first = self.unconfirmed(); self.b.call('resolve', {'id': first}, True)
@@ -502,8 +501,9 @@ class ATaskNeverPressesAgainOnItsOwn(Quiz):
         out = self.step(t, 'first'); self.assertEqual(out['status'], 'needs_separate_review', out)
         first = out['action_id']; self.b.call('review', {'id': first}); self.p.result = {'ok': False}
         res = self.b.call('execute', {'id': first, 'hash': self.b.plan(first)['hash'][:16], 'context': TG.CONTEXT}, True); self.p.result = None
-        self.assertEqual((res['status'], self.b.tasks.row(t)['status']), ('uncertain', 'needs_attention'))
-        self.b.call('resolve', {'id': first}, True); self.b.call('task_resume', {'id': t, 'context': TG.CONTEXT}, True)
+        self.assertEqual((res['status'], self.b.tasks.row(t)['status']), ('uncertain', 'active'))      # 0.59.20: the task goes on; the look comes first
+        with self.assertRaisesRegex(ValueError, 'Look at the page first'): self.step(t, 'blind')
+        self.b.call('snapshot', {'id': self.sid})
         with self.assertRaisesRegex(ValueError, 'ONLY if the owner then asks for it to be pressed again, prepare this same step with repeat_of="%s"' % first): self.step(t, 'alone')
         acts = self.p.acts
         out = self.step(t, 'again', repeat_of=first)
@@ -515,13 +515,13 @@ class ATaskNeverPressesAgainOnItsOwn(Quiz):
         res = self.b.call('execute', {'id': again, 'hash': self.b.plan(again)['hash'][:16], 'context': TG.CONTEXT}, True)
         self.assertEqual((res['status'], self.p.acts, self.b.tasks.row(t)['status']), ('completed', acts + 1, 'active'))
 
-    def test_outside_the_task_the_repeat_names_the_task_that_is_still_waiting(self):
+    def test_outside_the_task_the_repeat_settles_the_first_press_and_the_task_was_never_stopped(self):
         t = self.task()
         first = self.step(t, 'first')['action_id']; self.b.call('review', {'id': first}); self.p.result = {'ok': False}
         self.b.call('execute', {'id': first, 'hash': self.b.plan(first)['hash'][:16], 'context': TG.CONTEXT}, True); self.p.result = None
         again = self.prepare('again', repeat_of=first)                                         # web_browser_prepare, while the task waits
         res = self.approve(again, {'ok': True})
-        self.assertEqual((res['status'], res['paused_task'], self.status(first)), ('completed', t, 'acknowledged_uncertain'))
+        self.assertEqual((res['status'], res.get('paused_task'), self.status(first), self.b.tasks.row(t)['status']), ('completed', None, 'acknowledged_uncertain', 'active'))
 
     def test_relaxed_mode_never_runs_a_repeat_without_a_card(self):
         import inspect, broker as broker_mod

@@ -61,16 +61,16 @@ test('GPT models run on the OpenClaw runtime with OpenAI compaction, and refuse 
   const p = patchFor('sol', baseConfig());
   // 0.51.13: local compaction and a context cap, not server-side compaction at 80,000 (the per-call cache rewrite of Nov 26).
   assert.deepEqual(p.agents.defaults.models['openai/gpt-6.2-sol'], {alias: 'sol', params: {responsesServerCompaction: false, responsesCompactEndpoint: false}, agentRuntime: {id: 'openclaw'}});
-  assert.equal(OPENAI_CONTEXT_CAP, 130000);
-  assert.deepEqual(p.models, {providers: {openai: {models: [{id: 'gpt-6.2-sol', name: 'gpt-6.2-sol', contextTokens: 130000}]}}});
+  assert.equal(OPENAI_CONTEXT_CAP, 200000);
+  assert.deepEqual(p.models, {providers: {openai: {models: [{id: 'gpt-6.2-sol', name: 'gpt-6.2-sol', contextTokens: 200000}]}}});
   assert.deepEqual(replacePathsFor(p), ['agents.entries.main.model.fallbacks', 'models.providers.openai.models']);
   // A model this box already lists keeps the list as it is; settings an older build saved are turned off and the threshold removed.
-  const listed = {...baseConfig(), models: {providers: {openai: {models: [{id: 'gpt-6.1-terra', name: 'gpt-6.1-terra', contextTokens: 130000}, {id: 'gpt-6.2-sol', name: 'Sol', contextTokens: 90000}]}}}};
+  const listed = {...baseConfig(), models: {providers: {openai: {models: [{id: 'gpt-6.1-terra', name: 'gpt-6.1-terra', contextTokens: 200000}, {id: 'gpt-6.2-sol', name: 'Sol', contextTokens: 90000}]}}}};
   listed.agents.defaults.models['openai/gpt-6.2-sol'] = {alias: 'sol', params: {responsesServerCompaction: true, responsesCompactThreshold: 80000, thinking: 'high'}};
   const q = patchFor('sol', listed);
   assert.equal(q.models, undefined); assert.deepEqual(replacePathsFor(q), ['agents.entries.main.model.fallbacks']);
   assert.deepEqual(q.agents.defaults.models['openai/gpt-6.2-sol'].params, {responsesServerCompaction: false, responsesCompactEndpoint: false, responsesCompactThreshold: null, thinking: 'high'});
-  const other = patchFor('sol', {...baseConfig(), models: {providers: {openai: {models: [{id: 'gpt-6.1-terra', name: 'gpt-6.1-terra', contextTokens: 130000}]}}}});
+  const other = patchFor('sol', {...baseConfig(), models: {providers: {openai: {models: [{id: 'gpt-6.1-terra', name: 'gpt-6.1-terra', contextTokens: 200000}]}}}});
   assert.deepEqual(other.models.providers.openai.models.map(r => r.id), ['gpt-6.1-terra', 'gpt-6.2-sol'], 'the rows already there are sent back with the new one');
   const opus = patchFor('opus', baseConfig());
   assert.equal(opus.models, undefined); assert.deepEqual(opus.agents.defaults.models['anthropic/claude-opus-5-5'].params, {anthropicServerCompaction: true, anthropicCompactThreshold: 80000});

@@ -11,8 +11,8 @@ Design, decided after reviewing LifeOS and the market (claude/PROCURATOR_ECOSYST
   Apple    one Apple Account email + app-specific password (account.apple.com > Sign-In and Security > App-Specific Passwords)
            lights up: Mail (IMAP imap.mail.me.com), Send (SMTP smtp.mail.me.com:587, when the host can reach it), Calendar
            (CalDAV caldav.icloud.com), Contacts (CardDAV contacts.icloud.com). No OAuth, no developer account, no scopes.
-           Reminders, Notes and iMessage are NOT reachable this way (Apple dropped CalDAV for Reminders in iOS 13) and need the
-           Mac companion; the page says so instead of pretending.
+           Reminders, Notes and iMessage are NOT reachable this way (Apple dropped CalDAV for Reminders in iOS 13); Notes and
+           Reminders open as icloud.com in the owner's own browser (0.59.20, icloud_web.py).
   Google   one Google account email + app password (myaccount.google.com/apppasswords; needs 2-Step Verification; not offered on
            Workspace accounts since May 2025) lights up Mail (IMAP imap.gmail.com) and Send (SMTP smtp.gmail.com:587). Calendar,
            Contacts, Tasks and Drive need OAuth: the page offers "Sign in with Google" through oauth_store (provider 'google',
@@ -55,7 +55,7 @@ PROVIDERS = {
         'imap': ('imap.mail.me.com', 993), 'smtp': ('smtp.mail.me.com', 587),
         'caldav': icloud_dav.ICLOUD_CALDAV, 'carddav': icloud_dav.ICLOUD_CARDDAV,
         'services': ['mail', 'send', 'calendar', 'contacts'],
-        'not_here': 'Reminders, Notes and iMessage live only on a Mac: install the PROCURATOR Companion there to add them.',
+        'not_here': 'Notes, Reminders, iCloud Drive and Photos open as icloud.com in the browser on your Mac or PC (sign in once: /homesignin icloud.com). iMessage is not reachable.',
         'domains': ('icloud.com', 'me.com', 'mac.com'),
         # 0.30.0: the walk-through the Accounts page shows (Tier 1 of the lay-person install plan).
         'steps': ['Open account.apple.com and sign in with your Apple Account (the same one as on your iPhone).',

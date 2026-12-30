@@ -82,6 +82,14 @@ Research whose estimate is $2 or more (`/heavy limit`, $0.50 to $25) stops befor
 - **Prompt cache.** Claude models keep a 5-minute prompt cache: background calls come seconds apart, and the 1-hour cache's writes cost twice the input price. `/meter cache` shows cache reads, writes and uncached input per model and per kind of work.
 - **The activity record** is written by the server from the tools that ran, not by a model turn.
 
+## A read longer than one reply (0.59.9, 0.59.15)
+
+One model call holds a limited amount. Three layers keep a long review alive:
+
+1. **Room for the next reply.** When a reply ends and the gateway's copy of the conversation is over about 36,000 tokens (without the system prompt), PROCURATOR asks the gateway to shorten it a few seconds later (`sessions.compact`; the last 12,000 tokens stay as they are). Without it the copy grows unseen on a provider that shortens on its own side, and the next model after `/ai` gets it whole. Do not use the gateway's own `compaction.maxActiveTranscriptBytes` for this: on Claude and on OpenAI's API its copy holds the whole system prompt, so the limit is reached on every message.
+2. **Parts** (`web-plugin/readon.mjs`). At the reading limit (`economy.mjs`) a reply writes up what it has and ends with "Reading on: …". The next part starts by itself after five seconds, with the owner's request and what is left; the last part writes the complete answer. Up to 8 parts or about $2 for one request. The owner's own message drops a part that has not started.
+3. **Once more.** A reply that still fails with P-CTX-1 or P-CTX-2 and had only read is done again once, after `sessions.compact`. A reply that had acted is never repeated.
+
 ## When a provider runs out of credit (0.57.3)
 
 The gateway's billing wording is recognised at the first refusal, which ends the retries. The owner gets one message naming the account. Tasks move to another provider's models where one is set up; a task with no other provider waits for credit (8 tries, 15.5 minutes apart) instead of running empty sessions; health tasks wait. Gemini closes the fallback lists when its key is on the gateway.

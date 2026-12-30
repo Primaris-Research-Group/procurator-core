@@ -165,7 +165,7 @@ export const DIRECT_TOOLS = new Set([
   // reading and search
   'web_read', 'google_search', 'search_web',
   // a file into the chat (0.59.13: behind the search the assistant did not look for it, and drafted an email)
-  'chat_send_file',
+  'chat_send_file', 'web_save_file',
   // memory and the activity log
   'memory_search', 'memory_read', 'activity_report',
   // background work

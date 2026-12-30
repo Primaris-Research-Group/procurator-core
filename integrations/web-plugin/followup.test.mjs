@@ -1,17 +1,18 @@
 // 0.51.15: after an approval, the assistant reports back without a nudge (followup.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerFollowups, wakeText, NUDGE_TEXT, FALLBACK_TEXT, shortLine } from './followup.mjs';
+import { registerFollowups, wakeText, NUDGE_TEXT, FALLBACK_TEXT, QUIET_TEXT, shortLine } from './followup.mjs';
 
 function rig({ wakeStatus = 'accepted' } = {}) {
   let t = 1_000_000, queue = [];
   const wakes = [], notes = [], hooks = {};
   const api = { on: (name, fn) => { hooks[name] = fn; } };
-  const call = async (action, args, priv) => { assert.equal(action, 'owner_followups'); assert.equal(priv, true); const out = queue; queue = []; return { events: out }; };
+  const shots = [];
+  const call = async (action, args, priv) => { assert.equal(priv, true); if (action === 'owner_screenshot') { shots.push(args); return { sent: 1 }; } assert.equal(action, 'owner_followups'); const out = queue; queue = []; return { events: out }; };
   const wake = async (text, key) => { wakes.push({ text, key }); return typeof wakeStatus === 'function' ? wakeStatus(text) : wakeStatus; };
   const notify = async (text, key) => { notes.push({ text, key }); };
   const f = registerFollowups(api, call, wake, { notify, setTimer: () => null, now: () => t });
-  return { f, wakes, notes, hooks, push: e => queue.push(e), advance: ms => { t += ms; }, now: () => t };
+  return { f, wakes, notes, hooks, shots, push: e => queue.push(e), advance: ms => { t += ms; }, now: () => t };
 }
 const WEB = { kind: 'web_action', ref: 'a'.repeat(16), browser: 'b'.repeat(16), status: 'completed', site: 'gateway.example.gov', at: 1 };
 const VAULT = { kind: 'vault', ref: 'c'.repeat(16), browser: 'd'.repeat(16), status: 'signed_in', site: 'lakeview', label: 'Lakeview MyChart', machine: 'Mac', at: 2 };
@@ -167,4 +168,21 @@ test('0.57.0: the wake tells the assistant to carry the result in the next card 
   assert.match(t, /reply with exactly NO_REPLY/);
   assert.match(t, /Otherwise tell him in one or two lines/);
   assert.match(t, /Never press it again on your own/);
+});
+
+// Dec 28, 11:04 AM, the owner's chat on GPT-6.1 Terra: /webapprove, "Done (action …)", and then nothing; he sent /webshot himself.
+test('0.59.22: the woken assistant ends without words: the gateway\'s line is no reply, and PROCURATOR answers the approval itself with the page', async () => {
+  process.env.PROCURATOR_OWNER_ID ||= '100000001';
+  const r = rig(); r.push(WEB); await r.f.tick(); assert.equal(r.wakes.length, 1);
+  r.advance(20_000);
+  const line = 'I finished the turn, but it did not produce a visible reply. Please try again, or start a new session if this keeps happening.';
+  r.hooks.message_sent({ to: 'telegram:' + process.env.PROCURATOR_OWNER_ID, content: line, success: true, messageId: '9' }, { channelId: 'telegram', sessionKey: 'agent:main:main' });
+  await r.f.settled();
+  assert.deepEqual(r.shots, [{ id: 'b'.repeat(16) }], 'the page, as /webshot would send it');
+  assert.equal(r.notes.length, 1); assert.equal(r.notes[0].text, QUIET_TEXT(WEB, true));
+  assert.match(r.notes[0].text, /^Done: your approval of browser action a{16} on gateway\.example\.gov went through \(completed\)\. The page as it is now is below\. Tell me the next step/);
+  r.advance(200_000); await r.f.tick(); assert.equal(r.notes.length, 1, 'answered once: no reminder and no second line');
+  const w = rig(); w.push(WEB); await w.f.tick(); w.advance(20_000);
+  w.hooks.message_sent({ to: 'telegram:' + process.env.PROCURATOR_OWNER_ID, content: 'I typed the draft into the form. Shall I send it?', success: true, messageId: '10' }, { channelId: 'telegram', sessionKey: 'agent:main:main' });
+  await w.f.settled(); assert.equal(w.notes.length, 0, 'a reply in words settles it, as before'); assert.equal(w.shots.length, 0);
 });

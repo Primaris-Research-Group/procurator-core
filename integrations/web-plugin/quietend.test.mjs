@@ -34,6 +34,7 @@ test('when nothing reached him the line becomes what was done, and nothing is sa
 });
 test('a card of an earlier reply does not count for this one; the same reply\'s next model call keeps it', async () => {
   const r = rig(); r.start('r1'); r.tool('web_browser_review', card); r.start('r1'); await r.sent(LINE); assert.equal('text' in r.calls[0][1], false);
+  r.hooks.before_dispatch({ content: 'and now something else' }, CTX);                      // the owner wrote: a new reply
   r.start('r2'); await r.sent(LINE); assert.equal(r.calls[1][1].text, closing(undefined));
 });
 test('a tool that failed delivered nothing', async () => {
@@ -56,4 +57,23 @@ test('it is registered, watches message_sent only, and a card asks for the sign'
   assert.match(read('./index.mjs'), /registerQuietEnd\(api,\{call:broker\}\)/);
   assert.doesNotMatch(read('./quietend.mjs'), /on\('(?:message_sending|reply_payload_sending)'/);
   assert.match(read('../web/broker.py'), /end this turn with exactly 👆 and nothing else/);
+});
+
+// Dec 28, 10:47 to 10:50 AM, the owner's chat on GPT-6.1 Terra: "I ended that reply without an answer. Please send it again." three times,
+// each right after a card. Gateway log: "settled-turn finalization completed without a visible answer … attempts=2/2 — using terminal fallback reply".
+test('0.59.21: the gateway asks a wordless model again and builds the prompt anew; the card that went out before is not forgotten', async () => {
+  const r = rig(); r.hooks.before_dispatch({ content: 'help me contact Apple developer support' }, CTX);
+  r.start('r1'); r.tool('web_task_review', card);
+  r.start('r1:finalize-1'); r.start(undefined);                                              // asked again, twice, with its tools off
+  await r.sent(OTHER); assert.deepEqual(r.calls, [['chat_line', { message_id: '4711' }, true]], 'taken out: the card is the answer');
+  const w = rig(); w.hooks.before_dispatch({ content: 'read these two pages' }, CTX); w.start('r1'); w.tool('web_read', { content: [] }); w.start('r1b');
+  await w.sent(LINE); assert.match(w.calls[0][1].text, /What ran: 1 page read or lookup/, 'what the first asking did is still told');
+});
+test('0.59.21: a turn PROCURATOR started itself that did nothing and said nothing leaves no line; one that did something still says what', async () => {
+  const r = rig(); r.hooks.before_dispatch({ content: 'contact Apple' }, CTX); r.start('r1'); r.tool('web_read', { content: [] });
+  r.start('procurator-run:task:19847027a5f34733:activate:19847027a5f34733:my7gdw61');         // the wake after the approval: not the same reply
+  await r.sent(OTHER); assert.deepEqual(r.calls, [['chat_line', { message_id: '4711' }, true]]);
+  const d = rig(); d.start('procurator-run:task:1:activate:1:x'); d.tool('web_task_step', { content: [{ type: 'text', text: '{}' }] });
+  await d.sent(OTHER); assert.match(d.calls[0][1].text, /What ran: task step/);
+  const o = rig(); o.hooks.before_dispatch({ content: 'hello?' }, CTX); o.start('r9'); await o.sent(OTHER); assert.equal(o.calls[0][1].text, closing(undefined), 'his own message with no answer is still told');
 });

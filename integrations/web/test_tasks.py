@@ -167,19 +167,19 @@ class TaskTests(unittest.TestCase):
         with patch.object(self.provider,'run',side_effect=dispatch):result=self.step(t)
         self.assertEqual(result['status'],'verification_pending')
         self.assertEqual(self.b.tasks.public(self.b.tasks.row(t))['pending_checks'][0]['id'],result['id'])
-        with self.assertRaises(ValueError):self.b.hold()
+        with self.assertRaises(ValueError):self.b.look_first(self.s['id'])
         self.b.call('snapshot',{'id':self.s['id']})
         self.assertEqual(self.b.plan(result['id'])['status'],'completed')
         self.assertEqual(self.b.tasks.row(t)['status'],'active')
         self.assertEqual(self.step(t)['id'],result['id']);self.assertEqual(self.provider.acts,1)
-    def test_final_dispatch_receipt_does_not_clear_without_owner_inspection(self):
+    def test_final_dispatch_receipt_is_never_taken_for_done(self):
         t,_=self.task();args=self.final(t)
         with patch.object(self.provider,'run',return_value={'ok':False,'kind':'verification_pending','action_dispatched':True}):
             result=self.b.call('execute',args,True)
         self.assertEqual(result['status'],'verification_pending')
         self.b.call('snapshot',{'id':self.s['id']})
-        self.assertEqual(self.b.plan(result['id'])['status'],'verification_pending')
-        with self.assertRaises(ValueError):self.b.hold()
+        self.assertEqual(self.b.plan(result['id'])['status'],'acknowledged_uncertain')   # 0.59.20: looked at, not confirmed; the task goes on
+        self.assertEqual(self.b.tasks.row(t)['status'],'active')
         with self.assertRaises(ValueError):self.b.call('task_complete',{'id':t,'runtime_context':CONTEXT})
     def test_acknowledged_uncertain_request_never_replays_after_native_resume(self):
         t,_=self.task();self.provider.fail=True;result=self.step(t)

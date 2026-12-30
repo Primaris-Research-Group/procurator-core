@@ -72,7 +72,7 @@ INBOX = os.environ.get('PROCURATOR_INBOX_DIR', '/run/procurator-web/inbox')
 BJOB = re.compile(r'^[a-f0-9]{24}$')
 SID = re.compile(r'^[a-f0-9]{16}$')
 PROFILE = re.compile(r'^[a-z0-9][a-z0-9.-]{0,60}$')
-INBOX_FILE = re.compile(r'^(?:trace-[a-f0-9]{1,16}-[a-f0-9]{8}\.zip|capture-[a-f0-9]{16}\.mhtml)$')
+INBOX_FILE = re.compile(r'^(?:trace-[a-f0-9]{1,16}-[a-f0-9]{8}\.zip|capture-[a-f0-9]{16}\.mhtml|web-[a-f0-9]{32}\.bin)$')   # web-: a file the browser downloaded (web 0.59.15)
 B_MAX_IN = 40 * 1024 * 1024
 
 
@@ -659,6 +659,20 @@ def lane_write(path, value, exclusive=False):
     os.replace(tmp, path)
 
 
+ASK_ORIGIN = re.compile(r'https?://[a-z0-9.-]{1,200}(?::\d{1,5})?')
+
+
+def asks_of(v):
+    """0.59.15: Chrome's own permission boxes that are open there ("wants to know your location"); anything else is dropped."""
+    out = []
+    for a in (v if isinstance(v, list) else [])[:10]:
+        if isinstance(a, dict) and isinstance(a.get('session'), str) and SID.match(a['session']) and isinstance(a.get('origin'), str) and ASK_ORIGIN.fullmatch(a['origin']):
+            kinds = [k for k in (a.get('kinds') if isinstance(a.get('kinds'), list) else []) if isinstance(k, str) and re.fullmatch(r'[a-z-]{2,30}', k)][:4]
+            if kinds:
+                out.append({'session': a['session'], 'origin': a['origin'], 'kinds': kinds, 'since': int(a['since']) if isinstance(a.get('since'), (int, float)) else 0})
+    return out
+
+
 def bhello(name, data):
     base = lane_dir(name)
     profiles = data.get('profiles') or []
@@ -676,7 +690,7 @@ def bhello(name, data):
             'version': text(data.get('version'), 40, 'version'), 'chrome': text(data.get('chrome'), 80, 'chrome'),
             'headed': bool(data.get('headed')), 'profiles': clean, 'sessions': sessions, 'vitals': vitals_of(data.get('vitals')),
             'outages': outages_of(data.get('outages')), 'vault': data.get('vault') is True,
-            'incidents': incidents_of(data.get('incidents'))}
+            'incidents': incidents_of(data.get('incidents')), 'asks': asks_of(data.get('asks'))}
     lane_write(os.path.join(base, 'hello.json'), info)
     return {'ok': True, 'time': info['seen_at']}
 
@@ -767,7 +781,7 @@ def bresult(name, job_id, data):
     if not isinstance(stdout, str) or len(stdout) > 30 * 1024 * 1024:
         raise RelayError('stdout must be text')
     files = data.get('files') or {}
-    if not isinstance(files, dict) or len(files) > 3:
+    if not isinstance(files, dict) or len(files) > 5:
         raise RelayError('files must be an object')
     import base64
     for path, b64 in files.items():

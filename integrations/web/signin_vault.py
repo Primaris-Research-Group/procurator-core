@@ -971,7 +971,7 @@ class SignInVault:
         if state != 'ok':
             return None
         try:
-            r = json.loads(out.strip().splitlines()[-1]) if out.strip() else {}
+            r = json.loads(out.strip().split('\n')[-1]) if out.strip() else {}   # 0.59.23: \n only (broker.answer_lines)
             return r if isinstance(r, dict) else {}
         except ValueError:
             return {}

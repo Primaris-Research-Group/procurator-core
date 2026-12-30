@@ -493,6 +493,20 @@ if [[ -n "$ADMIN_KEY" ]]; then
       "La línea de --admin-key no se aceptó (arriba)."
 fi
 
+# 0.59.23: the computers and builders do not talk to integrations/builder/build-relay.py but to a copy of it, bin/build-relay.py, which
+# the join and `procurator machine add` make. An update left that copy as it was, so a server kept the relay of the day its first
+# computer joined: what a newer browser program sends (a downloaded file, Chrome's own permission box) was refused or dropped there.
+refresh_relay() {
+  local src=integrations/builder/build-relay.py dst=bin/build-relay.py
+  [[ -f "$dst" && -f "$src" ]] || return 0            # no computer has joined yet: the join makes the copy
+  cmp -s "$src" "$dst" && return 0
+  install -m 755 "$src" "$dst.new" && mv -f "$dst.new" "$dst" || return 1      # never half a file: a computer may call it this second
+  say "Updated the relay your computers connect to" \
+      "Se actualizó el relé al que se conectan sus computadoras"
+}
+refresh_relay || say "WARNING: the relay your computers connect to was not updated (bin/build-relay.py)." \
+      "AVISO: no se actualizó el relé al que se conectan sus computadoras (bin/build-relay.py)."
+
 # ---------- 5. broker services ----------
 say "Installing broker services" \
       "Instalando los servicios de PROCURATOR"

@@ -41,6 +41,8 @@ def page_key(url):
     return p.scheme + '://' + (p.hostname or '') + p.path
 
 def step_kind(step, plan):
+    if step.get('again') and step['kind'] in ('click', 'key'):
+        return 'click'           # 0.59.20: an item out of a cart, a change in iCloud (its own card each time): never kept to one press
     if step['kind'] == 'navigate':
         return 'nav'
     if step['kind'] in ('fill', 'select', 'upload'):

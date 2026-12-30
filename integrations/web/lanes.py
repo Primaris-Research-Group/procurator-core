@@ -610,6 +610,12 @@ class Lanes:
                 out += self.watch_incidents(notify, m)        # 0.56.1 (F25)
             except Exception:
                 pass
+            hook = getattr(self, 'on_asks', None)             # 0.59.15: Chrome's own permission boxes open there
+            if hook and m['online'] and m.get('asks'):
+                try:
+                    hook(m)
+                except Exception:
+                    pass
             name, online = m['name'], bool(m['online'])
             was, since = self.seen_state.get(name, (online, None))
             if not online and was:
@@ -750,7 +756,7 @@ class Lanes:
         self.started[session_id] = self.now() * 1000
         out, state = self.submit(machine, 'start', {'session_id': session_id, 'profile': profile, 'url': url, **self.opened()}, timeout=45)
         try:
-            r = json.loads(out.strip().splitlines()[-1]) if out.strip() else {}
+            r = json.loads(out.strip().split('\n')[-1]) if out.strip() else {}   # 0.59.23: \n only (broker.answer_lines)
         except ValueError:
             r = {}
         if state == 'withdrawn':
@@ -856,7 +862,8 @@ class Lanes:
 DRIVER_PROTO = 38   # 0.56.6: 38 asks driver 0.46.2 for the length and fingerprint of a long box (value_len, value_sha256)
 # 0.59.0 (speed S3): 39 also asks driver 0.48.0 to say when a read was taken while the page still waited for its own data (pending)
 # 0.59.14: 40 also asks driver 0.50.0 for Chrome's own account box (chrome_box)
-DRIVER_PROTO = 40
+# 0.59.15: 41 also asks driver 0.51.0 for Chrome's own permission boxes (chrome_ask)
+DRIVER_PROTO = 41
 PROTO_OPERATIONS = ('init', 'snapshot', 'act', 'look')
 READ_OPERATIONS = ('snapshot', 'look', 'point', 'frame', 'screenshot')   # driver operations that only read the page
 

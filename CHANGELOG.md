@@ -2,6 +2,97 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.59.23 — 2026-12-29 — pages that could not be read, a card instead of a dead end, `/cards word`, and a reason for every failed step (web 0.59.23, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+**Update the server and restart the assistant.** Coming from 0.59.14: everything under 0.59.15 to 0.59.22 below comes with it, and each computer needs the installer once (browser program 1.9.8, from 0.59.15). Coming from 0.59.15 or later: nothing to do on the computers.
+
+- **A page with a line separator in its text is read again.** On Dec 29 every read of a pizza site's home page on the PC "did not complete" while pictures of it worked. Its text holds one U+2028; the driver's JSON leaves that character as it is, and the server cut the answer into lines at it, so a good read counted as no answer. The same for U+2029 and U+0085, for steps, for a browser's start and for the vault. An answer now ends at a newline only (`answer_lines`). The browser program 1.9.8 passes the answer on whole, so the server alone cures it.
+- **A read that does not complete says why.** The old sentence is followed by the reason from the read's own answer, in words, and written to the log. Fixed words only, never page text.
+- **A press by position that submits, removes or commits is a card, no longer a refusal.** An icon without words has no ref, so it could be pressed by no route at all. An order, a payment, a password box and a human check are still not pressed by position.
+- **`/cards word` (off until the owner sends it).** A browser step he asks for in his chat runs with no card when the assistant quotes his own message that asks for it and the server finds the quote in what the plugin recorded of his messages (15 minutes). On his word another provider's sign-in, a credit application and the button beside a password box are pressed too. Still a card: orders and payments, a change in iCloud (0.59.20's rule), a second press, a page with text addressed to the assistant, every step inside a task. Back: `/cards fewer`.
+- **Every tool step that fails carries a reason,** the assistant is told to pass it on, and `/errors` lists the last ones above the failed replies.
+
+- **An update renews the relay the computers connect to** (`bin/install.sh`). It is a copy made when a computer joins, and updates left it as it was: a server on 0.59.14 would have refused the downloads and permission boxes of 0.59.15.
+- **An update raises the old context limit of OpenAI models** (130,000 tokens to 200,000, see 0.59.21) on servers where `/ai` had written it (`bin/configure-gateway.py`). Any other number stays.
+
+**Limits.** `/cards word` proves that the words are the owner's; whether they cover the step is the assistant's judgment. A message he forwards from someone else is not marked by the gateway and counts as his words. The browser program's own half of the first fix goes with its next version.
+
+**Not proven:** a live read of that page through this version; a real gateway with `/cards word`; a card for an icon on a live site.
+
+## 0.59.22 — 2026-12-28 — an approval is always answered, a late one brings a fresh card, and the log says what a request carries (web 0.59.22, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+**Update the server and restart the assistant.**
+
+Seen in use on Dec 28, on GPT-6.1 Terra:
+
+- **An approval is always answered.** He approved a card, got "Done (action …)", and then nothing; he sent `/webshot` himself. The woken assistant had ended without words, and the gateway's line for that counted as "he has heard from the assistant", so neither the reminder nor the fallback came. Now such a line settles nothing: PROCURATOR itself says what the approval did and sends the page as it is (`followup.mjs`).
+- **An approval after the card's 10 minutes brings a fresh card.** "A fresh Telegram review is required." left him to ask for one in words. The 10 minutes stay; the assistant is now woken to send the same review again on the page as it is, and he approves that one (`register.mjs`).
+- **What a request carries, in the log.** `prompt weight` (every 30 minutes: the system prompt by section, the tool list by tool) and `tools used` (after each reply). Sizes and names only. For making requests lighter from a server's own numbers.
+
+## 0.59.21 — 2026-12-28 — replies on GPT models no longer run out of room, and no "ended without an answer" after a card (web 0.59.21, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+**Update the server and restart the assistant.** Nothing to do on the computers.
+
+Seen in use on Dec 28, on GPT-6.2 Sol and GPT-6.1 Terra: "That reply ran out of room while it was reading … doing it again" twice, and "I ended that reply without an answer. Please send it again." three times. Read from that morning's gateway log, then reproduced on the pinned gateway (OpenClaw 2026.10.9).
+
+- **The reading limit counted less than the gateway does.** Once the provider has reported a count in a conversation, the gateway adds the whole system prompt to it a second time (4 characters a token, times 1.2). The limit of 0.59.10 did not know that, so a reply read on until the gateway refused its next model call, by 1,000 to 4,000 tokens each time. The meter now counts as the gateway does (`economy.mjs`, `again`).
+- **OpenAI models run under a context cap of 200,000 tokens, was 130,000** (Nov 26). The standing instructions and tools take about 65,000 tokens by now; with the second system prompt an OpenAI model had room for about 15,000 tokens of reading in one reply. The models take 1,050,000. The update raises a server that is at 130,000; the conversation itself is still shortened between two messages.
+- **A reply the gateway recovers by itself is left alone.** After an overflow in the middle of a reply the gateway shortens the conversation and goes on with the same reply. PROCURATOR had already written "that reply ran out of room … doing it again" and queued the request a second time: it ran twice. It now asks the gateway first; while that reply still runs, nothing is said and nothing is started.
+- **Shortening between two messages is asked again when the timing was bad.** "Session has an active run" or "has queued work" was taken for a failure, and the conversation was then left alone until it had grown by 40%: 123 messages. Now it is asked again, up to six times.
+- **No "I ended that reply without an answer" after a card.** A model that ends without words is asked again by the gateway, and each asking was taken for a new reply, so the card that had gone out was forgotten. And a turn PROCURATOR starts itself (the wake after an approval) that does nothing and says nothing leaves no line at all.
+
+**Tests:** the pinned gateway with a scripted model and a system prompt as long as the real one. 0.59.20: refused at 118,179 against 110,000, the note, the request queued again. 0.59.21 under the old cap: never over 105,000, no refusal. Under the new cap: a 12-document review in parts, never over 166,000 against 180,000.
+
+**Not proven:** a live reply on GPT-6.2 Sol or GPT-6.1 Terra with this version.
+
+## 0.59.20 — 2026-12-28 — an unconfirmed press no longer locks the browser, and iCloud opens as a page in the owner's own browser (web 0.59.20, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+Until now every icloud.com address was refused, from the time when it stood for iCloud mail only. **Update the server.** The computers need nothing new after 0.59.15 (browser program 1.9.8).
+
+**No lock after an unconfirmed press**
+
+Taking an item out of a grocery cart timed out, and after that no page opened on any website until the owner had typed a `/webresolve` line. One unconfirmed step held up every browser.
+
+- **It holds up nothing now.** Other browsers, new pages and the task itself go on. In that one browser the assistant looks at the page before its next step, by itself. Nobody has to type anything; `/webresolve` still answers, and is not needed.
+- **An item in a cart may be taken out again** after a look. It was kept to one press like an order button.
+- **What stays:** a final button (order, payment, submit) is not pressed twice by itself; a second press is still the owner's PRESS AGAIN card.
+- **New:** a card for a final button says **CHECK FIRST** when an earlier one on that website was never confirmed within the last day, also from another browser or task. A free booking that a task could confirm by itself becomes a card in that case.
+- Fixed before it shipped: a second new note or a second delete in iCloud would have been refused as a second press.
+
+**iCloud in the browser**
+
+- **Notes, Reminders, iCloud Drive, Photos, Calendar and Contacts open as icloud.com** in the browser on the owner's Mac or PC, never in the cloud browser, not by a route for one task or a site rule either. The owner signs in there once by hand: `/homesignin icloud.com pc`, then `/homeready icloud pc`. A signed-out page is recognised and said with the way in.
+- **Reading and downloads run at once; every change is a card** (`icloud_web.py`), in the open browser mode, inside an approved task and under its grants. iCloud saves as you type and has no Save button, so typing in a note, a tick, an icon without a name, New, Delete, Move and Share all count as changes. The mark is part of the plan and of its fingerprint.
+- **Find My is only looked at:** sound, lost mode, erase and remove are refused, with no card. Apple Account pages are read only.
+- iCloud mail stays with the mail tools; `icloud.com/mail` still answers with their names.
+
+Tested on made-up iCloud pages in a real Chrome and on Apple's signed-out pages. Not yet used with a signed-in account.
+
+## 0.59.15 — 2026-12-27 — a long review goes on by itself, what the browser downloads is in the library, and Chrome's own boxes come to the chat (web 0.59.15, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
+
+Three failures of one evening. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.8): downloads and permission boxes travel with it. The long reviews need only the server.
+
+**Long reviews**
+
+- **A reply no longer dies with "Context overflow" (P-CTX-1).** A review stopped after three reads because the conversation was full before it began: Claude shortens a long conversation on its own side and reports the short size, so the gateway's copy grew unseen, and after `/ai` the next model got it whole. When a reply ends and the conversation is over about 36,000 tokens, PROCURATOR has the gateway shorten it before the next message (it keeps the last 12,000 tokens as they are).
+- **A read longer than one reply goes on in parts by itself** (`readon.mjs`). The reply that is full writes up what it has and ends with "Reading on: …"; the next part starts a few seconds later, and the last part gives the complete answer. Up to 8 parts or about $2 for one request, then you are asked. Your own next message comes first. `/budget read off` turns it off.
+- **A reply that still runs out of room is done again once, by itself,** after the conversation has been shortened, when it had only read. A reply that had acted is yours to continue, as before.
+
+**Files from the web**
+
+- **What a browser step downloads goes into the library, the file itself,** up to 25 MB, any type, and from there into the chat (`chat_send_file`). Until now only its text travelled and the file stayed in the computer's Downloads folder. A health portal's downloads are not filed by themselves.
+- **`web_save_file`:** the PDF that is open in the browser, or a file already in the Downloads folder of your PC or Mac, by its name. Only that folder, never a file that holds passwords or keys.
+- The assistant no longer offers a copy it has no way to make.
+
+**Chrome's own boxes**
+
+- **"… wants to know your location", camera, microphone:** noticed, and sent to you as buttons: **Never on this site**, **Allow this time**, **Always on this site**. The box is closed and the page stays as it is, entries included. Only you can answer; the assistant is told that you were asked and goes on. `/webask` lists what is open and what you decided. A website's wish to send notifications is refused and closed by itself.
+- The browser's watch process no longer makes every tab "visible", and no longer takes the place of your own Downloads folder.
+
+**Tests:** the long review on the pinned gateway 2026.10.9 with a scripted model (24 documents, 576,000 characters, 3 parts, one answer; the failure reproduced and recovered); downloads, Chrome's real boxes and the whole path from a click to the chat with a real Chrome, the browser program, the relay and the server.
+
+**Not proven:** a live review on Claude or GPT with these settings; live sites; Windows and Mac Chrome.
+
 ## 0.59.14 — 2026-12-27 — the assistant signs in with "Continue as", opens every website, reads Slack, and puts any file in the chat (web 0.59.14, mail 0.9.17, voice 0.10.0, worker 1.9.7, driver 0.50.0)
 
 0.59.4 to 0.59.6 and 0.59.12 to 0.59.14 were built and used on the maintainer's own server first; this release brings them here, on top of 0.59.8 to 0.59.11 below. **Update the server, restart the assistant, then run the installer again on each computer** (browser program 1.9.7): "Continue as", cookie banners, elements handled with a script and the new vault sign-ins travel with it.

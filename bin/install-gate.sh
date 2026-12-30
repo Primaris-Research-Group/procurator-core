@@ -164,10 +164,13 @@ check "the start page's ping says a claim is waiting" "[[ \"\$(web '/assistant/d
 check "the claim link goes once to a fresh setup link" "[[ \"\$(web '/assistant/dashboard/setup/claim?t=$CLAIM')\" == 302 ]] && [[ \"\$(web '/assistant/dashboard/setup/claim?t=$CLAIM')\" == 410 ]]"
 
 echo "== 6. the installer again, piped (an upgrade in place)"
+# 0.59.23: a server whose computers joined on an older release has an older copy of the relay; the update must renew it.
+echo '# the relay of an older release' | $SUDO tee "$DEST/bin/build-relay.py" >/dev/null
 cat "$INSTALLER" | $SUDO bash -s -- --repo "$REPO" --branch "$BRANCH" > "$LOGS/install-2.log" 2>&1
 RC=$?
 check "the second run exits 0" "[[ $RC -eq 0 ]]" "exit code $RC; last lines: $(tail -n 3 "$LOGS/install-2.log" | tr '\n' ' ' | cut -c1-300)"
 check "and reaches its last line" "grep -q '^Server commands: sudo procurator help' '$LOGS/install-2.log'"
+check "the relay the computers use is this release's again" "$SUDO cmp -s '$DEST/integrations/builder/build-relay.py' '$DEST/bin/build-relay.py' && [[ \"\$($SUDO stat -c %a '$DEST/bin/build-relay.py')\" == 755 ]]"
 check "the setup page still answers" "[[ \"\$(web '/assistant/dashboard/setup/$(printf 'Q%.0s' $(seq 1 43))')\" == 410 ]]"
 
 echo "== 7. the installer in Spanish (0.58.8)"

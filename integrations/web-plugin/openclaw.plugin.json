@@ -1,7 +1,7 @@
 {
  "id": "procurator-web",
  "name": "PROCURATOR Web",
- "version": "0.59.14",
+ "version": "0.59.23",
  "description": "Scoped native Telegram task approvals, automatic continuation, and separate final-action review.",
  "activation": {
   "onStartup": true
@@ -41,6 +41,7 @@
    "web_vault_logins",
    "web_vault_signin",
    "web_continue_as",
+   "web_save_file",
    "web_vault_extra",
    "web_send_takeover_link",
    "web_owner_screenshot",

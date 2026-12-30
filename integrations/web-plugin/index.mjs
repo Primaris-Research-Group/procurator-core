@@ -5,7 +5,7 @@ import {chatRunner} from './directrun.mjs';
 import {registerRecall} from './recall.mjs';
 import {registerConversations} from './conversations.mjs';   // v0.4.0 MA-01
 import {withInventory,registerSupport,dashboardUrl} from './support.mjs';
-import {registerWeb,ownerContext,broker} from './register.mjs';
+import {registerWeb,ownerContext,broker,LATE} from './register.mjs';
 import {Workflows,registerWorkflows} from './workflow.mjs';
 import {OwnerProfile,registerProfile} from './profile.mjs';
 import {Welcome,registerWelcome} from './welcome.mjs';
@@ -67,7 +67,11 @@ import {registerTurnBlocks} from './turnblocks.mjs';
 import {withCommandLines} from './cmdlines.mjs';
 import {TurnBudget,withTurnBudget,registerEconomy} from './economy.mjs';
 import {TurnErrors,registerTurnFail} from './turnfail.mjs';
+import {ToolErrors,withReasons} from './toolfail.mjs';
+import {withOwnerWordTools} from './ownerword.mjs';
 import {Progress,Assign,registerAssign} from './assign.mjs';
+import {ReadOn,registerReadOn} from './readon.mjs';
+import {sessionKind} from './recall.mjs';
 import {withLanguage,sendInLanguage,keep} from './i18n.mjs';
 import {registerLanguage} from './lang.mjs';
 export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and Administrative Workflows',description:'Private workflow checkpoints, bounded owner-approved browser tasks and exact final-action approvals.',register(api){
@@ -76,7 +80,12 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // 0.41.0: a session gets the tools it can use (toolscope.mjs): the browser-task worker gets its twelve, not two hundred.
  // Innermost, so the gate, the turn clock and the manual's inventory above it see every tool as it was registered.
  // 0.47.0: a background task's browser calls say which task asks (workholder.mjs), so the broker can hold the browser for it.
+ // 0.59.23: a tool step that fails always carries a reason, says to pass it on, and is kept for /errors (toolfail.mjs). Innermost of all,
+ // so it sees each tool's own answer before any other wrapper.
+ const toolErrors=new ToolErrors('/home/node/.openclaw/procurator-admin');
+ api=withReasons(api,{errors:toolErrors});
  api=withWorkHolder(api,{title:h=>globalThis[Symbol.for('procurator.deepwork')]?.titleOf(h)});
+ api=withOwnerWordTools(api);   // 0.59.23: web_browser_prepare and web_browser_review carry the owner's own recent words (ownerword.mjs; /cards word)
  const narrowed=new Set();
  api=withToolScope(api,{stats:(ctx,_name,ok)=>{if(!ok&&!narrowed.has(ctx.sessionKey)){narrowed.add(ctx.sessionKey);if(narrowed.size>500)narrowed.clear();console.log('[procurator-web] tool scope: '+ctx.sessionKey+' gets the '+WORKER_TOOLS.size+' browser-task tools only');}}});
  api=withConnectorGate(api,{plugin:'procurator-web'});
@@ -130,6 +139,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // so routing in code (quality.mjs) never takes it for a request the owner typed.
  const chat0=chatRunner(gateway);const chat=(text,opts)=>{markSystemText(text);return chat0(text,opts);};brief.runner=chat;
  {const wake0=brief.wake.bind(brief);brief.wake=(text,...rest)=>{markSystemText(text);return wake0(text,...rest);};}
+ LATE.wake=(text,key,reason)=>brief.wake(text,key,reason);      // 0.59.22: an approval that came after the card's 10 minutes brings a fresh card
  // 0.39.0: background work (/jobs). Heavy multi-source requests run as durable tasks in bounded, checkpointed work sessions
  // instead of one chat turn that dies at the time limit. One DeepWork per process: a re-registration reuses it, because the work
  // sessions in flight belong to it. 0.47.0: the work engine; task records in the broker's store (work.py), one pool of work
@@ -188,9 +198,13 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  const assign=new Assign(new Progress('/home/node/.openclaw/procurator-admin'),{dw,call:broker,budget,usedHealth:usedHealthTools,isSystem:isSystemText,busy:()=>!!currentTurn(),
   openBrowsers:async()=>((await broker('status',{}))?.sessions||[]).filter(s=>s?.status==='open').map(s=>s.id),handover:(holder,title,sessions)=>broker('work_handover',{holder,title,sessions},true)});
  registerAssign(api,{assign,ownerContext,models:Object.keys(PRESETS),turnNote:TURN_NOTE});
- registerEconomy(api,{budget,call:broker,gateway,ownerContext,over:(event,turn)=>assign.keep(event,turn),notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-budget:'+key})});
+ // 0.59.15: a read longer than one reply goes on in parts by itself, and a reply that ran out of room is done again once (readon.mjs).
+ const readOn=new ReadOn({run:(text,key)=>chat(text,{sessionKey:key,key:'procurator-readon:'+Date.now()}),compact:key=>gateway('sessions.compact',{key},240000),busy:()=>!!currentTurn(),on:()=>budget.settings().read,
+  notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-'+key})});
+ registerReadOn(api,readOn,{isChat:key=>sessionKind(key)==='chat'});
+ registerEconomy(api,{budget,call:broker,gateway,ownerContext,readOn,over:(event,turn)=>assign.keep(event,turn),notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-budget:'+key})});
  // 0.59.9: a reply of the chat that fails gets a code, its cause, what had run and what to do next (turnfail.mjs; /errors).
- registerTurnFail(api,{errors:new TurnErrors('/home/node/.openclaw/procurator-admin'),budget,ownerContext,notify:async(message,key)=>{if(/^PROCURATOR error P-MOD-429/.test(message)){try{dw.rateHold();}catch{}}return gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-turn-error:'+key});}});
+ registerTurnFail(api,{errors:new TurnErrors('/home/node/.openclaw/procurator-admin'),toolErrors,budget,ownerContext,recover:(key,event,out)=>readOn.failed(key,event,out),notify:async(message,key)=>{if(/^PROCURATOR error P-MOD-429/.test(message)){try{dw.rateHold();}catch{}}return gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:'procurator-turn-error:'+key});}});
  // 0.59.10: a new request sent while the chat is working on one (takeover.mjs; off until /routing takeover on).
  Object.assign(takeover,{gateway,dw,usedHealth:usedHealthTools,isSystem:isSystemText,
   isOwner:(event,ctx)=>{const who=String(event?.senderId??ctx?.senderId??''),me=String(ownerId());return String(ctx?.channelId||event?.channel||'')==='telegram'&&!!me&&(who===me||who.endsWith(':'+me));},

@@ -1,6 +1,6 @@
 ---
 id: status
-title: What is proven, tested and not proven (release 0.59.14)
+title: What is proven, tested and not proven (release 0.59.23)
 audience: both
 status: reference
 keywords: [status, proven, tested, not proven, works, does it work, supported, limits, what works, reliability, pilot, benchmark]
@@ -14,26 +14,26 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Feature | Status | Evidence / what is missing |
 |---|---|---|
 | Chat in Telegram, review cards, copy buttons | Proven | Daily use since Nov |
-| Dashboard usage: tokens | Proven | Within 3% of the provider consoles, Nov 26 to Dec 2 |
+| Dashboard usage: tokens | Proven | Within 3% of the provider consoles |
 | Dashboard cost: estimates, sources, per model | Tested | 0.56.0 |
 | Dashboard (guide: /manual dashboard) | Partly proven | Dec 3 battery, findings fixed; security rows not run |
 | Approval fingerprints, owner-socket check | Tested | 0.55.2 |
 | `/stop`, `/stopall` | Tested | 0.51.21; human check pending |
-| "Continue as YOU" (Google); cookie banners accepted | Tested | 0.59.14: real Chrome, stand-in pages; not live |
-| A reply over budget handed to an agent (`/assign`) | Tested | 0.59.11; not live |
-| PRESS AGAIN card; the page read again 5, 15 and 45 s after a press | Tested | 0.56.1: lab page in real Chrome; not live |
+| "Continue as YOU"; cookie banners; Chrome's boxes; downloads; long reviews; no lock after an unconfirmed press | Tested | Not live |
+| icloud.com on your computer | Partly proven | Signed in Dec 28 (PC); Notes did not open |
+| A reply over budget handed to an agent (`/assign`) | Partly proven | Live Dec 29 and 30 |
+| PRESS AGAIN card; the page read again after a press | Tested | 0.56.1; not live |
 | Key-expiry warnings (`/keyexpiry`), injection-screen fallback | Tested | 0.56.1 |
 | Handover with Codex; `/handover send`, `brief` (0.57.10) | Partly proven | Codex live Dec 12, 14; others not live |
-| 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, Windows installer, heavy research asked first, fewer cards, locked-Mac pause | Tested | Not live; the lock pause simulated |
+| 0.57.2 to 0.58.5: research reuse, Legal costs, site dialogs, heavy research asked first, fewer cards, locked-Mac pause | Tested | Not live |
 | Page vision: a picture at full size; an offline machine's last check-in | Tested | 0.57.0; no live medical image |
 | Routines: fewer cards for an approved step (`/manual routines`) | Tested | 0.57.0: test pages; none run live |
-| After the vault's password, verification finishes in chat (code choice, code, trust this device) | Tested | 0.56.1: replays; not live |
-| The vault opens its own browser without a first page read | Tested | 0.56.1; not yet live |
+| The vault: opens its own browser; verification finishes in chat (code, trust this device) | Tested | 0.56.1; not live |
 | Page watch on the Mac and PC | Tested | 0.56.1: lab pages |
 | Salesforce sites and native shadow DOM: read, operated, signed in to | Tested | driver 0.46.0: a lab; not yet live |
 | The read names a page's platform (Salesforce, Microsoft, ServiceNow, SAP, Oracle) | Tested | marker pages only; only Salesforce has a lab |
 | Credit applications refused; errand search typing and removals need no extra cards | Tested | 0.56.1; not live |
-| A completed task keeps your Mac or PC browser open | Tested | 0.56.0-h1: unit tests; live check pending |
+| A completed task keeps your Mac or PC browser open | Tested | 0.56.0-h1; live check pending |
 | Gmail and iCloud: read, search, draft, send after `/mailsend` | Proven | Daily use |
 | Long emails in numbered review parts (up to 12,000 characters) | Tested | Mail 0.9.8; live send pending |
 | iCloud sending through the relay (relay 4) | Partly proven | Live Dec 23; stress-tested on stand-ins |
@@ -48,17 +48,18 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 | Text messages after `/smssend` | Not proven | |
 | Phone calls after `/callapprove` (summary, transcript) | Proven | Real calls in Nov |
 | Listen-in calls | Proven | Live by Nov 11 (keypad presses: tested) |
-| Calls and voicemail on a new server, in Spanish | Proven | Dec 23; orders by phone: tested |
+| Calls and voicemail on a new server, in Spanish | Proven | Dec 23 and 25; orders by phone: tested |
 | Background tasks (`/jobs`), restart resume | Proven | Work-engine live gate passed (three tasks) |
 | Twelve agents, routing to background tasks | Tested | Runs inside every background task |
-| Spanish (`/language es`): chat, cards, installers, setup, dashboard | Partly proven | One new owner, Dec 22; no fluent review |
+| Spanish (`/language es`): chat, cards, installers, setup, dashboard | Partly proven | Two new owners, Dec 22 and 25; no fluent review |
 | Task packets end to end, the Composer | Not proven | Never run end to end live |
-| Code builds on your Mac or PC | Not proven | No recent live build |
+| Code builds, master runs (PROCURATOR-X) | Partly proven | Workbench, Dec 23 to 29; no run verified yet |
 | Reading ChatGPT and Claude projects | Proven | Live Nov 4 |
 | Library autosave (files you send) | Proven | Live by Nov 11 |
 | Any file into the chat; memory search, nightly summaries, matters | Tested | |
 | Google Drive documents, read whole | Proven | Live in Nov |
-| Google by one sign-in (new server) | Tested | Calendar live Dec 23 |
+| Google by one sign-in (new server) | Partly proven | Three new owners, Dec 23 to 28 |
+| Password file imported into the vault | Partly proven | One export, live Dec 28 |
 | Google Search (`/gsearch`) | Proven | Deploy test runs one live |
 | ChatGPT and Claude mirror (`/sync`), remote connector | Not proven | First live sync not recorded |
 | Library extras (Drive mirror, captions, encryption) | Tested | No real mirror run |
@@ -90,12 +91,12 @@ Status words are explained in `/manual about`. "Live" means on real accounts and
 ## Machines, health and the rest
 | Feature | Status | Evidence / what is missing |
 |---|---|---|
-| Mac and PC as browsers, your machines first, cloud fallback | Proven | Pilot on the Mac; Outlook on the PC |
+| Mac and PC as browsers, your machines first, cloud fallback | Proven | Mac pilot; Outlook on the PC |
 | Health portals read on your home machine | Partly proven | A lab portal read live Nov 16 |
 | Health grants, bookings, pharmacy | Not proven | |
 | iPhone health pairing | Not proven | The iPhone app is not released |
 | Home devices, social posts | Not proven | None connected yet |
 | Cost per browser task (target 10 to 25 cents) | Proven | Pilot: $4.72 for 40 tasks |
-| New installs for other people (installer, first passkey in Setup) | Partly proven | One member install Dec 3, by hand; CI installs on every push; no second member yet |
+| New installs for other people | Partly proven | Three, Dec 22 to 28 (a Mac, two PCs), with help; none alone |
 
 Ask about one row: `/manual find passkeys`.

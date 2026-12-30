@@ -43,6 +43,11 @@
 //     ever stopped a reply under way: a lab reply spent $2.04 on a $0.50 budget before it was counted. The count now comes from
 //     before_message_write, which carries each answer of the model with its own usage as it is written, before the tools it asks for
 //     run. A tool of any plugin or connected server is refused over the budget (before_tool_call), not this plugin's alone.
+//     0.59.21 (Dec 28, the owner's chat on GPT-6.2 Sol and GPT-6.1 Terra: three replies in one morning "ran out of room", by 1,000 to 4,000
+//     tokens each). Read again in the gateway's code and run: once the provider has reported a count in this conversation, the gateway
+//     adds the WHOLE system prompt to it a second time, at 4 characters a token times 1.2 (shouldPreemptivelyCompactBeforePrompt: 60,000
+//     reported + a 70,000-character system prompt = 81,089 before any result). 0.59.10's rig had a short system prompt and did not show
+//     it. The meter now counts that too (again), so a reply stops reading before the gateway's number is reached, not after.
 //     The reading limit also stays under the size at which the chat's model costs more (Haiku 5.5: five times as much over 100,000
 //     tokens; the gateway's own limit is about 101,000).
 import fs from 'node:fs';
@@ -62,7 +67,7 @@ const SETTINGS_V = 2;                 // before 0.59.11 `usd` meant something el
 // result the model has not seen yet at 1.66 characters a token; 1.6 here. realCPT: what a result weighs once the provider has
 // counted it (prose about 4, tables and markup about 3; 2.8 here). gapMs: a model call sits between two steps, so a tool that
 // starts later than this after the last one ended belongs to a new step.
-export const READ = Object.freeze({cap: 130000, reserve: 20000, fixed: 30000, summary: 6000, estCPT: 1.6, realCPT: 2.8, textCPT: 3.2, share: 0.92,
+export const READ = Object.freeze({cap: 130000, reserve: 20000, sysChars: 80000, fixed: 30000, summary: 6000, estCPT: 1.6, realCPT: 2.8, textCPT: 3.2, share: 0.92,
   floor: 12000, gapMs: 250, keepMin: 1500, after: 800, stubs: 2, warnAt: 0.75, resultCPT: 1.6});
 // Tools a turn over its soft limit may still use: handing the rest of the work on is cheaper than doing it here.
 export const EXEMPT = new Set(['work_start', 'work_status', 'web_task_review']);
@@ -160,11 +165,14 @@ export class TurnBudget {
       // owner is a new one (the 4 AM reset, /new), where that count is stale.
       const real = n >= 1 ? this.real?.get(key) : null;
       const ctx = real ? real + 500 : this.fixedOf(key) + conversationTokens(ms);
-      Object.assign(t, {sig, ctx, step: 0, open: 0, lastEnd: 0, read: 0, cuts: 0, warned: false});
+      Object.assign(t, {sig, ctx, measured: !!real, step: 0, open: 0, lastEnd: 0, read: 0, cuts: 0, warned: false});
     }
     return t;
   }
   fixedOf(key) { return this.fixed?.get(key) || READ.fixed; }
+  // What the gateway adds to the provider's own count after every step: the system prompt once more (see 3 at the top, 0.59.21).
+  // Only then: a context this meter estimated itself already holds the system prompt once, as the gateway's own estimate does.
+  again(key) { return this.turns.get(key)?.measured ? Math.ceil(1.2 * ((this.sys?.get(key) ?? READ.sysChars) / 4 + 24)) : 0; }
   // The reply's first model call, as the gateway is about to send it: the standing instructions, the tool list and the
   // conversation. Counted here when the provider's own number is not known.
   noteInput(key, event) {
@@ -172,6 +180,7 @@ export class TurnBudget {
     const sys = typeof event.systemPrompt === 'string' ? event.systemPrompt.length : 0;
     let tools = 0; try { tools = Array.isArray(event.tools) ? JSON.stringify(event.tools).length : 0; } catch { }
     if (!sys && !tools) return;
+    if (sys) { (this.sys || (this.sys = new Map())).set(key, sys); if (this.sys.size > 200) this.sys.delete(this.sys.keys().next().value); }
     const fixed = Math.ceil(sys / READ.textCPT + tools / READ.realCPT);
     (this.fixed || (this.fixed = new Map())).set(key, fixed);
     if (this.fixed.size > 200) this.fixed.delete(this.fixed.keys().next().value);
@@ -190,18 +199,19 @@ export class TurnBudget {
     (this.real || (this.real = new Map())).set(key, now);
     if (this.real.size > 200) this.real.delete(this.real.keys().next().value);
     const t = this.turns.get(key);
-    if (t) { t.ctx = now; t.step = 0; }
+    if (t) { t.ctx = now; t.step = 0; t.measured = true; }
   }
   // A compaction replaced the conversation before this reply with a summary.
   shrunk(key) {
     this.real?.delete(key);
     const t = this.turns.get(key), low = this.fixedOf(key) + READ.summary;
+    if (t) t.measured = false;
     if (t && (t.ctx || 0) > low) t.ctx = low;
   }
   // 0.59.11: and never past the size at which the chat's model costs more. chatModel (index.mjs) is the model of a chat that has not
   // answered since the start; when that is not known either, the gateway's limit alone counts.
   limitTokens(key) {
-    const gate = Math.floor((this.cap(key) - READ.reserve) * READ.share);
+    const gate = Math.floor((this.cap(key) - READ.reserve) * READ.share) - this.again(key);
     let over = 0; try { over = Number(longPrice(this.models?.get(key) || this.chatModel?.() || '')?.over) || 0; } catch { }
     return over > 20000 ? Math.min(gate, Math.floor(over * LONG_SHARE)) : gate;
   }
@@ -256,10 +266,10 @@ export class TurnBudget {
 
 const num = n => Math.max(0, Math.round(n)).toLocaleString('en-US');
 export const READ_WARN = left => `\n[PROCURATOR, not from the page or the owner] This reply has room for about ${num(left)} more characters of reading. Start writing the answer or the document from what you have read; read only what you still need.`;
-export const READ_STOP = '[PROCURATOR READING LIMIT, not from the page or the owner] Not read: this reply is at its reading limit. Write up what you have and say where you stopped; "continue" goes on from there.';
+export const READ_STOP = '[PROCURATOR READING LIMIT, not from the page or the owner] Not read: this reply is at its reading limit. Write up what you have now and end with the line "Reading on: <what is left to read>": PROCURATOR then starts the next part by itself.';
 export const READ_TEXT = ({shown, total}) => `\n[PROCURATOR READING LIMIT, not from the page or the owner] This reply has read as much as one model call can hold. ` +
   `This result is shortened: ${num(shown)} of its ${num(total)} characters are above, the rest was left out. Past this limit the next model call is refused and the whole reply is lost, so do NOT read more in this reply. ` +
-  'Now: (1) put what you have learned so far into your answer, or into the document the owner asked for; (2) say in one line where you stopped and that "continue" goes on from there. ' +
+  'Now: (1) put what you have learned so far into your answer, or into the document the owner asked for; (2) if something the owner asked for is still unread, end your reply with this last line: "Reading on: <what is left to read>". PROCURATOR then starts the next part by itself; do not ask the owner to say anything. ' +
   'What you read in this reply is not kept word for word in later replies: anything you will need must be in what you write now.';
 // A conversation in tokens, as the provider will count it: tool results at READ.realCPT characters a token, everything else at READ.textCPT.
 export function conversationTokens(messages) {
@@ -274,6 +284,31 @@ export function conversationTokens(messages) {
     }
   }
   return Math.ceil(tokens);
+}
+// 0.59.22 (Dec 28, the owner: "let's cut down on the tokens per request. Only cut what you think will not deteriorate performance
+// significantly especially on haiku"). What to cut is decided from what his server really sends and really uses, not from a lab copy:
+// two lines in the gateway's log. Sizes and tool names only, never the text of a message.
+//   prompt weight: once in 30 minutes, what every model call of the chat carries: the system prompt by section, the tool list by tool.
+//   tools used:    after each reply, the tools it called.
+export const WEIGHT_EVERY_MS = 30 * 60000;
+export function promptWeight(event) {
+  const sys = typeof event?.systemPrompt === 'string' ? event.systemPrompt : '', tools = Array.isArray(event?.tools) ? event.tools : [];
+  if (!sys && !tools.length) return '';
+  const head = s => s.split('\n', 1)[0].replace(/[^\x20-\x7e]/g, '').trim().slice(0, 28);
+  const parts = sys.split(/\n(?=#{1,3} )|\n\s*\n(?=[A-Z][A-Z' ,-]{8,}[.:(])/).map(p => [p.length, head(p)]).sort((a, b) => b[0] - a[0]).slice(0, 14);
+  let sizes = []; try { sizes = tools.map(t => [JSON.stringify({name: t?.name, description: t?.description, parameters: t?.parameters ?? t?.input_schema}).length, String(t?.name || '?')]).sort((a, b) => b[0] - a[0]); } catch { }
+  const total = sizes.reduce((n, x) => n + x[0], 0);
+  return `system ${sys.length} chars [${parts.map(([n, h]) => `${n} ${h}`).join(' | ')}]; tools ${tools.length} / ${total} chars [${sizes.map(([n, h]) => `${h} ${n}`).join(', ')}]`;
+}
+export function toolsUsed(event) {
+  const ms = Array.isArray(event?.messages) ? event.messages : []; let start = -1;
+  for (let i = ms.length - 1; i >= 0; i--) if (isOwnerMessage(ms[i])) { start = i; break; }
+  const n = new Map();
+  for (const m of ms.slice(start + 1)) {
+    if (m?.role === 'assistant') for (const p of partsOf(m)) if (p && /^(toolCall|tool_use|function_call)$/.test(p.type)) { const k = String(p.name || p.toolName || ''); if (k) n.set(k, (n.get(k) || 0) + 1); }
+    if (Array.isArray(m?.toolCalls)) for (const c of m.toolCalls) { const k = String(c?.name || c?.function?.name || ''); if (k) n.set(k, (n.get(k) || 0) + 1); }
+  }
+  return [...n].map(([k, c]) => c > 1 ? `${k}×${c}` : k).join(', ');
 }
 const isOwnerMessage = m => m?.role === 'user' && !(partsOf(m).length && partsOf(m).every(isResult));
 
@@ -353,14 +388,16 @@ export function turnRecord(event, runId = '') {
 const providerError = event => { const ms = Array.isArray(event?.messages) ? event.messages : [], last = ms[ms.length - 1]; return event?.success !== false && last?.role === 'assistant' && last.stopReason === 'error'; };
 
 // over(event, turn): keeps what an over-budget reply had read and done and returns {text}, the owner's choice (assign.mjs), or null.
-export function registerEconomy(api, {budget, call, gateway = null, notify = null, ownerContext = () => { }, over = null, offerMs = OFFER_MS, saveWaitMs = SAVE_WAIT_MS,
+export function registerEconomy(api, {budget, call, gateway = null, notify = null, ownerContext = () => { }, over = null, readOn = null, offerMs = OFFER_MS, saveWaitMs = SAVE_WAIT_MS,
                                       setTimer = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); return t; }} = {}) {
   const on = (name, fn, id) => { try { api.on?.(name, fn, {registrationId: id}); } catch { } };
   on('before_prompt_build', (e, ctx) => { try { if (ctx?.agentId === 'main' && sessionKind(ctx.sessionKey) === 'chat') { budget.begin(ctx.sessionKey, ctx.runId ?? e?.runId ?? null); budget.beginRead(ctx.sessionKey, e?.messages); } } catch { } }, 'procurator-economy-begin');
   // 0.59.9: a compaction shortened the conversation before this reply, so the reply has more room.
   on('after_compaction', (_e, ctx) => { try { if (ctx?.agentId === 'main' && sessionKind(ctx?.sessionKey) === 'chat') budget.shrunk(ctx.sessionKey); } catch { } }, 'procurator-economy-compacted');
   // 0.59.10: the standing instructions, the tool list and the conversation as the reply's first model call carries them.
-  on('llm_input', (event, ctx) => { try { const key = ctx?.sessionKey ?? event?.sessionKey; if ((ctx?.agentId ?? 'main') === 'main' && sessionKind(key) === 'chat') budget.noteInput(key, event); } catch { } }, 'procurator-economy-input');
+  let weighed = 0;
+  on('llm_input', (event, ctx) => { try { const key = ctx?.sessionKey ?? event?.sessionKey; if ((ctx?.agentId ?? 'main') === 'main' && sessionKind(key) === 'chat') { budget.noteInput(key, event);
+    if (Date.now() - weighed > WEIGHT_EVERY_MS) { const w = promptWeight(event); if (w) { weighed = Date.now(); console.log('[procurator-web] prompt weight (' + String(ctx?.modelId || event?.model || '') + '): ' + w); } } } } catch { } }, 'procurator-economy-input');
   const stopIfOver = (key, t) => {
     if (!t || t.stopped || budget.state(key) !== 'hard') return;
     t.stopped = true; budget.stopped++;
@@ -411,6 +448,9 @@ export function registerEconomy(api, {budget, call, gateway = null, notify = nul
         // A reply that wrote itself up: the choice follows it. One the owner stopped (success false) is kept without a word.
         else if (saved?.text && notify && event?.success !== false) setTimer(() => { void Promise.resolve(notify(saved.text, 'over:' + (saved.id || Date.now()))).catch(() => { }); }, offerMs);
       }
+      if (readOn && t && !providerError(event)) { try { readOn.ended(key, event, t); } catch (e) { console.warn('[procurator-web] long read: ' + String(e?.message || e).slice(0, 160)); } }      // 0.59.15: a read longer than one reply goes on by itself
+      if (readOn) { try { readOn.room(key, event); } catch (e) { console.warn('[procurator-web] long read: ' + String(e?.message || e).slice(0, 160)); } }      // 0.59.19: a long conversation is shortened between two messages
+      try { const used = toolsUsed(event); console.log('[procurator-web] tools used: ' + (used || 'none')); } catch { }
       const rec = turnRecord(event, event?.runId ?? ctx?.runId ?? '');
       if (rec && call) await call('activity_report', rec).catch(() => { });
     } catch { } finally { if (ctx?.agentId === 'main' && sessionKind(key) === 'chat') budget.end(key); }

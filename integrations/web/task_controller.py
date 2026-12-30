@@ -621,15 +621,16 @@ class Tasks:
         if not task_id:return
         r=self.row(task_id)
         if r['status'] in ('cancelled','complete','expired','paused'):return
-        state='active' if status in ('completed','stale','not_dispatched','fields_incomplete','refused_duplicate','left_site') else 'needs_attention'
+        # 0.59.20: an unconfirmed step does not stop the task: its next step looks at the page first (broker.look_first), and a final button is not pressed twice
+        state='active' if status in ('completed','stale','not_dispatched','fields_incomplete','refused_duplicate','left_site','uncertain','verification_pending') else 'needs_attention'
         with self.b.db() as db:db.execute('UPDATE web_tasks SET status=?,pending_action=NULL WHERE id=?',(state,task_id))
         if state=='needs_attention':self.forget_stuck_step(task_id,json.loads(r['spec']),'needs attention after '+str(status))
-        if state=='needs_attention' and str(status) in ('uncertain','failed'):
+        if str(status) in ('uncertain','failed'):
             # 0.48.0: a step the machine could not carry out counts against it (an owner's refusal or a page that changed does not).
             try:
                 sp=json.loads(r['spec']);self.b.routes.record_session(self.b.session(sp['session_id']),-1,'read' if sp.get('mode')=='research' else 'act','ta:'+task_id+':'+str(r.get('steps_used') or 0))
             except Exception:pass
-        if state=='needs_attention' and hasattr(self.b,'fixtures'):
+        if (state=='needs_attention' or status=='uncertain') and hasattr(self.b,'fixtures'):
             try:self.b.fixtures.capture(self.b.session(json.loads(r['spec'])['session_id']),'needs_attention',task_id)
             except Exception:pass
     NO_PROGRESS_LIMIT=3
@@ -1432,7 +1433,7 @@ class Tasks:
                 held=self.after_lock(r,spec)   # 0.58.5 (A2): a probe; back to active, moved to the cloud, or still locked
                 if held:return held
                 r=self.row(r['id']);spec=json.loads(r['spec'])
-            self.active(r['id']);b.hold(except_plan=b.repeat_arg(args));step_began=time.time()   # 0.56.1: a PRESS AGAIN review is not held up by the press it repeats
+            self.active(r['id']);step_began=time.time()
             # 0.52.1 (/webbench pilot): a case has a step limit (50, as WebBench counts); past it no further step is taken.
             limit=b.bench.pilot.step_gate() if getattr(b,'bench',None) else None
             if limit:
@@ -1535,7 +1536,7 @@ class Tasks:
             if r['status']=='complete':return self.public(r)
             late=spec.get('mode')=='research' and self.answer_grace(r,spec)   # 0.58.4 (F2): its browser closed a moment ago
             if not late:self.active(r['id'])
-            b.hold()
+            b.settle_closed()
             if spec.get('mode')=='research':
                 # 0.19.2: a read-only task ends with the answer it read; there is no final action to verify.
                 snap=self.recorded_snap(spec) if late else b.snapshot(b.session(spec['session_id']))
@@ -1659,7 +1660,6 @@ class Tasks:
                         db.execute("UPDATE plans SET status='cancelled' WHERE id=? AND task_id=? AND status IN ('prepared','reviewed')",(r['pending_action'],r['id']))
                         db.execute("UPDATE web_tasks SET status='active',pending_action=NULL WHERE id=?",(r['id'],))
                 elif r['status']=='needs_attention':
-                    b.hold()
                     with b.db() as db:db.execute("UPDATE web_tasks SET status='active',pending_action=NULL WHERE id=?",(r['id'],))
                 elif r['status']!='active':raise ValueError('Task cannot resume: '+r['status'])
                 if r['status']!='active':b.event(r['id'],'resumed',{'was':r['status']})   # 0.58.5 (A1): ends a "paused_for" span (conduct_log)

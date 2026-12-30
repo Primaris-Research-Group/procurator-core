@@ -22,7 +22,10 @@ const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 // 0.51.13 (token economy, part 2): OpenAI models compact locally, near the context cap below. With server-side compaction at
 // 80,000 tokens every model call above that size rewrote the conversation to the prompt cache (Nov 26: 82% of the OpenAI bill).
 // The same values as bin/cache-config-update.py, which every deploy applies.
-export const OPENAI_CONTEXT_CAP = 130000;
+// 0.59.21: 200,000, was 130,000 (Nov 26). The standing instructions and the tool list have grown to about 65,000 tokens since, and the
+// gateway counts the system prompt twice after a reply's first model call (economy.mjs): under 130,000 an OpenAI model had room for about
+// 15,000 tokens of reading in a reply. GPT-6.1 Terra and GPT-6.2 Sol take 1,050,000. The conversation itself is kept short by readon.mjs.
+export const OPENAI_CONTEXT_CAP = 200000;
 export function paramsFor(ref) {
   return providerOf(ref) === 'openai' ? {responsesServerCompaction: false, responsesCompactEndpoint: false} : {anthropicServerCompaction: true, anthropicCompactThreshold: 80000};
 }

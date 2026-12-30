@@ -62,7 +62,7 @@ def drive_folder_id(value):
         raise LibraryError('Give the Drive folder link (or its id). Open the folder in Drive, copy the address from the browser, and paste it.')
     return fid
 
-SOURCES = ('upload', 'drive', 'telegram', 'email', 'note', 'assistant')
+SOURCES = ('upload', 'drive', 'telegram', 'email', 'note', 'assistant', 'web')   # web (0.59.15): downloaded in the browser
 OUTPUT_DAILY = 10                    # files the assistant may save in one day
 OUTPUT_MAX_ITEMS = 300               # and in total (the owner deletes some to make room)
 OUTPUT_MAX_BYTES = 5 * 1024 * 1024   # a saved output is a document the assistant wrote, not a data dump

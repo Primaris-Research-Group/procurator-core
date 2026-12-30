@@ -9,8 +9,16 @@
 //   2. watches for a reply to the owner: none within NUDGE_MS -> one reminder wake; none within FALLBACK_MS -> PROCURATOR
 //      sends the owner the result line itself, so he is never left without an answer.
 // The texts say they come from PROCURATOR, not from a message the owner typed (quality.mjs never routes them as requests).
+//
+// 0.59.22 (Dec 28, the owner's chat on GPT-6.1 Terra; he: "I need the ai to reply after providing an approval card and this failed
+// this morning"). He approved a card, got "Done (action …)", and then nothing: he sent /webshot himself to see the page. The woken
+// assistant had ended without words, and the gateway's line for that ("I finished the turn, but it did not produce a visible reply",
+// which quietend.mjs changes or takes out) counted HERE as "he has heard from the assistant", so neither the reminder nor the
+// fallback ever came. Such a line settles nothing now: PROCURATOR itself tells him at once what the approval did and sends him the
+// page as it is, so an approval is always answered, whatever the model does.
 import { ownerChatSent } from './sent.mjs';
 import { sessionKind } from './recall.mjs';
+import { wordless } from './quietend.mjs';
 
 export const NUDGE_MS = 90_000;
 export const FALLBACK_MS = 180_000;
@@ -37,7 +45,7 @@ export function wakeText(e) {
       'Then continue the request he made. If the next step needs his approval too, do NOT send a chat message about this one: put what happened in the ' +
       'next card\'s why line (for example "Q4 was correct. Selected B for Q5, …"), send the review, and reply with exactly NO_REPLY, so he gets one card and not three messages. ' +
       'Otherwise tell him in one or two lines what happened. Never press it again on your own; if the status is ' +
-      '"uncertain", say what the page shows now and that he will get a /webresolve line (it unblocks the browser; it does not press anything). ' +
+      '"uncertain", say what the page shows now and go on with the rest of the request; nothing is held up and he has nothing to type. ' +
       'Only if he then asks for it to be pressed again, prepare the same step with repeat_of set to that action id: he gets a PRESS AGAIN card ' +
       'and decides. If "stale" or "not_dispatched", nothing was pressed and you may ask for a fresh review.';
   }
@@ -71,6 +79,8 @@ export const NUDGE_TEXT = (e, minutes) => `FOLLOW-UP STILL OWED (PROCURATOR, not
 // 0.51.21: the line no longer says "the assistant did not report back": it was sent while the assistant was busy in the very turn
 // that then reported (Nov 28, Verizon, three times in one afternoon).
 export const FALLBACK_TEXT = e => `Update: ${shortLine(e)}. If the assistant does not pick this up by itself, send "continue".`;
+// 0.59.22: the woken assistant said nothing. With the picture of the page that follows, this is the answer to his approval.
+export const QUIET_TEXT = (e, pictured) => `Done: ${shortLine(e)}.` + (pictured ? ' The page as it is now is below.' : '') + ' Tell me the next step (for example "send it"), or say "continue" and I go on with what you asked.';
 // Wake answers that will not change by waiting; any other refusal (the chat is busy with a turn) is tried again.
 const NEVER = new Set(['no_chat_yet', 'gateway_cannot_wake_agent']);
 
@@ -80,6 +90,14 @@ export function registerFollowups(api, call, wake, { notify = null, setTimer = (
   // twice had two maps, and the reply hook of one registration could not settle what the timer of the other was waiting on.
   let busy = false;
   const say = async (e, key) => { try { await notify?.(FALLBACK_TEXT(e), 'followup:' + key); } catch { } pending.delete(key); };
+  // The woken assistant ended without words: answer the approval ourselves, now, with the page.
+  const answer = async (e, key) => {
+    pending.delete(key);
+    let pictured = false;
+    if (e.kind === 'web_action' && id16(e.browser)) { try { const r = await call('owner_screenshot', { id: id16(e.browser) }, true); pictured = Number(r?.sent) > 0; } catch { } }
+    try { await notify?.(QUIET_TEXT(e, pictured), 'followup-quiet:' + key); } catch { }
+  };
+  let answering = Promise.resolve();
 
   // A reply that reaches the owner's chat after a wake settles every follow-up older than it.
   try {
@@ -89,6 +107,8 @@ export function registerFollowups(api, call, wake, { notify = null, setTimer = (
         // the owner's conversation, or a browser task reporting into it (0.51.21): he has heard from the assistant
         if (!ownerChatSent(event, ctx, ['chat', 'webtask'])) return;
         const t = now();
+        // 0.59.22: the gateway's line for a turn without words is not a reply. What was woken for is answered by PROCURATOR itself.
+        if (wordless(event?.content)) { for (const [k, p] of [...pending]) if (p.woken) answering = answering.then(() => answer(p.e, k)); return; }
         for (const [k, p] of pending) if (t - p.at > 2000) pending.delete(k);
       } catch { }
     }, { registrationId: 'procurator-followup-replied' });
@@ -141,5 +161,5 @@ export function registerFollowups(api, call, wake, { notify = null, setTimer = (
   const KEY = Symbol.for('procurator.followup');
   if (globalThis[KEY]) clearInterval(globalThis[KEY]);
   globalThis[KEY] = setTimer(() => { tick(); }, every); globalThis[KEY]?.unref?.();
-  return { tick, pending };
+  return { tick, pending, settled: () => answering };
 }

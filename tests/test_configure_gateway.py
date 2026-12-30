@@ -60,6 +60,19 @@ class ConfigureTests(unittest.TestCase):
         items = cg.batch('UTC', existing={'tools': {'alsoAllow': ['my_custom_tool']}})
         self.assertIn('my_custom_tool', next(i['value'] for i in items if i['path'] == 'tools.alsoAllow'))
 
+    def test_an_update_raises_the_old_openai_context_cap_and_no_other_number(self):
+        """0.59.23: rows that /ai wrote before 0.59.21 stay at 130,000 otherwise, and GPT replies go on running out of room."""
+        def rows(*caps):
+            cfg = {'models': {'providers': {'openai': {'models': [{'id': 'm%d' % i, 'name': 'M', **({'contextTokens': c} if c else {})} for i, c in enumerate(caps)]}}}}
+            return {i['path']: i['value'] for i in cg.batch('UTC', existing=cfg)}.get('models.providers.openai.models')
+        self.assertEqual([r.get('contextTokens') for r in rows(130000, 90000, None, 200000)], [200000, 90000, None, 200000])
+        self.assertEqual(rows(130000)[0], {'id': 'm0', 'name': 'M', 'contextTokens': 200000})
+        for nothing in (rows(200000), rows(90000), rows()):
+            self.assertIsNone(nothing)
+        self.assertNotIn('models.providers.openai.models', {i['path'] for i in cg.batch('UTC')})      # a fresh server
+        js = (ROOT / 'integrations' / 'web-plugin' / 'models.mjs').read_text()
+        self.assertIn('OPENAI_CONTEXT_CAP = %d;' % cg.OPENAI_CAP, js)
+
     def test_refused_batch_falls_back_to_single_settings(self):
         calls = []
 

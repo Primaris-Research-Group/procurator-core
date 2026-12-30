@@ -221,3 +221,13 @@ test('when the server says no, or the worker cannot start, the chat\'s step runs
   assert.equal(h.of('task_handoff').length, 0); assert.equal(CHAT_STEPS.size, 0);
   SPEED.runner = null;
 });
+
+test('0.59.22: what a request carries and what a reply used go to the log as sizes and names, never as text', async () => {
+  const {promptWeight, toolsUsed} = await import('./economy.mjs');
+  const w = promptWeight({systemPrompt: '# Identity\nYou are the assistant.\n## Runtime\n' + 'x'.repeat(500) + '\n\nOWNER PREFERENCES: he told you these. ' + 'y'.repeat(300), tools: [{name: 'web_task_prepare', description: 'd'.repeat(900), parameters: {type: 'object'}}, {name: 'tool_search', description: 'short'}]});
+  assert.match(w, /^system \d+ chars \[\d+ ## Runtime \| \d+ OWNER PREFERENCES: he told y \| \d+ # Identity\]; tools 2 \/ \d+ chars \[web_task_prepare \d+, tool_search \d+\]$/);
+  assert.equal(promptWeight({}), '');
+  const used = toolsUsed({messages: [{role: 'user', content: 'earlier'}, {role: 'assistant', content: [{type: 'toolCall', name: 'old_tool'}]}, {role: 'user', content: 'my secret question'},
+    {role: 'assistant', content: [{type: 'toolCall', name: 'web_read', arguments: {url: 'https://private.example'}}, {type: 'toolCall', name: 'web_read'}]}, {role: 'toolResult', content: [{type: 'text', text: 'private page'}]}, {role: 'assistant', content: [{type: 'toolCall', name: 'mail_search'}]}]});
+  assert.equal(used, 'web_read×2, mail_search'); assert.doesNotMatch(used + w, /secret|private/);
+});

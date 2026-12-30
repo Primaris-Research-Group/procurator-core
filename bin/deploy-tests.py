@@ -878,8 +878,10 @@ console.log('A22JSON'+JSON.stringify(out));
             if p.get('responsesServerCompaction') is not False or p.get('responsesCompactEndpoint') is not False or 'responsesCompactThreshold' in p:
                 problems.append('%s compacts on the server' % k)
             r = rows.get(k.split('/', 1)[1])
-            if not r or not isinstance(r.get('contextTokens'), int) or r['contextTokens'] > 130000:
-                problems.append('%s has no 130,000 context cap' % k)
+            if not r or not isinstance(r.get('contextTokens'), int) or r['contextTokens'] > 200000:
+                problems.append('%s has no 200,000 context cap' % k)
+            elif r['contextTokens'] < 200000:
+                problems.append('%s still runs under a context cap of %s: its replies run out of room (0.59.21 sets 200,000)' % (k, r['contextTokens']))
         ttl = (d.get('contextPruning') or {}).get('ttl')
         if ttl == '5m':
             problems.append('pruning runs every 5 minutes')
@@ -906,7 +908,7 @@ console.log('A22JSON'+JSON.stringify(out));
         expect(not problems, '; '.join(problems) + ' (the next deploy sets them again; an /ai switch on an older build or a settings file the gateway put back can undo them)')
         # 0.52.3: the count of direct tools came from the 0.51.13 setting, which 0.52.2 removed; the line still named it, so a
         # passing A24 ended in NameError. Direct tools are now a mark in the plugins, checked above.
-        return '%d OpenAI model(s) compact locally under a 130,000 cap; pruning every %s; %s; gateway chat window off' % (len(openai), ttl, 'Tool Search off' if ts is False else 'direct tools marked in the plugins')
+        return '%d OpenAI model(s) compact locally under a 200,000 cap; pruning every %s; %s; gateway chat window off' % (len(openai), ttl, 'Tool Search off' if ts is False else 'direct tools marked in the plugins')
     check('A24', 'Token economy settings in effect (0.51.13, 0.52.2)', a24)
 
     def a25():
@@ -1274,6 +1276,53 @@ def section_b():
         return 'Continue as, cookie banners, no price limits, every website open'
     check('B19', 'Continue as, cookie banners, prices, websites (0.59.14)', b19)
 
+    def b20():
+        # 0.59.15: files, the gateway's settings and the relay's rules on made-up values. No page is opened, nothing is read or sent.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        k = (((c.get('agents') or {}).get('defaults') or {}).get('compaction')) or {}
+        expect(str(k.get('maxActiveTranscriptBytes') or '').lower() != '140kb', 'the conversation would be shortened before every message (agents.defaults.compaction.maxActiveTranscriptBytes)')
+        expect('readOn.room(' in at('integrations/web-plugin/economy.mjs'), 'a long conversation is not shortened between two messages')
+        expect('new ReadOn({' in at('integrations/web-plugin/index.mjs'), 'a long review does not go on by itself')
+        expect(tool_allowed('web_save_file', 'procurator-web', c), 'the gateway does not allow web_save_file')
+        expect("name:'webask'" in at('integrations/web-plugin/sites.mjs'), '/webask is missing')
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('relay_b20', os.path.join(BASE, 'integrations/builder/build-relay.py'))
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        expect(m.INBOX_FILE.match('web-' + 'a' * 32 + '.bin') and not m.INBOX_FILE.match('web-../x.bin'), 'the relay does not take a downloaded file')
+        expect(m.asks_of([{'session': 'a' * 16, 'origin': 'https://example.com', 'kinds': ['geolocation']}]), 'the relay drops a permission box')
+        return 'long reviews go on in parts, downloads reach the library, Chrome\'s boxes reach the chat (browser program 1.9.8 on each computer)'
+    check('B20', 'Long reviews, downloads into the library, Chrome\'s own boxes (0.59.15)', b20)
+
+    def b21():
+        # 0.59.20: the rules for icloud.com on made-up steps. No page is opened, nothing is read or sent.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('icloud_b21', os.path.join(BASE, 'integrations/web/icloud_web.py'))
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        page = 'https://www.icloud.com/notes'
+        step = lambda label, kind='click', **c: {'kind': kind, 'control': {'tag': 'button', 'label': label, **c}}
+        for s in (step('Delete'), step('New Note'), step(''), step('Note body', 'fill', tag='div', role='textbox')):
+            expect(m.judge(s, page, lambda c: False), 'a change in iCloud would not be a card: %r' % s['control']['label'])
+        expect(m.judge(step('Lease, Yesterday', tag='div', role='row'), page, lambda c: False) is None, 'opening a note would need a card')
+        try:
+            m.judge(step('Play Sound'), 'https://www.icloud.com/find', lambda c: False)
+            refused = False
+        except ValueError:
+            refused = True
+        expect(refused, 'a Find My action is not refused')
+        text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
+        expect("if st.get('icloud'):return False" in text and "if icloud and lane!='home'" in text, 'the broker does not use the iCloud rules')
+        return 'typing, ticks, New, Delete and unnamed icons in iCloud are cards; Find My is only looked at; home browsers only'
+    check('B21', 'icloud.com on the Mac or PC (0.59.20)', b21)
+
+    def b22():
+        # 0.59.20: no step in one browser holds up another. Read from the code; nothing is opened.
+        text = open(os.path.join(BASE, 'integrations/web/broker.py'), encoding='utf-8').read()
+        expect('def look_first(' in text and 'def hold(' not in text, 'an unconfirmed step still locks every browser')
+        expect('def unconfirmed_before(' in text, 'a new order card does not warn about an unconfirmed one')
+        return 'an unconfirmed press locks nothing; a second order card says CHECK FIRST'
+    check('B22', 'An unconfirmed press locks nothing (0.59.20)', b22)
+
 
 # ================= C/D preflight =================
 def busy():
@@ -1288,9 +1337,9 @@ def busy():
          if not (st_ == 'active' and (json.loads(spec or '{}').get('mode') == 'research') and exp and exp < now)]
     if t:
         return 'browser task %s is %s (end it with /webstop %s if it is finished)' % (t[0][0], t[0][1], t[0][0]) + ('; %d more' % (len(t) - 1) if len(t) > 1 else '')
-    p = db.execute("SELECT id,status FROM plans WHERE status IN ('uncertain','executing','verification_pending')").fetchall()
+    p = db.execute("SELECT id,status FROM plans WHERE status='executing'").fetchall()
     if p:
-        return 'action %s is %s (/webresolve first)' % p[0]
+        return 'a browser step ran a moment ago (%s, %s); not interrupting it' % p[0]
     return None
 
 
