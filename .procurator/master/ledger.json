@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 11,
- "kept": "ad16e07016dff49b80c287b4f3302f181f736044",
+ "cycle": 12,
+ "kept": "561298eba6471f4ad8fec2098f92468f1ad72a88",
  "discarded": 7,
  "clean_passes": 0,
  "goals": [
@@ -99,13 +99,30 @@
    "id": "r5",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 1,
    "source": "rigor",
    "title": "Review: The new tests fail in the server-side suite run. Check A13 in bin/deploy-tests.py (marked blocker=True) copies only inte",
    "detail": "integrations/web/test_learning_m0.py: The new tests fail in the server-side suite run. Check A13 in bin/deploy-tests.py (marked blocker=True) copies only integrations/web and integrations/web-plugin into a temporary folder, adds an optional test archive, and runs testrun.py there. That copy has no .git, so `git rev-parse HEAD` and `git status`, both called with check=True, raise CalledProcessError in both Repeatable tests. It also has no docs/learning unless the archive, whose contents are not in this repository, happens to supply i",
-   "answer": "The owner allows you to change integrations/web/test_learning_m0_break.py too.",
-   "last_reason": "added a skip or \"only\" marker in integrations/web/test_learning_m0.py"
+   "answer": "The owner allows you to change integrations/web/test_learning_m0_break.py too."
+  },
+  {
+   "id": "k6",
+   "title": "Finish what needs bin/deploy-tests.py",
+   "detail": "A13 also needs to copy `docs/learning` into its temporary folder so the tests that read it can run there; if you'd rather they skip, the check that refuses skip markers has to allow them.",
+   "goals": [],
+   "depends": [],
+   "status": "parked",
+   "attempts": 0,
+   "source": "scope",
+   "scope": {
+    "paths": [
+     "bin/deploy-tests.py"
+    ],
+    "digest": "76b19f1d7db48b3f",
+    "reason": "A13 also needs to copy `docs/learning` into its temporary folder so the tests that read it can run there; if you'd rather they skip, the check that refuses skip markers has to allow them."
+   },
+   "question": "It asks to change files outside the plan. To allow exactly these, /masterapprove fbd2ddff50be305d 76b19f1d7db48b3f   Files: bin/deploy-tests.py. Why: A13 also needs to copy `docs/learning` into its temporary folder so the tests that read it can run there; if you'd rather they skip, the check that refuses skip markers has to allow them."
   }
  ]
 }

@@ -164,20 +164,34 @@ MB.RecallBench.run = run
 print(json.dumps({'report': L.run_synthetic(), 'runs': runs}))
 """
 WEB = os.path.dirname(os.path.abspath(L.__file__))
+# The server runs this folder from a copy with no .git: there the commit is "unknown" and git status has nothing to say.
+CHECKOUT = os.path.exists(os.path.join(WEB, '..', '..', '.git'))
 
 
 def timeless(report):
     return dict(report, cases=[{k: v for k, v in x.items() if k != 'elapsed_ms'} for x in report['cases']])
 
 
+def git(*args):
+    return subprocess.run(['git', *args], cwd=WEB, capture_output=True, text=True, check=True).stdout
+
+
 def checkout():
-    return subprocess.run(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=WEB, capture_output=True, text=True,
-                          check=True).stdout
+    """What a run must leave as it was: git status in a checkout, otherwise every file of this folder and its digest."""
+    if CHECKOUT:
+        return git('status', '--porcelain', '--untracked-files=all')
+    out = {}
+    for folder, folders, files in os.walk(WEB):
+        folders[:] = [d for d in folders if d != '__pycache__']
+        for name in files:
+            with open(os.path.join(folder, name), 'rb') as f:
+                out[os.path.join(folder, name)] = hashlib.sha256(f.read()).hexdigest()
+    return out
 
 
 class Repeatable(unittest.TestCase):
     def test_the_report_names_the_commit_the_measured_files_and_the_fixtures(self):
-        head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=WEB, capture_output=True, text=True, check=True).stdout.strip()
+        head = git('rev-parse', 'HEAD').strip() if CHECKOUT else 'unknown'
         self.assertEqual(REPORT['source_sha'], head)
         for name in ('memory.py', 'memory_index.py', 'memory_bench.py'):
             with open(os.path.join(WEB, name), 'rb') as f:
@@ -226,6 +240,7 @@ class Learner(unittest.TestCase):
     def test_invalidated_trajectories(self):
         self.assertEqual(self.memory.invalidate('books.example', 'Latest', 'gone'), 3)
         self.says('invalidated_trajectories_hinted', self.memory.hints('books.example', 'fetch library receipt') is not None)
+        self.memory.record('books.example', 'fetch library receipt', self.old, 0, 'R-after')      # one valid run beside three retired
         self.says('invalidated_trajectories_count', self.learn(self.old) is not None)
 
     def test_demotion_then_relearning(self):

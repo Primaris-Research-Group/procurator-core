@@ -20,12 +20,13 @@ fixture_digest  the SHA-256 of the invented items, the questions, the clock and 
 
 characterization is what memory.Memory and memory.Playbooks do today with one invented site, each case in its own temporary store:
   runs_before_a_playbook           completed runs of one errand until a playbook exists (null: none after 10)
-  invalidated_trajectories_count   three runs, all retired by invalidate(), still make a playbook
+  invalidated_trajectories_count   runs retired by invalidate() still count: one run short of a playbook, all retired, plus one new
+                                   run make one
   invalidated_trajectories_hinted  those retired runs are still offered by hints()
   playbook_outlives_invalidation   a playbook built before invalidate() is still found and not demoted
   failures_before_demotion         failed replay steps in a row until the playbook is demoted (null: not after 20)
   demotion_survives_relearning     a demoted playbook rebuilt from a new completed run stays demoted
-  successes_lift_demotion          100 successful steps noted afterwards lift the demotion
+  successes_lift_demotion          100 successful steps noted on a demoted playbook, with no relearning, lift the demotion
   latest_trace_replaces_path       one run by another path replaces the path three runs took
   similar_errand_replaces_path     one run of a different errand that shares words replaces that errand's path
   trajectory_hints_expire          61 days later the runs are no longer hinted
@@ -326,6 +327,13 @@ def characterize(folder):
     def demoted(p):
         return bool((p.find(site, errand) or {}).get('demoted'))
 
+    def fail_until_demoted(p):
+        for n in range(1, 21):
+            p.note(p.find(site, errand)['id'], False)
+            if demoted(p):
+                return n
+        return None
+
     out = {}
     m, p = store('first', runs=0)
     out['runs_before_a_playbook'] = None
@@ -337,8 +345,15 @@ def characterize(folder):
 
     m, p = store('retired')
     retire(m)
-    out['invalidated_trajectories_count'] = p.learn(site, errand, path) is not None
     out['invalidated_trajectories_hinted'] = m.hints(site, errand) is not None
+
+    # One run short of a playbook, all retired, then one new run: only counting the retired ones can make a playbook.
+    short = (out['runs_before_a_playbook'] or 3) - 1
+    m, p = store('mixed', runs=short)
+    if m.invalidate(site, path[1]['label'], 'label gone') != short:
+        raise RuntimeError('invalidate did not retire the earlier runs')
+    run(m, 'T-valid', path)
+    out['invalidated_trajectories_count'] = p.learn(site, errand, path) is not None
 
     m, p = store('built-then-retired')
     built(p)
@@ -347,20 +362,17 @@ def characterize(folder):
 
     m, p = store('demoted')
     built(p)
-    out['failures_before_demotion'] = None
-    for n in range(1, 21):
-        p.note(p.find(site, errand)['id'], False)
-        if demoted(p):
-            out['failures_before_demotion'] = n
-            break
+    out['failures_before_demotion'] = fail_until_demoted(p)
     run(m, 'T-new', new_path)
     p.learn(site, errand, new_path)
     out['demotion_survives_relearning'] = demoted(p)
+
+    m, p = store('recovering')
+    built(p)
+    was_demoted = fail_until_demoted(p) is not None
     for _ in range(100):
-        found = p.find(site, errand)
-        if found:
-            p.note(found['id'], True)
-    out['successes_lift_demotion'] = out['demotion_survives_relearning'] and not demoted(p)
+        p.note(p.find(site, errand)['id'], True)
+    out['successes_lift_demotion'] = was_demoted and not demoted(p)
 
     m, p = store('latest')
     built(p)
@@ -375,6 +387,8 @@ def characterize(folder):
     out['similar_errand_replaces_path'] = takes(p, new_path)
 
     m, p = store('aged')
+    if m.hints(site, errand) is None:          # "expired" means nothing unless they were offered first
+        raise RuntimeError('three runs were never hinted')
     out['trajectory_hints_expire'] = m.hints(site, errand, now=time.time() + 61 * DAY) is None
     built(p, now=time.time() - 365 * DAY)
     out['playbook_expires'] = p.find(site, errand) is None
@@ -407,13 +421,13 @@ class Recorder:
     """The index RecallBench is given: the store's own search and database, keeping what each search answered and how long it took."""
 
     def __init__(self, ix):
-        self.ix, self.db, self.asked = ix, ix.db, {}
+        self.ix, self.db, self.asked = ix, ix.db, {}          # asked: (query, matter) -> (hits, milliseconds)
 
     def search(self, query, source=None, matter=None, limit=TOP):
         narrowed = {'source': source} if source else {}
         started = time.perf_counter()
         found = self.ix.search(query, matter=matter, limit=limit, **narrowed)['hits']
-        self.asked[query] = (found, (time.perf_counter() - started) * 1000)
+        self.asked[query, matter] = (found, (time.perf_counter() - started) * 1000)
         return {'hits': found}
 
 
@@ -433,11 +447,13 @@ def ask_batch(ix, bench_path, entries):
         judged = {case_id: row for (case_id, _), row in zip(answered, bench.run()['rows'])}
     rows = []
     for case_id, kind, question in entries:
+        # RecallBench saves a question without its surrounding spaces and searches for that.
+        asked = (question['q'] if kind == 'negative' else question['q'].strip(), question['matter'])
         if kind == 'negative':
             recorder.search(question['q'], matter=question['matter'])
-        if question['q'] not in recorder.asked:     # RecallBench.run turns a search that raised into a miss
+        if asked not in recorder.asked:     # RecallBench.run turns a search that raised into a miss
             raise RuntimeError('%s: the search did not answer' % case_id)
-        found, elapsed = recorder.asked[question['q']]
+        found, elapsed = recorder.asked[asked]
         hits = []
         for h in found[:TOP]:
             name = mine.get((h.get('source'), h.get('ref')))
@@ -463,8 +479,10 @@ def ask(ix, bench, case_id, kind, question):
 
 def source_sha():
     """The commit the checkout is at, or "unknown". Reads only."""
+    # git sets these for hooks; they would name another repository's commit.
+    env = {k: v for k, v in os.environ.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_NAMESPACE')}
     try:
-        done = subprocess.run(['git', 'rev-parse', '--verify', 'HEAD'], cwd=os.path.dirname(os.path.abspath(__file__)),
+        done = subprocess.run(['git', 'rev-parse', '--verify', 'HEAD'], cwd=os.path.dirname(os.path.abspath(__file__)), env=env,
                               capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return 'unknown'

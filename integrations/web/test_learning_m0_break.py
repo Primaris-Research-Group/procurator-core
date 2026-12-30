@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -128,7 +129,8 @@ class Measured(unittest.TestCase):
     """g2: the same report anywhere, naming what was measured, with nothing written outside its temporary folder."""
 
     def test_the_commit_is_the_checkouts_even_when_git_dir_points_elsewhere(self):
-        head = git('rev-parse', 'HEAD', check=True).stdout.decode().strip()
+        in_checkout = os.path.exists(os.path.join(ROOT, '.git'))          # the server's copy has none
+        head = git('rev-parse', 'HEAD', check=True).stdout.decode().strip() if in_checkout else 'unknown'
         other = temp(self)
         git('init', '-q', cwd=other, check=True)
         git('-c', 'user.name=tester', '-c', 'user.email=tester@example.invalid', 'commit', '-q', '--allow-empty', '--no-verify',
@@ -248,7 +250,7 @@ class Learner(unittest.TestCase):
         for n in range(3):
             memory.record('club.example', 'renew boating permit', path, 0, 'P-%d' % n)
         pid = books.learn('club.example', 'renew boating permit', path)
-        out = frozen()['characterization']
+        out = self.characterize()
         for _ in range(out['failures_before_demotion'] - 1):
             books.note(pid, False)
         self.assertFalse(books.find('club.example', 'renew boating permit')['demoted'])
@@ -317,7 +319,9 @@ sys.exit(not (done.wasSuccessful() and done.testsRun >= 8))
         self.assertEqual(done.returncode, 0, done.stderr[-2500:])
 
     def test_the_shipped_tests_pass_on_a_copy_that_is_not_a_checkout(self):
-        there = export(self, 'HEAD', 'integrations/web', 'docs/learning')
+        there = temp(self)          # the files as they are now, committed or not, and no .git
+        for part in ('integrations/web', 'docs/learning'):
+            shutil.copytree(os.path.join(ROOT, part), os.path.join(there, part), ignore=shutil.ignore_patterns('__pycache__'))
         done = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'test_learning_m0', 'test_learning_m0_adversarial'],
                               cwd=os.path.join(there, 'integrations', 'web'), capture_output=True, text=True, timeout=400,
                               env=dict(os.environ, PROCURATOR_NO_KEYS='1', GIT_CEILING_DIRECTORIES=os.path.dirname(there)))
