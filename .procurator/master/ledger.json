@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 8,
- "kept": "68bf3556d2a0c84e5676407a0c6397d69575c499",
+ "cycle": 9,
+ "kept": "5957b01fe31de82e8d4c631ce8f61a957447b309",
  "discarded": 5,
  "clean_passes": 0,
  "goals": [
@@ -42,7 +42,7 @@
   {
    "file": "g4-04-frozen.sh",
    "goal": "g4",
-   "passing": false
+   "passing": true
   }
  ],
  "objectives": [
@@ -91,7 +91,7 @@
     "g4"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "plan"
   }

@@ -16,6 +16,7 @@ from unittest import mock
 
 import learning_baseline as L
 import memory as M
+import memory_bench as MB
 import memory_index as MI
 
 FIELDS = {'id', 'kind', 'language', 'source_language', 'tags', 'expected', 'hits', 'rank', 'reason', 'elapsed_ms'}
@@ -248,6 +249,115 @@ class Learner(unittest.TestCase):
         printed = json.dumps(REPORT)
         for value in (L.LEARNER['site'], L.LEARNER['errand'], 'Billing', 'Documents'):
             self.assertNotIn('"%s"' % value, printed)
+
+
+class Controls(unittest.TestCase):
+    """The production functions on invented data of their own: what must be found, and what must not. Nothing here asks for one of
+    today's weaknesses. test_learning_m0_adversarial.py breaks each function and expects one of these to fail."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.ix = MI.MemoryIndex(folder.name + '/index.sqlite3', now=lambda: L.NOW)
+        self.ix.put('note', 'kite', 'The red kite is stored in the attic.', matter='kite-shed')
+        self.ix.put('note', 'canoe', 'The green canoe is stored in the attic.', matter='canoe-shed')
+        self.bench = MB.RecallBench(self.ix, folder.name + '/recall-test.json', now=self.ix.now)
+        self.memory = M.Memory(folder.name + '/learner.sqlite3')
+        self.books = M.Playbooks(self.memory)
+        self.steps = L.journal('Renew', 'Confirm')
+
+    def refs(self, query, **kwargs):
+        return [h['ref'] for h in self.ix.search(query, **kwargs)['hits']]
+
+    def runs(self):
+        for n in range(M.PLAYBOOK_RUNS):
+            self.assertTrue(self.memory.record('club.example', 'renew boating permit', self.steps, 0, 'P-%d' % n))
+
+    def test_search_finds_the_item_and_nothing_for_words_it_does_not_hold(self):
+        self.assertEqual(self.refs('red kite')[0], 'kite')
+        self.assertEqual(self.refs('zyzzyva quokka'), [])
+
+    def test_search_keeps_to_the_matter_and_drops_an_expired_item(self):
+        self.assertEqual(self.refs('stored attic', matter='canoe-shed'), ['canoe'])
+        self.ix.put('note', 'kite', 'The red kite is stored in the attic.', matter='kite-shed', expires=L.NOW - 1)
+        self.assertEqual(self.refs('stored attic'), ['canoe'])
+
+    def test_the_recall_bench_ranks_what_is_found_and_says_why_not(self):
+        self.bench.set_questions([{'q': 'red kite', 'expect': {'source': 'note', 'ref': 'kite'}},
+                                  {'q': 'red kite', 'expect': {'source': 'note', 'ref': 'sled'}},
+                                  {'q': 'zyzzyva quokka', 'expect': {'source': 'note', 'ref': 'canoe'}}])
+        self.assertEqual([(r['rank'], r['miss']) for r in self.bench.run()['rows']],
+                         [(1, None), (None, 'not stored'), (None, 'other words')])
+
+    def test_completed_runs_are_hinted_until_invalidated(self):
+        self.assertIsNone(self.memory.hints('club.example', 'renew boating permit'))
+        self.runs()
+        self.assertIn('"Confirm"', self.memory.hints('club.example', 'renew boating permit')['text'])
+        self.assertEqual(self.memory.invalidate('club.example', 'Confirm', 'gone'), M.PLAYBOOK_RUNS)
+        self.assertIsNone(self.memory.hints('club.example', 'renew boating permit'))
+
+    def test_a_playbook_needs_completed_runs_and_answers_only_its_errand(self):
+        self.assertIsNone(self.books.learn('club.example', 'renew boating permit', self.steps))
+        self.runs()
+        pid = self.books.learn('club.example', 'renew boating permit', self.steps)
+        found = self.books.find('club.example', 'renew boating permit')
+        self.assertEqual((found['id'], [s['label'] for s in found['steps']], found['demoted']), (pid, ['Renew', 'Confirm'], 0))
+        self.assertIsNone(self.books.find('club.example', 'order printed catalogue'))
+        self.assertIsNone(self.books.find('other.example', 'renew boating permit'))
+
+    def test_a_playbook_whose_steps_keep_failing_is_demoted_and_one_that_works_is_not(self):
+        self.runs()
+        pid = self.books.learn('club.example', 'renew boating permit', self.steps)
+        for _ in range(20):
+            self.books.note(pid, True)
+        self.assertFalse(self.books.find('club.example', 'renew boating permit')['demoted'])
+        for _ in range(20):
+            self.books.note(pid, False)
+        self.assertTrue(self.books.find('club.example', 'renew boating permit')['demoted'])
+
+
+DOCS = os.path.join(WEB, '..', '..', 'docs', 'learning')
+
+
+class Frozen(unittest.TestCase):
+    """The frozen report and its guide, read as they are and checked against each other only: never against this run, so a later
+    change to the search or the learner does not fail here."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(DOCS, 'M0-baseline.json'), encoding='utf-8') as f:
+            cls.report = json.load(f)
+        with open(os.path.join(DOCS, 'M0.md'), encoding='utf-8') as f:
+            cls.guide = f.read()
+
+    def test_the_frozen_report_is_complete_and_agrees_with_itself(self):
+        r = self.report
+        self.assertEqual(r['schema'], 'learning-baseline/1')
+        self.assertRegex(r['source_sha'], r'^[0-9a-f]{40}$')
+        for digest in [r['fixture_digest'], *r['code_digest'].values()]:
+            self.assertRegex(digest, r'^[0-9a-f]{64}$')
+        self.assertEqual(collections.Counter(x['kind'] for x in r['cases']), {k: 30 for k in L.KINDS})
+        self.assertEqual(len({x['id'] for x in r['cases']}), 120)
+        for x in r['cases']:
+            self.assertEqual(set(x), FIELDS, x['id'])
+            rank = x['hits'].index(x['expected']) + 1 if x['expected'] in x['hits'] else None
+            self.assertEqual(x['rank'], rank, x['id'])
+            if x['kind'] == 'negative':
+                self.assertEqual(x['reason'], 'unsupported hit' if x['hits'] else None, x['id'])
+            else:
+                self.assertEqual(x['reason'] is None, rank is not None, x['id'])
+
+    def test_the_guide_states_the_figures_of_the_frozen_report(self):
+        for kind in L.KINDS:
+            rows = [x for x in self.report['cases'] if x['kind'] == kind]
+            if kind == 'negative':
+                figures = '| %s | %d/30 | — |' % (kind, sum(not x['hits'] for x in rows))
+            else:
+                figures = '| %s | %d/30 | %d |' % (kind, sum(bool(x['rank']) for x in rows), sum(x['rank'] == 1 for x in rows))
+            self.assertIn('\n' + figures, self.guide)
+        for key, value in self.report['characterization'].items():
+            self.assertIn('\n| %s | %s |' % (key, json.dumps(value)), self.guide)
+        self.assertIn(self.report['source_sha'], self.guide)
 
 
 class Command(unittest.TestCase):

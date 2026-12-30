@@ -8,6 +8,7 @@ import learning_baseline as L
 import memory as M
 import memory_bench as MB
 import memory_index as MI
+import test_learning_m0 as T
 
 ROOF = L.QUESTIONS['exact'][0]
 NOTHING_THERE = L.QUESTIONS['negative'][0]
@@ -159,6 +160,44 @@ class ChangedLearner(unittest.TestCase):
         for name, broken in (('record', lambda *a: False), ('invalidate', lambda *a: 0)):
             with mock.patch.object(M.Memory, name, broken), self.assertRaises(RuntimeError, msg=name):
                 self.characterize()
+
+
+class BrokenProduction(unittest.TestCase):
+    """Replace one production function by a broken one: at least one of the controls in test_learning_m0.py fails."""
+
+    BROKEN = (
+        (MI.MemoryIndex, 'search', lambda *a, **k: {'hits': []}),
+        (MI.MemoryIndex, 'search', lambda *a, **k: {'hits': [{'source': 'note', 'ref': 'kite'}]}),
+        (MI.MemoryIndex, 'put', lambda *a, **k: {'indexed': 1}),
+        (MB.RecallBench, 'run', lambda bench: {'rows': [{'rank': 1, 'miss': None} for _ in bench.load()['questions']]}),
+        (MB.RecallBench, 'found', lambda *a: None),
+        (MB.RecallBench, 'classify', lambda *a: 'other words'),
+        (M.Memory, 'record', lambda *a: True),
+        (M.Memory, 'invalidate', lambda *a: M.PLAYBOOK_RUNS),
+        (M.Memory, 'hints', lambda *a, **k: None),
+        (M.Playbooks, 'learn', lambda *a, **k: None),
+        (M.Playbooks, 'learn', lambda *a, **k: 1),
+        (M.Playbooks, 'find', lambda *a: None),
+        (M.Playbooks, 'note', lambda *a: None),
+    )
+
+    def controls(self):
+        result = unittest.TestResult()
+        names = unittest.defaultTestLoader.getTestCaseNames(T.Controls)
+        for name in names:          # one by one: a suite would also run the other module's setUpModule, the whole report
+            T.Controls(name).run(result)
+        self.assertEqual(result.testsRun, len(names))
+        self.assertGreaterEqual(len(names), 6)
+        return result
+
+    def test_the_controls_pass_on_the_production_functions(self):
+        result = self.controls()
+        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+
+    def test_each_broken_function_fails_a_control(self):
+        for n, (owner, name, broken) in enumerate(self.BROKEN):
+            with self.subTest('%d %s.%s' % (n, owner.__name__, name)), mock.patch.object(owner, name, broken):
+                self.assertFalse(self.controls().wasSuccessful())
 
 
 if __name__ == '__main__':
