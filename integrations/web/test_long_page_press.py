@@ -121,6 +121,42 @@ class NamelessIcons(Case):
             self.assertFalse(unnamed({**ctl('e1', 'button', '', ''), **kw}), kw)
 
 
+class IconsAndTheSitesOwnQuestion(Case):
+    """Driver 0.51.1 names the picture on a button without words (icon) and answers "Delete this?" on an approved removal."""
+    def test_a_bin_is_a_removal_and_a_bare_scripted_icon_is_a_card_unless_it_only_opens_something(self):
+        c = lambda **kw: T.classify_target({'tag': 'button', 'type': 'button', 'label': '', **kw}, {'url': PAGE})
+        self.assertEqual(c(icon='trash')['class'], 'commit'); self.assertTrue(T.removal({'target_class': c(icon='trash')}))
+        self.assertEqual(c()['class'], 'neutral', 'a nameless <button> without a known picture is as before')
+        self.assertEqual(c(tag='div', type='', scripted=True)['class'], 'commit'); self.assertEqual(c(tag='div', type='', scripted=True, icon='send')['class'], 'commit')
+        self.assertEqual(c(tag='div', type='', scripted=True, icon='menu')['class'], 'neutral')
+        self.assertEqual(c(label='Open', icon='trash')['class'], 'navigate', 'its words come first')
+
+    def test_what_a_removal_is(self):
+        r = lambda why, cls='commit': T.removal({'target_class': {'class': cls, 'reasons': [why]}})
+        self.assertTrue(r('removal/cancellation: delete')); self.assertTrue(r('removal/cancellation: remove'))
+        for why in ('removal/cancellation: cancel', 'removal/cancellation: unsubscribe', 'payment control', ''): self.assertFalse(r(why), why)
+        self.assertFalse(r('removal/cancellation: delete', 'final')); self.assertFalse(T.removal({}))
+
+    def sent(self, driver, ref=BIN10, **kw):
+        self.p.snap = {**rubric(rows=45, near=True, form=False, **kw), 'driver': driver}; seen = []
+        run = self.p.run; self.p.run = lambda s, op, **k: (seen.append(k) if op == 'act' else None, run(s, op, **k))[1]
+        p = self.press(ref); out, card = self.card(p['id']); self.b.call('execute', {'id': p['id'], 'hash': self.b.plan(p['id'])['hash'][:16]}, True)
+        return card, seen[0]
+
+    def test_the_card_and_the_driver_say_the_same_about_the_sites_question(self):
+        card, act = self.sent('0.51.1', icon='trash')
+        self.assertIn('asks to confirm the removal ("Delete this?"), OK is answered', card); self.assertEqual((act['dialog_ok'], act['dialog_remove']), (True, True))
+        self.assertIn('Broker check: COMMIT (removal/cancellation: delete (its icon is a bin))', card)
+
+    def test_with_an_older_driver_nothing_is_promised(self):
+        card, act = self.sent('0.51.0', label='Delete criterion')
+        self.assertIn('a box about deleting, cancelling or paying is answered Cancel', card); self.assertNotIn('dialog_remove', act)
+
+    def test_a_save_never_answers_a_removal(self):
+        card, act = self.sent('0.51.1', label='Submit rubric')
+        self.assertNotIn('dialog_remove', act); self.assertIn('answered Cancel', card)
+
+
 class NeverByItself(Case):
     def test_a_task_sends_it_to_the_owner_before_any_grant(self):
         self.p.snap = rubric(rows=45, label='Save', near=True)

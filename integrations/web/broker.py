@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from task_controller import Tasks
-from task_policy import cart_removal,scripted_reading,in_same_form,search_submit,typed_entry,search_form,form_typed,social_signin,SOCIAL_REFUSAL,relaxed_signin_ok,relaxed_signin_click,HARD_FIELD,search_field,AUTH_PAGE,AUTH,sends_protected,protected_field,typed_with_tick,classify_key,text_entry,sensitive_name,KEYS,grid_entry_for,grid_entry_words,grid_against_task,research_decision,inert_link,not_a_link,script_href,empty_error_banner,routine_allowed,order_totals,limits_check,MONEY,PAYMENT,purchase_details,property_fees,LODGING,enrollment_page,is_purchase_click,classify_target,form_filled,origin_allowed,STOP_GUIDANCE,web_address,credit_application,credit_page,CREDIT_REFUSAL
+from task_policy import removal,cart_removal,scripted_reading,in_same_form,search_submit,typed_entry,search_form,form_typed,social_signin,SOCIAL_REFUSAL,relaxed_signin_ok,relaxed_signin_click,HARD_FIELD,search_field,AUTH_PAGE,AUTH,sends_protected,protected_field,typed_with_tick,classify_key,text_entry,sensitive_name,KEYS,grid_entry_for,grid_entry_words,grid_against_task,research_decision,inert_link,not_a_link,script_href,empty_error_banner,routine_allowed,order_totals,limits_check,MONEY,PAYMENT,purchase_details,property_fees,LODGING,enrollment_page,is_purchase_click,classify_target,form_filled,origin_allowed,STOP_GUIDANCE,web_address,credit_application,credit_page,CREDIT_REFUSAL
 from project_sources import ProjectSources
 from site_logins import SiteLogins,looks_signed_out,in_scope,site_domain,browse_domain
 import site_policy
@@ -118,6 +118,12 @@ from outlook_boxes import OutlookBoxes,segment as outlook_segment   # 0.59.2: wh
 from addons import broker_action as addon_action   # 0.46.1: add-on broker actions (PROCURATOR-X build actions)
 
 DIALOG_CARD_LINE='\n   If the site then asks to confirm ("Are you sure…?"), OK is answered as part of this approval; a box about deleting, cancelling or paying is answered Cancel and shown to you.'
+
+# 0.59.23 (driver 0.51.1): the approved step IS a removal, so the site's own question about it is part of what was approved
+DIALOG_REMOVE_LINE='\n   If the site then asks to confirm the removal ("Delete this?"), OK is answered as part of this approval; a box about an account, an order or a payment is answered Cancel and shown to you.'
+def newer_driver(snap,need=(0,51,1)):
+    m=re.fullmatch(r'(\d+)\.(\d+)\.(\d+)',str((snap or {}).get('driver') or ''))
+    return bool(m) and tuple(map(int,m.groups()))>=need
 
 def dialog_note(result,approved_final):
     """0.57.3: the model's line about the site's own dialogs during a step (driver 0.47.0 reports them)."""
@@ -1646,6 +1652,7 @@ class Broker:
             # 0.57.3 (Dec 10, a regulator's complaint form): a step the owner approved as final or commit may answer the site's own "Are you sure?"
             # box with OK, once (driver 0.47.0 rules); any other step answers Cancel and reports the box's text.
             dlg={'dialog_ok':True} if any((st.get('target_class') or {}).get('class') in ('final','commit') and st.get('kind')!='account_box' for st in plan['steps']) else {}
+            if dlg and plan.get('dialog_remove'):dlg['dialog_remove']=True   # 0.59.23
             places=self.web_files().slots(s)   # 0.59.15: where a file this step downloads is put
             act=lambda expected:self.provider.run(s,'act',expected=expected,expected_mode=mode,expected_page=plan.get('expected_page') or page_key(plan.get('url')),steps=steps,**dlg,**({'trace_path':trace} if trace else {}),
                                                   **({'find':plan['find']} if plan.get('find') else {}),**({'download_to':places} if places else {}),**self.drive_options(s))   # 0.59.0 (S1)
@@ -5366,6 +5373,7 @@ class Broker:
                     **({'find':srch['find']} if srch else {}),   # 0.59.0 (S1): the step reads the page with the same search (bound in the plan's hash)
                     **({'page_read':'reused'} if reused is not None else {}),
                     **({'not_listed':unread} if unread else {}),   # 0.59.23
+                    **({'dialog_remove':True} if newer_driver(snap) and any(e['kind'] in ('click','click_xy') and removal(e) for e in prepared) else {}),
                     'page_errors':snap.get('page_errors',[]),'page_notices':snap.get('page_notices',[]),
                     **({'page_warnings':page_warnings(snap.get('text',''))} if any(e['kind']=='click' for e in prepared) else {}),
                     'visible_form_values':[{'label':c['label'] or c['name'] or c['ref'],'value':c['value'],'checked':c['checked'],'type':c.get('type') or '',
@@ -5638,7 +5646,7 @@ class Broker:
                 line='Click at position (%d, %d): %s\n   Found by the page-vision check; the element there reads %s'%(e['x'],e['y'],q(e.get('description','')),q((e.get('probe') or {}).get('label','')))
                 tc=e.get('target_class') or {}   # 0.59.23: a position press that commits says so on its card, like a ref click
                 if tc.get('class') in ('final','commit','protected'):line+='\n   Broker check: '+tc['class'].upper()+(' ('+'; '.join(visible(r) for r in tc.get('reasons',[]))+')' if tc.get('reasons') else '')+'\n   It has no listed control, so it is pressed at that point; the picture below shows the page.'
-                if tc.get('class') in ('final','commit'):line+=DIALOG_CARD_LINE
+                if tc.get('class') in ('final','commit'):line+=DIALOG_REMOVE_LINE if plan.get('dialog_remove') and removal(e) else DIALOG_CARD_LINE
                 steps.append(line);continue
             if e['kind']=='key':
                 c=e.get('control') or {}
@@ -5678,7 +5686,7 @@ class Broker:
             if web_address(c.get('form_action')) and e['kind']=='click':line+='\n   Form is sent to: '+visible(c['form_action'])
             tc=e.get('target_class') or {}
             if tc.get('class') in ('final','commit','protected'):line+='\n   Broker check: '+tc['class'].upper()+(' ('+'; '.join(visible(r) for r in tc.get('reasons',[]))+')' if tc.get('reasons') else '')
-            if tc.get('class') in ('final','commit'):line+=DIALOG_CARD_LINE   # 0.57.3: the site's own "Are you sure?" box
+            if tc.get('class') in ('final','commit'):line+=DIALOG_REMOVE_LINE if plan.get('dialog_remove') and removal(e) else DIALOG_CARD_LINE   # 0.57.3: the site's own "Are you sure?" box
             if e.get('icloud') and e['kind']!='click':line+='\n   In your iCloud: '+visible(e['icloud'])+'.'   # 0.59.20
             steps.append(line)
         out=(press_again_lines(plan['repeat_of']) if plan.get('repeat_of') and not plan.get('health') else [])+(unconfirmed_lines(plan['unconfirmed_before']) if plan.get('unconfirmed_before') and not plan.get('health') else [])+['What I will do:']+[str(i)+'. '+x for i,x in enumerate(steps,1)]

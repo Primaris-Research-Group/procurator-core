@@ -6,7 +6,7 @@ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Obje
 const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending','chrome_box','cookie_banner','chrome_ask'];   // 0.45.8: light_read; 0.48.0: pending; 0.50.0: chrome_box
 // 0.37.0: what covers a control changes as the page moves; it is shown to the model and never part of an approval.
 const CONTROL_VOLATILE=['covered_by','options_count'];   // options_count: how many choices an open list shows right now
-const DRIVER_VERSION='0.51.0';   // 0.51.0 (web 0.59.15, Dec 27): a downloaded file, or a PDF open in a tab, is handed to the server for the owner's library (download_to, save_file); Chrome's own permission boxes are reported and answered (see watchAsks). Earlier:   // 0.50.0 (web 0.59.14, Dec 27): Chrome's own account box ("Continue as NAME") is read and pressed (see chromeBox), an amount in a site's box no longer answers it Cancel. Earlier:   // 0.49.0 (web 0.59.6, Dec 25): what a page handles with a script is listed too (scripted), a text the model asks for gets a ref (text_target), the point probe reads the element's own text and gives its size. Earlier:   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
+const DRIVER_VERSION='0.51.1';   // 0.51.1 (web 0.59.23, Dec 30): a button with no words says its picture and its row, bare icons pressed by script are listed, an approved press never lands on another row, the site's question about an approved removal is answered OK. Earlier:   // 0.51.0 (web 0.59.15, Dec 27): a downloaded file, or a PDF open in a tab, is handed to the server for the owner's library (download_to, save_file); Chrome's own permission boxes are reported and answered (see watchAsks). Earlier:   // 0.50.0 (web 0.59.14, Dec 27): Chrome's own account box ("Continue as NAME") is read and pressed (see chromeBox), an amount in a site's box no longer answers it Cancel. Earlier:   // 0.49.0 (web 0.59.6, Dec 25): what a page handles with a script is listed too (scripted), a text the model asks for gets a ref (text_target), the point probe reads the element's own text and gives its size. Earlier:   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
 // The broker says which reading features it understands (proto). Everything added since 0.36.0 is sent only when asked
 // for, so a newer driver on a home machine keeps working with an older server, and the other way round.
 const PROTO_EXTRAS=37;
@@ -499,11 +499,14 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
       // The element's own words: its text without the text of the real controls inside it (a card's "Save" button is not its name).
       const ownText=e=>{let out='';const walk=n=>{for(const c of n.childNodes){if(out.length>400)return;if(c.nodeType===3)out+=c.nodeValue;else if(c.nodeType===1){if(c.matches(NEST)||/^(script|style|noscript|template)$/.test(c.localName))out+=' ';else{walk(c);if(c.shadowRoot)walk(c.shadowRoot);out+=' ';}}}};walk(e);if(e.shadowRoot)walk(e.shadowRoot);return norm(out);};
       const nameOf=e=>norm(e.getAttribute('aria-label')||ownText(e)||e.getAttribute('title')||e.getAttribute('alt')||(e.querySelector&&e.querySelector('img[alt]')?e.querySelector('img[alt]').getAttribute('alt'):'')||(e.querySelector&&e.querySelector('svg title')?e.querySelector('svg title').textContent:'')).slice(0,300);
+      // 0.51.1: a bare icon the page presses by script (a <div> with a bin in it) has no words at all. It is listed when it is the
+      // size of an icon and holds a picture; its row and its picture name it (near, icon: below).
+      const iconOnly=e=>{const r=e.getBoundingClientRect();return r.width>=8&&r.height>=8&&r.width<=64&&r.height<=64&&(/^(svg|img|i)$/.test(e.localName)||!!e.querySelector('svg,img,i,[class*="icon" i]'));};
       const cand=[];
       const add=(e,why)=>{if(!e||e.nodeType!==1||sSet.has(e)||e===document.body||e===document.documentElement)return false;
         if(listed.has(e)&&!(e.getAttribute('tabindex')==='-1'&&!e.getAttribute('role')))return false;
         if(e.matches(STD)||inStd(e)||!visible(e)||(dialog&&!inDialog(e))||e.hasAttribute('data-procurator-slot')||e.hasAttribute('data-procurator-cursor'))return false;
-        const name=nameOf(e);if(!name)return false;
+        const name=nameOf(e);if(!name&&!(why!=='text'&&iconOnly(e)))return false;
         sSet.add(e);sLabel.set(e,name);cand.push({e,why});return true;};
       for(const root of roots)for(const e of root.querySelectorAll('[role="link"],[role="tab"],[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"],[role="switch"],[role="treeitem"],[onclick]'))add(e,'markup');
       // Pointer roots. A region is not a control: more than 300 characters of its own words, or most of the window.
@@ -539,7 +542,8 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
       }
       // At most 40 beside the text targets: what was asked for first, then what is on the screen, then the page's order.
       const onScreen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth;};
-      const asked=e=>!!want0&&sLabel.get(e).toLowerCase().includes(want0);
+      const rowSays=e=>{for(let p=upDrop(e),d=0;p&&d<6;p=upDrop(p),d++){const t=norm(p.textContent).toLowerCase();if(t.length>600)return false;if(t.includes(want0))return true;}return false;};
+      const asked=e=>!!want0&&(sLabel.get(e)?sLabel.get(e).toLowerCase().includes(want0):want0.length>=3&&rowSays(e));
       const texts=cand.filter(c=>sText.has(c.e)),rest=cand.filter(c=>!sText.has(c.e));
       const ranked=rest.filter(c=>asked(c.e)).concat(rest.filter(c=>!asked(c.e)&&onScreen(c.e)),rest.filter(c=>!asked(c.e)&&!onScreen(c.e))).slice(0,40);
       for(const c of texts.concat(ranked))sScripted.push(c.e);
@@ -722,6 +726,37 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
       if(t.length<=c.label.length+8){let p=elements[i].parentElement;for(let depth=0;depth<6&&p;depth++,p=p.parentElement){const x=(p.innerText||'').replace(/\s+/g,' ').trim();if(x.length>c.label.length+8){t=x;break;}}}
       if(t.length>c.label.length+8)c.near=t.slice(0,160);
     });
+    // 0.51.1 (Dec 30, a rubric editor of thirty criteria: the bins had no words, the read gave no row for them, and the assistant tried
+    // the bin of a row it had guessed). A button with no words says which picture it carries, from a fixed list of words (never
+    // the page's own text), and which row it is in: the largest box around it that holds no other button with the same picture.
+    // A row whose own text sits in a box ("Criterion") is told by what the box holds. No row found: nothing is said.
+    const ICON_WORDS=[['trash',/trash|\bbin\b|garbage|delete|remove/],['edit',/pencil|\bedit\b|\bpen\b/],['copy',/\bcopy\b|duplicate|clone/],['move',/\bgrip\b|\bdrag\b|\bmove\b|handle/],['add',/\bplus\b|\badd\b|create/],
+      ['send',/paper ?plane|\bsend\b|submit/],['save',/\bsave\b|floppy|\bdisk\b/],['download',/download/],['upload',/upload|attach|paperclip/],['search',/search|magnif/],['settings',/\bgear\b|\bcog\b|settings/],
+      ['menu',/ellipsis|kebab|\bdots\b|hamburger|\bmenu\b|\bmore\b/],['close',/\bclose\b|\bx\b|\bxmark\b|\btimes\b|\bcross\b/],['arrow',/chevron|arrow|caret|expand|collapse/],['view',/\beye\b|preview|\bview\b/],['check',/\bcheck\b|\btick\b/],['info',/\binfo\b|\bhelp\b|question/]];
+    const iconOf=e=>{const n=/^(svg|img|i)$/.test(e.localName)?e:e.querySelector('svg,img,i,[class*="icon" i]'),got=[];
+      const cls=x=>typeof x.className==='string'?x.className:(x.className&&x.className.baseVal)||'';
+      for(const x of n&&n!==e?[n,e]:[e]){for(const a of ['data-icon','data-lucide','data-testid','data-test','data-cy','data-tooltip','title','id'])got.push(x.getAttribute(a));got.push(cls(x));
+        if(x.localName==='img')got.push(x.getAttribute('alt'),String(x.getAttribute('src')||'').startsWith('data:')?'':String(x.getAttribute('src')||'').split(/[?#]/)[0].split('/').pop());}
+      if(n){const u=n.querySelector&&n.querySelector('use');if(u)got.push(String(u.getAttribute('href')||u.getAttribute('xlink:href')||'').split('#').pop());const t=n.querySelector&&n.querySelector('title');if(t)got.push(t.textContent);}
+      for(const g of got){const w=String(g||'').slice(0,300).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_\-.:\/\[\]]+/g,' ').toLowerCase();if(!w)continue;const hit=ICON_WORDS.find(x=>x[1].test(w));if(hit)return hit[0];}
+      return '';};
+    const bare=[];
+    controls.forEach((c,i)=>{const e=elements[i];if(c.label||c.name||c.near||!(c.tag==='button'||c.tag==='a'||c.role==='button'||c.scripted||(c.tag==='input'&&c.type==='button')))return;
+      const w=iconOf(e);if(w)c.icon=w;
+      const look=e.localName+'|'+(typeof e.className==='string'?e.className:'')+'|'+String(e.innerHTML||'').replace(/\s(?:id|aria-[\w-]+|data-[\w-]+)="[^"]*"/g,'').slice(0,1500);
+      bare.push({c,e,look});});
+    if(bare.length&&bare.length<=1500){
+      const same=new Map();for(const b of bare)(same.get(b.look)||same.set(b.look,[]).get(b.look)).push(b.e);
+      const says=box=>{let t=(box.innerText||'').replace(/\s+/g,' ').trim();
+        const held=controls.find((c,i)=>(c.tag==='textarea'||(c.tag==='input'&&/^(?:text|search|email|url|number|)$/.test(c.type)))&&c.value&&c.value!=='[manual entry only]'&&box.contains(elements[i])&&!t.includes(c.value.replace(/\s+/g,' ').trim().slice(0,60)));
+        if(held)t=(t.slice(0,70)+(t?' · ':'')+'"'+held.value.replace(/\s+/g,' ').trim().slice(0,85)+'"');
+        return t.slice(0,160);};
+      for(const b of bare){const twins=same.get(b.look).filter(e=>e!==b.e);let row=b.e;
+        if(twins.length){while(row.parentElement&&row.parentElement!==document.body&&!twins.some(t=>row.parentElement.contains(t)))row=row.parentElement;}
+        else{for(let p=b.e.parentElement,d=0;p&&d<6&&p!==document.body;p=p.parentElement,d++){const n=(p.innerText||'').trim().length;if(n>400)break;if(n>2){row=p;break;}}}
+        if(row===b.e)continue;
+        const t=says(row);if(t.replace(/[^\p{L}\p{N}]/gu,'').length>=2)b.c.near=t;}
+    }
     // 0.49.0: a scripted element always says which row it is in ("Primary Care Physician" twice on a list of jobs: the row has the
     // status and the date). The nearest box around it that says more, when that box is a row and not the page.
     controls.forEach((c,i)=>{if(!c.scripted||c.near)return;const up=n=>n.parentElement||(n.getRootNode&&n.getRootNode().host)||null;
@@ -731,7 +766,7 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
     // 0.20.7: `find` (a word or two from the model) puts matching controls first, so the Sort menu or a store picker on a
     // long results page is listed even when the page has far more than 120 controls.
     const want=String(find||'').trim().toLowerCase();
-    const wanted=c=>!!want&&[c.label,c.name,c.near].some(v=>String(v||'').toLowerCase().includes(want));
+    const wanted=c=>!!want&&[c.label,c.name,c.near,c.icon==='trash'?'trash delete remove bin':c.icon].some(v=>String(v||'').toLowerCase().includes(want));
     const capped=list=>{if(list.length<=120)return list;const hits=list.filter(c=>keep.has(c)).concat(want?list.filter(c=>wanted(c)&&!keep.has(c)).slice(0,40):[]);const rest=list.filter(c=>!hits.includes(c));let room=120-hits.length-rest.filter(c=>!inChrome.get(c)).length;return hits.concat(rest.filter(c=>!inChrome.get(c)||room-->0)).slice(0,120);};
     // Labelled fields the bot cannot operate (e.g. a dropdown drawn by a closed component). Lets the
     // model ask for takeover with the field's name instead of guessing, and records evidence.
@@ -2040,8 +2075,11 @@ async function liveControl(page,current,ctl,kind,mode){
 }
 function findLive(current,ctl,kind,mode='full'){
   const same=c=>['tag','type','role','name','id','label','href','form_action'].every(k=>c[k]===ctl[k])&&JSON.stringify(c.options)===JSON.stringify(ctl.options);
-  const byRef=current.controls.find(c=>c.ref===ctl.ref);
-  if(byRef&&byRef.selector===ctl.selector&&same(byRef))return byRef;
+  const byRef=current.controls.find(c=>c.ref===ctl.ref),numbered=c=>c.stable_id!==undefined&&c.stable_id!==null;
+  // 0.51.1: in a list of rows with the same button, a row removed above moves the next row's button to this very place, with the same
+  // words. It is the reviewed one only when it is the same element, or its row still reads the same (a page that rebuilt its list).
+  const other=byRef&&numbered(byRef)&&numbered(ctl)&&byRef.stable_id!==ctl.stable_id&&((byRef.near||'')!==(ctl.near||'')||current.controls.some(c=>c!==byRef&&c.stable_id===ctl.stable_id&&same(c)));
+  if(byRef&&!other&&byRef.selector===ctl.selector&&same(byRef))return byRef;
   // 0.39.0: the SAME element, listed at another place. A ref is a position in the list ("e14"), so one new control above
   // it (a toast, a new mail row, a tooltip) used to turn every control below into "the page changed". Its number does
   // not move while the element lives; with the same name, label and target it is the control that was reviewed.
@@ -3319,12 +3357,16 @@ async function closeCookies(page,deadline=Date.now()+8000){
 // and never when the box names another action (delete, cancel an order or account, a payment or an amount); otherwise Cancel
 // ("Stay on page"), which commits nothing, and the text goes back so the owner can approve that exact box.
 const DIALOG_OTHER_ACTION=/\b(?:delet\w*|remov\w*|cancel\s+(?:your\s+|the\s+|this\s+)?(?:order|appointment|booking|reservation|subscription|account|membership|claim|request)|close\s+(?:your\s+|the\s+)?account|unsubscrib\w*|transfer|refund|pay(?:ment)?|charg\w*|purchas\w*|buy)\b/i;   // 0.50.0: an amount alone ("apply for the $168/hr role?") is no longer a reason
+// 0.51.1: the owner approved a removal and the site asked "Delete this?": answered Cancel, so an approved removal could never happen
+// on a site that asks this way. On a step the server marks dialog_remove (its class is a removal), a box that names only a
+// removal is OK, once. A payment, an order, a subscription or an account in the box is still Cancel.
+const DIALOG_NOT_A_REMOVAL=/\b(?:cancel\w*|account|unsubscrib\w*|transfer|refund|pay(?:ment)?|charg\w*|purchas\w*|buy|order|subscription|membership)\b/i;
 function dialogRule(type,message,input,log){
   if(type==='alert')return 'ok';
   const allowed=input&&input.operation==='act'&&input.dialog_ok===true;
   if(!allowed)return 'cancel';
   if(log.some(x=>x.answer==='ok'&&x.type!=='alert'))return 'cancel';      // one confirmation per approved step
-  if(DIALOG_OTHER_ACTION.test(String(message||'')))return 'cancel';
+  if(DIALOG_OTHER_ACTION.test(String(message||'')))return input.dialog_remove===true&&!DIALOG_NOT_A_REMOVAL.test(String(message||''))?'ok':'cancel';
   return 'ok';
 }
 async function answerDialog(d,input,log){

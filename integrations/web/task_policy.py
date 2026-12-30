@@ -1789,6 +1789,12 @@ def scripted_reading(control,page=None):
     if not label or READ_ONLY_REFUSE.search(label):return False
     return classify_target(c,page).get('class') in ('navigate','neutral')
 
+ICON_OPENS=('edit','search','settings','menu','close','arrow','view','info','download')
+def removal(step):
+    """The step's own class is the removal of something (never a cancellation, a payment or an account)."""
+    tc=(step or {}).get('target_class') or {}
+    return tc.get('class')=='commit' and bool(re.match(r'removal/cancellation: (?:delete|remove)\b',(tc.get('reasons') or [''])[0]))
+
 def classify_target_words(control,page=None):
     """{class: final|commit|navigate|neutral|protected, reasons:[...]} for one click target.
 
@@ -1838,6 +1844,10 @@ def classify_target_words(control,page=None):
     if PAYMENT.search(label) and typ not in ('radio','checkbox'):return out('commit','payment control')
     if DESTRUCTIVE.search(label) and not NAV_LABEL.search(label):return out('commit','removal/cancellation: '+DESTRUCTIVE.search(label).group(0).lower())
     if described and DESCRIBED_WARNING.search(described):return out('commit','the page attaches a warning to this button: '+described[:80])
+    # 0.59.23 (driver 0.51.1): a button with no words is read by its picture. A bin removes, like the word "Delete". A bare icon the
+    # page presses by script is an ordinary step only when its picture says that it opens or shows something.
+    if not label and c.get('icon')=='trash':return out('commit','removal/cancellation: delete (its icon is a bin)')
+    if not label and c.get('scripted') and c.get('icon') not in ICON_OPENS:return out('commit','an icon with no words: what it does cannot be read')
     # 0.55.1 (R2-A, Codex pass 1): a button that SENDS what was typed into its form is at least a commit, whatever its words
     # ("Go", "Next", "Continue" were navigation). Not a search form's (the typed boxes are all search boxes), and ticked choices
     # alone do not count (a time slot and "Continue" stays routine). An autonomous task still runs it without a card when every
