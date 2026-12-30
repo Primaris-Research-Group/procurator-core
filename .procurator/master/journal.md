@@ -15,3 +15,4 @@
 - 2026-12-30 21:44  Cycle 7 (o2): kept, objective done. Checks 2/4. The report is now repeatable, and the goal check `g2-02-repeatable.sh` passes; `g1-01-questions.sh` still passes too.
 - 2026-12-30 21:48  Cycle 8 (o3): kept, objective done. Checks 3/4. The report now has a `characterization` section, measured by driving the real `memory.Memory` and `memory.Playbooks` with an invented site. No production file changed.
 - 2026-12-30 21:54  Cycle 9 (o4): kept, objective done. Checks 4/4. I froze the report and wrote the guide; all four goal checks pass now.
+- 2026-12-30 21:54  Every goal check passes and no objective is open: rigor pass 1 starts.
