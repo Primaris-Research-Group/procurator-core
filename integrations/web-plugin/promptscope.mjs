@@ -15,6 +15,7 @@ import {scopeFor} from './connector-gate.mjs';
 export function wants(ctx, block, registry = globalThis) {
   if (!ctx || ctx.agentId !== 'main') return false;
   const kind = sessionKind(ctx.sessionKey);
+  if (block === 'owner-chat') return kind === 'chat' || kind === 'conv';   // 0.59.23: who is writing (welcome.mjs); nobody writes in the others
   if (kind === 'webtask') return block === 'profile' || block === 'identity';
   if (kind === 'job') {
     if (block === 'capabilities') return false;
