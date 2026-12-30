@@ -1,0 +1,98 @@
+{
+ "run": "fbd2ddff50be305d",
+ "phase": "setup",
+ "cycle": 0,
+ "kept": "010cd42b68bafe433b7a1c001abc3b7169e38c34",
+ "discarded": 0,
+ "clean_passes": 0,
+ "goals": [
+  {
+   "id": "g1",
+   "text": "Add integrations/web/learning_baseline.py, a deterministic runner that puts 120 synthetic questions to the production MemoryIndex.search in batches of at most 30: 30 exact, 30 paraphrase, 30 cross_language (15 English questions on Spanish sources, 15 the other way) and 30 negative. The set includes corrected facts, stale sources, two projects with the same name and the same words held by another owner. Each question gives one complete row."
+  },
+  {
+   "id": "g2",
+   "text": "The report is repeatable and measures the real code. Two runs in fresh processes agree in everything but elapsed_ms. It names the commit, a digest of the measured files and a digest of the fixtures, uses MemoryIndex.search and RecallBench.run as they are, works in temporary stores and leaves the checkout as it was."
+  },
+  {
+   "id": "g3",
+   "text": "The report says how today's learner behaves, measured on the production Memory and Playbooks: whether an invalidated trajectory still counts toward a playbook, whether a demotion survives relearning, and whether the latest trace replaces the earlier path."
+  },
+  {
+   "id": "g4",
+   "text": "Ship eight or more independent tests, the frozen report docs/learning/M0-baseline.json and docs/learning/M0.md with the real figures, how to repeat them, their limits and the rollback. The existing memory suites still pass."
+  }
+ ],
+ "checks": [
+  {
+   "file": "g1-01-questions.sh",
+   "goal": "g1",
+   "passing": false
+  },
+  {
+   "file": "g2-02-repeatable.sh",
+   "goal": "g2",
+   "passing": false
+  },
+  {
+   "file": "g3-03-learner.sh",
+   "goal": "g3",
+   "passing": false
+  },
+  {
+   "file": "g4-04-frozen.sh",
+   "goal": "g4",
+   "passing": false
+  }
+ ],
+ "objectives": [
+  {
+   "id": "o1",
+   "title": "Build the 120 questions and their rows",
+   "detail": "One temporary MemoryIndex per owner and a fixed clock through its now argument. A server has one owner, so another owner is a second store that must never answer. A row has id, kind, language, source_language, tags, expected, hits, rank, reason and elapsed_ms. hits holds at most five stable pseudonyms in rank order, never text. Low scores are a result, not a fault: never tune the questions or the production code to raise them.",
+   "goals": [
+    "g1"
+   ],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o2",
+   "title": "Make the report repeatable",
+   "detail": "Expose run_synthetic() returning the same object that --synthetic --json prints. Call the production functions through their modules (memory_index.MemoryIndex, memory_bench.RecallBench), so that a changed function changes the report. Run the 90 questions that have an answer through RecallBench in batches of 30 with its file in the temporary folder. The owner's own recall test is never read or written.",
+   "goals": [
+    "g2"
+   ],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o3",
+   "title": "Characterize the learner",
+   "detail": "Drive memory.Memory and memory.Playbooks with invented sites and steps. Report what happens, also where it looks wrong. Fix nothing.",
+   "goals": [
+    "g3"
+   ],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "plan"
+  },
+  {
+   "id": "o4",
+   "title": "Freeze and explain",
+   "detail": "Write the report file with the runner itself. The tests cover positive and negative controls and fail when a production function is replaced by a broken one. The guide states the figures of the frozen report and what they do not show. The frozen report describes this commit only: no test compares it with a later run or requires today's weaknesses, so a later improvement does not break the suite.",
+   "goals": [
+    "g4"
+   ],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "plan"
+  }
+ ]
+}
