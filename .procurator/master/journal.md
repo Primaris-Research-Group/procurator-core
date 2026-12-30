@@ -8,3 +8,7 @@
 - 2026-12-30 08:29  Cycle 3 (o1): discarded: tests that passed now fail: (the suite timed out)
 - 2026-12-30 09:03  Cycle 4 (o2): discarded: tests that passed now fail: (the suite timed out)
 - 2026-12-30 09:28  Cycle 5 (o2): discarded: ran past 25 minutes
+- 2026-12-30 21:30  Paused: the builder was stopped (an update or a restart).
+- 2026-12-30 21:30  Resumed after a builder restart (cycle 5).
+- 2026-12-30 21:34  Owner answered o1: The tests ran out of time because of a slow disk, not your change. That is fixed. Build it again. Make the 120-question report once and share it between your tests. Run only your own tests and the mem
+- 2026-12-30 21:40  Cycle 6 (o1): kept, objective done. Checks 1/4. The 120-question runner is built in `integrations/web/learning_baseline.py`, with tests in `test_learning_m0.py` and `test_learning_m0_adversarial.py`. The main tests share one report.

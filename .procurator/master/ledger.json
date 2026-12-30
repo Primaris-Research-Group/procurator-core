@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 5,
- "kept": "b251140f87582637c58bba0de540ef2dc01b41e2",
+ "cycle": 6,
+ "kept": "3860b6d451591ff449ce23a52d7a417dbb9d4f79",
  "discarded": 5,
  "clean_passes": 0,
  "goals": [
@@ -27,7 +27,7 @@
   {
    "file": "g1-01-questions.sh",
    "goal": "g1",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g2-02-repeatable.sh",
@@ -54,11 +54,10 @@
     "g1"
    ],
    "depends": [],
-   "status": "parked",
-   "attempts": 3,
+   "status": "done",
+   "attempts": 0,
    "source": "plan",
-   "last_reason": "tests that passed now fail: (the suite timed out)",
-   "question": "Tried 3 times without a change that passes the checks. Last reason: tests that passed now fail: (the suite timed out). How should I go about it?"
+   "answer": "The tests ran out of time because of a slow disk, not your change. That is fixed. Build it again. Make the 120-question report once and share it between your tests. Run only your own tests and the memory tests; PROCURATOR runs the whole suite after you."
   },
   {
    "id": "o2",
