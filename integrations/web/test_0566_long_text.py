@@ -275,9 +275,10 @@ class ALongTextAlreadyInTheForm(Base):
         self.filled(text=self.text[:9000] + 'X' + self.text[9001:])                   # same length, same first 500 characters
         self.assertEqual(self.b.call('execute', {'id': p['id'], 'hash': self.b.plan(p['id'])['hash'][:16]}, True)['status'], 'stale')
 
-    def test_an_older_driver_keeps_the_old_refusal(self):
+    def test_with_an_older_driver_the_card_says_the_text_was_not_read_to_the_end(self):
         self.filled(driver_new=False)
-        with self.assertRaisesRegex(ValueError, 'too large for a complete browser review'): self.prepare([{'kind': 'click', 'ref': 'e2'}])
+        p = self.prepare([{'kind': 'click', 'ref': 'e2'}])                             # until 0.59.23: "too large for a complete browser review"
+        self.assertIn('⚠ Not read to the end, because the text is long: "Describe the problem"', Broker.preview(self.stored(p['id'])))
         self.prepare([{'kind': 'fill', 'ref': 'e1', 'value': self.text}])              # typing a long text does not need the new driver
 
     def test_the_server_asks_the_driver_for_the_new_fields(self):

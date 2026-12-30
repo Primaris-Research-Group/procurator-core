@@ -4,7 +4,7 @@ Batch S page s1 (a storefront of about 15,000 elements): the read lists 120 cont
 but prepare and the step read the page again without the search, so the product was never pressed (108 of 108 tries refused,
 "Control changed"). The model's search is now kept beside the shown read, prepare reads the page with it and translates the refs
 through it, the plan carries it (bound in its hash) and the step sends it to the driver. Nothing about review changes: a final,
-commit or protected step on a long page is still refused as too large to review."""
+commit or protected step on a long page never runs by itself (since 0.59.23 it is the owner's card, not a refusal)."""
 import json
 import tempfile
 import unittest
@@ -90,11 +90,11 @@ class LongPageTests(unittest.TestCase):
         self.assertEqual(self.step(second)['status'], 'completed', 'the step after it still reads with the search')
         self.assertEqual(self.provider.pressed, ['Open item 251 details', 'Open item 252 details'])
 
-    def test_review_is_unchanged_a_final_step_on_a_long_page_is_still_refused(self):
+    def test_a_read_only_task_still_presses_no_final_step_on_a_long_page(self):
         self.provider.all[249] = {**self.provider.all[249], 'label': 'Place order', 'tag': 'button', 'type': 'submit', 'role': '', 'form_action': ''}
         ref = self.search('Place order')
-        with self.assertRaises(ValueError) as e: self.step(ref)
-        self.assertIn('too large', str(e.exception))
+        out = self.step(ref)
+        self.assertNotEqual(out.get('status'), 'completed', out)
         self.assertEqual(self.provider.pressed, [])
 
     def test_a_search_is_forgotten_after_its_five_minutes(self):

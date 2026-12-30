@@ -197,14 +197,16 @@ class Tests(unittest.TestCase):
             if expected is CreationRejected:self.assertNotIn('PRIVATE_PROVIDER_DETAILS',str(caught.exception))
     def test_takeover_not_exposed_to_model(self):
         with self.assertRaises(ValueError):self.b.call('takeover',{'id':self.s['id']})
-    def test_truncated_form_cannot_be_approved(self):
-        # 0.20.7: on a page with more controls than the snapshot lists, routine steps still run (the control is listed);
-        # a final/commit/protected step, whose review must be complete, is refused.
+    def test_truncated_form_goes_to_a_card_that_says_so(self):
+        # 0.20.7: on a page with more controls than the snapshot lists, routine steps still run (the control is listed).
+        # 0.59.23: a final/commit/protected step was refused there; now its card says how much was read, and nothing runs before it.
         self.provider.snap['controls_truncated']=True
         self.assertEqual(self.prepare()['status'],'prepared')
-        with self.assertRaises(ValueError):self.prepare('final-0001',[{'kind':'click','ref':'e1'}])
+        card=lambda p:Broker.preview(json.loads(self.b.plan(p['id'])['plan']))
+        self.assertIn('⚠ A long page: only 2 of its buttons, boxes and links were read',card(self.prepare('final-0001',[{'kind':'click','ref':'e1'}])))
         self.provider.snap['controls_truncated']=False;self.provider.snap['controls'][0]['value_truncated']=True
-        with self.assertRaises(ValueError):self.prepare('final-0002',[{'kind':'click','ref':'e1'}])
+        self.assertIn('⚠ Not read to the end, because the text is long',card(self.prepare('final-0002',[{'kind':'click','ref':'e1'}])))
+        self.assertEqual(self.provider.acts,0)
     def test_snapshot_find_is_passed_to_the_driver(self):
         seen=[]
         orig=self.provider.run

@@ -7,8 +7,8 @@ Three causes, each pinned here:
 2. Outside relaxed mode, and inside a task for a step the task does not run by itself, the card is now shortened in fixed steps
    (empty fields counted, not listed; for a step that sends nothing, the fields counted). Steps, values and filled fields stay exact.
 3. "Pay" in COMMIT had no payroll rule (0.51.5 gave it to the four other patterns), so a task could not list the link as routine.
-Still refused: a card whose own steps and filled fields do not fit, and a final, commit or protected BUTTON on a page that lists
-more than 120 controls."""
+0.59.23: filled fields that do not fit go to the owner as a file with the card, and a final, commit or protected BUTTON on a page
+that lists more than 120 controls gets a card too (test_long_page_press). Still refused: a card whose own steps do not fit."""
 import json
 import tempfile
 import unittest
@@ -141,15 +141,30 @@ class ShortForms(Base):
         self.assertIn('Click "Learning Center"', text); self.assertIn('Link goes to: https://learn.example.net/', text)
         self.assertIn('The page has 133 form fields, not listed here: this step types and sends nothing', text)
 
-    def test_a_button_that_sends_filled_fields_that_do_not_fit_is_still_refused(self):
+    def test_a_button_that_sends_filled_fields_that_do_not_fit_gets_a_card_and_a_file(self):
         form = {'form_action': ORIGIN + '/report/save', 'form': 0}
         fields = [ctl('f%d' % i, 'input', 'text', 'Line %d of the weekly report, cost centre and comment' % i, value='A value the page already holds, number %d' % i, **form) for i in range(60)]
         self.p.snap = feed(extra=fields + [ctl('sv', 'button', 'submit', 'Submit report', **form)])
         self.relaxed()                                                           # relaxed mode never runs a final step without a card
-        with self.assertRaisesRegex(ValueError, 'too large for a complete Telegram review') as e:
-            self.prepare([{'kind': 'click', 'ref': 'sv'}])
-        self.assertIn('Nothing was done', str(e.exception)); self.assertIn('/webtakeover ' + self.s['id'], str(e.exception))
+        files = []; self.p.telegram_file = lambda data, name, caption: files.append((name, bytes(data).decode(), caption))
+        out, card = self.card(self.prepare([{'kind': 'click', 'ref': 'sv'}])['id'])   # until 0.59.23: "too large for a complete Telegram review"
+        self.assertEqual(out['status'], 'reviewed'); self.assertEqual(self.p.acts, 0); self.assertLessEqual(review_units(card), 4096)
+        self.assertIn('Click "Submit report"', card); self.assertIn('Broker check: FINAL', card)
+        self.assertIn('The page has 60 filled fields or ticks, too many for one message: they are in the file sent with this card.', card)
+        self.assertEqual(len(files), 1); self.assertIn('number 59"', files[0][1]); self.assertIn('Click "Submit report"', files[0][1])
+
+    def test_without_a_way_to_send_the_file_there_is_no_card(self):
+        fields = [ctl('f%d' % i, 'input', 'text', 'Line %d of the weekly report, cost centre and comment' % i, value='A value the page already holds, number %d' % i) for i in range(60)]
+        self.p.snap = feed(extra=fields + [ctl('sv', 'button', 'submit', 'Submit report')])
+        p = self.prepare([{'kind': 'click', 'ref': 'sv'}])
+        with self.assertRaisesRegex(ValueError, 'cannot take the rest as a file here, so no card was sent. Nothing was pressed'): self.b.call('review', {'id': p['id']})
         self.assertEqual(self.p.acts, 0)
+
+    def test_steps_that_do_not_fit_one_message_are_still_refused(self):
+        self.p.snap = feed(extra=[ctl('g%d' % i, 'textarea', '', 'Answer to question number %d of the form' % i) for i in range(8)])
+        with self.assertRaisesRegex(ValueError, 'too large for a complete Telegram review') as e:
+            self.prepare([{'kind': 'fill', 'ref': 'g%d' % i, 'value': ('An answer of some length. ' * 19)[:480]} for i in range(8)])
+        self.assertIn('Nothing was done', str(e.exception)); self.assertEqual(self.p.acts, 0)
 
     def test_typed_values_are_never_shortened(self):
         self.p.snap['controls'][0]['type'] = 'search'
@@ -193,10 +208,10 @@ class PagesWithMoreControlsThanAreListed(Base):
         out, card = self.card(self.prepare([{'kind': 'click', 'ref': 'pn'}])['id'])
         self.assertIsNone(out.get('ran_without_card')); self.assertEqual(self.p.acts, 0); self.assertIn('Broker check: FINAL', card)
 
-    def test_a_final_button_there_is_still_refused(self):
-        with self.assertRaisesRegex(ValueError, 'too large for a complete browser review') as e:
-            self.prepare([{'kind': 'click', 'ref': 'po'}])
-        self.assertIn('Nothing was pressed', str(e.exception)); self.assertEqual(self.p.acts, 0)
+    def test_a_final_button_there_gets_its_card_which_says_how_much_was_read(self):
+        out, card = self.card(self.prepare([{'kind': 'click', 'ref': 'po'}])['id'])   # until 0.59.23: "too large for a complete browser review"
+        self.assertEqual(out['status'], 'reviewed'); self.assertEqual(self.p.acts, 0)
+        self.assertIn('Click "Place order"', card); self.assertIn('⚠ A long page:', card)
 
     def test_what_a_plain_link_is(self):
         link = lambda **kw: {'kind': 'click', 'control': {**ctl('x', 'a', '', 'Sign in', 'https://www.example.com/a'), **kw}}

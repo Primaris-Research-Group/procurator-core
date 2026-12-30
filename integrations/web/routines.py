@@ -905,7 +905,7 @@ class Routines:
           {'run': False}                                          nothing to do with any routine"""
         try:
             st = self.settings()
-            if not st['enabled'] or p.get('task_id'):
+            if not st['enabled'] or p.get('task_id') or plan.get('not_listed'):      # 0.59.23: a page read only in part is always a card
                 return {'run': False}
             sig, key, _ = signature(plan)
             if not sig:

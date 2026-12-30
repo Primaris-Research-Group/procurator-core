@@ -321,6 +321,33 @@ def plain_link(step):
     c=step.get('control') or {}
     return step.get('kind')=='click' and c.get('tag')=='a' and bool(c.get('href')) and not not_a_link(c.get('href')) and not web_address(c.get('form_action')) and (c.get('type') or '')!='submit'
 
+# 0.59.23 (Dec 30, a rubric editor on the PC: "the page lists more controls than it can check for one button press, so it refused and
+# pressed nothing", for a trash icon the owner had asked for). A read lists 120 controls. On a longer page a button that submits,
+# removes or commits was refused outright, because its card could not name every field the button might send: no card, no way round.
+# Now the owner gets the card, and the card says how much of the page was read. Two things keep it honest: a task never runs such a
+# press by itself, nor does a routine (not_listed in the plan), and a button with no name on such a page is not pressed on a guess.
+def page_unread(snap):
+    cs=snap.get('controls') or [];total=snap.get('total_control_count');out={'listed':len(cs)}
+    if isinstance(total,int) and not isinstance(total,bool) and total>len(cs):out['total']=total
+    cut=[space(c.get('label') or c.get('name') or 'a box without a name')[:60] for c in cs if c.get('value_truncated') and not c.get('value_sha256')]
+    if cut:out['cut']=cut[:4]
+    return out
+
+def unread_lines(u):
+    out=[]
+    if u.get('total'):out.append('⚠ A long page: %d of its %d buttons, boxes and links were read. This step may send or change something that is not on this card. Look at the page if that matters.'%(u['listed'],u['total']))
+    elif not u.get('cut'):out.append('⚠ A long page: only %d of its buttons, boxes and links were read. This step may send or change something that is not on this card. Look at the page if that matters.'%u['listed'])
+    if u.get('cut'):out.append('⚠ Not read to the end, because the text is long: '+', '.join('"'+visible(x)+'"' for x in u['cut'])+'.')
+    return out
+
+def unnamed(control):
+    """Nothing on the page says which button this is: no words, no name, and no row around it that the driver could give."""
+    return not any(space(str((control or {}).get(k) or '')) for k in ('label','name','near','described'))
+
+UNNAMED=('unnamed_button: %s is a button with no name (an icon), this page is long, and the read does not say which row it belongs to: pressing it could remove or send the wrong one. '
+         'Nothing was pressed. Do not guess another ref. Find the right one first: bring its row on the screen (web_browser_snapshot with find_text set to words of that row and match=1), then call web_look and ask '
+         'which numbered box is the icon in that row. Press the ref it names, or its target with click_xy when the icon has no number. The step then goes on as usual.')
+
 # 0.59.23: what a refusal that the owner's word lifts says about it (only the assistant reads it; never a promise that it will run)
 OWNER_WORD_HINT=(' If the owner himself asked for exactly this in his chat and /cards word is on, prepare it again with asked set to his own words; '
                  'otherwise tell the owner which button it is and why it was not pressed.')
@@ -390,6 +417,14 @@ def review_view(snap,steps):
     action presses is still there unchanged. Two cards for the same action on pages with the same review_view say the
     same thing to the owner. A page that only redrew (a partial postback finishing, a session clock) has the same view."""
     controls=snap.get('controls') or []
+    # 0.59.23: in a list of rows with the same button ("Delete", or a bare icon) the button at the reviewed place is the reviewed one
+    # only while it is the same element, or its row reads the same. A row removed above moves the next row's button there: then
+    # what the card showed is no longer what would be pressed, and the owner gets a new card.
+    def same_row(c):
+        at=next((x for x in controls if x.get('ref')==c.get('ref') and x.get('selector')==c.get('selector') and all(x.get(k)==c.get(k) for k in REVIEW_IDENTITY)),None)
+        if at is None or None in (at.get('stable_id'),c.get('stable_id')) or at['stable_id']==c['stable_id']:return True
+        if any(x is not at and x.get('stable_id')==c['stable_id'] for x in controls):return False
+        return (at.get('near') or '')==(c.get('near') or '')
     # 0.54.0: what the card SHOWED, not what a live page redraws by itself: the title without its numbers ("(3) Home" is "Home"),
     # a control is the same by what a person sees of it (no generated id or name), and hidden fields are not part of the form
     present=lambda c:any(all(x.get(k)==c.get(k) for k in REVIEW_IDENTITY) for x in controls)
@@ -398,7 +433,7 @@ def review_view(snap,steps):
     return digest({'page':page_key(snap.get('url') or ''),'title':title,
                    'errors':snap.get('page_errors') or [],'form':shown,
                    'amounts':sorted(set(MONEY.findall(snap.get('text') or ''))),
-                   'targets':[present(st['control']) for st in steps or [] if st.get('control')],'steps':step_sig(steps)})
+                   'targets':[present(st['control']) and same_row(st['control']) for st in steps or [] if st.get('control')],'steps':step_sig(steps)})
 
 def retarget(shown,fresh,ref):
     """0.53.1: the control the model meant by ref, found in a fresh read of the page.
@@ -1488,6 +1523,9 @@ class Broker:
         """0.56.6: the files that go to the owner with a review card: the full text of every long fill, exactly as it would be typed."""
         out=[]
         if plan.get('health'):return out
+        if self.card_form(plan)==3:   # 0.59.23: more filled fields than one message holds
+            out.append({'name':'review-%s-page.txt'%plan_id,'data':self.vault.mask(self.preview_text(plan)).encode('utf-8','replace'),
+                'caption':'For review %s: every field of the page as it is now. It did not fit the card that follows.'%plan_id})
         for i,e in enumerate(plan.get('steps') or [],1):
             if e.get('kind')=='fill' and long_value(e.get('value')):
                 c=e.get('control') or {};v=e['value']
@@ -1499,6 +1537,8 @@ class Broker:
         files=self.review_files(p['id'],plan)
         if not files:return 0
         send=getattr(self.provider,'telegram_file',None)
+        if not send and not any(e.get('kind')=='fill' and long_value(e.get('value')) for e in plan.get('steps') or []):
+            raise ValueError('The page holds more filled fields than one card shows, and the owner\'s chat cannot take the rest as a file here, so no card was sent. Nothing was pressed. '+hand_back(self.session(p['session_id'])))
         if not send:raise ValueError('This step types a long text, and the owner\'s chat cannot take its full text as a file here, so no card was sent. Nothing was typed. Give the owner the text as a document they can open, and say they can paste it into the box themselves.')
         try:
             for f in files:send(f['data'],f['name'],f['caption'])
@@ -5075,10 +5115,10 @@ class Broker:
                 if sv is not None and not s.get('practice') and not s.get('project_source') and str(s.get('provider_id') or '').startswith('home:'):
                     routed=sv.route_prepare(s,steps,snap)
                     if routed is not None:return routed
-                # 0.20.7: a long page (over 120 controls) used to refuse every step. Routine steps on a control the snapshot
-                # lists still run; only steps that need a complete review (final/commit/protected, uploads, purchases) are refused.
-                # 0.56.6: a box that holds a long text is no longer "a page too large to review" when the driver (0.46.2) gives the
-                # text's length and fingerprint: the card states both. A driver that only says "cut" keeps the old refusal.
+                # 0.20.7: a long page (over 120 controls) used to refuse every step; until 0.59.23 it still refused a final, commit or
+                # protected press and an upload. Now those get their card, which says how much of the page was read (page_unread).
+                # 0.56.6: a box that holds a long text does not count when the driver (0.46.2) gives the text's length and
+                # fingerprint: the card states both.
                 big_page=bool(snap.get('controls_truncated') or any(c.get('value_truncated') and not c.get('value_sha256') for c in snap['controls']))
                 # 0.53.1: the read the model's refs came from (its last plain snapshot, at most five minutes old), when this
                 # prepare took a fresh one: refs are translated through it (retarget). Without it, refs are used as given.
@@ -5308,13 +5348,24 @@ class Broker:
                             'scheduling, bills, refills, sharing, consent, sign-in and uploads are yours.')
                     if not task or json.loads(task['spec']).get('mode')!='research':
                         raise ValueError(HEALTH_TASK_FIRST)
-                # 0.56.3: not a plain link (plain_link): where it goes is on its card, and no field of the page travels with it.
-                if big_page and any(e['kind']=='upload' or ((e.get('target_class') or {}).get('class') in ('final','commit','protected') and not plain_link(e)) for e in prepared):
-                    self.event(task_id,'review_too_large',{'why':'page lists over 120 controls','classes':[(e.get('target_class') or {}).get('class') or e['kind'] for e in prepared]})
-                    raise ValueError('This form is too large for a complete browser review (the page lists more controls than can be checked for what this button would send). Nothing was pressed. '+hand_back(s))
+                # 0.59.23: a press that submits, removes or commits on a page longer than a read (see page_unread). Not a plain link
+                # (0.56.3): where it goes is on its card, and no field of the page travels with it.
+                unread=None
+                if big_page:
+                    committing=[e for e in prepared if e['kind'] in ('click','click_xy','key') and (e.get('target_class') or {}).get('class') in ('final','commit','protected') and not plain_link(e)]
+                    for e in committing:
+                        if e['kind']!='click' or not unnamed(e['control']):continue
+                        seen_as=self.look.named(s,snap,e['control'].get('ref'))
+                        if not seen_as:
+                            self.event(task_id,'unnamed_button',{'ref':str(e['control'].get('ref'))[:10],'controls':snap.get('total_control_count')})
+                            raise ValueError(UNNAMED%('"'+str(e['control'].get('ref'))+'"'))
+                        e['seen_as']=seen_as['what']
+                        if not seen_as['exact']:word=None   # the page has moved since that look: the owner sees the card
+                    if committing:unread=page_unread(snap)
                 plan={'session_id':s['id'],'url':snap['url'],'title':snap['title'],'expected':digest(snap),'expected_page':page_key(snap['url']),'steps':prepared,**({'relaxed':True} if relax else {}),
                     **({'find':srch['find']} if srch else {}),   # 0.59.0 (S1): the step reads the page with the same search (bound in the plan's hash)
                     **({'page_read':'reused'} if reused is not None else {}),
+                    **({'not_listed':unread} if unread else {}),   # 0.59.23
                     'page_errors':snap.get('page_errors',[]),'page_notices':snap.get('page_notices',[]),
                     **({'page_warnings':page_warnings(snap.get('text',''))} if any(e['kind']=='click' for e in prepared) else {}),
                     'visible_form_values':[{'label':c['label'] or c['name'] or c['ref'],'value':c['value'],'checked':c['checked'],'type':c.get('type') or '',
@@ -5550,15 +5601,16 @@ class Broker:
     def preview(plan):
         """The review card's text: the full one when it fits a Telegram message, else the first shorter form that does (0.56.3).
         Short form 1 leaves out the page's EMPTY fields and unticked boxes and counts them. Short form 2, only for a step that
-        types and sends nothing (sends_nothing), leaves out the list of fields and counts them. Steps, typed and chosen values,
-        addresses, totals, errors, warnings and every field that holds something are never shortened. When nothing fits, the
-        full text is returned and prepare refuses the step."""
-        full=Broker.preview_text(plan)
-        if review_units(full)<=REVIEW_LIMIT or plan.get('health'):return full
-        for short in (1,2) if sends_nothing(plan) else (1,):
-            text=Broker.preview_text(plan,short)
-            if review_units(text)<=REVIEW_LIMIT:return text
-        return full
+        types and sends nothing (sends_nothing), leaves out the list of fields and counts them. Short form 3 (0.59.23) counts the
+        filled fields too; all of them are in a file sent with the card (review_files). Steps, typed and chosen values,
+        addresses, totals, errors and warnings are never shortened. When nothing fits, the full text is returned and prepare
+        refuses the step."""
+        return Broker.preview_text(plan,Broker.card_form(plan) or 0)
+    @staticmethod
+    def card_form(plan):
+        """Which form preview uses: 0 (all of it), 1, 2 or 3; None when none fits one message."""
+        if plan.get('health') or review_units(Broker.preview_text(plan))<=REVIEW_LIMIT:return 0
+        return next((n for n in ((1,2,3) if sends_nothing(plan) else (1,3)) if review_units(Broker.preview_text(plan,n))<=REVIEW_LIMIT),None)
     def task_changed_labels(self,task_id):
         """0.58.2 (H4): the labels of the fields this browser task typed in or chose so far (its steps' plans), for the card's marks."""
         out=[]
@@ -5606,6 +5658,9 @@ class Broker:
                 tc=e.get('target_class') or {};steps.append(continue_as.card_line(e,q,visible)+('\n   Broker check: '+str(tc.get('class')).upper() if tc.get('class')=='commit' else ''));continue
             c=e['control'];name=q(c['label'] or c['name'] or c['ref'])
             near=' (in '+q(c['near'])+')' if c.get('near') else ''
+            if e['kind']=='click' and unnamed({**c,'near':''}) and (e.get('seen_as') or c.get('near') or c.get('icon')):
+                # 0.59.23: an icon without words is named by its picture and its row, never by a ref the owner cannot see
+                name='a button with no name'+(' (icon: '+visible(c['icon'])+')' if c.get('icon') else '')+(', which the page look reads as '+q(e['seen_as']) if e.get('seen_as') else '')
             if e['kind']=='click':
                 kind={'submit':'button that submits the form','checkbox':'checkbox','radio':'option'}.get(c.get('type') or '','button or link')
                 line='Click '+name+near+' — '+kind
@@ -5645,6 +5700,7 @@ class Broker:
                 out+=(['Paid at the property, NOT in the total above:']+['• '+visible(x) for x in pu['at_property']] if pu['at_property'] else
                       ['Paid at the property: none listed on this page (a hotel can still ask for a deposit or charge for parking; check the screenshot).'])
         out+=['','Page: '+visible(plan['title']),visible(plan['url'])]
+        if plan.get('not_listed'):out+=unread_lines(plan['not_listed'])
         if 'detected_total' in plan:
             if plan.get('purchase'):pass
             elif plan['detected_total'] is None and plan.get('no_money'):pass   # 0.58.2 (M1): a task that can spend nothing has no total to look for
@@ -5670,8 +5726,11 @@ class Broker:
             if g.get('matches_task'):out.append('This is exactly what the task named (%d entries).'%g['matches_task'])
             if isinstance(g.get('saved_hours'),(int,float)):out.append('Already saved on this week: %.1f h'%g['saved_hours']+(' (the page says %.1f h)'%g['page_total'] if isinstance(g.get('page_total'),(int,float)) else ''))
         vals=plan.get('visible_form_values') or []
-        if vals and short>=2:
+        if vals and short==2:
             out.append('The page has %d form field%s, not listed here: this step types and sends nothing (it only opens a link, a menu or a page).'%(len(vals),'' if len(vals)==1 else 's'))
+        elif vals and short==3:
+            held=[v for v in vals if v.get('type')!='hidden' and (v.get('checked') or (v.get('type') not in ('checkbox','radio') and v.get('value') not in (None,'')))]
+            out.append('The page has %d filled fields or ticks, too many for one message: they are in the file sent with this card.'%len(held))
         elif vals:
             out.append('The form right now:');left_out=0
             # 0.58.2 (H4, Dec 16 the job site: 'Roles: "1903"', 'Majors: "87"'): choices a page keeps as codes in hidden fields are not

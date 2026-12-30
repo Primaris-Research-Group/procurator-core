@@ -51,7 +51,8 @@ A browser task is a job on one website with a scope you approve once. Three kind
 | "fields incomplete" | An entry did not take or could not be read back | Nothing was sent; it re-reads and types again |
 | "text_too_long" | The text is longer than one entry takes (50,000 characters) or than the box itself takes | Nothing was typed. Shorten the text, or paste it yourself |
 | "could not be delivered to the owner for review" | The file with a long entry's full text did not reach your chat | No card was sent and nothing was typed; ask for the review again |
-| "too large for a complete browser review" on a form that holds a long text | That machine's browser driver is older than 0.46.2 | Press the button yourself, or update the worker on that machine (`/manual machines`) |
+| "A long page: 120 of its N buttons, boxes and links were read" on a card | The page holds more than one read lists | Look at the page or the picture, then approve. Nothing is refused for its size |
+| "unnamed_button" | An icon without words on a long page: its row is not known yet | It looks at the page first; name the row if it asks |
 | "Unsupported text or length: FIELD …" | One field the assistant sent is longer than the server takes; the message names it, its limit and the length sent | Nothing ran; it shortens that field and sends again |
 
 ## Limits

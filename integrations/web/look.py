@@ -459,6 +459,28 @@ class Look:
                 'note': 'Page-vision check (text only). To click an unlisted target, use a click_xy step with this look_id and its target id; '
                         'a target that submits, removes or commits by position goes to the owner as a card first.'}
 
+    def named(self, s, snap, ref):
+        """0.59.23: what the latest page look of this browser says about the numbered box `ref`: {'what', 'exact'}, or None. For a
+        listed button with no words of its own (a trash icon in one row of thirty): the look is what tells the rows apart. At most
+        three minutes old and of the same page. exact: the page reads the same as when the look was taken, so the number still
+        names the same button; otherwise only the owner's card may use it."""
+        if not ref or s.get('health'):
+            return None
+        with self.b.db() as db:
+            rows = db.execute('SELECT ts,result,digest FROM looks WHERE session_id=? AND ts>? ORDER BY ts DESC LIMIT 4', (s['id'], time.time() - LOOK_TTL)).fetchall()
+        for r in rows:
+            was, _, page = str(r['digest'] or '').partition('|')
+            if page != page_of(snap.get('url')):
+                continue
+            try:
+                what = next((space(x.get('what')) for x in json.loads(r['result']).get('refs_seen') or [] if x.get('ref') == ref), '')
+            except ValueError:
+                continue
+            if what:
+                from broker import digest
+                return {'what': what[:160], 'exact': bool(was) and was == digest(snap)}
+        return None
+
     def resolve(self, s, look_id, target, snap):
         """For prepare: the target's centre, checked against the live page. Raises ValueError."""
         with self.b.db() as db:

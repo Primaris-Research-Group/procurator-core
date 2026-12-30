@@ -740,6 +740,7 @@ def autonomous_decision(spec,plan):
     repeat=spec.get('repeat_step') if grants else None
     use=plan.get('grant_use') or {};granted=plan['_granted'] if isinstance(plan.get('_granted'),list) else []   # the task controller's list; other callers leave the plan as it is
     if spec.get('fill_form') and plan_deviation(spec,plan):return False,'plan_deviation'
+    if plan.get('not_listed') and not any(task_forbids(spec,st) for st in plan['steps']):return False,'not_listed'   # 0.59.23: a press that commits on a page read only in part: always the owner's card, before every grant
     for step in plan['steps']:
         kind=step['kind']
         if task_forbids(spec,step):return False,'task_forbids'   # 0.56.1: the owner ruled this out when he approved the task
@@ -883,6 +884,7 @@ STOP_GUIDANCE={
     'task_forbids':'The owner approved this task with a limit that rules this step out (see "never" in the task: no adding to the cart, or no checkout). It was not done and it is not offered for review on your initiative. Finish what the task does allow and tell the owner what you found; only if the owner now asks for this step, send web_browser_review for it.',
     'unknown':'Unlabeled or unrecognized control. Send web_browser_review for action_id.',
     'upload':'Uploading a document sends it to the website. Send web_browser_review for action_id so the owner sees the file name and size and approves it (or ask them to add the file to the task).',
+    'not_listed':'This button submits, removes or commits, and the page is longer than one read (120 controls), so what it would send could not be checked in full. It is not refused: send web_browser_review for action_id and the owner approves it once, on a card that says so.',
     'commit':'The broker classes this button as a commitment (it sends filled entries on a booking/account/checkout page, saves or requests something, or the page attaches a warning to it). You cannot change that class. Send web_browser_review for action_id so the owner approves it once.',
     'protected':'Sign-in, credential, identity-number or account-security control. Ask the owner (web_send_signin_link or /webtakeover); never operate it yourself.',
     'origin_not_allowed':'This entry would be sent to a website outside the task (the form posts to another origin). Nothing was typed. Tell the owner which site the form sends to; the owner can approve that partner site in a new task.',
@@ -1353,6 +1355,7 @@ def exact_routine_allowed(spec,plan):
     Routine clicks must match the owner's literal control and exact page grant.
     Authentication, consent, unlisted controls and final submissions use review.
     """
+    if plan.get('not_listed'):return False   # 0.59.23: see autonomous_decision
     for step in plan['steps']:
         kind=step['kind']
         if kind not in ('navigate','fill','select','click') or step.get('icloud'):return False
