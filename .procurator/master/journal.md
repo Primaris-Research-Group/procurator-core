@@ -16,3 +16,5 @@
 - 2026-12-30 21:48  Cycle 8 (o3): kept, objective done. Checks 3/4. The report now has a `characterization` section, measured by driving the real `memory.Memory` and `memory.Playbooks` with an invented site. No production file changed.
 - 2026-12-30 21:54  Cycle 9 (o4): kept, objective done. Checks 4/4. I froze the report and wrote the guide; all four goal checks pass now.
 - 2026-12-30 21:54  Every goal check passes and no objective is open: rigor pass 1 starts.
+- 2026-12-30 22:10  Adversarial tests: 1 file(s), all pass; kept as added coverage.
+- 2026-12-30 22:10  Rigor pass 1: 1 finding(s), back to cycles: Review: The new tests fail in the server-side suite run. Check A13 in bin/deploy-tests.py (marked blocker=True) copies only inte

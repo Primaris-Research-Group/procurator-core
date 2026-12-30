@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
- "phase": "rigor",
+ "phase": "cycles",
  "cycle": 9,
- "kept": "19c5641d119b1e037bf6236f6cb31d2e2c07e787",
+ "kept": "4d90d1206b09a06f1643d53df2ea4ee20bc003a7",
  "discarded": 5,
  "clean_passes": 0,
  "goals": [
@@ -94,6 +94,16 @@
    "status": "done",
    "attempts": 0,
    "source": "plan"
+  },
+  {
+   "id": "r5",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: The new tests fail in the server-side suite run. Check A13 in bin/deploy-tests.py (marked blocker=True) copies only inte",
+   "detail": "integrations/web/test_learning_m0.py: The new tests fail in the server-side suite run. Check A13 in bin/deploy-tests.py (marked blocker=True) copies only integrations/web and integrations/web-plugin into a temporary folder, adds an optional test archive, and runs testrun.py there. That copy has no .git, so `git rev-parse HEAD` and `git status`, both called with check=True, raise CalledProcessError in both Repeatable tests. It also has no docs/learning unless the archive, whose contents are not in this repository, happens to supply i"
   }
  ]
 }
