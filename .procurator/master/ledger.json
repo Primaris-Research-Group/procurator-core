@@ -1,9 +1,9 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 2,
- "kept": "b3f398c1ebae4cd5e2bbd10a45563ad986e15ea7",
- "discarded": 2,
+ "cycle": 3,
+ "kept": "e2f0ac417ec21327cda2dd4907d6fa1f3abe82ee",
+ "discarded": 3,
  "clean_passes": 0,
  "goals": [
   {
@@ -54,10 +54,11 @@
     "g1"
    ],
    "depends": [],
-   "status": "open",
-   "attempts": 2,
+   "status": "parked",
+   "attempts": 3,
    "source": "plan",
-   "last_reason": "ran past 25 minutes"
+   "last_reason": "tests that passed now fail: (the suite timed out)",
+   "question": "Tried 3 times without a change that passes the checks. Last reason: tests that passed now fail: (the suite timed out). How should I go about it?"
   },
   {
    "id": "o2",
