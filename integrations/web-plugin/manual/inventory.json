@@ -503,6 +503,11 @@
    "description": "Missions: /mission · /mission upload [name] · /mission activate|pause|resume|close NAME · /mission cadence NAME MINUTES · /mission budget NAME AMOUNT|none · /mission model NAME sonnet|opus|sol|terra|haiku|main · /mission dryrun NAME"
   },
   {
+   "name": "pagelines",
+   "plugin": "web",
+   "description": "How page reads are written for the assistant: /pagelines (show) · /pagelines compact|classic"
+  },
+  {
    "name": "panel",
    "plugin": "web",
    "description": "Your private dashboard: /panel sends a sign-in link · /panel logout signs out every device"

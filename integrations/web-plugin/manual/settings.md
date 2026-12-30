@@ -4,7 +4,7 @@ title: Settings and privacy switches in one place
 audience: both
 status: tested
 keywords: [language, idioma, spanish, español, english, settings, privacy, switch, turn off, turn on, permissions, dashboard, panel, morning brief, coach, quick, live view, connections, defaults]
-commands: [/permissions, /panel, /quick, /brief, /coach, /routing, /memory, /library, /webrelaxed, /webguard, /webtrace, /homeprofile, /homeorder, /homepause, /mailautocc, /healthchat, /healthpolicy, /livereveal, /connections, /connectors, /prefs, /language, /idioma, /remind, /stopall, /keyexpiry]
+commands: [/permissions, /panel, /quick, /brief, /coach, /routing, /memory, /library, /webrelaxed, /pagelines, /webguard, /webtrace, /homeprofile, /homeorder, /homepause, /mailautocc, /healthchat, /healthpolicy, /livereveal, /connections, /connectors, /prefs, /language, /idioma, /remind, /stopall, /keyexpiry]
 tools: [owner_preferences]
 since: 0.20.0
 ---
@@ -19,6 +19,7 @@ since: 0.20.0
 | `/memory on\|off` | Memory saving | on |
 | `/library auto on\|off` | Saving files you send | on |
 | `/webrelaxed on\|off` | Open browser (any address, light sign-in steps) | off on new installs |
+| `/pagelines compact\|classic` | How a page's buttons are listed for the assistant. Compact costs less; classic is the way before 0.59.24, if it picks wrong buttons | compact |
 | `/webguard on\|off` | Injection screen on pages | (send the command alone to see) |
 | `/keyexpiry PROVIDER YYYY-MM-DD` | When a model key expires (anthropic, openai, gemini, browserbase); `none` forgets it | no date kept |
 | `/webtrace off` | Step traces | (see `/webtrace`) |

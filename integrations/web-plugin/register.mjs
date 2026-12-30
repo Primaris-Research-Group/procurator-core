@@ -1,6 +1,6 @@
 import {ownerId} from './owner-config.mjs';
 import net from 'node:net';
-import {slimResult,STEP_MEMORY} from './slim.mjs';
+import {slimResult,STEP_MEMORY,pageLines,setPageLines} from './slim.mjs';
 import {registerTasks,captureTask,continueTask} from './tasks.mjs';
 import {registerOwnerWord} from './ownerword.mjs';
 const OWNER=ownerId();
@@ -148,6 +148,13 @@ export function registerWeb(api,call=broker){
  // 0.41.0: page reads go to the model one line per control (slim.mjs). These tools can show it a newer page than its last task
  // step did, so the step memory is emptied: the next step's answer lists the whole page again.
  for(const [name,description,action,parameters] of definitions)api.registerTool({name,label:name,description,parameters,async execute(_id,args){STEP_MEMORY.clear();try{return {content:[{type:'text',text:JSON.stringify(slimResult(await call(action,args)))}]};}catch(e){return {content:[{type:'text',text:e.message}],isError:true};}}},{optional:true});
+ // 0.59.24: how the lists of a page read are written for the assistant (slim.mjs). The way back if a model reads the shorter lists worse.
+ api.registerCommand({name:'pagelines',description:'How page reads are written for the assistant: /pagelines (show) · /pagelines compact|classic',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
+  ownerContext(ctx);const want=(ctx.args||'').trim().toLowerCase();
+  const say=m=>m==='classic'?'Page reads are written the CLASSIC way: every line in full, 120 controls at most. Shorter again: /pagelines compact':'Page reads are written the COMPACT way: a row, a form address or a list of choices is written once and pointed to after that, and a long page lists as many controls as fit the size of the old list. Back: /pagelines classic';
+  if(!want)return {text:say(pageLines())};
+  STEP_MEMORY.clear();return {text:say(setPageLines(want))};
+ }catch(e){return {text:String(e?.message||e)};}}});
  // 0.59.23: the owner's own recent words are recorded here and go with prepare and review through withOwnerWordTools (index.mjs)
  registerOwnerWord(api,ownerContext);
  registerTasks(api,call,ownerContext);
