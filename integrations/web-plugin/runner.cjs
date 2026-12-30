@@ -6,7 +6,7 @@ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Obje
 const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending','chrome_box','cookie_banner','chrome_ask'];   // 0.45.8: light_read; 0.48.0: pending; 0.50.0: chrome_box
 // 0.37.0: what covers a control changes as the page moves; it is shown to the model and never part of an approval.
 const CONTROL_VOLATILE=['covered_by','options_count'];   // options_count: how many choices an open list shows right now
-const DRIVER_VERSION='0.51.1';   // 0.51.1 (web 0.59.23, Dec 30): a button with no words says its picture and its row, bare icons pressed by script are listed, an approved press never lands on another row, the site's question about an approved removal is answered OK. Earlier:   // 0.51.0 (web 0.59.15, Dec 27): a downloaded file, or a PDF open in a tab, is handed to the server for the owner's library (download_to, save_file); Chrome's own permission boxes are reported and answered (see watchAsks). Earlier:   // 0.50.0 (web 0.59.14, Dec 27): Chrome's own account box ("Continue as NAME") is read and pressed (see chromeBox), an amount in a site's box no longer answers it Cancel. Earlier:   // 0.49.0 (web 0.59.6, Dec 25): what a page handles with a script is listed too (scripted), a text the model asks for gets a ref (text_target), the point probe reads the element's own text and gives its size. Earlier:   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
+const DRIVER_VERSION='0.52.0';   // 0.52.0 (web 0.59.24, Dec 30): the wide read (PROTO_WIDE): every control of a long page goes to the server, the classic 120 first. Earlier:   // 0.51.1 (web 0.59.23, Dec 30): a button with no words says its picture and its row, bare icons pressed by script are listed, an approved press never lands on another row, the site's question about an approved removal is answered OK. Earlier:   // 0.51.0 (web 0.59.15, Dec 27): a downloaded file, or a PDF open in a tab, is handed to the server for the owner's library (download_to, save_file); Chrome's own permission boxes are reported and answered (see watchAsks). Earlier:   // 0.50.0 (web 0.59.14, Dec 27): Chrome's own account box ("Continue as NAME") is read and pressed (see chromeBox), an amount in a site's box no longer answers it Cancel. Earlier:   // 0.49.0 (web 0.59.6, Dec 25): what a page handles with a script is listed too (scripted), a text the model asks for gets a ref (text_target), the point probe reads the element's own text and gives its size. Earlier:   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
 // The broker says which reading features it understands (proto). Everything added since 0.36.0 is sent only when asked
 // for, so a newer driver on a home machine keeps working with an older server, and the other way round.
 const PROTO_EXTRAS=37;
@@ -19,6 +19,12 @@ const PROTO_LONG_VALUES=38;
 const PROTO_PENDING=39;
 // 0.50.0: a server that asks with proto 40 is told when Chrome's own account box stands over the page (chrome_box) and whether the
 // page has a Google sign-in button (google_button). Never part of the exact-page check (VOLATILE); an older server never sees it.
+// 0.52.0 (web 0.59.24, Dec 30): a server that asks with proto 42 gets a WIDE read: after the classic list (120 at most, chosen and
+// ordered exactly as before; `listed` says how many they are) every other control of the page, in the same order of importance, up to
+// WIDE_MAX in all. The server then knows what a button would send on a long page, finds any control by its ref, and decides how
+// many the assistant is shown. In the exact-page check the classic list counts whole, and of the others only the fields (a box,
+// a list, a tick: what a press can send). Links and buttons far down a long page come and go; they are not what was approved.
+const PROTO_WIDE=42,WIDE_MAX=400;
 const PROTO_BOX=40,PROTO_ASK=41;   // 41 (0.51.0): also when a permission box of Chrome's stands over the page (chrome_ask)
 const LONG_FILL=1000;   // a longer entry is never typed key by key (see fillReviewedField)
 // 0.46.3 (web 0.57.0, Dec 9, practice quiz: the picture of a question was read from a screenshot of the whole page, where it was
@@ -30,6 +36,8 @@ const FIGURE_MIN=96,FIGURE_SIDE_MAX=7900,FIGURE_BYTES=4_400_000;
 const stable=x=>{
   if(!x||typeof x!=='object'||Array.isArray(x))return x;
   const o=Object.fromEntries(Object.entries(x).filter(([k])=>!VOLATILE.includes(k)));
+  // 0.52.0: of a wide read, the classic list and the other FIELDS (see PROTO_WIDE); the same rule as the server's digest()
+  if(Array.isArray(o.controls)&&Number.isInteger(o.listed)&&o.listed<o.controls.length)o.controls=o.controls.filter((c,i)=>i<o.listed||(c&&typeof c==='object'&&/^(input|textarea|select)$/.test(c.tag||'')));
   if(Array.isArray(o.controls)&&o.controls.some(c=>c&&typeof c==='object'&&CONTROL_VOLATILE.some(k=>k in c)))
     o.controls=o.controls.map(c=>c&&typeof c==='object'?Object.fromEntries(Object.entries(c).filter(([k])=>!CONTROL_VOLATILE.includes(k))):c);
   return o;
@@ -328,7 +336,7 @@ async function chooseOption(page,loc,live,value){
   throw new Error('Choice did not register');
 }
 // One document's serializer (main page or an inlined frame). Runs inside the page.
-const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extras=false,textLimit=12000,wholeText=false,longValues=false,scripted:listScripted=false})=>{
+const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extras=false,textLimit=12000,wholeText=false,longValues=false,scripted:listScripted=false,wide=0})=>{
     const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[aria-hidden="true"],[inert]');
     const preview=projectPreview?Array.from(document.querySelectorAll('[role="dialog"],dialog[open]')).filter(visible).at(-1):null;
     const main=projectScope?(preview||document.querySelector('main,[role="main"]')):null;
@@ -828,6 +836,7 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
     // what the model asked for and the way out of a pop-up; what is on the screen in the page itself; form fields further down
     // (large headers never push them out); the header and menus that are on the screen, its links first; the rest of the page; then everything
     // else, covered controls last. What the owner sees in a screenshot is what can be pressed. Under the cap: unchanged.
+    const wideRest=[];
     const listed=(()=>{
       if(controls.length<=120)return cappedActions.concat(foundLinks,links.filter(l=>!foundLinks.includes(l))).slice(0,120);
       const hits=controls.filter(c=>keep.has(c)).concat(want?controls.filter(c=>wanted(c)&&!keep.has(c)).slice(0,40):[]);
@@ -842,8 +851,11 @@ const SERIALIZE=({query,projectScope,projectPreview,boxes,find,textOffset=0,extr
 controls.filter(c=>!chrome(c)&&reach(c)&&c.tag!=='a'),controls.filter(c=>!chrome(c)&&reach(c)),controls.filter(reach),controls];
       const sel=new Set();
       for(const g of groups){for(const c of g){if(sel.size>=120)break;sel.add(c);}if(sel.size>=120)break;}
-      return hits.filter(c=>sel.has(c)).concat(actions.filter(c=>sel.has(c)&&!hits.includes(c)),links.filter(c=>sel.has(c)&&!hits.includes(c))).slice(0,120);
+      const classic=hits.filter(c=>sel.has(c)).concat(actions.filter(c=>sel.has(c)&&!hits.includes(c)),links.filter(c=>sel.has(c)&&!hits.includes(c))).slice(0,120);
+      if(wide>classic.length){const got=new Set(classic);for(const g of groups){for(const c of g){if(wideRest.length>=wide-classic.length)break;if(!got.has(c)){got.add(c);wideRest.push(c);}}}}   // 0.52.0
+      return classic;
     })();
+    const sent=wideRest.length?listed.concat(wideRest):listed;
     // 0.36.0: the page text used to stop at 12,000 characters with no way to read on. text_offset continues from there.
     // 0.37.0: with a dialog in front, `text` stays the dialog's (it is what can be used). The reads that ask for the whole
     // text (find_text, the server's long read for extraction) get the page behind it as well: it is the same page.
@@ -908,7 +920,7 @@ controls.filter(c=>!chrome(c)&&reach(c)&&c.tag!=='a'),controls.filter(c=>!chrome
     const shadowKind=!roots.some(r=>r!==document&&r.host)?'':anyNative&&roots.some(r=>r!==document&&r.host&&r.synthetic===true)?'mixed':anyNative?'native':'synthetic';
     return {...(platformId?{_platform:platformId,_shadow:shadowKind}:{}),url:location.href,title:document.title.slice(0,300),scroll,...textMore,...(overlays.length?{overlays}:{}),...(wholeText?{_full:fullText.slice(0,3000000),_behind:behind}:{}),
       ...(dialog&&extras?{dialog_open:{label:(dialog.getAttribute('aria-label')||dialogText).replace(/\s+/g,' ').trim().slice(0,100),chars:dialogText.length,
-        note:'A dialog is in front of the page: the controls listed are the dialog\'s, and text is the dialog\'s. scroll=all, find_text and web_browser_extract also read the page behind it. To use the page itself, close the dialog first (that is a click).'}}:{}),new_refs:REG.gen>1?newRefs.slice(0,60):[],text:fullText.slice(textAt,textAt+textLim),controls:listed,form_gaps:gaps,controls_truncated:actions.length>listed.filter(c=>c.tag!=='a').length,navigation_truncated:links.length>listed.filter(c=>c.tag==='a').length,total_control_count:controls.length,...(want?{find:want,find_matches:actions.filter(wanted).length+links.filter(wanted).length}:{}),
+        note:'A dialog is in front of the page: the controls listed are the dialog\'s, and text is the dialog\'s. scroll=all, find_text and web_browser_extract also read the page behind it. To use the page itself, close the dialog first (that is a click).'}}:{}),new_refs:REG.gen>1?newRefs.slice(0,60):[],text:fullText.slice(textAt,textAt+textLim),controls:sent,...(wide?{listed:listed.length}:{}),form_gaps:gaps,controls_truncated:actions.length>sent.filter(c=>c.tag!=='a').length,navigation_truncated:links.length>sent.filter(c=>c.tag==='a').length,total_control_count:controls.length,...(want?{find:want,find_matches:actions.filter(wanted).length+links.filter(wanted).length}:{}),
       frame_count:allFrames.length,embedded_frames:embeddedFrames,open_shadow_root_count:roots.length-1,page_errors:errors,page_notices:notices,form_errors:formErrors};
   };
 // Phase 6 (0.18.0): frames and shadow roots. Same-origin frames (and frames from origins the task allows) are
@@ -922,7 +934,9 @@ async function elementPath(handle){
 async function inlineFrames(page,result,{frameOrigins=[],boxes=false}={}){
   const main=page.mainFrame();let mainOrigin;try{mainOrigin=new URL(main.url()).origin;}catch{return;}
   const prefix=new Map([[main,'']]),offset=new Map([[main,[0,0]]]);let n=0;const inlined=[];
-  const actions=result.controls.filter(c=>c.tag!=='a'),links=result.controls.filter(c=>c.tag==='a'),fActions=[],fLinks=[];
+  // 0.52.0: in a wide read the frames join the classic list as before; what no longer fits it goes after it, before the page's other controls
+  const isWide=Number.isInteger(result.listed),mainList=isWide?result.controls.slice(0,result.listed):result.controls,wideRest=isWide?result.controls.slice(result.listed):[];
+  const actions=mainList.filter(c=>c.tag!=='a'),links=mainList.filter(c=>c.tag==='a'),fActions=[],fLinks=[];
   for(const frame of page.frames()){
     if(frame===main||n>=4||!prefix.has(frame.parentFrame()))continue;
     let depth=0;for(let f=frame;f.parentFrame();f=f.parentFrame())depth++;if(depth>2)continue;
@@ -950,6 +964,12 @@ async function inlineFrames(page,result,{frameOrigins=[],boxes=false}={}){
   }
   if(!inlined.length)return;
   const all=actions.concat(fActions),cappedActions=all.slice(0,120);
+  if(isWide){
+    const classic=cappedActions.concat(links,fLinks).slice(0,120),got=new Set(classic),over=all.concat(links,fLinks).filter(c=>!got.has(c));
+    result.controls=classic.concat(over,wideRest).slice(0,WIDE_MAX);result.listed=classic.length;
+    if(over.length+wideRest.length+classic.length>WIDE_MAX){if(over.concat(wideRest).slice(WIDE_MAX-classic.length).some(c=>c.tag!=='a'))result.controls_truncated=true;else result.navigation_truncated=true;}
+    result.inlined_frames=inlined;return;
+  }
   if(all.length>120)result.controls_truncated=true;
   result.controls=cappedActions.concat(links,fLinks).slice(0,120);
   if(links.length+fLinks.length+cappedActions.length>120)result.navigation_truncated=true;
@@ -1382,7 +1402,7 @@ async function snapshot(page,{projectScope=false,projectPreview=false,boxes=fals
   const light=RUN.input?.light===true&&!projectScope;
   const grids=projectScope||projectPreview||light?[]:await GRID.readGrids(page);
   const result=await page.evaluate(SERIALIZE,{query:CONTROL_QUERY,projectScope,projectPreview,boxes,find:typeof find==='string'?find.slice(0,80):'',textOffset:Number.isInteger(textOffset)&&textOffset>0?textOffset:0,
-    extras,textLimit:extras?RUN.textLimit:12000,wholeText:extras&&!!RUN.wholeText,longValues:extras&&!!RUN.longValues,scripted:!projectScope&&!projectPreview&&RUN.input?.scripted!==false});
+    extras,textLimit:extras?RUN.textLimit:12000,wholeText:extras&&!!RUN.wholeText,longValues:extras&&!!RUN.longValues,scripted:!projectScope&&!projectPreview&&RUN.input?.scripted!==false,wide:extras&&RUN.wide&&!projectPreview?WIDE_MAX:0});
   if(typeof result._full==='string'){RUN.fullText=result._full;RUN.fullBehind=!!result._behind;delete result._full;delete result._behind;}
   // 0.46.0: the platform's name and our note, for a server that asked for the newer fields; the page's word is checked against our list
   {const pf=extras?platformOf(result._platform,result._shadow):null;delete result._platform;delete result._shadow;if(pf)result.platform=pf;}
@@ -1403,7 +1423,13 @@ async function snapshot(page,{projectScope=false,projectPreview=false,boxes=fals
   if(extras){const panels=await page.evaluate(PANELS).catch(()=>[]);if(Array.isArray(panels)&&panels.length)result.panels=panels;}
   // The size cap protects the control list; a long text window asked for by the server (page extraction) is not counted.
   const longText=result.text.length>15000,size=()=>Buffer.byteLength(JSON.stringify(longText?{...result,text:''}:result));
-  while(size()>100000&&result.controls.length){const removed=result.controls.pop();if(removed.tag!=='a')result.controls_truncated=true;else result.navigation_truncated=true;}
+  // 0.52.0: a wide read may be three times that size; its classic list alone still fits the old 100,000.
+  const most=Number.isInteger(result.listed)?300000:100000;
+  while(size()>most&&result.controls.length){const removed=result.controls.pop();if(removed.tag!=='a')result.controls_truncated=true;else result.navigation_truncated=true;}
+  if(Number.isInteger(result.listed)){
+    const head=()=>Buffer.byteLength(JSON.stringify(result.controls.slice(0,result.listed)));
+    while(result.listed>0&&head()>90000)result.listed--;
+    result.listed=Math.min(result.listed,result.controls.length);}
   if(!projectScope){const extra=await pageTools(page);if(extra.platform)result.platform=extra.platform;if(extra.tools)result.page_tools=extra.tools;}
   return {...result,readiness:readiness(result)};
 }
@@ -3446,7 +3472,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
     // 0.37.0: newer reading features only for a server that asks for them (so the exact-page check stays the same both ends).
     const extras=Number(input.proto)>=PROTO_EXTRAS,reading=extras&&input.operation==='snapshot';
     const findText=reading&&typeof input.find_text==='string'?input.find_text.replace(/\s+/g,' ').trim().slice(0,120):'';
-    RUN.extras=extras;RUN.longValues=extras&&Number(input.proto)>=PROTO_LONG_VALUES;RUN.wholeText=!!findText;RUN.fullText=null;RUN.frameTexts=[];
+    RUN.extras=extras;RUN.wide=extras&&Number(input.proto)>=PROTO_WIDE;RUN.longValues=extras&&Number(input.proto)>=PROTO_LONG_VALUES;RUN.wholeText=!!findText;RUN.fullText=null;RUN.frameTexts=[];
     RUN.textLimit=reading&&Number.isInteger(input.text_limit)?Math.max(12000,Math.min(input.text_limit,240000)):12000;
     // Phase 6 mobile mode: a narrow viewport only (no user-agent or device change: no fingerprint change).
     try{const v=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));

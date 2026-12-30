@@ -863,7 +863,8 @@ DRIVER_PROTO = 38   # 0.56.6: 38 asks driver 0.46.2 for the length and fingerpri
 # 0.59.0 (speed S3): 39 also asks driver 0.48.0 to say when a read was taken while the page still waited for its own data (pending)
 # 0.59.14: 40 also asks driver 0.50.0 for Chrome's own account box (chrome_box)
 # 0.59.15: 41 also asks driver 0.51.0 for Chrome's own permission boxes (chrome_ask)
-DRIVER_PROTO = 41
+# 0.59.24: 42 also asks driver 0.52.0 for the wide read: every control of a long page, the classic 120 first (`listed`)
+DRIVER_PROTO = 42
 PROTO_OPERATIONS = ('init', 'snapshot', 'act', 'look')
 READ_OPERATIONS = ('snapshot', 'look', 'point', 'frame', 'screenshot')   # driver operations that only read the page
 

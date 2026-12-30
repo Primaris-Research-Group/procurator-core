@@ -190,6 +190,9 @@ def digest(value):
     if isinstance(value,dict):
         value={k:v for k,v in value.items() if k not in VOLATILE}
         controls=value.get('controls')
+        # 0.59.24: of a wide read (driver 0.52.0), the classic list and the other FIELDS; the same rule as the driver's stable()
+        if isinstance(controls,list) and type(value.get('listed')) is int and value['listed']<len(controls):
+            controls=value['controls']=[c for i,c in enumerate(controls) if i<value['listed'] or (isinstance(c,dict) and (c.get('tag') or '') in ('input','textarea','select'))]
         if isinstance(controls,list) and any(isinstance(c,dict) and any(k in c for k in CONTROL_VOLATILE) for c in controls):
             value['controls']=[{k:v for k,v in c.items() if k not in CONTROL_VOLATILE} if isinstance(c,dict) else c for c in controls]
     return hashlib.sha256(json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode('utf-8','surrogatepass')).hexdigest()
@@ -517,8 +520,25 @@ def owner_clock(ts):
     except Exception:
         return dt.datetime.fromtimestamp(ts).strftime('%H:%M')
 
+# 0.59.24: a wide read (driver 0.52.0) holds up to 400 controls; the server works on all of them. What leaves the server (to the
+# plugin, which shows the assistant as many as fit its size budget: slim.mjs) is the list in its order of importance, cut by count
+# and by size so an answer still fits the plugin's socket. controls_more says how many the page has beyond the ones sent.
+WIRE_CONTROLS,WIRE_CHARS=300,110000
+def wire_snapshot(value):
+    cs=value['controls'];keep=size=0
+    for c in cs:
+        size+=len(json.dumps(c,ensure_ascii=False))-len(json.dumps(c.get('selector') or '',ensure_ascii=False)) if isinstance(c,dict) else 20
+        if keep>=WIRE_CONTROLS or (size>WIRE_CHARS and keep>0):break
+        keep+=1
+    total=value.get('total_control_count');beyond=total-len(cs) if type(total) is int and total>len(cs) else 0
+    out={**value,'controls':cs[:keep],'listed':min(value['listed'],keep)}
+    more=(len(cs)-keep)+beyond+(value.get('controls_more') if type(value.get('controls_more')) is int else 0)
+    if more>0:out['controls_more']=more
+    return out
+
 def public_value(value):
     """Private driver selectors stay inside the broker; the model uses snapshot refs."""
+    if isinstance(value,dict) and type(value.get('listed')) is int and isinstance(value.get('controls'),list) and 'total_control_count' in value and 'controls_more' not in value:value=wire_snapshot(value)
     if isinstance(value,dict):return {k:public_value(v) for k,v in value.items() if k!='selector'}
     if isinstance(value,list):return [public_value(v) for v in value]
     return value
@@ -5358,7 +5378,9 @@ class Broker:
                 # 0.59.23: a press that submits, removes or commits on a page longer than a read (see page_unread). Not a plain link
                 # (0.56.3): where it goes is on its card, and no field of the page travels with it.
                 unread=None
-                if big_page:
+                # 0.59.24: with a wide read the server holds the whole page, so nothing is "not read"; a button without a name on
+                # a long page is still not pressed on a guess.
+                if big_page or len(snap['controls'])>120:
                     committing=[e for e in prepared if e['kind'] in ('click','click_xy','key') and (e.get('target_class') or {}).get('class') in ('final','commit','protected') and not plain_link(e)]
                     for e in committing:
                         if e['kind']!='click' or not unnamed(e['control']):continue
@@ -5368,7 +5390,7 @@ class Broker:
                             raise ValueError(UNNAMED%('"'+str(e['control'].get('ref'))+'"'))
                         e['seen_as']=seen_as['what']
                         if not seen_as['exact']:word=None   # the page has moved since that look: the owner sees the card
-                    if committing:unread=page_unread(snap)
+                    if committing and big_page:unread=page_unread(snap)
                 plan={'session_id':s['id'],'url':snap['url'],'title':snap['title'],'expected':digest(snap),'expected_page':page_key(snap['url']),'steps':prepared,**({'relaxed':True} if relax else {}),
                     **({'find':srch['find']} if srch else {}),   # 0.59.0 (S1): the step reads the page with the same search (bound in the plan's hash)
                     **({'page_read':'reused'} if reused is not None else {}),
