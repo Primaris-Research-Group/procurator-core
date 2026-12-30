@@ -42,7 +42,7 @@ Every feature on this site carries the proof level the product's own manual give
 | Chat commands | @COMMANDS@, every one documented in [Commands](../reference/commands.md) |
 | Model tools | @TOOLS@, each declared by one of @CONNECTORS@ [connectors](../reference/connectors.md) with a risk class |
 | Built-in agents | 12, listed in [Built-in agents](../reference/agents.md) |
-| What it never does | Solve CAPTCHAs, sign in to banks or brokerages, or act outside without your approval. See [Principles](../engineering/security-model.md#principles) |
+| What it never does | Solve CAPTCHAs, open a bank or brokerage you have not opened to it, or act outside without your approval. See [Principles](../engineering/security-model.md#principles) |
 
 !!! note "What these pages do not cover"
     PROCURATOR-X (code builds on your own machines), an add-on in its own repository with [its own pages](https://procurator.primaris-research.org/x/) and [user guide](https://procurator.primaris-research.org/x/guide/); and anything still on a development branch, such as the platform kits for patient portals, HR systems and grocery delivery. One design being built is described ahead of its release, and says so: [two agents with shared context](../engineering/two-agents-shared-context.md). Where you would look for one of them, the page says **Not in this release**. The household pages of the setup guide say **Not proven** until a member has been added by following them as written.

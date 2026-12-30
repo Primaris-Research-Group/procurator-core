@@ -1,7 +1,7 @@
 ---
 title: Add-ons and layers
 product: core
-release: 0.58.8
+release: 0.59.14
 status: tested
 audience: engineer
 ---
@@ -15,7 +15,7 @@ PROCURATOR core carries no add-on code. An add-on (PROCURATOR-X today, PROCURATO
 | Field | Meaning |
 |---|---|
 | `id`, `title` | The add-on's name; `id` matches the file name |
-| `requires` | `{"core": ">=0.58.8 <0.59.0", "layer_api": 1}`: the core releases it works with, and the layer interface it was written for. The older form, one release such as `"0.56.1"`, still means exactly that release |
+| `requires` | `{"core": ">=0.59.14 <0.60.0", "layer_api": 1}`: the core releases it works with, and the layer interface it was written for. The older form, one release such as `"0.56.1"`, still means exactly that release |
 | `files` | Every file the add-on owns, relative to the repository root |
 | `connectors` | Connector manifests it ships (its tools, with their risk classes) |
 | `plugin.modules` | Plugin modules, each exporting `addon` with `register`, card lines, boundary lines and manual sections |

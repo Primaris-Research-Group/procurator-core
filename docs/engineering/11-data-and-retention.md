@@ -24,7 +24,7 @@ Everything PROCURATOR keeps about you is on your server or your own computers. T
 | Sources by citation | The text of a case, regulation or statute read by its citation | 180 days | Tested |
 | Handover packs and outside work | What you handed to another AI app, and what it sent back, labelled as outside work | a handoff expires after 30 days (7 or 90 on the dashboard) | Tested |
 | Routines | The saved step and its limits, and a receipt for each run (each press with its checks; never what was typed) | a routine expires after 30 days unless you renew it | Tested |
-| Calls and voicemail | The words spoken (no audio), the summary, who called and when | 365 days | Proven (calls); Not proven (voicemail) |
+| Calls and voicemail | The words spoken (no audio), the summary, who called and when | 365 days | Proven |
 | Service keys and your details for forms | Keys entered on Settings › API keys; phone, address and IDs under Your details for forms | until you remove them; mode-600 files, never shown again, never sent to the model | Tested |
 | Slack sign-ins | Per workspace: its user token, team id, team name and your user name there (Settings › Slack) | until you disconnect; mode-600 files, the token never shown again, never sent to the model. Deleting the app in Slack ends the token | Tested |
 | Vault | Sealed logins, usable only on the computer they were sealed for | until you remove them | Proven |

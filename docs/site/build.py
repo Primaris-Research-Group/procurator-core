@@ -41,7 +41,7 @@ X_REPO_URL = 'https://github.com/Primaris-Research-Group/procurator-x'
 LANDING_PAGES = ('x/index.html', 'x/guide/index.html')
 # The PROCURATOR releases the add-on's current release takes (its RELEASE.json, 'requires'). While this tree's release is
 # outside it, the pages keep their <!--xwait-->...<!--/xwait--> notes, which say so; inside it, the notes are left off.
-X_NEEDS = ((0, 58, 8), (0, 59, 0))   # PROCURATOR-X 0.3.2
+X_NEEDS = ((0, 59, 14), (0, 60, 0))   # PROCURATOR-X 0.3.15
 # The product's public home (landing/home.json) is a GitHub Pages site of its own, built with --landing-only.
 HOME_REDIRECT = (
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>PROCURATOR</title>\n'
@@ -782,6 +782,11 @@ class Build:
                     t = re.sub(r'<!--/?%s-->' % name, '', t)
                 else:
                     t = re.sub(r'<!--%s-->.*?<!--/%s-->' % (name, name), '', t, flags=re.S)
+            # <!--from X.Y.Z-->...<!--/from--> is shown from that release on, <!--until X.Y.Z-->...<!--/until--> before it: what is announced
+            # as the next update turns into "new" with the release itself, with nobody having to edit the page that day.
+            for word, on in (('from', lambda v: here >= v), ('until', lambda v: here < v)):
+                t = re.sub(r'<!--%s (\d+)\.(\d+)\.(\d+)-->(.*?)<!--/%s-->' % (word, word),
+                           lambda m: m.group(4) if on(tuple(int(n) for n in m.groups()[:3])) else '', t, flags=re.S)
             if waitlist:
                 t = t.replace('@WAITLIST_ACTION@', 'https://buttondown.com/api/emails/embed-subscribe/' + waitlist)
             if clips:
@@ -804,7 +809,7 @@ class Build:
                 t = re.sub(r'(href|action)="(?!#|assets/|[a-z][a-z0-9+.-]*:|/|\.)([^"]*)"', lambda m: '%s="%s%s"' % (m.group(1), up, m.group(2)), t)
             if up:
                 t = re.sub(r'((?:src|href|poster)="|url\(")assets/', lambda m: m.group(1) + up + 'assets/', t)
-            left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private|waitlist|clip|analytics|xwait)-->', t)
+            left = re.findall(r'@[A-Z_]+@|<!--/?(?:public|private|waitlist|clip|analytics|xwait|from[^>]*|until[^>]*)-->', t)
             if left:
                 raise SystemExit('landing page %s: unfilled %s' % (page, sorted(set(left))))
             (built / page).parent.mkdir(parents=True, exist_ok=True)

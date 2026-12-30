@@ -27,4 +27,4 @@ Do **not** open a public issue. Report privately: see [Reporting a vulnerability
 
 ## What not to expect
 
-PROCURATOR is an open-source project, not a service. There is no support contract or response time. The project will not solve a website's bot check for you, and it does not support sites on its never-list (banks, brokerages, payment apps); see [Principles](../engineering/security-model.md#principles).
+PROCURATOR is an open-source project, not a service. There is no support contract or response time. The project will not solve a website's bot check for you, and banks, brokerages and payment apps, closed until you open them, are at your own risk; see [Principles](../engineering/security-model.md#principles).
