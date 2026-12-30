@@ -20,3 +20,8 @@
 - 2026-12-30 22:10  Rigor pass 1: 1 finding(s), back to cycles: Review: The new tests fail in the server-side suite run. Check A13 in bin/deploy-tests.py (marked blocker=True) copies only inte
 - 2026-12-30 22:14  r5 asks for a scope change (b3463c6a7b8baa07): integrations/web/test_learning_m0_break.py. Why: may I edit this rigor-pass test so its git and docs/learning cases skip on a copy without them? Until then it fails the server's blocking A13 suite run.
 - 2026-12-30 22:14  Cycle 10 (r5): discarded: added a skip or "only" marker in integrations/web/test_learning_m0.py It asks to change integrations/web/test_learning_m0_break.py too (r5).
+- 2026-12-30 22:25  Paused: the builder was stopped (an update or a restart).
+- 2026-12-30 22:25  Corrected by the owner: the starting tests had timed out on a slow disk, so failing tests were not counted. Measured again: 738 pass. The adversarial tests do not all pass: 7 of 19 fail.
+- 2026-12-30 22:25  Resumed after a builder restart (cycle 10).
+- 2026-12-30 22:27  The owner allowed changes to integrations/web/test_learning_m0_break.py (b3463c6a7b8baa07).
+- 2026-12-30 22:32  Cycle 11 (r5): discarded: added a skip or "only" marker in integrations/web/test_learning_m0.py
