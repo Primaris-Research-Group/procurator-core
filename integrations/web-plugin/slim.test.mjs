@@ -1,6 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {controlLine, slimSnapshot, slimStep, StepMemory, LEGEND} from './slim.mjs';
+import {controlLine, slimSnapshot, slimStep, slimResult, sendable, StepMemory, LEGEND, LEGEND_COMPACT, LEGEND_PACKED, pageLines, setPageLines} from './slim.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const C = (ref, extra = {}) => ({ref, stable_id: Number(ref.slice(1)) + 1, tag: 'div', type: '', role: 'option', name: '', id: 'r' + ref, label: 'Row ' + ref, href: '', form_action: '', disabled: false, checked: false, pressed: null, selected: false, value: '', value_truncated: false, options: [], near: 'Inbox list', ...extra});
 const BOX = {ref: 'e0', stable_id: 1, tag: 'input', type: 'text', role: 'combobox', name: '', id: 'topSearchInput', label: 'Search for email, meetings, files and more.', placeholder: 'Search', combobox: true, expanded: false, href: '', form_action: '', disabled: false, checked: false, pressed: null, selected: false, value: '', value_truncated: false, options: []};
@@ -23,7 +26,7 @@ test('a control is one line with only what is set, and nothing set is lost', () 
 
 test('a page read keeps every field that says something, and is several times smaller', () => {
   const snap = page(55), slim = slimSnapshot(snap);
-  assert.equal(slim.controls.length, 56); assert.equal(slim.controls_format, LEGEND); assert.equal(slim.text, snap.text); assert.deepEqual(slim.readiness, {state: 'ready'});
+  assert.equal(slim.controls.length, 56); assert.equal(slim.controls_format, LEGEND_COMPACT); assert.equal(slimSnapshot(snap, 'classic').controls_format, LEGEND); assert.equal(slim.text, snap.text); assert.deepEqual(slim.readiness, {state: 'ready'});
   assert.ok(!('form_gaps' in slim) && !('controls_truncated' in slim), 'empty lists and false flags are not sent');
   assert.equal(slimSnapshot({...snap, controls_truncated: true, page_errors: ['Enter a date']}).controls_truncated, true);
   const before = JSON.stringify(snap).length, after = JSON.stringify(slim).length;
@@ -77,4 +80,68 @@ test('answers that are not a finished step pass through untouched; a failed step
   assert.deepEqual(failed.result, {ok: false, kind: 'not_dispatched', reason: 'page_changed', error_detail: 'Control changed'}); assert.deepEqual(failed.did, ['click div option "Row e3"']);
   const typed = slimStep({...step(page(3)), plan: {steps: [{kind: 'fill', control: BOX, value: 'Alabama'}, {kind: 'fill', control: BOX, value: '{{owner.phone}}', owner_fact: true}, {kind: 'navigate', url: 'https://outlook.cloud.microsoft/mail/sentitems/?a=1'}]}}, null, 'w');
   assert.deepEqual(typed.did, ['fill input combobox "Search for email, meetings, files and more." = "Alabama"', 'fill input combobox "Search for email, meetings, files and more." = "(owner fact)"', 'navigate outlook.cloud.microsoft/mail/sentitems/?…']);
+});
+
+// ---------- 0.59.24: repeated values once, shorter types and addresses, a wide read shown by size, and the way back ----------
+const F = {form_action: 'https://app.example.com/rubric/save', form: 0};
+const row = (i, base) => [
+  {ref: 'e' + base, tag: 'textarea', type: 'textarea', label: 'Criterion', value: 'Says fact ' + i, ...F},
+  {ref: 'e' + (base + 1), tag: 'select', type: 'select-one', label: 'Weight', value: '5', options: ['Not scored', 'One point', 'Three points', 'Five points'].map(x => ({value: x, label: x})), ...F},
+  {ref: 'e' + (base + 2), tag: 'input', type: 'checkbox', label: 'Required', value: 'on', checked: false, near: i + '. Says fact ' + i + ' of the answer key', ...F},
+  {ref: 'e' + (base + 3), tag: 'button', type: 'button', label: '', icon: 'trash', near: i + '. Says fact ' + i + ' of the answer key', ...F},
+  {ref: 'e' + (base + 4), tag: 'a', type: '', label: 'History', href: 'https://app.example.com/rubric/history/' + i + '?tab=all'}];
+const rubric = (rows, extra = {}) => ({url: 'https://app.example.com/rubric/edit', title: 'Rubric', text: 'Rubric', controls: Array.from({length: rows}, (_, i) => row(i + 1, i * 5)).flat(), ...extra});
+
+test('0.59.24: in a whole list a value an earlier line carries is =eN; types and own-site addresses are short; nothing else changes', () => {
+  const snap = rubric(3), out = sendable(slimSnapshot(snap, 'compact'));
+  assert.equal(out.controls_format, LEGEND_PACKED);
+  assert.deepEqual(out.controls.slice(0, 5), [
+    'e0 textarea "Criterion" = "Says fact 1" sends-to /rubric/save form=0',
+    'e1 select "Weight" = "5" sends-to /rubric/save options: Not scored | One point | Three points | Five points form=0',
+    'e2 input:checkbox "Required" sends-to /rubric/save unchecked near "1. Says fact 1 of the answer key" form=0',
+    'e3 button "" sends-to /rubric/save near =e2 icon="trash" form=0',
+    'e4 a "History" -> /rubric/history/1?…']);
+  assert.equal(out.controls[6], 'e6 select "Weight" = "5" sends-to /rubric/save options: =e1 form=0');
+  assert.match(out.controls[8], /near =e7 /, 'the second row points to its own first line, not to the first row');
+  // every pointer leads back to a line that carries the value in full
+  for (const l of out.controls) for (const m of l.matchAll(/ (near|options:|sends-to) =(e\d+)/g)) assert.ok(out.controls.some(x => x.startsWith(m[2] + ' ') && new RegExp(' ' + m[1].replace(':', ':') + ' (?!=e)').test(x)), l);
+  const classic = slimSnapshot(snap, 'classic');
+  assert.equal(classic.controls[3], 'e3 button:button "" sends-to app.example.com/rubric/save near "1. Says fact 1 of the answer key" icon="trash" form=0', 'the classic way is what it was');
+  assert.equal(sendable(classic), classic); assert.equal(classic.controls_format, LEGEND);
+  assert.ok(JSON.stringify(out.controls).length < 0.75 * JSON.stringify(classic.controls).length);
+  // another website's address keeps its host; a short value is never pointed to; a type that says something stays
+  assert.equal(controlLine({ref: 'e1', tag: 'a', type: '', label: 'Pay', href: 'https://pay.example.net/x'}, false, {seen: new Map(), host: 'app.example.com'}), 'e1 a "Pay" -> pay.example.net/x');
+  assert.equal(controlLine({ref: 'e2', tag: 'button', type: 'submit', label: 'Save'}, false, {seen: null, host: ''}), 'e2 button:submit "Save"');
+  assert.equal(controlLine({ref: 'e3', tag: 'input', type: 'radio', label: 'Yes', value: 'yes', checked: true}, false, {seen: null}), 'e3 input:radio "Yes" = "yes" checked');
+});
+
+test('0.59.24: a list of changes keeps every value in full, and the page after another tool is a whole packed list again', () => {
+  const m = new StepMemory(), a = rubric(3), b = rubric(3); b.controls[3] = {...b.controls[3], disabled: true};
+  const first = slimStep(step(a), m, 'r').result.snapshot, second = slimStep(step(b), m, 'r').result.snapshot;
+  assert.equal(first.controls_format, LEGEND_PACKED); assert.match(first.controls[3], /near =e2/);
+  assert.deepEqual(second.controls_changed, ['e3 button "" sends-to /rubric/save disabled near "1. Says fact 1 of the answer key" icon="trash" form=0']);
+  assert.equal(second.controls_format, LEGEND_COMPACT);
+  assert.match(slimResult({snapshot: a}).snapshot.controls[3], /near =e2/);
+});
+
+test('0.59.24: a wide read is shown by size: the classic list always, more while it stays a tenth under what that list cost before', () => {
+  const snap = rubric(60, {listed: 120, total_control_count: 300, controls_more: 0}), out = sendable(slimSnapshot(snap, 'compact'));
+  const before = JSON.stringify(slimSnapshot({...rubric(24)}, 'classic').controls).length, now = JSON.stringify(out.controls).length;
+  assert.ok(out.controls.length > 130 && out.controls.length < 300, String(out.controls.length));
+  assert.ok(now < before, `${before} → ${now} characters for ${out.controls.length} controls instead of 120`);
+  assert.equal(out.controls_more, 300 - out.controls.length); assert.match(out.controls_more_note, /find/); assert.ok(!('listed' in out));
+  assert.equal(slimSnapshot(snap, 'classic').controls.length, 120, 'the classic way shows the classic list');
+  assert.equal(slimSnapshot(rubric(60, {listed: 300}), 'compact').controls.length, 300, 'nothing to cut');
+  const few = rubric(60, {listed: 290}); assert.equal(slimSnapshot(few, 'compact').controls.length, 290, 'never fewer than the classic list');
+  assert.equal(slimSnapshot(rubric(4, {listed: 20, controls_more: 7}), 'compact').controls_more, 7, 'what the server left out is counted');
+});
+
+test('0.59.24: /pagelines: compact unless the owner chose classic; a broken switch file is compact', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lines-')), file = path.join(dir, 'page-lines.json');
+  assert.equal(pageLines(1, file), 'compact');
+  assert.equal(setPageLines('classic', file), 'classic'); assert.equal(pageLines(2, file), 'classic'); assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  setPageLines('compact', file); assert.equal(pageLines(3, file), 'compact');
+  fs.writeFileSync(file, '{broken'); assert.equal(pageLines(9000, file), 'compact');
+  assert.throws(() => setPageLines('short', file), /compact or \/pagelines classic/);
+  assert.equal(pageLines(Date.now() + 99999), 'compact');
 });
