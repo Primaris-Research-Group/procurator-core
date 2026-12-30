@@ -1,9 +1,9 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 3,
- "kept": "e2f0ac417ec21327cda2dd4907d6fa1f3abe82ee",
- "discarded": 3,
+ "cycle": 4,
+ "kept": "1549820bcd8633bcac7a98a254f4aa83c1c21630",
+ "discarded": 4,
  "clean_passes": 0,
  "goals": [
   {
@@ -69,8 +69,9 @@
    ],
    "depends": [],
    "status": "open",
-   "attempts": 0,
-   "source": "plan"
+   "attempts": 1,
+   "source": "plan",
+   "last_reason": "tests that passed now fail: (the suite timed out)"
   },
   {
    "id": "o3",
