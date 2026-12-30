@@ -13,3 +13,4 @@
 - 2026-12-30 21:34  Owner answered o1: The tests ran out of time because of a slow disk, not your change. That is fixed. Build it again. Make the 120-question report once and share it between your tests. Run only your own tests and the mem
 - 2026-12-30 21:40  Cycle 6 (o1): kept, objective done. Checks 1/4. The 120-question runner is built in `integrations/web/learning_baseline.py`, with tests in `test_learning_m0.py` and `test_learning_m0_adversarial.py`. The main tests share one report.
 - 2026-12-30 21:44  Cycle 7 (o2): kept, objective done. Checks 2/4. The report is now repeatable, and the goal check `g2-02-repeatable.sh` passes; `g1-01-questions.sh` still passes too.
+- 2026-12-30 21:48  Cycle 8 (o3): kept, objective done. Checks 3/4. The report now has a `characterization` section, measured by driving the real `memory.Memory` and `memory.Playbooks` with an invented site. No production file changed.

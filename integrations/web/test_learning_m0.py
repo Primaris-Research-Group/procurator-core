@@ -15,6 +15,7 @@ import unittest
 from unittest import mock
 
 import learning_baseline as L
+import memory as M
 import memory_index as MI
 
 FIELDS = {'id', 'kind', 'language', 'source_language', 'tags', 'expected', 'hits', 'rank', 'reason', 'elapsed_ms'}
@@ -198,6 +199,55 @@ class Repeatable(unittest.TestCase):
                 self.assertEqual(os.path.dirname(os.path.dirname(path)), temp, 'not the owner\'s recall test')
         self.assertEqual(timeless(out['report']), timeless(REPORT))
         self.assertEqual(checkout(), before)
+
+
+class Learner(unittest.TestCase):
+    """The same questions put to Memory and Playbooks here, with another site and other steps than the runner's."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.memory = M.Memory(folder.name + '/learner.sqlite3')
+        self.books = M.Playbooks(self.memory)
+        self.old, self.new = L.journal('Orders', 'Latest', 'Receipt'), L.journal('History', 'Print')
+        for n in range(3):
+            self.assertTrue(self.memory.record('books.example', 'fetch library receipt', self.old, 0, 'R-%d' % n))
+
+    def learn(self, rows, intent='fetch library receipt'):
+        return self.books.learn('books.example', intent, rows)
+
+    def found(self):
+        return self.books.find('books.example', 'fetch library receipt')
+
+    def says(self, key, value):
+        self.assertIs(REPORT['characterization'][key], value, key)
+
+    def test_invalidated_trajectories(self):
+        self.assertEqual(self.memory.invalidate('books.example', 'Latest', 'gone'), 3)
+        self.says('invalidated_trajectories_hinted', self.memory.hints('books.example', 'fetch library receipt') is not None)
+        self.says('invalidated_trajectories_count', self.learn(self.old) is not None)
+
+    def test_demotion_then_relearning(self):
+        pid = self.learn(self.old)
+        for _ in range(REPORT['characterization']['failures_before_demotion']):
+            self.assertFalse(self.found()['demoted'])
+            self.books.note(pid, False)
+        self.assertTrue(self.found()['demoted'])
+        self.learn(self.new)
+        self.says('demotion_survives_relearning', bool(self.found()['demoted']))
+
+    def test_the_latest_trace(self):
+        self.learn(self.old)
+        self.memory.record('books.example', 'fetch library receipt', self.new, 0, 'R-new')
+        self.learn(self.new)
+        self.says('latest_trace_replaces_path', [s['label'] for s in self.found()['steps']] == ['History', 'Print'])
+
+    def test_the_learner_fixtures_are_in_the_digest_and_no_step_is_printed(self):
+        with mock.patch.dict(L.LEARNER, site='elsewhere.example'):
+            self.assertNotEqual(L.fixture_digest(), REPORT['fixture_digest'])
+        printed = json.dumps(REPORT)
+        for value in (L.LEARNER['site'], L.LEARNER['errand'], 'Billing', 'Documents'):
+            self.assertNotIn('"%s"' % value, printed)
 
 
 class Command(unittest.TestCase):

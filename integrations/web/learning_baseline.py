@@ -1,4 +1,4 @@
-"""Learning baseline M0: 120 synthetic questions put to the production memory search.
+"""Learning baseline M0: 120 synthetic questions put to the production memory search, and what today's learner does.
 
     python3 learning_baseline.py --synthetic --json
 
@@ -16,7 +16,30 @@ kind            exact (the source's words), paraphrase (the same language, other
 reason          negative: "unsupported hit" when anything comes back. Otherwise, for a miss, what RecallBench.run says: "not
                 stored", "filtered out" (expired or flagged) or "other words"
 source_sha      the commit of the checkout ("unknown" outside one); code_digest is the SHA-256 of each measured file as it is on disk
-fixture_digest  the SHA-256 of the invented items, the questions and the clock
+fixture_digest  the SHA-256 of the invented items, the questions, the clock and the learner's site, errands and steps
+
+characterization is what memory.Memory and memory.Playbooks do today with one invented site, each case in its own temporary store:
+  runs_before_a_playbook           completed runs of one errand until a playbook exists (null: none after 10)
+  invalidated_trajectories_count   three runs, all retired by invalidate(), still make a playbook
+  invalidated_trajectories_hinted  those retired runs are still offered by hints()
+  playbook_outlives_invalidation   a playbook built before invalidate() is still found and not demoted
+  failures_before_demotion         failed replay steps in a row until the playbook is demoted (null: not after 20)
+  demotion_survives_relearning     a demoted playbook rebuilt from a new completed run stays demoted
+  successes_lift_demotion          100 successful steps noted afterwards lift the demotion
+  latest_trace_replaces_path       one run by another path replaces the path three runs took
+  similar_errand_replaces_path     one run of a different errand that shares words replaces that errand's path
+  trajectory_hints_expire          61 days later the runs are no longer hinted
+  playbook_expires                 a playbook last built a year ago is no longer found
+
+Where it looks wrong (reported, nothing changed here):
+  - Playbooks.learn counts retired trajectories, and invalidate() leaves a built playbook as it is, so a path through a control that
+    got a run stuck can still be offered for replay.
+  - A rebuilt playbook keeps demoted, hits and fails. Nothing clears them, so the "healed" steps are never replayed.
+  - One run is enough to replace a path, and runs still counts the runs that took other paths.
+  - "download invoice portal" and "delete invoice portal" share one playbook.
+  - find() has no age limit, though the trajectories a playbook came from expire after 60 days.
+  - Read from the code, not measured here: after a final action, task_controller.py skips Memory.record for a health session but
+    still calls Playbooks.learn.
 """
 import argparse
 import datetime as dt
@@ -261,6 +284,103 @@ QUESTIONS = {
 }
 
 
+def journal(*labels):
+    """Invented task journal rows, one click per label, with the columns Memory and Playbooks read."""
+    return [{'kind': 'click', 'label': label, 'tag': 'button', 'ctype': None, 'cls': 'routine', 'page_sig': '[]', 'value_key': None}
+            for label in labels]
+
+
+# The learner's invented site. The two errands share two of their three words.
+LEARNER = {'site': 'supplies.example', 'errand': 'download invoice portal', 'similar_errand': 'delete invoice portal',
+           'path': journal('Billing', 'March', 'Download'), 'new_path': journal('Documents', 'Export')}
+
+
+def characterize(folder):
+    """What the production Memory and Playbooks do, one temporary store per case. See the module docstring for each answer."""
+    site, errand, similar = LEARNER['site'], LEARNER['errand'], LEARNER['similar_errand']
+    path, new_path = LEARNER['path'], LEARNER['new_path']
+
+    def store(name, runs=3):
+        m = memory.Memory(os.path.join(folder, 'learner-%s.sqlite3' % name))
+        p = memory.Playbooks(m)
+        for n in range(runs):
+            run(m, 'T-%d' % n, path)
+        return m, p
+
+    def run(m, task, rows, intent=errand):
+        if not m.record(site, intent, rows, 0, task):
+            raise RuntimeError('the learner did not record run %s' % task)
+
+    def retire(m):
+        if m.invalidate(site, path[1]['label'], 'label gone') != 3:
+            raise RuntimeError('invalidate did not retire the three runs')
+
+    def built(p, **kwargs):
+        if p.learn(site, errand, path, **kwargs) is None:
+            raise RuntimeError('three runs made no playbook')
+
+    def takes(p, rows):
+        found = p.find(site, errand)
+        return bool(found) and [s['label'] for s in found['steps']] == [r['label'] for r in rows]
+
+    def demoted(p):
+        return bool((p.find(site, errand) or {}).get('demoted'))
+
+    out = {}
+    m, p = store('first', runs=0)
+    out['runs_before_a_playbook'] = None
+    for n in range(1, 11):
+        run(m, 'T-%d' % n, path)
+        if p.learn(site, errand, path) is not None:
+            out['runs_before_a_playbook'] = n
+            break
+
+    m, p = store('retired')
+    retire(m)
+    out['invalidated_trajectories_count'] = p.learn(site, errand, path) is not None
+    out['invalidated_trajectories_hinted'] = m.hints(site, errand) is not None
+
+    m, p = store('built-then-retired')
+    built(p)
+    retire(m)
+    out['playbook_outlives_invalidation'] = takes(p, path) and not demoted(p)
+
+    m, p = store('demoted')
+    built(p)
+    out['failures_before_demotion'] = None
+    for n in range(1, 21):
+        p.note(p.find(site, errand)['id'], False)
+        if demoted(p):
+            out['failures_before_demotion'] = n
+            break
+    run(m, 'T-new', new_path)
+    p.learn(site, errand, new_path)
+    out['demotion_survives_relearning'] = demoted(p)
+    for _ in range(100):
+        found = p.find(site, errand)
+        if found:
+            p.note(found['id'], True)
+    out['successes_lift_demotion'] = out['demotion_survives_relearning'] and not demoted(p)
+
+    m, p = store('latest')
+    built(p)
+    run(m, 'T-new', new_path)
+    p.learn(site, errand, new_path)
+    out['latest_trace_replaces_path'] = takes(p, new_path)
+
+    m, p = store('similar')
+    built(p)
+    run(m, 'T-other', new_path, similar)
+    p.learn(site, similar, new_path)
+    out['similar_errand_replaces_path'] = takes(p, new_path)
+
+    m, p = store('aged')
+    out['trajectory_hints_expire'] = m.hints(site, errand, now=time.time() + 61 * DAY) is None
+    built(p, now=time.time() - 365 * DAY)
+    out['playbook_expires'] = p.find(site, errand) is None
+    return out
+
+
 def pseudonym(owner, key):
     return '%s-%s' % (owner, hashlib.sha256(key.encode()).hexdigest()[:10])
 
@@ -360,7 +480,7 @@ def code_digest():
 
 
 def fixture_digest():
-    fixtures = {'now': NOW, 'owners': OWNERS, 'questions': QUESTIONS}
+    fixtures = {'now': NOW, 'owners': OWNERS, 'questions': QUESTIONS, 'learner': LEARNER}
     return hashlib.sha256(json.dumps(fixtures, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
@@ -374,8 +494,9 @@ def run_synthetic():
             batch = ask_batch(stores['a'], os.path.join(folder, 'recall-test.json'), numbered[start:start + BATCH])
             batches.append(len(batch))
             cases += batch
+        characterization = characterize(folder)
     return {'schema': SCHEMA, 'source_sha': source_sha(), 'code_digest': code_digest(), 'fixture_digest': fixture_digest(),
-            'options': {'top': TOP, 'batch': BATCH}, 'batches': batches, 'cases': cases}
+            'options': {'top': TOP, 'batch': BATCH}, 'batches': batches, 'cases': cases, 'characterization': characterization}
 
 
 def main(argv=None):

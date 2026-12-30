@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 7,
- "kept": "91df2aed256e42f63886259c54e481c11c840cc9",
+ "cycle": 8,
+ "kept": "68bf3556d2a0c84e5676407a0c6397d69575c499",
  "discarded": 5,
  "clean_passes": 0,
  "goals": [
@@ -37,7 +37,7 @@
   {
    "file": "g3-03-learner.sh",
    "goal": "g3",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g4-04-frozen.sh",
@@ -79,7 +79,7 @@
     "g3"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "plan"
   },

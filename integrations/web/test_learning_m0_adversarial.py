@@ -1,9 +1,11 @@
 """Learning baseline M0 against a broken or changed search: the row says what happened. One question at a time, not all 120."""
 import tempfile
+import time
 import unittest
 from unittest import mock
 
 import learning_baseline as L
+import memory as M
 import memory_bench as MB
 import memory_index as MI
 
@@ -90,6 +92,73 @@ class Rows(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(MI.MemoryIndex, 'put', lambda *a, **k: {'indexed': None}):
             with self.assertRaises(RuntimeError):
                 L.build_store(folder, 'a')
+
+
+class ChangedLearner(unittest.TestCase):
+    """Each answer of the characterization follows the production class: change the learner and the report changes."""
+
+    def characterize(self):
+        with tempfile.TemporaryDirectory() as folder:
+            return L.characterize(folder)
+
+    def after(self, then):
+        """Playbooks.learn followed by then(playbooks, playbook id)."""
+        real = M.Playbooks.learn
+
+        def learn(books, *args, **kwargs):
+            pid = real(books, *args, **kwargs)
+            then(books, pid)
+            return pid
+        return mock.patch.object(M.Playbooks, 'learn', learn)
+
+    def test_a_learner_that_counts_only_valid_runs(self):
+        real = M.Playbooks.learn
+
+        def learn(books, site, intent, rows, now=None):
+            with books.m.db() as db:
+                valid = db.execute('SELECT count(*) FROM trajectories WHERE site=? AND valid=1', (site,)).fetchone()[0]
+            return real(books, site, intent, rows, now) if valid >= 3 else None
+        with mock.patch.object(M.Playbooks, 'learn', learn):
+            self.assertFalse(self.characterize()['invalidated_trajectories_count'])
+
+    def test_a_rebuild_that_lifts_the_demotion(self):
+        def lift(books, pid):
+            with books.m.db() as db:
+                db.execute('UPDATE playbooks SET demoted=0, hits=0, fails=0 WHERE id=?', (pid,))
+        with self.after(lift):
+            out = self.characterize()
+        self.assertEqual((out['failures_before_demotion'], out['demotion_survives_relearning'], out['successes_lift_demotion']),
+                         (5, False, False))
+
+    def test_a_learner_that_keeps_the_first_path(self):
+        real = M.Playbooks.learn
+
+        def learn(books, site, intent, rows, now=None):
+            found = books.find(site, intent)
+            return found['id'] if found else real(books, site, intent, rows, now)
+        with mock.patch.object(M.Playbooks, 'learn', learn):
+            out = self.characterize()
+        self.assertEqual((out['latest_trace_replaces_path'], out['similar_errand_replaces_path']), (False, False))
+
+    def test_a_playbook_that_is_never_demoted(self):
+        with mock.patch.object(M.Playbooks, 'note', lambda *a: None):
+            out = self.characterize()
+        self.assertEqual((out['failures_before_demotion'], out['demotion_survives_relearning'], out['successes_lift_demotion']),
+                         (None, False, False))
+
+    def test_a_playbook_with_an_age_limit(self):
+        real = M.Playbooks.find
+
+        def find(books, site, intent):
+            found = real(books, site, intent)
+            return found if found and found['updated'] > time.time() - M.TTL_DAYS * 86400 else None
+        with mock.patch.object(M.Playbooks, 'find', find):
+            self.assertTrue(self.characterize()['playbook_expires'])
+
+    def test_a_learner_that_does_not_do_its_part_stops_the_run(self):
+        for name, broken in (('record', lambda *a: False), ('invalidate', lambda *a: 0)):
+            with mock.patch.object(M.Memory, name, broken), self.assertRaises(RuntimeError, msg=name):
+                self.characterize()
 
 
 if __name__ == '__main__':
