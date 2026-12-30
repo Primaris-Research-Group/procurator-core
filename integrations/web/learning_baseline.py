@@ -3,25 +3,31 @@
     python3 learning_baseline.py --synthetic --json
 
 Everything here is invented: the owners, their items and the questions. The runner builds one temporary MemoryIndex per owner with a
-fixed clock and asks MemoryIndex.search each question once, in batches of at most 30. A server has one owner, so only owner "a" is
-asked; owner "b" holds some of the same words in a second store that must never answer. The owner's own recall test is never touched.
+fixed clock and asks MemoryIndex.search each question once, in batches of at most 30. The questions that have an answer go through
+RecallBench.run, which says the rank and why it missed; its file is in the same temporary folder. A server has one owner, so only
+owner "a" is asked; owner "b" holds some of the same words in a second store that must never answer. The owner's own recall test is
+never read or written. run_synthetic() returns what --synthetic --json prints; two runs differ only in elapsed_ms.
 
 A row names items by stable pseudonyms, never by their text. A low score is a result, not a fault: the questions are not tuned to
 the search, and the search is not tuned to the questions.
 
 kind            exact (the source's words), paraphrase (the same language, other words), cross_language (English asked of a Spanish
                 source or the reverse), negative (nothing this owner's memory may answer with)
-reason          negative: "unsupported hit" when anything comes back. Otherwise, for a miss, what RecallBench.classify says: "not
+reason          negative: "unsupported hit" when anything comes back. Otherwise, for a miss, what RecallBench.run says: "not
                 stored", "filtered out" (expired or flagged) or "other words"
+source_sha      the commit of the checkout ("unknown" outside one); code_digest is the SHA-256 of each measured file as it is on disk
+fixture_digest  the SHA-256 of the invented items, the questions and the clock
 """
 import argparse
 import datetime as dt
 import hashlib
 import json
 import os
+import subprocess
 import tempfile
 import time
 
+import memory
 import memory_bench
 import memory_index
 
@@ -31,6 +37,7 @@ DAY = 86400
 TOP = 5
 BATCH = 30
 KINDS = ('exact', 'paraphrase', 'cross_language', 'negative')
+MEASURED = (memory, memory_index, memory_bench)
 
 
 def item(key, language, source, title, text, age=10, matter=None, expires=None, was=None):
@@ -276,29 +283,85 @@ def build_store(folder, owner):
     return ix
 
 
-def ask(ix, bench, case_id, kind, question):
-    """One question to the production search, as one complete row."""
-    started = time.perf_counter()
-    found = ix.search(question['q'], matter=question['matter'], limit=TOP)['hits']
-    elapsed = (time.perf_counter() - started) * 1000
+class Recorder:
+    """The index RecallBench is given: the store's own search and database, keeping what each search answered and how long it took."""
+
+    def __init__(self, ix):
+        self.ix, self.db, self.asked = ix, ix.db, {}
+
+    def search(self, query, source=None, matter=None, limit=TOP):
+        narrowed = {'source': source} if source else {}
+        started = time.perf_counter()
+        found = self.ix.search(query, matter=matter, limit=limit, **narrowed)['hits']
+        self.asked[query] = (found, (time.perf_counter() - started) * 1000)
+        return {'hits': found}
+
+
+def ask_batch(ix, bench_path, entries):
+    """(case_id, kind, question) entries, at most BATCH, as complete rows. Those with an answer go through RecallBench.run; a
+    negative has nothing for it to find and is searched directly."""
+    recorder = Recorder(ix)
+    by_key = {it['key']: it for it in OWNER_A}
     mine = {(it['source'], it['key']): pseudonym('a', it['key']) for it in OWNER_A}
-    hits = []
-    for h in found[:TOP]:
-        name = mine.get((h.get('source'), h.get('ref')))
-        if name is None:
-            raise RuntimeError('%s: the search returned an item this owner does not hold' % case_id)
-        hits.append(name)
-    key = question['expected']
-    source = next((it for it in OWNER_A if it['key'] == key), None)
-    expected = pseudonym('a', key) if key else None
-    rank = hits.index(expected) + 1 if expected in hits else None
-    if kind == 'negative':
-        reason = 'unsupported hit' if hits else None
-    else:
-        reason = None if rank else bench.classify({'expect': {'source': source['source'], 'ref': key}})
-    return {'id': case_id, 'kind': kind, 'language': question['language'], 'source_language': source['language'] if source else None,
-            'tags': list(question['tags']), 'expected': expected, 'hits': hits, 'rank': rank, 'reason': reason,
-            'elapsed_ms': round(elapsed, 3)}
+    answered = [(case_id, question) for case_id, kind, question in entries if kind != 'negative']
+    judged = {}
+    if answered:
+        bench = memory_bench.RecallBench(recorder, bench_path, now=ix.now)
+        bench.set_questions([{'q': question['q'], 'matter': question['matter'],
+                              'expect': {'source': by_key[question['expected']]['source'], 'ref': question['expected']}}
+                             for _, question in answered])
+        judged = {case_id: row for (case_id, _), row in zip(answered, bench.run()['rows'])}
+    rows = []
+    for case_id, kind, question in entries:
+        if kind == 'negative':
+            recorder.search(question['q'], matter=question['matter'])
+        if question['q'] not in recorder.asked:     # RecallBench.run turns a search that raised into a miss
+            raise RuntimeError('%s: the search did not answer' % case_id)
+        found, elapsed = recorder.asked[question['q']]
+        hits = []
+        for h in found[:TOP]:
+            name = mine.get((h.get('source'), h.get('ref')))
+            if name is None:
+                raise RuntimeError('%s: the search returned an item this owner does not hold' % case_id)
+            hits.append(name)
+        key = question['expected']
+        if kind == 'negative':
+            rank, reason = None, 'unsupported hit' if hits else None
+        else:
+            rank, reason = judged[case_id]['rank'], judged[case_id]['miss']
+        rows.append({'id': case_id, 'kind': kind, 'language': question['language'],
+                     'source_language': by_key[key]['language'] if key else None, 'tags': list(question['tags']),
+                     'expected': pseudonym('a', key) if key else None, 'hits': hits, 'rank': rank, 'reason': reason,
+                     'elapsed_ms': round(elapsed, 3)})
+    return rows
+
+
+def ask(ix, bench, case_id, kind, question):
+    """One question as one row, with the recall test file of bench."""
+    return ask_batch(ix, bench.path, [(case_id, kind, question)])[0]
+
+
+def source_sha():
+    """The commit the checkout is at, or "unknown". Reads only."""
+    try:
+        done = subprocess.run(['git', 'rev-parse', '--verify', 'HEAD'], cwd=os.path.dirname(os.path.abspath(__file__)),
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return 'unknown'
+    return done.stdout.strip() if done.returncode == 0 else 'unknown'
+
+
+def code_digest():
+    out = {}
+    for module in MEASURED:
+        with open(module.__file__, 'rb') as f:
+            out[os.path.basename(module.__file__)] = hashlib.sha256(f.read()).hexdigest()
+    return out
+
+
+def fixture_digest():
+    fixtures = {'now': NOW, 'owners': OWNERS, 'questions': QUESTIONS}
+    return hashlib.sha256(json.dumps(fixtures, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
 def run_synthetic():
@@ -307,12 +370,12 @@ def run_synthetic():
     cases, batches = [], []
     with tempfile.TemporaryDirectory(prefix='learning-m0-') as folder:
         stores = {owner: build_store(folder, owner) for owner in OWNERS}
-        bench = memory_bench.RecallBench(stores['a'], os.path.join(folder, 'recall-test.json'), now=clock)
         for start in range(0, len(numbered), BATCH):
-            batch = [ask(stores['a'], bench, *entry) for entry in numbered[start:start + BATCH]]
+            batch = ask_batch(stores['a'], os.path.join(folder, 'recall-test.json'), numbered[start:start + BATCH])
             batches.append(len(batch))
             cases += batch
-    return {'schema': SCHEMA, 'options': {'top': TOP, 'batch': BATCH}, 'batches': batches, 'cases': cases}
+    return {'schema': SCHEMA, 'source_sha': source_sha(), 'code_digest': code_digest(), 'fixture_digest': fixture_digest(),
+            'options': {'top': TOP, 'batch': BATCH}, 'batches': batches, 'cases': cases}
 
 
 def main(argv=None):

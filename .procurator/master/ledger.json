@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 6,
- "kept": "3860b6d451591ff449ce23a52d7a417dbb9d4f79",
+ "cycle": 7,
+ "kept": "91df2aed256e42f63886259c54e481c11c840cc9",
  "discarded": 5,
  "clean_passes": 0,
  "goals": [
@@ -32,7 +32,7 @@
   {
    "file": "g2-02-repeatable.sh",
    "goal": "g2",
-   "passing": false
+   "passing": true
   },
   {
    "file": "g3-03-learner.sh",
@@ -67,10 +67,9 @@
     "g2"
    ],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 2,
-   "source": "plan",
-   "last_reason": "ran past 25 minutes"
+   "source": "plan"
   },
   {
    "id": "o3",

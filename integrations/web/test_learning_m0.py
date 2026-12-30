@@ -3,9 +3,13 @@
 No test asks for a score beyond a positive control, so a better search does not break the suite."""
 import collections
 import contextlib
+import hashlib
 import io
 import json
+import os
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -144,6 +148,56 @@ class Fixtures(unittest.TestCase):
                 self.assertNotIn(L.pseudonym('a', it['key']), x['hits'], x['id'])
         hit = self.stores['a'].search('cordless drill set', limit=5)['hits'][0]
         self.assertEqual((hit['ref'], hit.get('stale')), ('drill', True))
+
+
+# Run in a fresh process: the report, and what RecallBench.run was given each time it ran.
+COUNTED = """
+import json, memory_bench as MB
+import learning_baseline as L
+runs, real = [], MB.RecallBench.run
+def run(bench):
+    runs.append([len(bench.load()['questions']), bench.path])
+    return real(bench)
+MB.RecallBench.run = run
+print(json.dumps({'report': L.run_synthetic(), 'runs': runs}))
+"""
+WEB = os.path.dirname(os.path.abspath(L.__file__))
+
+
+def timeless(report):
+    return dict(report, cases=[{k: v for k, v in x.items() if k != 'elapsed_ms'} for x in report['cases']])
+
+
+def checkout():
+    return subprocess.run(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=WEB, capture_output=True, text=True,
+                          check=True).stdout
+
+
+class Repeatable(unittest.TestCase):
+    def test_the_report_names_the_commit_the_measured_files_and_the_fixtures(self):
+        head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=WEB, capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(REPORT['source_sha'], head)
+        for name in ('memory.py', 'memory_index.py', 'memory_bench.py'):
+            with open(os.path.join(WEB, name), 'rb') as f:
+                self.assertEqual(REPORT['code_digest'][name], hashlib.sha256(f.read()).hexdigest(), name)
+        self.assertEqual(len(REPORT['code_digest']), 3)
+        self.assertRegex(REPORT['fixture_digest'], r'^[0-9a-f]{64}$')
+        with mock.patch.object(L, 'NOW', L.NOW + 1):
+            self.assertNotEqual(L.fixture_digest(), REPORT['fixture_digest'])
+
+    def test_a_fresh_process_gives_the_same_report_and_writes_only_in_its_temporary_folder(self):
+        before = checkout()
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as temp:
+            env = dict(os.environ, PYTHONHASHSEED='7', TZ='Asia/Tokyo', HOME=home, TMPDIR=temp, PROCURATOR_NO_KEYS='1')
+            done = subprocess.run([sys.executable, '-B', '-c', COUNTED], cwd=WEB, env=env, capture_output=True, text=True, timeout=240)
+            self.assertEqual(done.returncode, 0, done.stderr[-1500:])
+            out = json.loads(done.stdout)
+            self.assertEqual((os.listdir(home), os.listdir(temp)), ([], []))
+            self.assertEqual([n for n, _ in out['runs']], [30, 30, 30], 'the 90 answered questions, in batches of 30')
+            for _, path in out['runs']:
+                self.assertEqual(os.path.dirname(os.path.dirname(path)), temp, 'not the owner\'s recall test')
+        self.assertEqual(timeless(out['report']), timeless(REPORT))
+        self.assertEqual(checkout(), before)
 
 
 class Command(unittest.TestCase):

@@ -62,6 +62,30 @@ class Rows(unittest.TestCase):
         row = self.ask()
         self.assertEqual((row['rank'], row['reason']), (None, 'filtered out'))
 
+    def test_a_changed_recall_bench_changes_the_row(self):
+        with returns(('task', 'roof')), mock.patch.object(MB.RecallBench, 'found', lambda *a: None):
+            row = self.ask()
+        self.assertEqual((len(row['hits']), row['rank'], row['reason']), (1, None, 'other words'))
+
+    def test_a_search_that_fails_stops_the_run_and_is_not_counted_as_a_miss(self):
+        with mock.patch.object(MI.MemoryIndex, 'search', side_effect=OSError('disk')):
+            with self.assertRaises(RuntimeError):
+                self.ask()
+            with self.assertRaises(OSError):
+                self.ask('negative', NOTHING_THERE)
+
+    def test_a_replaced_index_class_is_the_one_that_is_built(self):
+        class Silent(MI.MemoryIndex):
+            def search(self, *a, **k):
+                return {'hits': []}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(MI, 'MemoryIndex', Silent):
+            self.assertIsInstance(L.build_store(folder, 'a'), Silent)
+
+    def test_outside_a_checkout_the_commit_is_unknown(self):
+        for broken in ({'side_effect': OSError('no git')}, {'return_value': mock.Mock(returncode=128, stdout='')}):
+            with mock.patch.object(L.subprocess, 'run', **broken):
+                self.assertEqual(L.source_sha(), 'unknown')
+
     def test_a_fixture_the_index_refuses_is_an_error(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(MI.MemoryIndex, 'put', lambda *a, **k: {'indexed': None}):
             with self.assertRaises(RuntimeError):
