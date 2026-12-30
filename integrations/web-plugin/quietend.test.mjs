@@ -77,3 +77,27 @@ test('0.59.21: a turn PROCURATOR started itself that did nothing and said nothin
   await d.sent(OTHER); assert.match(d.calls[0][1].text, /What ran: task step/);
   const o = rig(); o.hooks.before_dispatch({ content: 'hello?' }, CTX); o.start('r9'); await o.sent(OTHER); assert.equal(o.calls[0][1].text, closing(undefined), 'his own message with no answer is still told');
 });
+
+// 0.59.24 (Dec 30, the owner: a task card at 1:49 PM and, in the same minute, "I ended that reply without an answer. Please send it again.").
+// A reply was "the same reply" for four minutes counted from its FIRST model call. Work on a page before the card often takes longer;
+// the gateway then asked the wordless model again under a new run id, that counted as a new reply, and the card was forgotten.
+test('0.59.24: a reply that worked for more than four minutes before its card is still the same reply when the gateway asks again', async () => {
+  let clock = 1_000_000; const hooks = {}, calls = [];
+  registerQuietEnd({ on: (n, f) => { hooks[n] = f; } }, { state: new QuietEnd({ now: () => clock }), call: async (...a) => { calls.push(a); return { ok: true }; } });
+  const sent = content => hooks.message_sent({ to: 'telegram:' + OWNER, content, success: true, messageId: '4711' }, { channelId: 'telegram', sessionKey: KEY });
+  hooks.before_dispatch({ content: 'fill in the contact form' }, CTX);
+  hooks.before_prompt_build({ runId: 'r1' }, CTX);
+  clock += 3 * 60000; hooks.after_tool_call({ toolName: 'web_browser_snapshot', result: { content: [] } }, CTX); hooks.before_prompt_build({ runId: 'r1' }, CTX);
+  clock += 3 * 60000; hooks.after_tool_call({ toolName: 'web_task_review', result: card }, CTX);                  // the card, six minutes in
+  clock += 5000; hooks.before_prompt_build({ runId: 'r1:finalize-1' }, CTX); hooks.before_prompt_build({ runId: undefined }, CTX);
+  await sent(OTHER);
+  assert.deepEqual(calls, [['chat_line', { message_id: '4711' }, true]], 'taken out: the card is the answer');
+});
+test('0.59.24: a reply long after the last one, with no message of the owner between, is a new reply', async () => {
+  let clock = 1_000_000; const hooks = {}, calls = [];
+  registerQuietEnd({ on: (n, f) => { hooks[n] = f; } }, { state: new QuietEnd({ now: () => clock }), call: async (...a) => { calls.push(a); return { ok: true }; } });
+  hooks.before_prompt_build({ runId: 'r1' }, CTX); hooks.after_tool_call({ toolName: 'web_task_review', result: card }, CTX);
+  clock += 11 * 60000; hooks.before_prompt_build({ runId: 'r2' }, CTX);
+  await hooks.message_sent({ to: 'telegram:' + OWNER, content: OTHER, success: true, messageId: '4712' }, { channelId: 'telegram', sessionKey: KEY });
+  assert.equal(calls[0][1].text, closing(undefined));
+});

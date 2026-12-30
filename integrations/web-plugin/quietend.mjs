@@ -18,6 +18,9 @@
 //   · A model that ends without words is asked again by the gateway ("settled-turn finalization … attempts=2/2"), and each asking
 //     builds the prompt anew. This module took that for a new reply and forgot that the card had gone out. A reply now keeps what the
 //     askings before it did, until the owner writes again.
+//   0.59.24 (Dec 30, a task card and the line in the same minute, on work that had taken longer): "the same reply" was four minutes
+//   counted from the reply's FIRST model call, so a reply that worked on a page for longer before its card was forgotten when the
+//   gateway asked again. The four minutes now count from the reply's last model call or tool.
 //   · A turn PROCURATOR started itself (a wake after an approval, runId "procurator-run:…") that does nothing and says nothing has
 //     nothing to report, and nobody to "send it again": its line is taken out.
 import {sessionKind} from './recall.mjs';
@@ -49,7 +52,7 @@ export class QuietEnd {
   asked(key) { if (key) { this.fresh.add(key); if (this.fresh.size > 50) this.fresh.delete(this.fresh.values().next().value); } }        // session key -> the reply in progress, or the last one
   start(key, runId = null) {
     const t = this.turns.get(key);
-    if (t && runId && t.runId === runId) return t;                                       // the same reply's next model call
+    if (t && runId && t.runId === runId) { t.at = this.now(); return t; }                // the same reply's next model call (0.59.24: and it is still at work)
     // The same reply asked again by the gateway (no message of the owner in between): what it did so far stays known.
     const same = t && !this.fresh.has(key) && this.now() - t.at < SAME_REPLY_MS && !(OWN_RUN.test(String(runId || '')) && !OWN_RUN.test(String(t.runId || '')));
     this.fresh.delete(key);
@@ -60,6 +63,7 @@ export class QuietEnd {
   }
   tool(key, name, result, failed = false) {
     const t = this.turns.get(key) || this.start(key);
+    t.at = this.now();                                                                   // 0.59.24: a reply is counted from its last step, not its first
     if (failed) return t;
     const said = textOf(result).slice(0, 200000);
     if (REACHED.test(said) || (name === FILE && /"sent"\s*:\s*true/.test(said))) t.reached = true;
