@@ -1,9 +1,9 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 9,
- "kept": "4d90d1206b09a06f1643d53df2ea4ee20bc003a7",
- "discarded": 5,
+ "cycle": 10,
+ "kept": "54b9ae782005aa80ffd07a6f9aa6de235224407e",
+ "discarded": 6,
  "clean_passes": 0,
  "goals": [
   {
@@ -99,11 +99,19 @@
    "id": "r5",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "parked",
    "attempts": 0,
    "source": "rigor",
    "title": "Review: The new tests fail in the server-side suite run. Check A13 in bin/deploy-tests.py (marked blocker=True) copies only inte",
-   "detail": "integrations/web/test_learning_m0.py: The new tests fail in the server-side suite run. Check A13 in bin/deploy-tests.py (marked blocker=True) copies only integrations/web and integrations/web-plugin into a temporary folder, adds an optional test archive, and runs testrun.py there. That copy has no .git, so `git rev-parse HEAD` and `git status`, both called with check=True, raise CalledProcessError in both Repeatable tests. It also has no docs/learning unless the archive, whose contents are not in this repository, happens to supply i"
+   "detail": "integrations/web/test_learning_m0.py: The new tests fail in the server-side suite run. Check A13 in bin/deploy-tests.py (marked blocker=True) copies only integrations/web and integrations/web-plugin into a temporary folder, adds an optional test archive, and runs testrun.py there. That copy has no .git, so `git rev-parse HEAD` and `git status`, both called with check=True, raise CalledProcessError in both Repeatable tests. It also has no docs/learning unless the archive, whose contents are not in this repository, happens to supply i",
+   "scope": {
+    "paths": [
+     "integrations/web/test_learning_m0_break.py"
+    ],
+    "digest": "b3463c6a7b8baa07",
+    "reason": "may I edit this rigor-pass test so its git and docs/learning cases skip on a copy without them? Until then it fails the server's blocking A13 suite run."
+   },
+   "question": "It asks to change files outside the plan. To allow exactly these, /masterapprove fbd2ddff50be305d b3463c6a7b8baa07   Files: integrations/web/test_learning_m0_break.py. Why: may I edit this rigor-pass test so its git and docs/learning cases skip on a copy without them? Until then it fails the server's blocking A13 suite run."
   }
  ]
 }
