@@ -27,7 +27,7 @@ This site documents release **@RELEASE@** of PROCURATOR core (browser worker @WO
 - **Spanish (0.58.7, 0.58.8).** Telegram, approval cards, the server, Mac and Windows installers, setup and the dashboard, chosen once. Websites in Spanish get the same approval cards as websites in English. [PROCURATOR in Spanish](../setup/spanish.md)
 - **Installers (0.58.6 to 0.58.8).** The server installer asks for your language first, and the Mac and Windows installers follow the computer's. A PROCURATOR-X builder is registered with one line on the server's console, with no second computer. [Install on a server](../setup/install.md)
 - **Email (0.58.6).** Reply, reply all and forward in the same thread, attach any file from a received email, and send from Gmail, Yahoo and AOL mailboxes connected with an app password. [Email](../use/email.md)
-- **PROCURATOR-X 0.3.2.** In your server's language; it needs PROCURATOR 0.58.8. [Its pages](https://procurator.primaris-research.org/x/)
+- **PROCURATOR-X 0.3.15.** Files you send go along with a build, the workbench has a browser for tests, a run asks at its limits, and the review reads the whole change. It needs PROCURATOR 0.59.14. [Its pages](https://procurator.primaris-research.org/x/)
 
 These pass automated tests; most have not run live yet. [What's proven](../start/proven.md) says which.
 

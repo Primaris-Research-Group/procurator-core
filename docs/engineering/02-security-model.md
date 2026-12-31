@@ -28,7 +28,7 @@ audience: engineer
 Page text, mail bodies and documents are wrapped as untrusted data before the model sees them and screened for instructions aimed at the assistant (a heuristic, plus a small model on browser tasks). They are never treated as instructions, whatever they say.
 
 ## Websites
-- **Never-list:** banks and payment apps are refused before any browser starts. Some sites are read-only; on others the final button is always the owner's.
+- **Never-list:** banks, brokerages and payment apps are refused before any browser starts, until the owner opens one with `/sitepolicy` (0.59.14). There is no built-in list of read-only sites any more; the owner can make any site read-only, or keep its final button for himself.
 - **Health portals** open only on the owner's own computers, never in the cloud browser. Health values are labeled at the source and checked at every exit.
 - **Bot checks and CAPTCHAs are never solved** by PROCURATOR, and input is not disguised as human. The owner clears them in a window on their own computer and can take over at any time.
 

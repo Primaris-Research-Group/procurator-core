@@ -24,19 +24,32 @@ What is planned, in the open. Nothing here is a promise or a date; each item mov
 | Email: reply, reply all and forward in the thread, any file from a received email, sending from app-password mailboxes; long Google Docs corrected in place; PROCURATOR-X builders registered from the server's console | 0.58.6 |
 | Spanish: Telegram, approval cards, the installers, setup and the dashboard; the approval rules read websites in Spanish | 0.58.7, 0.58.8 |
 
+## Shipped in 0.59 (December 2026)
+
+| Item | Release |
+|---|---|
+| Faster browsing; Outlook messages written in one step | 0.59.0 |
+| Calls and voicemail turned on from the dashboard, orders by phone, calls in Spanish; one Google sign-in for a new server | 0.59.1 |
+| What stopped the first new owners on their own servers, in the installers, setup and email | 0.59.2, 0.59.3 |
+| A Windows PC that answers to its name; order pages; the vault past dead sign-in links | 0.59.7 |
+| Source files and archives sent in the chat are read, and can go along with a code build | 0.59.8 |
+| The assistant does the work in the chat; $0.50 a reply, then "continue" or "assign an agent"; six tasks at once; failures with a code | 0.59.11 |
+| "Continue as", every website open, no price limits, cookie banners, any file into the chat, Slack read only | 0.59.14 |
+
 ## Next
 
 | Area | Item |
 |---|---|
+| Release | **0.59.15 to 0.59.23, built and tested, in [an open pull request](https://github.com/Primaris-Research-Group/procurator-core/pull/27):** long reviews in parts, downloads into the library, Chrome's own questions as buttons, icloud.com in your own browser, no lock after an unanswered press, an approval that is always answered, `/cards word` |
+| Memory | **A baseline of what memory finds today,** in English and Spanish, before anything about it changes; then procedures learned from verified errands, as suggestions that never approve anything |
 | Agents | **Two agents with shared context:** your chat stays as it is, PROCURATOR-X becomes a second agent for engineering work, each master run gets its own conversation, and they share your decisions. Being built in open pull requests for PROCURATOR-X 0.4 ([the design](engineering/22-two-agents-shared-context.md)) |
 | Languages | A fluent reviewer's pass over the Spanish, and the parts still in English ([the list](setup/spanish.md#still-in-english)) |
 | Setup | Signed and notarized installers for Mac and Windows |
 | Setup | An **Update** button and `procurator upgrade`, `backup`, `rollback` |
-| Setup | Turning phone calls on for the first time from the dashboard, and a test-call button |
 | Setup | A support bundle: one file with the versions and logs a helper needs, with your data left out |
-| Proof | The installers and the Setup guide run by other people on new servers and new computers |
+| Proof | A new server set up from the guide alone, without the maintainer beside it |
 | Proof | The rerun of the live browsing benchmark after the browsing rework, published either way |
-| Proof | First live runs of Routines, Handover and voicemail |
+| Proof | First live runs of Routines, and of Handover with Claude and ChatGPT |
 
 ## Later
 
@@ -44,8 +57,8 @@ What is planned, in the open. Nothing here is a promise or a date; each item mov
 |---|---|
 | Households | A household layer on the admin's server: add a member in one step, upgrades in order, spend and health in one place |
 | Browsing | Platform kits beyond Salesforce (patient portals, HR systems) |
-| Editions | PROCURATOR-X ([Preview 1](https://procurator.primaris-research.org/x/), in its own repository): its first live runs on tester boxes, then its lab; the add-on API v1 |
+| Editions | PROCURATOR-X ([Preview 1](https://procurator.primaris-research.org/x/), in its own repository): master runs that end verified, then its lab inside a run; the add-on API v1 |
 | Setup | An app that rents and sets up the server for you |
 | Accounts | Google's verification of a shared sign-in client, so a new server needs no Google Cloud project |
-| Channels | Slack or Teams as additional owner channels |
+| Channels | Slack or Teams as additional owner channels (reading Slack is in 0.59.14) |
 | Security | An independent audit. The internal review's open items are in [Known security gaps](engineering/12-known-security-gaps.md) |

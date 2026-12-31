@@ -123,6 +123,25 @@ class XPagesTest(unittest.TestCase):
         self.assertIn('id="x"', t)
         self.assertNotIn('Public after its first real code tests', t)
 
+    def test_the_next_update_becomes_new_with_its_release(self):
+        # What PR 27 holds is announced as built and not released, and turns into "New in" by itself the day 0.59.23 is the release.
+        for release, released in (('0.59.14', False), ('0.59.22', False), ('0.59.23', True), ('0.60.0', True)):
+            built = Path(tempfile.mkdtemp())
+            (built / 'assets').mkdir()
+            b = build.Build(str(ROOT), False)
+            b.release = release
+            b.landing(built)
+            t = (built / 'index.html').read_text()
+            self.assertEqual('New in 0.59.15 to 0.59.23' in t, released, release)
+            self.assertEqual('In the next update' in t, not released, release)
+            self.assertNotRegex(t, r'<!--/?(from|until)')
+
+    def test_x_page_lists_its_live_runs_with_their_dates(self):
+        t = (self.out / 'x/index.html').read_text()
+        live = t[t.index('id="live"'):t.index('<!-- end of the live runs -->')]
+        self.assertGreaterEqual(len(re.findall(r'>Dec \d+', live)), 4)
+        self.assertIn('None has ended verified yet', live)     # change it with the first run that does, and not before
+
     def test_x_pages_carry_no_proof_level(self):
         # The landing page's proof chips (Proven, Partly proven, Tested) are for features with a recorded run. X's pages
         # say on or off; a proof level goes on them only with a recorded live run, and then this test changes with it.
@@ -131,9 +150,9 @@ class XPagesTest(unittest.TestCase):
             self.assertEqual(re.findall(r'>\s*(Proven|Partly proven|Tested)\s*<', t), [], page)
 
     def test_pages_say_so_while_this_release_is_outside_the_add_ons_range(self):
-        # PROCURATOR-X 0.3.2 takes >=0.58.8 <0.59.0 (build.X_NEEDS); 0.58.7 is outside it now.
-        note = 'or newer, below 0.59: the current release is'
-        for release, shown in (('0.58.3', True), ('0.58.6', True), ('0.58.7', True), ('0.58.8', False), ('0.58.9', False), ('0.59.0', True)):
+        # PROCURATOR-X 0.3.15 takes >=0.59.14 <0.60.0 (build.X_NEEDS); 0.59.13 is outside it now.
+        note = 'or newer, below 0.60: the current release is'
+        for release, shown in (('0.58.8', True), ('0.59.0', True), ('0.59.13', True), ('0.59.14', False), ('0.59.23', False), ('0.60.0', True)):
             built = Path(tempfile.mkdtemp())
             (built / 'assets').mkdir()
             b = build.Build(str(ROOT), False)
@@ -152,7 +171,7 @@ class XPagesTest(unittest.TestCase):
         t = (self.out / 'x/index.html').read_text()
         section = t[t.index('<section id="agents"'):t.index('<section id="catalog"')]
         self.assertIn('not released', section)
-        self.assertIn('None of these commands work in 0.3.2', section)
+        self.assertIn('None of these commands work in 0.3.15', section)
         for command in ('/xrun', '/shared'):
             self.assertNotIn(command, t.replace(section, ''), command)
             for page in ('index.html', 'x/guide/index.html'):

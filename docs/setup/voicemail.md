@@ -2,14 +2,14 @@
 title: Voicemail for your cell phone
 product: core
 release: 0.57.5
-status: not proven
+status: proven
 audience: owner
 ---
 # Voicemail for your cell phone
 
 When you don't pick up, your carrier sends the call to the assistant's phone line instead of to your carrier's voicemail. The assistant answers as your voicemail, takes the message, and sends it to you in your chat. People keep calling your normal number; they never see the assistant's.
 
-**Status: not proven.** Voicemail (voice 0.9.0) passes its automated tests; the first live calls on the maintainer's box are pending. Expect corrections.
+**Status: proven.** Live on a new owner's server with a Verizon phone on December 23, and set up on a second one on December 25. Other carriers have not been recorded yet.
 
 ## What the caller hears
 
