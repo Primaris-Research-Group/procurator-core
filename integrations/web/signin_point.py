@@ -424,7 +424,10 @@ class Point:
 
     def offer(self, rid, e):
         """The first picture, for his approval: the address, the numbered places, his passkey."""
-        v, r, page = self.v, self.v._req(rid), self.page(rid)
+        v, r = self.v, self.v._req(rid)
+        if r['state'] != 'surveying':
+            return                                         # declined or stopped while the picture was looked at
+        page = self.page(rid)
         origin = page['origin']
         saved = json.loads(e['origins'])
         if not re.fullmatch(r'[A-Za-z0-9_-]{20,100}', page['nonce']) or not page['expires'] or not ORIGIN.match(origin) or (origin not in saved and not page['off_list']):
@@ -544,6 +547,15 @@ class Point:
             check_blob(extras, r['entry'], r['machine'], ('extras',), rid)
         return r, p, extras
 
+    def _claim(self, rid, states, **kw):
+        """From waiting to working, once: two taps, or a tap and a decline, cannot both go through."""
+        v = self.v
+        with v.lock, v.db() as db:
+            n = db.execute("UPDATE requests SET state='filling',message='',touched=?%s WHERE id=? AND state IN (%s)" % (''.join(',%s=?' % k for k in kw), ','.join("'%s'" % s for s in states)),
+                           (v.now(), *kw.values(), rid)).rowcount
+        if not n:
+            raise ValueError('This sign-in is no longer waiting for approval (%s).' % v._req(rid)['state'].replace('_', ' '))
+
     def _request(self, r, p, blob):
         from signin_vault import sha
         return point_request(r['id'], r['entry'], r['machine'], p['origin'], p['nonce'], p['expires'], sha(blob), p['sha'], p['marks'], sha)
@@ -566,7 +578,7 @@ class Point:
         if proof['binding'] != {'request': rid, 'sha': sha(self._request(r, p, blob))}:
             raise ValueError('That passkey confirmation was for a different sign-in, picture or place. Nothing was typed.')
         first = p['stage'] == 'first'
-        self.v._set(rid, state='filling', cred_id=proof['cred_id'], message='', **({'approved': self.v.now()} if first else {}))
+        self._claim(rid, ('waiting_owner', 'needs_ok'), cred_id=proof['cred_id'], **({'approved': self.v.now()} if first else {}))
         self.v.log('approved' if first else 'approved_next', r=self.v._req(rid))
         return self._do(rid, p, 'point_fill' if first else 'point_next', sealed=blob, assertion={'credential_id': body.get('credential_id'), 'response': body.get('response')}, **({'extras': extras} if extras else {}))
 
@@ -575,13 +587,13 @@ class Point:
         r, p, extras = self._ready(rid, body, ('needs_ok',))
         if self.needs_passkey(p):
             raise ValueError('This screen needs your passkey.')
-        self.v._set(rid, state='filling', message='')
+        self._claim(rid, ('needs_ok',))
         self.v.log('approved_next', 'one tap', r=r)
         return self._do(rid, p, 'point_next', sealed=self._blob(r), **({'extras': extras} if extras else {}))
 
     def code(self, rid, blob):
         p = self.page(rid)
-        self.v._set(rid, state='filling', message='')
+        self._claim(rid, ('needs_code',))
         return self._do(rid, p, 'point_next', sealed=self._blob(self.v._req(rid)), code=blob)
 
     def _do(self, rid, p, action, **kw):
@@ -671,7 +683,10 @@ class Point:
         v._stuck(rid, 'the site kept showing new screens and I could not tell what they want.', page.get('shot'), 'stuck_after_password' if page.get('passwords') else 'stuck_before_sign_in')
 
     def offer_next(self, rid):
-        v, r, page = self.v, self.v._req(rid), self.page(rid)
+        v, r = self.v, self.v._req(rid)
+        if r['state'] != 'consulting':
+            return
+        page = self.page(rid)
         what = 'the password' if any(m['role'] == 'password' for m in page['marks']) else 'one more step'
         message = '%s shows its next screen (%s). Look at the picture and %s.' % (v._label(r), what, 'approve it with your passkey' if self.needs_passkey(page) else 'tap Continue')
         v._set(rid, state='needs_ok', expires=min(page['expires'] or 9e12, v.now() + WAIT_S), nonce=page['nonce'], message=message[:400])

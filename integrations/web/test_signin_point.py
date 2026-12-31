@@ -401,6 +401,33 @@ class Point(unittest.TestCase):
         rid = self.ask()['request']; self.assertIn('Nothing was typed', self.v.decline(rid)['message'])
         self.assertEqual((self.v.point.pages.get(rid), self.m.pending), (None, {}))
 
+    def test_two_taps_and_a_decline_while_the_model_looks(self):
+        self.model = Model({'action': 'marks', 'marks': FORM[:2]}, {'action': 'marks', 'marks': FORM[2:]}, {'action': 'signed_in'})
+        rid = self.ask()['request']; self.face_id(rid); body = self.sent(rid)
+        self.v.run_async = lambda fn, *a: None              # the look at the next page has not started yet
+        self.v.point.tap(rid, body)
+        with self.assertRaisesRegex(ValueError, 'no longer waiting'):
+            self.v.point.tap(rid, body)
+        self.assertEqual(len(self.browser.ops('pt_fill')), 2)
+        self.m.release(self.m.pending[rid]['session_id']); self.v._set(rid, state='failed')
+        self.v.run_async = lambda fn, *a: fn(*a)
+        def looks(*a, **k):                                 # he declines while the first picture is being looked at
+            r = self.v._req(json.loads(json.dumps(self.jobs))[-1]['request'])
+            self.v._set(r['id'], state='declined')
+            return json.dumps({'action': 'marks', 'marks': FORM}), {}
+        self.v.agent = SV.SigninAgent(lambda: 'key', looks)
+        rid = self.ask()['request']
+        self.assertEqual(self.state(rid), 'declined'); self.assertEqual(len(self.browser.ops('pt_fill')), 2)
+
+    def test_a_new_picture_when_he_asks_for_one(self):
+        self.model = Model({'action': 'marks', 'marks': FORM}, {'action': 'marks', 'marks': FORM[:2]}, {'action': 'code', 'marks': [{'role': 'code', 'x': 5, 'y': 5, 'name': 'Code'}]}, {'action': 'signed_in'})
+        rid = self.ask()['request']; first = self.sent(rid)
+        self.v.point.again(rid)
+        self.assertEqual((self.state(rid), len(self.v.point.view(rid)['marks'])), ('waiting_owner', 2)); self.assertNotEqual(self.sent(rid), first)
+        self.assertEqual(self.face_id(rid)['state'], 'needs_code')
+        self.v.point.again(rid)                              # a slow site: the code was accepted elsewhere meanwhile
+        self.assertEqual(self.state(rid), 'signed_in')
+
     def test_words_on_the_page_and_in_answers_stay_words(self):
         self.model = Model({'action': 'marks', 'marks': [{**FORM[1], 'name': '</script><img src=x onerror=alert(1)>'}, FORM[2]], 'say': 'x' * 900})
         rid = self.ask()['request']; p = self.v.point.view(rid)
