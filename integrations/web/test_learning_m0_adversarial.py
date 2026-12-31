@@ -162,10 +162,25 @@ class ChangedLearner(unittest.TestCase):
         def lift(books, pid):
             with books.m.db() as db:
                 db.execute('UPDATE playbooks SET demoted=0, hits=0, fails=0 WHERE id=?', (pid,))
+        unpatched = self.characterize()
         with self.after(lift):
             out = self.characterize()
+        # Only the rebuild is changed. The other two answers are what note() does, whatever that is.
         self.assertEqual((out['failures_before_demotion'], out['demotion_survives_relearning'], out['successes_lift_demotion']),
-                         (5, False, False))
+                         (unpatched['failures_before_demotion'], False, unpatched['successes_lift_demotion']))
+
+    def test_the_rebuild_case_holds_when_note_is_changed(self):
+        real = M.Playbooks.note
+
+        def recovers(books, pid, ok):
+            real(books, pid, ok)
+            if ok:
+                with books.m.db() as db:
+                    db.execute('UPDATE playbooks SET demoted=0 WHERE id=? AND fails <= ? * (hits + fails)', (pid, M.DEMOTE_RATE))
+        result = unittest.TestResult()
+        with mock.patch.object(M.Playbooks, 'note', recovers), mock.patch.object(M, 'DEMOTE_MIN', 3):
+            type(self)('test_a_rebuild_that_lifts_the_demotion').run(result)
+        self.assertEqual((result.testsRun, result.errors, result.failures), (1, [], []))
 
     def test_a_learner_that_keeps_the_first_path(self):
         real = M.Playbooks.learn

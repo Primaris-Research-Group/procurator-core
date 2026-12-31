@@ -44,3 +44,4 @@
 - 2026-12-31 17:29  Cycle 21 (r11): discarded: no change
 - 2026-12-31 17:34  Parked r11: Tried 3 times without a change that passes the checks. Last reason: no change. How should I go about it?
 - 2026-12-31 17:34  Cycle 22 (r11): discarded: no change
+- 2026-12-31 17:45  Cycle 23 (r12): kept, objective done. Checks 4/4. I fixed `test_a_rebuild_that_lifts_the_demotion`: it no longer requires today's `note()` behaviour or demotion threshold. It still checks that a rebuild lifts the demotion, and now compares the other 

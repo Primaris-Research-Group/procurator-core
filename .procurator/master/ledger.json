@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 22,
- "kept": "80d7fe7ff57a67fda723cc357cea81d57940c8cf",
+ "cycle": 23,
+ "kept": "1d63235fb403b68782fcc59a726acfe46193dd64",
  "discarded": 12,
  "clean_passes": 0,
  "goals": [
@@ -207,7 +207,7 @@
    "id": "r12",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "rigor",
    "title": "Review: M0.md lines 18-19 say a better search or learner does not break the suite, and the approved plan says no test requires t",
