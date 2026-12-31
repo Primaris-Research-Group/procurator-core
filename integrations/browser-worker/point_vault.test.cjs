@@ -16,7 +16,8 @@ test.before(async()=>{if(!chrome)return;
   for(let i=0;i<60;i++){try{if((await fetch('http://127.0.0.1:'+port+'/json/version')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
   browser=await require(process.env.PROCURATOR_PLAYWRIGHT_PATH).chromium.connectOverCDP('http://127.0.0.1:'+port);
 });
-test.after(async()=>{await browser?.close().catch(()=>{});proc?.kill('SIGKILL');a?.close();b?.close();if(dir)fs.rmSync(dir,{recursive:true,force:true,maxRetries:5});});
+test.after(async()=>{await browser?.close().catch(()=>{});if(proc){const gone=new Promise(r=>proc.once('exit',r));proc.kill('SIGKILL');await gone;}a?.close();b?.close();
+  try{if(dir)fs.rmSync(dir,{recursive:true,force:true,maxRetries:10,retryDelay:200});}catch{}});     // Chrome's helpers may still be writing there: not a test result
 const OUT=[];                                        // everything the driver ever answered: searched for the password at the end
 function run(input){return new Promise(res=>{
   const c=spawn(process.execPath,[path.join(__dirname,'vault_driver.cjs')],{env:{...process.env,PROCURATOR_VAULT_TEST_ORIGINS:base+','+other}});let o='',e='';
