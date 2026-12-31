@@ -4,7 +4,7 @@
   dist/install-procurator-browser-mac.sh   Mac (1.2.0, web 0.35.0)
 Run after changing the worker, the driver or a template:
   python3 integrations/browser-worker/bundle.py"""
-import base64, gzip, io, os, re, tarfile, textwrap, time
+import base64, gzip, io, os, re, sys, tarfile, textwrap, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -22,6 +22,24 @@ def droplet():
     except OSError:
         pass
     return ''
+
+
+def sync_hands():
+    """1.9.9: hands.cjs (a picture, the mouse, the keys) is used by both drivers. The vault driver loads the file; runner.cjs travels
+    as one file, so it carries a copy between hands:begin and hands:end. hands.test.cjs holds the two equal."""
+    path = os.path.join(HERE, '..', 'web-plugin', 'runner.cjs')
+    src, run = open(os.path.join(HERE, 'hands.cjs'), encoding='utf-8').read().strip(), open(path, encoding='utf-8').read()
+    a, b = run.index('/* hands:begin'), run.index('/* hands:end */')
+    new = run[:run.index('\n', a) + 1] + src + '\n' + run[b:]
+    if new != run:
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(new)
+        print('wrote', path, '(the hands block)')
+
+
+sync_hands()
+if '--hands' in sys.argv:
+    sys.exit(0)
 worker = open(os.path.join(HERE, 'browser_worker.py'), 'rb').read()
 runner = open(os.path.join(HERE, '..', 'web-plugin', 'runner.cjs'), 'rb').read()
 version = re.search(rb"VERSION = '([^']+)'", worker).group(1).decode()
@@ -31,6 +49,8 @@ buf = io.BytesIO()
 with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0) as gz, tarfile.open(fileobj=gz, mode='w') as tar:
     for name, src in (('vault_machine.py', os.path.join(HERE, 'vault_machine.py')), ('vault_import.py', os.path.join(HERE, 'vault_import.py')), ('webauthn.py', os.path.join(HERE, '..', 'web', 'webauthn.py')),
                       ('vault_driver.cjs', os.path.join(HERE, 'vault_driver.cjs')),
+                      # 1.9.9: a picture, the mouse and the keys; and the sign-in at marks the owner approved on a picture
+                      ('hands.cjs', os.path.join(HERE, 'hands.cjs')), ('point_vault.cjs', os.path.join(HERE, 'point_vault.cjs')),
                       ('signin_map.cjs', os.path.join(HERE, 'signin_map.cjs')),
                       # 1.9.2: sign-in pages in Spanish; the phrases are the server's own table
                       ('signin_words.cjs', os.path.join(HERE, 'signin_words.cjs')), ('signin_words.json', os.path.join(HERE, '..', 'web', 'signin_words.json')),

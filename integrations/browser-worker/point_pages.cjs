@@ -1,0 +1,114 @@
+'use strict';
+// Made-up sign-in pages for the point-and-approve tests (0.60.0, Dec 31 2026). No real site, no real login.
+// Every page has the same look: a user ID box, a password box and a button at the same places, in a 1000 x 700 window.
+// They differ ONLY in how they are built. A page says "SIGNED IN <user>" in its title when the right user ID and password arrive.
+const http = require('node:http');
+
+const USER = 'owner@example.test', PW = 'Marker-PW-7f3a!';
+// centres, in page pixels
+const AT = {user: [300, 200], pw: [300, 280], go: [300, 360]};
+const BOX = 'position:absolute;width:320px;height:40px;box-sizing:border-box;font:16px sans-serif;';
+const at = (k, extra = '') => `style="${BOX}left:${AT[k][0] - 160}px;top:${AT[k][1] - 20}px;${extra}"`;
+const HEAD = '<!doctype html><meta charset="utf-8"><title>Sign in</title><body style="margin:0;font:16px sans-serif;background:#fff">' +
+  '<div style="position:absolute;left:140px;top:110px;font:bold 24px sans-serif">Log In</div>' +
+  `<div style="position:absolute;left:140px;top:${AT.user[1] - 40}px;font:12px sans-serif">Email / User ID</div>` +
+  `<div style="position:absolute;left:140px;top:${AT.pw[1] - 40}px;font:12px sans-serif">Password</div>`;
+const CHECK = `const check=(u,p)=>{const ok=u===${JSON.stringify(USER)}&&p===${JSON.stringify(PW)};const t=ok?'SIGNED IN '+u:'WRONG '+u.length+' '+p.length;try{top.postMessage({t},'*')}catch(e){}document.title=t;return ok;};`;
+const FORM = `<input id="u" autocomplete="username" ${at('user')}><input id="p" type="password" ${at('pw')}>` +
+  `<button id="b" ${at('go', 'background:#1a3e8c;color:#fff;border:0;border-radius:20px')}>Log In</button>`;
+
+const PAGES = {
+  // 1. ordinary boxes
+  plain: () => HEAD + FORM + `<script>${CHECK}b.onclick=()=>check(u.value,p.value)</script>`,
+
+  // 2. the boxes live inside a CLOSED shadow root: page scripts and most tools cannot list them
+  shadow: () => HEAD + `<x-login></x-login><script>${CHECK}
+customElements.define('x-login',class extends HTMLElement{constructor(){super();const r=this.attachShadow({mode:'closed'});
+r.innerHTML=${JSON.stringify(FORM)};r.getElementById('b').onclick=()=>check(r.getElementById('u').value,r.getElementById('p').value);}});</script>`,
+
+  // 3. the form is inside a frame served by another website (another origin)
+  frame: (q, other) => '<!doctype html><meta charset="utf-8"><title>Sign in</title><body style="margin:0">' +
+    `<iframe src="${other}/inner" style="position:absolute;left:0;top:0;width:1000px;height:700px;border:0"></iframe>` +
+    `<script>addEventListener('message',e=>{if(e.data&&e.data.t)document.title=e.data.t})</script>`,
+  inner: () => HEAD + FORM + `<script>${CHECK}b.onclick=()=>check(u.value,p.value)</script>`,
+
+  // 4. everything is DRAWN on a canvas: the page has no box and no button at all. Clicks choose a box; keys are read from the window.
+  canvas: () => '<!doctype html><meta charset="utf-8"><title>Sign in</title><body style="margin:0"><canvas id="c" width="1000" height="700"></canvas><script>' + CHECK + `
+const g=c.getContext('2d'),A=${JSON.stringify(AT)};let f=null,v={user:'',pw:''};
+const inb=(k,x,y)=>Math.abs(x-A[k][0])<=160&&Math.abs(y-A[k][1])<=20;
+const draw=()=>{g.fillStyle='#fff';g.fillRect(0,0,1000,700);g.fillStyle='#000';g.font='bold 24px sans-serif';g.fillText('Log In',140,130);
+ g.font='12px sans-serif';g.fillText('Email / User ID',140,A.user[1]-28);g.fillText('Password',140,A.pw[1]-28);
+ for(const k of ['user','pw']){g.strokeStyle=f===k?'#1a3e8c':'#888';g.lineWidth=f===k?2:1;g.strokeRect(A[k][0]-160,A[k][1]-20,320,40);
+  g.font='16px sans-serif';g.fillText(k==='pw'?'\\u2022'.repeat(v.pw.length):v.user,A[k][0]-150,A[k][1]+6);}
+ g.fillStyle='#1a3e8c';g.fillRect(A.go[0]-160,A.go[1]-20,320,40);g.fillStyle='#fff';g.font='16px sans-serif';g.fillText('Log In',A.go[0]-22,A.go[1]+6);};
+c.addEventListener('mousedown',e=>{const x=e.offsetX,y=e.offsetY;f=inb('user',x,y)?'user':inb('pw',x,y)?'pw':null;if(inb('go',x,y))check(v.user,v.pw);draw();});
+addEventListener('keydown',e=>{if(!f)return;if(e.key==='Backspace')v[f]=v[f].slice(0,-1);else if(e.key.length===1)v[f]+=e.key;e.preventDefault();draw();});draw();</script>`,
+
+  // 5. drawn on a canvas, with ONE invisible text area that takes every key (how several app frameworks build a web page)
+  canvasinput: () => '<!doctype html><meta charset="utf-8"><title>Sign in</title><body style="margin:0"><canvas id="c" width="1000" height="700"></canvas>' +
+    '<textarea id="t" style="position:fixed;left:-5000px;top:0;opacity:0;width:1px;height:1px" aria-hidden="true"></textarea><script>' + CHECK + `
+const g=c.getContext('2d'),A=${JSON.stringify(AT)};let f=null,v={user:'',pw:''};
+const inb=(k,x,y)=>Math.abs(x-A[k][0])<=160&&Math.abs(y-A[k][1])<=20;
+const draw=()=>{g.fillStyle='#fff';g.fillRect(0,0,1000,700);g.fillStyle='#000';g.font='bold 24px sans-serif';g.fillText('Log In',140,130);
+ g.font='12px sans-serif';g.fillText('Email / User ID',140,A.user[1]-28);g.fillText('Password',140,A.pw[1]-28);
+ for(const k of ['user','pw']){g.strokeStyle=f===k?'#1a3e8c':'#888';g.lineWidth=f===k?2:1;g.strokeRect(A[k][0]-160,A[k][1]-20,320,40);
+  g.font='16px sans-serif';g.fillText(k==='pw'?'\\u2022'.repeat(v.pw.length):v.user,A[k][0]-150,A[k][1]+6);}
+ g.fillStyle='#1a3e8c';g.fillRect(A.go[0]-160,A.go[1]-20,320,40);g.fillStyle='#fff';g.font='16px sans-serif';g.fillText('Log In',A.go[0]-22,A.go[1]+6);};
+c.addEventListener('mousedown',e=>{const x=e.offsetX,y=e.offsetY;f=inb('user',x,y)?'user':inb('pw',x,y)?'pw':null;if(inb('go',x,y))check(v.user,v.pw);
+ if(f){t.value=v[f];setTimeout(()=>t.focus(),0);}draw();});
+t.addEventListener('input',()=>{if(f){v[f]=t.value;draw();}});draw();</script>`,
+
+  // 6. the user ID first; the password is asked on a second screen. The first screen also holds a password box nobody can see.
+  twostep: () => '<!doctype html><meta charset="utf-8"><title>Sign in</title><body style="margin:0;font:16px sans-serif;background:#fff">' +
+    '<div style="position:absolute;left:140px;top:110px;font:bold 24px sans-serif">Log In</div>' +
+    `<div id="ul" style="position:absolute;left:140px;top:${AT.user[1] - 40}px;font:12px sans-serif">Email / User ID</div>` +
+    `<div id="pl" style="position:absolute;left:140px;top:${AT.pw[1] - 40}px;font:12px sans-serif;display:none">Password</div>` +
+    `<input id="u" autocomplete="username" ${at('user')}><input id="p" type="password" tabindex="-1" ${at('pw', 'opacity:0;pointer-events:none')}>` +
+    `<button id="b" ${at('go', 'background:#1a3e8c;color:#fff;border:0;border-radius:20px')}>Continue</button><script>${CHECK}
+let step=1,uu='';b.onclick=()=>{if(step===1){uu=u.value;step=2;setTimeout(()=>{u.style.display='none';ul.textContent='Welcome back';
+ pl.style.display='';p.style.opacity=1;p.style.pointerEvents='auto';p.tabIndex=0;b.textContent='Log In';document.title='Password';},400);}else check(uu,p.value);}</script>`,
+
+  // 7. the form MOVES 0.8 s after the page opened (a notice appears above it): what was approved is no longer where it was
+  moves: () => HEAD + `<div id="w" style="position:absolute;left:0;top:0">${FORM}</div><script>${CHECK}
+const B=()=>document.getElementById('b');B().onclick=()=>check(u.value,p.value);
+setTimeout(()=>{const n=document.createElement('div');n.textContent='Notice: we updated our terms.';n.style='position:absolute;left:0;top:0;width:1000px;height:90px;background:#fde68a';
+ document.body.appendChild(n);w.style.top='90px';},800);</script>`,
+
+  // the gestures (spikes S1 to S5 of the hands plan)
+  gestures: () => `<!doctype html><meta charset=utf-8><title>g</title><body style="margin:0;font:14px sans-serif;height:1600px"><style>
+#menu{position:absolute;left:20px;top:20px;width:120px;height:30px;background:#ddd}#sub{display:none;position:absolute;left:0;top:30px;width:160px;height:40px;background:#fc9}#menu:hover #sub{display:block}
+.it{position:absolute;width:80px;height:30px;background:#9cf}#track{position:absolute;left:20px;top:300px;width:300px;height:10px;background:#ccc}#h{position:absolute;left:0;top:-5px;width:20px;height:20px;background:#36c}
+#list div{height:30px;width:200px;border:1px solid #999}</style>
+<div id=menu aria-haspopup=menu>Menu<div id=sub><button id=inner>Inner</button></div></div>
+<div class=it id=d1 draggable=true style="left:20px;top:150px">Drag</div><div class=it id=t1 style="left:300px;top:150px;width:150px;height:80px;background:#cfc">Drop</div>
+<div id=track><div id=h role=slider tabindex=0 aria-label="Price" aria-valuemin=0 aria-valuemax=100 aria-valuenow=0></div></div>
+<input type=range id=rg aria-label="Distance" min=0 max=50 value=0 style="position:absolute;left:20px;top:340px;width:300px">
+<div id=list style="position:absolute;left:500px;top:20px"><div>one</div><div>two</div><div>three</div></div>
+<div id=rc style="position:absolute;left:500px;top:200px;width:120px;height:40px;background:#eee">has menu</div><div id=nm style="position:absolute;left:660px;top:200px;width:120px;height:40px;background:#eee">no menu</div>
+<button id=dbl style="position:absolute;left:20px;top:400px;width:90px;height:30px">Open row</button><button id=hold style="position:absolute;left:20px;top:450px;width:90px;height:30px">Hold</button>
+<button id=pick style="position:absolute;left:600px;top:300px">Choose file</button><input id=f type=file style="display:none">
+<script>window.L=[];const log=x=>L.push(x);inner.onclick=()=>log('inner');dbl.onclick=()=>log('click');dbl.ondblclick=()=>log('double');
+d1.ondragstart=e=>e.dataTransfer.setData('text','x');t1.ondragover=e=>e.preventDefault();t1.ondrop=e=>{e.preventDefault();log('drop:'+e.dataTransfer.getData('text'))};
+let on=false;const at=v=>{v=Math.max(0,Math.min(300,v));h.style.left=v-10+'px';h.setAttribute('aria-valuenow',Math.round(v/3))};
+h.onpointerdown=e=>{on=true;h.setPointerCapture(e.pointerId)};h.onpointermove=e=>{if(on)at(e.clientX-20)};h.onpointerup=()=>{on=false;log('slide:'+h.getAttribute('aria-valuenow'))};
+let g=null;list.onmousedown=e=>{g=e.target;e.preventDefault()};document.addEventListener('mousemove',e=>{if(!g)return;const o=document.elementFromPoint(e.clientX,e.clientY);if(o&&o!==g&&o.parentNode===list){const a=[...list.children];list.insertBefore(g,a.indexOf(o)>a.indexOf(g)?o.nextSibling:o)}});document.addEventListener('mouseup',()=>{if(g){log('sort:'+[...list.children].map(x=>x.textContent));g=null}});
+rc.oncontextmenu=e=>{e.preventDefault();log('own menu')};
+let t0;hold.onpointerdown=()=>{t0=performance.now()};hold.onpointerup=()=>log('held:'+Math.round((performance.now()-t0)/100)/10);pick.onclick=()=>f.click();f.onchange=()=>log('file:'+f.files[0].name);</script>`,
+
+  // 8. the place marked for the password holds an ordinary text box, which shows what is typed
+  cleartext: () => HEAD + `<input id="u" autocomplete="username" ${at('user')}><input id="p" type="text" placeholder="Search" ${at('pw')}>` +
+    `<button id="b" ${at('go', 'background:#1a3e8c;color:#fff;border:0;border-radius:20px')}>Log In</button><script>${CHECK}b.onclick=()=>check(u.value,p.value)</script>`,
+};
+
+function serve(port, other, host = '127.0.0.1') {
+  return new Promise(res => {
+    const s = http.createServer((req, rsp) => {
+      const name = new URL(req.url, 'http://x').pathname.slice(1);
+      if (!PAGES[name]) { rsp.writeHead(404); return rsp.end('no'); }
+      rsp.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'});
+      rsp.end(PAGES[name](req.url, other()));
+    }).listen(port, host, () => res(s));
+  });
+}
+
+module.exports = {USER, PW, AT, PAGES, serve};
