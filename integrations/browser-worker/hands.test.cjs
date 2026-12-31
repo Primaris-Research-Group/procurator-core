@@ -20,6 +20,31 @@ test('a picture keeps to 1,200 pixels a side, on an ordinary screen, a dense one
     await p.context().close();
   }
 });
+// Dec 31, the first run on real sign-in pages, on a Mac: its dense screen put the page in the top left quarter of every picture, and every
+// click went beside its box. An emulated dense screen (above) does not show that; a Chrome started on one does. Same for a page made larger.
+test('a real dense screen, a page made larger, scroll bars: a box seen in the picture is where the click lands',opts,async()=>{
+  const {spawn}=require('node:child_process'),os=require('node:os'),path=require('node:path'),pw=require(process.env.PROCURATOR_PLAYWRIGHT_PATH);
+  for(const [dense,zoom] of [[1,1],[1.25,1],[2,1],[2,1.25]]){
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dense-')),name=`screen ${dense}, page at ${zoom*100}%`;
+    fs.mkdirSync(path.join(dir,'Default'));fs.writeFileSync(path.join(dir,'Default','Preferences'),JSON.stringify({partition:{default_zoom_level:{x:Math.log(zoom)/Math.log(1.2)}}}));
+    const c=spawn(chrome,['--headless=new','--no-sandbox','--no-first-run','--remote-debugging-port=0','--user-data-dir='+dir,'--window-size=1280,800','--force-device-scale-factor='+dense,'about:blank'],{stdio:'ignore'});
+    const gone=new Promise(r=>c.once('exit',r));let far;
+    try{
+      let port='';for(let i=0;i<80&&!port;i++){try{port=fs.readFileSync(path.join(dir,'DevToolsActivePort'),'utf8').split('\n')[0];}catch{}if(!port)await new Promise(r=>setTimeout(r,150));}
+      far=await pw.chromium.connectOverCDP('http://127.0.0.1:'+port);const p=far.contexts()[0].pages()[0];
+      await p.setContent('<body style="margin:0;background:#fff;height:3000px"><input id=i style="position:absolute;left:600px;top:300px;width:200px;height:40px;border:4px solid #000;box-sizing:border-box">');
+      for(const y of [0,250]){
+        await p.evaluate(y=>{document.activeElement.blur();scrollTo(0,y);},y);
+        const pic=await H.picture(p),img=H.decodePng((await H.capture(p,{jpeg:false})).png);let x0=1e9,x1=0,y0=1e9,y1=0;
+        for(let r=0;r<img.h;r++)for(let q=0;q<img.w-20;q++)if(img.px[(r*img.w+q)*img.bpp]<90){x0=Math.min(x0,q);x1=Math.max(x1,q);y0=Math.min(y0,r);y1=Math.max(y1,r);}
+        const mark={x:(x0+x1)/2,y:(y0+y1)/2},r=await H.checkMarks(p,pic.sig,[mark]);
+        assert.ok(r.ok,name+': '+JSON.stringify(r));assert.equal(r.points[0].what.kind,'text',name);
+        assert.ok(Math.abs(r.points[0].x-700)<2&&Math.abs(r.points[0].y+y-320)<2,`${name}: ${r.points[0].x}, ${r.points[0].y+y}`);
+        await H.typeAt(p,r.points[0],'ab');assert.equal(await p.evaluate(()=>i.value),y?'abab':'ab',name);
+      }
+    }finally{await far?.close().catch(()=>{});c.kill();await gone;try{fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});}catch{}}
+  }
+});
 test('Chrome says what is under a point: ordinary boxes, a closed component, a frame of another website, a drawn page',opts,async()=>{
   const want={plain:['text','password','control'],shadow:['text','password','control'],frame:['text','password','control'],canvas:['drawn','drawn','drawn'],canvasinput:['drawn','drawn','drawn']};
   for(const [name,kinds] of Object.entries(want)){

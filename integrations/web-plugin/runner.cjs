@@ -1101,9 +1101,13 @@ async function capture(page,{jpeg=true,quality=70,secrets=SECRET_BOXES}={}){
   for(const f of frames)await f.evaluate(COVER,secrets).catch(()=>{});
   for(const f of frames)await f.evaluate(NO_CARET).catch(()=>{});
   try{
-    const m=await cdp.send('Page.getLayoutMetrics'),v=m.visualViewport||m.layoutViewport,width=v.clientWidth||view.width,height=v.clientHeight||view.height;
+    // The css sizes: the older visualViewport counts the SCREEN's pixels, and on a dense screen (every Mac laptop) that made a picture with the
+    // page in its top left quarter (Dec 31, the first real sign-in pages). What is pictured is the page without its scroll bars, so that is
+    // also what a place on the picture is measured against (innerWidth counts the bar: 15 pixels off at the right edge).
+    const m=await cdp.send('Page.getLayoutMetrics'),v=m.cssVisualViewport||m.cssLayoutViewport||{};
+    const width=view.width=v.clientWidth||view.width,height=view.height=v.clientHeight||view.height;
     const k=Math.min(1,SIDE/Math.max(view.width,view.height)),want=Math.round(view.width*k);
-    const clip={x:v.pageX||0,y:v.pageY||0,width,height,scale:SCALE.get(page)||k};
+    const z=v.zoom||1,clip={x:(v.pageX||0)*z,y:(v.pageY||0)*z,width:width*z,height:height*z,scale:SCALE.get(page)||k/z};     // zoom: the owner made this page larger in Chrome
     const shoot=async o=>Buffer.from((await cdp.send('Page.captureScreenshot',{...o,clip,captureBeyondViewport:false})).data,'base64');
     // How many picture pixels a page pixel gives depends on the screen (a dense one doubles them, an emulated one may not): measured, not assumed.
     let P=await shoot({format:'png'});const got=P.readUInt32BE(16);
