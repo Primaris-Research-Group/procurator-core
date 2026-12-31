@@ -6,7 +6,7 @@ const http = require('node:http');
 
 const USER = 'owner@example.test', PW = 'Marker-PW-7f3a!';
 // centres, in page pixels
-const AT = {user: [300, 200], pw: [300, 280], go: [300, 360]};
+const AT = {user: [300, 200], pw: [300, 280], go: [300, 360], org: [300, 440]};
 const BOX = 'position:absolute;width:320px;height:40px;box-sizing:border-box;font:16px sans-serif;';
 const at = (k, extra = '') => `style="${BOX}left:${AT[k][0] - 160}px;top:${AT[k][1] - 20}px;${extra}"`;
 const HEAD = '<!doctype html><meta charset="utf-8"><title>Sign in</title><body style="margin:0;font:16px sans-serif;background:#fff">' +
@@ -94,6 +94,21 @@ h.onpointerdown=e=>{on=true;h.setPointerCapture(e.pointerId)};h.onpointermove=e=
 let g=null;list.onmousedown=e=>{g=e.target;e.preventDefault()};document.addEventListener('mousemove',e=>{if(!g)return;const o=document.elementFromPoint(e.clientX,e.clientY);if(o&&o!==g&&o.parentNode===list){const a=[...list.children];list.insertBefore(g,a.indexOf(o)>a.indexOf(g)?o.nextSibling:o)}});document.addEventListener('mouseup',()=>{if(g){log('sort:'+[...list.children].map(x=>x.textContent));g=null}});
 rc.oncontextmenu=e=>{e.preventDefault();log('own menu')};
 let t0;hold.onpointerdown=()=>{t0=performance.now()};hold.onpointerup=()=>log('held:'+Math.round((performance.now()-t0)/100)/10);pick.onclick=()=>f.click();f.onchange=()=>log('file:'+f.files[0].name);</script>`,
+
+  // what sites do to keep programs out of their boxes: "read only" until clicked, words laid over the box, a button that wakes up late, one more list
+  guarded: () => HEAD + `<input id="u" readonly onfocus="this.removeAttribute('readonly')" ${at('user')}><input id="p" type="password" ${at('pw')}>` +
+    `<div id="pl" onclick="p.focus();this.style.display='none'" ${at('pw', 'padding:10px;color:#666')}>Enter your password</div>` +
+    `<select id="o" ${at('org')}><option value="">Choose your school</option><option>North College</option><option>South College</option></select>` +
+    `<button id="b" disabled ${at('go', 'border:0;border-radius:20px')}>Log In</button><script>${CHECK}
+document.addEventListener('input',()=>{b.disabled=!(u.value&&p.value&&o.value);b.style.background=b.disabled?'#ddd':'#1a3e8c'});b.onclick=()=>{if(o.value==='South College')check(u.value,p.value)}</script>`,
+
+  // the site refuses the password and says so; the user ID stands in the page's own words
+  wrong: () => HEAD + FORM + `<p id="m" style="position:absolute;left:140px;top:400px;color:red"></p><script>b.onclick=()=>{m.textContent='We could not sign in '+u.value+'. The password is not right.';document.title='REFUSED'}</script>`,
+
+  // a front page: the form comes after one press; a notice about cookies lies over it, and a button of another company stands beside it
+  front: () => `<!doctype html><meta charset="utf-8"><title>Home</title><body style="margin:0;font:16px sans-serif"><h1>Shop</h1>
+<a id="in" href="/plain" style="position:absolute;left:700px;top:20px;width:100px;height:30px;display:block">Sign in</a><button id="g" style="position:absolute;left:500px;top:200px;width:220px;height:40px">Continue with Google</button>
+<button id="bu" style="position:absolute;left:500px;top:260px;width:220px;height:40px">Buy now</button><button id="ck" style="position:absolute;left:500px;top:500px;width:220px;height:40px" onclick="this.remove()">Reject optional cookies</button>`,
 
   // 8. the place marked for the password holds an ordinary text box, which shows what is typed
   cleartext: () => HEAD + `<input id="u" autocomplete="username" ${at('user')}><input id="p" type="text" placeholder="Search" ${at('pw')}>` +

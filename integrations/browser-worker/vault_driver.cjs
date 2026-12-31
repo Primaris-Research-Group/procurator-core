@@ -1519,6 +1519,10 @@ async function continueStep(page,origins,input,secret,prefs,values){
   }
 }
 
+// 1.9.9: sign in at the places the owner approved on a picture (point_vault.cjs)
+const HANDS=require('./hands.cjs');
+const POINT=require('./point_vault.cjs')({H:HANDS,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,WALL_REASON,sleep,at,note,TEST,KEY_DELAY});
+
 async function main(input){
   const origins=Array.isArray(input.origins)?input.origins.filter(o=>typeof o==='string'):[];
   const sec=input.secret&&typeof input.secret==='object'?input.secret:{};
@@ -1581,6 +1585,10 @@ async function main(input){
       if(!started.ok)return {ok:false,reason:'page_did_not_load',origin:originOf(page.url())};
       if(started.refused)return {ok:false,reason:'site_refuses_this_browser',origin:originOf(page.url())};
       START_USED=started.start;
+      }
+      if(input.point===true){                        // 1.9.9: the page and its picture; nothing is looked for in it
+        await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await sleep(500);
+        return await POINT.look(page,{origins,any_address:input.any_address===true},{start:START_USED});
       }
       if(input.google){                              // 1.9.0: a "Sign in with Google" login needs the right website, not a form
         await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await sleep(800);
@@ -1676,6 +1684,14 @@ async function main(input){
     if(pages.length!==1)return {status:'refused',reason:'tabs_changed',typed:false};
     const page=pages[0];
     await focusTab(page);
+    if(input.op==='pt_press')return await POINT.press(page,{...input,origins});     // 1.9.9
+    if(input.op==='pt_marks')return await POINT.marks(page,input);
+    if(input.op==='pt_again')return await POINT.again(page,{...input,origins});
+    if(input.op==='pt_clear')return {ok:await clearPassword(page,origins).catch(()=>false)===true};      // a typed password does not stay in its box
+    if(input.op==='pt_fill'){
+      try{return await POINT.fill(page,{...input,origins});}
+      catch(e){note(e);const cleared=await clearPassword(page,origins).catch(()=>false);return {status:'failed',reason:'driver_error',typed:true,cleared};}
+    }
     if(input.op==='google'){at('google:sign_in');return await googleSignin(page,origins,input);}   // 1.9.0
     if(input.op==='passkey'){at('passkey:sign_in');const st={};const r=await passkeySignin(page,origins,input,input.secret||{},st);input.secret=null;return {...r,sign_count:st.count};}
     const prefs=okPrefs(input.prefs);

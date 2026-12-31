@@ -55,6 +55,11 @@ REQUEST_S = 180            # an approval must arrive within three minutes of PRE
 CODE_WINDOW_S = 300        # 1.5.0: once a site asks for a code, the owner has five minutes (texted and e-mailed codes can be slow)
 CONSULT_S = 120            # 1.7.0: an approved sign-in may be continued for two minutes after its approval...
 CONSULT_STEPS = 3          # ...for at most three steps the sign-in agent asks for
+POINT_ROLES = ('user_id', 'password', 'code', 'extra', 'extra2', 'press')
+POINT_WAIT_S = 300         # 1.9.9: the owner looks at a picture and may move a mark: five minutes from the picture to his passkey
+POINT_S = 900              # ...and the later screens of that one sign-in end fifteen minutes after it
+POINT_STEPS = 6            # ...after at most six of them, the password typed at most twice
+POINT_PRESSES = 6          # presses and scrolls on the way to the form, before anything is typed
 EXTRA_NAME = re.compile(r'^[a-z0-9_]{1,30}$')
 PREF_KINDS = ('text', 'call', 'email', 'okta_verify_code', 'authenticator_app', 'token_code', 'okta_verify_push')
 
@@ -151,6 +156,28 @@ def fill_request(request, entry, machine, origin, nonce, expires, sealed_sha, ma
     if map_sha:
         d.update(map=map_sha, extras=extras_sha)
     return canon(d)
+
+
+def clean_marks(marks):
+    """1.9.9: the places the owner approved on the picture: at most one for the user ID, the password, a code, two other boxes and the press; whole pixels.
+    The exact list his passkey signs, so it is rebuilt here field by field (the droplet builds it the same way, signin_point.py)."""
+    if not isinstance(marks, list) or not 1 <= len(marks) <= 6:
+        raise VaultError('the marks are malformed')
+    out = []
+    for m in marks:
+        role, x, y, frame = (m.get('role'), m.get('x'), m.get('y'), m.get('frame') or '') if isinstance(m, dict) else (None,) * 4
+        if role not in POINT_ROLES or type(x) is not int or type(y) is not int or not (0 <= x < 1300 and 0 <= y < 1300) \
+                or not isinstance(frame, str) or (frame and origin_of(frame) != frame) or any(o['role'] == role for o in out):
+            raise VaultError('the marks are malformed')
+        out.append({'role': role, 'x': x, 'y': y, 'frame': frame, 'label': re.sub(r'[\x00-\x1f\x7f<>]', ' ', str(m.get('label') or ''))[:80], 'clear': role == 'password' and m.get('clear') is True})
+    return out
+
+
+def point_request(request, entry, machine, origin, nonce, expires, sealed_sha, picture_sha, marks):
+    """1.9.9: what a passkey approves for a sign-in on a picture: this login, this machine, the address, the picture he was shown and the marks
+    on it. Built the same way on the droplet (signin_point.py)."""
+    return canon({'v': 1, 'purpose': 'procurator-vault-point', 'request': request, 'entry': entry, 'machine': machine, 'origin': origin, 'nonce': nonce,
+                  'expires': int(expires), 'sealed': sealed_sha, 'picture': picture_sha, 'marks': sha(canon(marks))})
 
 
 def clean_extras(d, limit=200):
@@ -597,7 +624,7 @@ class Machine:
             raise VaultError('sealed data is malformed')
         if aad.get('machine') != self.name() or aad.get('entry') != entry or aad.get('kind') not in kinds:
             raise VaultError('sealed data was made for another machine, login or purpose')
-        if aad.get('kind') in ('once', 'code') and aad.get('request') != request:
+        if aad.get('kind') in ('once', 'code', 'extras') and aad.get('request') != request:
             raise VaultError('sealed data was made for another request')
         key = self._private_key()
         try:
@@ -952,6 +979,264 @@ class Machine:
         o = out.get('outline') if isinstance(out.get('outline'), dict) and len(json.dumps(out.get('outline'))) <= 60000 else None
         shot = out.get('shot') if isinstance(out.get('shot'), str) and len(out.get('shot')) <= 900000 else ''
         return {'ok': True, 'origin': str(out.get('origin') or '')[:100], 'outline': o, **({'shot': shot} if shot else {}), 'origins': origins}
+
+    # ---------------------------------------------------------------- 1.9.9: sign in at the marks the owner approved on a picture
+    def _picture(self, p, out):
+        """What the droplet gets of a picture: the picture and its size. Its signature stays here: every later step is compared with it."""
+        shot, sig = out.get('shot'), out.get('sig')
+        if not isinstance(shot, str) or not 100 < len(shot) <= 1_500_000 or not isinstance(sig, dict):
+            return None
+        p.update(sig=sig, pic_sha=str(out.get('sha') or ''), size=(int(out.get('w') or 0), int(out.get('h') or 0)))
+        return {'shot': shot, 'sha': p['pic_sha'], 'w': p['size'][0], 'h': p['size'][1]}
+
+    def point_open(self, job, driver, never=lambda url: False):
+        """Open the saved sign-in page (or take the open one, job.here) and give its picture. Nothing is typed. The browser is held for this
+        sign-in from here on."""
+        rid, entry, sid = job.get('request'), job.get('entry'), job.get('session_id')
+        if not (isinstance(rid, str) and ID.match(rid) and isinstance(entry, str) and ID.match(entry)):
+            raise VaultError('bad request')
+        if not self.paired():
+            raise VaultError('this machine is not paired with the vault yet (run: browser_worker.py vault-pair)')
+        other = self.locked(sid)
+        if other and other != rid:
+            raise VaultError('another sign-in is in progress in this browser')
+        if len(self.pending) >= 4:
+            raise VaultError('too many sign-ins are open on this machine')
+        meta, kind = self.open_sealed(job.get('sealed'), entry, ('login', 'meta'))
+        for k in ('password', 'username', 'extras'):
+            meta.pop(k, None)
+        origins, login = check_meta(meta, never)
+        here = job.get('here') is True
+        hint = job.get('hint') if here and isinstance(job.get('hint'), str) and len(job.get('hint')) <= 120 else ''
+        self.locks[sid] = (rid, self.now() + POINT_WAIT_S)
+        try:
+            out = driver('prepare', {'point': True, 'login_url': login, 'origins': list(origins), 'any_address': self.any_address(), **({'here': True, 'hint': hint} if here else {})})
+        except Exception:
+            self.release(sid)
+            raise
+        p = {'entry': entry, 'session_id': sid, 'origins': list(origins), 'kind': kind, 'sealed_sha': sha(job['sealed']) if kind == 'login' else None, 'filled': False,
+             'point': True, 'presses': 0, 'steps': 0, 'passwords': 0, 'code_tries': 0, 'nonce': b64u(secrets.token_bytes(32))}
+        self.pending[rid] = p
+        return self._point_page(p, rid, out, never)
+
+    def _point_page(self, p, rid, out, never):
+        """A page before anything is typed: its address is checked here once more, and the approval starts from this picture."""
+        sid = p['session_id']
+        if not out.get('ok'):
+            reason, where = str(out.get('reason') or 'no reason')[:80], str(out.get('origin') or '')
+            if reason in ('place_changed',) or reason.startswith('press_'):
+                return {'ok': True, 'refused': reason}                  # a press that was not made: the page is as it was, the agent looks again
+            self.release(sid)
+            if reason in ('sign_in_on_other_address', 'sign_in_moved_to_other_site', 'open_page_on_other_address') and re.match(r'^https?://[a-z0-9.:-]{1,100}$', where, re.I):
+                reason += ' ' + where
+            raise VaultError('sign-in page refused: %s' % reason)
+        o = out.get('origin')
+        if o not in p['origins'] and not (out.get('off_list') is True and (out.get('same_site') is True or self.any_address()) and isinstance(o, str) and len(o) <= 120 and origin_of(o) == o
+                                          and (o.startswith('https://') or o in test_origins()) and not never(o)):
+            self.release(sid)
+            raise VaultError('sign-in page refused: wrong_address')
+        pic = self._picture(p, out)
+        if not pic:
+            self.release(sid)
+            raise VaultError('sign-in page refused: no_picture')
+        p.update(origin=o, expires=int(self.now()) + POINT_WAIT_S)
+        self.locks[sid] = (rid, self.now() + POINT_WAIT_S)
+        return {'ok': True, 'origin': o, 'nonce': p['nonce'], 'expires': p['expires'], 'machine': self.state()['machine'], **pic, **({'off_list': True} if o not in p['origins'] else {}),
+                **({'same_site': True} if out.get('same_site') is True and o not in p['origins'] else {})}
+
+    def _point_open_job(self, job, filled):
+        p = self.pending.get(job.get('request'))
+        if not p or not p.get('point') or p['filled'] is not filled or self.locked(p['session_id']) != job.get('request'):
+            raise VaultError('no open sign-in with that id on this machine (it expired, or was already used)')
+        return p
+
+    def point_press(self, job, driver, never=lambda url: False):
+        """One press or scroll toward the form, before the owner approves. Nothing is typed."""
+        p = self._point_open_job(job, False)
+        if p['presses'] >= POINT_PRESSES:
+            self.release(p['session_id'])
+            raise VaultError('sign-in page refused: too_many_presses')
+        p['presses'] += 1
+        m, scroll = job.get('mark'), job.get('scroll')
+        if scroll not in ('up', 'down') and not (isinstance(m, dict) and all(type(m.get(k)) is int and 0 <= m[k] < 1300 for k in ('x', 'y'))):
+            raise VaultError('the step is malformed')
+        out = driver('pt_press', {'origins': p['origins'], 'any_address': self.any_address(), 'sig': p['sig'],
+                                  **({'scroll': scroll} if scroll in ('up', 'down') else {'mark': {'x': m['x'], 'y': m['y']}, 'label': str(job.get('label') or '')[:80]})})
+        return self._point_page(p, job['request'], out, never)
+
+    def point_marks(self, job, driver):
+        """What Chrome says is at each mark (a box that hides what is typed, a button and its words, a frame of another website), for the
+        owner's page. Nothing is pressed or typed."""
+        p = self.pending.get(job.get('request'))
+        if not p or not p.get('point') or self.locked(p['session_id']) != job.get('request'):
+            raise VaultError('no open sign-in with that id on this machine (it expired, or was already used)')
+        out = driver('pt_marks', {'origins': p['origins'], 'any_address': self.any_address(), 'sig': p['sig'], 'marks': clean_marks(job.get('marks'))})
+        return {'ok': True, 'marks': out['marks'][:6]} if out.get('ok') and isinstance(out.get('marks'), list) else {'ok': True, 'refused': str(out.get('reason') or 'driver_error')[:60]}
+
+    def point_again(self, job, driver, never=lambda url: False):
+        """The page once more, nothing done: before the approval (the form moved: he approves a new picture), or after a step (a slow site)."""
+        p = self.pending.get(job.get('request'))
+        if not p or not p.get('point') or self.locked(p['session_id']) != job.get('request'):
+            raise VaultError('no open sign-in with that id on this machine (it expired, or was already used)')
+        if not p['filled']:
+            return self._point_page(p, job['request'], driver('pt_press', {'origins': p['origins'], 'any_address': self.any_address(), 'sig': p['sig'], 'scroll': 'none'}), never)
+        user = ''
+        if isinstance(job.get('sealed'), str) and sha(job['sealed']) == p.get('once_sha'):       # his user ID is covered on the picture; the password is not read here
+            data, _ = self.open_sealed(job['sealed'], p['entry'], ('login',) if p['kind'] == 'login' else ('once',), job['request'])
+            user = str(data.get('username') or '').strip()
+            data = None
+        out = driver('pt_again', {'origins': p['origins'], 'any_address': self.any_address(), 'typed_at': p.get('typed_at')}, secret={'username': user})
+        if not out.get('ok'):
+            self.release(p['session_id'])
+            return {'ok': True, 'status': 'failed', 'reason': str(out.get('reason') or '')[:60]}
+        return self._point_next(p, job['request'], {**out, 'status': 'next'})
+
+    def point_fill(self, job, driver):
+        """The approved typing. The owner's passkey over exactly this address, picture and marks is checked HERE, whatever the droplet says."""
+        rid = job.get('request')
+        p = self._point_open_job(job, False)
+        sid, s, sealed = p['session_id'], self.state(), job.get('sealed')
+        if p['expires'] < self.now():
+            self.release(sid)
+            raise VaultError('the approval came too late; ask for the sign-in again')
+        marks = clean_marks(job.get('marks'))
+        if not isinstance(sealed, str) or (p['kind'] == 'login' and sha(sealed) != p['sealed_sha']):
+            self.release(sid)
+            raise VaultError('the saved login changed after the sign-in page was prepared')
+        request = point_request(rid, p['entry'], s['machine'], p['origin'], p['nonce'], p['expires'], sha(sealed), p['pic_sha'], marks)
+        try:
+            cred = self._verify(job.get('assertion'), challenge_of(request), s['passkeys'], s['origin'])
+        except VaultError:
+            self.release(sid)
+            raise
+        # from here on this sign-in is approved: the address he signed joins the saved ones, for this sign-in only
+        p.update(filled=True, until=self.now() + POINT_S, cred=cred, once_sha=sha(sealed))
+        if p['origin'] not in p['origins']:
+            p['origins'] = p['origins'] + [p['origin']]
+        return self._point_type(p, rid, sealed, marks, driver, signed=True, extras=job.get('extras'))
+
+    def point_next(self, job, driver):
+        """A later screen of the approved sign-in, confirmed by the owner's tap on its picture: at the marks he saw, on an address of this
+        sign-in, within its time and its number of steps. A password still goes only into a box that hides it."""
+        rid = job.get('request')
+        p = self._point_open_job(job, True)
+        if p['until'] < self.now() or p['steps'] >= POINT_STEPS:
+            self.release(p['session_id'])
+            raise VaultError('this sign-in may not be continued any more')
+        sealed = job.get('sealed')
+        if not isinstance(sealed, str) or sha(sealed) != p['once_sha']:
+            self.release(p['session_id'])
+            raise VaultError('the saved login changed after it was approved')
+        marks, origin = clean_marks(job.get('marks')), p.get('at_origin') or p['origin']
+        signed = False
+        if origin not in p['origins']:
+            # the sign-in moved to an address that is neither saved with the login nor signed yet: his passkey again, over that address
+            if not p.get('may_sign') or p['expires'] < self.now():
+                self.release(p['session_id'])
+                raise VaultError('sign-in page refused: wrong_address')
+            s = self.state()
+            request = point_request(rid, p['entry'], s['machine'], origin, p['nonce'], p['expires'], sha(sealed), p['pic_sha'], marks)
+            try:
+                self._verify(job.get('assertion'), challenge_of(request), s['passkeys'], s['origin'])
+            except VaultError:
+                self.release(p['session_id'])
+                raise
+            p['origins'] = p['origins'] + [origin]
+            signed = True
+        return self._point_type(p, rid, sealed, marks, driver, signed=signed, code=job.get('code'), extras=job.get('extras'))
+
+    def _point_type(self, p, rid, sealed, marks, driver, signed=False, code=None, extras=None):
+        sid, roles = p['session_id'], [m['role'] for m in marks]
+        p['steps'] += 1
+        secret = {}
+        if 'password' in roles or 'user_id' in roles:
+            data, _ = self.open_sealed(sealed, p['entry'], ('login',) if p['kind'] == 'login' else ('once',), rid)
+            ok_text = lambda v, n: isinstance(v, str) and 0 < len(v) <= n and not re.search(r'[\x00-\x1f\x7f]', v)
+            username, password = data.get('username'), data.get('password')
+            if ('password' in roles and not ok_text(password, 256)) or not (username in ('', None) or ok_text(username, 256)):
+                self.release(sid)
+                raise VaultError('the saved login is empty or malformed')
+            secret = {'username': (username or '').strip(), **({'password': password} if 'password' in roles else {})}
+            data = username = password = None
+        if 'password' in roles:
+            p['passwords'] += 1
+            if p['passwords'] > 2:
+                self.release(sid)
+                raise VaultError('the password was already typed twice in this sign-in')
+        if 'code' in roles:
+            if p['code_tries'] >= CODE_TRIES:
+                self.release(sid)
+                raise VaultError('too many codes were tried')
+            p['code_tries'] += 1
+            c, _ = self.open_sealed(code, p['entry'], ('code',), rid)
+            c = c.get('code')
+            if not isinstance(c, str) or not re.fullmatch(r'[A-Za-z0-9-]{1,12}', c):
+                raise VaultError('that is not a code')
+            secret['code'] = c
+            c = None
+        if 'extra' in roles or 'extra2' in roles:                     # other boxes the form needs: what the owner typed on his page, sealed for this request
+            x, _ = self.open_sealed(extras, p['entry'], ('extras',), rid)
+            for k in ('extra', 'extra2'):
+                if k in roles:
+                    if not isinstance(x.get(k), str) or not 0 < len(x[k]) <= 200 or re.search(r'[\x00-\x1f\x7f]', x[k]):
+                        raise VaultError('a box has no value')
+                    secret[k] = x[k]
+            x = None
+        origin = p.get('at_origin') or p['origin']
+        if origin not in p['origins']:
+            self.release(sid)
+            raise VaultError('sign-in page refused: wrong_address')
+        try:
+            out = driver('pt_fill', {'origins': p['origins'], 'origin': origin, 'sig': p['sig'], 'marks': marks, 'signed': signed, 'any_address': self.any_address()}, secret=secret)
+        except Exception:
+            out = {'status': 'failed', 'reason': 'driver_error', 'typed': True, 'cleared': False}
+        finally:
+            secret = None
+        return self._point_next(p, rid, out, driver)
+
+    def _point_next(self, p, rid, out, driver=None):
+        sid, status = p['session_id'], out.get('status')
+        if status not in ('next', 'place_changed', 'failed', 'refused'):
+            status = 'failed'
+        if isinstance(out.get('typed_at'), dict):
+            p['typed_at'] = out['typed_at']
+        pic = self._picture(p, out) if status in ('next', 'place_changed', 'refused') else None
+        o = str(out.get('origin') or '')
+        where = o if re.match(r'^https?://[a-z0-9.:-]{1,100}$', o, re.I) else ''
+        a = out.get('address') if isinstance(out.get('address'), dict) else {}
+        if pic or status == 'place_changed':
+            p['at_origin'] = where or p.get('at_origin') or p['origin']
+            p['may_sign'] = p['at_origin'] not in p['origins'] and a.get('ok') is True and a.get('off_list') is True and (a.get('same_site') is True or self.any_address()) \
+                and (p['at_origin'].startswith('https://') or p['at_origin'] in test_origins())
+            p.update(nonce=b64u(secrets.token_bytes(32)), expires=int(self.now()) + POINT_WAIT_S)
+            self.locks[sid] = (rid, min(self.now() + CODE_WINDOW_S, p.get('until', self.now() + CODE_WINDOW_S)))
+        else:
+            if status == 'failed' and out.get('typed') and not out.get('cleared') and driver:
+                try:
+                    blank = driver('blank', {})
+                except Exception:
+                    blank = {}
+                if not blank.get('ok'):
+                    out['close_browser'] = True
+            self.release(sid)
+        return {'ok': True, 'status': status, 'reason': str(out.get('reason') or '')[:60], 'typed': bool(out.get('typed')), 'moved': bool(out.get('moved')), 'origin': where, 'passkey': p.get('cred'),
+                'known_address': (p.get('at_origin') or p['origin']) in p['origins'], 'may_sign': bool(p.get('may_sign')), 'nonce': p['nonce'], 'expires': p['expires'],
+                'close_browser': bool(out.get('close_browser')), **(pic or {})}
+
+    def point_done(self, job, driver):
+        """The sign-in is over. Signed in, or handed to the assistant and the owner: the browser is let go as it is. Not accepted, or stopped
+        (job.clear): the password leaves its box and the page is closed first."""
+        p, out = self.pending.get(job.get('request')), {'ok': True}
+        if not p or not p.get('point'):
+            return out
+        if job.get('clear') is True and p.get('passwords'):
+            try:
+                if not driver('pt_clear', {'origins': p['origins']}).get('ok') and not driver('blank', {}).get('ok'):
+                    out['close_browser'] = True
+            except Exception:
+                out['close_browser'] = True
+        self.release(p['session_id'])
+        return out
 
     def code(self, job, driver):
         """A one-time code from the owner's phone, sealed for this request. Typed only into a code box on a sealed address."""

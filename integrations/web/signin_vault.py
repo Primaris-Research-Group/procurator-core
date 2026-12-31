@@ -335,7 +335,7 @@ def check_blob(blob, entry, machine, kinds, request=None):
         raise ValueError('Sealed data is malformed.')
     if aad.get('entry') != entry or aad.get('machine') != machine or aad.get('kind') not in kinds:
         raise ValueError('Sealed data was made for another login, machine or purpose.')
-    if aad.get('kind') in ('once', 'code') and aad.get('request') != request:
+    if aad.get('kind') in ('once', 'code', 'extras') and aad.get('request') != request:
         raise ValueError('Sealed data was made for another request.')
     return aad['kind']
 

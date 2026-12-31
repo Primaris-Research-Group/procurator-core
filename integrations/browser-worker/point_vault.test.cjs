@@ -1,0 +1,87 @@
+'use strict';
+// 1.9.9 (Dec 31 2026): the vault signs in at the places the owner approved on a picture (point_vault.cjs through vault_driver.cjs, as the
+// worker runs it: one process a step). Pages that look alike and are built differently must all end signed in, with the same marks.
+// Made-up pages and a made-up login only. No page tells the driver anything about how it is built.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),net=require('node:net');
+const {spawn}=require('node:child_process');
+require('../web-plugin/driver-test-env.cjs');
+const {chromePath}=require('../web-plugin/driver-test-env.cjs');
+const P=require('./point_pages.cjs'),chrome=chromePath();
+let a,b,base,other,proc,dir,port,browser;const opts={skip:chrome?false:'no Chrome here'};
+const freePort=()=>new Promise(r=>{const s=net.createServer().listen(0,'127.0.0.1',()=>{const n=s.address().port;s.close(()=>r(n));});});
+test.before(async()=>{if(!chrome)return;
+  b=await P.serve(0,()=>'');other='http://localhost:'+b.address().port;a=await P.serve(0,()=>other);base='http://127.0.0.1:'+a.address().port;
+  dir=fs.mkdtempSync(path.join(os.tmpdir(),'pv-'));port=await freePort();
+  proc=spawn(chrome,['--headless=new','--no-sandbox','--remote-debugging-port='+port,'--user-data-dir='+dir,'--window-size=1000,787','about:blank'],{stdio:'ignore'});
+  for(let i=0;i<60;i++){try{if((await fetch('http://127.0.0.1:'+port+'/json/version')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+  browser=await require(process.env.PROCURATOR_PLAYWRIGHT_PATH).chromium.connectOverCDP('http://127.0.0.1:'+port);
+});
+test.after(async()=>{await browser?.close().catch(()=>{});proc?.kill('SIGKILL');a?.close();b?.close();if(dir)fs.rmSync(dir,{recursive:true,force:true,maxRetries:5});});
+const OUT=[];                                        // everything the driver ever answered: searched for the password at the end
+function run(input){return new Promise(res=>{
+  const c=spawn(process.execPath,[path.join(__dirname,'vault_driver.cjs')],{env:{...process.env,PROCURATOR_VAULT_TEST_ORIGINS:base+','+other}});let o='',e='';
+  c.stdout.on('data',d=>o+=d);c.stderr.on('data',d=>e+=d);c.on('close',()=>{OUT.push(o,e);let j;try{j=JSON.parse(o.trim().split('\n').pop());}catch{j={bad:o.slice(0,200)+e.slice(0,400)};}res(j);});
+  c.stdin.end(JSON.stringify({connectUrl:'http://127.0.0.1:'+port,origins:[base],...input}));});}
+const open=(name,x={})=>run({op:'prepare',point:true,login_url:base+'/'+name,...x});
+const mk=(o,role,at,x={})=>({role,x:Math.round(P.AT[at||{user_id:'user',password:'pw',press:'go'}[role]][0]*o.w/size.w),y:Math.round(P.AT[at||{user_id:'user',password:'pw',press:'go'}[role]][1]*o.h/size.h),frame:'',label:role==='press'?'Log In':'',clear:false,...x});
+let size={w:1000,h:700};
+const page=()=>browser.contexts()[0].pages().filter(p=>!p.isClosed())[0];
+const measure=async()=>{const p=browser.contexts()[0].pages().slice(-1)[0];size=await p.evaluate(()=>({w:innerWidth,h:innerHeight}));};
+const fill=(o,marks,x={})=>run({op:'pt_fill',origin:o.origin,sig:o.sig,marks,signed:true,secret:{username:P.USER,password:P.PW},...x});
+const title=async()=>{const p=browser.contexts()[0].pages().slice(-1)[0];return p.title();};
+
+test('five builds of one form, one list of marks: each ends signed in',opts,async()=>{
+  for(const name of ['plain','shadow','frame','canvas','canvasinput']){
+    const o=await open(name);assert.equal(o.ok,true,name+' '+JSON.stringify(o).slice(0,300));assert.equal(o.origin,base);await measure();
+    const frame=name==='frame'?other:'',marks=[mk(o,'user_id','',{frame}),mk(o,'password','',{frame}),mk(o,'press','',{frame})];
+    if(name==='frame'){
+      const no=await fill(o,marks);assert.equal(no.reason,'box_in_frame_of_other_site',JSON.stringify(no).slice(0,200));assert.equal(no.typed,false);
+    }
+    const x=name==='frame'?{origins:[base,other]}:{};
+    const w=await run({op:'pt_marks',sig:o.sig,marks,...x});assert.equal(w.ok,true,JSON.stringify(w));
+    assert.deepEqual(w.marks.map(m=>m.kind),name.startsWith('canvas')?['drawn','drawn','drawn']:['text','password','control'],name);
+    const r=await fill(o,marks,x);assert.equal(r.status,'next',name+' '+JSON.stringify(r).slice(0,300));assert.equal(r.typed,true);assert.match(await title(),/^SIGNED IN /,name);
+    assert.ok(r.shot.length>1000);assert.equal(r.address.ok,true);
+  }
+});
+test('two screens: the user ID, then the password on the next one',opts,async()=>{
+  const o=await open('twostep');await measure();
+  const r=await fill(o,[mk(o,'user_id'),mk(o,'press','go',{label:'Continue'})]);assert.equal(r.status,'next',JSON.stringify(r).slice(0,200));assert.equal(r.typed,false);assert.equal(r.moved,true);
+  const n=await fill(r,[mk(r,'password'),mk(r,'press')],{signed:false});assert.equal(n.status,'next',JSON.stringify(n).slice(0,200));assert.match(await title(),/^SIGNED IN /);
+});
+test('boxes a site guards: read only until clicked, words over the box, a list, a button that wakes up',opts,async()=>{
+  const o=await open('guarded');await measure();
+  const marks=[mk(o,'user_id'),mk(o,'password'),mk(o,'extra','org'),mk(o,'press')];
+  const w=await run({op:'pt_marks',sig:o.sig,marks});assert.deepEqual(w.marks.map(m=>m.kind),['text','control','control','control'],JSON.stringify(w));assert.equal(w.marks[2].tag,'select');assert.equal(w.marks[3].disabled,true);
+  const r=await fill(o,marks,{secret:{username:P.USER,password:P.PW,extra:'South'}});assert.equal(r.status,'next',JSON.stringify(r).slice(0,200));assert.match(await title(),/^SIGNED IN /);
+});
+test('nothing is typed when the page is not the one he approved',opts,async()=>{
+  let o=await open('plain');await measure();
+  await page().evaluate(()=>{const n=document.createElement('div');n.style='height:60px;background:#fde68a';document.body.prepend(n);u.style.top='260px';});
+  let r=await fill(o,[mk(o,'user_id'),mk(o,'password'),mk(o,'press')]);assert.equal(r.status,'place_changed');assert.equal(r.typed,false);
+  o=await open('plain');r=await fill({...o,origin:'https://bank.example'},[mk(o,'password')]);assert.equal(r.reason,'wrong_address');
+  o=await open('cleartext');const pw=[mk(o,'user_id'),mk(o,'password'),mk(o,'press')];
+  r=await fill(o,pw);assert.equal(r.reason,'password_box_shows_text');assert.equal(r.typed,false);assert.equal(await page().evaluate(()=>u.value+p.value),'');
+  r=await fill(o,[pw[0],{...pw[1],clear:true},pw[2]],{signed:false});assert.equal(r.reason,'password_box_shows_text','only his passkey can allow that box');
+  o=await open('plain');r=await fill(o,[mk(o,'password','go'),mk(o,'press')]);assert.equal(r.reason,'mark_is_not_a_box',JSON.stringify(r).slice(0,200));
+  o=await open('plain');r=await fill(o,[mk(o,'user_id','pw')]);assert.equal(r.reason,'mark_is_a_password_box');
+  o=await open('plain');r=await fill(o,[mk(o,'user_id'),{...mk(o,'password'),frame:'https://other.example'}]);assert.equal(r.reason,'box_in_another_frame');
+});
+test('on the way to the form: one press at a time, never another company, a purchase, or with a password on the page',opts,async()=>{
+  const o=await open('front');await measure();const at=(x,y)=>({x:Math.round(x*o.w/size.w),y:Math.round(y*o.h/size.h)});
+  const p=(m,label)=>run({op:'pt_press',sig:o.sig,mark:m,label});
+  assert.equal((await p(at(610,220),'Sign in')).reason,'press_refused_social_sign_in');assert.equal((await p(at(610,280),'Sign in')).reason,'press_refused_label');
+  const n=await p(at(610,520),'Reject optional cookies');assert.equal(n.ok,true,JSON.stringify(n).slice(0,200));
+  const f=await run({op:'pt_press',sig:n.sig,mark:at(740,34),label:'Sign in'});assert.equal(f.ok,true,JSON.stringify(f).slice(0,200));assert.equal(await page().evaluate(()=>location.pathname),'/plain');
+  await page().fill('#p','left here');assert.equal((await run({op:'pt_press',sig:f.sig,mark:at(300,360),label:'Log In'})).reason,'password_on_page');
+});
+test('a refused password: the picture hides what was typed and his user ID; then the box is emptied',opts,async()=>{
+  const H=require('./hands.cjs'),o=await open('wrong');await measure();
+  const r=await fill(o,[mk(o,'user_id'),mk(o,'password'),mk(o,'press')]);assert.equal(r.status,'next',JSON.stringify(r).slice(0,200));assert.equal(await title(),'REFUSED');
+  // the page's own words are back after the picture
+  assert.match(await page().evaluate(()=>m.textContent),new RegExp(P.USER));
+  if(process.env.KEEP_PICTURES)fs.writeFileSync(process.env.KEEP_PICTURES,Buffer.from(r.shot,'base64'));
+  const again=await run({op:'pt_again',typed_at:r.typed_at,secret:{username:P.USER}});assert.equal(again.ok,true);assert.ok(again.shot.length>1000);
+  assert.equal((await run({op:'pt_clear'})).ok,true);
+});
+test('the password is in no answer and no error line of the driver',opts,()=>{const all=OUT.join('\n');assert.ok(OUT.length>30);assert.equal(all.includes(P.PW),false);assert.equal(all.includes(P.USER),false);assert.equal(all.includes(Buffer.from(P.PW).toString('base64').slice(0,12)),false);});
