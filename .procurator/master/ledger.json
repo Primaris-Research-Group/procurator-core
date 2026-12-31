@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
- "phase": "rigor",
+ "phase": "cycles",
  "cycle": 15,
- "kept": "ebca354583f62c78c4dc88a4babe8e83b9230e98",
+ "kept": "933154ed1c73b248b9399771e8ce84a802b60230",
  "discarded": 7,
  "clean_passes": 0,
  "goals": [
@@ -160,6 +160,66 @@
    "test_files": [
     "integrations/web/test_learning_m0_rigor.py"
    ]
+  },
+  {
+   "id": "r9",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Make 5 adversarial tests pass: \u2026ass_for_a_report_of_the_commit; \u2026eport_of_the_commit; \u2026r_a_report_of_the_commit; \u2026llback_leaves_no_test_that_needs_the_removed_runner; test",
+   "detail": "Failing tests from rigor T5:\n- \u2026ass_for_a_report_of_the_commit (test_learning_m0_rigor3.Commit.test_a_report_of_uncommitted_code_does_not_pass_for_a_report_of_the_commit) (edited='memory.py'): AssertionError: 'f1273fd6e74ba2f7dac3f1e00f63cc22d8ce29a6' == 'f1273fd6e74ba2f7dac3f1e00f63cc22d8ce29a6' : memory.py as measured is not in the commit the repor\u2026\n- \u2026eport_of_the_commit (test_learning_m0_rigor3.Commit.test_a_report_of_uncommitted_code_does_not_pass_for_a_report_of_the_commit) (edited='learning_baseline.py'): AssertionError: '683fa2a758f96d872ce1df39d17c6006121fed7a' == '683fa2a758f96d872ce1df39d17c6006121fed7a' : learning_baseline.py as measured is not in the commi\u2026\n- \u2026r_a_report_of_the_commit (test_learning_m0_rigor3.Commit.test_a_report_of_uncommitted_code_does_not_pass_for_a_report_of_the_commit) (edited='memory_index.py'): AssertionError: '8731bcbed32fe0d464b606fc8a970c273b58d42e' == '8731bcbed32fe0d464b606fc8a970c273b58d42e' : memory_index.py as measured is not in the commit the\u2026\n- \u2026llback_leaves_no_test_that_needs_the_removed_runner (test_learning_m0_rigor3.Rollback.test_following_the_rollback_leaves_no_test_that_needs_the_removed_runner): AssertionError: Lists differ: ['test_learning_m0_rigor', 'test_learning_m0_rigor3'] != []\n- test_the_rollback_names_every_file_the_baseline_added (test_learning_m0_rigor3.Rollback.test_the_rollback_names_every_file_the_baseline_added): AssertionError: Lists differ: ['integrations/web/test_learning_m0_rigor.[46 chars].py'] != []",
+   "tests": [
+    "\u2026ass_for_a_report_of_the_commit (test_learning_m0_rigor3.Commit.test_a_report_of_uncommitted_code_does_not_pass_for_a_report_of_the_commit) (edited='memory.py')",
+    "\u2026eport_of_the_commit (test_learning_m0_rigor3.Commit.test_a_report_of_uncommitted_code_does_not_pass_for_a_report_of_the_commit) (edited='learning_baseline.py')",
+    "\u2026r_a_report_of_the_commit (test_learning_m0_rigor3.Commit.test_a_report_of_uncommitted_code_does_not_pass_for_a_report_of_the_commit) (edited='memory_index.py')",
+    "\u2026llback_leaves_no_test_that_needs_the_removed_runner (test_learning_m0_rigor3.Rollback.test_following_the_rollback_leaves_no_test_that_needs_the_removed_runner)",
+    "test_the_rollback_names_every_file_the_baseline_added (test_learning_m0_rigor3.Rollback.test_the_rollback_names_every_file_the_baseline_added)"
+   ],
+   "test_files": [
+    "integrations/web/test_learning_m0_rigor3.py"
+   ]
+  },
+  {
+   "id": "r10",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: The Rollback section lists the files to delete but omits `integrations/web/test_learning_m0_rigor.py`, which this change",
+   "detail": "docs/learning/M0.md: The Rollback section lists the files to delete but omits `integrations/web/test_learning_m0_rigor.py`, which this change also adds. That module runs `import learning_baseline as L` at line 16, and its copy_tree also reads docs/learning. After the documented manual rollback, the web suite would fail with an ImportError, including the blocking A13 check. A correct rollback is part of g4. Add the file to the list."
+  },
+  {
+   "id": "r11",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: The rollback list (lines 125-129) names learning_baseline.py, three test files and docs/learning/, but not integrations/",
+   "detail": "docs/learning/M0.md: The rollback list (lines 125-129) names learning_baseline.py, three test files and docs/learning/, but not integrations/web/test_learning_m0_rigor.py, which this change also ships. Anyone using the delete list is left with a test module that does `import learning_baseline` at the top. It then fails with an ImportError in CI and in the blocking server check A13. The repeat command on line 107 omits the same file. g4 requires a working rollback, so add the file in both places."
+  },
+  {
+   "id": "r12",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: M0.md lines 18-19 say a better search or learner does not break the suite, and the approved plan says no test requires t",
+   "detail": "integrations/web/test_learning_m0_adversarial.py: M0.md lines 18-19 say a better search or learner does not break the suite, and the approved plan says no test requires today's weaknesses. ChangedLearner.test_a_rebuild_that_lifts_the_demotion asserts (5, False, False), where the last value is successes_lift_demotion. It patches only Playbooks.learn and uses the live Playbooks.note. If note() is later improved so that successes lift a demotion, one of the weaknesses the guide lists, that value becomes True and the test fails. Changing DEMOTE_MIN"
+  },
+  {
+   "id": "r13",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Review: Learner.test_todays_thresholds_from_both_sides hard-codes three runs and the 59/61 day limits against the live Memory an",
+   "detail": "integrations/web/test_learning_m0_break.py: Learner.test_todays_thresholds_from_both_sides hard-codes three runs and the 59/61 day limits against the live Memory and Playbooks, so changing TTL_DAYS to 90 or PLAYBOOK_RUNS to 5 fails it. With PLAYBOOK_RUNS at 5, characterize() also raises 'three runs made no playbook', which makes setUpModule in test_learning_m0.py fail and takes that whole module down. The run's ledger shows that rigor tests for exactly these changes ('does not break the suite') were judged wrong and then corrected or remo"
   }
  ]
 }
