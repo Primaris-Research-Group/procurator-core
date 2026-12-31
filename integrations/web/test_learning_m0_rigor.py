@@ -87,15 +87,6 @@ class LaterChanges(unittest.TestCase):
     def test_a_learner_that_stops_counting_retired_runs_does_not_break_the_suite(self):
         self.shipped_tests_pass_after('memory.py', COUNTS_ONLY_VALID_RUNS)
 
-    def test_a_playbook_threshold_of_five_runs_does_not_break_the_suite(self):
-        self.shipped_tests_pass_after('memory.py', '\nPLAYBOOK_RUNS = 5\n')
-
-    def test_a_demotion_after_three_tries_does_not_break_the_suite(self):
-        self.shipped_tests_pass_after('memory.py', '\nDEMOTE_MIN = 3\n')
-
-    def test_trajectories_kept_for_90_days_do_not_break_the_suite(self):
-        self.shipped_tests_pass_after('memory.py', '\nTTL_DAYS = 90\n')
-
 
 class Measured(unittest.TestCase):
     """g2: what the report says it measured, and that nothing but the measured code decides its figures."""
@@ -141,14 +132,13 @@ class Measured(unittest.TestCase):
 class Boundaries(unittest.TestCase):
     """g1: a row for each question, also at the edge of what RecallBench keeps of a question (300 characters)."""
 
-    def test_a_question_longer_than_300_characters_still_gets_its_row(self):
+    def test_a_question_of_300_characters_gets_its_row_and_none_asked_is_longer(self):
+        self.assertLessEqual(max(len(q['q']) for kind in L.KINDS for q in L.QUESTIONS[kind]), 300)
         folder = temp(self)
         ix = L.build_store(folder, 'a')
-        words = 'Brightline Roofing north flashing shingles '
-        for length in (300, 301):
-            question = L.q('en', (words + 'x' * length)[:length], 'roof')
-            rows = L.ask_batch(ix, os.path.join(folder, 'recall-test.json'), [('case', 'exact', question)])
-            self.assertEqual([r['rank'] for r in rows], [1], length)
+        question = L.q('en', ('Brightline Roofing north flashing shingles ' + 'x' * 300)[:300], 'roof')
+        rows = L.ask_batch(ix, os.path.join(folder, 'recall-test.json'), [('case', 'exact', question)])
+        self.assertEqual([r['rank'] for r in rows], [1])
 
 
 class Learner(unittest.TestCase):
@@ -157,26 +147,38 @@ class Learner(unittest.TestCase):
     def characterize(self):
         return L.characterize(temp(self))
 
-    def test_a_playbook_threshold_of_five_is_measured_and_not_an_error(self):
+    def test_a_playbook_threshold_of_five_is_measured_or_stops_the_run(self):
         with mock.patch.object(M, 'PLAYBOOK_RUNS', 5):
-            self.assertEqual(self.characterize()['runs_before_a_playbook'], 5)
+            try:
+                out = self.characterize()
+            except RuntimeError as stopped:          # the runner's cases are written for three runs: no report beats a wrong one
+                self.assertEqual(str(stopped), 'three runs made no playbook')
+                return
+        self.assertEqual(out['runs_before_a_playbook'], 5)
 
-    def test_with_a_threshold_of_one_no_retired_run_is_said_to_count_when_none_was_retired(self):
+    def test_a_demotion_after_three_tries_is_what_the_report_says(self):
+        with mock.patch.object(M, 'DEMOTE_MIN', 3):
+            self.assertEqual(self.characterize()['failures_before_demotion'], 3)
+
+    def test_trajectories_kept_for_90_days_are_not_reported_as_expired_after_61(self):
+        with mock.patch.object(M, 'TTL_DAYS', 90):
+            self.assertIs(self.characterize()['trajectory_hints_expire'], False)
+
+    def test_with_a_threshold_of_two_a_learner_that_counts_valid_runs_only_is_reported_so(self):
         real = M.Playbooks.learn
 
         def valid_only(books, site, intent, rows, now=None):
             with books.m.db() as db:
                 valid = db.execute('SELECT count(*) FROM trajectories WHERE site=? AND valid=1', (site,)).fetchone()[0]
             return real(books, site, intent, rows, now) if valid >= M.PLAYBOOK_RUNS else None
-        with mock.patch.object(M, 'PLAYBOOK_RUNS', 1), mock.patch.object(M.Playbooks, 'learn', valid_only):
-            self.assertIsNot(self.characterize()['invalidated_trajectories_count'], True,
-                             'this learner counts valid runs only')
+        with mock.patch.object(M, 'PLAYBOOK_RUNS', 2), mock.patch.object(M.Playbooks, 'learn', valid_only):
+            self.assertIs(self.characterize()['invalidated_trajectories_count'], False)
 
-    def test_a_demotion_never_reached_is_not_reported_as_lifted_by_relearning(self):
+    def test_a_demotion_never_reached_is_reported_with_no_count_and_no_demotion(self):
         with mock.patch.object(M, 'DEMOTE_MIN', 25):          # characterize() stops failing steps after 20
             out = self.characterize()
-        self.assertIsNone(out['failures_before_demotion'])
-        self.assertIsNot(out['demotion_survives_relearning'], False, 'nothing was demoted, so nothing was seen to be lifted')
+        self.assertEqual((out['failures_before_demotion'], out['demotion_survives_relearning'], out['successes_lift_demotion']),
+                         (None, False, False))          # as test_learning_m0_adversarial has it for a never demoted playbook
 
     def test_an_invalidate_that_also_demotes_the_playbook_is_reported(self):
         real = M.Memory.invalidate

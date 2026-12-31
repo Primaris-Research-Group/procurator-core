@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 13,
- "kept": "cb786356f19f204cf166e3a0614d791addd7977a",
+ "cycle": 14,
+ "kept": "1709303b1594c46387a87cc66f312deadf2685ac",
  "discarded": 7,
  "clean_passes": 0,
  "goals": [
@@ -121,7 +121,7 @@
    "id": "r7",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "rigor",
    "title": "Correct or remove 7 adversarial tests judged wrong",
