@@ -220,11 +220,11 @@ class Learner(unittest.TestCase):
         with mock.patch.object(M.Playbooks, 'learn', needs_one_valid_run):
             memory = M.Memory(os.path.join(temp(self), 'm.sqlite3'))
             books, path = M.Playbooks(memory), L.journal('Renew', 'Confirm')
-            memory.record('club.example', 'renew boating permit', path, 0, 'old-1')
-            memory.record('club.example', 'renew boating permit', path, 0, 'old-2')
+            for n in range(M.PLAYBOOK_RUNS - 1):
+                memory.record('club.example', 'renew boating permit', path, 0, 'old-%d' % n)
             memory.invalidate('club.example', 'Confirm', 'gone')
             memory.record('club.example', 'renew boating permit', path, 0, 'new-1')
-            self.assertIsNotNone(books.learn('club.example', 'renew boating permit', path), 'two retired runs did count')
+            self.assertIsNotNone(books.learn('club.example', 'renew boating permit', path), 'the retired runs did count')
             self.assertTrue(self.characterize()['invalidated_trajectories_count'])
 
     def test_successes_that_lift_a_demotion_are_reported_when_relearning_lifts_it_too(self):
@@ -256,18 +256,23 @@ class Learner(unittest.TestCase):
     def test_todays_thresholds_from_both_sides(self):
         memory = M.Memory(os.path.join(temp(self), 'm.sqlite3'))
         books, path = M.Playbooks(memory), L.journal('Renew', 'Confirm')
-        for n in range(3):
+        out = self.characterize()
+        # The thresholds are the learner's own, so that changing one does not fail here.
+        for n in range(M.PLAYBOOK_RUNS):
+            self.assertIsNone(books.learn('club.example', 'renew boating permit', path))
             memory.record('club.example', 'renew boating permit', path, 0, 'P-%d' % n)
         pid = books.learn('club.example', 'renew boating permit', path)
-        out = self.characterize()
+        self.assertIsNotNone(pid)
+        self.assertEqual(out['runs_before_a_playbook'], M.PLAYBOOK_RUNS)
         for _ in range(out['failures_before_demotion'] - 1):
             books.note(pid, False)
         self.assertFalse(books.find('club.example', 'renew boating permit')['demoted'])
         books.note(pid, False)
         self.assertTrue(books.find('club.example', 'renew boating permit')['demoted'])
         later = time.time()
-        self.assertIsNotNone(memory.hints('club.example', now=later + 59 * L.DAY))
-        self.assertIsNone(memory.hints('club.example', now=later + 61 * L.DAY))
+        self.assertIsNotNone(memory.hints('club.example', now=later + (M.TTL_DAYS - 1) * L.DAY))
+        self.assertIsNone(memory.hints('club.example', now=later + (M.TTL_DAYS + 1) * L.DAY))
+        self.assertIs(out['trajectory_hints_expire'], M.TTL_DAYS <= 61)
 
 
 class Shipped(unittest.TestCase):

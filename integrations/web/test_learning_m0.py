@@ -227,7 +227,7 @@ class Learner(unittest.TestCase):
         self.memory = M.Memory(folder.name + '/learner.sqlite3')
         self.books = M.Playbooks(self.memory)
         self.old, self.new = L.journal('Orders', 'Latest', 'Receipt'), L.journal('History', 'Print')
-        for n in range(3):
+        for n in range(M.PLAYBOOK_RUNS):
             self.assertTrue(self.memory.record('books.example', 'fetch library receipt', self.old, 0, 'R-%d' % n))
 
     def learn(self, rows, intent='fetch library receipt'):
@@ -240,9 +240,9 @@ class Learner(unittest.TestCase):
         self.assertIs(REPORT['characterization'][key], value, key)
 
     def test_invalidated_trajectories(self):
-        self.assertEqual(self.memory.invalidate('books.example', 'Latest', 'gone'), 3)
+        self.assertEqual(self.memory.invalidate('books.example', 'Latest', 'gone'), M.PLAYBOOK_RUNS)
         self.says('invalidated_trajectories_hinted', self.memory.hints('books.example', 'fetch library receipt') is not None)
-        self.memory.record('books.example', 'fetch library receipt', self.old, 0, 'R-after')      # one valid run beside three retired
+        self.memory.record('books.example', 'fetch library receipt', self.old, 0, 'R-after')      # one valid run beside the retired ones
         self.says('invalidated_trajectories_count', self.learn(self.old) is not None)
 
     def test_demotion_then_relearning(self):

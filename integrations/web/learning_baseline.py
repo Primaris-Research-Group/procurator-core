@@ -20,7 +20,8 @@ source_sha      the commit of the checkout ("unknown" when that commit does not 
 fixture_digest  the SHA-256 of the invented items, the questions, the clock and the learner's site, errands and steps, and of any
                 item or question that was stored or asked differently from how it is written here
 
-characterization is what memory.Memory and memory.Playbooks do today with one invented site, each case in its own temporary store:
+characterization is what memory.Memory and memory.Playbooks do today with one invented site, each case in its own temporary store.
+A case starts from three completed runs, or from as many as a playbook needs when that is more:
   runs_before_a_playbook           completed runs of one errand until a playbook exists (null: none after 10)
   invalidated_trajectories_count   runs retired by invalidate() still count: one run short of a playbook, all retired, plus one new
                                    run make one
@@ -29,7 +30,7 @@ characterization is what memory.Memory and memory.Playbooks do today with one in
   failures_before_demotion         failed replay steps in a row until the playbook is demoted (null: not after 20)
   demotion_survives_relearning     a demoted playbook rebuilt from a new completed run stays demoted
   successes_lift_demotion          100 successful steps noted on a demoted playbook, with no relearning, lift the demotion
-  latest_trace_replaces_path       one run by another path replaces the path three runs took
+  latest_trace_replaces_path       one run by another path replaces the path the earlier runs took
   similar_errand_replaces_path     one run of a different errand that shares words replaces that errand's path
   trajectory_hints_expire          61 days later the runs are no longer hinted
   playbook_expires                 a playbook last built a year ago is no longer found
@@ -305,7 +306,10 @@ def characterize(folder):
     site, errand, similar = LEARNER['site'], LEARNER['errand'], LEARNER['similar_errand']
     path, new_path = LEARNER['path'], LEARNER['new_path']
 
-    def store(name, runs=3):
+    out, enough = {}, 3          # the completed runs a case starts from
+
+    def store(name, runs=None):
+        runs = enough if runs is None else runs
         m = memory.Memory(os.path.join(folder, 'learner-%s.sqlite3' % name))
         p = memory.Playbooks(m)
         for n in range(runs):
@@ -317,12 +321,12 @@ def characterize(folder):
             raise RuntimeError('the learner did not record run %s' % task)
 
     def retire(m):
-        if m.invalidate(site, path[1]['label'], 'label gone') != 3:
-            raise RuntimeError('invalidate did not retire the three runs')
+        if m.invalidate(site, path[1]['label'], 'label gone') != enough:
+            raise RuntimeError('invalidate did not retire every run')
 
     def built(p, **kwargs):
         if p.learn(site, errand, path, **kwargs) is None:
-            raise RuntimeError('three runs made no playbook')
+            raise RuntimeError('the completed runs made no playbook')
 
     def takes(p, rows):
         found = p.find(site, errand)
@@ -338,7 +342,6 @@ def characterize(folder):
                 return n
         return None
 
-    out = {}
     m, p = store('first', runs=0)
     out['runs_before_a_playbook'] = None
     for n in range(1, 11):
@@ -346,6 +349,8 @@ def characterize(folder):
         if p.learn(site, errand, path) is not None:
             out['runs_before_a_playbook'] = n
             break
+
+    enough = max(enough, out['runs_before_a_playbook'] or 0)
 
     m, p = store('retired')
     retire(m)
@@ -392,7 +397,7 @@ def characterize(folder):
 
     m, p = store('aged')
     if m.hints(site, errand) is None:          # "expired" means nothing unless they were offered first
-        raise RuntimeError('three runs were never hinted')
+        raise RuntimeError('the completed runs were never hinted')
     out['trajectory_hints_expire'] = m.hints(site, errand, now=time.time() + 61 * DAY) is None
     built(p, now=time.time() - 365 * DAY)
     out['playbook_expires'] = p.find(site, errand) is None

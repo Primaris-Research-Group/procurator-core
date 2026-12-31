@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 23,
- "kept": "1d63235fb403b68782fcc59a726acfe46193dd64",
+ "cycle": 24,
+ "kept": "32a791642415dd3d8df8b9c0369cddb6e2cd7d1d",
  "discarded": 12,
  "clean_passes": 0,
  "goals": [
@@ -217,7 +217,7 @@
    "id": "r13",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "rigor",
    "title": "Review: Learner.test_todays_thresholds_from_both_sides hard-codes three runs and the 59/61 day limits against the live Memory an",

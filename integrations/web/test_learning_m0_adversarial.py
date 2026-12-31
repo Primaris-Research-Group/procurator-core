@@ -182,6 +182,20 @@ class ChangedLearner(unittest.TestCase):
             type(self)('test_a_rebuild_that_lifts_the_demotion').run(result)
         self.assertEqual((result.testsRun, result.errors, result.failures), (1, [], []))
 
+    def test_changed_thresholds_are_measured_and_break_no_threshold_case(self):
+        import test_learning_m0_break as B
+        unpatched = self.characterize()
+        with mock.patch.object(M, 'PLAYBOOK_RUNS', 5), mock.patch.object(M, 'TTL_DAYS', 90):
+            self.assertEqual(self.characterize(), dict(unpatched, runs_before_a_playbook=5, trajectory_hints_expire=False))
+        for name, value in (('PLAYBOOK_RUNS', 5), ('PLAYBOOK_RUNS', 2), ('TTL_DAYS', 90), ('TTL_DAYS', 30)):
+            result = unittest.TestResult()
+            with mock.patch.object(M, name, value), mock.patch.object(T, 'REPORT', {'characterization': self.characterize()}):
+                for case in ('test_todays_thresholds_from_both_sides', 'test_one_retired_run_counting_toward_a_playbook_is_reported'):
+                    B.Learner(case).run(result)
+                for case in ('test_invalidated_trajectories', 'test_demotion_then_relearning', 'test_the_latest_trace'):
+                    T.Learner(case).run(result)          # one by one, so that setUpModule does not run
+            self.assertEqual((result.testsRun, result.errors, result.failures), (5, [], []), (name, value))
+
     def test_a_learner_that_keeps_the_first_path(self):
         real = M.Playbooks.learn
 
