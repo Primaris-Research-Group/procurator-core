@@ -27,6 +27,7 @@
    "site_list",
    "status",
    "task_stats",
+   "vault_route",
    "webpolicy"
   ],
   "mail": [
