@@ -1362,7 +1362,30 @@
   "Slack answered with a redirect, which is not followed. Nothing was read.": "Slack respondió con una redirección, que no se sigue. No se leyó nada.",
   "Slack gave an answer that could not be read. Try again in a minute.": "Slack dio una respuesta que no se pudo leer. Inténtelo de nuevo en un minuto.",
   "(a name that cannot be shown)": "(un nombre que no se puede mostrar)",
-  "Slack did not say which": "Slack no dijo cuál"
+  "Slack did not say which": "Slack no dijo cuál",
+  "Opening the sign-in page…": "Abriendo la página de inicio de sesión…",
+  "Opening the sign-in page and looking for the boxes (about half a minute)…": "Abriendo la página de inicio de sesión y buscando las casillas (cerca de medio minuto)…",
+  "Working on the page…": "Trabajando en la página…",
+  "Done on the page. Looking at what the site shows now…": "Hecho en la página. Mirando lo que el sitio muestra ahora…",
+  "The page had changed since the picture, so nothing was typed. This is the page now.": "La página había cambiado desde la imagen, así que no se escribió nada. Así está la página ahora.",
+  "The page changed while I was typing, so I stopped. This is the page now.": "La página cambió mientras escribía, así que me detuve. Así está la página ahora.",
+  "The boxes were filled, but the button stayed grey. This is the page now.": "Las casillas se llenaron, pero el botón siguió en gris. Así está la página ahora.",
+  "The password was not typed: that box shows what is typed.": "No se escribió la contraseña: esa casilla muestra lo que se escribe.",
+  "Nothing was typed: the place marked for the user ID is the password box.": "No se escribió nada: el lugar marcado para el usuario es la casilla de la contraseña.",
+  "Nothing was typed at a place that was not what it was marked as. This is the page now.": "No se escribió nada en un lugar que no era lo que se había marcado. Así está la página ahora.",
+  "The picture of that page is gone (the server was restarted). Ask for the sign-in again.": "La imagen de esa página ya no está (el servidor se reinició). Pida el inicio de sesión otra vez.",
+  "This address is not saved with this login.": "Esta dirección no está guardada con este acceso.",
+  "Read it letter by letter: a look-alike address would get the real password. Approve only if that is the website you mean.": "Léala letra por letra: una dirección parecida recibiría la contraseña real. Apruebe solo si ese es el sitio que usted quiere.",
+  "I could not tell where to type. Add the places yourself: choose one below, then tap its spot on the picture.": "No pude saber dónde escribir. Agregue los lugares usted: elija uno abajo y luego toque su sitio en la imagen.",
+  "I am not sure of these places. Look closely before you approve.": "No estoy seguro de estos lugares. Mire bien antes de aprobar.",
+  "Picture of the page": "Imagen de la página",
+  "The sign-in page as it is on your computer": "La página de inicio de sesión como está en su computadora",
+  "Smaller": "Más pequeña",
+  "Larger": "Más grande",
+  "New picture": "Nueva imagen",
+  "Confirm the next screen": "Confirme la siguiente pantalla",
+  "This request expired. Nothing more was typed.": "Esta solicitud venció. No se escribió nada más.",
+  "You stopped this request. Nothing more was typed.": "Usted detuvo esta solicitud. No se escribió nada más."
  },
  "patterns": [
   [
@@ -2096,6 +2119,14 @@
   [
    "{when} · sent to {to}",
    "{when} · enviado a {to}"
+  ],
+  [
+   "The site has an \"I am human\" box. Tick it in the PROCURATOR browser window on your {machine} first, tap New picture, then approve. The vault never ticks it.",
+   "El sitio tiene una casilla \"Soy humano\". Márquela primero en la ventana del navegador de PROCURATOR en su {machine}, toque Nueva imagen y luego apruebe. La bóveda nunca la marca."
+  ],
+  [
+   "The assistant says: {what}",
+   "El asistente dice: {what}"
   ]
  ],
  "html": [
@@ -2224,6 +2255,35 @@
   "No answer": "Sin respuesta",
   "Not run": "No se ejecutó",
   " is answering…": " está respondiendo…",
-  "You": "Usted"
+  "You": "Usted",
+  "User ID": "Usuario",
+  "Password": "Contraseña",
+  "One-time code": "Código de un solo uso",
+  "Another box": "Otra casilla",
+  "Button to press": "Botón a pulsar",
+  "This box belongs to another website that is not saved with this login. Nothing is typed there.": "Esta casilla es de otro sitio que no está guardado con este acceso. Ahí no se escribe nada.",
+  "The vault never presses this button. Move it to the form\\'s own button.": "La bóveda nunca pulsa este botón. Muévalo al botón propio del formulario.",
+  "I see nothing at this place. Move it, unless the picture shows it there.": "No veo nada en este lugar. Muévalo, a menos que la imagen lo muestre ahí.",
+  "This is a box, not a button. Move it.": "Esto es una casilla, no un botón. Muévalo.",
+  "I cannot confirm that this is a box to type in. Move it if it is not.": "No puedo confirmar que esto sea una casilla para escribir. Muévalo si no lo es.",
+  "This box shows what is typed, so the password would be readable there.": "Esta casilla muestra lo que se escribe, así que la contraseña se podría leer ahí.",
+  "This box is in a part of the page that comes from another address of this login.": "Esta casilla está en una parte de la página que viene de otra dirección de este acceso.",
+  "Cancel": "Cancelar",
+  "Move": "Mover",
+  "Remove ": "Quitar ",
+  "Type the password there anyway": "Escribir la contraseña ahí de todos modos",
+  "This page draws its boxes itself, so nothing but your eyes can confirm these places.": "Esta página dibuja sus propias casillas, así que solo sus ojos pueden confirmar estos lugares.",
+  "Add:": "Agregar:",
+  "Approve with passkey": "Aprobar con llave de acceso",
+  "Continue": "Continuar",
+  "Now tap the place on the picture: ": "Ahora toque el lugar en la imagen: ",
+  "Keep at least one place, or decline.": "Deje al menos un lugar, o rechace.",
+  "Fill the other boxes first.": "Llene primero las otras casillas.",
+  "Approved. Working on your ": "Aprobado. Trabajando en su ",
+  "Working on your ": "Trabajando en su ",
+  "Opening the sign-in page…": "Abriendo la página de inicio de sesión…",
+  "Opening the sign-in page and looking for the boxes (about half a minute)…": "Abriendo la página de inicio de sesión y buscando las casillas (cerca de medio minuto)…",
+  "Working on the page…": "Trabajando en la página…",
+  "Done on the page. Looking at what the site shows now…": "Hecho en la página. Mirando lo que el sitio muestra ahora…"
  }
 }

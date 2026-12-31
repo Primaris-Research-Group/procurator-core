@@ -5,7 +5,7 @@ const context={channel:'telegram',isAuthorizedSender:true,senderId:'100000001'};
 test('browser tools never expose execution or takeover',async()=>{
  const tools=[],commands=[];registerWeb({registerTool:t=>tools.push(t),registerCommand:c=>commands.push(c)},async()=>({}));
  assert.equal(tools.length,29);   // 0.60.0: web_see; 0.59.15: web_save_file; 0.59.14: web_continue_as; 0.51.15: web_owner_screenshot; 0.54.0: web_task_requirements; 0.54.3: web_browser_tab
- assert(tools.some(t=>t.name==='web_vault_extra'));assert(!tools.filter(t=>t.name!=='web_send_takeover_link').some(t=>/approve|execute|takeover|evaluate|connect/.test(t.name)));assert(tools.some(t=>t.name==='web_send_signin_link'));assert.equal(commands.length,22);   // hotfix 7: /drivehealth
+ assert(tools.some(t=>t.name==='web_vault_extra'));assert(!tools.filter(t=>t.name!=='web_send_takeover_link').some(t=>/approve|execute|takeover|evaluate|connect/.test(t.name)));assert(tools.some(t=>t.name==='web_send_signin_link'));assert.equal(commands.length,23/* 0.60.0: vaultroute */);   // hotfix 7: /drivehealth
    /* 0.56.1: /keyexpiry; 0.58.3: /cards */ assert(commands.some(c=>c.name==='webtrace')&&commands.some(c=>c.name==='webguard'));
 });
 test('only actual Telegram owner can invoke exact browser approval',async()=>{
@@ -133,7 +133,7 @@ test('0.45.0 sign-in vault: the model names a site and gets a status; no tool ta
  // 0.53.3: the password rule is unchanged; a one-time code may come through the chat, in a second step only
  assert.match(signin.description,/Never ask the owner for a password and never type one/);assert.match(signin.description,/second_step/);
  const step=signin.parameters.properties.step;
- assert.deepEqual(step.properties.op.enum,['look','click','fill','select','done']);assert.deepEqual(Object.keys(step.properties).sort(),['op','ref','value']);
+ assert.deepEqual(step.properties.op.enum,['look','click','fill','select','done']);assert.deepEqual(Object.keys(step.properties).sort(),['at','op','ref','shot','value','what']);
  assert.equal(step.additionalProperties,false);assert.equal(step.properties.value.maxLength,64);
  await signin.execute('id',{request:'a'.repeat(16),step:{op:'fill',ref:'e3',value:'482913'}});
  assert.deepEqual(calls[2],['signin_vault_request',{request:'a'.repeat(16),step:{op:'fill',ref:'e3',value:'482913'}}]);

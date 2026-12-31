@@ -5281,6 +5281,7 @@ class Broker:
                         row=pick(step.get('ref'))
                         if row and not text_entry(row):
                             # Enter or Space on a row or a button that is not a text box does what a click on it does: it IS that click to every rule
+                            if social_signin(row) and not word:raise ValueError(SOCIAL_REFUSAL%social_signin(row)+OWNER_WORD_HINT)
                             if not newer_driver(snap,EY.DRIVER):raise ValueError('Enter goes to a text box (a search box, a field). To press a button, click it.' if step['key']=='Enter' else EY.OLD%self.eyes._machine(s))
                             gesture={'by_key':step['key']};step={'kind':'click','ref':step['ref']};kind='click'
                         elif step.get('key')=='Space':raise ValueError('Space is for a control that is not a text box. Typing goes through a fill step.')

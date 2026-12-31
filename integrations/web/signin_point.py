@@ -459,7 +459,7 @@ class Point:
     def again(self, rid):
         """A new picture of the page as it is now, with the model's marks: before the approval, or on a later screen."""
         v, r = self.v, self.v._req(rid)
-        if r['state'] not in ('waiting_owner', 'needs_ok'):
+        if r['state'] not in ('waiting_owner', 'needs_ok', 'needs_code'):
             raise ValueError('This sign-in is no longer waiting for you (%s).' % r['state'].replace('_', ' '))
         p = self.page(rid)
         if p['stage'] == 'first':

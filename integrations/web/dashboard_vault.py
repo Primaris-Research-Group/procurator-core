@@ -112,8 +112,8 @@ class VaultViews:
         sites = ', '.join(esc(x['label']) for x in o['sites'][:40]) + (' and %d more' % (len(o['sites']) - 40) if len(o['sites']) > 40 else '')
         targets = ' · '.join('%s (key %s)' % (esc(t['label']), esc(t['key'])) for t in o['targets'])
         if o['approved']:
-            state = ('<div class="sub" data-vault-import-progress="%s">Approved. Saved %d of %d%s.</div>' % (
-                esc(o['machine']), p.get('saved') or 0, o['count'], (' · ' + esc('; '.join(p.get('errors') or [])[:300])) if p.get('errors') else ''))
+            state = ('<div class="sub" data-vault-import-progress="%s" data-saved="%d">Approved. Saved %d of %d%s.</div>' % (
+                esc(o['machine']), p.get('saved') or 0, p.get('saved') or 0, o['count'], (' · ' + esc('; '.join(p.get('errors') or [])[:300])) if p.get('errors') else ''))
         elif o['declined']:
             state = '<div class="sub">Declined. Nothing was imported.</div>'
         elif not o['targets_current']:
@@ -410,7 +410,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
 // imports approved and still being sealed: ask the server to save what arrived, every 3 s, until finished
 for(const el of document.querySelectorAll('[data-vault-import-progress]')){const m=el.dataset.vaultImportProgress;
  const tick=async()=>{try{const j=await post('/vault/import/'+m+'/status',{});el.textContent='Approved. Saved '+j.saved+' of '+j.total+(j.errors&&j.errors.length?' · not saved: '+j.errors.join('; '):'')+(j.error?' · '+j.error:'')+'.';
-  if(!j.finished)setTimeout(tick,3000);}catch(e){setTimeout(tick,6000);}};tick();}
+  // 0.60.0: finished: the page is drawn again, so the saved logins are listed (the owner had to reload it himself). Only when more was saved
+  // than this page was drawn with, so it happens once.
+  if(!j.finished)setTimeout(tick,3000);else if(j.saved>Number(el.dataset.saved)&&!j.error)setTimeout(()=>location.reload(),2500);}catch(e){setTimeout(tick,6000);}};tick();}
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-vault-pair]');if(!b||b.disabled)return;b.disabled=true;const out=$('#vault-page-msg');
  try{const machine=b.dataset.vaultPair;const o=await post('/vault/pair/begin',{machine});const c=await navigator.credentials.get(pubGet(o));
   const j=await post('/vault/pair/finish',{machine,ceremony:o.ceremony,...asResp(c)});say(out,j.message,'ok');setTimeout(()=>location.reload(),2500);}

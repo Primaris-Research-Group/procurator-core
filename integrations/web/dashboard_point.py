@@ -39,7 +39,7 @@ def page(r, point, can, root, label_of_site=''):
     """The section for one request; r is signin_vault.view(), point is signin_point.view() or None."""
     state = r['state']
     data = {k: r[k] for k in ('id', 'entry', 'machine', 'machine_key', 'mode', 'state')}
-    data.update(where=r['machine_label'], working=WORKING_WORDS)
+    data.update(where=r['machine_label'])
     if point:
         data['point'] = {k: x for k, x in point.items() if k != 'shot'}
     head = '<h2>Sign-in request</h2><p class="pt-who"><b>%s</b> on your %s%s</p>' % (esc(r['label']), esc(r['machine_label']), (' · ' + esc(r['task'])) if r['task'] else '')
@@ -110,14 +110,15 @@ const box=document.querySelector('#vault-point');if(!box)return;
 const V=window.procuratorVault,R=JSON.parse(box.dataset.request),$=s=>box.querySelector(s),msg=$('#pt-msg'),path='/vault/requests/'+R.id;
 let P=R.point||null,busy=false,placing='',zoom=0;
 const NAME={user_id:'User ID',password:'Password',code:'One-time code',extra:'Another box',extra2:'Another box',press:'Button to press'};
+const WORK={preparing:'Opening the sign-in page…',surveying:'Opening the sign-in page and looking for the boxes (about half a minute)…',filling:'Working on the page…',consulting:'Done on the page. Looking at what the site shows now…'};
 const say=(t,k)=>{msg.textContent=t;msg.className='msg '+(k||'');msg.hidden=!t;if(t&&k==='bad')msg.focus();};
 const working=s=>['preparing','surveying','filling','consulting'].includes(s);
 // the computer is at work: wait for the next thing to show, then draw the page again (one link for the whole sign-in)
 function follow(state,text){
- say('');const w=$('#pt-wait')||msg;w.hidden=false;w.className='msg';w.textContent=text||R.working[state]||'';
+ say('');const w=$('#pt-wait')||msg;w.hidden=false;w.className='msg';w.textContent=text||WORK[state]||'';
  for(const e of box.querySelectorAll('.pt-view,.pt-tools,.pt-list,.pt-add,.pt-hint,form'))e.hidden=true;
  let n=0;const tick=async()=>{n++;try{const v=(await (await fetch('/assistant/dashboard/api'+path,{credentials:'same-origin'})).json()).request;
-   if(v&&!working(v.state)){location.reload();return;}if(v&&R.working[v.state]&&n>1)w.textContent=R.working[v.state];}catch(e){}
+   if(v&&!working(v.state)){location.reload();return;}if(v&&WORK[v.state]&&n>1)w.textContent=WORK[v.state];}catch(e){}
   if(n<200)setTimeout(tick,1500);else location.reload();};setTimeout(tick,1500);}
 if(working(R.state)){follow(R.state);return;}
 if(!P||!$('#pt-view'))return;

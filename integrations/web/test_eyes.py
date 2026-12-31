@@ -211,5 +211,15 @@ class Gestures(Case):
         r = {'ok': False, 'fills': [{'ref': 'mark', 'ok': False, 'unreadable': True}]}; Broker.hand_note(r); self.assertIn('Nothing appeared at the mark', r['note'])
 
 
+class Routines(unittest.TestCase):
+    def test_a_routine_never_covers_a_place_on_a_picture_or_another_kind_of_press(self):
+        import routines
+        c = {'ref': 'e1', 'tag': 'button', 'role': '', 'type': 'button', 'label': 'Next', 'name': '', 'id': '', 'disabled': False}
+        plan = lambda **k: {'url': 'https://shop.example/list', 'routine_view': {}, 'steps': [{'kind': 'click', 'control': c, 'target_class': {'class': 'commit', 'reasons': []}, **k}]}
+        self.assertTrue(routines.signature(plan())[0])
+        for k in ({'at': {'x': 1, 'y': 2, 'told': False}}, {'press': 'hold'}, {'press': 'double'}):
+            self.assertIsNone(routines.signature(plan(**k))[0], k)
+
+
 if __name__ == '__main__':
     unittest.main()

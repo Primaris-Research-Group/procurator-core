@@ -229,6 +229,8 @@ def signature(plan):
     if len(steps) != 1:
         return None, None, 'more than one step'
     st = steps[0]
+    if st.get('at') or st.get('press') or st.get('to'):      # 0.60.0: a place on a picture is named by the assistant, not by the page; a double or right click is another act
+        return None, None, 'a place on a picture or a gesture'
     kind, c = st.get('kind'), st.get('control') or {}
     cls = (st.get('target_class') or {}).get('class') or ('neutral' if kind == 'select' else None)
     if kind not in ('click', 'select') or not c:
