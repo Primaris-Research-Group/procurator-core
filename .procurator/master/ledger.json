@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 12,
- "kept": "561298eba6471f4ad8fec2098f92468f1ad72a88",
+ "cycle": 13,
+ "kept": "ec8bdb0b5ba652f3d9f3079d8cfe8d0990221521",
  "discarded": 7,
  "clean_passes": 0,
  "goals": [
@@ -112,17 +112,10 @@
    "detail": "A13 also needs to copy `docs/learning` into its temporary folder so the tests that read it can run there; if you'd rather they skip, the check that refuses skip markers has to allow them.",
    "goals": [],
    "depends": [],
-   "status": "parked",
+   "status": "done",
    "attempts": 0,
    "source": "scope",
-   "scope": {
-    "paths": [
-     "bin/deploy-tests.py"
-    ],
-    "digest": "76b19f1d7db48b3f",
-    "reason": "A13 also needs to copy `docs/learning` into its temporary folder so the tests that read it can run there; if you'd rather they skip, the check that refuses skip markers has to allow them."
-   },
-   "question": "It asks to change files outside the plan. To allow exactly these, /masterapprove fbd2ddff50be305d 76b19f1d7db48b3f   Files: bin/deploy-tests.py. Why: A13 also needs to copy `docs/learning` into its temporary folder so the tests that read it can run there; if you'd rather they skip, the check that refuses skip markers has to allow them."
+   "answer": "The owner allows you to change bin/deploy-tests.py too."
   }
  ]
 }

@@ -27,3 +27,5 @@
 - 2026-12-30 22:32  Cycle 11 (r5): discarded: added a skip or "only" marker in integrations/web/test_learning_m0.py
 - 2026-12-30 22:38  k6 asks for a scope change (76b19f1d7db48b3f): bin/deploy-tests.py. Why: A13 also needs to copy `docs/learning` into its temporary folder so the tests that read it can run there; if you'd rather they skip, the check that refuses skip markers has to allow them.
 - 2026-12-30 22:38  Cycle 12 (r5): kept, objective done. Checks 4/4. All 19 tests in `test_learning_m0_break.py` now pass in the checkout, but the blocking A13 server run would still fail, because its copy has no `docs/learning/`. It asks to change bin/deploy-tests.py too (k6).
+- 2026-12-31 15:38  The owner allowed changes to bin/deploy-tests.py (76b19f1d7db48b3f).
+- 2026-12-31 15:45  Cycle 13 (k6): kept, objective done. Checks 4/4. A13 now copies `docs/learning` into its temporary folder, so the tests that read the report and guide can run there.

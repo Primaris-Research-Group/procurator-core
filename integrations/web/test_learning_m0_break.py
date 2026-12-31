@@ -2,6 +2,7 @@
 
 Every case works on invented data in temporary folders. Nothing in the checkout is written."""
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -326,6 +327,37 @@ sys.exit(not (done.wasSuccessful() and done.testsRun >= 8))
                               cwd=os.path.join(there, 'integrations', 'web'), capture_output=True, text=True, timeout=400,
                               env=dict(os.environ, PROCURATOR_NO_KEYS='1', GIT_CEILING_DIRECTORIES=os.path.dirname(there)))
         self.assertEqual(done.returncode, 0, '\n'.join(re.findall(r'(?m)^(?:ERROR|FAIL|Ran|FAILED|subprocess\.).*$', done.stderr)))
+
+    def test_the_deploy_checks_suite_copy_holds_the_report_and_guide(self):
+        names = ['M0-baseline.json', 'M0.md']
+        if not os.path.exists(os.path.join(ROOT, '.git')):          # the server's copy has no bin/: there the files must be here
+            self.assertLessEqual(set(names), set(os.listdir(DOCS)))
+            return
+        spec = importlib.util.spec_from_file_location('deploy_tests_m0', os.path.join(ROOT, 'bin', 'deploy-tests.py'))
+        deploy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(deploy)
+        checks = {}
+        with mock.patch.object(deploy, 'check', lambda tid, name, fn, **k: checks.setdefault(tid, fn)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            deploy.section_a()                                      # collects the checks and runs none of them
+        base, own = temp(self), temp(self)
+        for part in ('integrations/web', 'integrations/web-plugin', 'docs/learning'):
+            os.makedirs(os.path.join(base, part))
+        for name in names:
+            shutil.copy(os.path.join(DOCS, name), os.path.join(base, 'docs', 'learning'))
+        real, copied = deploy.sh, []
+
+        def sh(cmd, *args, **kwargs):
+            if isinstance(cmd, list):                               # the copying and the removal really happen
+                return real(cmd, *args, **kwargs)
+            copy = re.match(r'cd (\S+)/integrations/web ', cmd).group(1)          # the suite itself is not run
+            copied.append(sorted(os.listdir(os.path.join(copy, 'docs', 'learning'))))
+            return 0, 'Ran 1 test in 0.1s\n\nOK'
+        with mock.patch.object(deploy, 'BASE', base), mock.patch.object(deploy, 'MODE', 'full'), \
+                mock.patch.object(deploy, 'sh', sh), mock.patch.object(tempfile, 'tempdir', own), \
+                mock.patch.dict(os.environ, TEST_SUITE='1'):
+            checks['A13']()
+        self.assertEqual((copied, os.listdir(own)), ([names], []))
 
 
 if __name__ == '__main__':
