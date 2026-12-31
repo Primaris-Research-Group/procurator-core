@@ -40,8 +40,13 @@ jobs:
         run: |
           export PROCURATOR_PLAYWRIGHT_PATH="$(npm root -g)/playwright-core"
           export PROCURATOR_TEST_CHROME="$(command -v google-chrome || command -v google-chrome-stable || true)"
-          node --test integrations/browser-worker/hands.test.cjs
-          node --test integrations/browser-worker/point_vault.test.cjs
+          bad=0
+          node --test integrations/browser-worker/hands.test.cjs > hands.txt 2>&1 || bad=1
+          node --test integrations/browser-worker/point_vault.test.cjs > point.txt 2>&1 || bad=1
+          cat hands.txt point.txt
+          # what failed, as notes on the run (readable without the log)
+          grep -hE -A14 '^not ok' hands.txt point.txt | grep -vE 'duration_ms|type:|location:|^ *---|^--' | cut -c1-600 | head -30 | sed 's/^/::error::/' || true
+          exit $bad
       - name: OpenClaw end-call playout patch (0.8.11)
         if: matrix.plugin == 'voice-plugin'
         run: node --test bin/patch-openclaw-endcall.test.mjs
