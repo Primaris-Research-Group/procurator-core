@@ -143,12 +143,21 @@ def answer_problems(ans, stage, w, h):
     return []
 
 
+def blank(c):
+    """Chrome knows nothing at that place, and it is not something a page draws on (a canvas, a picture, a component of the page's own): most
+    likely an empty part of the page."""
+    tag = str(c.get('tag') or '')
+    return c.get('kind') == 'drawn' and '-' not in tag and tag not in ('canvas', 'svg', 'img', 'video', 'embed', 'object', 'iframe', 'path', 'rect', 'g')
+
+
 def place_problems(marks, seen):
     """What Chrome says is at each place, held against what it was marked as: words for the model's second look. A drawn page says nothing."""
     out = []
     for n, (m, c) in enumerate(zip(marks, seen), 1):
         kind, what, at = c.get('kind'), str(c.get('label') or '')[:60], 'your mark for %s at x %d, y %d' % (m['role'], m['x'], m['y'])
-        if m['role'] == 'press':
+        if blank(c):
+            out.append('%s is on an empty part of the page' % at)
+        elif m['role'] == 'press':
             if kind in ('text', 'password'):
                 out.append('%s is on a box to type in, not a button' % at)
             elif c.get('problem') in ('press_refused_social_sign_in', 'press_refused_label', 'site_wants_human_check'):
@@ -419,7 +428,7 @@ class Point:
             if m['role'] == 'press' and c.get('problem') in ('press_refused_social_sign_in', 'press_refused_label'):
                 notes.append('never')
             if kind == 'drawn':
-                notes.append('drawn')
+                notes.append('blank' if blank(c) else 'drawn')
             if c.get('frame_refused'):
                 notes.append('frame_refused')
             elif m['frame'] and m['frame'] != p['origin']:

@@ -44,6 +44,10 @@ test('five builds of one form, one list of marks: each ends signed in',opts,asyn
     assert.ok(r.shot.length>1000);assert.equal(r.address.ok,true);
   }
 });
+test('typing that shows nowhere stops before the password',opts,async()=>{
+  const o=await open('plain');await measure();const off=[{...mk(o,'user_id'),x:Math.round(700*o.w/size.w)},{...mk(o,'password'),x:Math.round(700*o.w/size.w)}];
+  const r=await fill(o,off);assert.equal(r.reason,'not_typed_as_expected',JSON.stringify(r).slice(0,200));assert.equal(r.typed,false);
+});
 test('two screens: the user ID, then the password on the next one',opts,async()=>{
   const o=await open('twostep');await measure();
   const r=await fill(o,[mk(o,'user_id'),mk(o,'press','go',{label:'Continue'})]);assert.equal(r.status,'next',JSON.stringify(r).slice(0,200));assert.equal(r.typed,false);assert.equal(r.moved,true);

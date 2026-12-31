@@ -1652,7 +1652,7 @@ class SignInVault:
                 'machine_label': self.lanes.label({'name': r['machine']}), 'machine_key': m['public_key'] if m else None, 'origin': r['origin'], 'task': r['task'] or '',
                 'mode': r['mode'], 'state': r['state'], 'expires': r['expires'], 'reason': r['reason'] or '', 'step': r['step'] or '',
                 'message': r.get('message') or '', 'choices': json.loads(r.get('choices') or '[]') if r['state'] == 'needs_choice' else [], **self._approval_extras(r),
-                'here': bool(r.get('here')), 'unsaved': r.get('unsaved') or ''}
+                'here': bool(r.get('here')), 'unsaved': r.get('unsaved') or '', 'point': bool(r.get('point'))}
 
     def _approval_extras(self, r):
         """0.51.6: what the approval card shows besides the address: the map in plain words and each plain extra field's value."""

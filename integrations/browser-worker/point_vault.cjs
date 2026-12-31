@@ -145,7 +145,11 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,W
         if(!f.kind||(role==='password'&&f.kind!=='password'&&!clear)||(role==='user_id'&&f.kind==='password')||!frameOk(f.frame,origin,input))return {status:'refused',reason:'mark_is_not_a_box',typed:before};
         await H.type(page,value[role],{delay:KEY_DELAY});await sleep(80);spots.push(p);continue;
       }
+      // a drawn place has no box to read back: what is typed must show there, or it went nowhere and nothing more is typed
+      let blank=null;const spot=p.what.kind==='drawn'?H.aroundMark(marks[i],p.what,c.now,c.now.view):null;
+      if(spot){await H.press(page,p);await sleep(200);blank=await H.picture(page,{jpeg:false});}
       await H.typeAt(page,p,value[role],{delay:KEY_DELAY,wait:200,clear:p.what.filled===true});
+      if(spot){await sleep(120);const now=await H.picture(page,{jpeg:false});if(H.place(blank.sig,now.sig,spot)===0)return {status:'refused',reason:'not_typed_as_expected',typed};}
       spots.push(p);
       const now=await H.under(page,p.x,p.y,{expect:value[role]});
       if(now.kind==='text'&&now.holds===false)return {status:'refused',reason:'not_typed_as_expected',typed};

@@ -13,7 +13,7 @@ const HEAD = '<!doctype html><meta charset="utf-8"><title>Sign in</title><body s
   '<div style="position:absolute;left:140px;top:110px;font:bold 24px sans-serif">Log In</div>' +
   `<div style="position:absolute;left:140px;top:${AT.user[1] - 40}px;font:12px sans-serif">Email / User ID</div>` +
   `<div style="position:absolute;left:140px;top:${AT.pw[1] - 40}px;font:12px sans-serif">Password</div>`;
-const CHECK = `const check=(u,p)=>{const ok=u===${JSON.stringify(USER)}&&p===${JSON.stringify(PW)};const t=ok?'SIGNED IN '+u:'WRONG '+u.length+' '+p.length;try{top.postMessage({t},'*')}catch(e){}document.title=t;return ok;};`;
+const CHECK = `const check=(u,p)=>{const ok=u===${JSON.stringify(USER)}&&p===${JSON.stringify(PW)};const t=ok?'SIGNED IN '+u:'WRONG '+u.length+' '+p.length;try{top.postMessage({t},'*')}catch(e){}document.title=t;if(ok)document.body.insertAdjacentHTML('beforeend','<h1 id="welcome" style="position:fixed;inset:0;margin:0;padding:40px;background:#e8f5e9">Welcome back</h1>');return ok;};`;
 const FORM = `<input id="u" autocomplete="username" ${at('user')}><input id="p" type="password" ${at('pw')}>` +
   `<button id="b" ${at('go', 'background:#1a3e8c;color:#fff;border:0;border-radius:20px')}>Log In</button>`;
 
@@ -101,6 +101,11 @@ let t0;hold.onpointerdown=()=>{t0=performance.now()};hold.onpointerup=()=>log('h
     `<select id="o" ${at('org')}><option value="">Choose your school</option><option>North College</option><option>South College</option></select>` +
     `<button id="b" disabled ${at('go', 'border:0;border-radius:20px')}>Log In</button><script>${CHECK}
 document.addEventListener('input',()=>{b.disabled=!(u.value&&p.value&&o.value);b.style.background=b.disabled?'#ddd':'#1a3e8c'});b.onclick=()=>{if(o.value==='South College')check(u.value,p.value)}</script>`,
+
+  // after the password, a box for a code (246810)
+  code: () => HEAD + `<div id="w">${FORM}</div><script>${CHECK}b.onclick=()=>{if(!check(u.value,p.value))return;document.title='CODE';welcome.remove();
+w.innerHTML='<p style="position:absolute;left:140px;top:440px">Enter the code we sent to your phone.</p><input id="c" ${at('user')}><button id="v" ${at('go')}>Verify</button>';
+v.onclick=()=>{document.title=c.value==='246810'?'SIGNED IN WITH CODE':'BAD CODE '+c.value}}</script>`,
 
   // the site refuses the password and says so; the user ID stands in the page's own words
   wrong: () => HEAD + FORM + `<p id="m" style="position:absolute;left:140px;top:400px;color:red"></p><script>b.onclick=()=>{m.textContent='We could not sign in '+u.value+'. The password is not right.';document.title='REFUSED'}</script>`,

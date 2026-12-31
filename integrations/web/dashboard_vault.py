@@ -12,6 +12,7 @@ import json
 import re
 
 import dashboard_assets as A
+import dashboard_point as DPT
 from signin_vault import SignInVault, ID
 
 esc = A.esc
@@ -87,13 +88,19 @@ class VaultViews:
         if len(rest) >= 3 and rest[0] == 'requests' and ID.match(rest[1]):
             rid, verb = rest[1], '/'.join(rest[2:])
             if verb == 'approve/begin':
-                return v.approve_begin(rid, body.get('once'))
+                return v.approve_begin(rid, body.get('once'), body)
             if verb == 'approve':
                 return v.approve_finish(rid, body)
             if verb == 'decline':
                 return v.decline(rid)
             if verb == 'code':
                 return v.code(rid, body.get('sealed'))
+            if verb == 'point/move':                           # 0.60.0: the places on the picture (signin_point.py)
+                return v.point.move(rid, body)
+            if verb == 'point/again':
+                return v.point.again(rid)
+            if verb == 'point/tap':
+                return v.point.tap(rid, body)
             if verb == 'choose':                               # 0.51.17: where the site sends its code
                 return v.choose(rid, str(body.get('choice') or ''))
         raise ValueError('Not found.')
@@ -152,7 +159,7 @@ class VaultViews:
         except Exception:
             return ''
         return ''.join('<li><a href="%s/vault/approve/%s"><b>%s</b>: %s</a> <span class="sub">on your %s</span></li>' % (
-            D().ROOT, esc(w['id']), {'needs_code': 'Enter the code', 'needs_choice': 'Choose where the code goes'}.get(w['state'], 'Approve the sign-in'), esc(w['label']), esc(w['machine_label'])) for w in waiting)
+            D().ROOT, esc(w['id']), {'needs_code': 'Enter the code', 'needs_choice': 'Choose where the code goes', 'needs_ok': 'Confirm the next screen'}.get(w['state'], 'Approve the sign-in'), esc(w['label']), esc(w['machine_label'])) for w in waiting)
 
     def page_vault(self, sid):
         v = self.signin_vault
@@ -162,7 +169,7 @@ class VaultViews:
         paired = [m for m in machines if m['state'] == 'paired']
         need = '' if can else '<p class="msg warn">Changing the vault needs a passkey sign-in. <a href="%s/signin?next=/vault">Sign in with a passkey</a>.</p>' % D().ROOT
         waiting = ''.join('<li><a class="button" href="%s/vault/approve/%s">%s</a> %s on your %s</li>' % (
-            D().ROOT, esc(w['id']), {'needs_code': 'Enter the code', 'needs_choice': 'Choose where the code goes'}.get(w['state'], 'Review and approve'), esc(w['label']), esc(w['machine_label'])) for w in v.waiting())
+            D().ROOT, esc(w['id']), {'needs_code': 'Enter the code', 'needs_choice': 'Choose where the code goes', 'needs_ok': 'Confirm the next screen'}.get(w['state'], 'Review and approve'), esc(w['label']), esc(w['machine_label'])) for w in v.waiting())
         rows = []
         for m in machines:
             chip = {'paired': A.chip('paired', 'ok'), 'passkeys_changed': A.chip('pair again', 'warn'), 'not_paired': A.chip('not paired', '')}[m['state']]
@@ -275,12 +282,14 @@ class VaultViews:
         except ValueError:
             return '<section class="card"><p class="empty">No such sign-in request.</p></section>'
         can = self.vault_can_act(sid)
+        if r['point'] and r['state'] in ('waiting_owner', 'needs_ok', 'needs_code') + DPT.WORKING:
+            return DPT.page(r, self.signin_vault.point.view(rid), can, D().ROOT)
         left = max(0, int((r['expires'] or 0) - self.now()))
         data = esc(json.dumps({k: r[k] for k in ('id', 'entry', 'machine', 'machine_key', 'mode', 'state')}))
         tip = self.signin_vault.advice(r) if r['state'] in ('failed', 'refused') else None     # 0.45.2: what to do next, when the reason is known
         final = {'signed_in': ('ok', 'Signed in on your %s.' % r['machine_label']), 'failed': ('bad', tip or 'The site did not accept the sign-in. %s' % r['reason']),
-                 'refused': ('bad', tip or 'Your %s refused to type this login: %s' % (r['machine_label'], r['reason'])), 'expired': ('warn', 'This request expired. Nothing was typed.'),
-                 'declined': ('warn', 'You declined this request. Nothing was typed.'), 'filling': ('', 'Signing in…'), 'preparing': ('', 'Preparing…'),
+                 'refused': ('bad', tip or 'Your %s refused to type this login: %s' % (r['machine_label'], r['reason'])), 'expired': ('warn', 'This request expired. Nothing more was typed.' if r['point'] else 'This request expired. Nothing was typed.'),
+                 'declined': ('warn', 'You stopped this request. Nothing more was typed.' if r['point'] else 'You declined this request. Nothing was typed.'), 'filling': ('', 'Signing in…'), 'preparing': ('', 'Preparing…'),
                  'second_step': ('ok', r.get('message') or 'The site took the password and shows one more screen. The assistant finishes it with you in the chat.')}.get(r['state'])
         pk = r['mode'] == 'passkey'
         body = ('<div class="kv"><b>Login</b><span>%s <span class="sub">(%s)</span></span><b>%s</b><span><code class="wrap">%s</code></span><b>Machine</b><span>%s</span>'
@@ -493,3 +502,7 @@ if(codeForm)codeForm.addEventListener('submit',async e=>{e.preventDefault();if(b
  catch(err){say(msg,err.message,'bad');}finally{busy=false;btn.disabled=false;}});
 })();
 '''
+
+
+CSS += DPT.CSS      # 0.60.0: the approval page of a sign-in on a picture
+JS += DPT.JS
