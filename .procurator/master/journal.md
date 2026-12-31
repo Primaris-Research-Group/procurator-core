@@ -41,3 +41,4 @@
 - 2026-12-31 17:14  Cycle 18 (r10): discarded: no change
 - 2026-12-31 17:21  Cycle 19 (r10): kept, objective done. Checks 4/4. The rollback list now names `test_learning_m0_rigor.py`, along with the other four test files. The list already covered it through `test_learning_m0*.py` before this cycle, so this edit only makes it 
 - 2026-12-31 17:26  Cycle 20 (r11): discarded: no change
+- 2026-12-31 17:29  Cycle 21 (r11): discarded: no change
