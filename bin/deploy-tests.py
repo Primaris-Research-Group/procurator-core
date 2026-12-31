@@ -616,6 +616,9 @@ def section_a():
         os.makedirs(os.path.join(tmp, 'integrations'))
         for part in ('web', 'web-plugin'):
             sh(['cp', '-a', os.path.join(BASE, 'integrations', part), os.path.join(tmp, 'integrations')])
+        # The learning baseline's tests read the frozen report and its guide beside integrations/.
+        os.makedirs(os.path.join(tmp, 'docs'))
+        sh(['cp', '-a', os.path.join(BASE, 'docs', 'learning'), os.path.join(tmp, 'docs')])
         if os.path.exists('/root/procurator-web-testenv.tgz'):
             sh(['tar', 'xzf', '/root/procurator-web-testenv.tgz', '--no-same-owner', '-C', tmp])
         # 0.24.3 (B15): the same 900 s allowance as deploy-procurator-web.sh (the suite takes about 6 minutes on the droplet), and a
