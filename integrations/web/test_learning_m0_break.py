@@ -137,8 +137,8 @@ class Measured(unittest.TestCase):
         head = git('rev-parse', 'HEAD', check=True).stdout.decode().strip() if committed else 'unknown'
         other = temp(self)
         git('init', '-q', cwd=other, check=True)
-        git('-c', 'user.name=tester', '-c', 'user.email=tester@example.invalid', 'commit', '-q', '--allow-empty', '--no-verify',
-            '-m', 'unrelated', cwd=other, check=True)
+        git('-c', 'user.name=tester', '-c', 'user.email=tester@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-q',
+            '--allow-empty', '--no-verify', '-m', 'unrelated', cwd=other, check=True)
         # git sets GIT_DIR for hooks, so a run started from another repository's hook has it.
         with mock.patch.dict(os.environ, GIT_DIR=os.path.join(other, '.git')):
             self.assertEqual(L.source_sha(), head)

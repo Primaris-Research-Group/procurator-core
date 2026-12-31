@@ -32,6 +32,7 @@ def setUpModule():
         CALLS.append({'store': ix.path, 'now': ix.now(), 'query': query, 'args': args, 'kwargs': kwargs, 'hits': out['hits']})
         return out
 
+    CALLS.clear()          # this run's only: the module may be set up again in the same process
     with mock.patch.object(MI.MemoryIndex, 'search', recorded):
         REPORT = L.run_synthetic()
 
@@ -173,7 +174,10 @@ def timeless(report):
 
 
 def git(*args):
-    return subprocess.run(['git', *args], cwd=WEB, capture_output=True, text=True, check=True).stdout
+    # git sets these for hooks: with them these commands would not be about the checkout the runner reads.
+    hook = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_NAMESPACE', 'GIT_INDEX_FILE')
+    env = {k: v for k, v in os.environ.items() if k not in hook}
+    return subprocess.run(['git', *args], cwd=WEB, env=env, capture_output=True, text=True, check=True).stdout
 
 
 def checkout():

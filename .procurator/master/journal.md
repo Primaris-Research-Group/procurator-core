@@ -51,3 +51,5 @@
 - 2026-12-31 19:15  Rigor pass 4: 1 finding(s), back to cycles: Settle the adversarial tests that fail
 - 2026-12-31 19:43  r14 asks for a scope change (ed61a8aa296e0737): integrations/web/test_learning_m0_rigor.py. Why: its `git commit` needs `-c commit.gpgsign=false`, or `test_the_tests_that_commit_pass_for_a_developer_who_signs_commits` keeps failing.
 - 2026-12-31 19:43  Cycle 25 (r14): discarded: tests that passed now fail: test_a_change_to_the_scrub_on_the_search_path_changes_a_digest (test_learning_m0_rigor.Measured.test_a_change_to_the_scrub_on_the_search_path_changes_a_digest), …ass_for_a_ It asks to change integrations/web/test_learning_m0_rigor.py too (r14).
+- 2026-12-31 20:16  The owner allowed changes to integrations/web/test_learning_m0_rigor.py (ed61a8aa296e0737).
+- 2026-12-31 20:50  Cycle 26 (r14): kept. Checks 4/4. All six failing adversarial tests are settled, and none of the tests was wrong.

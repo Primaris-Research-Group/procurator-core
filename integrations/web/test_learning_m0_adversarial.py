@@ -221,6 +221,40 @@ class ChangedLearner(unittest.TestCase):
         with mock.patch.object(M.Playbooks, 'find', find):
             self.assertTrue(self.characterize()['playbook_expires'])
 
+    def test_what_needs_a_playbook_is_null_when_no_run_makes_one(self):
+        unpatched = self.characterize()
+        with mock.patch.object(M.Playbooks, 'learn', lambda *a, **k: None):
+            out = self.characterize()
+        self.assertEqual(set(out), set(unpatched))
+        self.assertEqual({k for k, v in out.items() if v is None}, {'runs_before_a_playbook', *L.NEEDS_A_PLAYBOOK})
+        for key in ('invalidated_trajectories_hinted', 'trajectory_hints_expire'):
+            self.assertIs(out[key], unpatched[key], key)
+
+    def test_where_one_run_makes_a_playbook_one_retired_run_is_asked_about_alone(self):
+        with mock.patch.object(M, 'PLAYBOOK_RUNS', 1), tempfile.TemporaryDirectory() as folder:
+            out = self.characterize()
+            memory = M.Memory(folder + '/m.sqlite3')
+            books, path = M.Playbooks(memory), L.journal('Renew', 'Confirm')
+            memory.record('club.example', 'renew boating permit', path, 0, 'old-1')
+            memory.invalidate('club.example', 'Confirm', 'gone')
+            counted = books.learn('club.example', 'renew boating permit', path) is not None
+        self.assertEqual((out['runs_before_a_playbook'], out['invalidated_trajectories_count']), (1, counted))
+
+    def test_a_demoted_playbook_that_is_no_longer_found_gives_the_same_answers(self):
+        real = M.Playbooks.find
+
+        def hides(books, site, intent):
+            found = real(books, site, intent)
+            return None if found and found['demoted'] else found
+        unpatched = self.characterize()
+        with mock.patch.object(M.Playbooks, 'find', hides):
+            self.assertEqual(self.characterize(), unpatched)
+
+    def test_a_failing_playbook_that_vanishes_without_a_demotion_stops_the_run(self):
+        with mock.patch.object(M.Playbooks, 'find', lambda *a: None):
+            with self.assertRaisesRegex(RuntimeError, 'no longer found and is not demoted'):
+                self.characterize()
+
     def test_a_learner_that_does_not_do_its_part_stops_the_run(self):
         for name, broken in (('record', lambda *a: False), ('invalidate', lambda *a: 0)):
             with mock.patch.object(M.Memory, name, broken), self.assertRaises(RuntimeError, msg=name):

@@ -94,8 +94,8 @@ class Measured(unittest.TestCase):
     def test_a_copy_inside_an_unrelated_repository_does_not_report_that_repositorys_commit(self):
         outer = temp(self)
         env = clean_env()
-        for args in (['init', '-q'], ['-c', 'user.name=tester', '-c', 'user.email=tester@example.invalid', 'commit', '-q',
-                                      '--allow-empty', '--no-verify', '-m', 'unrelated']):
+        for args in (['init', '-q'], ['-c', 'user.name=tester', '-c', 'user.email=tester@example.invalid',
+                                      '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'unrelated']):
             subprocess.run(['git', *args], cwd=outer, env=env, check=True, capture_output=True, timeout=60)
         there = copy_tree(self, parent=os.path.join(outer, 'installed'))
         done = subprocess.run([sys.executable, '-B', '-c', 'import learning_baseline as L; print(L.source_sha())'],

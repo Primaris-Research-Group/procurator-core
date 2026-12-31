@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 25,
- "kept": "a9ef5773d4b3ee580ffcbc3e9cea406132a1c97e",
+ "cycle": 26,
+ "kept": "2e349cd6e16fdc0ea4993b0c926aad81319f7a4b",
  "discarded": 13,
  "clean_passes": 0,
  "goals": [
@@ -226,7 +226,7 @@
    "id": "r14",
    "goals": [],
    "depends": [],
-   "status": "parked",
+   "status": "open",
    "attempts": 0,
    "source": "rigor",
    "title": "Settle the adversarial tests that fail",
@@ -235,14 +235,10 @@
     "integrations/web/test_learning_m0_rigor4.py"
    ],
    "detail": "Rigor T5 wrote integrations/web/test_learning_m0_rigor4.py. `python3 -m unittest discover -s integrations/web -p \"test_[clmprt][aelo]*.py\"` fails with them. Last output:\ne.invalid', 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'unrelated']' returned non-zero exit status 128.\n\n======================================================================\nERROR: test_a_copy_inside_an_unrelated_repository_does_not_report_that_repositorys_commit (test_learning_m0_rigor.Measured.test_a_copy_inside_an_unrelated_repository_does_not_report_that_repositorys_commit)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/procurator/Procurator/builds/fbd2ddff50be305d/repo/integrations/web/test_learning_m0_rigor.py\", line 99, in test_a_copy_inside_an_unrelated_repository_does_not_report_that_repositorys_commit\n    subprocess.run(['git', *args], cwd=outer, env=env, check=True, capture_output=True, timeout=60)\n  File \"/usr/lib/python3.12/subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['git', '-c', 'user.name=tester', '-c', 'user.email=tester@example.invalid', 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'unrelated']' returned non-zero exit status 128.\n\n----------------------------------------------------------------------\nRan 2 tests in 0.016s\n\nFAILED (errors=2)\n\n\n----------------------------------------------------------------------\nRan 837 tests in 115.669s\n\nFAILED (failures=6, errors=2, skipped=2)\nsys:1: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 43541)>",
-   "scope": {
-    "paths": [
-     "integrations/web/test_learning_m0_rigor.py"
-    ],
-    "digest": "ed61a8aa296e0737",
-    "reason": "its `git commit` needs `-c commit.gpgsign=false`, or `test_the_tests_that_commit_pass_for_a_developer_who_signs_commits` keeps failing."
-   },
-   "question": "It asks to change files outside the plan. To allow exactly these, /masterapprove fbd2ddff50be305d ed61a8aa296e0737   Files: integrations/web/test_learning_m0_rigor.py. Why: its `git commit` needs `-c commit.gpgsign=false`, or `test_the_tests_that_commit_pass_for_a_developer_who_signs_commits` keeps failing."
+   "answer": "The owner allows you to change integrations/web/test_learning_m0_rigor.py too.",
+   "worked": true,
+   "idle": 1,
+   "left": 0
   }
  ]
 }

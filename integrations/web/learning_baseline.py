@@ -21,10 +21,11 @@ fixture_digest  the SHA-256 of the invented items, the questions, the clock and 
                 item or question that was stored or asked differently from how it is written here
 
 characterization is what memory.Memory and memory.Playbooks do today with one invented site, each case in its own temporary store.
-A case starts from three completed runs, or from as many as a playbook needs when that is more:
+A case starts from three completed runs, or from as many as a playbook needs when that is more. With no playbook after 10 runs,
+the answers that need one are null: they were not measured.
   runs_before_a_playbook           completed runs of one errand until a playbook exists (null: none after 10)
   invalidated_trajectories_count   runs retired by invalidate() still count: one run short of a playbook, all retired, plus one new
-                                   run make one
+                                   run make one (where one run makes a playbook: one retired run and no new one make one)
   invalidated_trajectories_hinted  those retired runs are still offered by hints()
   playbook_outlives_invalidation   a playbook built before invalidate() is still found and not demoted
   failures_before_demotion         failed replay steps in a row until the playbook is demoted (null: not after 20)
@@ -296,6 +297,10 @@ def journal(*labels):
             for label in labels]
 
 
+# The characterization that can only be asked of a playbook.
+NEEDS_A_PLAYBOOK = ('invalidated_trajectories_count', 'playbook_outlives_invalidation', 'failures_before_demotion',
+                    'demotion_survives_relearning', 'successes_lift_demotion', 'latest_trace_replaces_path',
+                    'similar_errand_replaces_path', 'playbook_expires')
 # The learner's invented site. The two errands share two of their three words.
 LEARNER = {'site': 'supplies.example', 'errand': 'download invoice portal', 'similar_errand': 'delete invoice portal',
            'path': journal('Billing', 'March', 'Download'), 'new_path': journal('Documents', 'Export')}
@@ -325,82 +330,94 @@ def characterize(folder):
             raise RuntimeError('invalidate did not retire every run')
 
     def built(p, **kwargs):
-        if p.learn(site, errand, path, **kwargs) is None:
+        pid = p.learn(site, errand, path, **kwargs)
+        if pid is None:
             raise RuntimeError('the completed runs made no playbook')
+        return pid
 
     def takes(p, rows):
         found = p.find(site, errand)
         return bool(found) and [s['label'] for s in found['steps']] == [r['label'] for r in rows]
 
     def demoted(p):
-        return bool((p.find(site, errand) or {}).get('demoted'))
+        found = p.find(site, errand)
+        if found:
+            return bool(found['demoted'])
+        return any(s['demoted'] for s in p.stats() if s['site'] == site)          # find() may no longer return a demoted one
 
-    def fail_until_demoted(p):
+    def fail_until_demoted(p, pid):
         for n in range(1, 21):
-            p.note(p.find(site, errand)['id'], False)
+            p.note(pid, False)
             if demoted(p):
                 return n
+            if p.find(site, errand) is None:
+                raise RuntimeError('the failing playbook is no longer found and is not demoted')
         return None
 
     m, p = store('first', runs=0)
-    out['runs_before_a_playbook'] = None
+    needed = None
     for n in range(1, 11):
         run(m, 'T-%d' % n, path)
         if p.learn(site, errand, path) is not None:
-            out['runs_before_a_playbook'] = n
+            needed = n
             break
-
-    enough = max(enough, out['runs_before_a_playbook'] or 0)
+    out['runs_before_a_playbook'] = needed
+    enough = max(enough, needed or 0)
 
     m, p = store('retired')
     retire(m)
     out['invalidated_trajectories_hinted'] = m.hints(site, errand) is not None
 
-    # One run short of a playbook, all retired, then one new run: only counting the retired ones can make a playbook.
-    short = (out['runs_before_a_playbook'] or 3) - 1
-    m, p = store('mixed', runs=short)
-    if m.invalidate(site, path[1]['label'], 'label gone') != short:
-        raise RuntimeError('invalidate did not retire the earlier runs')
-    run(m, 'T-valid', path)
-    out['invalidated_trajectories_count'] = p.learn(site, errand, path) is not None
+    if needed is None:
+        out.update(dict.fromkeys(NEEDS_A_PLAYBOOK))
+    else:
+        # One run short of a playbook, all retired, then one new run: only counting the retired ones can make a playbook. Where
+        # one run makes a playbook, a new run would make it by itself: one retired run is asked about alone.
+        short = max(1, needed - 1)
+        m, p = store('mixed', runs=short)
+        if m.invalidate(site, path[1]['label'], 'label gone') != short:
+            raise RuntimeError('invalidate did not retire the earlier runs')
+        if needed > 1:
+            run(m, 'T-valid', path)
+        out['invalidated_trajectories_count'] = p.learn(site, errand, path) is not None
 
-    m, p = store('built-then-retired')
-    built(p)
-    retire(m)
-    out['playbook_outlives_invalidation'] = takes(p, path) and not demoted(p)
+        m, p = store('built-then-retired')
+        built(p)
+        retire(m)
+        out['playbook_outlives_invalidation'] = takes(p, path) and not demoted(p)
 
-    m, p = store('demoted')
-    built(p)
-    out['failures_before_demotion'] = fail_until_demoted(p)
-    run(m, 'T-new', new_path)
-    p.learn(site, errand, new_path)
-    out['demotion_survives_relearning'] = demoted(p)
+        m, p = store('demoted')
+        out['failures_before_demotion'] = fail_until_demoted(p, built(p))
+        run(m, 'T-new', new_path)
+        p.learn(site, errand, new_path)
+        out['demotion_survives_relearning'] = demoted(p)
 
-    m, p = store('recovering')
-    built(p)
-    was_demoted = fail_until_demoted(p) is not None
-    for _ in range(100):
-        p.note(p.find(site, errand)['id'], True)
-    out['successes_lift_demotion'] = was_demoted and not demoted(p)
+        m, p = store('recovering')
+        pid = built(p)
+        was_demoted = fail_until_demoted(p, pid) is not None
+        for _ in range(100):
+            p.note(pid, True)
+        out['successes_lift_demotion'] = was_demoted and not demoted(p)
 
-    m, p = store('latest')
-    built(p)
-    run(m, 'T-new', new_path)
-    p.learn(site, errand, new_path)
-    out['latest_trace_replaces_path'] = takes(p, new_path)
+        m, p = store('latest')
+        built(p)
+        run(m, 'T-new', new_path)
+        p.learn(site, errand, new_path)
+        out['latest_trace_replaces_path'] = takes(p, new_path)
 
-    m, p = store('similar')
-    built(p)
-    run(m, 'T-other', new_path, similar)
-    p.learn(site, similar, new_path)
-    out['similar_errand_replaces_path'] = takes(p, new_path)
+        m, p = store('similar')
+        built(p)
+        run(m, 'T-other', new_path, similar)
+        p.learn(site, similar, new_path)
+        out['similar_errand_replaces_path'] = takes(p, new_path)
 
     m, p = store('aged')
     if m.hints(site, errand) is None:          # "expired" means nothing unless they were offered first
         raise RuntimeError('the completed runs were never hinted')
     out['trajectory_hints_expire'] = m.hints(site, errand, now=time.time() + 61 * DAY) is None
-    built(p, now=time.time() - 365 * DAY)
-    out['playbook_expires'] = p.find(site, errand) is None
+    if needed is not None:
+        built(p, now=time.time() - 365 * DAY)
+        out['playbook_expires'] = p.find(site, errand) is None
     return out
 
 
