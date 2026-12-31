@@ -13,7 +13,7 @@ const HEAD = '<!doctype html><meta charset="utf-8"><title>Sign in</title><body s
   '<div style="position:absolute;left:140px;top:110px;font:bold 24px sans-serif">Log In</div>' +
   `<div style="position:absolute;left:140px;top:${AT.user[1] - 40}px;font:12px sans-serif">Email / User ID</div>` +
   `<div style="position:absolute;left:140px;top:${AT.pw[1] - 40}px;font:12px sans-serif">Password</div>`;
-const CHECK = `const check=(u,p)=>{const ok=u===${JSON.stringify(USER)}&&p===${JSON.stringify(PW)};const t=ok?'SIGNED IN '+u:'WRONG '+u.length+' '+p.length;try{top.postMessage({t},'*')}catch(e){}document.title=t;if(ok)document.body.insertAdjacentHTML('beforeend','<h1 id="welcome" style="position:fixed;inset:0;margin:0;padding:40px;background:#e8f5e9">Welcome back</h1>');return ok;};`;
+const CHECK = `const check=(u,p)=>{const ok=u===${JSON.stringify(USER)}&&p===${JSON.stringify(PW)};const t=ok?'SIGNED IN '+u:'WRONG '+u.length+' '+p.length;try{top.postMessage({t},'*')}catch(e){}document.title=t;if(ok)document.body.insertAdjacentHTML('beforeend','<h1 id="welcome" style="position:fixed;inset:0;margin:0;padding:40px;background:#e8f5e9;pointer-events:none">Welcome back</h1>');return ok;};`;
 const FORM = `<input id="u" autocomplete="username" ${at('user')}><input id="p" type="password" ${at('pw')}>` +
   `<button id="b" ${at('go', 'background:#1a3e8c;color:#fff;border:0;border-radius:20px')}>Log In</button>`;
 
