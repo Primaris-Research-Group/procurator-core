@@ -94,6 +94,10 @@
   "web_look": {
    "risk": "read"
   },
+  "web_see": {
+   "risk": "read",
+   "note": "a picture of the open page for the assistant itself; filled password, code and card boxes are grey; never on a health portal"
+  },
   "web_browser_extract": {
    "risk": "read",
    "note": "a small model reads the open page and answers one question; read-only, fenced answer, owner daily budget"

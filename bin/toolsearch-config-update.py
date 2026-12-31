@@ -31,7 +31,7 @@ import sys
 DIRECT = [
     # browser, in the owner's chat and in the browser-task worker
     'web_browser_status', 'web_browser_open', 'web_browser_snapshot', 'web_browser_extract', 'web_browser_close',
-    'web_browser_action_status', 'web_look', 'web_page_tool',
+    'web_browser_action_status', 'web_look', 'web_see', 'web_page_tool',
     # browser tasks
     'web_task_prepare', 'web_task_review', 'web_task_get', 'web_task_step', 'web_task_complete', 'web_task_list',
     'web_task_playbook', 'web_site_policy', 'web_owner_facts',

@@ -47,6 +47,8 @@ def step_kind(step, plan):
         return 'nav'
     if step['kind'] in ('fill', 'select', 'upload'):
         return step['kind']
+    if step['kind'] in ('hover', 'drag', 'slide') or step.get('press') == 'right' or (step.get('again') and step['kind'] == 'drag'):
+        return 'click'           # 0.60.0: looking, moving, setting a slider: each may be done again; what commits had its card
     if step['kind'] == 'click_xy':
         return 'click'           # position clicks are never final/commit (refused at prepare)
     if step['kind'] == 'account_box':

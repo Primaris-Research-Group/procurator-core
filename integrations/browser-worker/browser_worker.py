@@ -52,7 +52,7 @@ DROPLET_INBOX = '/run/procurator-web/inbox/'
 NEVER = ['ally.com', 'americanexpress.com', 'bankofamerica.com', 'barclaysus.com', 'binance.us', 'bmo.com', 'capitalone.com', 'cash.app', 'chase.com', 'chime.com', 'citi.com', 'citibank.com', 'citizensbank.com', 'coinbase.com', 'discover.com', 'etrade.com', 'fidelity.com', 'firstcitizens.com', 'goldmansachs.com', 'huntington.com', 'jpmorganchase.com', 'key.com', 'kraken.com', 'marcus.com', 'morganstanley.com', 'mtb.com', 'mysynchrony.com', 'navyfederal.org', 'paypal.com', 'penfed.org', 'pnc.com', 'regions.com', 'robinhood.com', 'santanderbank.com', 'schwab.com', 'sofi.com', 'synchrony.com', 'td.com', 'tdbank.com', 'truist.com', 'usaa.com', 'usbank.com', 'vanguard.com', 'venmo.com', 'wellsfargo.com', 'zellepay.com']
 PROFILE = re.compile(r'^[a-z0-9][a-z0-9.-]{0,60}$')
 SID = re.compile(r'^[a-f0-9]{16}$')
-DRIVER_OPS = ('init', 'snapshot', 'act', 'look', 'point', 'capture', 'screenshot', 'page_tool', 'read_url', 'mirror_list', 'mirror_chat', 'tabs', 'grid', 'save_file')   # 1.7.11: tabs; 1.7.15: grid
+DRIVER_OPS = ('init', 'snapshot', 'act', 'look', 'point', 'capture', 'screenshot', 'page_tool', 'read_url', 'mirror_list', 'mirror_chat', 'tabs', 'grid', 'save_file', 'see', 'under', 'marked')   # 1.7.11: tabs; 1.7.15: grid
 MIRROR_OPS = ('mirror_list', 'mirror_chat')
 MIRROR_PROFILE = re.compile(r'^(chatgpt|claude)-mirror$')   # 1.6.0: these profiles only read their own service's chats
 

@@ -52,7 +52,7 @@ const pageKey=u=>{try{const x=new URL(String(u||''));return crypto.createHash('s
 // 0.45.0: the keys a key step may press. No letters or shortcuts: typing goes through fill, which the broker checks.
 // 0.45.1: the addresses a single sign-on launch passes through before it reaches the app (Okta, Azure AD, Ping, SAML, OAuth)
 const SSO_HOP=/\/(?:home|app|apps)\/[^/?#]+\/[^/?#]+|\/sso(?:\/|\b)|saml|\/oauth2?\/|\/authorize\b|relaystate|\/launch(?:\/|\b)|\/redirect(?:\/|\b)|\/idp\/|\/login\/callback/i;
-const KEYS=new Set(['Enter','Escape','Tab','Shift+Tab','ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageDown','PageUp','Home','End','Space']);   // 0.53.0: Space, on a control that is not a text box
+const KEYS=new Set(['Enter','Escape','Tab','Shift+Tab','ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageDown','PageUp','Home','End']);
 const CONTROL_QUERY='input,textarea,select,button,summary,a[href],[role="button"],[role="option"],[role="radio"],[role="checkbox"],[role="combobox"],[tabindex],[aria-haspopup],[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"],[role="textbox"],[role="searchbox"]';   // 0.45.0: editable regions and ARIA text boxes too
 // 0.38.5 (Nov 18, pet insurance claim form): a choice the page draws itself — role="radio" on a div, with no <input>
 // anywhere — is a choice too. The click path used to handle only a real input hidden behind its label; anything else
@@ -4636,6 +4636,12 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
         } else if(step.kind==='slide') {
           gesture={slide:await slideTo(page,await spotOf(step.control),Number(step.value),effect)};
           if(!gesture.slide.ok)throw new Error('Slider did not take the value');
+        } else if(step.kind==='click'&&step.by_key) {
+          // 0.53.0: Enter or Space on a row or button that is not a text box: the key goes to that control, once
+          if(step.by_key!=='Enter'&&step.by_key!=='Space')throw new Error('Unsupported key');
+          const current=await snapshotSafe(page),live=await liveControl(page,current,step.control,'click',mode);if(!live)throw new Error('Control changed');
+          if(live.type==='password'||live.type==='file'||live.disabled)throw new Error('Manual input required');
+          const loc=await locatorFor(page,live);effect();await loc.press(step.by_key,{timeout:8000});
         } else if(step.kind==='click'&&(step.at||step.press)) {
           // 0.53.0: a press at a mark, or a gesture on a listed control. One press, never repeated by itself.
           const t=await target(step);
@@ -4665,11 +4671,11 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
           // classed it (Enter in a field counts as that field's form being sent). With a control, the key goes to that control.
           if(!KEYS.has(step.key))throw new Error('Unsupported key');
           if(step.control){
-            const current=await snapshotSafe(page);const live=await liveControl(page,current,step.control,step.key==='Space'?'click':'fill',mode);if(!live)throw new Error('Control changed');
+            const current=await snapshotSafe(page);const live=await liveControl(page,current,step.control,'fill',mode);if(!live)throw new Error('Control changed');
             if(live.type==='password'||live.value==='[manual entry only]')throw new Error('Manual input required');
             const loc=await locatorFor(page,live);effect();await loc.press(step.key,{timeout:8000});
           } else {effect();await page.keyboard.press(step.key);}
-          if(step.key==='Enter'||step.key==='Space')clicked=true;   // a search sent with Enter may open results or a document like a click
+          if(step.key==='Enter')clicked=true;   // a search sent with Enter may open results or a document like a click
         } else if(step.kind==='account_box') {
           // 0.50.0: "Continue as NAME" in Chrome's own box, or behind Google's button
           var accountBox=await continueAs(page,step,{effect,opened,until:Math.min(Date.now()+30000,deadline-14000)});
@@ -4779,7 +4785,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
         // 0.48.0 (S2): a press or a choice opens with one frame; typing keeps the fixed wait (see quiet)
         lastEffect=Date.now();if(step.kind!=='navigate')await quiet(page,lastEffect-1000,{wait:step.kind==='fill'||step.kind==='hover'||(step.kind==='key'&&step.key!=='Enter')?350:'frame'});
         if(step.kind==='click'||step.kind==='click_xy')clicked=true;
-        if(step.kind==='click'||(step.kind==='key'&&(step.key==='Enter'||step.key==='Space'))||!originOK()){   // 0.45.0: Enter can open a page or a tab like a click
+        if(step.kind==='click'||(step.kind==='key'&&step.key==='Enter')||!originOK()){   // 0.45.0: Enter can open a page or a tab like a click
           const away=await leftSite(step);
           if(away){context.off('page',onNewTab);
             let host='';try{host=new URL(away).hostname;}catch{}

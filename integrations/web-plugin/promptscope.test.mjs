@@ -29,7 +29,7 @@ test('0.51.7: background task sessions get no capability card, and the project-s
 
 test('0.51.7: every plugin hides all but the worker tools from the browser-task worker, and refuses a stray call', async () => {
   assert.equal(SCOPE_TOOLS, WORKER_TOOLS, 'one list');
-  assert.equal(WORKER_TOOLS.size, 12);
+  assert.equal(WORKER_TOOLS.size, 13);   // 0.60.0: web_see
   const sc = scopeFor('agent:main:webtask-abc');
   assert.equal(sc.agent, 'browser-task worker');
   assert.equal(scopeFor('agent:main:main'), null, 'the chat is not narrowed here');

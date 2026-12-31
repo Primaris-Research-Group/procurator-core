@@ -101,6 +101,12 @@ def _change(step, search_field):
     kind, c = step.get('kind'), step.get('control') or {}
     if kind == 'upload':
         return 'puts a file into iCloud'
+    if kind == 'hover' or step.get('press') == 'right':
+        return None                                # 0.60.0: looking; a menu that opens
+    if kind in ('drag', 'slide') or step.get('press') == 'hold':
+        return 'moves or changes something in iCloud by a gesture'
+    if step.get('at') and not step['at'].get('told') and kind == 'click':
+        return 'a press on something the page draws: what it does there cannot be read'
     if kind == 'click_xy':
         return 'a click by position: what it does there cannot be read'
     if kind == 'fill':

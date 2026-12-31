@@ -588,7 +588,7 @@ def normalize_never(value):
 def task_forbids(spec,step):
     """The `never` word this step falls under, or None. Clicks and Enter only: reading, scrolling and typing are never forbidden."""
     never=spec.get('never') or []
-    if not never or step.get('kind') not in ('click','key','navigate'):return None
+    if not never or step.get('kind') not in ('click','key','navigate','drag'):return None
     if step.get('kind')=='navigate':
         path=urllib.parse.unquote(urllib.parse.urlsplit(step.get('url') or '').path)
         return 'checkout' if 'checkout' in never and re.search(r'check-?out',path,re.I) else None
@@ -760,6 +760,13 @@ def autonomous_decision(spec,plan):
             cls=(step.get('target_class') or {}).get('class')
             if cls not in ('navigate','neutral'):return False,cls if cls in ('final','commit','protected') else 'final'
             continue
+        if kind in ('hover','drag','slide'):
+            # 0.60.0: classed when it was prepared (Broker.hand_step): looking, a filter's slider and a move between two plain places run;
+            # a slider or a move that commits is the owner's card
+            cls=(step.get('target_class') or {}).get('class')
+            if cls not in ('navigate','neutral'):return False,cls if cls in ('final','commit','protected') else 'final'
+            continue
+        if kind=='click' and step.get('at') and not step['at'].get('told'):return False,'commit'   # 0.60.0: a press on something only the page's drawing shows
         if kind=='upload':
             # Phase 6: sending a document is their decision unless the owner approved that exact file with the task.
             if step['file']['name'] not in spec.get('upload_files',[]):return False,'upload'
@@ -1290,7 +1297,9 @@ def research_decision(spec,plan):
             if CHECKOUT_PAGE.search(path) or AUTH.search(path) or FINAL_PATH.search(path):return False,'read_only'
             continue
         tc=step.get('target_class') or {}
-        if kind in ('click_xy','key'):
+        if kind=='drag' or step.get('press')=='hold' or (step.get('at') and not step['at'].get('told') and kind=='click'):return False,'read_only'   # 0.60.0
+        if step.get('press')=='right':continue
+        if kind in ('click_xy','key','hover','slide'):
             if tc.get('class') not in ('navigate','neutral'):return False,'read_only'
             continue
         c=step['control'];label=space(c.get('label',''))

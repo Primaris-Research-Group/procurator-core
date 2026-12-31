@@ -86,5 +86,5 @@ test('drag from a mark to a mark; right-click says whether the page has a menu o
 test('typed: a list that answers to keys opens and stays; Space presses a row that is not a text box',async t=>{
   const {page,act}=await lab(t,'form');
   let r=await act(s=>[{kind:'fill',control:find(s,'City'),value:'Macon',typed:true}]);assert.equal(r.ok,true);assert.ok(r.snapshot.controls.some(c=>c.role==='option'&&c.label==='Macon City'));
-  r=await act(s=>[{kind:'key',key:'Space',control:find(s,'Open record')}]);assert.equal(r.ok,true,JSON.stringify(r).slice(0,300));assert.equal(await page.evaluate(()=>window.opened),' ');
+  r=await act(s=>[{kind:'click',by_key:'Space',control:find(s,'Open record')}]);assert.equal(r.ok,true,JSON.stringify(r).slice(0,300));assert.equal(await page.evaluate(()=>window.opened),' ');
 });

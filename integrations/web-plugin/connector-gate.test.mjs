@@ -142,7 +142,7 @@ test('0.52.2 direct tools: listed tools are marked for every session that may us
  assert.equal((await marked.execute('1',{id:'abc',steps:[{kind:'fill',value:'A1c 7.2'}]})).isError,true);assert.equal(seen,1);
  // the list
  for(const n of GATE_WORKER_TOOLS)assert.ok(DIRECT_TOOLS.has(n),'every worker tool is direct: '+n);
- assert.ok(DIRECT_TOOLS.size<=40,'the list stays short: each entry is a schema on every call');
+ assert.ok(DIRECT_TOOLS.size<=41,'the list stays short: each entry is a schema on every call');
  for(const n of ['web_browser_open','web_vault_signin','activity_report','memory_search','calendar_events','date_calc'])assert.ok(DIRECT_TOOLS.has(n),n);
  for(const n of ['health_labs_list','mail_send','phone_prepare_call','web_purchase'])assert.equal(DIRECT_TOOLS.has(n),false,n+' stays behind search');
  // every name on the list is a tool some connector manifest declares (a misspelt name would silently stay behind search)

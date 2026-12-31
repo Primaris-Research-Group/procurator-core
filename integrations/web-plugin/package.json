@@ -18,6 +18,7 @@
     "directrun.mjs",
     "docread.mjs",
     "evidence.mjs",
+    "eyes.mjs",
     "followup.mjs",
     "stop.mjs",
     "sent.mjs",

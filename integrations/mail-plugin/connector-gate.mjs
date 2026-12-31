@@ -125,7 +125,7 @@ export function convContext(fn, opts, registry = globalThis) {
 // as its instructions say (web-plugin toolscope.mjs). The web plugin already hid the rest; here, every plugin does, so the mail and
 // phone tools (about 7,000 tokens of definitions) stop riding on each step.
 export const WORKER_TOOLS = new Set(['web_task_get', 'web_task_step', 'web_task_playbook', 'web_task_list', 'web_browser_snapshot', 'web_browser_extract',
-  'web_browser_status', 'web_browser_action_status', 'web_look', 'web_page_tool', 'web_site_policy', 'web_owner_facts']);
+  'web_browser_status', 'web_browser_action_status', 'web_look', 'web_see', 'web_page_tool', 'web_site_policy', 'web_owner_facts']);
 const WORKER = /^agent:main:webtask-/;
 export function scopeFor(sessionKey, registry = globalThis) {
   const k = String(sessionKey || '');
@@ -156,7 +156,7 @@ export function scopeFor(sessionKey, registry = globalThis) {
 export const DIRECT_TOOLS = new Set([
   // browser, in the owner's chat and in the browser-task worker
   'web_browser_status', 'web_browser_open', 'web_browser_snapshot', 'web_browser_extract', 'web_browser_close', 'web_browser_tab',
-  'web_browser_action_status', 'web_browser_prepare', 'web_browser_review', 'web_look', 'web_page_tool',
+  'web_browser_action_status', 'web_browser_prepare', 'web_browser_review', 'web_look', 'web_see', 'web_page_tool',
   // browser tasks
   'web_task_prepare', 'web_task_review', 'web_task_get', 'web_task_step', 'web_task_complete', 'web_task_list',
   'web_task_playbook', 'web_site_policy', 'web_owner_facts',

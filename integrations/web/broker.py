@@ -114,6 +114,7 @@ def space(value):return ' '.join(str(value or '').split())
 READ_TOOL=re.compile(r'^(?:search|get|browse|lookup|show|list|find)_',re.I)
 WRITE_WORD=re.compile(r'cart|checkout|order|pay|update|add|remove|cancel|complete|proceed|manage|delete|submit|book|buy|login|account',re.I)
 
+import eyes as EY   # 0.60.0
 from outlook_boxes import OutlookBoxes,segment as outlook_segment   # 0.59.2: whose Outlook this is
 from addons import broker_action as addon_action   # 0.46.1: add-on broker actions (PROCURATOR-X build actions)
 
@@ -288,6 +289,18 @@ def view_only_point(step,plan):
     if tag in VIEW_ONLY_TAGS:return True
     return p.get('media') is True and not label
 
+def self_hand_line(e,q,visible,plan):
+    """0.60.0: the card's line for a hover, a drag or a slider."""
+    c=e['control'];name=q(c.get('label') or c.get('name') or c.get('ref'));near=' (in '+q(c['near'])+')' if c.get('near') else ''
+    if e['kind']=='hover':line='Move the mouse over '+name+near+EY.card_line(e)
+    elif e['kind']=='slide':
+        line='Set the slider '+name+near+' to '+visible(str(e.get('value')))
+    else:
+        t=e['to']['control'];line='Drag '+name+near+EY.card_line(e)+'\n   and drop it on '+q(t.get('label') or t.get('name') or t.get('ref'))+(' (in '+q(t['near'])+')' if t.get('near') else '')+EY.card_line(e['to'])
+    tc=e.get('target_class') or {}
+    if tc.get('class') in ('final','commit','protected'):line+='\n   Broker check: '+tc['class'].upper()+(' ('+'; '.join(visible(r) for r in tc.get('reasons',[]))+')' if tc.get('reasons') else '')
+    return line
+
 def runs_without_card(plan):
     """0.54.2 relaxed mode: every step of this chat action is ordinary (see the review action)."""
     if plan.get('purchase'):return False
@@ -295,6 +308,9 @@ def runs_without_card(plan):
         k=st.get('kind');c=st.get('control') or {};cls=(st.get('target_class') or {}).get('class')
         if st.get('icloud'):return False        # 0.59.20: a change in iCloud (icloud_web.py)
         if k=='navigate':continue
+        if st.get('press')=='hold' or k=='drag':return False        # 0.60.0 (D1): held or moved: a card
+        if st.get('at') and not st['at'].get('told'):return False        # 0.60.0: its name is the assistant's, so no rule about names lets it by
+        if k in ('hover','slide') and cls=='neutral':continue        # 0.60.0: looking; a filter's slider
         if k=='click_xy' and view_only_point(st,plan):continue        # 0.57.0 (C1)
         if k in ('click','key','select') and cls in ('navigate','neutral',None) and not (k=='click' and cls is None):continue
         if k=='fill' and (search_field(c) or relaxed_signin_ok(st,plan)):continue
@@ -320,7 +336,7 @@ def sends_nothing(plan):
     for st in plan.get('steps') or []:
         k=st.get('kind');cls=(st.get('target_class') or {}).get('class')
         if k=='navigate':continue
-        if k in ('click','click_xy','key') and cls in ('navigate','neutral'):continue
+        if k in ('click','click_xy','key','hover') and cls in ('navigate','neutral'):continue
         return False
     return bool(plan.get('steps'))
 
@@ -328,7 +344,7 @@ def plain_link(step):
     """A click on an ordinary link: an <a> with a real address, outside any form's send button. Its review is the label and the
     address, complete whatever else is on the page."""
     c=step.get('control') or {}
-    return step.get('kind')=='click' and c.get('tag')=='a' and bool(c.get('href')) and not not_a_link(c.get('href')) and not web_address(c.get('form_action')) and (c.get('type') or '')!='submit'
+    return step.get('kind')=='click' and not step.get('press') and c.get('tag')=='a' and bool(c.get('href')) and not not_a_link(c.get('href')) and not web_address(c.get('form_action')) and (c.get('type') or '')!='submit'
 
 # 0.59.23 (Dec 30, a rubric editor on the PC: "the page lists more controls than it can check for one button press, so it refused and
 # pressed nothing", for a trash icon the owner had asked for). A read lists 120 controls. On a longer page a button that submits,
@@ -1114,6 +1130,7 @@ class Broker:
         from router import Router
         from uploads import Uploads
         self.vault=Vault(Path(path).parent);self.look=Look(self,key_reader=anthropic_key,openai_reader=openai_key)
+        self.eyes=EY.Eyes(self)   # 0.60.0: the assistant's own pictures, and marks on them
         self.page_extract=PageExtract(self,key_reader=anthropic_key,openai_reader=openai_key)   # 0.37.0: a small model reads a whole page and answers one question
         self.memory=Memory(Path(path).with_name('memory.sqlite3'));self.router=Router(self,Path(path).parent)
         from memory import Playbooks
@@ -1623,6 +1640,80 @@ class Broker:
                 out.append(cache[r['sha256']])
             except Exception:continue
         return ' '.join(x for x in out if x)
+    # ------------------------------------------------------------------------------------------------ 0.60.0: the hands
+    def gesture(self,step,kind,rule):
+        """The gesture of a step, checked by itself: {} for an ordinary one. Everything else about it is the control's own rules."""
+        if step.get('press') is None:
+            if step.get('ms') is not None:raise ValueError('ms goes with press="hold".')
+            return {}
+        if kind!='click' or step['press'] not in EY.GESTURES:raise ValueError('press is double, right or hold, on a click step.')
+        if rule and rule['mode'] in ('read_only','never') and step['press']!='double':raise ValueError(rule['domain']+' is read-only for the assistant.')
+        out={'press':step['press']}
+        if step['press']=='hold':
+            ms=step.get('ms',1000)
+            if type(ms) not in (int,float) or not 300<=ms<=5000:raise ValueError('ms is how long to hold, 300 to 5000.')
+            out['ms']=int(ms)
+        elif step.get('ms') is not None:raise ValueError('ms goes with press="hold".')
+        return out
+    @staticmethod
+    def untold(e):
+        """A press on something the page draws itself: the browser cannot say what it is, so what it does cannot be known from the page. The
+        owner's card, with the place on the picture (or his own word, /cards word). Pressing "Next" twice on such a page is not a second
+        submission: nothing proves it was one, so it may be asked for again."""
+        if e.get('at') and not e['at'].get('told') and (e.get('target_class') or {}).get('class') not in ('final','protected'):
+            e['target_class']={'class':'commit','reasons':['the page draws this itself, so the browser cannot say what it is']};e['again']=True
+    def hand_step(self,s,step,kind,spots,pick,snap,rule,word,relax,task_spec):
+        """One prepared hover, drag or slider step. Its class is the stronger of what it touches; a drag always changes something."""
+        def spot(h):
+            if id(h) in spots:c,at=spots[id(h)];return {'control':c,'at':at}
+            c=pick(h.get('ref'))
+            if not c:raise ValueError('Use an enabled control from the latest snapshot.')
+            if EY.HUMAN_CHECK.search(' '.join(str(c.get(k) or '') for k in ('label','name','near'))):raise ValueError('bot_check: that is a human check. Never drag, slide or hold it; the owner clears it at the machine or with /webtakeover.')
+            return {'control':c}
+        if rule and (rule['mode']=='never' or (rule['mode']=='read_only' and kind!='hover')):raise ValueError(rule['domain']+' is read-only for the assistant.')
+        def check(x):
+            c=x['control']
+            if kind=='hover':return {'class':'neutral','reasons':[]}
+            if c.get('disabled'):raise ValueError('That control is disabled on the page right now.')
+            if protected_field(c):raise ValueError('Enter credentials, identity numbers, or payment details yourself using browser takeover.')
+            if social_signin(c) and not word:raise ValueError(SOCIAL_REFUSAL%social_signin(c)+OWNER_WORD_HINT)
+            if credit_application(c) and not word:raise ValueError('credit_application: '+CREDIT_REFUSAL%credit_application(c)+OWNER_WORD_HINT)
+            if c.get('frame') and not origin_allowed(task_spec,c['frame']['origin'],s):raise ValueError('origin_not_allowed: this control is inside a frame from '+c['frame']['origin']+', outside the task. '+STOP_GUIDANCE['origin_not_allowed'])
+            return classify_target(c,{'url':snap['url'],'controls':snap['controls'],'text':snap.get('text',''),'total':order_totals(snap.get('text',''))[0],'filled':0,'typed':0,'cookie_notice':False,'signed_in':bool(s.get('site_login')),'lang':PL.page_language(snap.get('text',''))})
+        entry={'kind':kind,**spot(step)}
+        if kind=='hover':
+            entry['target_class']=check(entry);return entry
+        if kind=='slide':
+            if entry.get('at'):raise ValueError('A slider is set by its ref (role slider or a range box). On a drawn page drag its handle: kind=drag from the handle to the place it should stand.')
+            c=entry['control'];v=step.get('value')
+            if not ((c.get('role') or '')=='slider' or (c.get('type') or '')=='range'):raise ValueError('slide is for a slider from the page list (role slider or a range box).')
+            try:v=float(str(v).replace(',','').strip())
+            except ValueError:raise ValueError('value is the number the slider should stand at.')
+            entry['value']=int(v) if v==int(v) else v
+            check(entry);words=' '.join(str(c.get(k) or '') for k in ('label','name','near'))
+            sends=bool(web_address(c.get('form_action'))) and not search_form(c,snap['controls'])[0]
+            entry['target_class']={'class':'commit','reasons':['this slider sets an amount of money' if EY.MONEY_SLIDER.search(words) else 'this slider is part of a form that is sent']} if EY.MONEY_SLIDER.search(words) or sends else {'class':'neutral','reasons':[]}
+            return entry
+        to=step.get('to')
+        if not isinstance(to,dict) or set(to)-{'ref','at','what','shot'}:raise ValueError('drag needs to: where it is dropped, {ref} or {at, what}.')
+        entry['to']=spot(to)
+        a,b=check(entry),check(entry['to'])
+        entry['target_class']=max((a,b),key=lambda c:{'protected':3,'final':2,'commit':1}.get(c.get('class'),0))
+        for x in (entry,entry['to']):
+            t={**x,'target_class':entry['target_class']};self.untold(t);entry['target_class']=t['target_class']
+        entry['again']=True   # moving a card back and forth is not a second submission
+        return entry
+    @staticmethod
+    def hand_note(result):
+        """What a gesture did, in words the assistant can act on."""
+        g=result.get('gesture') if isinstance(result.get('gesture'),dict) else {};notes=[]
+        if g.get('menu')=='none':notes.append('The page has no menu of its own there, and Chrome\'s was kept closed: a right-click does nothing on it.')
+        if g.get('file_chooser_opened'):notes.append('That button opens a file window; it was caught, nothing was chosen. To attach a file, use an upload step on the same control.')
+        if g.get('hovered'):notes.append(('The hover brought up: '+', '.join('%s "%s"'%(x.get('ref'),space(x.get('label'))[:40]) for x in g.get('shown_by_hover') or [])+'. Press it next, before anything else moves the mouse.') if g.get('shown_by_hover') else 'Nothing new was listed after the hover. web_see shows what the page looks like now.')
+        if result.get('reason') in ('place_changed','outside_the_picture','no_picture'):notes.append('The page changed since the picture the marks were made on. Nothing was pressed or typed. Call web_see and mark the place again.')
+        if any(isinstance(f,dict) and f.get('ref')=='mark' and f.get('unreadable') for f in result.get('fills') or []):notes.append('Nothing appeared at the mark after typing: the place may not be a box. Call web_see and look before typing again.')
+        elif any(isinstance(f,dict) and f.get('seen_on_picture') for f in result.get('fills') or []):notes.append('The page draws this box itself, so the text could not be read back: look at the new picture to check it.')
+        if notes:result['note']=((result.get('note') or '')+' '+' '.join(notes)).strip()
     def perform(self,p,approved=False,grant=None):
         """Private effect runner: callers must establish native or task authority first.
         approved=True only from the owner's /webapprove of this exact review (execute)."""
@@ -1673,9 +1764,10 @@ class Broker:
             # box with OK, once (driver 0.47.0 rules); any other step answers Cancel and reports the box's text.
             dlg={'dialog_ok':True} if any((st.get('target_class') or {}).get('class') in ('final','commit') and st.get('kind')!='account_box' for st in plan['steps']) else {}
             if dlg and plan.get('dialog_remove'):dlg['dialog_remove']=True   # 0.59.23
+            eyes_for=self.eyes.for_act(s,steps)   # 0.60.0: the signature of the picture the marks were made on
             places=self.web_files().slots(s)   # 0.59.15: where a file this step downloads is put
             act=lambda expected:self.provider.run(s,'act',expected=expected,expected_mode=mode,expected_page=plan.get('expected_page') or page_key(plan.get('url')),steps=steps,**dlg,**({'trace_path':trace} if trace else {}),
-                                                  **({'find':plan['find']} if plan.get('find') else {}),**({'download_to':places} if places else {}),**self.drive_options(s))   # 0.59.0 (S1)
+                                                  **({'find':plan['find']} if plan.get('find') else {}),**({'download_to':places} if places else {}),**eyes_for,**self.drive_options(s))   # 0.59.0 (S1)
             result=act(plan['expected'])
             result=self.recheck_stale(p,plan,s,result,act,mode)
             if any(st.get('kind')=='account_box' for st in plan['steps']):result=continue_as.settle(result)   # 0.59.14
@@ -1688,6 +1780,7 @@ class Broker:
                 sent=result.get('kind')!='not_dispatched'
                 result['note']=('The page stopped answering while this step ran. It may or may not have gone through: do NOT repeat it; read the page again in about a minute and go by what it shows. ' if sent
                     else 'Nothing was pressed or typed: ')+self.busy_text(result)+'.'
+            self.hand_note(result)   # 0.60.0
             if result.get('ok'):status='completed'
             elif result.get('kind')=='stale':status='stale'
             elif result.get('kind')=='verification_pending' and result.get('action_dispatched'):status='verification_pending'
@@ -4973,6 +5066,14 @@ class Broker:
                 if args.get('daily_usd') is None:return self.page_extract.status()
                 if not privileged:raise ValueError('Only the owner can change the page-extraction budget (/webextract AMOUNT).')
                 return self.page_extract.set_cap(args.get('daily_usd'))
+            if action=='see':
+                # 0.60.0: a picture of the page for the assistant's own eyes (web_see). The picture goes back with this answer and is not kept.
+                s=self.reconcile(self.session(args.get('id')))
+                out=self.eyes.see(s,scroll=args.get('scroll'),at=args.get('at'))
+                scope=self.session_task(s,('active','awaiting_approval','needs_attention'))[0]
+                if scope:self.event(scope,'see',{'shot':out['shot']})
+                self.looked(s['id'])
+                return out
             if action=='look':
                 # Phase 3: page-vision check for the model (text only; image never leaves the broker).
                 s=self.reconcile(self.session(args.get('id')))
@@ -5163,9 +5264,26 @@ class Broker:
                     return got
                 rule=None if s['practice'] or s.get('project_source') else self.site_rule(s['origin'])
                 word=self.owner_word(args,s,task=bool(task_id))   # 0.59.23: the owner's own words for this step (chat only, /cards word)
+                # 0.60.0: marks on a picture and gestures (eyes.py). Both need driver 0.53.0: an older one ignores a field it does not know, so
+                # a right-click would arrive there as a plain click. Every mark is asked of the live page here, once for the whole action.
+                if any(isinstance(x,dict) and EY.uses_hands(x) for x in steps):
+                    if s['practice'] or s.get('project_source'):raise ValueError('This browser takes ordinary steps only (a ref from the page list).')
+                    if not newer_driver(snap,EY.DRIVER):raise ValueError(EY.OLD%self.eyes._machine(s))
+                    if self.health_session(s) and EY.marks_of(steps):raise ValueError('On a health portal a step names a ref from the page list, never a place on a picture.')
+                spots=self.eyes.resolve(s,steps,snap)
                 for step in steps:
-                    if not isinstance(step,dict) or set(step)-{'kind','ref','value','url','look_id','target','file','key','account','first_time'}:raise ValueError('Unsupported browser step.')
+                    if not isinstance(step,dict) or set(step)-{'kind','ref','value','url','look_id','target','file','key','account','first_time','press','ms','typed','replace','shot','at','what','to'}:raise ValueError('Unsupported browser step.')
                     kind=step.get('kind')
+                    gesture=self.gesture(step,kind,rule)   # 0.60.0: what is checked of a gesture before the control's own rules
+                    if kind in ('hover','drag','slide'):
+                        prepared.append(self.hand_step(s,step,kind,spots,pick,snap,rule,word,relax,task_spec));continue
+                    if kind=='key' and step.get('key') in ('Enter','Space') and step.get('ref'):
+                        row=pick(step.get('ref'))
+                        if row and not text_entry(row):
+                            # Enter or Space on a row or a button that is not a text box does what a click on it does: it IS that click to every rule
+                            if not newer_driver(snap,EY.DRIVER):raise ValueError('Enter goes to a text box (a search box, a field). To press a button, click it.' if step['key']=='Enter' else EY.OLD%self.eyes._machine(s))
+                            gesture={'by_key':step['key']};step={'kind':'click','ref':step['ref']};kind='click'
+                        elif step.get('key')=='Space':raise ValueError('Space is for a control that is not a text box. Typing goes through a fill step.')
                     if kind=='click_xy':
                         # Phase 3: a click by position on an unlisted target from the latest page-vision check.
                         if s['practice']:raise ValueError('Practice sessions do not support position clicks.')
@@ -5225,8 +5343,13 @@ class Broker:
                         if ICW.on(target) and not str(s.get('provider_id') or '').startswith('home:'):raise ValueError(ICW.HOME_ONLY)   # 0.59.20
                         prepared.append({'kind':kind,'url':target})
                     else:
-                        control=pick(step.get('ref'))
+                        mark=None
+                        if id(step) in spots:
+                            if kind not in ('click','fill'):raise ValueError('A mark (shot and at) is for click, fill, hover and drag.')
+                            control,mark=spots[id(step)]
+                        else:control=pick(step.get('ref'))
                         if not control:raise ValueError('Use an enabled control from the latest snapshot.')
+                        if gesture and EY.HUMAN_CHECK.search(' '.join(str(control.get(k) or '') for k in ('label','name','near'))):raise ValueError('bot_check: that is a human check. Never press or hold it; the owner clears it at the machine or with /webtakeover.')
                         if kind=='click' and continue_as.google_control(control) and (social_signin(control) or control.get('frame')) and not s['practice'] and not s.get('project_source'):
                             raise ValueError(continue_as.GOOGLE_BY_TOOL%space(control.get('label') or 'This button')[:60])   # 0.59.14: a tool of its own
                         if kind in ('click','select') and social_signin(control) and not word:raise ValueError(SOCIAL_REFUSAL%social_signin(control)+OWNER_WORD_HINT)   # 0.55.1 (R7-A): every mode, lane and task; 0.59.23: not against the owner's own word
@@ -5294,7 +5417,7 @@ class Broker:
                             if target_origin and not origin_allowed(task_spec,target_origin,s):
                                 self.event(task_id,'origin_refused',{'origin':target_origin,'label':control['label'][:80]})
                                 raise ValueError('origin_not_allowed: '+STOP_GUIDANCE['origin_not_allowed']+' The form sends to '+target_origin+'.')
-                        entry={'kind':kind,'control':control}
+                        entry={'kind':kind,'control':control,**gesture,**({'at':mark} if mark else {}),**({'typed':True} if kind=='fill' and step.get('typed') is True else {}),**({'replace':True} if mark and kind=='fill' and step.get('replace') is True else {})}
                         if kind=='click' and control.get('type')=='checkbox':
                             # 0.53.0: what a tick would travel with, read from the live page (task_policy.filter_tick)
                             entry['tick_context']={'filled':typed_with_tick(control,snap['controls']),'protected':any(c is not control and (c['type']=='password' or c['value']=='[manual entry only]') and (c.get('form_action') or '')==(control.get('form_action') or '') for c in snap['controls'])}
@@ -5318,7 +5441,7 @@ class Broker:
                         (e['kind']=='click' and ((e['control'].get('type') or '') in ('submit','checkbox','radio') or (e['control'].get('tag')=='button' and e['control'].get('form_action')))) or
                         (e['kind']=='key' and e.get('key')=='Enter') for e in prepared):
                     if not word:raise ValueError('credit_application: '+CREDIT_REFUSAL%on_credit+OWNER_WORD_HINT)
-                batch=any(e['kind'] in ('click','navigate','click_xy','upload','key') for e in prepared) and len(prepared)!=1
+                batch=any(e['kind'] in ('click','navigate','click_xy','upload','key','hover','drag','slide') for e in prepared) and len(prepared)!=1
                 if batch and task_spec.get('mode')=='research':
                     # 0.58.5 (A3): a read-only task has no review: its one batch is a search (search_then_send), its refusal says so
                     if not search_then_send(prepared,snap['controls']):raise ValueError(SEARCH_STEP)
@@ -5345,6 +5468,8 @@ class Broker:
                     if e['kind']=='account_box' and e.get('first_time_ok'):screen=self.guard.screen(snap.get('text',''),task_id or s['id'],fallback=not self.health_session(s))
                     if e['kind']=='click_xy' and (e.get('target_class') or {}).get('class') in ('final','commit','protected') and not s['practice']:
                         screen=self.guard.screen(snap.get('text',''),task_id or s['id'],fallback=not self.health_session(s))   # 0.59.23: as for a ref click of that class
+                    if e['kind'] in ('drag','slide') and (e.get('target_class') or {}).get('class') in ('final','commit','protected'):
+                        screen=self.guard.screen(snap.get('text',''),task_id or s['id'],fallback=not self.health_session(s))   # 0.60.0: as before any press that commits
                     if e['kind']!='click':continue
                     # 0.55.0 (release 4.4): in a type-then-send review the button is classed as the page WILL be when it is pressed: with the entries typed.
                     planned={x['control'].get('ref'):x.get('value') for x in prepared if x['kind']=='fill' and x.get('control')}
@@ -5352,6 +5477,8 @@ class Broker:
                     typed_n,search_only=form_typed(e['control'],controls_now)   # 0.55.1 (R2-A)
                     e['target_class']=classify_target(e['control'],{'url':snap['url'],'total':page_total,'filled':form_filled(e['control'],controls_now),'typed':typed_n,'search_only':search_only,'controls':controls_now,'text':snap.get('text',''),
                         'cookie_notice':bool(re.search(r'cookie',snap.get('text',''),re.I)),'signed_in':bool(s.get('site_login')),'enrollment':enrollment_page(snap),'relaxed':relax,'lang':PL.page_language(snap.get('text',''))})
+                    if e.get('press')=='right':e['target_class']={'class':'neutral','reasons':['a right-click opens a menu']}   # 0.60.0: it presses nothing of the control itself
+                    self.untold(e)   # 0.60.0: a press on something only the page's own drawing shows
                     icloud_mark(e)
                     # 0.59.20: what may be done again after a look, because doing it twice costs nothing: an item taken out of a cart; each change in iCloud is its own card
                     if e.get('icloud') or (e['target_class']['class'] in ('commit','final') and cart_removal(e['control'],snap['url'],snap.get('text',''))):e['again']=True
@@ -5369,7 +5496,7 @@ class Broker:
                     # 0.38.2 (Nov 16, Acmelab live run): The owner was asked to approve a cookie banner and a "see changes over time" tip.
                     # Routine page work on his own portal is not his decision to make; a read-only task does it without cards. A click
                     # outside such a task is refused here with the instructions for starting one.
-                    acting=[e for e in prepared if (e['kind'] in ('click','click_xy') or (e['kind']=='key' and e.get('key')=='Enter' and (e.get('target_class') or {}).get('class')!='navigate')) and HEALTH_ACTION.search(' '.join(str((e.get('control') or point_control(e)).get(k) or '') for k in ('label','name','id')))]
+                    acting=[e for e in prepared if (e['kind'] in ('click','click_xy','drag','slide') or (e['kind']=='key' and e.get('key')=='Enter' and (e.get('target_class') or {}).get('class')!='navigate')) and HEALTH_ACTION.search(' '.join(str((e.get('control') or point_control(e)).get(k) or '') for k in ('label','name','id')))]
                     if acting or any(e['kind']=='upload' for e in prepared):
                         raise ValueError('refused_read_only: on your '+self.health_label(s['health'])+' portal the assistant only reads. Messages to clinicians, '
                             'scheduling, bills, refills, sharing, consent, sign-in and uploads are yours.')
@@ -5381,7 +5508,7 @@ class Broker:
                 # 0.59.24: with a wide read the server holds the whole page, so nothing is "not read"; a button without a name on
                 # a long page is still not pressed on a guess.
                 if big_page or len(snap['controls'])>120:
-                    committing=[e for e in prepared if e['kind'] in ('click','click_xy','key') and (e.get('target_class') or {}).get('class') in ('final','commit','protected') and not plain_link(e)]
+                    committing=[e for e in prepared if e['kind'] in ('click','click_xy','key','drag','slide') and (e.get('target_class') or {}).get('class') in ('final','commit','protected') and not plain_link(e)]
                     for e in committing:
                         if e['kind']!='click' or not unnamed(e['control']):continue
                         seen_as=self.look.named(s,snap,e['control'].get('ref'))
@@ -5570,6 +5697,8 @@ class Broker:
                                        'do not prepare or send it again, and do not ask the owner to approve twice.'}
                 if review_units(self.preview(plan_now))>REVIEW_LIMIT:   # 0.56.3: prepared as a no-card step, and relaxed mode was turned off since
                     raise ValueError('This step is too large for a complete Telegram review. Nothing was done. '+hand_back(self.session(p['session_id'])))
+                marked,why_not=self.eyes.card_picture(self.session(p['session_id']),plan_now)   # 0.60.0: the place each mark is on, as the page is now
+                if why_not:raise ValueError(why_not)
                 sent_files=self.send_review_files(p,plan_now)   # 0.56.6: the full text of a long entry, before its card
                 self.send_with_buttons(('PURCHASE APPROVAL — ' if is_purchase else 'BROWSER ACTION REVIEW — ')+p['id']+'\n\n'+((visible(rd['card_note'])+'\n\n') if rd.get('card_note') and not is_purchase else '')+self.vault.mask(review_note(args,plan_now)+self.preview(json.loads(p['plan'])))+
                     '\n\nSites may transmit entries as they are typed. Approve only these exact steps.\nCopy the ENTIRE line within 10 minutes:\n/webapprove '+p['id']+' '+p['hash'][:16]+'\nCancel: /webcancel '+p['id']+
@@ -5583,7 +5712,11 @@ class Broker:
                     # 0.57.0 (Dec 9, 15 cards and 45 other messages): the owner has heard from the assistant: this card, with its note
                     try:self.followup('settled',ref=p['id'],browser=p['session_id'])
                     except Exception:pass
-                shot=self.screenshot_to_owner(self.session(p['session_id']),'Live page for review '+p['id']+' (what you are approving).')
+                shot=False
+                if marked:
+                    try:self.provider.telegram_photo(marked,'Live page for review '+p['id']+': the numbered marks are where it will '+('type or press.' if len(EY.marks_of(plan_now['steps']))>1 else 'type.' if plan_now['steps'][-1]['kind']=='fill' else 'press.'));shot=True
+                    except Exception:shot=False
+                if not shot:shot=self.screenshot_to_owner(self.session(p['session_id']),'Live page for review '+p['id']+' (what you are approving).')
                 return {'id':p['id'],'status':'reviewed','review_delivered_to_owner':True,'screenshot_sent':shot,'executed':False,'your_reply':CARD_SENT_REPLY,**({'full_text_files_sent':sent_files} if sent_files else {}),
                         # 0.56.1 (practice quiz): the card reached the owner before the assistant's "please approve" did, so he approved twice.
                         # 0.57.0 (Dec 9): three or four messages a step. The card is the message: what happened on the step before
@@ -5687,23 +5820,24 @@ class Broker:
             if e['kind']=='account_box':
                 tc=e.get('target_class') or {};steps.append(continue_as.card_line(e,q,visible)+('\n   Broker check: '+str(tc.get('class')).upper() if tc.get('class')=='commit' else ''));continue
             c=e['control'];name=q(c['label'] or c['name'] or c['ref'])
+            if e['kind'] in ('hover','drag','slide'):steps.append(self_hand_line(e,q,visible,plan));continue
             near=' (in '+q(c['near'])+')' if c.get('near') else ''
             if e['kind']=='click' and unnamed({**c,'near':''}) and (e.get('seen_as') or c.get('near') or c.get('icon')):
                 # 0.59.23: an icon without words is named by its picture and its row, never by a ref the owner cannot see
                 name='a button with no name'+(' (icon: '+visible(c['icon'])+')' if c.get('icon') else '')+(', which the page look reads as '+q(e['seen_as']) if e.get('seen_as') else '')
             if e['kind']=='click':
                 kind={'submit':'button that submits the form','checkbox':'checkbox','radio':'option'}.get(c.get('type') or '','button or link')
-                line='Click '+name+near+' — '+kind
+                line={'double':'Double-click ','right':'Right-click ','hold':'Press and hold (%.1f s) '%((e.get('ms') or 1000)/1000)}.get(e.get('press'),'Press '+e['by_key']+' on ' if e.get('by_key') else 'Click ')+name+near+' — '+kind+EY.card_line(e)
             elif e['kind']=='select':line='Choose '+q(e.get('value',''))+' in '+name+near
             elif long_value(e.get('value')):
                 # 0.56.6: a long text is not printed here (visible() stops at 600 characters, and a card is one message): its
                 # length, its first and last words and its fingerprint; the full text is the file sent with the card.
                 v=e['value'];a,b=excerpt(v);n_lines=v.count('\n')+1
-                line='Type %s characters%s into %s%s'%(format(len(v),','),' (%d lines)'%n_lines if n_lines>1 else '',name,near)
+                line='Type %s characters%s into %s%s'%(format(len(v),','),' (%d lines)'%n_lines if n_lines>1 else '',name,near)+EY.card_line(e)
                 line+='\n   Starts: '+q(a)+('\n   Ends: '+q(b) if b else '')
                 if isinstance(c.get('maxlength'),(int,float)) and c['maxlength']>0:line+='\n   The box takes up to %s characters.'%format(int(c['maxlength']),',')
                 line+='\n   This replaces what the box holds now.\n   Full text: the file sent with this card (fingerprint %s). Approving covers exactly that text.'%text_sha(v)[:12]
-            else:line='Type '+q(e.get('value',''))+' into '+name+near
+            else:line='Type '+q(e.get('value',''))+' into '+name+near+EY.card_line(e)
             if c.get('href'):line+='\n   '+("Runs the page's own script (not a web address)." if not_a_link(c['href']) else 'Link goes to: '+visible(c['href']))
             if web_address(c.get('form_action')) and e['kind']=='click':line+='\n   Form is sent to: '+visible(c['form_action'])
             tc=e.get('target_class') or {}
