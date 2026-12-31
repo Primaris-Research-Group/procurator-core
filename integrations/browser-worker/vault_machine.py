@@ -56,6 +56,9 @@ CODE_WINDOW_S = 300        # 1.5.0: once a site asks for a code, the owner has f
 CONSULT_S = 120            # 1.7.0: an approved sign-in may be continued for two minutes after its approval...
 CONSULT_STEPS = 3          # ...for at most three steps the sign-in agent asks for
 POINT_ROLES = ('user_id', 'password', 'code', 'extra', 'extra2', 'press')
+# nothing was done at a mark, or the form did not take it: the sign-in stays open and the owner sees a new picture
+POINT_SOFT = ('mark_is_not_a_box', 'mark_is_a_password_box', 'password_box_shows_text', 'box_in_another_frame', 'box_not_usable', 'press_target_not_a_button', 'press_target_has_no_label',
+              'press_refused_label', 'press_refused_social_sign_in', 'form_changed_while_typing', 'submit_never_enabled', 'not_typed_as_expected', 'extra_value_missing')
 POINT_WAIT_S = 300         # 1.9.9: the owner looks at a picture and may move a mark: five minutes from the picture to his passkey
 POINT_S = 900              # ...and the later screens of that one sign-in end fifteen minutes after it
 POINT_STEPS = 6            # ...after at most six of them, the password typed at most twice
@@ -1129,9 +1132,9 @@ class Machine:
             raise VaultError('the saved login changed after it was approved')
         marks, origin = clean_marks(job.get('marks')), p.get('at_origin') or p['origin']
         signed = False
-        if origin not in p['origins']:
+        if origin not in p['origins'] or job.get('assertion'):       # a password box that shows its text is his passkey's to allow too
             # the sign-in moved to an address that is neither saved with the login nor signed yet: his passkey again, over that address
-            if not p.get('may_sign') or p['expires'] < self.now():
+            if (origin not in p['origins'] and not p.get('may_sign')) or p['expires'] < self.now():
                 self.release(p['session_id'])
                 raise VaultError('sign-in page refused: wrong_address')
             s = self.state()
@@ -1141,7 +1144,7 @@ class Machine:
             except VaultError:
                 self.release(p['session_id'])
                 raise
-            p['origins'] = p['origins'] + [origin]
+            p['origins'] = p['origins'] + ([origin] if origin not in p['origins'] else [])
             signed = True
         return self._point_type(p, rid, sealed, marks, driver, signed=signed, code=job.get('code'), extras=job.get('extras'))
 
@@ -1201,13 +1204,15 @@ class Machine:
         if isinstance(out.get('typed_at'), dict):
             p['typed_at'] = out['typed_at']
         pic = self._picture(p, out) if status in ('next', 'place_changed', 'refused') else None
+        soft = status == 'refused' and str(out.get('reason') or '') in POINT_SOFT
         o = str(out.get('origin') or '')
         where = o if re.match(r'^https?://[a-z0-9.:-]{1,100}$', o, re.I) else ''
         a = out.get('address') if isinstance(out.get('address'), dict) else {}
-        if pic or status == 'place_changed':
+        if pic or soft or status == 'place_changed':
             p['at_origin'] = where or p.get('at_origin') or p['origin']
-            p['may_sign'] = p['at_origin'] not in p['origins'] and a.get('ok') is True and a.get('off_list') is True and (a.get('same_site') is True or self.any_address()) \
-                and (p['at_origin'].startswith('https://') or p['at_origin'] in test_origins())
+            if a:
+                p['may_sign'] = p['at_origin'] not in p['origins'] and a.get('ok') is True and a.get('off_list') is True and (a.get('same_site') is True or self.any_address()) \
+                    and (p['at_origin'].startswith('https://') or p['at_origin'] in test_origins())
             p.update(nonce=b64u(secrets.token_bytes(32)), expires=int(self.now()) + POINT_WAIT_S)
             self.locks[sid] = (rid, min(self.now() + CODE_WINDOW_S, p.get('until', self.now() + CODE_WINDOW_S)))
         else:
@@ -1219,7 +1224,7 @@ class Machine:
                 if not blank.get('ok'):
                     out['close_browser'] = True
             self.release(sid)
-        return {'ok': True, 'status': status, 'reason': str(out.get('reason') or '')[:60], 'typed': bool(out.get('typed')), 'moved': bool(out.get('moved')), 'origin': where, 'passkey': p.get('cred'),
+        return {'ok': True, 'status': status, 'reason': str(out.get('reason') or '')[:60], 'typed': bool(out.get('typed')), 'open': bool(pic or soft or status == 'place_changed'), 'moved': bool(out.get('moved')), 'origin': where, 'passkey': p.get('cred'),
                 'known_address': (p.get('at_origin') or p['origin']) in p['origins'], 'may_sign': bool(p.get('may_sign')), 'nonce': p['nonce'], 'expires': p['expires'],
                 'close_browser': bool(out.get('close_browser')), **(pic or {})}
 

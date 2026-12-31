@@ -44,6 +44,7 @@ from pathlib import Path
 
 import signin_map as SM
 import page_lang as PL
+import signin_point
 import signin_words as W      # 0.59.0: a sign-in's second screen is read in Spanish too
 from lanes import machine_word
 from site_logins import site_domain
@@ -54,7 +55,7 @@ ID = re.compile(r'^[a-f0-9]{16}$')
 MACHINE = re.compile(r'^[a-z0-9-]{1,20}$')
 KEY = re.compile(r'^[A-Za-z0-9_-]{80,100}$')
 B64U = re.compile(r'^[A-Za-z0-9_-]{1,6000}$')
-OPEN = ('preparing', 'surveying', 'waiting_owner', 'filling', 'consulting', 'needs_code', 'needs_choice')
+OPEN = ('preparing', 'surveying', 'waiting_owner', 'filling', 'consulting', 'needs_code', 'needs_choice', 'needs_ok')      # needs_ok (0.60.0): the next screen's picture waits for his tap
 FINAL = ('signed_in', 'failed', 'refused', 'expired', 'declined', 'needs_info', 'second_step')
 # 0.53.3 (Nov 30, pet insurance on the PC: "Please verify your identity. Send code via: Text / Email. [Submit]"). The site took the
 # password and showed a screen the vault's own readers did not finish; the assistant was then refused the Submit press, and the
@@ -203,7 +204,7 @@ def second_step_problem(kind, control, controls, value, domains):
 # browsers). A request waiting on the owner (approval, code, choice) had a time limit; one the vault itself was working on had
 # none, so one that stalled there stayed open for ever and every later sign-in on that machine was refused. Every open state now
 # ends by itself: the seconds a request may sit in a working state since it last moved.
-WAITS = ('waiting_owner', 'needs_code', 'needs_choice')
+WAITS = ('waiting_owner', 'needs_code', 'needs_choice', 'needs_ok')
 STALL_S = {'preparing': 150, 'surveying': 300, 'filling': 150, 'consulting': 240}
 FOLLOW_UP = ('signed_in', 'failed', 'refused', 'expired', 'needs_info', 'second_step')   # 0.51.15: the owner declined himself, so that one needs no report
 MAPS_FROM = (1, 7, 0)       # 0.51.6: the browser worker that follows sign-in maps
@@ -221,7 +222,7 @@ PAIR_OFFER_S = 15 * 60
 # 0.51.21: 'preparing' and 'filling' were told to the assistant as waiting_for_owner, so it wrote "still waiting for your approval"
 # after the owner had approved (Nov 28, Verizon). They have their own words now.
 TO_MODEL = {'waiting_owner': 'waiting_for_owner', 'preparing': 'opening_sign_in_page', 'filling': 'signing_in', 'surveying': 'reading_sign_in_page',
-            'consulting': 'signing_in', 'needs_info': 'needs_owner_info', 'needs_choice': 'needs_owner_choice'}
+            'consulting': 'signing_in', 'needs_info': 'needs_owner_info', 'needs_choice': 'needs_owner_choice', 'needs_ok': 'needs_owner_ok'}
 CHOICE_WORDS = {'text': 'a text message', 'email': 'an e-mail', 'call': 'a phone call', 'app': 'an authenticator app', 'push': 'a notification', 'other': 'another way'}
 
 
@@ -347,6 +348,7 @@ class SignInVault:
         self.public_base = public_base or self.origin
         self.lock = threading.RLock()
         self._agent = None
+        self.point = signin_point.Point(self)      # 0.60.0: sign in at the places the owner approves on a picture of the page
         self.reported = set()          # 0.51.15: requests whose final result the assistant has already been given
         self.spent = {}                # 0.56.1: request id -> [presses and entries over all its windows, when last used]
         self.check_lock = threading.Lock()
@@ -368,7 +370,7 @@ class SignInVault:
             CREATE TABLE IF NOT EXISTS revoked(key_sha TEXT PRIMARY KEY,machine TEXT,at REAL);''')
             for table, col in (('requests', 'map_sha TEXT'), ('requests', 'extras_sha TEXT'), ('requests', 'message TEXT'), ('requests', 'info TEXT'),
                                ('requests', 'cost REAL'), ('entries', 'secret_names TEXT'), ('requests', 'choices TEXT'), ('requests', 'touched REAL'),
-                               ('requests', 'here INTEGER'), ('requests', 'unsaved TEXT')):      # 0.59.4
+                               ('requests', 'here INTEGER'), ('requests', 'unsaved TEXT'), ('requests', 'point INTEGER')):      # 0.59.4, 0.60.0
                 try:
                     db.execute('ALTER TABLE %s ADD COLUMN %s' % (table, col))     # 0.51.6
                 except sqlite3.OperationalError:
@@ -836,8 +838,8 @@ class SignInVault:
             if not r:
                 raise ValueError('No such sign-in request.')
             r = dict(r)
-            if r['state'] in ('waiting_owner', 'needs_code', 'needs_choice') and r['expires'] and r['expires'] < self.now():
-                db.execute("UPDATE requests SET state='expired',reason=? WHERE id=?", ({'waiting_owner': 'not approved in time', 'needs_choice': 'no choice in time'}.get(r['state'], 'no code in time'), rid))
+            if r['state'] in WAITS and r['expires'] and r['expires'] < self.now():
+                db.execute("UPDATE requests SET state='expired',reason=? WHERE id=?", ({'waiting_owner': 'not approved in time', 'needs_choice': 'no choice in time', 'needs_ok': 'the next screen was not confirmed in time'}.get(r['state'], 'no code in time'), rid))
                 r.update(state='expired')
                 expired = True
             else:
@@ -947,6 +949,8 @@ class SignInVault:
             kw = {**kw, 'touched': self.now()}       # 0.51.20: when it last moved
         with self.lock, self.db() as db:
             db.execute('UPDATE requests SET %s WHERE id=?' % ','.join(k + '=?' for k in kw), (*kw.values(), rid))
+        if kw.get('state') in FINAL:
+            self.point.forget(rid)                    # 0.60.0: no picture is kept after a sign-in
         if kw.get('state') in FOLLOW_UP:
             self._follow_up(rid)
 
@@ -998,6 +1002,8 @@ class SignInVault:
                              '(for example MyChart Central listing a health system), press that organisation\'s link in this same browser: it may open a new tab, which this browser then follows by itself. '
                              'Do NOT open the organisation\'s own sign-in page and do NOT start a second vault sign-in for it.',
                 'needs_code': 'The site asked for a one-time code. The owner enters it on the same approval page. Call again with this request id to check.',
+                'needs_owner_ok': 'The site shows the next screen of this sign-in. The owner confirms it on the approval page that is already open on his phone: it shows the picture by itself. '
+                                  'Say so in one line and wait; call again with this request id to check. Send no new link and start no new sign-in.',
                 'needs_owner_choice': 'The site asks WHERE to send its one-time code (for example a text or an e-mail); nothing has been sent yet. The owner chooses on the same approval page, where the site\'s own choices are shown. Tell the owner that in one line. Do not ask them to choose at the computer. Call again with this request id to check.',
                 'failed': 'The site did not accept the sign-in. Tell the owner what reason says and how many tries are left. Do not start another try by yourself. '
                           'When the owner asks for the sign-in again, start it: an earlier stop in this chat is no reason to refuse, as long as tries are left.',
@@ -1197,6 +1203,11 @@ class SignInVault:
         for old, why in ended:
             self.log('ended', why, r=self._req(old))
             self.run_async(self._cancel_quiet, machine, old)
+        if self.point.wanted(dict(e), machine):
+            # 0.60.0: no search for a form. The page's picture, the places a model marks on it, the owner's approval (signin_point.py).
+            self._set(rid, state='surveying', point=1)
+            self.run_async(self._guarded, self.point.start, rid)
+            return self.model_view(self._req(rid))
         if here:
             return self._prepare(rid, None)               # 0.59.4: the open page as it is; a map's presses start from the saved address
         # 0.51.6: with a worker that follows sign-in maps, a site with no map (or a stale one) is read by the sign-in agent first.
@@ -1669,8 +1680,10 @@ class SignInVault:
             raise ValueError('That login is no longer saved for this machine.')
         return c['blob']
 
-    def approve_begin(self, rid, once=None):
+    def approve_begin(self, rid, once=None, body=None):
         r = self._req(rid)
+        if self.point.mine(r):
+            return self.point.begin(rid, {**(body or {}), 'once': once})
         if r['state'] != 'waiting_owner':
             raise ValueError('This sign-in is no longer waiting for approval (%s).' % r['state'].replace('_', ' '))
         blob = self._blob_for(r, once)
@@ -1681,6 +1694,8 @@ class SignInVault:
 
     def approve_finish(self, rid, body):
         r = self._req(rid)
+        if self.point.mine(r):
+            return self.point.finish(rid, body)
         if r['state'] != 'waiting_owner':
             raise ValueError('This sign-in is no longer waiting for approval (%s).' % r['state'].replace('_', ' '))
         blob = self._blob_for(r, r.get('once'))
@@ -1736,6 +1751,13 @@ class SignInVault:
         'sign_in_moved_to_other_site': 'Nothing was typed. The saved address for %(label)s led to another website (%(where)s). Check the sign-in address saved in Vault.',
         'already_signed_in': 'The browser on your %(machine)s is already signed in to %(label)s. Nothing was typed.',
         'site_blocks_automation': '%(label)s says it does not allow automated or AI access. Nothing was typed, and the vault will not try to get around it.',
+        # 0.60.0 (worker 1.9.9): the picture route. Nothing was typed at a place that did not hold up.
+        'mark_is_not_a_box': 'Nothing was typed there: the place marked on %(label)s\'s page is not a box that takes typing. Ask again and move the mark.',
+        'password_box_shows_text': 'The password was not typed: the box marked for it on %(label)s\'s page shows what is typed as plain text. Ask again; if that box is right, say so on the approval page.',
+        'box_in_frame_of_other_site': 'Nothing was typed. The sign-in box of %(label)s belongs to another website. If you trust it, add its address to the login in Vault (Other addresses), then ask again.',
+        'press_refused_social_sign_in': 'The vault never presses another company\'s sign-in button. Nothing was pressed.',
+        'too_many_presses': 'Nothing was typed. The sign-in form of %(label)s was not reached after six presses. Open it yourself or lead the assistant to it, then ask for the sign-in on the open page.',
+        'no_picture': 'Nothing was typed. Your %(machine)s could not take a picture of the page. Ask again.',
         # 0.51.8 (worker 1.7.2; Walmart live test, Nov 25): a human check over the WHOLE page (identity.walmart.com/blocked, "Robot or
         # human? PRESS & HOLD"). Before, the vault answered "no password box" after the user ID, and could answer "signed in" after the password.
         'site_shows_human_check_page': '%(label)s put a human check over the whole page ("Robot or human?", a button to press and hold, or a puzzle). Only a '
@@ -2454,25 +2476,38 @@ class SignInVault:
             raise ValueError('Too many codes were tried.')
         check_blob(blob, r['entry'], r['machine'], ('code',), rid)
         self._set(rid, code_tries=(r['code_tries'] or 0) + 1)
+        if self.point.mine(r):
+            return self.point.code(rid, blob)
         return self._result(rid, self._job(r['machine'], {'action': 'code', 'request': rid, 'sealed': blob}, timeout=45, grace=5))
 
     def decline(self, rid):
         r = self._req(rid)
-        if r['state'] not in ('waiting_owner', 'needs_code', 'needs_choice'):
+        if r['state'] not in WAITS:
             raise ValueError('This sign-in is already %s.' % r['state'].replace('_', ' '))
         self._set(rid, state='declined', once=None)
         self._job(r['machine'], {'action': 'cancel', 'request': rid}, timeout=15, grace=3)
         self.log('declined', r=r)
-        return {'state': 'declined', 'message': 'Declined. Nothing was typed.'}
+        return {'state': 'declined', 'message': 'Stopped. Nothing more is typed.' if r.get('approved') else 'Declined. Nothing was typed.'}
 
     def waiting(self):
         with self.db() as db:
-            ids = [r['id'] for r in db.execute("SELECT id FROM requests WHERE state IN ('waiting_owner','needs_code','needs_choice') ORDER BY created DESC LIMIT 5")]
-        return [v for v in (self.view(i) for i in ids) if v['state'] in ('waiting_owner', 'needs_code', 'needs_choice')]
+            ids = [r['id'] for r in db.execute("SELECT id FROM requests WHERE state IN (%s) ORDER BY created DESC LIMIT 5" % ','.join("'%s'" % x for x in WAITS))]
+        return [v for v in (self.view(i) for i in ids) if v['state'] in WAITS]
 
     def audit(self, n=30):
         with self.db() as db:
             return [dict(r) for r in db.execute('SELECT at,site,origin,machine,task,event,detail FROM audit ORDER BY id DESC LIMIT ?', (n,))]
+
+    def route(self, a, privileged):
+        """0.60.0: 'picture' (default: the owner approves the places on a picture) or 'classic' (the reading of forms used until 0.59)."""
+        if a.get('mode') is not None:
+            if not privileged:
+                raise ValueError('Only the owner can change how the vault signs in (/vaultroute).')
+            if a['mode'] not in ('picture', 'classic'):
+                raise ValueError('Say /vaultroute picture or /vaultroute classic.')
+            self.b.set_owner_json('vault_route', a['mode'])
+        old = [self.lanes.label({'name': m['name']}) for m in self.lanes.machines() if tuple(int(x) for x in re.findall(r'\d+', str(m.get('version') or ''))[:3]) < signin_point.WORKER_FROM]
+        return {'mode': self.point.route(), 'older_helpers': old, 'agent': self.agent.available()}
 
     # ---------------------------------------------------------------- broker entry point (model tools)
     def call(self, action, args, privileged=False):
@@ -2481,6 +2516,8 @@ class SignInVault:
             return self.logins_for_model()
         if action == 'signin_vault_request':
             return self.signin(a)
+        if action == 'vault_route':                       # 0.60.0: the owner's /vaultroute
+            return self.route(a, privileged)
         if action == 'signin_vault_extra':                 # 0.51.6: a PLAIN extra field the owner gave in chat
             return self.set_extra(a)
         raise ValueError('Unknown vault action.')

@@ -4159,7 +4159,7 @@ class Broker:
         return {'sessions':held,'kept':kept,'closed':closed}
     def _call(self,action,args,privileged=False):
         # 0.45.0: the sign-in vault's two model-callable actions (site names in, a status word out; signin_vault.py).
-        if action in ('signin_vault_logins','signin_vault_request','signin_vault_extra'):
+        if action in ('signin_vault_logins','signin_vault_request','signin_vault_extra','vault_route'):
             if not getattr(self,'signin_vault',None):raise ValueError('The sign-in vault is not running (the dashboard did not start).')
             return self.signin_vault.call(action,args,privileged)
         # 0.46.1: actions an installed add-on owns (addons.py; PROCURATOR-X: build_actions_wait, build_action_done).

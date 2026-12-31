@@ -111,7 +111,7 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,W
     if(origin!==input.origin)return {status:'refused',reason:'wrong_address',typed:false,origin};
     if(!(page.url().startsWith('https://')||TEST.has(origin)))return {status:'refused',reason:'not_https',typed:false};
     if(!(await secure(page)))return {status:'refused',reason:'certificate_problem',typed:false};
-    if(marks.some(m=>m.role==='user_id')&&!value.user_id)return {status:'refused',reason:'site_asks_for_user_id_but_none_saved',typed:false};
+    if(marks.some(m=>m.role==='user_id')&&!value.user_id)return {status:'refused',reason:'no_user_id_saved',typed:false};
     if(marks.some(m=>m.role==='code')&&!value.code)return {status:'refused',reason:'no_code_given',typed:false};
     if(marks.some(m=>m.role.startsWith('extra')&&!value[m.role]))return {status:'refused',reason:'extra_value_missing',typed:false};
     at('pt_fill:check');

@@ -353,6 +353,14 @@ export function registerTasks(api,call,ownerContext){
   if(!['fewer','all','word'].includes(want))return {text:'Use /cards fewer, /cards all or /cards word.'};
   const r=await call('cards_mode',{mode:want},true);return {text:say(r.mode)+'\n\nTasks already approved keep what their card said.'};
  }catch(e){return {text:String(e?.message||e)};}}});
+ // 0.60.0: how the vault signs in: at places the owner approves on a picture, or by reading the form as before
+ api.registerCommand({name:'vaultroute',description:'How the vault signs in: /vaultroute (show) · /vaultroute picture|classic',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
+  ownerContext(ctx);const want=(ctx.args||'').trim().toLowerCase();
+  if(want&&!['picture','classic'].includes(want))return {text:'Use /vaultroute picture or /vaultroute classic.'};
+  const r=await call('vault_route',want?{mode:want}:{},!!want);
+  return {text:(r.mode==='classic'?'Vault sign-ins: CLASSIC. The vault reads the page\'s form itself, as before 0.60. Back to pictures: /vaultroute picture':'Vault sign-ins: ON A PICTURE. The approval page shows the website with the places the assistant will type in and press; you move any that is wrong and approve. The old way: /vaultroute classic')
+   +(r.mode==='picture'&&r.older_helpers?.length?`\n\nStill the classic way on your ${r.older_helpers.join(' and ')}: the browser helper there is older than 1.9.9.`:'')+(r.mode==='picture'&&!r.agent?'\n\nNo Anthropic key is set for the vault\'s model, so sign-ins use the classic way.':'')};
+ }catch(e){return {text:String(e?.message||e)};}}});
  for(const [name,action]of [['webtask','task_activate'],['webcontinue','task_resume'],['webpause','task_pause'],['webstop','task_stop']])api.registerCommand({name,description:'Owner control for a scoped browser task.',channels:['telegram'],requireAuth:true,acceptsArgs:true,async handler(ctx){try{
   ownerContext(ctx);
   const match=(name==='webtask'?/^([a-f0-9]{16}) ([a-f0-9]{16}|[a-f0-9]{64})$/:/^([a-f0-9]{16})$/).exec(ctx.args?.trim()??'');
