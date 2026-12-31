@@ -39,3 +39,4 @@
 - 2026-12-31 17:00  Cycle 16 (r9): kept, objective done. Checks 4/4. All 5 target tests now pass. On a committed throwaway clone, all 4 goal checks pass and the test command runs 825 tests (2 skipped). The uncommitted working tree also gives 825 OK, and a copy without 
 - 2026-12-31 17:10  Cycle 17 (r10): discarded: added a skip or "only" marker in integrations/web/test_learning_m0.py
 - 2026-12-31 17:14  Cycle 18 (r10): discarded: no change
+- 2026-12-31 17:21  Cycle 19 (r10): kept, objective done. Checks 4/4. The rollback list now names `test_learning_m0_rigor.py`, along with the other four test files. The list already covered it through `test_learning_m0*.py` before this cycle, so this edit only makes it 
