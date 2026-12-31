@@ -95,6 +95,27 @@ class Rows(unittest.TestCase):
                 L.build_store(folder, 'a')
 
 
+class AsRun(unittest.TestCase):
+    """What the unmeasured files on the way make of a fixture is in fixture_digest."""
+
+    def test_a_question_searched_for_in_other_words_changes_the_fixture_digest(self):
+        real, reworded = MI.scrub, []
+        with tempfile.TemporaryDirectory() as folder:
+            ix = L.build_store(folder, 'a')
+            self.assertEqual(L.stored_otherwise({'a': ix}), [])
+            with mock.patch.object(MI, 'scrub', lambda text: real(text)[:20]):
+                L.ask_batch(ix, folder + '/recall-test.json', [('a', 'exact', ROOF), ('b', 'negative', NOTHING_THERE)], reworded)
+        self.assertEqual([written for written, _ in reworded], [ROOF['q'], NOTHING_THERE['q']])
+        self.assertNotEqual(L.fixture_digest(reworded=reworded), L.fixture_digest())
+
+    def test_an_item_stored_in_other_words_changes_the_fixture_digest(self):
+        real = MI.scrub
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(MI, 'scrub', lambda text: real(text)[:40]):
+            stored = L.stored_otherwise({'a': L.build_store(folder, 'a')})
+        self.assertIn('roof', [ref for _, ref, _, _ in stored])
+        self.assertNotEqual(L.fixture_digest(stored=stored), L.fixture_digest())
+
+
 class ChangedLearner(unittest.TestCase):
     """Each answer of the characterization follows the production class: change the learner and the report changes."""
 

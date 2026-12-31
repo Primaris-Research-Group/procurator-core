@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 14,
- "kept": "1709303b1594c46387a87cc66f312deadf2685ac",
+ "cycle": 15,
+ "kept": "e5674bb056003d54742a3e1703a1006d2c29d238",
  "discarded": 7,
  "clean_passes": 0,
  "goals": [
@@ -147,7 +147,7 @@
    "id": "r8",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "rigor",
    "title": "Make 3 adversarial tests pass: \u2026s_counting_retired_runs_does_not_break_the_suite; test_a_change_to_the_scrub_on_the_search_path_changes_a_digest; \u2026ry_does_not_report_that_",

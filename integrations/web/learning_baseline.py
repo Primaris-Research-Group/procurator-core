@@ -15,8 +15,10 @@ kind            exact (the source's words), paraphrase (the same language, other
                 source or the reverse), negative (nothing this owner's memory may answer with)
 reason          negative: "unsupported hit" when anything comes back. Otherwise, for a miss, what RecallBench.run says: "not
                 stored", "filtered out" (expired or flagged) or "other words"
-source_sha      the commit of the checkout ("unknown" outside one); code_digest is the SHA-256 of each measured file as it is on disk
-fixture_digest  the SHA-256 of the invented items, the questions, the clock and the learner's site, errands and steps
+source_sha      the commit of the checkout ("unknown" when that commit does not hold the runner and the measured files);
+                code_digest is the SHA-256 of each measured file as it is on disk
+fixture_digest  the SHA-256 of the invented items, the questions, the clock and the learner's site, errands and steps, and of any
+                item or question that was stored or asked differently from how it is written here
 
 characterization is what memory.Memory and memory.Playbooks do today with one invented site, each case in its own temporary store:
   runs_before_a_playbook           completed runs of one errand until a playbook exists (null: none after 10)
@@ -422,18 +424,21 @@ class Recorder:
 
     def __init__(self, ix):
         self.ix, self.db, self.asked = ix, ix.db, {}          # asked: (query, matter) -> (hits, milliseconds)
+        self.reworded = []          # [written, searched for] where the search did not look for the question as it is written
 
     def search(self, query, source=None, matter=None, limit=TOP):
         narrowed = {'source': source} if source else {}
         started = time.perf_counter()
-        found = self.ix.search(query, matter=matter, limit=limit, **narrowed)['hits']
-        self.asked[query, matter] = (found, (time.perf_counter() - started) * 1000)
-        return {'hits': found}
+        out = self.ix.search(query, matter=matter, limit=limit, **narrowed)
+        self.asked[query, matter] = (out['hits'], (time.perf_counter() - started) * 1000)
+        if out.get('query', query.strip()) != query.strip():
+            self.reworded.append([query, out['query']])
+        return {'hits': out['hits']}
 
 
-def ask_batch(ix, bench_path, entries):
+def ask_batch(ix, bench_path, entries, reworded=None):
     """(case_id, kind, question) entries, at most BATCH, as complete rows. Those with an answer go through RecallBench.run; a
-    negative has nothing for it to find and is searched directly."""
+    negative has nothing for it to find and is searched directly. A list given as reworded gets the Recorder's."""
     recorder = Recorder(ix)
     by_key = {it['key']: it for it in OWNER_A}
     mine = {(it['source'], it['key']): pseudonym('a', it['key']) for it in OWNER_A}
@@ -469,6 +474,8 @@ def ask_batch(ix, bench_path, entries):
                      'source_language': by_key[key]['language'] if key else None, 'tags': list(question['tags']),
                      'expected': pseudonym('a', key) if key else None, 'hits': hits, 'rank': rank, 'reason': reason,
                      'elapsed_ms': round(elapsed, 3)})
+    if reworded is not None:
+        reworded += recorder.reworded
     return rows
 
 
@@ -478,15 +485,26 @@ def ask(ix, bench, case_id, kind, question):
 
 
 def source_sha():
-    """The commit the checkout is at, or "unknown". Reads only."""
+    """The commit the checkout is at, or "unknown". A copy inside another repository is in none of its commits, so the commit must
+    hold the runner and the measured files. Reads only."""
     # git sets these for hooks; they would name another repository's commit.
     env = {k: v for k, v in os.environ.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_NAMESPACE')}
+    here = os.path.dirname(os.path.abspath(__file__))
+    names = [os.path.basename(path) for path in (__file__, *(module.__file__ for module in MEASURED))]
+
+    def git(*args):
+        return subprocess.run(['git', *args], cwd=here, env=env, capture_output=True, text=True, timeout=30)
+
     try:
-        done = subprocess.run(['git', 'rev-parse', '--verify', 'HEAD'], cwd=os.path.dirname(os.path.abspath(__file__)), env=env,
-                              capture_output=True, text=True, timeout=30)
+        head = git('rev-parse', '--verify', 'HEAD')
+        if head.returncode:
+            return 'unknown'
+        held = git('ls-tree', '--name-only', head.stdout.strip(), '--', *names)
     except (OSError, subprocess.SubprocessError):
         return 'unknown'
-    return done.stdout.strip() if done.returncode == 0 else 'unknown'
+    if held.returncode or set(held.stdout.splitlines()) != set(names):
+        return 'unknown'
+    return head.stdout.strip()
 
 
 def code_digest():
@@ -497,23 +515,40 @@ def code_digest():
     return out
 
 
-def fixture_digest():
+def stored_otherwise(stores):
+    """[owner, ref, title, text] for each item a store holds differently from how it is written here. MemoryIndex.put scrubs a
+    text through files that are not measured (recall, packets), so a change there shows in fixture_digest."""
+    out = []
+    for owner, ix in stores.items():
+        written = {it['key']: (it['title'], it['text']) for it in OWNERS[owner]}
+        with ix.db() as db:
+            for r in db.execute('SELECT ref, title, text FROM items ORDER BY ref, source'):
+                if (r['title'], r['text']) != written.get(r['ref']):
+                    out.append([owner, r['ref'], r['title'], r['text']])
+    return out
+
+
+def fixture_digest(stored=(), reworded=()):
+    """The fixtures as written here, and what the run made of any of them (stored_otherwise, Recorder.reworded)."""
     fixtures = {'now': NOW, 'owners': OWNERS, 'questions': QUESTIONS, 'learner': LEARNER}
+    if stored or reworded:
+        fixtures['as_run'] = {'stored': list(stored), 'reworded': list(reworded)}
     return hashlib.sha256(json.dumps(fixtures, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
 def run_synthetic():
     """The report that --synthetic --json prints. Works in a temporary folder that is removed afterwards."""
     numbered = [('%s-%02d' % (kind, n), kind, question) for kind in KINDS for n, question in enumerate(QUESTIONS[kind], 1)]
-    cases, batches = [], []
+    cases, batches, reworded = [], [], []
     with tempfile.TemporaryDirectory(prefix='learning-m0-') as folder:
         stores = {owner: build_store(folder, owner) for owner in OWNERS}
         for start in range(0, len(numbered), BATCH):
-            batch = ask_batch(stores['a'], os.path.join(folder, 'recall-test.json'), numbered[start:start + BATCH])
+            batch = ask_batch(stores['a'], os.path.join(folder, 'recall-test.json'), numbered[start:start + BATCH], reworded)
             batches.append(len(batch))
             cases += batch
+        stored = stored_otherwise(stores)
         characterization = characterize(folder)
-    return {'schema': SCHEMA, 'source_sha': source_sha(), 'code_digest': code_digest(), 'fixture_digest': fixture_digest(),
+    return {'schema': SCHEMA, 'source_sha': source_sha(), 'code_digest': code_digest(), 'fixture_digest': fixture_digest(stored, reworded),
             'options': {'top': TOP, 'batch': BATCH}, 'batches': batches, 'cases': cases, 'characterization': characterization}
 
 

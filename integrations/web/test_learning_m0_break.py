@@ -205,10 +205,15 @@ class Learner(unittest.TestCase):
     def test_one_retired_run_counting_toward_a_playbook_is_reported(self):
         real = M.Playbooks.learn
 
+        # The whole counting rule is here (enough runs, retired or not, and one of them valid), and production is only asked to
+        # store: its own threshold is lowered to the one valid run, so the case holds when it stops counting retired runs.
         def needs_one_valid_run(books, site, intent, rows, now=None):
             with books.m.db() as db:
-                valid = db.execute('SELECT count(*) FROM trajectories WHERE site=? AND valid=1', (site,)).fetchone()[0]
-            return real(books, site, intent, rows, now) if valid else None
+                runs, valid = db.execute('SELECT count(*), total(valid) FROM trajectories WHERE site=?', (site,)).fetchone()
+            if not valid or runs < M.PLAYBOOK_RUNS:
+                return None
+            with mock.patch.object(M, 'PLAYBOOK_RUNS', 1):
+                return real(books, site, intent, rows, now)
         with mock.patch.object(M.Playbooks, 'learn', needs_one_valid_run):
             memory = M.Memory(os.path.join(temp(self), 'm.sqlite3'))
             books, path = M.Playbooks(memory), L.journal('Renew', 'Confirm')
