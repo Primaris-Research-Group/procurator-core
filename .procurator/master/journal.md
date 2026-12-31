@@ -29,3 +29,4 @@
 - 2026-12-30 22:38  Cycle 12 (r5): kept, objective done. Checks 4/4. All 19 tests in `test_learning_m0_break.py` now pass in the checkout, but the blocking A13 server run would still fail, because its copy has no `docs/learning/`. It asks to change bin/deploy-tests.py too (k6).
 - 2026-12-31 15:38  The owner allowed changes to bin/deploy-tests.py (76b19f1d7db48b3f).
 - 2026-12-31 15:45  Cycle 13 (k6): kept, objective done. Checks 4/4. A13 now copies `docs/learning` into its temporary folder, so the tests that read the report and guide can run there.
+- 2026-12-31 15:45  Every goal check passes and no objective is open: rigor pass 1 starts.
