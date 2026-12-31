@@ -131,7 +131,10 @@ class Measured(unittest.TestCase):
 
     def test_the_commit_is_the_checkouts_even_when_git_dir_points_elsewhere(self):
         in_checkout = os.path.exists(os.path.join(ROOT, '.git'))          # the server's copy has none
-        head = git('rev-parse', 'HEAD', check=True).stdout.decode().strip() if in_checkout else 'unknown'
+        ran = ['learning_baseline.py', 'memory.py', 'memory_index.py', 'memory_bench.py', *L.HELPERS]
+        committed = in_checkout and not git('status', '--porcelain', '--', *['integrations/web/' + n for n in ran],
+                                            check=True).stdout          # an edit is in no commit
+        head = git('rev-parse', 'HEAD', check=True).stdout.decode().strip() if committed else 'unknown'
         other = temp(self)
         git('init', '-q', cwd=other, check=True)
         git('-c', 'user.name=tester', '-c', 'user.email=tester@example.invalid', 'commit', '-q', '--allow-empty', '--no-verify',

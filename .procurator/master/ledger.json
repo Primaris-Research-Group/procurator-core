@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 15,
- "kept": "933154ed1c73b248b9399771e8ce84a802b60230",
+ "cycle": 16,
+ "kept": "3df39e3a56bd27177f75add39642b04043c8ca0b",
  "discarded": 7,
  "clean_passes": 0,
  "goals": [
@@ -165,7 +165,7 @@
    "id": "r9",
    "goals": [],
    "depends": [],
-   "status": "open",
+   "status": "done",
    "attempts": 0,
    "source": "rigor",
    "title": "Make 5 adversarial tests pass: \u2026ass_for_a_report_of_the_commit; \u2026eport_of_the_commit; \u2026r_a_report_of_the_commit; \u2026llback_leaves_no_test_that_needs_the_removed_runner; test",

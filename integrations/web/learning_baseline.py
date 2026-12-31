@@ -15,8 +15,8 @@ kind            exact (the source's words), paraphrase (the same language, other
                 source or the reverse), negative (nothing this owner's memory may answer with)
 reason          negative: "unsupported hit" when anything comes back. Otherwise, for a miss, what RecallBench.run says: "not
                 stored", "filtered out" (expired or flagged) or "other words"
-source_sha      the commit of the checkout ("unknown" when that commit does not hold the runner and the measured files);
-                code_digest is the SHA-256 of each measured file as it is on disk
+source_sha      the commit of the checkout ("unknown" when that commit does not hold the runner, the measured files and the helpers
+                they import as they are on disk); code_digest is the SHA-256 of each measured file as it is on disk
 fixture_digest  the SHA-256 of the invented items, the questions, the clock and the learner's site, errands and steps, and of any
                 item or question that was stored or asked differently from how it is written here
 
@@ -64,6 +64,8 @@ TOP = 5
 BATCH = 30
 KINDS = ('exact', 'paraphrase', 'cross_language', 'negative')
 MEASURED = (memory, memory_index, memory_bench)
+# The files of this folder the measured ones import while a report is made. They have no code_digest, but the commit must hold them.
+HELPERS = ('recall.py', 'packets.py', 'guard.py', 'model_catalog.py')
 
 
 def item(key, language, source, title, text, age=10, matter=None, expires=None, was=None):
@@ -486,11 +488,12 @@ def ask(ix, bench, case_id, kind, question):
 
 def source_sha():
     """The commit the checkout is at, or "unknown". A copy inside another repository is in none of its commits, so the commit must
-    hold the runner and the measured files. Reads only."""
+    hold the runner, the measured files and the helpers as they are on disk: an edit that is not committed is in no commit.
+    Reads only."""
     # git sets these for hooks; they would name another repository's commit.
     env = {k: v for k, v in os.environ.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_NAMESPACE')}
     here = os.path.dirname(os.path.abspath(__file__))
-    names = [os.path.basename(path) for path in (__file__, *(module.__file__ for module in MEASURED))]
+    names = [os.path.basename(path) for path in (__file__, *(module.__file__ for module in MEASURED))] + list(HELPERS)
 
     def git(*args):
         return subprocess.run(['git', *args], cwd=here, env=env, capture_output=True, text=True, timeout=30)
@@ -499,10 +502,14 @@ def source_sha():
         head = git('rev-parse', '--verify', 'HEAD')
         if head.returncode:
             return 'unknown'
-        held = git('ls-tree', '--name-only', head.stdout.strip(), '--', *names)
+        held = git('ls-tree', head.stdout.strip(), '--', *names)          # "mode type id<tab>name"
+        on_disk = git('hash-object', '--', *names)          # the ids git would give the files as they are now
     except (OSError, subprocess.SubprocessError):
         return 'unknown'
-    if held.returncode or set(held.stdout.splitlines()) != set(names):
+    if held.returncode or on_disk.returncode:
+        return 'unknown'
+    committed = {name: meta.split()[2] for meta, name in (line.split('\t', 1) for line in held.stdout.splitlines())}
+    if committed != dict(zip(names, on_disk.stdout.split())):
         return 'unknown'
     return head.stdout.strip()
 

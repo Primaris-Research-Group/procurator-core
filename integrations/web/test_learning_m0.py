@@ -191,7 +191,9 @@ def checkout():
 
 class Repeatable(unittest.TestCase):
     def test_the_report_names_the_commit_the_measured_files_and_the_fixtures(self):
-        head = git('rev-parse', 'HEAD').strip() if CHECKOUT else 'unknown'
+        ran = ['learning_baseline.py', 'memory.py', 'memory_index.py', 'memory_bench.py', *L.HELPERS]
+        committed = CHECKOUT and not git('status', '--porcelain', '--', *ran)          # an edit is in no commit
+        head = git('rev-parse', 'HEAD').strip() if committed else 'unknown'
         self.assertEqual(REPORT['source_sha'], head)
         for name in ('memory.py', 'memory_index.py', 'memory_bench.py'):
             with open(os.path.join(WEB, name), 'rb') as f:

@@ -89,6 +89,21 @@ class Rows(unittest.TestCase):
             with mock.patch.object(L.subprocess, 'run', **broken):
                 self.assertEqual(L.source_sha(), 'unknown')
 
+    def test_a_commit_that_does_not_hold_a_helper_as_it_is_on_disk_is_not_named(self):
+        names = ['learning_baseline.py', 'memory.py', 'memory_index.py', 'memory_bench.py', *L.HELPERS]
+
+        def git(changed):
+            def run(command, **kwargs):
+                out = {'rev-parse': 'c' * 40 + '\n', 'ls-tree': ''.join('100644 blob id-%s\t%s\n' % (n, n) for n in names),
+                       'hash-object': ''.join('id-%s%s\n' % (n, '-edited' if n == changed else '') for n in names)}[command[1]]
+                return mock.Mock(returncode=0, stdout=out)
+            return mock.patch.object(L.subprocess, 'run', run)
+        with git(None):
+            self.assertEqual(L.source_sha(), 'c' * 40)          # positive control
+        for name in L.HELPERS:
+            with git(name):
+                self.assertEqual(L.source_sha(), 'unknown', name)
+
     def test_a_fixture_the_index_refuses_is_an_error(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(MI.MemoryIndex, 'put', lambda *a, **k: {'indexed': None}):
             with self.assertRaises(RuntimeError):
