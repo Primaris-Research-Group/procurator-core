@@ -2,6 +2,23 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.60.0 — 2026-12-31 — the assistant sees the page and uses its hands, and a vault sign-in is approved on a picture (web 0.60.0, mail 0.9.17, voice 0.10.0, worker 1.9.9, driver 0.53.0)
+
+**Update the server, then run the installer once on each computer** (browser program 1.9.9, driver 0.53.0). A server on 0.60.0 with an older computer keeps working the old way there and says so.
+
+- **A vault sign-in on a picture, whatever the page is built of.** Until now the vault looked for the form with rules, and each new kind of page needed a new rule. Now the computer sends a picture of the sign-in page, a model marks the user ID, the password and the button on it, and the owner sees those places numbered on his phone. He moves any with two taps and approves with Face ID, which covers the address, the picture and the places. The computer checks that the page still looks the same, then clicks and types there. Tried in Chrome on one form built six ways: ordinary boxes, a closed component, a frame of another website, a drawing with no box at all, a drawing with one hidden box, and boxes a site keeps "read only" or covers with words. `/vaultroute classic` brings the old way back for this release.
+- **The next screen of a sign-in comes by itself on the page that is already open:** one tap for the password screen, a field for a code, a field for another box the form needs. Face ID again when the address is new.
+- **The assistant sees the page (`web_see`).** It gets the picture of what is on screen and can fill or press a place it sees there, so the owner can direct it in words ("the box next to her e-mail"). What is at the place is asked of Chrome and every existing rule applies to it. A press on something the page draws itself is one card with the marked picture.
+- **Hands:** rest the pointer (menus that open on hover), double-click, right-click, press and hold, drag and drop, sliders, Space, typing key by key. A file window a page opens by script no longer hangs on the screen.
+- **Human checks stay the owner's,** by every gesture and at every place.
+- **iCloud Notes on a PC:** `browser_worker.py webgl on` at that computer gives its Chrome WebGL in software. Off by default.
+- **A switch set at a computer stays set.** The running browser program wrote back the settings it had started with, so `owner-chrome off` could come back on.
+- **The Vault page draws itself again when an import has finished,** so the new logins are listed without a reload.
+
+**Limits.** The model's marks were not measured on real websites: the made-up pages were marked by the test. Picture sign-ins need an Anthropic key on the server. No picture for the assistant on a health portal. `typed: true` is the assistant's choice; a list that opens only while typing is not noticed by itself. The step list grew by about 500 tokens and the new tool adds about 310.
+
+**Not proven:** any of it on the owner's own computers or on a real website.
+
 ## 0.59.23 — 2026-12-29 — pages that could not be read, a card instead of a dead end, `/cards word`, and a reason for every failed step (web 0.59.23, mail 0.9.17, voice 0.10.0, worker 1.9.8, driver 0.51.0)
 
 **Update the server and restart the assistant.** Coming from 0.59.14: everything under 0.59.15 to 0.59.22 below comes with it, and each computer needs the installer once (browser program 1.9.8, from 0.59.15). Coming from 0.59.15 or later: nothing to do on the computers.

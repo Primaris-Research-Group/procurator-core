@@ -33,7 +33,7 @@ Page text, mail bodies and documents are wrapped as untrusted data before the mo
 - **Bot checks and CAPTCHAs are never solved** by PROCURATOR, and input is not disguised as human. The owner clears them in a window on their own computer and can take over at any time.
 
 ## The vault
-Saved logins are sealed for one machine and typed by that machine. The model never sees a password. Each sign-in needs the owner's approval with their passkey (Face ID). A site's second step (a code, a choice of where to send it) is handled only inside an approved vault sign-in.
+Saved logins are sealed for one machine and typed by that machine. The model never sees a password. Each sign-in needs the owner's approval with their passkey (Face ID). Since 0.60.0 that approval is over a picture of the page and the places marked on it; the computer refuses to type when the address, the picture or a mark is not the one that was signed. A model proposes the places and can only point: it sees the page's picture, never a value, and nothing it answers types anything. A site's second step (a code, a choice of where to send it) is handled only inside an approved vault sign-in.
 
 ## Computers
 Each computer has its own SSH key, pinned to one mode on the server (browser jobs or build jobs, never both). A browser key cannot fetch build work, and the reverse.

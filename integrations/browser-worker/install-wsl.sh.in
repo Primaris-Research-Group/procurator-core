@@ -150,7 +150,7 @@ RUNNER_B64
 base64 -d <<'VAULT_B64' | tar -xzf - -C "$BASE"
 __VAULT_B64__
 VAULT_B64
-chmod 600 "$BASE/vault_machine.py" "$BASE/webauthn.py" "$BASE/vault_driver.cjs" "$BASE/signin_map.cjs" "$BASE/signin_words.cjs" "$BASE/signin_words.json" "$BASE/okta_flow.cjs" "$BASE/okta_steps.cjs"
+chmod 600 "$BASE/vault_machine.py" "$BASE/webauthn.py" "$BASE/vault_driver.cjs" "$BASE/hands.cjs" "$BASE/point_vault.cjs" "$BASE/signin_map.cjs" "$BASE/signin_words.cjs" "$BASE/signin_words.json" "$BASE/okta_flow.cjs" "$BASE/okta_steps.cjs"
 chmod 700 "$BASE/browser_worker.py.new"; mv "$BASE/browser_worker.py.new" "$BASE/browser_worker.py"; chmod 600 "$BASE/runner.cjs.new"; mv "$BASE/runner.cjs.new" "$BASE/runner.cjs"
 KEEPRELAY="${PROCURATOR_KEEP_RELAY:-0}" HOSTARG="$HOST" KEYARG="$KEY" LABELARG="$LABEL" CHROME="$(lin google-chrome)" NODEARG="$NODE" python3 - "$BASE/config.json" "$BASE" <<'PY'
 import json,os,sys

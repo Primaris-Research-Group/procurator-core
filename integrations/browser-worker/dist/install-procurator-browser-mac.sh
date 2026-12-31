@@ -1,6 +1,6 @@
 #!/bin/bash
 # PROCURATOR browser node for your Mac — run in Terminal as yourself (no sudo).
-# Generated 2026-12-29 with browser worker 1.9.9 (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
+# Generated 2026-12-31 with browser worker 1.9.9 (source: integrations/browser-worker; regenerate: python3 integrations/browser-worker/bundle.py).
 #   bash install-procurator-browser-mac.sh            install or update (keeps your site profiles and sign-ins)
 #   bash install-procurator-browser-mac.sh --remove   stop it and remove the LaunchAgent (profiles are kept)
 #   bash install-procurator-browser-mac.sh --purge    also delete ~/Procurator/browser (profiles, sign-ins) and this Mac's browser key
@@ -14385,7 +14385,7 @@ P+KeqFuFJXM3MK1d2GUNJEuztjdMLsU/H9/cs/UweJBItD4QDZaHhZFV6g3SSr3RvFLdN/dWd1dv
 9vK2L6PgM7tNSflcIJmeR4C96s7r+QXp+RH0PGPdM+7vnwn7/vnvn//++e+f//4z/Pv/AE+uylMA
 qAcA
 VAULT_B64
-chmod 600 "$BASE/vault_machine.py" "$BASE/webauthn.py" "$BASE/vault_driver.cjs" "$BASE/signin_map.cjs" "$BASE/signin_words.cjs" "$BASE/signin_words.json" "$BASE/okta_flow.cjs" "$BASE/okta_steps.cjs"
+chmod 600 "$BASE/vault_machine.py" "$BASE/webauthn.py" "$BASE/vault_driver.cjs" "$BASE/hands.cjs" "$BASE/point_vault.cjs" "$BASE/signin_map.cjs" "$BASE/signin_words.cjs" "$BASE/signin_words.json" "$BASE/okta_flow.cjs" "$BASE/okta_steps.cjs"
 chmod 700 "$BASE/browser_worker.py.new"; mv "$BASE/browser_worker.py.new" "$BASE/browser_worker.py"; chmod 600 "$BASE/runner.cjs.new"; mv "$BASE/runner.cjs.new" "$BASE/runner.cjs"
 KEEPRELAY="${PROCURATOR_KEEP_RELAY:-0}" HOSTARG="$HOST" KEYARG="$KEY" LABELARG="$LABEL" CHROMEARG="$CHROME" NODEARG="$NODE" "$PY3" - "$BASE/config.json" "$BASE" <<'PY'
 import json,os,sys

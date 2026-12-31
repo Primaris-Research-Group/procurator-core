@@ -98,41 +98,6 @@
    "description": "Limits on one reply of your chat: /budget · /budget turn SOFT HARD · /budget usd AMOUNT · /budget read on|off · /budget on|off"
   },
   {
-   "name": "buildapprove",
-   "plugin": "web",
-   "description": "Approve an exact build packet: /buildapprove ID CODE"
-  },
-  {
-   "name": "buildcancel",
-   "plugin": "web",
-   "description": "Stop a build: /buildcancel ID"
-  },
-  {
-   "name": "buildfrom",
-   "plugin": "web",
-   "description": "Start the build a coding packet describes: /buildfrom SLUG (the BUILD.md the Composer saved)"
-  },
-  {
-   "name": "buildlog",
-   "plugin": "web",
-   "description": "Recent progress of a build: /buildlog ID"
-  },
-  {
-   "name": "buildnote",
-   "plugin": "web",
-   "description": "Steer a running build or answer its question: /buildnote ID your message"
-  },
-  {
-   "name": "buildreview",
-   "plugin": "web",
-   "description": "Re-show a pending build packet: /buildreview ID"
-  },
-  {
-   "name": "buildstatus",
-   "plugin": "web",
-   "description": "Builders and recent builds: /buildstatus [ID]"
-  },
-  {
    "name": "calapprove",
    "plugin": "mail",
    "description": "Approve the exact calendar change from its Telegram review."
@@ -400,7 +365,7 @@
   {
    "name": "job",
    "plugin": "web",
-   "description": "One background task: progress, notes, result. /job T-7 · /job T-7 tell WHAT CHANGES (change a running task) · /job T-7 full · /job T-7 notes (every note as a file) · /job T-7 packet (the records it kept) · /job T-7 draft · /job T-7 records N · /job T-7 pin|unpin · /job T-7 agent|model|effort|helpers|verifier|budget|tools VALUE · /job T-7 auto · /job T-7 close (a task waiting for you) · /job T-7 run (heavy research: run it here) · /job T-7 matter NAME"
+   "description": "One background task: progress, notes, result. /job T-7 · /job T-7 tell WHAT CHANGES (change a running task) · /job T-7 full · /job T-7 notes (every note as a file) · /job T-7 packet (the records it kept) · /job T-7 draft · /job T-7 records N · /job T-7 pin|unpin · /job T-7 agent|model|effort|helpers"
   },
   {
    "name": "jobcancel",
@@ -658,6 +623,11 @@
    "description": "Nightly ChatGPT/Claude mirror: /sync, /sync now, /sync chatgpt on|off, /sync signin|ready|resume SERVICE, /sync skip LINK, /sync machine pc|mac"
   },
   {
+   "name": "vaultroute",
+   "plugin": "web",
+   "description": "How the vault signs in: /vaultroute (show) · /vaultroute picture|classic"
+  },
+  {
    "name": "voicemail",
    "plugin": "voice",
    "description": "Voicemail: messages people left when you did not pick up. /voicemail lists them; /voicemail CODE shows one with what was said."
@@ -783,16 +753,6 @@
    "description": "Talk to the PROCURATOR-X agent (its own conversation; it shares decisions with this chat): /x <message>"
   },
   {
-   "name": "xconfirm",
-   "plugin": "web",
-   "description": "Apply a proposed change from a conversation: /xconfirm OP CODE (the line in the CHANGE REVIEW)"
-  },
-  {
-   "name": "xproposals",
-   "plugin": "web",
-   "description": "Changes proposed in conversations, and their state: /xproposals [RUN]"
-  },
-  {
    "name": "xrun",
    "plugin": "web",
    "description": "Talk to one Master Run's own conversation: /xrun ID <message>"
@@ -841,18 +801,6 @@
   },
   {
    "name": "assistant_reminder",
-   "plugin": "web"
-  },
-  {
-   "name": "build_cancel",
-   "plugin": "web"
-  },
-  {
-   "name": "build_prepare",
-   "plugin": "web"
-  },
-  {
-   "name": "build_status",
    "plugin": "web"
   },
   {
@@ -1224,16 +1172,16 @@
    "plugin": "mail"
   },
   {
+   "name": "mail_attachment_to_media",
+   "plugin": "web"
+  },
+  {
    "name": "mail_cancel_draft",
    "plugin": "mail"
   },
   {
    "name": "mail_create_draft",
    "plugin": "mail"
-  },
-  {
-   "name": "mail_attachment_to_media",
-   "plugin": "web"
   },
   {
    "name": "mail_get_draft",
@@ -1512,11 +1460,19 @@
    "plugin": "web"
   },
   {
-   "name": "run_change_propose",
+   "name": "search_web",
    "plugin": "web"
   },
   {
-   "name": "search_web",
+   "name": "shared_context_save",
+   "plugin": "web"
+  },
+  {
+   "name": "shared_context_search",
+   "plugin": "web"
+  },
+  {
+   "name": "slack_read",
    "plugin": "web"
   },
   {
@@ -1534,18 +1490,6 @@
   {
    "name": "sms_status",
    "plugin": "mail"
-  },
-  {
-   "name": "shared_context_save",
-   "plugin": "web"
-  },
-  {
-   "name": "shared_context_search",
-   "plugin": "web"
-  },
-  {
-   "name": "slack_read",
-   "plugin": "web"
   },
   {
    "name": "social_accounts",
@@ -1668,6 +1612,10 @@
    "plugin": "web"
   },
   {
+   "name": "web_see",
+   "plugin": "web"
+  },
+  {
    "name": "web_send_signin_link",
    "plugin": "web"
   },
@@ -1752,14 +1700,6 @@
    "plugin": "web"
   },
   {
-   "name": "work_steer",
-   "plugin": "web"
-  },
-  {
-   "name": "work_stop",
-   "plugin": "web"
-  },
-  {
    "name": "work_note",
    "plugin": "web"
   },
@@ -1773,6 +1713,14 @@
   },
   {
    "name": "work_status",
+   "plugin": "web"
+  },
+  {
+   "name": "work_steer",
+   "plugin": "web"
+  },
+  {
+   "name": "work_stop",
    "plugin": "web"
   },
   {

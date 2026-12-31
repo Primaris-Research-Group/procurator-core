@@ -12,6 +12,7 @@ Newest first. Web plugin version; mail, voice and worker versions where they shi
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.60.0 (driver 0.53.0, worker 1.9.9) | Dec 31 | The assistant sees the page and acts where it sees; every hand gesture; vault sign-ins approved on a picture |
 | 0.59.23 | Dec 29 | Pages that failed to read; `/cards word`; failed steps say why |
 | 0.59.22 | Dec 28 | An approval is always answered; a late one gets a fresh card |
 | 0.59.21 | Dec 28 | GPT models no longer run out of room |
