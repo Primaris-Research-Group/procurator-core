@@ -1,9 +1,9 @@
 {
  "run": "fbd2ddff50be305d",
  "phase": "cycles",
- "cycle": 17,
- "kept": "df548cb9bf3d10e09efe34bb9daead41196d8cb4",
- "discarded": 8,
+ "cycle": 18,
+ "kept": "36132b891492c6e65d834cef9c4da5559618afad",
+ "discarded": 9,
  "clean_passes": 0,
  "goals": [
   {
@@ -186,11 +186,11 @@
    "goals": [],
    "depends": [],
    "status": "open",
-   "attempts": 1,
+   "attempts": 2,
    "source": "rigor",
    "title": "Review: The Rollback section lists the files to delete but omits `integrations/web/test_learning_m0_rigor.py`, which this change",
    "detail": "docs/learning/M0.md: The Rollback section lists the files to delete but omits `integrations/web/test_learning_m0_rigor.py`, which this change also adds. That module runs `import learning_baseline as L` at line 16, and its copy_tree also reads docs/learning. After the documented manual rollback, the web suite would fail with an ImportError, including the blocking A13 check. A correct rollback is part of g4. Add the file to the list.",
-   "last_reason": "added a skip or \"only\" marker in integrations/web/test_learning_m0.py"
+   "last_reason": "no change"
   },
   {
    "id": "r11",
