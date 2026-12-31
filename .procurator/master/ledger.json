@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
- "phase": "rigor",
+ "phase": "cycles",
  "cycle": 13,
- "kept": "6e062cf8eb8a876e6759ffdff70b01c9c49585ac",
+ "kept": "cb786356f19f204cf166e3a0614d791addd7977a",
  "discarded": 7,
  "clean_passes": 0,
  "goals": [
@@ -116,6 +116,50 @@
    "attempts": 0,
    "source": "scope",
    "answer": "The owner allows you to change bin/deploy-tests.py too."
+  },
+  {
+   "id": "r7",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Correct or remove 7 adversarial tests judged wrong",
+   "wrong": true,
+   "tests": [
+    "test_a_demotion_after_three_tries_does_not_break_the_suite (test_learning_m0_rigor.LaterChanges.test_a_demotion_after_three_tries_does_not_break_the_suite)",
+    "test_a_playbook_threshold_of_five_is_measured_and_not_an_error (test_learning_m0_rigor.Learner.test_a_playbook_threshold_of_five_is_measured_and_not_an_error)",
+    "test_a_question_longer_than_300_characters_still_gets_its_row (test_learning_m0_rigor.Boundaries.test_a_question_longer_than_300_characters_still_gets_its_row)",
+    "test_trajectories_kept_for_90_days_do_not_break_the_suite (test_learning_m0_rigor.LaterChanges.test_trajectories_kept_for_90_days_do_not_break_the_suite)",
+    "\u2026_playbook_threshold_of_five_runs_does_not_break_the_suite (test_learning_m0_rigor.LaterChanges.test_a_playbook_threshold_of_five_runs_does_not_break_the_suite)",
+    "\u2026_run_is_said_to_count_when_none_was_retired (test_learning_m0_rigor.Learner.test_with_a_threshold_of_one_no_retired_run_is_said_to_count_when_none_was_retired)",
+    "\u2026on_never_reached_is_not_reported_as_lifted_by_relearning (test_learning_m0_rigor.Learner.test_a_demotion_never_reached_is_not_reported_as_lifted_by_relearning)"
+   ],
+   "test_files": [
+    "integrations/web/test_learning_m0_rigor.py"
+   ],
+   "paths": [
+    "integrations/web/test_learning_m0_rigor.py"
+   ],
+   "detail": "A second reader found that these ask for something the goals do not want, or are wrong themselves:\n- test_a_demotion_after_three_tries_does_not_break_the_suite (test_learning_m0_rigor.LaterChanges.test_a_demotion_after_three_tries_does_not_break_the_suite)\n- test_a_playbook_threshold_of_five_is_measured_and_not_an_error (test_learning_m0_rigor.Learner.test_a_playbook_threshold_of_five_is_measured_and_not_an_error)\n- test_a_question_longer_than_300_characters_still_gets_its_row (test_learning_m0_rigor.Boundaries.test_a_question_longer_than_300_characters_still_gets_its_row)\n- test_trajectories_kept_for_90_days_do_not_break_the_suite (test_learning_m0_rigor.LaterChanges.test_trajectories_kept_for_90_days_do_not_break_the_suite)\n- \u2026_playbook_threshold_of_five_runs_does_not_break_the_suite (test_learning_m0_rigor.LaterChanges.test_a_playbook_threshold_of_five_runs_does_not_break_the_suite)\n- \u2026_run_is_said_to_count_when_none_was_retired (test_learning_m0_rigor.Learner.test_with_a_threshold_of_one_no_retired_run_is_said_to_count_when_none_was_retired)\n- \u2026on_never_reached_is_not_reported_as_lifted_by_relearning (test_learning_m0_rigor.Learner.test_a_demotion_never_reached_is_not_reported_as_lifted_by_relearning)"
+  },
+  {
+   "id": "r8",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Make 3 adversarial tests pass: \u2026s_counting_retired_runs_does_not_break_the_suite; test_a_change_to_the_scrub_on_the_search_path_changes_a_digest; \u2026ry_does_not_report_that_",
+   "detail": "Failing tests from rigor T5:\n- \u2026s_counting_retired_runs_does_not_break_the_suite (test_learning_m0_rigor.LaterChanges.test_a_learner_that_stops_counting_retired_runs_does_not_break_the_suite): AssertionError: Tuples differ: (1, ['test_one_retired_run_counting_toward[114 chars]d)']) != (0, [])\n- test_a_change_to_the_scrub_on_the_search_path_changes_a_digest (test_learning_m0_rigor.Measured.test_a_change_to_the_scrub_on_the_search_path_changes_a_digest): AssertionError: ({'memory.py': '2d8fe318eb04321b1c401b15bf4507c99bd5fe39c184341ff214c1a96de5925f', 'memory_index.py': '178d8ed505f241b66887051e5a3c58fb72b1cc7c\u2026\n- \u2026ry_does_not_report_that_repositorys_commit (test_learning_m0_rigor.Measured.test_a_copy_inside_an_unrelated_repository_does_not_report_that_repositorys_commit): AssertionError: '61e98b549658e762076aa1ef74e8008127aac31d' != 'unknown'",
+   "tests": [
+    "\u2026s_counting_retired_runs_does_not_break_the_suite (test_learning_m0_rigor.LaterChanges.test_a_learner_that_stops_counting_retired_runs_does_not_break_the_suite)",
+    "test_a_change_to_the_scrub_on_the_search_path_changes_a_digest (test_learning_m0_rigor.Measured.test_a_change_to_the_scrub_on_the_search_path_changes_a_digest)",
+    "\u2026ry_does_not_report_that_repositorys_commit (test_learning_m0_rigor.Measured.test_a_copy_inside_an_unrelated_repository_does_not_report_that_repositorys_commit)"
+   ],
+   "test_files": [
+    "integrations/web/test_learning_m0_rigor.py"
+   ]
   }
  ]
 }
