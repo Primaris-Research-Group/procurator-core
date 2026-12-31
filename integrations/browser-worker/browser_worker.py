@@ -34,6 +34,7 @@ Commands:
       1.9.5: whether a vault sign-in on the page that is open may run on an address that is not saved with the login, after the
       owner's Face ID approval of that exact address. Off unless switched on here, at this computer.
   python3 browser_worker.py owner-chrome status | on PROFILE | off PROFILE
+  python3 browser_worker.py webgl status | on | off            (a PC only)
                                        1.9.0, at this machine only: let Chrome itself be signed in to your Google account in
                                        that profile, with Chrome's own password manager and passkeys on (off by default)
   python3 browser_worker.py wslconfig PATH [--keep]
@@ -73,6 +74,33 @@ def save_config(c):
         json.dump(c, f, indent=2)
     os.chmod(tmp, 0o600)
     os.replace(tmp, CONFIG)
+
+OWNER_SWITCHES = ('owner_chrome', 'webgl')
+def save_running(c):
+    """1.9.9: how the RUNNING worker saves what it learned (a profile, a permission answer). It holds the settings it started with, and
+    writing them back undid a switch set at this computer meanwhile: owner-chrome turned off came back on. For those the file wins."""
+    try:
+        now = load_config()
+    except (OSError, ValueError):
+        now = None
+    if now is not None:
+        for k in OWNER_SWITCHES:
+            if k in now:
+                c[k] = now[k]
+            else:
+                c.pop(k, None)
+    save_config(c)
+
+# 1.9.9 (Dec 28, iCloud Notes on the PC: "This browser's WebGL feature is not available"). Chrome inside Ubuntu on Windows finds no graphics
+# card and no longer falls back to its own software WebGL. These three turn that on and leave the rest of Chrome's drawing as it is.
+WEBGL_FLAGS = ('--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader')
+def webgl_on(cfg=None):
+    """Whether the owner turned software WebGL on AT THIS COMPUTER (`webgl on`). Read from its own config file at every Chrome start; never
+    on a Mac, which has a graphics card. Anything unreadable means off."""
+    try:
+        return not MAC and (cfg if cfg is not None else load_config()).get('webgl') is True
+    except (OSError, ValueError):
+        return False
 
 def owner_chrome(profile, cfg=None):
     """1.9.0: whether the owner turned on, AT THIS COMPUTER, Chrome's own sign-in, password manager and passkeys for this
@@ -596,6 +624,8 @@ class Chrome:
         if not MAC:
             # 1.2.0: Linux only. On the Mac, Chrome keeps saved passwords and cookies encrypted with its Keychain key.
             args.append('--password-store=basic')
+        if webgl_on():
+            args += [f for f in WEBGL_FLAGS if f not in args]
         if not (visible or self.cfg.get('headed', True)) or not headed():
             args.append('--headless=new')
         proc = None
@@ -1478,7 +1508,7 @@ def permission_job(cfg, dialogs, job):
     if not mine:
         rules.pop(origin)
     if rules != dialogs.rules():
-        cfg['chrome_permissions'] = dict(list(rules.items())[-300:]); save_config(cfg)
+        cfg['chrome_permissions'] = dict(list(rules.items())[-300:]); save_running(cfg)
     keys = [job['session_id']] if job.get('session_id') in dialogs.procs else list(dialogs.procs)
     seen = [r for r in (dialogs.talk(k, {'cmd': 'permission', 'origin': origin, 'kinds': kinds, 'decision': decision}) for k in keys) if r]
     log('permission %s for %s: %s, %d box(es) closed' % (', '.join(kinds), origin, decision, sum(r.get('closed') or 0 for r in seen)))
@@ -1689,7 +1719,7 @@ class Worker:
                 if never_host(url, job.get('opened_sites')):
                     return {'ok': False, 'error': 'never-browsed site (refused on this PC)'}
                 self.chrome.launch(sid, profile)
-                self.cfg['profiles'].setdefault(profile, {'ready': False}); save_config(self.cfg)
+                self.cfg['profiles'].setdefault(profile, {'ready': False}); save_running(self.cfg)
                 return {'ok': True}
             if op == 'close':
                 self.dialogs.stop(job.get('session_id')); self.chrome.stop(job.get('session_id')); return {'ok': True}
@@ -1698,14 +1728,14 @@ class Worker:
                 if not PROFILE.match(profile) or never_host(url, job.get('opened_sites')):
                     return {'ok': False, 'error': 'refused'}
                 self.chrome.launch('signin-' + profile, profile, url, visible=True)
-                self.cfg['profiles'].setdefault(profile, {'ready': False}); save_config(self.cfg)
+                self.cfg['profiles'].setdefault(profile, {'ready': False}); save_running(self.cfg)
                 return {'ok': True, 'visible': headed()}
             if op == 'profile':
                 profile = job['profile']
                 if not PROFILE.match(profile):
                     return {'ok': False, 'error': 'bad profile'}
                 self.chrome.stop('signin-' + profile)
-                self.cfg['profiles'].setdefault(profile, {})['ready'] = bool(job.get('ready')); save_config(self.cfg)
+                self.cfg['profiles'].setdefault(profile, {})['ready'] = bool(job.get('ready')); save_running(self.cfg)
                 return {'ok': True}
             if op == 'driver':
                 return self.driver(job)
@@ -2966,6 +2996,24 @@ def cmd_owner_chrome(argv, ask=input):
     print('Google account until you sign out of Chrome there (chrome://settings/syncSetup); the worker\'s log reminds you at each start.')
     return 0
 
+def cmd_webgl(argv):
+    """webgl status | on | off. Run at the machine: only its own config file holds this switch; the server has no job for it."""
+    c, sub = load_config(), argv[0] if argv else 'status'
+    if sub not in ('status', 'on', 'off') or len(argv) > 1:
+        print('Use: webgl status  |  webgl on  |  webgl off'); return 2
+    if MAC:
+        print('Nothing to do on a Mac: its Chrome has WebGL.'); return 0
+    if sub != 'status':
+        if sub == 'on':
+            c['webgl'] = True
+        else:
+            c.pop('webgl', None)
+        save_config(c)
+    print('Software WebGL is %s%s.' % ('ON' if webgl_on(c) else 'off', ' from the next time that browser starts' if sub != 'status' else ''))
+    if sub == 'on':
+        print('Pages such as iCloud Notes need it here. Google calls software WebGL less safe than a graphics card: it builds machine code from what a page sends.')
+    return 0
+
 def cmd_vault_google(argv, ask=input, wait=time.sleep):
     """vault-google add NAME SIGN-IN-ADDRESS --account EMAIL [--label L] [--wait SECONDS] | list | remove NAME. Run at the machine.
     1.9.0: a site you enter with "Sign in with Google". Nothing secret is saved: the login names the site's sign-in page and the
@@ -3264,6 +3312,7 @@ def cmd_check():
     print('  pdf reader ' + ('pdf.js %s' % v if v else 'MISSING: a PDF a site opens is named but not read. Run the installer again while online'))
     if on_wsl():   # 1.7.28
         print('  localhost  ' + localhost_line(c))
+        print('  webgl      ' + ('on, in software (webgl on)' if webgl_on(c) else 'off (a page such as iCloud Notes needs it: python3 browser_worker.py webgl on)'))
     return 0 if ok else 1
 
 def cmd_vault_any_address(args):
@@ -3291,8 +3340,10 @@ def cmd_vault_any_address(args):
     return 0
 
 def main(argv):
-    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey', 'wslconfig', 'vault-import', 'join', 'owner-chrome', 'vault-google', 'vault-any-address'):
+    if not argv or argv[0] not in ('run', 'check', 'profiles', 'vault-pair', 'vault-status', 'vault-passkey', 'wslconfig', 'vault-import', 'join', 'owner-chrome', 'vault-google', 'vault-any-address', 'webgl'):
         print(__doc__); return 2
+    if argv[0] == 'webgl':                 # 1.9.9
+        return cmd_webgl(argv[1:])
     if argv[0] == 'vault-any-address':     # 1.9.5
         return cmd_vault_any_address(argv[1:])
     if argv[0] == 'vault-google':          # 1.9.0

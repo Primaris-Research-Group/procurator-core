@@ -15,7 +15,7 @@ def wide(rows=45, **kw):
 
 
 class Fingerprint(unittest.TestCase):
-    def test_the_server_asks_for_it(self): self.assertEqual(DRIVER_PROTO, 42)
+    def test_the_server_asks_for_it(self): self.assertEqual(DRIVER_PROTO, 43)
 
     def test_beyond_the_classic_list_only_fields_count(self):
         s = wide(near=True); was = digest(s)

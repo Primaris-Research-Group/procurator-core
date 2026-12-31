@@ -676,6 +676,7 @@ class InstallerTests(unittest.TestCase):
                     'okta_flow.cjs': HERE / 'okta_flow.cjs', 'okta_steps.cjs': HERE / 'okta_steps.cjs',     # 1.5.0: the Okta adapter
                     'signin_map.cjs': HERE / 'signin_map.cjs',                                                 # 1.7.0: sign-in maps
                     'signin_words.cjs': HERE / 'signin_words.cjs', 'signin_words.json': REPO / 'web' / 'signin_words.json',   # 1.9.2: sign-in pages in Spanish
+                    'hands.cjs': HERE / 'hands.cjs', 'point_vault.cjs': HERE / 'point_vault.cjs',                 # 1.9.9: sign in at places approved on a picture
                     'vault_import.py': HERE / 'vault_import.py'}                                               # 1.8.0: vault-import
             self.assertEqual(set(got), set(want))
             for name, path in want.items():

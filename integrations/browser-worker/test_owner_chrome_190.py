@@ -133,5 +133,53 @@ class OwnerChromeTests(unittest.TestCase):
         self.assertFalse(any('profile other' in m and 'Chrome mode is ON' in m for m in said), said)
 
 
+class SwitchesAtTheComputer(OwnerChromeTests):
+    """1.9.9: software WebGL (iCloud Notes on a PC), and the file that wins over a running worker's old copy of the settings."""
+    def say(self, *argv):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            rc = self.w.cmd_webgl(list(argv))
+        return rc, out.getvalue()
+
+    def test_webgl_is_off_until_it_is_switched_on_here(self):
+        self.w.MAC = False
+        self.assertFalse(self.w.webgl_on())
+        self.assertEqual(self.say('on')[0], 0); self.assertTrue(self.w.webgl_on()); self.assertIn('ON', self.say('status')[1])
+        self.say('off'); self.assertFalse(self.w.webgl_on()); self.assertNotIn('webgl', json.loads(self.cfg.read_text()))
+        self.assertEqual(self.say('maybe')[0], 2)
+        self.w.MAC = True
+        self.assertIn('Nothing to do', self.say('on')[1]); self.assertNotIn('webgl', json.loads(self.cfg.read_text()))
+
+    def test_chrome_starts_with_it_only_then(self):
+        self.w.MAC = False
+        seen = []
+        class Gone(Exception):
+            pass
+        def popen(args, **k):
+            seen.append(args); raise Gone()
+        real, self.w.subprocess.Popen = self.w.subprocess.Popen, popen
+        try:
+            for on in (False, True):
+                if on:
+                    self.say('on')
+                with self.assertRaises(Gone):
+                    self.w.Chrome(json.loads(self.cfg.read_text())).launch('ab' * 8, 'procurator')
+        finally:
+            self.w.subprocess.Popen = real
+        self.assertEqual([[f in a for f in self.w.WEBGL_FLAGS] for a in seen], [[False] * 3, [True] * 3])
+
+    def test_a_running_worker_does_not_undo_a_switch(self):
+        running = self.w.load_config(); running['owner_chrome'] = ['procurator']; self.w.save_config(running)
+        self.run_cmd(['off', 'procurator'])
+        c = json.loads(self.cfg.read_text()); c['webgl'] = True; self.cfg.write_text(json.dumps(c))
+        running['profiles']['procurator'] = {'ready': True}
+        self.w.save_running(running)
+        c = json.loads(self.cfg.read_text())
+        self.assertEqual((c.get('owner_chrome') or [], c['webgl'], c['profiles']), ([], True, {'procurator': {'ready': True}}))
+
+for _n in [n for n in dir(OwnerChromeTests) if n.startswith('test_')]:
+    setattr(SwitchesAtTheComputer, _n, None)
+
+
 if __name__ == '__main__':
     unittest.main()
