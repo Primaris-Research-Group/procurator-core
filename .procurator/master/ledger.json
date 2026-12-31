@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
- "phase": "rigor",
+ "phase": "cycles",
  "cycle": 24,
- "kept": "9acd3e5978d6ca6a0696fafb7b0e8f2016262d8b",
+ "kept": "079e68b351914493a15a6a327fe0b4a592587130",
  "discarded": 12,
  "clean_passes": 0,
  "goals": [
@@ -221,6 +221,20 @@
    "source": "rigor",
    "title": "Review: Learner.test_todays_thresholds_from_both_sides hard-codes three runs and the 59/61 day limits against the live Memory an",
    "detail": "integrations/web/test_learning_m0_break.py: Learner.test_todays_thresholds_from_both_sides hard-codes three runs and the 59/61 day limits against the live Memory and Playbooks, so changing TTL_DAYS to 90 or PLAYBOOK_RUNS to 5 fails it. With PLAYBOOK_RUNS at 5, characterize() also raises 'three runs made no playbook', which makes setUpModule in test_learning_m0.py fail and takes that whole module down. The run's ledger shows that rigor tests for exactly these changes ('does not break the suite') were judged wrong and then corrected or remo"
+  },
+  {
+   "id": "r14",
+   "goals": [],
+   "depends": [],
+   "status": "open",
+   "attempts": 0,
+   "source": "rigor",
+   "title": "Settle the adversarial tests that fail",
+   "suite": true,
+   "test_files": [
+    "integrations/web/test_learning_m0_rigor4.py"
+   ],
+   "detail": "Rigor T5 wrote integrations/web/test_learning_m0_rigor4.py. `python3 -m unittest discover -s integrations/web -p \"test_[clmprt][aelo]*.py\"` fails with them. Last output:\ne.invalid', 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'unrelated']' returned non-zero exit status 128.\n\n======================================================================\nERROR: test_a_copy_inside_an_unrelated_repository_does_not_report_that_repositorys_commit (test_learning_m0_rigor.Measured.test_a_copy_inside_an_unrelated_repository_does_not_report_that_repositorys_commit)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/procurator/Procurator/builds/fbd2ddff50be305d/repo/integrations/web/test_learning_m0_rigor.py\", line 99, in test_a_copy_inside_an_unrelated_repository_does_not_report_that_repositorys_commit\n    subprocess.run(['git', *args], cwd=outer, env=env, check=True, capture_output=True, timeout=60)\n  File \"/usr/lib/python3.12/subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['git', '-c', 'user.name=tester', '-c', 'user.email=tester@example.invalid', 'commit', '-q', '--allow-empty', '--no-verify', '-m', 'unrelated']' returned non-zero exit status 128.\n\n----------------------------------------------------------------------\nRan 2 tests in 0.016s\n\nFAILED (errors=2)\n\n\n----------------------------------------------------------------------\nRan 837 tests in 115.669s\n\nFAILED (failures=6, errors=2, skipped=2)\nsys:1: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 43541)>"
   }
  ]
 }

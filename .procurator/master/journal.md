@@ -48,3 +48,4 @@
 - 2026-12-31 18:01  Cycle 24 (r13): kept, objective done. Checks 4/4. With `PLAYBOOK_RUNS` at 5 or `TTL_DAYS` at 90, the break test now passes and `test_learning_m0.py` no longer goes down.
 - 2026-12-31 18:33  The owner accepted r11 as done.
 - 2026-12-31 18:33  Every goal check passes and no objective is open: rigor pass 1 starts.
+- 2026-12-31 19:15  Rigor pass 4: 1 finding(s), back to cycles: Settle the adversarial tests that fail
