@@ -102,7 +102,7 @@ class PointBattery(unittest.TestCase):
 
     def test_2_he_moves_a_wrong_mark_with_two_taps(self):
         wrong = [self.BOTH[0], ('password', 'pw', 'Password', 420), self.BOTH[2]]
-        self.begin('canvas', wrong, wrong, {'action': 'signed_in'})
+        self.begin('canvas', wrong, {'action': 'signed_in'})
         p = self.page
         p.click('.pt-list li:nth-child(2) button:has-text("Move")')
         self.assertIn('tap the place', p.inner_text('#pt-hint')); self.shot('2-moving')
