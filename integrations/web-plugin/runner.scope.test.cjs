@@ -17,19 +17,23 @@ const os = require('node:os');
 require('./driver-test-env.cjs');
 const { BROWSER_SIDE } = require('./runner.cjs');
 
-const SRC = fs.readFileSync(path.join(__dirname, 'runner.cjs'), 'utf8');
+const WHOLE = fs.readFileSync(path.join(__dirname, 'runner.cjs'), 'utf8');
+// 0.60.0: the copy of hands.cjs stands inside a function of its own, so its names are not the module's. Its own browser-side function is
+// checked against its own names below.
+const HANDS_AT = [WHOLE.indexOf('/* hands:begin'), WHOLE.indexOf('/* hands:end */')];
+const SRC = WHOLE.slice(0, HANDS_AT[0]) + WHOLE.slice(HANDS_AT[1]);
 
 // Every name declared at the top level of the module. None of these exist in a browser.
-const MODULE_NAMES = [...SRC.matchAll(/^(?:const|let|var|function|async function)\s+([A-Za-z_$][\w$]*)/gm)]
-  .map(m => m[1]);
+const namesOf = src => [...src.matchAll(/^(?:const|let|var|function|async function)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+const MODULE_NAMES = namesOf(SRC);
 
 // Function.prototype.toString returns exactly the source Playwright will send - no parsing of our own.
-function usedBy(fn) {
+function usedBy(fn, names = MODULE_NAMES) {
   const body = fn.toString()
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
   const declared = new Set([...body.matchAll(/\b(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
-  return MODULE_NAMES.filter(n => !declared.has(n)
+  return names.filter(n => !declared.has(n)
     && new RegExp('(?<![.\\w$])' + n + '(?![\\w$])').test(body));
 }
 
@@ -45,6 +49,17 @@ test('every browser-evaluated function is self-contained', () => {
   assert.deepEqual(problems, [],
     'these run in the browser and cannot see Node scope — inline the value or pass it as an argument:\n  '
     + problems.join('\n  '));
+});
+
+test('hands.cjs: what runs in the page names nothing of the file around it', () => {
+  assert.ok(HANDS_AT[0] > 0 && HANDS_AT[1] > HANDS_AT[0]);
+  const names = namesOf(WHOLE.slice(...HANDS_AT)), file = path.join(__dirname, '..', 'browser-worker', 'hands.cjs');
+  assert.ok(names.includes('signature') && names.includes('type'));
+  if (!fs.existsSync(file)) return;                 // the plugin's folder on its own
+  const {DESCRIBE} = require(file), src = DESCRIBE.toString();
+  // "const tag=…,type=…": a name declared second in a list is the function's own too
+  const own = n => new RegExp('\\b(?:const|let|var)\\s[^;]*,' + n + '=').test(src);
+  assert.deepEqual(usedBy(DESCRIBE, names.filter(n => n !== 'DESCRIBE' && !own(n))), []);
 });
 
 test('the guard catches the 0.38.5 defect when it is put back', () => {
