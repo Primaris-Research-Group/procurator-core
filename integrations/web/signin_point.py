@@ -111,6 +111,18 @@ def point_request(request, entry, machine, origin, nonce, expires, sealed_sha, p
                   'expires': int(expires), 'sealed': sealed_sha, 'picture': picture_sha, 'marks': sha(canon(marks))})
 
 
+def prompt(label, w, h, stage, did='', origin='', history=(), feedback=()):
+    """What the model is asked about one picture. The words of a page are only in the picture."""
+    clean = lambda t, n: re.sub(r'[\x00-\x1f"<>]', ' ', str(t or ''))[:n]
+    text = SEE % {'label': clean(label, 60), 'w': w, 'h': h, 'stage': BEFORE if stage == 'before' else AFTER % {'did': did or 'nothing'}}
+    text += '\n\nThe address: %s' % re.sub(r'[^A-Za-z0-9.:/-]', '', str(origin or ''))[:120]
+    if history:
+        text += '\nPressed on the way here: ' + '; '.join('"%s"' % clean(x, 60) for x in list(history)[-6:])
+    if feedback:
+        text += '\n\nYOUR LAST ANSWER DID NOT WORK: ' + '; '.join(str(f)[:200] for f in list(feedback)[:4]) + '. Look at the picture again and answer again.'
+    return text
+
+
 def did_words(marks):
     said = [{'user_id': 'typed the user ID', 'password': 'typed the password', 'code': 'typed a one-time code', 'extra': 'filled another box', 'extra2': 'filled another box',
              'press': 'pressed "%s"' % (m.get('label') or 'the button')[:40]}[m['role']] for m in marks]
@@ -169,6 +181,44 @@ def place_problems(marks, seen):
     return out
 
 
+def marks_test(agent, folder=None, workers=5):
+    """The owner's /vaultroute test, and an after-install check: the model looks at ten made-up pages (marks_test/, drawn by
+    browser-worker/marks_pages.cjs) and every place it points at must be inside the right box. Real calls, about 10 cents or less in all;
+    no website, no login. {'right', 'of', 'cost', 'seconds', 'wrong': [...]}"""
+    import base64
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+    folder = Path(folder or Path(__file__).resolve().parent / 'marks_test')
+    cases, key, t0 = json.loads((folder / 'cases.json').read_text()), agent.key_reader(), time.time()
+    if not key:
+        raise ValueError('No Anthropic key is set for the vault\'s model.')
+
+    def one(c):
+        shot = base64.b64encode((folder / (c['name'] + '.jpg')).read_bytes()).decode()
+        text = prompt('Example', c['w'], c['h'], c['stage'], c.get('did'), 'https://www.example.com')
+        try:
+            raw, usage = agent.caller(key, SECOND, [{'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': shot}}, {'type': 'text', 'text': text}])
+        except Exception as e:
+            return 0.0, '%s: no answer (%s)' % (c['name'], str(e)[:80])
+        ans, spent = parse(raw), cost(SECOND, usage)
+        bad = answer_problems(ans, c['stage'], c['w'], c['h'])
+        if bad:
+            return spent, '%s: %s' % (c['name'], bad[0])
+        if ans['action'] != c['want']:
+            return spent, '%s: answered %s, not %s' % (c['name'], ans['action'], c['want'])
+        got = {m.get('role', 'press'): m for m in (ans['marks'] if ans['action'] in ('marks', 'code') else [ans] if ans['action'] == 'press' else [])}
+        for m in c['marks']:
+            x, y, w, h = m['box']
+            g = got.pop(m['role'], None)
+            if not g or not (x <= g['x'] <= x + w and y <= g['y'] <= y + h):
+                return spent, '%s: %s %s' % (c['name'], m['role'].replace('_', ' '), 'not marked' if not g else 'marked beside its box (%d, %d)' % (g['x'], g['y']))
+        return spent, ('%s: an extra mark (%s)' % (c['name'], ', '.join(got))) if got and c['marks'] else ''
+    with ThreadPoolExecutor(workers) as pool:
+        done = list(pool.map(one, cases))
+    wrong = [w for _, w in done if w]
+    return {'right': len(cases) - len(wrong), 'of': len(cases), 'cost': round(sum(s for s, _ in done), 4), 'seconds': round(time.time() - t0, 1), 'model': SECOND, 'wrong': wrong}
+
+
 class Point:
     def __init__(self, vault):
         self.v = vault
@@ -217,13 +267,7 @@ class Point:
     def ask(self, rid, page, stage, feedback=(), history=()):
         agent, v = self.v.agent, self.v
         r = v._req(rid)
-        body = BEFORE if stage == 'before' else AFTER % {'did': page.get('did') or 'nothing'}
-        text = SEE % {'label': re.sub(r'[\x00-\x1f"<>]', ' ', v._label(r))[:60], 'w': page['w'], 'h': page['h'], 'stage': body}
-        text += '\n\nThe address: %s' % re.sub(r'[^A-Za-z0-9.:/-]', '', str(page.get('origin') or ''))[:120]
-        if history:
-            text += '\nPressed on the way here: ' + '; '.join('"%s"' % re.sub(r'[\x00-\x1f"<>]', ' ', h)[:60] for h in history[-6:])
-        if feedback:
-            text += '\n\nYOUR LAST ANSWER DID NOT WORK: ' + '; '.join(str(f)[:200] for f in feedback[:4]) + '. Look at the picture again and answer again.'
+        text = prompt(v._label(r), page['w'], page['h'], stage, page.get('did'), page.get('origin'), history, feedback)
         content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': page['shot']}}, {'type': 'text', 'text': text}]
         problems, spent = [], 0.0
         for _ in range(2):

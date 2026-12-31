@@ -958,6 +958,7 @@ OWNER_ONLY = [
     ('viewport_set', {'site': '-', 'mode': 'none'}),
     ('webpolicy_set', {'domain': 'deploy-test.invalid', 'mode': 'not-a-mode'}),
     ('purchase_cards', {'cards': ['not-digits']}),
+    ('vault_route', {'mode': 'classic'}),                              # 0.60.0: only the owner changes how the vault signs in
     ('autostart_logins', {'site': 'deploy-test-none', 'on': 'neither'}),
     ('task_speed', {'set': 'not-a-setting'}),
     ('task_cost', {'id': '0' * 16, 'cost_usd': -1}),
@@ -1322,6 +1323,22 @@ def section_b():
         expect('def unconfirmed_before(' in text, 'a new order card does not warn about an unconfirmed one')
         return 'an unconfirmed press locks nothing; a second order card says CHECK FIRST'
     check('B22', 'An unconfirmed press locks nothing (0.59.20)', b22)
+
+    def b23():
+        # 0.60.0: files and the gateway's settings, as B15. The two halves must be of one release: the server sends a place on a picture only to
+        # driver 0.53.0, and D01 says which version each computer runs.
+        at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
+        eyes, point, tool, driver, vd = at('integrations/web/eyes.py'), at('integrations/web/signin_point.py'), at('integrations/web-plugin/eyes.mjs'), at('integrations/web-plugin/runner.cjs'), at('integrations/browser-worker/point_vault.cjs')
+        expect("'web_see'" in tool and 'seeContent' in tool and 'DRIVER = (0, 53, 0)' in eyes, 'the assistant cannot see a page on this server')
+        expect('/* hands:begin' in driver and "DRIVER_VERSION='0.53.0'" in driver.replace(' ', ''), 'the cloud browser on this server has an older driver')
+        expect('procurator-vault-point' in point and 'procurator-vault-point' in at('integrations/browser-worker/vault_machine.py') and 'async function fill(' in vd, 'the vault cannot sign in on a picture')
+        c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
+        expect('web_see' in set((c.get('tools') or {}).get('alsoAllow') or []), 'the gateway does not allow web_see: run the installer\'s settings step again')
+        r = ok(model('vault_route', {}), 'vault_route')
+        if r['mode'] == 'picture' and r['older_helpers']:
+            raise Warn('vault sign-ins on a picture are on, but the browser program is older than 1.9.9 on: %s. Sign-ins go the old way there until its installer has run' % ', '.join(r['older_helpers']))
+        return 'the assistant sees pages, gestures, vault sign-ins: ' + r['mode']
+    check('B23', 'Seeing the page, gestures, sign-in on a picture (0.60.0)', b23)
 
 
 # ================= C/D preflight =================
@@ -1853,6 +1870,19 @@ def section_e():
             raise Warn('Haiku 5.5 is allowed for the routine-step worker but is not in the gateway model catalog (it runs with default parameters); /ai haiku once adds it')
         return 'Haiku 5.5 available to the routine-step worker and allowed by the gateway (%s)' % (where or 'no model policy: every model allowed')
     check('E05', 'Cheap model for routine steps is reachable', e05)
+
+    def e10():
+        # 0.60.0: ten made-up sign-in pages go to the vault's model (about 5 cents). It shows the key, the model, the picture and the way places are
+        # counted work together. No website and no login.
+        r = owner('vault_route', {'test': True}, timeout=170)
+        if not r.get('ok'):
+            raise Warn('the vault\'s model could not be asked: %s' % str(r.get('error'))[:160])
+        r = r['result']
+        said = '%d of %d made-up sign-in pages marked right by %s, $%.3f' % (r['right'], r['of'], r['model'], r['cost'])
+        if r['right'] < r['of'] - 1:
+            raise Warn(said + '; ' + '; '.join(r['wrong'])[:400])
+        return said + (' (%s)' % r['wrong'][0] if r['wrong'] else '')
+    check('E10', 'The vault\'s model points at the right places (0.60.0)', e10)
 
     def e06():
         st = ok(owner('recall_status'), 'recall_status')

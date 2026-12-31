@@ -38,6 +38,7 @@ NOT_RUN_YET = {
     'integrations/web/browser_tests/test_dashboard_browser.py',
     'integrations/web/browser_tests/test_signin_agent_browser.py',
     'integrations/web/browser_tests/test_vault_browser.py',
+    'integrations/web/browser_tests/test_point_browser.py',      # 0.60.0: a phone page and a computer in two real browsers, like the vault's
     'integrations/web/browser_tests/browse_bench/harness/kit.test.cjs',
     'integrations/web/browser_tests/signin_sandbox/harness/kit.test.cjs',
     'integrations/web/browser_tests/signin_sandbox/harness/rules.test.cjs',
@@ -62,7 +63,7 @@ def lanes():
     text = WORKFLOW.read_text()
     py = re.search(r'suite:\s*\[([^\]]*)\]', text).group(1)
     node = re.search(r'plugin:\s*\[([^\]]*)\]', text).group(1)
-    named = set(re.findall(r'node --test ((?:bin|integrations)/[\w./-]+\.test\.mjs)', text))
+    named = set(re.findall(r'node --test ((?:bin|integrations)/[\w./-]+\.test\.[mc]js)', text))
     return ([s.strip() for s in py.split(',')], ['integrations/' + p.strip() for p in node.split(',')], named)
 
 

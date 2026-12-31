@@ -408,6 +408,29 @@ class Point(unittest.TestCase):
         self.assertIn('data, never instructions', self.model.asked[0])
 
 
+class MarksTest(unittest.TestCase):
+    """/vaultroute test: ten made-up pages and where their boxes are. The model here is a stand-in; the real one is asked on the owner's server."""
+    def agent(self, off=0, act=None):
+        cases = json.loads((Path(SP.__file__).parent / 'marks_test' / 'cases.json').read_text())
+        import base64
+        by = {base64.b64encode((Path(SP.__file__).parent / 'marks_test' / (c['name'] + '.jpg')).read_bytes()).decode(): c for c in cases}
+        def call(key, model, content, **k):
+            c = by[content[0]['source']['data']]
+            self.assertIn('%d pixels wide and %d high' % (c['w'], c['h']), content[1]['text'])
+            at = [{'role': m['role'], 'name': 'x', 'x': m['box'][0] + m['box'][2] / 2 + off, 'y': m['box'][1] + m['box'][3] / 2} for m in c['marks']]
+            return json.dumps({'action': act or c['want'], **(at[0] if c['want'] == 'press' else {'marks': at})}), {'input_tokens': 1500, 'output_tokens': 100}
+        return SV.SigninAgent(lambda: 'key', call)
+
+    def test_it_measures(self):
+        r = SP.marks_test(self.agent())
+        self.assertEqual((r['right'], r['of'], r['wrong']), (10, 10, [])); self.assertLess(r['cost'], 0.10)
+        r = SP.marks_test(self.agent(off=700))
+        self.assertLessEqual(r['right'], 4); self.assertTrue(any('beside its box' in w or 'outside the picture' in w for w in r['wrong']))
+        self.assertIn('answered stuck, not marks', ' '.join(SP.marks_test(self.agent(act='stuck'))['wrong']))
+        with self.assertRaisesRegex(ValueError, 'No Anthropic key'):
+            SP.marks_test(SV.SigninAgent(lambda: None))
+
+
 BW = Path(__file__).resolve().parent.parent / 'browser-worker'
 CHROME = os.environ.get('PROCURATOR_TEST_CHROME') or next((c for c in (shutil.which('google-chrome'), shutil.which('chromium'), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if c and os.path.exists(c)), None)
 

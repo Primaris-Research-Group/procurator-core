@@ -625,7 +625,7 @@
   {
    "name": "vaultroute",
    "plugin": "web",
-   "description": "How the vault signs in: /vaultroute (show) · /vaultroute picture|classic"
+   "description": "How the vault signs in: /vaultroute (show) · /vaultroute picture|classic · /vaultroute test"
   },
   {
    "name": "voicemail",

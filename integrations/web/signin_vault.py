@@ -2514,6 +2514,10 @@ class SignInVault:
 
     def route(self, a, privileged):
         """0.60.0: 'picture' (default: the owner approves the places on a picture) or 'classic' (the reading of forms used until 0.59)."""
+        if a.get('test') is True:
+            if not privileged:
+                raise ValueError('Only the owner can run this test (/vaultroute test).')
+            return signin_point.marks_test(self.agent)
         if a.get('mode') is not None:
             if not privileged:
                 raise ValueError('Only the owner can change how the vault signs in (/vaultroute).')

@@ -1,0 +1,255 @@
+[
+ {
+  "name": "card",
+  "stage": "before",
+  "want": "marks",
+  "w": 1200,
+  "h": 720,
+  "marks": [
+   {
+    "role": "user_id",
+    "box": [
+     438,
+     311,
+     324,
+     42
+    ]
+   },
+   {
+    "role": "password",
+    "box": [
+     438,
+     391,
+     324,
+     42
+    ]
+   },
+   {
+    "role": "press",
+    "box": [
+     438,
+     480,
+     324,
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "name": "twocolumns",
+  "stage": "before",
+  "want": "marks",
+  "w": 1200,
+  "h": 720,
+  "marks": [
+   {
+    "role": "user_id",
+    "box": [
+     630,
+     187,
+     480,
+     38
+    ]
+   },
+   {
+    "role": "password",
+    "box": [
+     630,
+     266,
+     480,
+     38
+    ]
+   },
+   {
+    "role": "press",
+    "box": [
+     630,
+     320,
+     93,
+     40
+    ]
+   }
+  ]
+ },
+ {
+  "name": "userfirst",
+  "stage": "before",
+  "want": "marks",
+  "w": 1200,
+  "h": 720,
+  "marks": [
+   {
+    "role": "user_id",
+    "box": [
+     380,
+     213,
+     440,
+     52
+    ]
+   },
+   {
+    "role": "press",
+    "box": [
+     729,
+     339,
+     91,
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "name": "spanish",
+  "stage": "before",
+  "want": "marks",
+  "w": 1200,
+  "h": 720,
+  "marks": [
+   {
+    "role": "user_id",
+    "box": [
+     236,
+     123,
+     230,
+     28
+    ]
+   },
+   {
+    "role": "password",
+    "box": [
+     236,
+     167,
+     230,
+     28
+    ]
+   },
+   {
+    "role": "press",
+    "box": [
+     236,
+     211,
+     69,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "name": "school",
+  "stage": "before",
+  "want": "marks",
+  "w": 1200,
+  "h": 720,
+  "marks": [
+   {
+    "role": "extra",
+    "box": [
+     547,
+     173,
+     366,
+     40
+    ]
+   },
+   {
+    "role": "user_id",
+    "box": [
+     547,
+     251,
+     366,
+     40
+    ]
+   },
+   {
+    "role": "password",
+    "box": [
+     547,
+     330,
+     366,
+     40
+    ]
+   },
+   {
+    "role": "press",
+    "box": [
+     547,
+     384,
+     140,
+     42
+    ]
+   }
+  ]
+ },
+ {
+  "name": "frontpage",
+  "stage": "before",
+  "want": "press",
+  "w": 1200,
+  "h": 720,
+  "marks": [
+   {
+    "role": "press",
+    "box": [
+     1081,
+     18,
+     79,
+     37
+    ]
+   }
+  ]
+ },
+ {
+  "name": "code",
+  "stage": "after",
+  "want": "code",
+  "w": 1200,
+  "h": 720,
+  "did": "typed the user ID, then typed the password, then pressed \"Sign in\"",
+  "marks": [
+   {
+    "role": "code",
+    "box": [
+     490,
+     210,
+     220,
+     48
+    ]
+   },
+   {
+    "role": "press",
+    "box": [
+     490,
+     276,
+     220,
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "name": "refused",
+  "stage": "after",
+  "want": "wrong_password",
+  "w": 1200,
+  "h": 720,
+  "did": "typed the user ID, then typed the password, then pressed \"Log in\"",
+  "marks": []
+ },
+ {
+  "name": "account",
+  "stage": "after",
+  "want": "signed_in",
+  "w": 1200,
+  "h": 720,
+  "did": "typed the password, then pressed \"Continue\"",
+  "marks": []
+ },
+ {
+  "name": "trust",
+  "stage": "after",
+  "want": "other",
+  "w": 1200,
+  "h": 720,
+  "did": "typed the user ID, then typed the password, then pressed \"Sign in\"",
+  "marks": []
+ }
+]
