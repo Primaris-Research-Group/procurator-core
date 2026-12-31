@@ -98,6 +98,41 @@
    "description": "Limits on one reply of your chat: /budget · /budget turn SOFT HARD · /budget usd AMOUNT · /budget read on|off · /budget on|off"
   },
   {
+   "name": "buildapprove",
+   "plugin": "web",
+   "description": "Approve an exact build packet: /buildapprove ID CODE"
+  },
+  {
+   "name": "buildcancel",
+   "plugin": "web",
+   "description": "Stop a build: /buildcancel ID"
+  },
+  {
+   "name": "buildfrom",
+   "plugin": "web",
+   "description": "Start the build a coding packet describes: /buildfrom SLUG (the BUILD.md the Composer saved)"
+  },
+  {
+   "name": "buildlog",
+   "plugin": "web",
+   "description": "Recent progress of a build: /buildlog ID"
+  },
+  {
+   "name": "buildnote",
+   "plugin": "web",
+   "description": "Steer a running build or answer its question: /buildnote ID your message"
+  },
+  {
+   "name": "buildreview",
+   "plugin": "web",
+   "description": "Re-show a pending build packet: /buildreview ID"
+  },
+  {
+   "name": "buildstatus",
+   "plugin": "web",
+   "description": "Builders and recent builds: /buildstatus [ID]"
+  },
+  {
    "name": "calapprove",
    "plugin": "mail",
    "description": "Approve the exact calendar change from its Telegram review."
@@ -753,6 +788,16 @@
    "description": "Talk to the PROCURATOR-X agent (its own conversation; it shares decisions with this chat): /x <message>"
   },
   {
+   "name": "xconfirm",
+   "plugin": "web",
+   "description": "Apply a proposed change from a conversation: /xconfirm OP CODE (the line in the CHANGE REVIEW)"
+  },
+  {
+   "name": "xproposals",
+   "plugin": "web",
+   "description": "Changes proposed in conversations, and their state: /xproposals [RUN]"
+  },
+  {
    "name": "xrun",
    "plugin": "web",
    "description": "Talk to one Master Run's own conversation: /xrun ID <message>"
@@ -801,6 +846,18 @@
   },
   {
    "name": "assistant_reminder",
+   "plugin": "web"
+  },
+  {
+   "name": "build_cancel",
+   "plugin": "web"
+  },
+  {
+   "name": "build_prepare",
+   "plugin": "web"
+  },
+  {
+   "name": "build_status",
    "plugin": "web"
   },
   {
@@ -1457,6 +1514,10 @@
   },
   {
    "name": "project_sources",
+   "plugin": "web"
+  },
+  {
+   "name": "run_change_propose",
    "plugin": "web"
   },
   {

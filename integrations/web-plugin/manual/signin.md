@@ -3,23 +3,19 @@ id: signin
 title: Sign-ins and the vault: passwords, codes, Face ID, taking over
 audience: both
 status: partly proven
-keywords: [sign in, login, log in, password, vault, face id, passkey, code, verification code, one-time code, 2fa, okta, takeover, signed out, saved login, continue with google, continue as, account box, captcha, bot check, press and hold, human check, webtakeover, siteconnect, picture, marks, move a mark, vaultroute, approval page]
-commands: [/siteconnect, /siteready, /sitedisconnect, /sitelogins, /siteauto, /homesignin, /homeready, /webtakeover, /vaultroute]
+keywords: [sign in, login, log in, password, vault, face id, passkey, code, verification code, one-time code, 2fa, okta, takeover, signed out, saved login, continue with google, continue as, account box, captcha, bot check, press and hold, human check, webtakeover, siteconnect]
+commands: [/siteconnect, /siteready, /sitedisconnect, /sitelogins, /siteauto, /homesignin, /homeready, /webtakeover]
 tools: [web_vault_signin, web_continue_as, web_vault_logins, web_vault_extra, web_send_signin_link, web_send_takeover_link, web_home_signin]
 since: 0.20.0
 ---
 ## The vault (your default way in)
 - Your logins are kept sealed in the vault. When a site asks you to sign in, the assistant calls the vault; **you approve on your phone with Face ID**; the vault opens the login on your machine and types it key by key into the site's own page.
 - The model never sees the password. The vault types only on the address saved with the login.
-- **You approve on a picture (0.60.0, browser program 1.9.9).** The approval page shows the website as it is on your computer, with numbered places: your user ID, your password, the button. A model marked them by looking at the page, so it does not matter how the site is built. A place is wrong? **Tap Move, then tap the right spot.** Your marks win. Read the address in large letters, then approve with Face ID: it covers that address, that picture and those places. If the page changed since the picture, nothing is typed and you get a new one.
-- **The next screen of the same sign-in** (the password after the user ID) shows by itself on the page you already have open; one tap goes on. An address that is new to the sign-in asks for Face ID again. A code from the site goes into the same page.
-- **Another box** the form needs (a school, a company code) shows as a field on the approval page; you type it there.
-- **A box that would show your password as plain text** is named, and nothing is typed until you tick that you want it.
-- `/vaultroute` says which way is used. `/vaultroute classic` goes back to the way before 0.60, where the vault reads the form itself. A computer with an older browser program, passkey logins and Google logins use that way too.
+- **You approve on a picture of the page (0.60.0):** `/manual vault-picture`.
 - **A saved sign-in link that has died** (sites change them) is only where the vault starts (worker 1.9.6): next come the link without its ending, then the site's home page and its own Sign In button. If that fails too, have the assistant open the sign-in page and say **"sign in on this page"**: the vault loads nothing and asks for your Face ID as always.
 - **An address not saved with the login** is refused. Add it to the login (Vault page), or switch on *any address* at that computer: `vault-any-address on` (off by default). The card then names the address in red. Read it first: a look-alike would get the real password.
 - Extra fields some sites ask for (an institution, a company code) are saved per login.
-- **Spanish sign-in pages** go by the same rules (browser worker 1.9.2 or newer; on a picture the language does not matter). Not yet proven on many real sites: when one stops, finish it with /webtakeover.
+- **Spanish sign-in pages** go by the same rules (browser worker 1.9.2 or newer). When one stops, finish it with /webtakeover.
 - **The vault owns only the password.** Whatever the site asks after it (where to send a code, the code itself, "trust this device", "stay signed in?", a security question) the assistant finishes with you in the chat, on every site: it tells you what the site asks, presses the site's own buttons and types the code you send it. No approval card is needed for those steps, and it works with the ordinary browser tools too (0.56.1).
 - It does this only on a screen of the sign-in you approved, for up to two hours. It never types into a password box, never touches a human check, never presses anything that orders, pays, enrolls or changes the account.
 - If you ask for the same sign-in again while its verification screen is still showing, you are not asked to approve again: the first one is picked up.

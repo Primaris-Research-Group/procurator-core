@@ -201,7 +201,7 @@ class TheScreenFallsBackAndNeverKeepsAWeakVerdict(Watch):
         self.assertEqual((seen, self.calls['openai']), ([True, False], 1))      # the portal's text never went to the other provider
         import inspect, broker as broker_mod
         calls = [l for l in inspect.getsource(broker_mod).splitlines() if 'self.guard.screen(' in l and 'Events(' not in l]
-        self.assertEqual(len(calls), 6)                                          # 0.59.14: the first "Continue as" on a website too; 0.59.23: a position press that commits, and a step that runs on the owner's word
+        self.assertEqual(len(calls), 7)                                          # 0.60.0: a gesture or a press at a place on a picture; 0.59.14: the first "Continue as" on a website too; 0.59.23: a position press that commits, and a step that runs on the owner's word
         self.assertTrue(all('fallback=not self.health_session(s)' in l for l in calls))    # every browser call site decides by the session
 
     def test_a_verdict_made_without_a_model_is_asked_again_after_ten_minutes(self):
