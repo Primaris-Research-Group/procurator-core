@@ -34,3 +34,4 @@
 - 2026-12-31 16:11  Rigor pass 2: 2 finding(s), back to cycles: Correct or remove 7 adversarial tests judged wrong; Make 3 adversarial tests pass: …s_counting_retired_runs_does_not_break_the_suite; test_a_change_to_the_scrub_on_the_search_path_changes_a_digest; …ry_does_not_report_that_
 - 2026-12-31 16:19  Cycle 14 (r7): kept, objective done. Checks 4/4. I corrected six of the seven tests and removed one, changing only `integrations/web/test_learning_m0_rigor.py`. The reasons below are my own reading.
 - 2026-12-31 16:28  Cycle 15 (r8): kept, objective done. Checks 4/4. All three failing tests now pass, and so do all four goal checks, the 79 tests in the four `test_learning_m0*` files and the repository's test command (817 tests, 2 skipped).
+- 2026-12-31 16:28  Every goal check passes and no objective is open: rigor pass 1 starts.
