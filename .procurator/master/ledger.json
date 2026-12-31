@@ -1,8 +1,8 @@
 {
  "run": "fbd2ddff50be305d",
- "phase": "cycles",
+ "phase": "rigor",
  "cycle": 24,
- "kept": "32a791642415dd3d8df8b9c0369cddb6e2cd7d1d",
+ "kept": "9acd3e5978d6ca6a0696fafb7b0e8f2016262d8b",
  "discarded": 12,
  "clean_passes": 0,
  "goals": [
@@ -195,13 +195,12 @@
    "id": "r11",
    "goals": [],
    "depends": [],
-   "status": "parked",
+   "status": "done",
    "attempts": 3,
    "source": "rigor",
    "title": "Review: The rollback list (lines 125-129) names learning_baseline.py, three test files and docs/learning/, but not integrations/",
    "detail": "docs/learning/M0.md: The rollback list (lines 125-129) names learning_baseline.py, three test files and docs/learning/, but not integrations/web/test_learning_m0_rigor.py, which this change also ships. Anyone using the delete list is left with a test module that does `import learning_baseline` at the top. It then fails with an ImportError in CI and in the blocking server check A13. The repeat command on line 107 omits the same file. g4 requires a working rollback, so add the file in both places.",
-   "last_reason": "no change",
-   "question": "Tried 3 times without a change that passes the checks. Last reason: no change. How should I go about it?"
+   "accepted": true
   },
   {
    "id": "r12",
