@@ -256,6 +256,7 @@ export function registerWeb(api,call=broker){
   if(r.status==='verification_pending')return {text:`Pressed, but the page was slow to show the result (action ${r.id}). I’m reading it now and will tell you; nothing will be pressed again.`};
   if(r.status==='stale')return {text:`The page changed before execution, so the action was not performed. Action ${r.id}. Ask for a fresh review.`};
   if(r.status==='left_site')return {text:`Action ${r.id}: the link leads to ${r.left_site?.host||'another website'}; nothing was done there. ${r.left_site?.next||''}`};
+  if(r.status==='fields_incomplete'&&r.result?.reason==='choice_not_registered')return {text:`Action ${r.id}: the box did not take the tick and is as it was; nothing after it was pressed. I’m looking at the page and will tell you.`};   // 0.60.1
   if(r.status==='fields_incomplete')return {text:`Action ${r.id}: only some fields were filled (the page reloaded midway); nothing was clicked or submitted. Ask me to re-read the page and finish the missing fields.`};
   if(r.status==='not_dispatched'){
    const why={page_changed:'the page changed after the review',ambiguous_control:'the button could no longer be identified uniquely',control_not_clickable:'the button was hidden or covered on the page',choice_not_registered:'the site did not register the choice',manual_input_required:'this field needs your own entry (/webtakeover)'}[r.result?.reason]||'the browser could not perform it';

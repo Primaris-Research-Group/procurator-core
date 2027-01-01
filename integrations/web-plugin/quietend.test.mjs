@@ -54,7 +54,7 @@ test('only the owner\'s chat is counted, and only a few replies are kept', () =>
 });
 test('it is registered, watches message_sent only, and a card asks for the sign', () => {
   const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
-  assert.match(read('./index.mjs'), /registerQuietEnd\(api,\{call:broker\}\)/);
+  assert.match(read('./index.mjs'), /registerQuietEnd\(api,\{call:broker,state:/);
   assert.doesNotMatch(read('./quietend.mjs'), /on\('(?:message_sending|reply_payload_sending)'/);
   assert.match(read('../web/broker.py'), /end this turn with exactly 👆 and nothing else/);
 });
@@ -100,4 +100,20 @@ test('0.59.24: a reply long after the last one, with no message of the owner bet
   clock += 11 * 60000; hooks.before_prompt_build({ runId: 'r2' }, CTX);
   await hooks.message_sent({ to: 'telegram:' + OWNER, content: OTHER, success: true, messageId: '4712' }, { channelId: 'telegram', sessionKey: KEY });
   assert.equal(calls[0][1].text, closing(undefined));
+});
+
+// 0.60.1 (Jan 1 2027): twice in one evening "I ended that reply without an answer. Please send it again." right after a browser card. The run's
+// hooks belong to one registration of the plugin and the report of a sent message may go to another, which knew nothing of the card.
+test('0.60.1: two registrations share one memory of the reply', async () => {
+  const state = new QuietEnd(), calls = [], call = async (...a) => { calls.push(a); return { ok: true }; }, one = {}, two = {};
+  registerQuietEnd({ on: (n, f) => { one[n] = f; } }, { state, call }); registerQuietEnd({ on: (n, f) => { two[n] = f; } }, { state, call });
+  one.before_dispatch({ content: 'yes, sign online' }, CTX); one.before_prompt_build({ runId: 'r1' }, CTX); one.after_tool_call({ toolName: 'web_browser_review', result: card }, CTX);
+  await two.message_sent({ to: 'telegram:' + OWNER, content: LINE, success: true, messageId: '4711' }, { channelId: 'telegram', conversationId: OWNER });   // and it names no session
+  assert.deepEqual(calls, [['chat_line', { message_id: '4711' }, true]]);
+  const index = fs.readFileSync(new URL('./index.mjs', import.meta.url), 'utf8'); assert.match(index, /Symbol\.for\('procurator\.quietend'\)/);
+});
+test('0.60.1: nothing is known of the reply: a bare sign goes, and for the gateway\'s line the broker, which sent the card, decides', async () => {
+  const r = rig(); await r.sent(SIGN); assert.deepEqual(r.calls[0], ['chat_line', { message_id: '4711' }, true]);
+  await r.sent(LINE); assert.deepEqual(r.calls[1], ['chat_line', { message_id: '4711', text: closing(undefined), unless_card: true }, true]);
+  const w = rig(); w.start(); w.tool('web_read', { content: [] }); await w.sent(SIGN); assert.match(w.calls[0][1].text, /What ran: 1 page read/, 'a reply that read and sent nothing still says so');
 });

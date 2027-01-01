@@ -6,7 +6,7 @@ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Obje
 const VOLATILE=['new_refs','site_login_status','site_login_guidance','scrolled','text_more','visible_text','text_find','panels','overlays','driver','dialog_open','light_read','pending','chrome_box','cookie_banner','chrome_ask'];   // 0.45.8: light_read; 0.48.0: pending; 0.50.0: chrome_box
 // 0.37.0: what covers a control changes as the page moves; it is shown to the model and never part of an approval.
 const CONTROL_VOLATILE=['covered_by','options_count'];   // options_count: how many choices an open list shows right now
-const DRIVER_VERSION='0.53.0';   // 0.53.0 (web 0.60.0, Dec 31): the picture, marks on it and the gestures (PROTO_HANDS, HANDS). Earlier: 0.52.0 (web 0.59.24, Dec 30): the wide read (PROTO_WIDE): every control of a long page goes to the server, the classic 120 first. Earlier:   // 0.51.1 (web 0.59.23, Dec 30): a button with no words says its picture and its row, bare icons pressed by script are listed, an approved press never lands on another row, the site's question about an approved removal is answered OK. Earlier:   // 0.51.0 (web 0.59.15, Dec 27): a downloaded file, or a PDF open in a tab, is handed to the server for the owner's library (download_to, save_file); Chrome's own permission boxes are reported and answered (see watchAsks). Earlier:   // 0.50.0 (web 0.59.14, Dec 27): Chrome's own account box ("Continue as NAME") is read and pressed (see chromeBox), an amount in a site's box no longer answers it Cancel. Earlier:   // 0.49.0 (web 0.59.6, Dec 25): what a page handles with a script is listed too (scripted), a text the model asks for gets a ref (text_target), the point probe reads the element's own text and gives its size. Earlier:   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
+const DRIVER_VERSION='0.53.1';   // 0.53.1 (web 0.60.1, Jan 1): a tick is pressed on its box, never on a link in its words, and read back (CHOICE_SPOT, pressChoice). 0.53.0 (web 0.60.0, Dec 31): the picture, marks on it and the gestures (PROTO_HANDS, HANDS). Earlier: 0.52.0 (web 0.59.24, Dec 30): the wide read (PROTO_WIDE): every control of a long page goes to the server, the classic 120 first. Earlier:   // 0.51.1 (web 0.59.23, Dec 30): a button with no words says its picture and its row, bare icons pressed by script are listed, an approved press never lands on another row, the site's question about an approved removal is answered OK. Earlier:   // 0.51.0 (web 0.59.15, Dec 27): a downloaded file, or a PDF open in a tab, is handed to the server for the owner's library (download_to, save_file); Chrome's own permission boxes are reported and answered (see watchAsks). Earlier:   // 0.50.0 (web 0.59.14, Dec 27): Chrome's own account box ("Continue as NAME") is read and pressed (see chromeBox), an amount in a site's box no longer answers it Cancel. Earlier:   // 0.49.0 (web 0.59.6, Dec 25): what a page handles with a script is listed too (scripted), a text the model asks for gets a ref (text_target), the point probe reads the element's own text and gives its size. Earlier:   // 0.48.1 (web 0.59.2, Dec 23): the Outlook reader reads Spanish pages, says whose mailbox it is, refuses another one than expected, and keeps to a second account's own folders. 0.48.0 (web 0.59.0, Dec 22): the speed sprint, S1 to S5 (a control past the first 120 on a long page is pressed; a click on a control the page had just drawn again; shorter fixed waits; a same-site tab settled in 0.3 s). 0.47.1 (web 0.57.3, Dec 11): a downloaded file is read (PDF or text) and kept in Downloads. 0.47.0 (web 0.57.3, Dec 11): the site's own "Are you sure?" boxes (JavaScript dialogs) are answered by rule and reported
 // The broker says which reading features it understands (proto). Everything added since 0.36.0 is sent only when asked
 // for, so a newer driver on a home machine keeps working with an older server, and the other way round.
 const PROTO_EXTRAS=37;
@@ -1874,6 +1874,71 @@ const SAFE_POINT=e=>{
   }
   return null;
 };
+// 0.53.1 (web 0.60.1, Jan 1 2027, an insurer's e-signature page): "I have read and agree to the <link>Consent for …</link>". The real box was
+// hidden, so its label was pressed, in the middle, as any element is; the middle was the link. The consent document opened, the box stayed
+// empty, and the step said done. A tick is now pressed where a person presses it: on the box, on the square the page draws for it, or on its
+// plain words; never on a link or a button inside them. Runs INSIDE THE BROWSER. {el,x,y}: where; {reach:'keys'}: nothing but links to press
+// on, so the keyboard; {reach:'covered'}: something else lies over it.
+const CHOICE_SPOT=e=>{
+  const LIVE='a[href],button,input,select,textarea,summary,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="combobox"],[onclick]';
+  const native=e.matches('input[type="checkbox"],input[type="radio"]'),labels=native?[...(e.labels||[])]:[],up=n=>n.parentElement||(n.getRootNode&&n.getRootNode().host)||null;
+  const deep=(x,y)=>{let h=document.elementFromPoint(x,y);while(h&&h.shadowRoot){const inner=h.shadowRoot.elementFromPoint(x,y);if(!inner||inner===h)break;h=inner;}return h;};
+  let inside=false,seen=false;
+  const at=(x,y)=>{
+    if(!(x>=0&&y>=0&&x<innerWidth&&y<innerHeight))return null;
+    const h=deep(x,y);if(!h)return null;seen=true;let link=false;
+    for(let c=h,d=0;c&&d<60;c=up(c),d++){if(c===e||labels.includes(c)){if(link){inside=true;return null;}return c;}if(c.nodeType===1&&c.matches(LIVE))link=true;}
+    return null;
+  };
+  const pts=[],own=e.getBoundingClientRect();
+  if(native&&own.width>=6&&own.height>=6)pts.push([own.left+own.width/2,own.top+own.height/2]);
+  for(const b of native?labels:[e]){
+    const r=b.getBoundingClientRect();if(!(r.width>0&&r.height>0))continue;
+    let k=0;for(const c of b.querySelectorAll('*')){if(++k>80)break;const q=c.getBoundingClientRect();
+      if(q.width>=8&&q.height>=8&&q.width<=60&&q.height<=48&&!(c.textContent||'').trim())pts.push([q.left+q.width/2,q.top+q.height/2]);}      // the square, where it is an element
+    const first=b.getClientRects()[0]||r;
+    pts.push([r.left+Math.min(10,r.width/2),r.top+r.height/2],[first.left+Math.min(10,first.width/2),first.top+Math.min(10,first.height/2)]);   // … or is painted at the start of the line
+    const tw=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let n,w=0;
+    while((n=tw.nextNode())&&w<40){w++;if(!n.nodeValue.trim())continue;const g=document.createRange();g.selectNodeContents(n);
+      for(const q of g.getClientRects())if(q.width>4&&q.height>4){pts.push([q.left+Math.min(q.width/2,24),q.top+q.height/2]);break;}}
+    pts.push([r.left+r.width/2,r.top+r.height/2]);
+  }
+  for(const [x,y] of pts){const el=at(x,y);if(!el)continue;const r=el.getBoundingClientRect();
+    return {el,x:Math.max(0,Math.round(x-r.left-el.clientLeft)),y:Math.max(0,Math.round(y-r.top-el.clientTop))};}
+  if(!inside)for(let c=up(e),d=0;c&&d<3;c=up(c),d++){const r=c.getBoundingClientRect(),h=r.width>0&&r.height>0?deep(r.left+Math.min(r.width/2,200),r.top+r.height/2):null;if(h){seen=true;if(c!==document.body&&c!==document.documentElement&&c.contains(h)){inside=true;break;}}}
+  return {reach:inside?'keys':seen?'covered':'away'};
+};
+// Whether a choice is set: true, false, or null where the page does not say.
+const CHOICE_STATE=e=>{
+  if(!e.isConnected)return null;
+  if(e.matches('input[type="checkbox"],input[type="radio"]'))return e.checked===true;
+  const own=e.getAttribute('aria-checked');if(own!==null)return own==='true'?true:own==='false'?false:null;
+  const box=e.querySelector('input[type="checkbox"],input[type="radio"]');return box?box.checked===true:null;
+};
+const TICK_ROLE=/^(?:checkbox|radio|menuitemradio|menuitemcheckbox|switch)$/;
+// One press of a choice, by mouse or, where only a link could be pressed, by the keyboard. Returns false when this element is not for it (the
+// caller goes the older way). effect() is called right before the first input; an error before it means nothing was pressed.
+async function pressChoice(page,loc,native,effect){
+  const find=async()=>{const h=await loc.evaluateHandle(CHOICE_SPOT),el=(await h.getProperty('el')).asElement(),v=await h.evaluate(s=>({x:s.x,y:s.y,reach:s.reach||''}));return {...v,el};};
+  let spot=await find();
+  if(!spot.el){   // out of view, or in a list that scrolls
+    await loc.evaluate(e=>((e.labels&&e.labels[0])||e).scrollIntoView({block:'center',inline:'nearest'})).catch(()=>{});await page.waitForTimeout(120);spot=await find();}
+  if(spot.el){
+    const position={x:spot.x,y:spot.y};
+    await spot.el.click({trial:true,position,timeout:6000});
+    effect();await spot.el.click({position,timeout:15000});return true;
+  }
+  if(!native)return false;
+  if(spot.reach==='covered')throw new Error('Choice is covered: another element intercepts pointer events at every point of it');
+  const focused=await loc.evaluate(e=>{e.focus({preventScroll:true});let a=e.ownerDocument.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a===e;}).catch(()=>false);
+  effect();
+  if(focused)await loc.press('Space',{timeout:8000});else await loc.evaluate(e=>e.click());      // a box that cannot take the keyboard either (display:none)
+  return true;
+}
+// The state after a press: the page has up to 1.5 s to show it. null: it does not say.
+async function choiceAfter(page,loc,was){
+  for(const end=Date.now()+1500;;){const now=await loc.evaluate(CHOICE_STATE).catch(()=>null);if(now===null||now!==was||Date.now()>end)return now;await page.waitForTimeout(100);}
+}
 async function handleFor(page,control){
   const sid=control&&control.stable_id;
   if(sid===undefined||sid===null||sid==='')throw new Error('Missing reviewed control');
@@ -4585,7 +4650,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
       // 0.57.3 (B9): the download itself is kept, so its file can be read after the step (readDownloads).
       const onDownload=d=>{try{downloads.push(String(d.suggestedFilename()||'').slice(0,120));dlFiles.push(d);}catch{}};
       page.on('download',onDownload);context.on('page',p=>{try{p.on('download',onDownload);}catch{}});
-      phase('action');var fills=[],stepsDone=0,lastEffect=Date.now(),clicked=false;trackPage(page);
+      phase('action');var fills=[],ticks=[],tickMissed=false,stepsDone=0,lastEffect=Date.now(),clicked=false;trackPage(page);
       // 0.53.0: every mark of this action is checked against its picture before the first thing is done. A place that changed: nothing is
       // pressed or typed, and the server says so.
       const MK=st=>[st.at,st.to&&st.to.at].filter(Boolean),marks=input.steps.flatMap(MK);var gesture={},chooserOpened=0;
@@ -4799,33 +4864,49 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
             let target=loc;
             const nativeChoice=live.tag==='input'&&['radio','checkbox'].includes(live.type);
             const customChoice=CHOICE_ROLE.test(live.role||'');
-            try{await loc.click({trial:true,timeout:6000});}
-            catch(error){
-              // Styled radios/checkboxes hide the real input behind its label (observed on
-              // CVS time slots). Click that label, the way a person does. A custom choice has no
-              // label and no input: click the layer that actually takes the click (0.38.5).
-              if(!nativeChoice&&!customChoice)throw error;
-              const handle=await loc.evaluateHandle(e=>{
-                const lab=(e.labels&&e.labels[0])||e.closest('label')||(e.id&&document.querySelector('label[for="'+CSS.escape(e.id)+'"]'));
-                if(lab)return lab;
-                return e.closest('button,[role="button"],label,[role="radio"],[role="checkbox"],[role="menuitemradio"],[role="option"],li,[tabindex]')||e;
-              });
-              target=handle.asElement();
-              if(!target)throw new Error('Hidden choice has no clickable label');
-              // A custom choice may still fail the trial (its own box can be zero-sized or covered by the
-              // styled layer it controls); the real click and the DOM fallback below settle whether it worked.
-              try{await target.click({trial:true,timeout:6000});}catch(again){if(!customChoice)throw again;}
+            const tick=nativeChoice||TICK_ROLE.test(live.role||''),was=tick?await loc.evaluate(CHOICE_STATE).catch(()=>null):null;
+            let pressed=false;
+            if(tick){
+              // 0.53.1: on the box or its plain words, never on a link inside them
+              const before=effects;
+              try{pressed=await pressChoice(page,loc,nativeChoice,effect);}
+              catch(clickError){if(effects>before&&REBUILT.test(String(clickError?.message||'')))withdraw('detached_before_click');throw clickError;}
             }
-            effect();
-            try{await target.click({timeout:15000});}
-            catch(clickError){
-              // 0.48.0 (web 0.59.0, speed S4; batch S s2 on the Mac, 5 of 6 fast cases ended "unconfirmed"): the page drew the control
-              // again between the driver finding it and clicking it. Playwright refuses a click on an element that has left the page
-              // before any input reaches it ("not attached to the DOM"), so nothing was pressed: the effect is taken back and the step
-              // reads the page again and tries once more (retryRebuilt), or ends not dispatched. Any other failure stays as it was.
-              if(REBUILT.test(String(clickError?.message||''))){withdraw('detached_before_click');throw clickError;}
-              if(!customChoice)throw clickError;
-              await loc.dispatchEvent('click');            // last resort for a choice the page draws itself
+            if(!pressed){
+              try{await loc.click({trial:true,timeout:6000});}
+              catch(error){
+                // Styled radios/checkboxes hide the real input behind its label (observed on
+                // CVS time slots). Click that label, the way a person does. A custom choice has no
+                // label and no input: click the layer that actually takes the click (0.38.5).
+                if(!nativeChoice&&!customChoice)throw error;
+                const handle=await loc.evaluateHandle(e=>{
+                  const lab=(e.labels&&e.labels[0])||e.closest('label')||(e.id&&document.querySelector('label[for="'+CSS.escape(e.id)+'"]'));
+                  if(lab)return lab;
+                  return e.closest('button,[role="button"],label,[role="radio"],[role="checkbox"],[role="menuitemradio"],[role="option"],li,[tabindex]')||e;
+                });
+                target=handle.asElement();
+                if(!target)throw new Error('Hidden choice has no clickable label');
+                // A custom choice may still fail the trial (its own box can be zero-sized or covered by the
+                // styled layer it controls); the real click and the DOM fallback below settle whether it worked.
+                try{await target.click({trial:true,timeout:6000});}catch(again){if(!customChoice)throw again;}
+              }
+              effect();
+              try{await target.click({timeout:15000});}
+              catch(clickError){
+                // 0.48.0 (web 0.59.0, speed S4; batch S s2 on the Mac, 5 of 6 fast cases ended "unconfirmed"): the page drew the control
+                // again between the driver finding it and clicking it. Playwright refuses a click on an element that has left the page
+                // before any input reaches it ("not attached to the DOM"), so nothing was pressed: the effect is taken back and the step
+                // reads the page again and tries once more (retryRebuilt), or ends not dispatched. Any other failure stays as it was.
+                if(REBUILT.test(String(clickError?.message||''))){withdraw('detached_before_click');throw clickError;}
+                if(!customChoice)throw clickError;
+                await loc.dispatchEvent('click');            // last resort for a choice the page draws itself
+              }
+            }
+            // 0.53.1: a tick is read back. A box that stayed as it was is not a step that was done, and nothing after it is pressed.
+            if(was!==null&&(live.type==='checkbox'||live.role==='checkbox')){
+              const now=await choiceAfter(page,loc,was);
+              ticks.push({ref:live.ref,ok:now!==was,checked:now});
+              if(now===was){tickMissed=true;throw new Error('Tick did not register');}
             }
             if(live.tag==='input'&&live.type==='radio'&&!(await loc.isChecked().catch(()=>true)))throw new Error('Radio choice did not register');
             // The custom equivalent of isChecked(): the page marks the chosen one aria-checked="true".
@@ -4907,7 +4988,7 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
     // 0.53.0: what a hover brought up, by ref, so the assistant presses it before the mouse goes anywhere else
     if(gesture.hovered)gesture.shown_by_hover=after.controls.filter(c=>!b.has(c.stable_id)).slice(0,20).map(c=>({ref:c.ref,label:String(c.label||'').slice(0,60)}));
     if(chooserOpened)gesture.file_chooser_opened=true;
-    return {ok:true,snapshot:after,progress:changes,fills,...(Object.keys(gesture).length?{gesture}:{}),...(typeof accountBox!=='undefined'&&accountBox?{account_box:accountBox}:{}),...closedTabs()};
+    return {ok:true,snapshot:after,progress:changes,fills,...(ticks.length?{ticks}:{}),...(Object.keys(gesture).length?{gesture}:{}),...(typeof accountBox!=='undefined'&&accountBox?{account_box:accountBox}:{}),...closedTabs()};
   } catch(error){if(process.env.PROCURATOR_DEBUG)console.error("DEBUG",error?.stack);
     const notDispatched=input.operation==='act'&&effects===0&&stage!=='snapshot_after';
     // Typing and dropdown choices (no clicks, no navigation) that stopped midway submitted nothing:
@@ -4918,8 +4999,10 @@ async function runOperation(input,progress=()=>{},connect=(url,options)=>chromiu
     // being typed, before its send step started: nothing was pressed, so the journal must not count the send as possibly pressed.
     const held=(typeof sendHeld!=='undefined'&&sendHeld===true)||(input.operation==='act'&&typeof sendStarted==='undefined'&&Array.isArray(input.steps)&&
       input.steps.some(x=>x.kind!=='fill'&&x.kind!=='select')&&input.steps.some(x=>x.kind==='fill'||x.kind==='select'));
-    const out={ok:false,kind:notDispatched?'not_dispatched':(fieldsOnly||held)&&effects>0&&stage==='action'?'fields_incomplete':'unconfirmed',error_stage:stage,error_type:error?.name==='TimeoutError'?'timeout':'driver_error'};
-    if(out.kind==='fields_incomplete'){out.steps_done=typeof stepsDone==='number'?stepsDone:0;out.fills=typeof fills!=='undefined'?fills:[];if(held)out.send_held=true;}
+    // 0.53.1: a tick that did not take, read back from the box: only that is missing. What came after it in the action was not pressed.
+    const missed=typeof tickMissed!=='undefined'&&tickMissed===true&&input.steps.slice(0,stepsDone).every(x=>x.kind==='fill'||x.kind==='select'||(x.kind==='click'&&(x.control?.type==='checkbox'||x.control?.role==='checkbox')));
+    const out={ok:false,kind:notDispatched?'not_dispatched':missed||((fieldsOnly||held)&&effects>0&&stage==='action')?'fields_incomplete':'unconfirmed',error_stage:stage,error_type:error?.name==='TimeoutError'?'timeout':'driver_error'};
+    if(out.kind==='fields_incomplete'){out.steps_done=typeof stepsDone==='number'?stepsDone:0;out.fills=typeof fills!=='undefined'?fills:[];if(held||missed)out.send_held=true;if(missed)out.ticks=ticks;}
     if(input.operation==='act'){
       const m=String(error?.message||'');
       out.reason=/Control changed|Slider did not|not attached to the DOM|Element is not attached|Execution context was destroyed|detached/i.test(m)?'page_changed':/ambiguous/i.test(m)?'ambiguous_control':/no clickable label|not visible|intercepts pointer|outside of the viewport|not stable|Timeout/i.test(m)?'control_not_clickable':/did not register/.test(m)?'choice_not_registered':/Manual input/.test(m)?'manual_input_required':'driver_error';
@@ -5052,4 +5135,4 @@ else if(require.main===module){
 // 0.38.6: exported for runner.scope.test.cjs, which asks each for its own source and proves it names no
 // module constant. A function sent to the browser cannot see Node scope; 0.38.5 shipped one that did.
 const BROWSER_SIDE={OUTLOOK_ROWS,OUTLOOK_STATE,OUTLOOK_SCROLL,OUTLOOK_POINT,OUTLOOK_UNFOLD,OUTLOOK_MESSAGE,DOM_QUIET,PAGE_TEXT,PANELS,PANEL_BY_ID,PANEL_INFO,PANEL_OP,PDF_BYTES,RESOLVE,SCROLLER,SCROLL_PARENT,SERIALIZE,SHOW_MATCH,VISIBLE_TEXT};
-module.exports={SAFE_POINT,pageWait,trackPage,quiet,PROTO_PENDING,liveControl,watchDialogs,dialogRule,DIALOG_OTHER_ACTION,PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};
+module.exports={SAFE_POINT,CHOICE_SPOT,CHOICE_STATE,pageWait,trackPage,quiet,PROTO_PENDING,liveControl,watchDialogs,dialogRule,DIALOG_OTHER_ACTION,PLATFORMS,platformOf,scriptFault,errorDetail,pageAnswers,busyFor,tidyWorlds,neverPolicy,guardNever,inScope,siteScope,TAB_MAX,SIGNIN_HOST,wellFormed,WELL_FORMED,callPageTool,KEYS,GRID,gridView,allowOutlookStandIn,OUTLOOK_HOST,OUTLOOK_FOLDERS,outlookTool,retryRebuilt,WATCHDOG_MS,BROWSER_SIDE,CHOICE_ROLE,RADIO_ROLE,projectChats,scrollPage,mergeText,linesLost,findInText,findSource,DRIVER_VERSION,PROTO_EXTRAS,ownerState,conversationTurns,mirrorCandidates,mirrorEpoch,claudeTurns,mirrorStop,mirrorList,mirrorChat,MIRROR_OPS,libraryFiles,zipKind,inScope,settle,sameValue,captureOriginal,kindOf,digest,pageKey,snapshot,readiness,readableSnapshot,locatorFor,handleFor,findLive,calm,quiet,trackPage,fillReviewedField,run};

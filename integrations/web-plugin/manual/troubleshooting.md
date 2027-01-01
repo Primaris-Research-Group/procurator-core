@@ -45,7 +45,7 @@ Find your symptom; each row names the topic with the details (`/manual TOPIC`). 
 | Signed out / sign-in page | Session ended | "use the vault" (Face ID) or sign in at the machine | signin |
 | CAPTCHA, "press and hold", bot check | Human check | You clear it (`/webtakeover` or at the machine), then say done | signin |
 | "on the never-list" / "read only" | A bank you have not opened, or your own rule | `/sitepolicy SITE browser` | sites |
-| "fields incomplete" | An entry did not stick; nothing was sent | It retypes; if it repeats, finish by takeover | tasks |
+| "fields incomplete" | An entry or a tick did not stick; nothing was sent | It retypes; if it repeats, finish by takeover | tasks |
 | Page "did not complete" | The message says why | Ask again | browser |
 | Screenshot missing | Picture step failed | `/webshot` again (each open browser answers) | browser |
 

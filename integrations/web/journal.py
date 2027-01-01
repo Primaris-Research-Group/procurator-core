@@ -40,7 +40,15 @@ def page_key(url):
     p = urllib.parse.urlsplit(url or '')
     return p.scheme + '://' + (p.hostname or '') + p.path
 
+def tick_box(step):
+    """0.60.1 (Jan 1, an insurer's e-signature page): a click on a tick box. Whether it took is read off the box itself (driver 0.53.1), so it
+    is never an unconfirmed submission: it keeps its card where it agrees to something, and it may be pressed again."""
+    c = step.get('control') or {}
+    return step.get('kind') == 'click' and not step.get('submits') and ((c.get('tag') == 'input' and c.get('type') == 'checkbox') or c.get('role') == 'checkbox')
+
 def step_kind(step, plan):
+    if tick_box(step):
+        return 'click'
     if step.get('again') and step['kind'] in ('click', 'key'):
         return 'click'           # 0.59.20: an item out of a cart, a change in iCloud (its own card each time): never kept to one press
     if step['kind'] == 'navigate':
@@ -218,6 +226,8 @@ class Journal:
     def offer(self, scope, step, url, s, completion=''):
         """0.56.1: what before_offer finds, as data: None when the button may be offered, else {prior, verdict, detail}
         (verdict is submitted or unknown)."""
+        if tick_box(step):
+            return None
         key = idempotency_key(scope, 0, step, {'url': url})
         prior = self.prior_submit(key, idempotency_key('', 0, step, {'url': url}), (s or {}).get('id'))
         if not prior:

@@ -30,7 +30,7 @@ test('an older server gets the classic 120; proto 42 gets them first, unchanged,
   assert.equal(wide.controls_truncated,false);assert.equal(wide.navigation_truncated,false);
   assert.deepEqual(refs(wide).slice(0,120),refs(old),'the classic list is the same list');
   assert.equal(new Set(refs(wide)).size,240);assert.ok(wide.controls.some(c=>c.label==='Archive item 80'));
-  assert.equal(wide.driver,'0.53.0');   // the wide read came with 0.52.0
+  assert.equal(wide.driver,'0.53.1');   // the wide read came with 0.52.0
 });
 test('a page that fits the classic list is the same list, and says so',async t=>{
   const {read}=await lab(t,rows(20));

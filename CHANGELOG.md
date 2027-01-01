@@ -2,6 +2,17 @@
 
 All notable changes to PROCURATOR. The project was built as one owner's assistant from October 2026 and opened as a public tree at 0.30.0; earlier entries are condensed from the internal release notes.
 
+## 0.60.1 — 2027-01-01 — a tick goes on the box, and says whether it took (web 0.60.1, mail 0.9.17, voice 0.10.0, worker 1.9.9, driver 0.53.1)
+
+**Update the server, then run the installer once on each computer** (driver 0.53.1).
+
+- **A tick box with a link in its words is ticked.** "I have read and agree to the *Consent for …*": where a page hides the real box, its words were pressed in the middle, and the middle could be the link. The document opened and the box stayed empty. Now the box is pressed, or the square the page draws for it, or its plain words, never a link or a button inside them; where there is nothing else to press, the keyboard does it. The same for round choices.
+- **The box is read after the press.** One that stayed as it was is reported as such, in the chat too, and nothing after it in the same step is pressed. Before, the answer was "Done".
+- **A tick is not a submission.** It keeps its review card where it agrees to something, but it needs no PRESS AGAIN card and is never locked after two presses.
+- **"I ended that reply without an answer. Please send it again." no longer follows a card.** The plugin's memory of a reply was kept per registration, and a sent message could be reported to another one. There is one memory now, and the server that sent the card has the last word.
+
+**Not proven:** on a real e-signature page. Tried in real Chrome on made-up pages built ten ways.
+
 ## 0.60.0 — 2026-12-31 — the assistant sees the page and uses its hands, and a vault sign-in is approved on a picture (web 0.60.0, mail 0.9.17, voice 0.10.0, worker 1.9.9, driver 0.53.0)
 
 **Update the server, then run the installer once on each computer** (browser program 1.9.9, driver 0.53.0). A server on 0.60.0 with an older computer keeps working the old way there and says so.

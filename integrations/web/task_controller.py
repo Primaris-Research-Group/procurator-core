@@ -661,7 +661,9 @@ class Tasks:
             extra['validate']=('Nothing visible changed after this step. Re-read the snapshot; if the control is wrong, pick another; do not repeat the same action.' if not progress.get('changed')
                 else 'State in one sentence what changed and whether the goal for this step succeeded before the next step.')
             if progress.get('field_errors'):extra['validate']+=' The site flags field errors: '+'; '.join(e['label']+': '+e['error'] for e in progress['field_errors'])
-        if status=='fields_incomplete':
+        if status=='fields_incomplete' and out.get('reason')=='choice_not_registered':   # 0.60.1: a tick read back from its box
+            extra['recover']='A tick box did not change when it was pressed; nothing after it was pressed. Look at the page (web_see) for what it waits for, then press it again with a new request ID.'
+        elif status=='fields_incomplete':
             extra['recover']=('Only typing and dropdown choices ran (%d of the steps finished) and nothing was clicked or submitted; the page probably '
                 'reloaded itself after a choice. Take a fresh snapshot, check which fields already hold the owner\'s values, and redo only the '
                 'missing or wrong ones with a new request ID. Do not ask the owner to fix it unless the same field fails again.')%int(out.get('steps_done') or 0)

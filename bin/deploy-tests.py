@@ -1333,7 +1333,7 @@ def section_b():
         at = lambda rel: open(os.path.join(BASE, rel), encoding='utf-8').read()
         eyes, point, tool, driver, vd = at('integrations/web/eyes.py'), at('integrations/web/signin_point.py'), at('integrations/web-plugin/eyes.mjs'), at('integrations/web-plugin/runner.cjs'), at('integrations/browser-worker/point_vault.cjs')
         expect("'web_see'" in tool and 'seeContent' in tool and 'DRIVER = (0, 53, 0)' in eyes, 'the assistant cannot see a page on this server')
-        expect('/* hands:begin' in driver and "DRIVER_VERSION='0.53.0'" in driver.replace(' ', ''), 'the cloud browser on this server has an older driver')
+        expect('/* hands:begin' in driver and re.search(r"DRIVER_VERSION='0\.(?:5[3-9]|[6-9]\d)\.\d+'", driver.replace(' ', '')), 'the cloud browser on this server has an older driver')
         expect('procurator-vault-point' in point and 'procurator-vault-point' in at('integrations/browser-worker/vault_machine.py') and 'async function fill(' in vd, 'the vault cannot sign in on a picture')
         c = json.load(open(os.path.join(BASE, 'state/openclaw.json')))
         expect('web_see' in set((c.get('tools') or {}).get('alsoAllow') or []), 'the gateway does not allow web_see: run the installer\'s settings step again')

@@ -47,7 +47,7 @@ export function wakeText(e) {
       'Otherwise tell him in one or two lines what happened. Never press it again on your own; if the status is ' +
       '"uncertain", say what the page shows now and go on with the rest of the request; nothing is held up and he has nothing to type. ' +
       'Only if he then asks for it to be pressed again, prepare the same step with repeat_of set to that action id: he gets a PRESS AGAIN card ' +
-      'and decides. If "stale" or "not_dispatched", nothing was pressed and you may ask for a fresh review.';
+      'and decides. If "stale" or "not_dispatched", nothing was pressed and you may ask for a fresh review. If a tick box did not change, look at the page (web_see) and prepare the step again: a tick is not a submission.';
   }
   if (e.kind === 'vault') {
     const head = `VAULT SIGN-IN RESULT (The owner approved it on his phone; this is PROCURATOR, not a message he typed): ${clean(e.label || e.site)}` +

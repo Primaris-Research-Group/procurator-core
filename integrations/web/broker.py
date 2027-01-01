@@ -29,6 +29,7 @@ from site_logins import SiteLogins,looks_signed_out,in_scope,site_domain,browse_
 import site_policy
 import continue_as
 import icloud_web as ICW
+from journal import tick_box   # 0.60.1
 
 BASE=Path('/opt/procurator')
 # 0.38.6 (machine battery P0): overridable so a test rig can stand the broker up in a temp directory.
@@ -419,6 +420,7 @@ IDENTITY=('tag','type','role','name','id','label','href','form_action')
 REVIEW_IDENTITY=('tag','type','role','label','href','form_action')
 CODE_VALUE=re.compile(r'^(?:\d{1,12}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{24,40})$',re.I)   # 0.58.2 (H4)
 TOKEN_FIELD=re.compile(r'csrf|token|nonce|authenticity|_method|utf8|state|session|viewstate|eventvalidation|captcha',re.I)
+CARD_ANSWERS_S=180   # 0.60.1: a line without words this soon after a card is taken out of the chat (chat_line)
 CARD_SENT_REPLY=('The card is in the owner\'s chat now and says what he needs. In his chat, end this turn with exactly 👆 and nothing else '
                  '(PROCURATOR takes the sign away again; NO_REPLY or no words, to a message of his, makes the chat show an error line). Write one '
                  'short line instead only for something the card does not say (never that it waits for him: he may already have approved it). '
@@ -1714,6 +1716,17 @@ class Broker:
         if any(isinstance(f,dict) and f.get('ref')=='mark' and f.get('unreadable') for f in result.get('fills') or []):notes.append('Nothing appeared at the mark after typing: the place may not be a box. Call web_see and look before typing again.')
         elif any(isinstance(f,dict) and f.get('seen_on_picture') for f in result.get('fills') or []):notes.append('The page draws this box itself, so the text could not be read back: look at the new picture to check it.')
         if notes:result['note']=((result.get('note') or '')+' '+' '.join(notes)).strip()
+    @staticmethod
+    def tick_note(result,plan):
+        """0.60.1: what a tick box holds after it was pressed, read from the box itself (driver 0.53.1)."""
+        names={(st.get('control') or {}).get('ref') or st.get('ref'):space((st.get('control') or {}).get('label'))[:80] for st in plan.get('steps') or []};notes=[]
+        for t in result.get('ticks') or []:
+            if not isinstance(t,dict):continue
+            what='"'+(names.get(t.get('ref')) or 'the box')+'"';now='ticked' if t.get('checked') else 'empty'
+            notes.append(what+' is '+now+' now.' if t.get('ok') and isinstance(t.get('checked'),bool) else '' if t.get('ok') else
+                what+' did not change: it is still '+now+'. Nothing after it was pressed. Look at the page (web_see) for what it waits for, then prepare it again; it is not a submission, so it may be pressed again.')
+        notes=[n for n in notes if n]
+        if notes:result['note']=((result.get('note') or '')+' '+' '.join(notes)).strip()
     def perform(self,p,approved=False,grant=None):
         """Private effect runner: callers must establish native or task authority first.
         approved=True only from the owner's /webapprove of this exact review (execute)."""
@@ -1781,6 +1794,7 @@ class Broker:
                 result['note']=('The page stopped answering while this step ran. It may or may not have gone through: do NOT repeat it; read the page again in about a minute and go by what it shows. ' if sent
                     else 'Nothing was pressed or typed: ')+self.busy_text(result)+'.'
             self.hand_note(result)   # 0.60.0
+            self.tick_note(result,plan)   # 0.60.1
             if result.get('ok'):status='completed'
             elif result.get('kind')=='stale':status='stale'
             elif result.get('kind')=='verification_pending' and result.get('action_dispatched'):status='verification_pending'
@@ -1842,7 +1856,7 @@ class Broker:
             except Exception:pass
         # Phase 3: after a final/commit press, the vision check reads whether it went through and any confirmation number.
         auto_look=None
-        if status in ('completed','verification_pending') and any((st.get('target_class') or {}).get('class') in ('final','commit') and st.get('kind')!='account_box' for st in plan['steps']):
+        if status in ('completed','verification_pending') and any((st.get('target_class') or {}).get('class') in ('final','commit') and st.get('kind')!='account_box' and not tick_box(st) for st in plan['steps']):   # 0.60.1: a tick submits nothing
             try:
                 auto_look=self.look.look(self.session(s['id']),'Did the submission or order go through? Quote the confirmation or reference number and any error shown.',p.get('task_id') or s['id'],auto=True)
                 if auto_look.get('look_id'):self.event(p.get('task_id'),'look',{'auto':True,'why':'after_submit','confirmation':auto_look.get('confirmation_number')})
@@ -2379,6 +2393,8 @@ class Broker:
         number,text=str(a.get('message_id') or ''),a.get('text')
         if not re.fullmatch(r'\d{1,18}',number):raise ValueError('message_id is a number.')
         if text is not None and (not isinstance(text,str) or not text.strip() or len(text)>4096):raise ValueError('text must be 1-4096 characters.')
+        # 0.60.1: the card is the answer, whatever the plugin remembers of the reply (quietend.mjs)
+        if a.get('unless_card') is True and time.time()-getattr(self,'card_at',0)<CARD_ANSWERS_S:text=None
         if text:return {'changed':True,'message_id':self.provider.telegram_status(text,number)}
         return {'deleted':bool(self.provider.telegram_delete(number))}
     def telegram(self,message):
@@ -3959,6 +3975,7 @@ class Broker:
         if not privileged and action=='close' and isinstance(args,dict):self.work.before_close(work,args.get('id'))
         self.providers.tick()   # 0.56.1: at most once an hour, key expiry dates (provider_health.py)
         out=self._call(action,args,privileged)
+        if isinstance(out,dict) and out.get('review_delivered_to_owner') is True:self.card_at=time.time()
         if work and action=='open' and isinstance(out,dict) and isinstance(out.get('id'),str):
             try:self.work.bind(work,out['id'])
             except Exception:pass

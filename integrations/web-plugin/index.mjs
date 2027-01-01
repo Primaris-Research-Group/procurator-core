@@ -24,7 +24,7 @@ import {registerFollowups} from './followup.mjs';
 import {registerRemindCheck} from './remindcheck.mjs';
 import {registerStop,currentTurn} from './stop.mjs';
 import {registerDeliveryGuard} from './delivery.mjs';
-import {registerQuietEnd} from './quietend.mjs';
+import {registerQuietEnd,QuietEnd} from './quietend.mjs';
 import {SPEED as TASK_SPEED} from './tasks.mjs';
 import {registerCalculators} from './calculators.mjs';
 import {registerEvidence} from './evidence.mjs';
@@ -190,7 +190,7 @@ export default definePluginEntry({id:'procurator-web',name:'PROCURATOR Web and A
  // is sent again, once, with a heading; failed sends are logged with Telegram's reason (delivery.mjs).
  registerDeliveryGuard(api,{call:broker,keep,isSystemText,dir:'/home/node/.openclaw/procurator-admin',notify:(message,key)=>gateway('send',{channel:'telegram',to:ownerId(),message,idempotencyKey:key})});
  // 0.59.14: a reply that ends without words: the sign after a card and the gateway's "no final summary was produced" line are taken out of the chat (quietend.mjs).
- registerQuietEnd(api,{call:broker});
+ const QUIET=Symbol.for('procurator.quietend');registerQuietEnd(api,{call:broker,state:globalThis[QUIET]||(globalThis[QUIET]=new QuietEnd())});   // 0.60.1: one for the process, as the others
  registerActivity(api,broker,ownerContext);
  // 0.58.2: the turn meter, the hard stop, the activity record of a chat turn written in code, and /budget (economy.mjs).
  // 0.59.11: over its budget ($0.50) a reply is kept and the owner chooses: go on, or an agent takes over from what is saved (assign.mjs; /assign).

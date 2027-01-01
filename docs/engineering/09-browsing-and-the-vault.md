@@ -1,7 +1,7 @@
 ---
 title: Browsing and the vault
 product: core
-release: 0.60.0
+release: 0.60.1
 status: partly proven
 audience: engineer
 ---
@@ -58,6 +58,8 @@ Every control is classed before it is pressed (neutral, navigate, commit, final,
 **icloud.com (0.59.20, `web/icloud_web.py`).** Opens in a home browser only (`open`, and a `navigate` step from a cloud browser is refused). `judge()` looks at every prepared step on icloud.com and account.apple.com and returns why it changes something, or nothing. The reason goes into the plan as `icloud`, so it is part of the hash; `runs_without_card`, `autonomous_decision`, `research_decision` and `exact_routine_allowed` check it before anything else. It can only raise a step to a card, never lower one. Unknown is a change: a control without a name, a point on the screen, a tick, any typing outside a search box. Find My actions and changes on Apple Account pages raise an error instead of a card. Clicks inside Apple's own sign-in frame (idmsa.apple.com) keep the sign-in rules. A page with a "Sign In" button is signed out (`signed_out`, used by `looks_signed_out`).
 
 **Chrome's own permission boxes (0.59.15, worker 1.9.8, driver 0.51.0).** "example.com wants to know your location" is drawn by Chrome, not by the page, so no page read shows it and no click in the page reaches it. The machine's watch process counts such boxes (`Browser.getHistograms`, the prompt counter), tells the server the kind and the origin (`asks` in the hello), and the server sends the owner three buttons: never, this time, always (`/webask`). Only the owner's Telegram can answer (`web_ask` is on the owner socket). The answer is set with `Browser.setPermission` for that origin, and the box is closed by hiding the tab once and a navigation the browser answers itself with 204, so the page and its entries stay. Requests for notifications are refused without asking. A lasting answer is kept on that computer (`chrome_permissions`).
+
+**A tick (0.60.1, driver 0.53.1, `CHOICE_SPOT` and `pressChoice` in `runner.cjs`).** A tick box or round choice is pressed on the box, on the square its page draws for it, or on its plain words. A point whose element is a link or a button inside those words is never used; if no other point is left and nothing covers the choice, the Space key does it. The box is read for up to 1.5 seconds after the press (`ticks` in the result). One that stayed as it was ends the action as `fields_incomplete` with the reason `choice_not_registered`, and the steps after it are not run. In the journal a tick is a `click`, never a `submit` (`journal.tick_box`): its state can be read, so there is nothing to confirm.
 
 **Pictures, marks and gestures (0.60.0, driver 0.53.0, protocol 43, `web/eyes.py`, `browser-worker/hands.cjs`).** `web_see` gives the assistant a JPEG of the window, at most 1,200 pixels a side, as an image in the tool result. Filled password, code and card boxes are grey in it. A step may then name a *mark* (`shot`, `at: [x, y]`, `what`) in place of a ref.
 - **What is at the mark is asked of Chrome** (`DOM.getNodeForLocation`, through closed components and frames of other sites). Its answer becomes the step's control, so every rule and class that reads a control applies unchanged.
