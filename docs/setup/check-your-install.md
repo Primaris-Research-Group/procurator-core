@@ -45,7 +45,7 @@ A running gateway reports *healthy*; each broker reports *active (running)*. An 
 The project's deploy test battery (`bin/test-deployment.sh`, about 40 checks of services, sockets, the owner-only gates, the never-list and each computer's version) is written for the maintainers' own deploy route. **Not in this release:** running it against a box set up with `install.sh`.
 
 ## Status
-**Tested.** The Setup page, `/setup`, `procurator setup` and `procurator doctor` (0.57.4) have automated tests and run on the maintainer's server; they are not yet proven on a new person's server.
+**Tested.** The Setup page, `/setup`, `procurator setup` and `procurator doctor` (0.57.4) have automated tests and run on the maintainer's server; the Setup page has also taken three new owners from the setup link to a working server (December 22 to 28), with help.
 
 ## Not in this release
 A support bundle (one file with the versions and logs a helper needs, with your data left out). Until then, `sudo procurator doctor` and the log lines above are what to send when you ask for help.

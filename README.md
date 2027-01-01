@@ -71,7 +71,7 @@ PROCURATOR is the assistant. PROCURATOR-X is an add-on from [its own repository]
 **Control**
 
 - **English or Spanish.** Chat, approval cards, setup, installers and dashboard, chosen once in the installer or with `/language es`. Websites in Spanish get the same approval cards ([how](docs/setup/spanish.md); tested, not proven yet).
-- **Approvals, by design.** Six risk classes (`read`, `draft`, `own_write`, `owner`, `external`, `public`). A never-list (banks, brokerages, payment apps, credit applications, purchases above your cap) is enforced in code, not prompts.
+- **Approvals, by design.** Six risk classes (`read`, `draft`, `own_write`, `owner`, `external`, `public`). A never-list (credit applications, card numbers, and banks, brokerages and payment apps until you open one yourself) is enforced in code, not prompts.
 - **Routines**: a low-stakes step you approved three times in a clean run can be saved, with your passkey, to run with one card a run or none. Never for money, messages, sign-ins, deletions, filings, health, banks, government or payroll ([how](integrations/web-plugin/manual/routines.md)).
 - **A dashboard on your server**: what is waiting for you, what it is doing now, cost and tokens by day, source and model, your machines, 90 days of activity with CSV and Excel export, and a Setup page that lists every part with its next step.
 - **Any model, visible meter**: Claude (Opus, Sonnet, Haiku) and GPT models per task; `/ai` switches, `/meter` shows spend, a daily budget pauses packet work.

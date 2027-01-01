@@ -106,7 +106,7 @@ Nothing below needs a terminal unless the row says so.
 | Your passwords | **Vault › Import on …** | An export file from Chrome, Apple Passwords or your password manager, on a paired computer. It is read on that computer only; you approve once with your passkey |
 | A second model provider, Google Search, the cloud browser and other service keys | **Settings › API keys** | The key from each provider. It is checked where the provider allows a free check, saved on the server, and never shown again |
 | Your details for forms | **Settings › Your details for forms** | Phone, address, date of birth, insurance IDs. The assistant sees only their names; the values are filled in on the server and never shown to the model |
-| Phone calls, text messages and voicemail | **Setup › Phone** | Your own Twilio account (not a trial) and number, an OpenAI key for the call's voice, and your own cell number. Then **Turn on calls**, about 5 minutes. Not proven yet: see [Status](#status) |
+| Phone calls, text messages and voicemail | **Setup › Phone** | Your own Twilio account (not a trial) and number, an OpenAI key for the call's voice, and your own cell number. Then **Turn on calls**, about 5 minutes ([Status](#status)) |
 | Claude and ChatGPT working with your assistant | In the AI app: add a custom connector with your server's address | You approve the connection with your passkey. [Remote MCP connector](engineering/13-remote-mcp-connector.md) |
 | PROCURATOR-X (code builds) | Its own repository | [Editions](editions.md) |
 | Health and other experimental modules | Off by default | [Modules](modules.md) |
@@ -138,10 +138,11 @@ Every step above has one:
 
 **Partly proven.**
 
-- **Proven once, by hand.** On Dec 3, 2026 another person's server was installed from this repository (release 0.56.1, a fresh 4 GB server) and has been in daily use since: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. That run needed four fixes by hand.
+- **Proven once, by hand.** On Dec 3, 2026 another person's server was installed from this repository (release 0.56.1, a fresh 4 GB server) and was in daily use until a new server replaced it on December 28: Telegram, the dashboard, a Mac, the vault, Gmail and Outlook reading. That run needed four fixes by hand.
 - **Tested on every push.** Release 0.57.0 removed all four, and a fresh-install gate (`bin/install-gate.sh`, the `install-gate` workflow) now runs the whole installer, piped, on a new Ubuntu 24.04 machine on every push, checks the setup link, the gateway and the `procurator` command, runs the installer again as an upgrade, and a third time in Spanish.
-- **Tested, not yet proven.** The Setup guide, joining a computer with a code, the Mac package, the Windows installer, the password import and the API keys page (0.57.4 and 0.57.5) have automated tests and are deployed on the maintainer's server. The installers, setup and dashboard in Spanish (0.58.8) have automated tests only. Two new owners have set up a server and added a computer this way, with the maintainer's help and in Spanish: a Mac (December 22) and a Windows PC (December 25).
-- **Not proven.** Turning phone calls on for the first time on a new server, and Google Calendar, Tasks, Contacts, Drive and Docs through the dashboard's Google sign-in: both pass their tests and have not run with a real number or a real Google account. Phone calls, voicemail and Google are proven on the maintainer's server only.
+- **Run by new owners, with the maintainer beside them.** Three people have set up a server from this repository and added a computer to it with a code: a Mac (December 22, 0.58.9) and a Windows PC (December 25, 0.59.3), both in Spanish, and a Windows PC (December 28, 0.59.14, a new server from the public line). What stopped the first two was fixed in 0.59.1 to 0.59.3. Nobody has done it from this guide alone yet.
+- **Tested.** The Setup guide, joining a computer with a code, the Mac package, the Windows installer, the password import and the API keys page (0.57.4 and 0.57.5) have automated tests and are deployed on the maintainer's server.
+- **Phone calls and Google on a new server.** Calls were turned on from the dashboard on two of those servers: on the first (December 23, 0.59.2) only with hand fixes, on the second (December 25, 0.59.3) at the first try, in about two minutes. The dashboard's Google sign-in worked on all three. An export of a browser's saved passwords was imported into the vault on the third.
 - **Not in this release.** A test-call button and an **Update** button.
 
 Everything after the setup link is the same software that runs the maintainers' own servers every day.

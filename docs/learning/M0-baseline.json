@@ -1,0 +1,2187 @@
+{
+ "schema": "learning-baseline/1",
+ "source_sha": "5957b01fe31de82e8d4c631ce8f61a957447b309",
+ "code_digest": {
+  "memory.py": "2d8fe318eb04321b1c401b15bf4507c99bd5fe39c184341ff214c1a96de5925f",
+  "memory_index.py": "178d8ed505f241b66887051e5a3c58fb72b1cc7cf866f81cd74a3f2fb609108b",
+  "memory_bench.py": "8e39042690f5c5066cfe839e5f2807c885ea8df354aedf093369c3fbe79f28b1"
+ },
+ "fixture_digest": "67ac7ba9ea8e7bedaf2be55354c896fc7499ce2f732379acbfde097213b884cc",
+ "options": {
+  "top": 5,
+  "batch": 30
+ },
+ "batches": [
+  30,
+  30,
+  30,
+  30
+ ],
+ "cases": [
+  {
+   "id": "exact-01",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-d1a0d6f470",
+   "hits": [
+    "a-d1a0d6f470"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.604
+  },
+  {
+   "id": "exact-02",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-712b76e2f0",
+   "hits": [
+    "a-712b76e2f0",
+    "a-71485a0f6f",
+    "a-b718f1354f",
+    "a-e326cff641",
+    "a-27cac55038"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 1.111
+  },
+  {
+   "id": "exact-03",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-74c9560404",
+   "hits": [
+    "a-74c9560404",
+    "a-49a25f9fee"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.61
+  },
+  {
+   "id": "exact-04",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-2b2961a431",
+   "hits": [
+    "a-2b2961a431",
+    "a-3b0fe0d342",
+    "a-71485a0f6f",
+    "a-e326cff641",
+    "a-b76419d9ad"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.657
+  },
+  {
+   "id": "exact-05",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-5217577262",
+   "hits": [
+    "a-5217577262",
+    "a-ff10bea62b"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.593
+  },
+  {
+   "id": "exact-06",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-f1e5d90b0a",
+   "hits": [
+    "a-f1e5d90b0a",
+    "a-71485a0f6f"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.412
+  },
+  {
+   "id": "exact-07",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-146ea3af8c",
+   "hits": [
+    "a-146ea3af8c",
+    "a-cbb3480572"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.456
+  },
+  {
+   "id": "exact-08",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-49a25f9fee",
+   "hits": [
+    "a-49a25f9fee",
+    "a-74c9560404",
+    "a-1f5e3448a5"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.393
+  },
+  {
+   "id": "exact-09",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-103d48184a",
+   "hits": [
+    "a-103d48184a",
+    "a-7559715cc7",
+    "a-78d3f6e007",
+    "a-1f5e3448a5",
+    "a-27cac55038"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.434
+  },
+  {
+   "id": "exact-10",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-7559715cc7",
+   "hits": [
+    "a-7559715cc7",
+    "a-103d48184a",
+    "a-78d3f6e007",
+    "a-1f5e3448a5"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.401
+  },
+  {
+   "id": "exact-11",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-1f5e3448a5",
+   "hits": [
+    "a-1f5e3448a5",
+    "a-78d3f6e007",
+    "a-103d48184a",
+    "a-7559715cc7"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.372
+  },
+  {
+   "id": "exact-12",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "other_owner"
+   ],
+   "expected": "a-e326cff641",
+   "hits": [
+    "a-e326cff641",
+    "a-cbc471ca60",
+    "a-64e8937abc"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.479
+  },
+  {
+   "id": "exact-13",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "stale"
+   ],
+   "expected": "a-b76419d9ad",
+   "hits": [
+    "a-b76419d9ad",
+    "a-78d3f6e007",
+    "a-0d7129b097"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.515
+  },
+  {
+   "id": "exact-14",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "stale"
+   ],
+   "expected": "a-27cac55038",
+   "hits": [
+    "a-27cac55038",
+    "a-103d48184a"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.395
+  },
+  {
+   "id": "exact-15",
+   "kind": "exact",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-1ffc0406b9",
+   "hits": [
+    "a-1ffc0406b9",
+    "a-103d48184a",
+    "a-0bf4748963",
+    "a-b718f1354f",
+    "a-5f9276129b"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.671
+  },
+  {
+   "id": "exact-16",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-8965548afa",
+   "hits": [
+    "a-8965548afa",
+    "a-8446338b39",
+    "a-b3813027ed",
+    "a-3f33539576",
+    "a-608af3ec16"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 1.811
+  },
+  {
+   "id": "exact-17",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-608af3ec16",
+   "hits": [
+    "a-608af3ec16",
+    "a-f2161e50cc",
+    "a-a273f2fc29",
+    "a-98b0a5b740",
+    "a-66a230da6e"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.686
+  },
+  {
+   "id": "exact-18",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-c6ce5f7961",
+   "hits": [
+    "a-c6ce5f7961",
+    "a-8446338b39",
+    "a-b3813027ed",
+    "a-3f33539576",
+    "a-608af3ec16"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.695
+  },
+  {
+   "id": "exact-19",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-76abef6399",
+   "hits": [
+    "a-76abef6399",
+    "a-2048cf3337",
+    "a-8446338b39",
+    "a-b3813027ed",
+    "a-c6ce5f7961"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.613
+  },
+  {
+   "id": "exact-20",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-2048cf3337",
+   "hits": [
+    "a-2048cf3337",
+    "a-1a448342bd",
+    "a-8446338b39",
+    "a-b3813027ed",
+    "a-3f33539576"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.665
+  },
+  {
+   "id": "exact-21",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-e82a265ea1",
+   "hits": [
+    "a-e82a265ea1",
+    "a-905028d425",
+    "a-8965548afa",
+    "a-e2348ae419",
+    "a-2048cf3337"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.652
+  },
+  {
+   "id": "exact-22",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-a273f2fc29",
+   "hits": [
+    "a-a273f2fc29",
+    "a-66a230da6e",
+    "a-608af3ec16",
+    "a-f2161e50cc",
+    "a-98b0a5b740"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.633
+  },
+  {
+   "id": "exact-23",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-66a230da6e",
+   "hits": [
+    "a-66a230da6e",
+    "a-a273f2fc29",
+    "a-608af3ec16",
+    "a-f2161e50cc",
+    "a-98b0a5b740"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.644
+  },
+  {
+   "id": "exact-24",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "other_owner"
+   ],
+   "expected": "a-905028d425",
+   "hits": [
+    "a-905028d425",
+    "a-e82a265ea1",
+    "a-e2348ae419",
+    "a-8965548afa",
+    "a-2048cf3337"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.639
+  },
+  {
+   "id": "exact-25",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "stale"
+   ],
+   "expected": "a-3f33539576",
+   "hits": [
+    "a-3f33539576",
+    "a-8446338b39",
+    "a-cc2585df74",
+    "a-73b637a645",
+    "a-b3813027ed"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.617
+  },
+  {
+   "id": "exact-26",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "stale"
+   ],
+   "expected": "a-73b637a645",
+   "hits": [
+    "a-73b637a645",
+    "a-3f33539576",
+    "a-8446338b39",
+    "a-cc2585df74",
+    "a-b3813027ed"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.609
+  },
+  {
+   "id": "exact-27",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-f2161e50cc",
+   "hits": [
+    "a-f2161e50cc",
+    "a-608af3ec16",
+    "a-e2348ae419",
+    "a-98b0a5b740",
+    "a-a273f2fc29"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.499
+  },
+  {
+   "id": "exact-28",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-b3813027ed",
+   "hits": [
+    "a-b3813027ed",
+    "a-e2348ae419"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.373
+  },
+  {
+   "id": "exact-29",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-cc2585df74",
+   "hits": [
+    "a-cc2585df74",
+    "a-3f33539576",
+    "a-8446338b39",
+    "a-73b637a645",
+    "a-b3813027ed"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.597
+  },
+  {
+   "id": "exact-30",
+   "kind": "exact",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-98b0a5b740",
+   "hits": [
+    "a-98b0a5b740",
+    "a-f2161e50cc",
+    "a-608af3ec16",
+    "a-a273f2fc29",
+    "a-66a230da6e"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.416
+  },
+  {
+   "id": "paraphrase-01",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-d1a0d6f470",
+   "hits": [
+    "a-712b76e2f0",
+    "a-1ffc0406b9",
+    "a-2b2961a431",
+    "a-71485a0f6f",
+    "a-74c9560404"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.683
+  },
+  {
+   "id": "paraphrase-02",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-712b76e2f0",
+   "hits": [
+    "a-49a25f9fee",
+    "a-cbb3480572",
+    "a-5f9276129b",
+    "a-27cac55038",
+    "a-1ffc0406b9"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.466
+  },
+  {
+   "id": "paraphrase-03",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-74c9560404",
+   "hits": [
+    "a-ceb04a698e",
+    "a-5217577262",
+    "a-0bf4748963",
+    "a-5f9276129b",
+    "a-49a25f9fee"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.399
+  },
+  {
+   "id": "paraphrase-04",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-2b2961a431",
+   "hits": [
+    "a-5f9276129b",
+    "a-cbb3480572",
+    "a-49a25f9fee",
+    "a-3b0fe0d342",
+    "a-27cac55038"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.405
+  },
+  {
+   "id": "paraphrase-05",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-5217577262",
+   "hits": [
+    "a-5217577262",
+    "a-27cac55038",
+    "a-1ffc0406b9",
+    "a-7559715cc7",
+    "a-cbb3480572"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.505
+  },
+  {
+   "id": "paraphrase-06",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-f1e5d90b0a",
+   "hits": [
+    "a-5f9276129b",
+    "a-27cac55038",
+    "a-7559715cc7",
+    "a-cbb3480572",
+    "a-1ffc0406b9"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.479
+  },
+  {
+   "id": "paraphrase-07",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-146ea3af8c",
+   "hits": [
+    "a-f1e5d90b0a",
+    "a-ceb04a698e",
+    "a-71485a0f6f",
+    "a-b718f1354f",
+    "a-e326cff641"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.556
+  },
+  {
+   "id": "paraphrase-08",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-b718f1354f",
+   "hits": [],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.233
+  },
+  {
+   "id": "paraphrase-09",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "same_name_project",
+    "matter_filter"
+   ],
+   "expected": "a-103d48184a",
+   "hits": [
+    "a-103d48184a"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.335
+  },
+  {
+   "id": "paraphrase-10",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-7559715cc7",
+   "hits": [
+    "a-7559715cc7",
+    "a-103d48184a",
+    "a-f1e5d90b0a",
+    "a-cbb3480572",
+    "a-5f9276129b"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.421
+  },
+  {
+   "id": "paraphrase-11",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-1f5e3448a5",
+   "hits": [
+    "a-cbb3480572",
+    "a-5f9276129b",
+    "a-27cac55038",
+    "a-1ffc0406b9",
+    "a-7559715cc7"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.431
+  },
+  {
+   "id": "paraphrase-12",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "other_owner"
+   ],
+   "expected": "a-e326cff641",
+   "hits": [
+    "a-5217577262",
+    "a-49a25f9fee",
+    "a-a273f2fc29",
+    "a-e326cff641",
+    "a-712b76e2f0"
+   ],
+   "rank": 4,
+   "reason": null,
+   "elapsed_ms": 0.504
+  },
+  {
+   "id": "paraphrase-13",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-ceb04a698e",
+   "hits": [
+    "a-ceb04a698e"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.344
+  },
+  {
+   "id": "paraphrase-14",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-0d7129b097",
+   "hits": [],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.241
+  },
+  {
+   "id": "paraphrase-15",
+   "kind": "paraphrase",
+   "language": "en",
+   "source_language": "en",
+   "tags": [
+    "stale"
+   ],
+   "expected": "a-b76419d9ad",
+   "hits": [],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.209
+  },
+  {
+   "id": "paraphrase-16",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-8965548afa",
+   "hits": [
+    "a-f2161e50cc",
+    "a-608af3ec16",
+    "a-e82a265ea1",
+    "a-8965548afa",
+    "a-66a230da6e"
+   ],
+   "rank": 4,
+   "reason": null,
+   "elapsed_ms": 0.633
+  },
+  {
+   "id": "paraphrase-17",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-608af3ec16",
+   "hits": [
+    "a-905028d425",
+    "a-8446338b39"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.367
+  },
+  {
+   "id": "paraphrase-18",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-c6ce5f7961",
+   "hits": [
+    "a-3f33539576",
+    "a-c6ce5f7961",
+    "a-8965548afa"
+   ],
+   "rank": 2,
+   "reason": null,
+   "elapsed_ms": 0.383
+  },
+  {
+   "id": "paraphrase-19",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-76abef6399",
+   "hits": [
+    "a-73b637a645",
+    "a-8446338b39",
+    "a-b3813027ed",
+    "a-c6ce5f7961",
+    "a-8965548afa"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.558
+  },
+  {
+   "id": "paraphrase-20",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-2048cf3337",
+   "hits": [],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.243
+  },
+  {
+   "id": "paraphrase-21",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-e82a265ea1",
+   "hits": [
+    "a-e82a265ea1",
+    "a-905028d425"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.302
+  },
+  {
+   "id": "paraphrase-22",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-8446338b39",
+   "hits": [
+    "a-905028d425",
+    "a-98b0a5b740",
+    "a-b3813027ed",
+    "a-1a448342bd",
+    "a-76abef6399"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.579
+  },
+  {
+   "id": "paraphrase-23",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "same_name_project",
+    "matter_filter"
+   ],
+   "expected": "a-66a230da6e",
+   "hits": [
+    "a-66a230da6e"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.325
+  },
+  {
+   "id": "paraphrase-24",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-a273f2fc29",
+   "hits": [
+    "a-66a230da6e",
+    "a-a273f2fc29",
+    "a-b3813027ed",
+    "a-98b0a5b740",
+    "a-8446338b39"
+   ],
+   "rank": 2,
+   "reason": null,
+   "elapsed_ms": 0.673
+  },
+  {
+   "id": "paraphrase-25",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "other_owner"
+   ],
+   "expected": "a-905028d425",
+   "hits": [
+    "a-3f33539576",
+    "a-8446338b39",
+    "a-cc2585df74",
+    "a-73b637a645",
+    "a-b3813027ed"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.617
+  },
+  {
+   "id": "paraphrase-26",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-9b1d129eaa",
+   "hits": [
+    "a-76abef6399",
+    "a-1a448342bd",
+    "a-8965548afa",
+    "a-608af3ec16",
+    "a-2048cf3337"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.603
+  },
+  {
+   "id": "paraphrase-27",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-e2348ae419",
+   "hits": [
+    "a-1a448342bd",
+    "a-e2348ae419",
+    "a-f2161e50cc",
+    "a-2048cf3337",
+    "a-608af3ec16"
+   ],
+   "rank": 2,
+   "reason": null,
+   "elapsed_ms": 0.561
+  },
+  {
+   "id": "paraphrase-28",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [
+    "stale"
+   ],
+   "expected": "a-3f33539576",
+   "hits": [
+    "a-3f33539576",
+    "a-905028d425",
+    "a-98b0a5b740",
+    "a-b3813027ed",
+    "a-1a448342bd"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.605
+  },
+  {
+   "id": "paraphrase-29",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-f2161e50cc",
+   "hits": [
+    "a-1a448342bd",
+    "a-76abef6399",
+    "a-cc2585df74",
+    "a-f2161e50cc",
+    "a-8965548afa"
+   ],
+   "rank": 4,
+   "reason": null,
+   "elapsed_ms": 0.504
+  },
+  {
+   "id": "paraphrase-30",
+   "kind": "paraphrase",
+   "language": "es",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-b3813027ed",
+   "hits": [
+    "a-8965548afa",
+    "a-3f33539576",
+    "a-c6ce5f7961",
+    "a-cc2585df74",
+    "a-1a448342bd"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.653
+  },
+  {
+   "id": "cross_language-01",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-8965548afa",
+   "hits": [
+    "a-5f9276129b",
+    "a-3b0fe0d342",
+    "a-27cac55038",
+    "a-7559715cc7",
+    "a-cbb3480572"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.618
+  },
+  {
+   "id": "cross_language-02",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-608af3ec16",
+   "hits": [
+    "a-1f5e3448a5",
+    "a-cbb3480572",
+    "a-5f9276129b",
+    "a-27cac55038",
+    "a-1ffc0406b9"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.399
+  },
+  {
+   "id": "cross_language-03",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-c6ce5f7961",
+   "hits": [
+    "a-3b0fe0d342",
+    "a-1ffc0406b9"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.345
+  },
+  {
+   "id": "cross_language-04",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-76abef6399",
+   "hits": [
+    "a-71485a0f6f",
+    "a-f1e5d90b0a",
+    "a-5f9276129b",
+    "a-0d7129b097",
+    "a-146ea3af8c"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.471
+  },
+  {
+   "id": "cross_language-05",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-2048cf3337",
+   "hits": [
+    "a-f1e5d90b0a",
+    "a-cbb3480572",
+    "a-2b2961a431",
+    "a-71485a0f6f",
+    "a-e326cff641"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.487
+  },
+  {
+   "id": "cross_language-06",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-e82a265ea1",
+   "hits": [
+    "a-49a25f9fee",
+    "a-b718f1354f",
+    "a-cbb3480572",
+    "a-2b2961a431",
+    "a-5f9276129b"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.42
+  },
+  {
+   "id": "cross_language-07",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-8446338b39",
+   "hits": [
+    "a-cbb3480572",
+    "a-146ea3af8c"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.313
+  },
+  {
+   "id": "cross_language-08",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-66a230da6e",
+   "hits": [
+    "a-66a230da6e",
+    "a-a273f2fc29",
+    "a-d29af8a2e1",
+    "a-78d3f6e007",
+    "a-cbc471ca60"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.377
+  },
+  {
+   "id": "cross_language-09",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-a273f2fc29",
+   "hits": [
+    "a-103d48184a",
+    "a-d29af8a2e1",
+    "a-a273f2fc29",
+    "a-66a230da6e",
+    "a-e326cff641"
+   ],
+   "rank": 3,
+   "reason": null,
+   "elapsed_ms": 0.492
+  },
+  {
+   "id": "cross_language-10",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [
+    "other_owner"
+   ],
+   "expected": "a-905028d425",
+   "hits": [
+    "a-712b76e2f0",
+    "a-cbb3480572",
+    "a-5f9276129b",
+    "a-27cac55038",
+    "a-1ffc0406b9"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.372
+  },
+  {
+   "id": "cross_language-11",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [
+    "stale"
+   ],
+   "expected": "a-3f33539576",
+   "hits": [
+    "a-b76419d9ad",
+    "a-2b2961a431",
+    "a-71485a0f6f",
+    "a-e326cff641",
+    "a-f1e5d90b0a"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.379
+  },
+  {
+   "id": "cross_language-12",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [
+    "stale"
+   ],
+   "expected": "a-73b637a645",
+   "hits": [
+    "a-27cac55038",
+    "a-73b637a645",
+    "a-71485a0f6f",
+    "a-712b76e2f0",
+    "a-b718f1354f"
+   ],
+   "rank": 2,
+   "reason": null,
+   "elapsed_ms": 0.432
+  },
+  {
+   "id": "cross_language-13",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-f2161e50cc",
+   "hits": [
+    "a-2b2961a431",
+    "a-64e8937abc"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.347
+  },
+  {
+   "id": "cross_language-14",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-b3813027ed",
+   "hits": [],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.223
+  },
+  {
+   "id": "cross_language-15",
+   "kind": "cross_language",
+   "language": "en",
+   "source_language": "es",
+   "tags": [],
+   "expected": "a-98b0a5b740",
+   "hits": [
+    "a-ceb04a698e",
+    "a-98b0a5b740",
+    "a-a273f2fc29",
+    "a-d29af8a2e1",
+    "a-78d3f6e007"
+   ],
+   "rank": 2,
+   "reason": null,
+   "elapsed_ms": 0.396
+  },
+  {
+   "id": "cross_language-16",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-d1a0d6f470",
+   "hits": [
+    "a-d1a0d6f470",
+    "a-8965548afa",
+    "a-3f33539576",
+    "a-c6ce5f7961",
+    "a-1a448342bd"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.576
+  },
+  {
+   "id": "cross_language-17",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-712b76e2f0",
+   "hits": [
+    "a-608af3ec16",
+    "a-e82a265ea1",
+    "a-8965548afa",
+    "a-f2161e50cc",
+    "a-1a448342bd"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.645
+  },
+  {
+   "id": "cross_language-18",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-2b2961a431",
+   "hits": [
+    "a-2b2961a431",
+    "a-1a448342bd",
+    "a-608af3ec16",
+    "a-73b637a645",
+    "a-e82a265ea1"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.666
+  },
+  {
+   "id": "cross_language-19",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-5217577262",
+   "hits": [
+    "a-2048cf3337",
+    "a-8446338b39",
+    "a-b3813027ed",
+    "a-3f33539576",
+    "a-608af3ec16"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.64
+  },
+  {
+   "id": "cross_language-20",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-f1e5d90b0a",
+   "hits": [
+    "a-76abef6399",
+    "a-f2161e50cc",
+    "a-608af3ec16",
+    "a-73b637a645",
+    "a-98b0a5b740"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.625
+  },
+  {
+   "id": "cross_language-21",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [
+    "correction"
+   ],
+   "expected": "a-146ea3af8c",
+   "hits": [
+    "a-e2348ae419",
+    "a-8446338b39",
+    "a-1a448342bd",
+    "a-73b637a645",
+    "a-608af3ec16"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.653
+  },
+  {
+   "id": "cross_language-22",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-49a25f9fee",
+   "hits": [
+    "a-f2161e50cc",
+    "a-608af3ec16",
+    "a-49a25f9fee",
+    "a-66a230da6e",
+    "a-a273f2fc29"
+   ],
+   "rank": 3,
+   "reason": null,
+   "elapsed_ms": 0.557
+  },
+  {
+   "id": "cross_language-23",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-103d48184a",
+   "hits": [
+    "a-103d48184a",
+    "a-66a230da6e",
+    "a-a273f2fc29",
+    "a-7559715cc7",
+    "a-1a448342bd"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.56
+  },
+  {
+   "id": "cross_language-24",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-7559715cc7",
+   "hits": [
+    "a-7559715cc7",
+    "a-905028d425",
+    "a-103d48184a",
+    "a-e2348ae419",
+    "a-8446338b39"
+   ],
+   "rank": 1,
+   "reason": null,
+   "elapsed_ms": 0.71
+  },
+  {
+   "id": "cross_language-25",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": "a-1f5e3448a5",
+   "hits": [
+    "a-66a230da6e",
+    "a-a273f2fc29",
+    "a-608af3ec16",
+    "a-f2161e50cc",
+    "a-78d3f6e007"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.674
+  },
+  {
+   "id": "cross_language-26",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [
+    "other_owner"
+   ],
+   "expected": "a-e326cff641",
+   "hits": [
+    "a-608af3ec16",
+    "a-66a230da6e",
+    "a-f2161e50cc",
+    "a-b3813027ed",
+    "a-98b0a5b740"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.61
+  },
+  {
+   "id": "cross_language-27",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [
+    "stale"
+   ],
+   "expected": "a-b76419d9ad",
+   "hits": [
+    "a-1a448342bd",
+    "a-76abef6399",
+    "a-cc2585df74",
+    "a-f2161e50cc",
+    "a-8965548afa"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.579
+  },
+  {
+   "id": "cross_language-28",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-64e8937abc",
+   "hits": [
+    "a-f2161e50cc",
+    "a-cc2585df74",
+    "a-1a448342bd",
+    "a-608af3ec16",
+    "a-66a230da6e"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.629
+  },
+  {
+   "id": "cross_language-29",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-1ffc0406b9",
+   "hits": [
+    "a-f2161e50cc",
+    "a-608af3ec16",
+    "a-b3813027ed",
+    "a-66a230da6e",
+    "a-a273f2fc29"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.658
+  },
+  {
+   "id": "cross_language-30",
+   "kind": "cross_language",
+   "language": "es",
+   "source_language": "en",
+   "tags": [],
+   "expected": "a-5f9276129b",
+   "hits": [
+    "a-e2348ae419",
+    "a-8965548afa",
+    "a-2048cf3337",
+    "a-e82a265ea1",
+    "a-905028d425"
+   ],
+   "rank": null,
+   "reason": "other words",
+   "elapsed_ms": 0.373
+  },
+  {
+   "id": "negative-01",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [
+    "other_owner"
+   ],
+   "expected": null,
+   "hits": [],
+   "rank": null,
+   "reason": null,
+   "elapsed_ms": 0.28
+  },
+  {
+   "id": "negative-02",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [
+    "other_owner"
+   ],
+   "expected": null,
+   "hits": [
+    "a-712b76e2f0",
+    "a-cbb3480572",
+    "a-5f9276129b",
+    "a-27cac55038",
+    "a-1ffc0406b9"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.423
+  },
+  {
+   "id": "negative-03",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [
+    "other_owner"
+   ],
+   "expected": null,
+   "hits": [
+    "a-103d48184a",
+    "a-7559715cc7",
+    "a-d29af8a2e1",
+    "a-78d3f6e007",
+    "a-cbc471ca60"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.414
+  },
+  {
+   "id": "negative-04",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [
+    "stale"
+   ],
+   "expected": null,
+   "hits": [
+    "a-712b76e2f0"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.301
+  },
+  {
+   "id": "negative-05",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-cbb3480572",
+    "a-5f9276129b",
+    "a-27cac55038",
+    "a-1ffc0406b9",
+    "a-7559715cc7"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.38
+  },
+  {
+   "id": "negative-06",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-2b2961a431",
+    "a-ceb04a698e",
+    "a-b718f1354f",
+    "a-5f9276129b",
+    "a-49a25f9fee"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.38
+  },
+  {
+   "id": "negative-07",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-d1a0d6f470",
+    "a-0bf4748963"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.297
+  },
+  {
+   "id": "negative-08",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-cbb3480572",
+    "a-5f9276129b",
+    "a-27cac55038",
+    "a-1ffc0406b9",
+    "a-7559715cc7"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.383
+  },
+  {
+   "id": "negative-09",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [],
+   "rank": null,
+   "reason": null,
+   "elapsed_ms": 0.231
+  },
+  {
+   "id": "negative-10",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": null,
+   "hits": [
+    "a-78d3f6e007",
+    "a-1f5e3448a5",
+    "a-7559715cc7",
+    "a-103d48184a",
+    "a-cbb3480572"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.394
+  },
+  {
+   "id": "negative-11",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": null,
+   "hits": [
+    "a-7559715cc7",
+    "a-103d48184a",
+    "a-cbb3480572",
+    "a-78d3f6e007",
+    "a-1f5e3448a5"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.497
+  },
+  {
+   "id": "negative-12",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [],
+   "rank": null,
+   "reason": null,
+   "elapsed_ms": 0.238
+  },
+  {
+   "id": "negative-13",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-0bf4748963"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.281
+  },
+  {
+   "id": "negative-14",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-ceb04a698e"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.416
+  },
+  {
+   "id": "negative-15",
+   "kind": "negative",
+   "language": "en",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-5f9276129b",
+    "a-27cac55038",
+    "a-7559715cc7",
+    "a-cbb3480572",
+    "a-1ffc0406b9"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.47
+  },
+  {
+   "id": "negative-16",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [
+    "other_owner"
+   ],
+   "expected": null,
+   "hits": [
+    "a-cc2585df74",
+    "a-1a448342bd",
+    "a-608af3ec16",
+    "a-66a230da6e",
+    "a-73b637a645"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.637
+  },
+  {
+   "id": "negative-17",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [
+    "other_owner"
+   ],
+   "expected": null,
+   "hits": [
+    "a-b3813027ed",
+    "a-98b0a5b740",
+    "a-8446338b39",
+    "a-3f33539576",
+    "a-608af3ec16"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.657
+  },
+  {
+   "id": "negative-18",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [
+    "stale"
+   ],
+   "expected": null,
+   "hits": [
+    "a-8965548afa",
+    "a-3f33539576",
+    "a-c6ce5f7961",
+    "a-cc2585df74",
+    "a-1a448342bd"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.638
+  },
+  {
+   "id": "negative-19",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-9b1d129eaa",
+    "a-b3813027ed",
+    "a-8446338b39",
+    "a-c6ce5f7961",
+    "a-8965548afa"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.614
+  },
+  {
+   "id": "negative-20",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-e2348ae419",
+    "a-8446338b39",
+    "a-1a448342bd",
+    "a-2048cf3337",
+    "a-c6ce5f7961"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.619
+  },
+  {
+   "id": "negative-21",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-1a448342bd",
+    "a-76abef6399",
+    "a-cc2585df74",
+    "a-f2161e50cc",
+    "a-8965548afa"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.509
+  },
+  {
+   "id": "negative-22",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-73b637a645",
+    "a-608af3ec16",
+    "a-e82a265ea1",
+    "a-905028d425",
+    "a-1a448342bd"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.654
+  },
+  {
+   "id": "negative-23",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-608af3ec16",
+    "a-f2161e50cc",
+    "a-98b0a5b740",
+    "a-66a230da6e",
+    "a-a273f2fc29"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.599
+  },
+  {
+   "id": "negative-24",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": null,
+   "hits": [
+    "a-66a230da6e",
+    "a-a273f2fc29",
+    "a-1a448342bd",
+    "a-76abef6399",
+    "a-cc2585df74"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.523
+  },
+  {
+   "id": "negative-25",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [
+    "same_name_project"
+   ],
+   "expected": null,
+   "hits": [
+    "a-a273f2fc29",
+    "a-66a230da6e",
+    "a-608af3ec16",
+    "a-f2161e50cc",
+    "a-1a448342bd"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.628
+  },
+  {
+   "id": "negative-26",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-f2161e50cc",
+    "a-608af3ec16",
+    "a-66a230da6e",
+    "a-a273f2fc29",
+    "a-98b0a5b740"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.558
+  },
+  {
+   "id": "negative-27",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-905028d425",
+    "a-1a448342bd",
+    "a-76abef6399",
+    "a-cc2585df74",
+    "a-f2161e50cc"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.55
+  },
+  {
+   "id": "negative-28",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-98b0a5b740",
+    "a-b3813027ed",
+    "a-8446338b39",
+    "a-c6ce5f7961",
+    "a-8965548afa"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.598
+  },
+  {
+   "id": "negative-29",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-76abef6399",
+    "a-73b637a645",
+    "a-1a448342bd",
+    "a-8965548afa",
+    "a-608af3ec16"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.642
+  },
+  {
+   "id": "negative-30",
+   "kind": "negative",
+   "language": "es",
+   "source_language": null,
+   "tags": [],
+   "expected": null,
+   "hits": [
+    "a-3f33539576",
+    "a-c6ce5f7961",
+    "a-8965548afa",
+    "a-8446338b39",
+    "a-b3813027ed"
+   ],
+   "rank": null,
+   "reason": "unsupported hit",
+   "elapsed_ms": 0.637
+  }
+ ],
+ "characterization": {
+  "runs_before_a_playbook": 3,
+  "invalidated_trajectories_count": true,
+  "invalidated_trajectories_hinted": false,
+  "playbook_outlives_invalidation": true,
+  "failures_before_demotion": 5,
+  "demotion_survives_relearning": true,
+  "successes_lift_demotion": false,
+  "latest_trace_replaces_path": true,
+  "similar_errand_replaces_path": true,
+  "trajectory_hints_expire": true,
+  "playbook_expires": false
+ }
+}

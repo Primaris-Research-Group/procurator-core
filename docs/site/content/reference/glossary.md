@@ -35,7 +35,7 @@ Matter
 :   A fact sheet for one ongoing affair: facts with sources, deadlines computed by the server, related tasks and calls.
 
 Never-list
-:   Sites the assistant never opens: banks, brokerages and payment apps (fixed), plus defaults you can change.
+:   Sites the assistant never opens: banks, brokerages and payment apps until you open one with `/sitepolicy`, and any site you close.
 
 Owner
 :   The one person an install obeys: the chat account that paired with the one-time setup link.

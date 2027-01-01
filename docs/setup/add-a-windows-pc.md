@@ -1,7 +1,7 @@
 ---
 title: Add a Windows PC
 product: core
-release: 0.58.8
+release: 0.59.14
 status: proven
 audience: owner
 ---
@@ -9,14 +9,14 @@ audience: owner
 
 On Windows the browser worker runs inside **Ubuntu on WSL2**, in **your own Windows account**. Its Chrome windows appear on your Windows desktop (Windows 11 shows Linux windows directly), and that is where you sign in to a site once.
 
-## The quick way: the installer (Tested)
+## The quick way: the installer (Partly proven)
 
 1. On your dashboard, open **Machines › Add a computer** and press **Make a join code** (it works once, for 15 minutes).
 2. On the PC, in the Windows account the worker should belong to, download [PROCURATOR-for-Windows.cmd](https://github.com/Primaris-Research-Group/procurator-core/releases/latest/download/PROCURATOR-for-Windows.cmd) and double-click it. If the PC has no Ubuntu on WSL yet, Windows asks for permission to install it and may want a restart: restart, then double-click the file again. It then sets up Chrome and Node.js inside Ubuntu. The window follows the language of Windows (press **E** for Spanish, **N** for English).
 3. Paste the join line when the window asks for it.
 4. The PC and your dashboard show the same **pairing code**. If they match, tap **Same code: add it** on your phone.
 
-That one approval registers the PC's browser and pairs it with your vault, so you can skip steps 1 and 2 below. The installer is a preview and is not signed yet: Windows asks you to confirm it once ([how](downloads.md)). It has run on **one new owner's PC** (December 25, in Spanish), from the double-click to the join, the vault pairing and the first pages. If it stops, the window says why, and running it again continues from where it stopped. The terminal way below is the one proven in daily use.
+That one approval registers the PC's browser and pairs it with your vault, so you can skip steps 1 and 2 below. The installer is a preview and is not signed yet: Windows asks you to confirm it once ([how](downloads.md)). It has run on **two new owners' PCs** (December 25, in Spanish, and December 28), from the double-click to the join, the vault pairing and the first pages. If it stops, the window says why, and running it again continues from where it stopped. The terminal way below is the one proven in daily use.
 
 ## The terminal way (Proven)
 

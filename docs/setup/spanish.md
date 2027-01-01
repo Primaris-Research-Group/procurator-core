@@ -66,7 +66,7 @@ How this is built: [Languages](../engineering/21-languages.md).
 
 ## Status
 
-**Partly proven.** The installer runs in Spanish on a new machine with every change to the code, and the pages, cards and approval rules have automated tests. On December 22, 2026 a new owner installed it in Spanish, with help, on a new server with an iPhone and a Mac. No Windows PC has been set up in Spanish yet, and a fluent reviewer has not signed off the wording. If a sentence reads badly, [tell us](https://github.com/Primaris-Research-Group/procurator-core/issues).
+**Partly proven.** The installer runs in Spanish on a new machine with every change to the code, and the pages, cards and approval rules have automated tests. On December 22, 2026 a new owner installed it in Spanish, with help, on a new server with an iPhone and a Mac. On December 25 a second one did the same with a Windows PC, calls and Google. A fluent reviewer has not signed off the wording. If a sentence reads badly, [tell us](https://github.com/Primaris-Research-Group/procurator-core/issues).
 
 ## Español
 

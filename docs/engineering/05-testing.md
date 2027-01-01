@@ -1,7 +1,7 @@
 ---
 title: Testing
 product: core
-release: 0.58.8
+release: 0.59.14
 status: reference
 audience: engineer
 ---
@@ -10,18 +10,19 @@ audience: engineer
 Every change ships with its tests, and a defect fixed gets a test that fails without the fix.
 
 ## The suites
-| Suite | Run it with | At 0.58.8 (core) |
+| Suite | Run it with | At 0.59.14 (core) |
 |---|---|---|
-| Web broker and dashboard | `cd integrations/web && PROCURATOR_NO_KEYS=1 python3 testrun.py` | 2,378 pass (63 skipped) |
-| Web plugin and browser driver | `cd integrations/web-plugin && node --test` | 837 pass (10 skipped, 4 to do) |
-| Browser worker and vault machine | `cd integrations/browser-worker && python3 -m unittest` | 179 pass (27 skipped) |
-| Mail broker | `cd integrations/mail && PROCURATOR_NO_KEYS=1 python3 -m unittest` | 171 pass |
-| Mail and voice plugins | `node --test` in each | 8 and 91 pass |
-| Voice (HTTP) | `cd integrations/voice-http && python3 -m unittest` | 19 pass |
-| iCloud relay | `cd integrations/icloud-relay && python3 -m unittest` | 13 pass |
-| Repository checks | `python3 -m unittest discover -s tests` | 149 pass (4 skipped) |
+| Web broker and dashboard | `cd integrations/web && PROCURATOR_NO_KEYS=1 python3 testrun.py` | 2,868 pass (72 skipped) |
+| Web plugin and browser driver | `cd integrations/web-plugin && node --test` | 1,082 pass (10 skipped, 4 to do) |
+| Browser worker and vault machine | `cd integrations/browser-worker && python3 -m unittest` | 205 pass (35 skipped) |
+| Mail broker | `cd integrations/mail && PROCURATOR_NO_KEYS=1 python3 -m unittest` | 222 pass |
+| Mail and voice plugins | `node --test` in each | 10 and 137 pass |
+| Voice (HTTP) | `cd integrations/voice-http && python3 -m unittest` | 21 pass |
+| iCloud relay | `cd integrations/icloud-relay && python3 -m unittest` | 23 pass |
+| Builder packets | `cd integrations/builder && python3 -m unittest` | 9 pass |
+| Repository checks | `python3 -m unittest discover -s tests` | 170 pass (5 skipped) |
 
-More than 3,800 tests in all, in 463 test files. `testrun.py` runs the web modules four at a time and lists any module that fails. The `tests` workflow runs every suite on every push; the figures are its counts for this release, with Chrome and the browser library installed. A few whole-page reading tests in a real Chrome fail now and then on the hosted runners and pass when run again; the cause is not known yet.
+More than 4,700 tests in all, in 463 test files. `testrun.py` runs the web modules four at a time and lists any module that fails. The `tests` workflow runs every suite on every push; the figures are its counts for this release, with Chrome and the browser library installed. A few whole-page reading tests in a real Chrome fail now and then on the hosted runners and pass when run again; the cause is not known yet.
 
 ## What the browser tests need
 - **Google Chrome**, and its path in `PROCURATOR_TEST_CHROME` (the workers drive real Chrome; a few tests depend on it).

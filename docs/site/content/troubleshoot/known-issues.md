@@ -63,7 +63,7 @@ Two behaviours are left as they are until the owner decides: background jobs clo
 - **The iCloud relay** (sender name and attachments on iCloud mail) is the reference box's own setup; on a new install, iCloud mail is sent without it.
 - **Outlook**: attachments and forwarded originals are not read. Outlook in a language other than English or Spanish is read in part. Two personal accounts need separate Chrome profiles.
 - **A Gmail read with Google sign-in** (0.59.2) can be read, not sent from.
-- **Routines, Handover, research reuse, the Install Manager, heavy research, fewer approval cards and Sign in with Google** (0.57.0 to 0.58.3) pass their automated and lab tests and are deployed on the maintainer's server; none is proven live yet. **Replying and forwarding in a thread and sending from Yahoo and AOL** (0.58.6) and **Spanish** (0.58.7, 0.58.8) pass automated tests only. [What's proven](../start/proven.md) has the row for each.
+- **Routines, Handover, research reuse, the Install Manager, heavy research, fewer approval cards and Sign in with Google** (0.57.0 to 0.58.3) pass their automated and lab tests and are deployed on the maintainer's server; none is proven live yet, except that the Install Manager has set up three new owners' servers and computers with help (December 22 to 28). **Replying and forwarding in a thread and sending from Yahoo and AOL** (0.58.6), **Slack** (0.59.5) and **"Continue as"** (0.59.14) pass automated tests only. **Spanish** has been used from the first screen by two new owners, and no fluent reader has reviewed it. [What's proven](../start/proven.md) has the row for each.
 - **The dashboard**: the Dec 3 battery's findings are fixed in this release, but its security rows have not been run yet.
 
 ## Being fixed next

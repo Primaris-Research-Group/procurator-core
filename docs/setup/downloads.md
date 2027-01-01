@@ -2,7 +2,7 @@
 title: Download the installers
 product: core
 release: 0.58.8
-status: tested
+status: partly proven
 audience: owner
 ---
 # Download the installers
@@ -43,4 +43,4 @@ Running the installer again later updates the computer and keeps its connection 
 The step-by-step pages, with the shell installers for people who prefer a terminal: [Add a Mac](add-a-mac.md) and [Add a Windows PC](add-a-windows-pc.md).
 
 ## Status
-**Tested** in release 0.58.8. The joining, the import page and the installers' own steps have automated tests; and the Mac package is built on a clean macOS machine by the `release` workflow for every release, which also checks the Node.js and Python it bundles. Each has run on one new owner's computer: the Mac package on December 22, the Windows installer on December 25. If one stops, the window says why, and running it again continues from where it stopped.
+**Partly proven.** The joining, the import page and the installers' own steps have automated tests; and the Mac package is built on a clean macOS machine by the `release` workflow for every release, which also checks the Node.js and Python it bundles. They have run on three new owners' computers, with help: the Mac package on December 22, the Windows installer on December 25 and 28. A password export was imported into the vault on December 28. If one stops, the window says why, and running it again continues from where it stopped.

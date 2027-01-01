@@ -1,7 +1,7 @@
 ---
 title: Languages
 product: core
-release: 0.58.8
+release: 0.59.14
 status: tested
 audience: engineer
 ---
@@ -80,7 +80,7 @@ An add-on brings `i18n/es.<id>.json` and `i18n/pages_es.<id>.json`, lists them a
 
 ## Status
 
-**Tested** in 0.58.8, with unit tests and a full install in Spanish on a hosted runner. Not run live on a Spanish website or by a new owner, and not yet reviewed by a fluent reader.
+**Partly proven.** Unit tests, and a full install in Spanish on a hosted runner on every push. Two new owners set up their servers and computers in Spanish (December 22 and 25, 2026), with the maintainer's help. No sign-in or errand on a Spanish website is on record yet, and no fluent reader has signed off the wording.
 
 ## Not in this release
 

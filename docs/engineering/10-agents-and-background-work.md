@@ -11,7 +11,7 @@ Work that needs several sources, long documents or careful checking runs as a **
 
 ## Tasks
 
-- A large request becomes a task with an id (`T-12`) by itself; start a message with `here:` to keep it in the chat.
+- The assistant does the work in the chat. A task with an id (`T-12`) starts when you ask for one, or by itself for legal work, research and reviews of 25 or more documents (0.59.9). Up to six run at once, and `/job T-12 tell …` changes a running one (0.59.10).
 - `/jobs` lists tasks and who holds each browser; `/job T-12` shows progress and the result; `/jobcancel T-12` stops it and keeps its notes.
 - Several tasks run at once within the server's capacity. A task that needs a browser waits for it; a task that needs you ends with **needs you** and says what.
 - Missing facts do not stop a task: it delivers with marked `[blanks]` and one short list of what it needs.
@@ -74,9 +74,9 @@ Research whose estimate is $2 or more (`/heavy limit`, $0.50 to $25) stops befor
 - **`/job ID run`** runs it here with its full setup and verifier. **`/jobcancel ID`** drops it.
 - **Matters.** A task finds its matter from a name in the matter's own words, and `/job ID matter NAME` links one afterwards. Task words ("onboarding", "profile", "update") never pick a matter.
 
-## Keeping the token bill down (0.58.1, 0.58.2)
+## Keeping the token bill down (0.58.1, 0.58.2, 0.59.11)
 
-- **One reply's limit.** After 12 model calls (or $0.30) the reply's tools are withdrawn and it answers with what is done; at 24 (or $0.60) it is stopped and the owner is told (`/budget`).
+- **One reply's limit.** At $0.50 the reply's tools are withdrawn, it answers with what is done, and its reading is saved; the owner says "continue" or "assign an agent" (`assign.mjs`, 0.59.11). At $0.75 or 60 calls it is stopped (`/budget`).
 - **Effort.** A background task's lead and helpers run at medium effort at most. "Research this" in the request lifts the limit (`agent_tune.py`, `RESEARCH_RE`).
 - **Browser steps on the step worker.** Routine browser steps run on the cheaper step worker, not the chat's model.
 - **Prompt cache.** Claude models keep a 5-minute prompt cache: background calls come seconds apart, and the 1-hour cache's writes cost twice the input price. `/meter cache` shows cache reads, writes and uncached input per model and per kind of work.
