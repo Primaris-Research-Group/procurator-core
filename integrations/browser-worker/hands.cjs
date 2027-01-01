@@ -250,7 +250,12 @@ function aroundMark(m,what,pic,view){
 }
 const MOVED=0.08;     // more than 8% of the cells around a mark: it is not the place that was seen
 // Every mark against its picture, all of them before anything is done. Returns {ok, points:[{page point, what}]} or the first that moved.
+// A place that looks different is looked at again a few times first: the ring around a box fades in when the window gets the focus, a menu
+// slides. What counts is what the page comes to rest at.
 async function checkMarks(page,shot,marks){
+  for(let n=0;;n++){const c=await checkOnce(page,shot,marks);if(c.ok||c.why!=='page_changed'||n>=4)return c;await sleep(350);}
+}
+async function checkOnce(page,shot,marks){
   const now=await picture(page,{jpeg:false}),sig=openSig(shot),cur=openSig(now.sig),points=[];
   if(!sig)return {ok:false,why:'no_picture'};
   if(sig.w!==now.w||sig.h!==now.h)return {ok:false,why:'page_changed',mark:0,share:1,now,was:[sig.w,sig.h]};
@@ -337,4 +342,4 @@ async function type(page,text,{delay=15}={}){
 async function typeAt(page,p,text,o={}){await press(page,p);await sleep(o.wait||150);if(o.clear)await clear(page);await type(page,text,o);await sleep(80);}
 async function clear(page){await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('Backspace');}
 
-module.exports={choose,whereNow,recoloured,sameWords,SIDE,CELL,MOVED,HOLD_MAX,SECRET_BOXES,decodePng,encodePng,drawMarks,signature,openSig,place,capture,picture,under,DESCRIBE,okMark,toPage,aroundMark,checkMarks,stillThere,press,hover,drag,type,typeAt,clear,sleep};
+module.exports={choose,checkOnce,whereNow,recoloured,sameWords,SIDE,CELL,MOVED,HOLD_MAX,SECRET_BOXES,decodePng,encodePng,drawMarks,signature,openSig,place,capture,picture,under,DESCRIBE,okMark,toPage,aroundMark,checkMarks,stillThere,press,hover,drag,type,typeAt,clear,sleep};

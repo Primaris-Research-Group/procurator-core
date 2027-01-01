@@ -81,6 +81,14 @@ test('the place check: the same page passes, a form that moved or a box that fil
   r=await H.checkMarks(q,{v:1,w:1,h:1,cols:1,rows:1,data:'!!'},[mk('user',before)]);assert.equal(r.ok,false);
   await p.context().close();await q.context().close();
 });
+test('a place that looks different for a moment is waited for; one that stays different is not the place',opts,async()=>{
+  const p=await open('plain'),pic=await H.picture(p),marks=[mk('user',pic),mk('go',pic)];
+  const ring=(ms,end)=>p.evaluate(([ms,end])=>{const a=u.animate([{boxShadow:'0 0 0 16px #06f',background:'#06f'},{boxShadow:end,background:end==='none'?'#fff':'#06f'}],{duration:ms,fill:end==='none'?'none':'forwards'});return a.finished&&null;},[ms,end]);
+  await ring(900,'none');const first=await H.checkOnce(p,pic.sig,marks);assert.equal(first.why,'page_changed','in the middle of it');
+  let r=await H.checkMarks(p,pic.sig,marks);assert.equal(r.ok,true,JSON.stringify({...r,now:0}));
+  await ring(100,'0 0 0 16px #06f');const t0=Date.now();r=await H.checkMarks(p,pic.sig,marks);assert.equal(r.why,'page_changed');assert.ok(Date.now()-t0<6000);
+  await p.context().close();
+});
 test('typing at a mark, page by page: the same marks work however the page is built',opts,async()=>{
   for(const name of ['plain','shadow','frame','canvas','canvasinput']){
     const p=await open(name),pic=await H.picture(p),r=await H.checkMarks(p,pic.sig,['user','pw','go'].map(k=>mk(k,pic)));assert.equal(r.ok,true,name);

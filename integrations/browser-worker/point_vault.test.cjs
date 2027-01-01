@@ -97,8 +97,8 @@ test('the way in: the front page, its Log In, a list set by its words, Continue,
   o=await go(o,{mark:px(o,300,240),label:'Personal'});assert.equal(o.ok,true);assert.equal(await page().title(),'PERSONAL');
 });
 test('the same place though it looks different: a button that wakes up, a form that moves, a box that is filled, a page behind a notice',opts,async()=>{
-  for(const name of ['wakes','pushes']){
-    const o=await open(name);await measure();const f=await fill(o,[mk(o,'user_id'),mk(o,'password'),mk(o,'press')]);
+  for(const name of ['wakes','pushes','fades']){
+    const o=await open(name);await measure();await new Promise(r=>setTimeout(r,900));const see=await run({op:'pt_marks',sig:o.sig,marks:[mk(o,'user_id'),mk(o,'press')]});assert.equal(see.ok,true,name+' '+JSON.stringify(see));await new Promise(r=>setTimeout(r,900));const f=await fill(o,[mk(o,'user_id'),mk(o,'password'),mk(o,'press')]);
     assert.equal(f.status,'next',name+' '+JSON.stringify({...f,shot:0,sig:0,typed_at:0}).slice(0,300));assert.equal(await page().title(),'SIGNED IN '+P.USER,name);
   }
   // the second screen: the filled box is grey on the picture, and marking it again is no "change"

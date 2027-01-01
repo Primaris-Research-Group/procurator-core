@@ -141,6 +141,8 @@ u.addEventListener('input',()=>{if(h.style.display==='none'){h.style.display='bl
   below: () => HEAD.replace(/<div style="position:absolute;left:140px;top:240px[^>]*>Password<\/div>/, '') + `<div style="height:1700px"></div><input id="u" autocomplete="username" ${at('user')}>
 <div id="w" hidden><div style="position:absolute;left:140px;top:860px;font:12px sans-serif">Password</div><input id="p" type="password" style="${BOX}left:140px;top:880px"><button id="b" style="${BOX}left:140px;top:940px">Log In</button></div><script>${CHECK}
 u.addEventListener('keydown',e=>{if(e.key==='Enter')w.hidden=false});b.onclick=()=>check(u.value,p.value)</script>`,
+  // the ring around the box fades in again each time the window gets the focus (an account page, Dec 31): every step of the vault brings it anew
+  fades: () => HEAD + '<style>#u{border:5px solid #ccc;box-shadow:0 0 0 8px #eee;transition:all .7s linear}#u:focus{border-color:#06f;box-shadow:0 0 0 8px #06f}</style>' + FORM + `<script>${CHECK}u.focus();b.onclick=()=>check(u.value,p.value)</script>`,
   // a notice comes in a moment after the page was pictured: Sign in stays where it is, the page behind it does not
   notice: () => `<!doctype html><meta charset="utf-8"><title>Front</title><body style="margin:0;font:16px sans-serif"><a id="si" href="/plain" style="position:absolute;left:700px;top:20px;width:100px;height:40px;line-height:40px;display:block">Sign in</a><p style="position:absolute;top:300px">Welcome</p>`,
 
