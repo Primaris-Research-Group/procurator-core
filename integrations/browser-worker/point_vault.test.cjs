@@ -19,8 +19,8 @@ test.before(async()=>{if(!chrome)return;
 test.after(async()=>{await browser?.close().catch(()=>{});if(proc){const gone=new Promise(r=>proc.once('exit',r));proc.kill('SIGKILL');await gone;}a?.close();b?.close();
   try{if(dir)fs.rmSync(dir,{recursive:true,force:true,maxRetries:10,retryDelay:200});}catch{}});     // Chrome's helpers may still be writing there: not a test result
 const OUT=[];                                        // everything the driver ever answered: searched for the password at the end
-function run(input){return new Promise(res=>{
-  const c=spawn(process.execPath,[path.join(__dirname,'vault_driver.cjs')],{env:{...process.env,PROCURATOR_VAULT_TEST_ORIGINS:base+','+other}});let o='',e='';
+function run(input,env={}){return new Promise(res=>{
+  const c=spawn(process.execPath,[path.join(__dirname,'vault_driver.cjs')],{env:{...process.env,...env,PROCURATOR_VAULT_TEST_ORIGINS:base+','+other}});let o='',e='';
   c.stdout.on('data',d=>o+=d);c.stderr.on('data',d=>e+=d);c.on('close',()=>{OUT.push(o,e);let j;try{j=JSON.parse(o.trim().split('\n').pop());}catch{j={bad:o.slice(0,200)+e.slice(0,400)};}res(j);});
   c.stdin.end(JSON.stringify({connectUrl:'http://127.0.0.1:'+port,origins:[base],...input}));});}
 const open=(name,x={})=>run({op:'prepare',point:true,login_url:base+'/'+name,...x});
@@ -110,6 +110,22 @@ test('the same place though it looks different: a button that wakes up, a form t
   const at={x:Math.round(740*o.w/size.w),y:Math.round(40*o.h/size.h)};
   let r=await run({op:'pt_press',sig:o.sig,mark:at,label:'Register here'});assert.equal(r.reason,'place_changed');assert.ok(r.changed.share>0.08);
   r=await run({op:'pt_press',sig:o.sig,mark:at,label:'Sign In (top right)'});assert.equal(r.ok,true,JSON.stringify({...r,shot:0,sig:0}));assert.match(page().url(),/plain$/);
+});
+test('a sign-in that opens in a new tab, one of another website, and pages that send the reader on',opts,async()=>{
+  const px=(o,x,y)=>({x:Math.round(x*o.w/size.w),y:Math.round(y*o.h/size.h)}),tabs=()=>browser.contexts()[0].pages().filter(p=>!p.isClosed());
+  let o=await open('tabs');await measure();let r=await run({op:'pt_press',sig:o.sig,mark:px(o,720,30),label:'Sign in'});
+  assert.equal(r.ok,true,JSON.stringify({...r,shot:0,sig:0}));assert.equal(tabs().length,1);assert.match(tabs()[0].url(),/plain$/);await measure();
+  const f=await fill(r,[mk(r,'user_id'),mk(r,'password'),mk(r,'press')]);assert.equal(f.status,'next');assert.equal(await page().title(),'SIGNED IN '+P.USER);
+  o=await open('tabs');await measure();r=await run({op:'pt_press',sig:o.sig,mark:px(o,520,30),label:'Log in partner'});
+  assert.equal(r.ok,true);assert.equal(tabs().length,1);assert.match(tabs()[0].url(),/tabs$/,'the other website\'s tab is closed');
+  o=await open('tabs');await measure();r=await run({op:'pt_press',sig:o.sig,mark:px(o,320,30),label:'Member log in'});
+  assert.equal(r.ok,true,JSON.stringify({...r,shot:0,sig:0}));assert.match(tabs()[0].url(),/(hop2|plain)$/);
+});
+test('a page that keeps Chrome busy does not hold the step; the next look finds the form',opts,async()=>{
+  let o=await open('busy');await measure();const t0=Date.now();
+  let r=await run({op:'pt_press',sig:o.sig,mark:{x:Math.round(740*o.w/size.w),y:Math.round(40*o.h/size.h)},label:'Log in'},{PROCURATOR_VAULT_LIMIT_MS:'5000'});
+  assert.equal(r.reason,'place_changed');assert.equal(r.slow,true);assert.ok(Date.now()-t0<8000);
+  r=await run({op:'pt_press',sig:null,scroll:'none'});assert.equal(r.ok,true,JSON.stringify({...r,shot:0,sig:0}));assert.match(page().url(),/plain$/);
 });
 test('a page that reads like a human check is shown, with a note; nothing on it is pressed',opts,async()=>{
   let o=await open('robot');assert.equal(o.ok,true,JSON.stringify(o).slice(0,300));assert.equal(o.wall,true);assert.ok(o.shot.length>1000);

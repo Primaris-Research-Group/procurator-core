@@ -72,7 +72,7 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
   const why=c=>c.now?{share:Math.round((c.share||0)*100)/100,mark:c.mark,size:[c.now.w,c.now.h],was:c.was}:undefined;
   const frameOk=(frame,origin,input)=>!frame||frame===origin||(input.origins||[]).includes(frame)||[origin,...(input.origins||[])].some(o=>siteOf(hostOf(o))===siteOf(hostOf(frame)))||input.any_address===true;
   // What Chrome says is at each mark, for the owner's page and the agent's second look: what it is, never what it holds.
-  async function marks(page,input){
+  async function marksOnce(page,input){
     const list=(Array.isArray(input.marks)?input.marks:[]).slice(0,6),origin=originOf(page.url()),c=await H.checkMarks(page,input.sig,list);
     if(!c.ok)return {ok:false,reason:c.why==='page_changed'?'place_changed':c.why,changed:why(c)};
     return {ok:true,marks:c.points.map((p,i)=>({role:String(list[i].role||''),kind:p.what.kind,tag:String(p.what.tag||'').slice(0,20),label:words(p.what.label).slice(0,80),frame:p.what.frame||'',filled:p.what.filled===true,disabled:p.what.disabled===true,
@@ -81,14 +81,19 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
   // A page whose words or parts read like a human check is waited for (many let an ordinary browser through by themselves) and then SHOWN, with
   // `wall`: a form that mentions "robots" in small print reads the same to a script and looks quite different. The model says which it is
   // (signin_point.py: human_check); nothing here ever presses a check.
-  async function look(page,input,extra={}){
+  // A page that loads while it is read takes the reading with it ("Execution context was destroyed"): read again once it stands.
+  const LOADING=/context was destroyed|because of a navigation|frame (?:was|got) detached|navigating/i;
+  const steady=fn=>async(page,...a)=>{for(let n=0;;n++){try{return await fn(page,...a);}catch(e){if(n>=4||page.isClosed()||!LOADING.test(String(e&&e.message)))throw e;note(e);
+    await page.waitForLoadState('domcontentloaded',{timeout:12000}).catch(()=>{});await sleep(900);}}};
+  async function lookOnce(page,input,extra={}){
     const wall=await wallState(page,4000)==='stays';
     const a=await addressOf(page,input.origins||[],input.any_address===true);if(!a.ok)return a;
     if(await anyPasswordTyped(page))return {ok:false,reason:'password_on_page',origin:a.origin};
     const s=await shown(page);
-    if(originOf(page.url())!==a.origin)return await look(page,input,extra);     // it moved while it was read
+    if(originOf(page.url())!==a.origin)return await lookOnce(page,input,extra);     // it moved while it was read
     return {...a,...extra,...s,...(wall?{wall:true}:{})};
   }
+  const look=steady(lookOnce);
   // Some pages lay their own words over a box, or keep it "read only" until it is clicked. There the click is made first, and what then has
   // the keyboard decides: 'password', 'text', or '' (no box took it, so nothing is typed).
   async function focusKind(page){
@@ -129,8 +134,17 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     }
     // a list the page draws itself is opened by a press; its choices are on the next picture
     const opens=want&&(p.what.role==='combobox'||p.what.readonly)&&p.what.kind!=='password'&&!p.what.disabled,no=opens?null:refusedPress(p.what,input.label,'before');if(no)return {ok:false,reason:no};
+    const tabs=new Set(page.context().pages());
     at('pt_press:press');await H.press(page,p);
-    await page.waitForLoadState('domcontentloaded',{timeout:12000}).catch(()=>{});await sleep(700);
+    await sleep(500);await page.waitForLoadState('domcontentloaded',{timeout:12000}).catch(()=>{});await sleep(500);
+    // Many sites open their sign-in in a new tab. It becomes the page of this sign-in when it is on an address of this login; else it is closed.
+    const fresh=page.context().pages().filter(q=>!tabs.has(q)&&!q.isClosed()).pop();
+    if(fresh){
+      at('pt_press:new_tab');await fresh.waitForURL(u=>/^https?:/i.test(String(u)),{timeout:8000}).catch(()=>{});await fresh.waitForLoadState('domcontentloaded',{timeout:12000}).catch(()=>{});await sleep(700);
+      const o=await look(fresh,input).catch(e=>{note(e);return {ok:false};});
+      for(const q of page.context().pages())if(q!==(o.ok?fresh:page)&&!q.isClosed())await q.close().catch(()=>{});
+      if(o.ok)return o;
+    }
     return await look(page,input);
   }
   async function fill(page,input){
@@ -214,10 +228,11 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
   async function afterShot(page,cover,user,input){try{const s=await shown(page,{ms:6000,typed:cover,user});return {origin:originOf(page.url()),...s,typed_at:{sig:cover.sig,areas:cover.areas},...(input?{address:await addressOf(page,input.origins||[],input.any_address===true)}:{})};}
     catch(e){note(e);return {origin:originOf(page.url())};}}
   // The same page once more, nothing done (a slow site, or a form that moved before the owner approved).
-  async function again(page,input){
+  async function againOnce(page,input){
     const wall=await wallState(page,3000)==='stays';
     const s=await shown(page,{ms:6000,typed:input.typed_at&&Array.isArray(input.typed_at.areas)?input.typed_at:null,user:String((input.secret||{}).username||'')});
     return {ok:true,origin:originOf(page.url()),...(wall?{wall:true}:{}),...s,address:await addressOf(page,input.origins||[],input.any_address===true)};
   }
+  const marks=steady(marksOnce),again=steady(againOnce);
   return {look,marks,press,fill,again,goHome,homesOf,refusedPress,shown};
 };

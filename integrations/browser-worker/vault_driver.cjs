@@ -1982,7 +1982,11 @@ async function main(input){
 
 let raw='';process.stdin.setEncoding('utf8');process.stdin.on('data',d=>{raw+=d;});
 process.stdin.on('end',async()=>{
-  let out;try{out=await main(JSON.parse(raw));}catch(e){note(e);out={ok:false,status:"failed",reason:"driver_error",typed:false};}
+  // 1.9.9: a page can keep Chrome busy so that no question to it is answered. A step that types nothing then ends by itself, before the server
+  // stops waiting for it, and the next step looks at the page anew (an insurer's Log in, Dec 31: 75 seconds without an answer).
+  const LIMIT={prepare:55000,pt_press:40000,pt_again:40000,pt_marks:24000};
+  let out;try{const input=JSON.parse(raw),ms=input.op==='prepare'&&input.point!==true?0:Number(process.env.PROCURATOR_VAULT_LIMIT_MS)||LIMIT[input.op];
+    out=await (ms&&LIMIT[input.op]?Promise.race([main(input),sleep(ms).then(()=>({ok:false,reason:'place_changed',slow:true}))]):main(input));}catch(e){note(e);out={ok:false,status:"failed",reason:"driver_error",typed:false};}
   // 1.7.2: every answer says where the run stopped and, after an error, what it said (masked). For the worker's log only.
   out={...out,at:AT,...(ERR?{err:ERR}:{})};
   // 1.7.8 (Mac worker log, Nov 26: "vault outline -: failed ... the driver gave no answer (exit 0)", twice): on macOS a pipe is

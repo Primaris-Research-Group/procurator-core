@@ -251,6 +251,22 @@ class Point(unittest.TestCase):
         self.assertEqual([(c[1].get('mark'), c[1].get('scroll')) for c in self.browser.ops('pt_press')], [({'x': 900, 'y': 20}, None), (None, 'none'), ({'x': 900, 'y': 40}, None)])
         self.assertIn('the page had changed, so the last step was not made', self.model.asked[1]); self.assertNotIn('Done on the way', self.model.asked[1])
 
+    def test_waiting_ends_and_two_steps_in_one_answer_are_the_first(self):
+        press = {'action': 'press', 'x': 900, 'y': 20, 'name': 'TrueBlue'}
+        self.model = Model({'action': 'wait'}, {'action': 'wait'}, {'action': 'wait'}, press, {'action': 'marks', 'marks': FORM})
+        rid = self.ask()['request']; self.assertEqual(self.state(rid), 'waiting_owner')
+        self.assertNotIn('you have waited', self.model.asked[2]); self.assertIn('you have waited 3 times', self.model.asked[3])
+        raw = 'First the notice.\n{"action":"press","x":1,"y":2,"name":"Reject All"}\n\n{"action":"press","x":5,"y":6,"name":"Sign In"}'
+        self.assertEqual(SP.one_object(raw)['name'], 'Reject All'); self.assertIsNone(SP.one_object('no {json} here')); self.assertEqual(SP.one_object('x {"action":"wait"} y'), {'action': 'wait'})
+
+    def test_a_page_that_never_answers_ends_by_itself(self):
+        busy = {'ok': False, 'reason': 'place_changed', 'slow': True, 'shot': None}
+        self.browser.first = [busy] * 9; self.model = Model()
+        rid = self.ask()['request']
+        self.assertEqual((self.state(rid), self.v._req(rid)['reason']), ('refused', 'sign-in page refused: page_did_not_load')); self.assertEqual(self.m.pending, {})
+        self.browser.first = [{}, busy, {}]; self.model = Model({'action': 'press', 'x': 900, 'y': 20, 'name': 'Log In'}, {'action': 'marks', 'marks': FORM})
+        self.assertEqual(self.state(self.ask()['request']), 'waiting_owner')
+
     def test_a_form_that_moved_midway_says_what_was_done(self):
         # Dec 31, an account page: the user ID was in, the button had changed, and the model waited for a page that waited for the button
         self.model = Model({'action': 'marks', 'marks': FORM[:2]}, {'action': 'marks', 'marks': FORM[:1]}, {'action': 'signed_in'})

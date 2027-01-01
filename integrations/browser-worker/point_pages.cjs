@@ -128,6 +128,15 @@ document.addEventListener('input',()=>{if(u.value&&p.value){b.style.opacity=1;b.
 u.addEventListener('input',()=>{if(h.style.display==='none'){h.style.display='block';for(const e of [p,b])e.style.top=(parseInt(e.style.top)+34)+'px'}});b.onclick=()=>check(u.value,p.value)</script>`,
   // the second screen shows the user ID again, filled, above the password
   again: () => HEAD + FORM + `<script>${CHECK}p.style.display='none';b.onclick=()=>{if(p.style.display==='none'){p.style.display='';return}check(u.value,p.value)}</script>`,
+  // Sign in opens a new tab; the other link opens one of another website; the third leaves for a page that sends the reader on twice
+  tabs: (q, other) => `<!doctype html><meta charset="utf-8"><title>Tabs</title><body style="margin:0;font:16px sans-serif">
+<a href="/plain" target="_blank" style="position:absolute;left:700px;top:20px;width:100px;height:40px;display:block">Sign in</a>
+<a href="${other}/inner" target="_blank" style="position:absolute;left:500px;top:20px;width:100px;height:40px;display:block">Log in partner</a>
+<a href="/hop1" style="position:absolute;left:300px;top:20px;width:100px;height:40px;display:block">Member log in</a>`,
+  hop1: () => `<!doctype html><title>1</title><h1>Please wait</h1><script>setTimeout(()=>location.href='/hop2',900)</script>`,
+  hop2: () => `<!doctype html><title>2</title><h1>One moment</h1><script>setTimeout(()=>location.href='/plain',700)</script>`,
+  // Log in keeps the page busy for a while, and only then leads on
+  busy: () => `<!doctype html><meta charset="utf-8"><title>Busy</title><body style="margin:0;font:16px sans-serif"><button style="position:absolute;left:700px;top:20px;width:100px;height:40px" onclick="setTimeout(()=>{const t=Date.now();while(Date.now()-t<9000);location.href='/plain'},50)">Log in</button>`,
   // a notice comes in a moment after the page was pictured: Sign in stays where it is, the page behind it does not
   notice: () => `<!doctype html><meta charset="utf-8"><title>Front</title><body style="margin:0;font:16px sans-serif"><a id="si" href="/plain" style="position:absolute;left:700px;top:20px;width:100px;height:40px;line-height:40px;display:block">Sign in</a><p style="position:absolute;top:300px">Welcome</p>`,
 

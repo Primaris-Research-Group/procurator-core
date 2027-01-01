@@ -295,13 +295,14 @@ const plainWords=t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').
 // what the model called a place and what Chrome says is there: the same words, or one inside the other
 const sameWords=(a,b)=>{a=plainWords(a);b=plainWords(b);return a.length>1&&b.length>1&&(a===b||(Math.min(a.length,b.length)>=3&&(` ${a} `.includes(` ${b} `)||` ${b} `.includes(` ${a} `))));};
 async function stillThere(page,point,mark,first){
-  if(point.what.kind!=='drawn'&&point.what.kind!=='nothing'){const w=await under(page,point.x,point.y);return w.node===point.what.node||(w.kind===point.what.kind&&w.label===point.what.label&&w.name===point.what.name&&w.tag===point.what.tag);}
+  const w=await under(page,point.x,point.y);
+  // a button no click reached until the boxes were filled stands there for Chrome only now (before, what lay behind it did)
+  if(mark.role==='press'&&w.kind==='control'&&!w.disabled&&sameWords(w.label,mark.label))return true;
+  if(point.what.kind!=='drawn'&&point.what.kind!=='nothing')return w.node===point.what.node||(w.kind===point.what.kind&&w.label===point.what.label&&w.name===point.what.name&&w.tag===point.what.tag);
   const now=await picture(page,{jpeg:false}),kx=now.w/now.view.width,box={x:mark.x-70*kx,y:mark.y-22*kx,w:140*kx,h:44*kx};
   if(place(first.sig,now.sig,box)<=0.2)return true;
-  if(mark.role!=='press')return false;
-  // a button no click reached until the boxes were filled stands there for Chrome only now; on a drawn page only its colours can say so
-  const w=await under(page,point.x,point.y);
-  return w.kind==='control'&&!w.disabled?sameWords(w.label,mark.label):recoloured(first.sig,now.sig,{x:mark.x-120*kx,y:mark.y-34*kx,w:240*kx,h:68*kx});
+  // on a drawn page only its colours can say that a button woke up
+  return mark.role==='press'&&!(w.kind==='control'&&!w.disabled)&&recoloured(first.sig,now.sig,{x:mark.x-120*kx,y:mark.y-34*kx,w:240*kx,h:68*kx});
 }
 
 // ------------------------------------------------------------------------------------------------ the mouse and the keyboard

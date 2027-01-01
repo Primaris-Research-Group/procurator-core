@@ -154,6 +154,21 @@ def did_words(marks, out=None):
     return (', then '.join(said) or 'nothing') + ('' if any(m['role'] == 'press' for m in marks) else ', then pressed Enter')
 
 
+def one_object(raw):
+    """The model's answer. Two objects one after the other (close the notice, then press Log in) are two steps: the first one is taken."""
+    ans = parse(raw)
+    if ans is None:
+        text, scan = str(raw or ''), json.JSONDecoder()
+        for m in list(re.finditer(r'\{', text))[:20]:
+            try:
+                got = scan.raw_decode(text, m.start())[0]
+            except ValueError:
+                continue
+            if isinstance(got, dict) and got.get('action'):
+                return got
+    return ans
+
+
 def answer_problems(ans, stage, w, h):
     """What is wrong with the model's answer before anyone looks at the page ([] when nothing)."""
     if not isinstance(ans, dict):
@@ -229,7 +244,7 @@ def marks_test(agent, folder=None, workers=5):
             raw, usage = agent.caller(key, SECOND, [{'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': shot}}, {'type': 'text', 'text': text}])
         except Exception as e:
             return 0.0, '%s: no answer (%s)' % (c['name'], str(e)[:80])
-        ans, spent = parse(raw), cost(SECOND, usage)
+        ans, spent = one_object(raw), cost(SECOND, usage)
         bad = answer_problems(ans, c['stage'], c['w'], c['h'])
         if bad:
             return spent, '%s: %s' % (c['name'], bad[0])
@@ -306,7 +321,7 @@ class Point:
                 problems = ['no answer: %s' % str(e)[:100]]
                 continue
             spent += cost(SECOND, usage)
-            ans = parse(raw)
+            ans = one_object(raw)
             problems = answer_problems(ans, stage, page['w'], page['h'])
             if not problems:
                 self._spent(rid, spent, ans['action'])
@@ -399,12 +414,16 @@ class Point:
 
     def before(self, rid, e, out, feedback=(), history=()):
         """Look, press toward the form when needed, look again; then the owner's approval."""
-        v, history, feedback, page, second = self.v, list(history), list(feedback), None, False
+        v, history, feedback, page, second, slow, waits = self.v, list(history), list(feedback), None, False, 0, 0
         for _ in range(LOOKS):
             if v._req(rid)['state'] != 'surveying':
                 return                                     # declined, stopped or replaced meanwhile
             if out is None or not out.get('ok'):
                 return self._refuse(rid, v.no_answer(v.lanes.label({'name': v._req(rid)['machine']})) if out is None else str(out.get('error') or 'refused'), done=False)
+            if out.get('slow'):                            # Chrome did not answer about that page; a page that stays so is not waited for for ever
+                slow += 1
+                if slow > 2:
+                    return self._refuse(rid, 'sign-in page refused: page_did_not_load')
             if out.get('refused') == 'place_changed':
                 # the page moved on between the picture and the press (a notice slid in): the same step, on a picture of what is there now
                 feedback, out = ['the page had changed, so the last step was not made'], self._job(rid, 'point_again')
@@ -452,9 +471,15 @@ class Point:
                 out = self._job(rid, 'point_press', scroll='up' if ans.get('dir') == 'up' else 'down')
                 continue
             if act == 'wait':
+                waits += 1
+                if waits > 5:
+                    break                                  # he sees the picture and marks the places himself
+                if waits > 2:                              # an airline's front page, Dec 31: a part of it never finished loading, and the way in was in a menu
+                    feedback = ['you have waited %d times and it stays as it is. Go on with what is there: a menu with the sign-in in it, an account icon, or home' % waits]
                 self.sleep(2.5)
                 out = self._job(rid, 'point_again')
                 continue
+            waits = 0
             if act == 'signed_in':
                 return self._refuse(rid, 'sign-in page refused: already_signed_in')
             if act == 'human_check' or (page['wall'] and act in ('stop', 'stuck')):

@@ -1019,7 +1019,7 @@ class Machine:
             self.release(sid)
             raise
         p = {'entry': entry, 'session_id': sid, 'origins': list(origins), 'kind': kind, 'sealed_sha': sha(job['sealed']) if kind == 'login' else None, 'filled': False,
-             'point': True, 'login': login, 'here': here, 'homes': 0, 'presses': 0, 'steps': 0, 'passwords': 0, 'code_tries': 0, 'nonce': b64u(secrets.token_bytes(32))}
+             'point': True, 'sig': None, 'login': login, 'here': here, 'homes': 0, 'presses': 0, 'steps': 0, 'passwords': 0, 'code_tries': 0, 'nonce': b64u(secrets.token_bytes(32))}
         self.pending[rid] = p
         return self._point_page(p, rid, out, never)
 
@@ -1030,7 +1030,7 @@ class Machine:
             reason, where = str(out.get('reason') or 'no reason')[:80], str(out.get('origin') or '')
             if reason in ('place_changed',) or reason.startswith('press_'):
                 said = {k: [re.sub(r'[\x00-\x1f\x7f<>"]', ' ', str(c))[:60] for c in out[k]][:20] for k in ('choices',) if isinstance(out.get(k), list)}
-                return {'ok': True, 'refused': reason, **said}          # a press that was not made: the page is as it was, the agent looks again
+                return {'ok': True, 'refused': reason, **said, **({'slow': True} if out.get('slow') is True else {})}          # a press that was not made: the page is as it was, the agent looks again
             self.release(sid)
             if reason in ('sign_in_on_other_address', 'sign_in_moved_to_other_site', 'open_page_on_other_address') and re.match(r'^https?://[a-z0-9.:-]{1,100}$', where, re.I):
                 reason += ' ' + where
