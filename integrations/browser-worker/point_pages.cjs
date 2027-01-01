@@ -137,6 +137,10 @@ u.addEventListener('input',()=>{if(h.style.display==='none'){h.style.display='bl
   hop2: () => `<!doctype html><title>2</title><h1>One moment</h1><script>setTimeout(()=>location.href='/plain',700)</script>`,
   // Log in keeps the page busy for a while, and only then leads on
   busy: () => `<!doctype html><meta charset="utf-8"><title>Busy</title><body style="margin:0;font:16px sans-serif"><button style="position:absolute;left:700px;top:20px;width:100px;height:40px" onclick="setTimeout(()=>{const t=Date.now();while(Date.now()-t<9000);location.href='/plain'},50)">Log in</button>`,
+  // the password box comes up under the user ID, below the edge of the window
+  below: () => HEAD.replace(/<div style="position:absolute;left:140px;top:240px[^>]*>Password<\/div>/, '') + `<div style="height:1700px"></div><input id="u" autocomplete="username" ${at('user')}>
+<div id="w" hidden><div style="position:absolute;left:140px;top:860px;font:12px sans-serif">Password</div><input id="p" type="password" style="${BOX}left:140px;top:880px"><button id="b" style="${BOX}left:140px;top:940px">Log In</button></div><script>${CHECK}
+u.addEventListener('keydown',e=>{if(e.key==='Enter')w.hidden=false});b.onclick=()=>check(u.value,p.value)</script>`,
   // a notice comes in a moment after the page was pictured: Sign in stays where it is, the page behind it does not
   notice: () => `<!doctype html><meta charset="utf-8"><title>Front</title><body style="margin:0;font:16px sans-serif"><a id="si" href="/plain" style="position:absolute;left:700px;top:20px;width:100px;height:40px;line-height:40px;display:block">Sign in</a><p style="position:absolute;top:300px">Welcome</p>`,
 

@@ -259,6 +259,14 @@ class Point(unittest.TestCase):
         raw = 'First the notice.\n{"action":"press","x":1,"y":2,"name":"Reject All"}\n\n{"action":"press","x":5,"y":6,"name":"Sign In"}'
         self.assertEqual(SP.one_object(raw)['name'], 'Reject All'); self.assertIsNone(SP.one_object('no {json} here')); self.assertEqual(SP.one_object('x {"action":"wait"} y'), {'action': 'wait'})
 
+    def test_after_a_step_it_scrolls_to_what_lies_below(self):
+        # Dec 31, a blog host: the password box came up below the window, and the model waited five times for a page that was ready
+        self.model = Model({'action': 'marks', 'marks': FORM[1:2]}, {'action': 'wait'}, {'action': 'wait'}, {'action': 'wait'}, {'action': 'scroll', 'dir': 'down'}, {'action': 'marks', 'marks': FORM[2:] + FORM[:1]}, {'action': 'signed_in'})
+        rid = self.ask()['request']; self.assertEqual(self.face_id(rid)['state'], 'needs_ok')
+        self.assertEqual([c[1].get('scroll') for c in self.browser.ops('pt_again')], [None, None, None, 'down'])
+        self.assertIn('you have waited 3 times', self.model.asked[4]); self.assertNotIn('waited', self.model.asked[2])
+        self.assertEqual(self.v.point.tap(rid, self.sent(rid))['state'], 'signed_in')
+
     def test_a_page_that_never_answers_ends_by_itself(self):
         busy = {'ok': False, 'reason': 'place_changed', 'slow': True, 'shot': None}
         self.browser.first = [busy] * 9; self.model = Model()

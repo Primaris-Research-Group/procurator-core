@@ -127,6 +127,16 @@ test('a page that keeps Chrome busy does not hold the step; the next look finds 
   assert.equal(r.reason,'place_changed');assert.equal(r.slow,true);assert.ok(Date.now()-t0<8000);
   r=await run({op:'pt_press',sig:null,scroll:'none'});assert.equal(r.ok,true,JSON.stringify({...r,shot:0,sig:0}));assert.match(page().url(),/plain$/);
 });
+test('the next box lies below the window: scrolled to after the typing, the filled box still covered',opts,async()=>{
+  let o=await open('below');await measure();let f=await fill(o,[mk(o,'user_id')]);assert.equal(f.status,'next');
+  let r=await run({op:'pt_again',typed_at:f.typed_at,scroll:'down',secret:{username:P.USER}});assert.equal(r.ok,true,JSON.stringify({...r,shot:0,sig:0}).slice(0,200));
+  const y=await page().evaluate(()=>scrollY);assert.ok(y>200,'scrolled '+y);const at=(x,py)=>({x:Math.round(x*r.w/size.w),y:Math.round((py-y)*r.h/size.h)});
+  f=await run({op:'pt_fill',origin:r.origin,sig:r.sig,marks:[{role:'password',...at(300,900),frame:'',label:'Password'},{role:'press',...at(300,960),frame:'',label:'Log In'}],signed:true,secret:{password:P.PW}});
+  assert.equal(f.status,'next',JSON.stringify({...f,shot:0,sig:0,typed_at:0}).slice(0,300));assert.equal(await page().title(),'SIGNED IN '+P.USER);
+  // a page that draws its boxes is not moved: only their places are known
+  o=await open('canvas');await measure();f=await fill(o,[mk(o,'user_id')]);assert.ok(f.typed_at.areas.every(a=>a.drawn));
+  await page().evaluate(()=>{document.body.style.height='3000px';});r=await run({op:'pt_again',typed_at:f.typed_at,scroll:'down',secret:{username:P.USER}});assert.equal(await page().evaluate(()=>scrollY),0);
+});
 test('a page that reads like a human check is shown, with a note; nothing on it is pressed',opts,async()=>{
   let o=await open('robot');assert.equal(o.ok,true,JSON.stringify(o).slice(0,300));assert.equal(o.wall,true);assert.ok(o.shot.length>1000);
   await measure();const m={x:Math.round(150*o.w/size.w),y:Math.round(150*o.h/size.h)};

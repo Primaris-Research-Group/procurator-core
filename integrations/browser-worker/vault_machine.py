@@ -1098,7 +1098,7 @@ class Machine:
             data, _ = self.open_sealed(job['sealed'], p['entry'], ('login',) if p['kind'] == 'login' else ('once',), job['request'])
             user = str(data.get('username') or '').strip()
             data = None
-        out = driver('pt_again', {'origins': p['origins'], 'any_address': self.any_address(), 'typed_at': p.get('typed_at')}, secret={'username': user})
+        out = driver('pt_again', {'origins': p['origins'], 'any_address': self.any_address(), 'typed_at': p.get('typed_at'), **({'scroll': job['scroll']} if job.get('scroll') in ('up', 'down') else {})}, secret={'username': user})
         if not out.get('ok'):
             self.release(p['session_id'])
             return {'ok': True, 'status': 'failed', 'reason': str(out.get('reason') or '')[:60]}

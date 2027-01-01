@@ -104,6 +104,7 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     }
     return {kind:'',frame:''};
   }
+  const scroll=async(page,dir)=>{const v=await page.evaluate(()=>[innerWidth,innerHeight]);await page.mouse.move(v[0]/2,v[1]/2);await page.mouse.wheel(0,(dir==='up'?-1:1)*Math.round(v[1]*0.6));await sleep(400);};
   // The website's own front page: the way in when a saved address is old or shows no form. www first; a shared sign-in service has only its own.
   const homesOf=u=>{const o=originOf(u),h=hostOf(u);if(TEST.has(o))return [o+'/'];const s=siteOf(h);return !s||s===h&&s.split('.').length>2?[o+'/']:['https://www.'+s+'/','https://'+s+'/'];};
   async function goHome(page,input){
@@ -116,7 +117,7 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     if(await anyPasswordTyped(page))return {ok:false,reason:'password_on_page'};
     const a=await addressOf(page,input.origins||[],input.any_address===true);if(!a.ok)return a;
     if(input.scroll==='none')return await look(page,input);        // the page once more, nothing pressed
-    if(input.scroll==='down'||input.scroll==='up'){const v=await page.evaluate(()=>[innerWidth,innerHeight]);await page.mouse.move(v[0]/2,v[1]/2);await page.mouse.wheel(0,(input.scroll==='up'?-1:1)*Math.round(v[1]*0.6));await sleep(300);return await look(page,input);}
+    if(input.scroll==='down'||input.scroll==='up'){await scroll(page,input.scroll);return await look(page,input);}
     if(input.home===true)return await goHome(page,input)?await look(page,input):{ok:false,reason:'page_did_not_load',origin:originOf(page.url())};
     const m={x:Number(input.mark&&input.mark.x),y:Number(input.mark&&input.mark.y)},c=await H.checkMarks(page,input.sig,[m]);
     if(!c.ok){
@@ -178,7 +179,7 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     const first={...c,sig:c.now.sig},order=['extra','extra2','user_id','password','code'],k=c.now.w/c.now.view.width;let typed=false,begun=false;const spots=[],filled=[];let last='';
     // the places typed into so far, as they look now: covered on the next picture
     const coverOf=async()=>{const after=await H.picture(page,{jpeg:false,secrets:EVERY_BOX}),sees=p=>{const x=p.what.box&&p.what.kind!=='drawn'&&p.what.box.w<700?{x:p.what.box.x,y:p.what.box.y,w:p.what.box.w,h:p.what.box.h}:{x:p.x-260,y:p.y-22,w:520,h:44};
-      return {page:x,pic:{x:Math.max(0,x.x*k),y:Math.max(0,x.y*k),w:x.w*k,h:x.h*k}};};
+      return {page:x,pic:{x:Math.max(0,x.x*k),y:Math.max(0,x.y*k),w:x.w*k,h:x.h*k},...(p.what.kind==='drawn'?{drawn:true}:{})};};
       const at=[];for(const p of spots)at.push(sees(await H.whereNow(page,p)||p));return {sig:after.sig,areas:at,pic:after};};
     for(const role of order){
       const i=marks.findIndex(m=>m.role===role);if(i<0)continue;let p=c.points[i];if(last)filled.push(last);last=role;
@@ -228,9 +229,13 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
   async function afterShot(page,cover,user,input){try{const s=await shown(page,{ms:6000,typed:cover,user});return {origin:originOf(page.url()),...s,typed_at:{sig:cover.sig,areas:cover.areas},...(input?{address:await addressOf(page,input.origins||[],input.any_address===true)}:{})};}
     catch(e){note(e);return {origin:originOf(page.url())};}}
   // The same page once more, nothing done (a slow site, or a form that moved before the owner approved).
+  // ...or moved up or down by a part of the window, when the next box lies below it. Filled boxes stay covered wherever they stand; on a page that
+  // draws its boxes only the place is known, so there it is not moved.
   async function againOnce(page,input){
+    const typedAt=input.typed_at&&Array.isArray(input.typed_at.areas)?input.typed_at:null;
+    if((input.scroll==='down'||input.scroll==='up')&&!(typedAt&&typedAt.areas.some(a=>a.drawn))){const dir=input.scroll;input.scroll='';await scroll(page,dir);}      // once, also when the look is made again
     const wall=await wallState(page,3000)==='stays';
-    const s=await shown(page,{ms:6000,typed:input.typed_at&&Array.isArray(input.typed_at.areas)?input.typed_at:null,user:String((input.secret||{}).username||'')});
+    const s=await shown(page,{ms:6000,typed:typedAt,user:String((input.secret||{}).username||'')});
     return {ok:true,origin:originOf(page.url()),...(wall?{wall:true}:{}),...s,address:await addressOf(page,input.origins||[],input.any_address===true)};
   }
   const marks=steady(marksOnce),again=steady(againOnce);

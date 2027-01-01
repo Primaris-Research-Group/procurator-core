@@ -58,7 +58,7 @@ BEFORE = '''Nothing has been typed yet. Answer one of:
 {"action":"choose","x":0,"y":0,"name":"the words beside the list","option":"the choice"} to set a list (a drop-down).
 {"action":"home"} to open the website's front page.
 {"action":"ask","what":"what has to be chosen, in a few words","options":["...","..."]} when THE WAY IN needs a choice only the owner knows.
-{"action":"scroll","dir":"down"} when the form is cut off below ("up" when above).
+{"action":"scroll","dir":"down"} when the form, or its next box or its button, is cut off below ("up" when above). First scroll, then mark.
 {"action":"wait"} when the page is still loading.
 {"action":"signed_in"} when the owner is already in: an account page, no sign-in form.
 {"action":"human_check"} when all the page offers is a check that a person must pass ("press and hold", a picture puzzle, "verify you are
@@ -90,13 +90,14 @@ AFTER = '''The owner approved, and the program just did this: %(did)s. The place
 {"action":"locked","why":"..."} when it says the account is locked or had too many tries.
 {"action":"not_accepted"} when the same form is back, its boxes empty, with no reason.
 {"action":"site_problem","why":"..."} when it shows an error that does not blame the user ID or password.
+{"action":"scroll","dir":"down"} when what the page wants next may lie below the picture: the form is cut off at its edge.
 {"action":"wait"} when it is still working (a spinner, the same page with its boxes still grey and no message).
 {"action":"human_check"} when it now wants a person to prove they are human (a puzzle, "press and hold", an "I am human" box).
 {"action":"other","why":"..."} for any other screen: where to send a code, a security question, "trust this device?", "stay signed in?", an
    offer, terms, a choice between accounts, a new password.'''
 
 ACTIONS = {'before': ('marks', 'press', 'choose', 'home', 'ask', 'scroll', 'wait', 'signed_in', 'human_check', 'stop', 'stuck'),
-           'after': ('signed_in', 'marks', 'code', 'wrong_password', 'locked', 'not_accepted', 'site_problem', 'wait', 'human_check', 'other')}
+           'after': ('signed_in', 'marks', 'scroll', 'code', 'wrong_password', 'locked', 'not_accepted', 'site_problem', 'wait', 'human_check', 'other')}
 STOPS = {'site_blocks_automation': 'site_blocks_automation', 'no_password_way': 'password_box_not_shown', 'sign_up_only': 'sign_up_form_only', 'page_error': 'site_had_a_problem'}
 
 
@@ -618,9 +619,9 @@ class Point:
             v.run_async(v._guarded, lambda i: self.after(i, self._again(i)), rid)
         return {'state': v._req(rid)['state'], 'message': 'Taking a new picture…'}
 
-    def _again(self, rid):
+    def _again(self, rid, **kw):
         r = self.v._req(rid)
-        return self._job(rid, 'point_again', sealed=self._blob(r))
+        return self._job(rid, 'point_again', sealed=self._blob(r), **kw)
 
     # ---------------------------------------------------------------- his approval
     def _blob(self, r, once=None):
@@ -723,7 +724,7 @@ class Point:
     # ---------------------------------------------------------------- what the site showed next
     def after(self, rid, out):
         """Look at the page after a step: signed in, the next screen for his tap, a code, refused, or a screen for the assistant and him."""
-        v, feedback, waits, second = self.v, [], 0, False
+        v, feedback, waits, second, scrolls = self.v, [], 0, False, 0
         for _ in range(LOOKS):
             if v._req(rid)['state'] != 'consulting':
                 return
@@ -756,8 +757,14 @@ class Point:
                 continue
             if act == 'wait' and waits < 4:
                 waits += 1
+                if waits > 2:
+                    feedback = ['you have waited %d times and it stays as it is. If the form is cut off at the edge of the picture, scroll; else say what it shows' % waits]
                 self.sleep(3)
                 out = self._again(rid)
+                continue
+            if act == 'scroll' and scrolls < 3:
+                scrolls += 1
+                out = self._again(rid, scroll='up' if ans.get('dir') == 'up' else 'down')
                 continue
             if act == 'other' and page['wall']:
                 act = 'human_check'
