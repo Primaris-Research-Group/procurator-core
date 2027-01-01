@@ -60,6 +60,8 @@ BEFORE = '''Nothing has been typed yet. Answer one of:
 {"action":"scroll","dir":"down"} when the form is cut off below ("up" when above).
 {"action":"wait"} when the page is still loading.
 {"action":"signed_in"} when the owner is already in: an account page, no sign-in form.
+{"action":"human_check"} when all the page offers is a check that a person must pass ("press and hold", a picture puzzle, "verify you are
+   human") and the form is not there. A form with such a box or such small print in it is a form: mark it.
 {"action":"stop","reason":"site_blocks_automation"|"no_password_way"|"sign_up_only"|"page_error","why":"..."}
 {"action":"stuck","why":"one plain line for the owner: what the page shows"}'''
 
@@ -81,7 +83,7 @@ AFTER = '''The owner approved, and the program just did this: %(did)s. The place
 {"action":"other","why":"..."} for any other screen: where to send a code, a security question, "trust this device?", "stay signed in?", an
    offer, terms, a choice between accounts, a new password.'''
 
-ACTIONS = {'before': ('marks', 'press', 'scroll', 'wait', 'signed_in', 'stop', 'stuck'),
+ACTIONS = {'before': ('marks', 'press', 'scroll', 'wait', 'signed_in', 'human_check', 'stop', 'stuck'),
            'after': ('signed_in', 'marks', 'code', 'wrong_password', 'locked', 'not_accepted', 'site_problem', 'wait', 'human_check', 'other')}
 STOPS = {'site_blocks_automation': 'site_blocks_automation', 'no_password_way': 'password_box_not_shown', 'sign_up_only': 'sign_up_form_only', 'page_error': 'site_had_a_problem'}
 
@@ -111,13 +113,15 @@ def point_request(request, entry, machine, origin, nonce, expires, sealed_sha, p
                   'expires': int(expires), 'sealed': sealed_sha, 'picture': picture_sha, 'marks': sha(canon(marks))})
 
 
-def prompt(label, w, h, stage, did='', origin='', history=(), feedback=()):
+def prompt(label, w, h, stage, did='', origin='', history=(), feedback=(), wall=False):
     """What the model is asked about one picture. The words of a page are only in the picture."""
     clean = lambda t, n: re.sub(r'[\x00-\x1f"<>]', ' ', str(t or ''))[:n]
     text = SEE % {'label': clean(label, 60), 'w': w, 'h': h, 'stage': BEFORE if stage == 'before' else AFTER % {'did': did or 'nothing'}}
     text += '\n\nThe address: %s' % re.sub(r'[^A-Za-z0-9.:/-]', '', str(origin or ''))[:120]
     if history:
         text += '\nPressed on the way here: ' + '; '.join('"%s"' % clean(x, 60) for x in list(history)[-6:])
+    if wall:
+        text += '\nThe page has words or parts of a human check. Look whether that is all there is, or whether the form is there too.'
     if feedback:
         text += '\n\nYOUR LAST ANSWER DID NOT WORK: ' + '; '.join(str(f)[:200] for f in list(feedback)[:4]) + '. Look at the picture again and answer again.'
     return text
@@ -267,7 +271,7 @@ class Point:
     def ask(self, rid, page, stage, feedback=(), history=()):
         agent, v = self.v.agent, self.v
         r = v._req(rid)
-        text = prompt(v._label(r), page['w'], page['h'], stage, page.get('did'), page.get('origin'), history, feedback)
+        text = prompt(v._label(r), page['w'], page['h'], stage, page.get('did'), page.get('origin'), history, feedback, page.get('wall') is True)
         content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': page['shot']}}, {'type': 'text', 'text': text}]
         problems, spent = [], 0.0
         for _ in range(2):
@@ -301,7 +305,7 @@ class Point:
         with self.lock:
             old = self.pages.get(rid) or {}
             p = {**{k: old[k] for k in ('did', 'once', 'passwords') if k in old}, 'shot': shot, 'sha': out['sha'], 'w': int(out.get('w') or 0), 'h': int(out.get('h') or 0),
-                 'origin': str(out.get('origin') or old.get('origin') or ''), 'marks': [], 'seen': [], 'say': '', 'at': self.v.now(), **more}
+                 'origin': str(out.get('origin') or old.get('origin') or ''), 'wall': out.get('wall') is True, 'marks': [], 'seen': [], 'say': '', 'at': self.v.now(), **more}
             self.pages[rid] = p
         return p
 
@@ -410,6 +414,8 @@ class Point:
                 continue
             if act == 'signed_in':
                 return self._refuse(rid, 'sign-in page refused: already_signed_in')
+            if act == 'human_check' or (page['wall'] and act in ('stop', 'stuck')):
+                return self._refuse(rid, 'sign-in page refused: site_shows_human_check_page')      # his to pass, in that window
             if act == 'stop' and STOPS.get(ans.get('reason')):
                 return self._refuse(rid, 'sign-in page refused: ' + STOPS[ans['reason']])
             if act == 'error':
@@ -417,10 +423,10 @@ class Point:
             page['say'] = re.sub(r'[\x00-\x1f\x7f<>]', ' ', str(ans.get('why') or ''))[:200]
             break
         # The model could not tell, or gave no answer: the owner sees the picture and marks the places himself. His marks are as good.
-        if page:
+        if page and not page['wall']:
             page.update(marks=[], seen=[], lost=True)
             return self.offer(rid, e)
-        return self._refuse(rid, 'sign-in page refused: stuck_before_sign_in')
+        return self._refuse(rid, 'sign-in page refused: ' + ('site_shows_human_check_page' if page else 'stuck_before_sign_in'))
 
     def offer(self, rid, e):
         """The first picture, for his approval: the address, the numbered places, his passkey."""
@@ -660,6 +666,8 @@ class Point:
                 self.sleep(3)
                 out = self._again(rid)
                 continue
+            if act == 'other' and page['wall']:
+                act = 'human_check'
             if act == 'signed_in':
                 self._job(rid, 'point_done', timeout=20)
                 return self._end(rid, {'ok': True, 'status': 'signed_in', 'reason': 'checked_by_agent'})

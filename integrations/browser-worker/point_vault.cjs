@@ -14,7 +14,7 @@
 // did on the approved picture; a password goes into no box that would show it as text; no other company's sign-in; a human check is the
 // owner's. vault_driver.cjs loads this file and is still the only program that types a saved password. Nothing here returns, logs or keeps
 // a value; on later pictures every place that was typed into is covered before the picture leaves this computer.
-module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,WALL_REASON,sleep,at,note,TEST,KEY_DELAY})=>{
+module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,sleep,at,note,TEST,KEY_DELAY})=>{
   const ROLES=new Set(['user_id','password','code','extra','extra2','press']);
   const words=(...v)=>v.map(x=>String(x||'')).join(' ').replace(/\s+/g,' ').trim();
   const human=/captcha|not a robot|i am (?:a )?human|human check|press (?:and|&) hold|slide to (?:verify|unlock)|no soy un robot/i;
@@ -72,13 +72,16 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,W
     return {ok:true,marks:c.points.map((p,i)=>({role:String(list[i].role||''),kind:p.what.kind,tag:String(p.what.tag||'').slice(0,20),label:words(p.what.label).slice(0,80),frame:p.what.frame||'',filled:p.what.filled===true,disabled:p.what.disabled===true,
       ...(frameOk(p.what.frame,origin,input)?{}:{frame_refused:true}),...(list[i].role==='press'?{problem:refusedPress(p.what,list[i].label,'after')||''}:{})}))};
   }
+  // A page whose words or parts read like a human check is waited for (many let an ordinary browser through by themselves) and then SHOWN, with
+  // `wall`: a form that mentions "robots" in small print reads the same to a script and looks quite different. The model says which it is
+  // (signin_point.py: human_check); nothing here ever presses a check.
   async function look(page,input,extra={}){
-    if(await wallState(page,4000)==='stays')return {ok:false,reason:WALL_REASON,origin:originOf(page.url())};
+    const wall=await wallState(page,4000)==='stays';
     const a=await addressOf(page,input.origins||[],input.any_address===true);if(!a.ok)return a;
     if(await anyPasswordTyped(page))return {ok:false,reason:'password_on_page',origin:a.origin};
     const s=await shown(page);
     if(originOf(page.url())!==a.origin)return await look(page,input,extra);     // it moved while it was read
-    return {...a,...extra,...s};
+    return {...a,...extra,...s,...(wall?{wall:true}:{})};
   }
   // Some pages lay their own words over a box, or keep it "read only" until it is clicked. There the click is made first, and what then has
   // the keyboard decides: 'password', 'text', or '' (no box took it, so nothing is typed).
@@ -172,16 +175,16 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,W
     while(Date.now()-t0<14000){await sleep(500);if(page.url()!==url){moved=true;break;}
       const n=await H.picture(page,{jpeg:false,secrets:EVERY_BOX}).catch(()=>null);if(n&&H.place(after.sig,n.sig,{x:0,y:0,w:n.w,h:n.h})>0.02){moved=true;break;}}
     await page.waitForLoadState('domcontentloaded',{timeout:8000}).catch(()=>{});await sleep(600);
-    if(await wallState(page,4000)==='stays')return {status:'failed',reason:WALL_REASON,typed,origin:originOf(page.url())};
-    return {status:'next',typed,moved,...await afterShot(page,cover,value.user_id,input)};
+    const wall=await wallState(page,4000)==='stays';
+    return {status:'next',typed,moved,...(wall?{wall:true}:{}),...await afterShot(page,cover,value.user_id,input)};
   }
   async function afterShot(page,cover,user,input){try{const s=await shown(page,{ms:6000,typed:cover,user});return {origin:originOf(page.url()),...s,typed_at:cover,...(input?{address:await addressOf(page,input.origins||[],input.any_address===true)}:{})};}
     catch(e){note(e);return {origin:originOf(page.url())};}}
   // The same page once more, nothing done (a slow site, or a form that moved before the owner approved).
   async function again(page,input){
-    if(await wallState(page,3000)==='stays')return {ok:false,reason:WALL_REASON,origin:originOf(page.url())};
+    const wall=await wallState(page,3000)==='stays';
     const s=await shown(page,{ms:6000,typed:input.typed_at&&Array.isArray(input.typed_at.areas)?input.typed_at:null,user:String((input.secret||{}).username||'')});
-    return {ok:true,origin:originOf(page.url()),...s,address:await addressOf(page,input.origins||[],input.any_address===true)};
+    return {ok:true,origin:originOf(page.url()),...(wall?{wall:true}:{}),...s,address:await addressOf(page,input.origins||[],input.any_address===true)};
   }
   return {look,marks,press,fill,again,refusedPress,shown};
 };

@@ -80,6 +80,14 @@ test('on the way to the form: one press at a time, never another company, a purc
   const f=await run({op:'pt_press',sig:n.sig,mark:at(740,34),label:'Sign in'});assert.equal(f.ok,true,JSON.stringify(f).slice(0,200));assert.equal(await page().evaluate(()=>location.pathname),'/plain');
   await page().fill('#p','left here');assert.equal((await run({op:'pt_press',sig:f.sig,mark:at(300,360),label:'Log In'})).reason,'password_on_page');
 });
+test('a page that reads like a human check is shown, with a note; nothing on it is pressed',opts,async()=>{
+  let o=await open('robot');assert.equal(o.ok,true,JSON.stringify(o).slice(0,300));assert.equal(o.wall,true);assert.ok(o.shot.length>1000);
+  await measure();const m={x:Math.round(150*o.w/size.w),y:Math.round(150*o.h/size.h)};
+  const r=await run({op:'pt_press',sig:o.sig,mark:m,label:'Press and hold'});assert.equal(r.ok,false);assert.equal(r.reason,'site_wants_human_check');
+  o=await open('smallprint');assert.equal(o.ok,true);assert.equal(o.wall,true,'a script cannot tell this form from a check');await measure();
+  const f=await fill(o,[mk(o,'user_id'),mk(o,'press')],{username:P.USER});assert.equal(f.status,'next',JSON.stringify({...f,shot:0,sig:0,typed_at:0}).slice(0,300));assert.equal(await page().title(),'NEXT');
+  assert.equal((await open('plain')).wall,undefined);
+});
 test('a refused password: the picture hides what was typed and his user ID; then the box is emptied',opts,async()=>{
   const H=require('./hands.cjs'),o=await open('wrong');await measure();
   const r=await fill(o,[mk(o,'user_id'),mk(o,'password'),mk(o,'press')]);assert.equal(r.status,'next',JSON.stringify(r).slice(0,200));assert.equal(await title(),'REFUSED');

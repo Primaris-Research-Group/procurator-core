@@ -1044,7 +1044,7 @@ class Machine:
             raise VaultError('sign-in page refused: no_picture')
         p.update(origin=o, expires=int(self.now()) + POINT_WAIT_S)
         self.locks[sid] = (rid, self.now() + POINT_WAIT_S)
-        return {'ok': True, 'origin': o, 'nonce': p['nonce'], 'expires': p['expires'], 'machine': self.state()['machine'], **pic, **({'off_list': True} if o not in p['origins'] else {}),
+        return {'ok': True, 'origin': o, 'nonce': p['nonce'], 'expires': p['expires'], 'machine': self.state()['machine'], **pic, **({'off_list': True} if o not in p['origins'] else {}), **({'wall': True} if out.get('wall') is True else {}),
                 **({'same_site': True} if out.get('same_site') is True and o not in p['origins'] else {})}
 
     def _point_open_job(self, job, filled):
@@ -1226,7 +1226,7 @@ class Machine:
             self.release(sid)
         return {'ok': True, 'status': status, 'reason': str(out.get('reason') or '')[:60], 'typed': bool(out.get('typed')), 'open': bool(pic or soft or status == 'place_changed'), 'moved': bool(out.get('moved')), 'origin': where, 'passkey': p.get('cred'),
                 'known_address': (p.get('at_origin') or p['origin']) in p['origins'], 'may_sign': bool(p.get('may_sign')), 'nonce': p['nonce'], 'expires': p['expires'],
-                'close_browser': bool(out.get('close_browser')), **(pic or {})}
+                'close_browser': bool(out.get('close_browser')), **({'wall': True} if out.get('wall') is True else {}), **(pic or {})}
 
     def point_done(self, job, driver):
         """The sign-in is over. Signed in, or handed to the assistant and the owner: the browser is let go as it is. Not accepted, or stopped

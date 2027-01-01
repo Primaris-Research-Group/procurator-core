@@ -115,6 +115,11 @@ v.onclick=()=>{document.title=c.value==='246810'?'SIGNED IN WITH CODE':'BAD CODE
 <a id="in" href="/plain" style="position:absolute;left:700px;top:20px;width:100px;height:30px;display:block">Sign in</a><button id="g" style="position:absolute;left:500px;top:200px;width:220px;height:40px">Continue with Google</button>
 <button id="bu" style="position:absolute;left:500px;top:260px;width:220px;height:40px">Buy now</button><button id="ck" style="position:absolute;left:500px;top:500px;width:220px;height:40px" onclick="this.remove()">Reject optional cookies</button>`,
 
+  // a page that is nothing but a human check, and a short form whose small print reads like one
+  robot: () => '<!doctype html><meta charset="utf-8"><title>Robot or human?</title><body style="margin:0;font:16px sans-serif"><h1>Robot or human?</h1><p>Activate and hold the button to confirm that you are human.</p><div id="px-captcha" style="width:300px;height:60px;border:1px solid #333"></div>',
+  smallprint: () => HEAD + FORM.replace(' autocomplete="username"', '').replace('type="password"', 'type="text" style2=""').replace(/<input id="p"[^>]*>/, '') +
+    `<p style="position:absolute;left:140px;top:440px;font-size:11px">We may ask you to verify that you are human.</p><script>${CHECK}b.onclick=()=>{document.title='NEXT'}</script>`,
+
   // 8. the place marked for the password holds an ordinary text box, which shows what is typed
   cleartext: () => HEAD + `<input id="u" autocomplete="username" ${at('user')}><input id="p" type="text" placeholder="Search" ${at('pw')}>` +
     `<button id="b" ${at('go', 'background:#1a3e8c;color:#fff;border:0;border-radius:20px')}>Log In</button><script>${CHECK}b.onclick=()=>check(u.value,p.value)</script>`,

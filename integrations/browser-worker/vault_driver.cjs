@@ -1521,7 +1521,7 @@ async function continueStep(page,origins,input,secret,prefs,values){
 
 // 1.9.9: sign in at the places the owner approved on a picture (point_vault.cjs)
 const HANDS=require('./hands.cjs');
-const POINT=require('./point_vault.cjs')({H:HANDS,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,WALL_REASON,sleep,at,note,TEST,KEY_DELAY});
+const POINT=require('./point_vault.cjs')({H:HANDS,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,sleep,at,note,TEST,KEY_DELAY});
 
 async function main(input){
   const origins=Array.isArray(input.origins)?input.origins.filter(o=>typeof o==='string'):[];

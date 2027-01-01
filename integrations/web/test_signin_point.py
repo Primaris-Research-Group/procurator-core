@@ -214,6 +214,25 @@ class Point(unittest.TestCase):
         self.assertIn('already signed in', self.v.model_view(self.v._req(rid))['tell_owner'])
         self.assertEqual(self.m.pending, {})
 
+    def test_a_page_that_may_be_a_human_check_is_looked_at_before_it_is_called_one(self):
+        # Dec 31: two well-known sites were refused by a script's reading of the page before the model had seen it
+        self.browser.first = [{'wall': True}]
+        self.model = Model({'action': 'marks', 'marks': FORM}, {'action': 'signed_in'})
+        rid = self.ask()['request']
+        self.assertEqual(self.state(rid), 'waiting_owner'); self.assertIn('parts of a human check', self.model.asked[0])
+        self.assertEqual(self.face_id(rid)['state'], 'signed_in')
+        for first, answer in (({}, {'action': 'human_check'}), ({'wall': True}, {'action': 'stuck', 'why': 'a puzzle'}), ({'wall': True}, {'action': 'stop', 'reason': 'site_blocks_automation'})):
+            self.browser.first = [first]; self.model = Model(answer)
+            rid = self.ask()['request']
+            self.assertEqual((self.state(rid), self.v._req(rid)['reason']), ('refused', 'sign-in page refused: site_shows_human_check_page'))
+            self.assertEqual(self.m.pending, {})
+        self.assertIn('Only a person may pass it', self.v.model_view(self.v._req(rid))['tell_owner'])
+        self.assertNotIn('parts of a human check', self.model.asked[0][:0] + SP.prompt('x', 10, 10, 'before'))
+        # after a step: the same page, now with the user ID in
+        self.model = Model({'action': 'marks', 'marks': FORM[:2]}, {'action': 'other', 'why': 'something to hold'}); self.browser.next = [{'wall': True}]
+        rid = self.ask()['request']
+        self.assertEqual(self.face_id(rid)['reason'], 'site_wants_human_check')
+
     def test_what_chrome_says_is_there_goes_back_to_the_model_once(self):
         self.browser.under = {'user_id': {'kind': 'password'}}
         self.model = Model({'action': 'marks', 'marks': FORM}, {'action': 'marks', 'marks': FORM})
