@@ -1234,7 +1234,7 @@ class Machine:
                 if not blank.get('ok'):
                     out['close_browser'] = True
             self.release(sid)
-        return {'ok': True, 'status': status, 'reason': str(out.get('reason') or '')[:60], 'typed': bool(out.get('typed')), 'open': bool(pic or soft or status == 'place_changed'), 'moved': bool(out.get('moved')), 'origin': where, 'passkey': p.get('cred'),
+        return {'ok': True, 'status': status, 'reason': str(out.get('reason') or '')[:60], 'typed': bool(out.get('typed')), **({'filled': [r for r in out['filled'] if r in POINT_ROLES][:5]} if isinstance(out.get('filled'), list) else {}), 'open': bool(pic or soft or status == 'place_changed'), 'moved': bool(out.get('moved')), 'origin': where, 'passkey': p.get('cred'),
                 'known_address': (p.get('at_origin') or p['origin']) in p['origins'], 'may_sign': bool(p.get('may_sign')), 'nonce': p['nonce'], 'expires': p['expires'],
                 'close_browser': bool(out.get('close_browser')), **({'wall': True} if out.get('wall') is True else {}), **(pic or {})}
 

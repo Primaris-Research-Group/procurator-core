@@ -1245,21 +1245,55 @@ const MOVED=0.08;     // more than 8% of the cells around a mark: it is not the 
 async function checkMarks(page,shot,marks){
   const now=await picture(page,{jpeg:false}),sig=openSig(shot),cur=openSig(now.sig),points=[];
   if(!sig)return {ok:false,why:'no_picture'};
-  if(sig.w!==now.w||sig.h!==now.h)return {ok:false,why:'page_changed',mark:0,share:1};
+  if(sig.w!==now.w||sig.h!==now.h)return {ok:false,why:'page_changed',mark:0,share:1,now,was:[sig.w,sig.h]};
   for(const [i,m] of marks.entries()){
     if(!okMark(m,now))return {ok:false,why:'outside_the_picture',mark:i};
     const p=toPage(m,now,now.view),what=await under(page,p.x,p.y),share=place(sig,cur,aroundMark(m,what,now,now.view));
-    if(share>MOVED)return {ok:false,why:'page_changed',mark:i,share};
+    if(share>MOVED)return {ok:false,why:'page_changed',mark:i,share,now,was:[sig.w,sig.h]};
     points.push({...p,what});
   }
   return {ok:true,points,now};
 }
 // Just before a later mark of the same action: typing in one box may have moved the others. The element Chrome had there must be there still;
 // for a drawn place, a small patch at the mark itself must look as it did.
+// The same shapes in other colours: a button that was pale until the boxes were filled. Every colour of the old place has to have become ONE
+// new colour, and colours that were different have to have stayed different (a place left empty turns everything into the background).
+function recoloured(a,b,box){
+  const A=openSig(a),B=openSig(b);if(!A||!B||A.w!==B.w||A.h!==B.h)return false;
+  const c0=Math.max(0,Math.floor(box.x/CELL)),c1=Math.min(A.cols-1,Math.floor((box.x+box.w-1)/CELL)),r0=Math.max(0,Math.floor(box.y/CELL)),r1=Math.min(A.rows-1,Math.floor((box.y+box.h-1)/CELL));
+  const at=(S,r,c)=>{const i=(r*S.cols+c)*3;return [S.cells[i],S.cells[i+1],S.cells[i+2]];},near=(p,q)=>Math.abs(p[0]-q[0])<=COLOUR&&Math.abs(p[1]-q[1])<=COLOUR&&Math.abs(p[2]-q[2])<=COLOUR,groups=[];let n=0;
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){n++;const o=at(A,r,c),w=at(B,r,c),g=groups.find(g=>near(g.old,o));if(g)g.now.push(w);else groups.push({old:o,now:[w]});}
+  const big=groups.filter(g=>g.now.length>=Math.max(3,n*0.08));if(big.length<2)return false;
+  const mid=g=>[0,1,2].map(k=>g.now.map(x=>x[k]).sort((x,y)=>x-y)[g.now.length>>1]);let same=0,all=0;
+  for(const g of big){g.mid=mid(g);all+=g.now.length;same+=g.now.filter(w=>near(w,g.mid)).length;}
+  return same/all>=0.85&&big.every((g,i)=>big.every((h,j)=>i===j||!near(g.mid,h.mid)));
+}
+// The element that was at an approved place, when the page has moved it since (a line of help came in above it): where it is now. The same
+// element of the same page, not one that looks like it, and nothing may lie over it. null when it is gone, hidden or cannot be asked for.
+async function whereNow(page,point){
+  const w=point.what;if(!w||!w.node||!['text','password','control'].includes(w.kind))return null;
+  let target=page,dx=0,dy=0;
+  if(w.frame){const f=page.frames().find(f=>{try{return f!==page.mainFrame()&&new URL(f.url()).origin===w.frame;}catch{return false;}}),b=f&&await (await f.frameElement().catch(()=>null))?.boundingBox().catch(()=>null);if(b){target=f;dx=b.x;dy=b.y;}}
+  let s;try{s=await page.context().newCDPSession(target);}catch{return null;}
+  try{
+    await s.send('DOM.getDocument',{depth:0});
+    const {quads}=await s.send('DOM.getContentQuads',{backendNodeId:w.node}),q=quads&&quads[0];if(!q)return null;
+    const p={x:(q[0]+q[4])/2+dx,y:(q[1]+q[5])/2+dy},v=await page.evaluate(()=>[innerWidth,innerHeight]);
+    if(p.x<1||p.y<1||p.x>v[0]-1||p.y>v[1]-1)return null;
+    const u=await under(page,p.x,p.y);return u.node===w.node&&u.kind===w.kind?{...p,what:u}:null;
+  }catch{return null;}finally{await s.detach().catch(()=>{});}
+}
+const plainWords=t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+// what the model called a place and what Chrome says is there: the same words, or one inside the other
+const sameWords=(a,b)=>{a=plainWords(a);b=plainWords(b);return a.length>1&&b.length>1&&(a===b||(Math.min(a.length,b.length)>=3&&(` ${a} `.includes(` ${b} `)||` ${b} `.includes(` ${a} `))));};
 async function stillThere(page,point,mark,first){
   if(point.what.kind!=='drawn'&&point.what.kind!=='nothing'){const w=await under(page,point.x,point.y);return w.node===point.what.node||(w.kind===point.what.kind&&w.label===point.what.label&&w.name===point.what.name&&w.tag===point.what.tag);}
-  const now=await picture(page,{jpeg:false}),kx=now.w/now.view.width;
-  return place(first.sig,now.sig,{x:mark.x-70*kx,y:mark.y-22*kx,w:140*kx,h:44*kx})<=0.2;
+  const now=await picture(page,{jpeg:false}),kx=now.w/now.view.width,box={x:mark.x-70*kx,y:mark.y-22*kx,w:140*kx,h:44*kx};
+  if(place(first.sig,now.sig,box)<=0.2)return true;
+  if(mark.role!=='press')return false;
+  // a button no click reached until the boxes were filled stands there for Chrome only now; on a drawn page only its colours can say so
+  const w=await under(page,point.x,point.y);
+  return w.kind==='control'&&!w.disabled?sameWords(w.label,mark.label):recoloured(first.sig,now.sig,{x:mark.x-120*kx,y:mark.y-34*kx,w:240*kx,h:68*kx});
 }
 
 // ------------------------------------------------------------------------------------------------ the mouse and the keyboard
@@ -1294,7 +1328,7 @@ async function type(page,text,{delay=15}={}){
 async function typeAt(page,p,text,o={}){await press(page,p);await sleep(o.wait||150);if(o.clear)await clear(page);await type(page,text,o);await sleep(80);}
 async function clear(page){await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('Backspace');}
 
-module.exports={choose,SIDE,CELL,MOVED,HOLD_MAX,SECRET_BOXES,decodePng,encodePng,drawMarks,signature,openSig,place,capture,picture,under,DESCRIBE,okMark,toPage,aroundMark,checkMarks,stillThere,press,hover,drag,type,typeAt,clear,sleep};
+module.exports={choose,whereNow,recoloured,sameWords,SIDE,CELL,MOVED,HOLD_MAX,SECRET_BOXES,decodePng,encodePng,drawMarks,signature,openSig,place,capture,picture,under,DESCRIBE,okMark,toPage,aroundMark,checkMarks,stillThere,press,hover,drag,type,typeAt,clear,sleep};
 /* hands:end */
 return module.exports;})();
 const PDF_MAX=20*1024*1024,PDF_CHARS=600000,PDF_PAGES=200;

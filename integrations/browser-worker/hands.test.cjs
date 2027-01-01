@@ -45,6 +45,17 @@ test('a real dense screen, a page made larger, scroll bars: a box seen in the pi
     }finally{await far?.close().catch(()=>{});c.kill();await gone;try{fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});}catch{}}
   }
 });
+test('a drawn button in another colour is the same place; an emptied place, or another thing there, is not',opts,async()=>{
+  const c=await browser.newContext({viewport:{width:1000,height:700}}),p=await c.newPage();await p.setContent('<body style="margin:0"><canvas id=c width=1000 height=700></canvas>');
+  const draw=(bg,ink,x=200,words='Continue')=>p.evaluate(([bg,ink,x,words])=>{const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1000,700);if(!bg)return;g.fillStyle=bg;g.fillRect(x,300,200,40);g.fillStyle=ink;g.font='bold 22px sans-serif';g.fillText(words,x+50,328);},[bg,ink,x,words]);
+  const sig=async()=>(await H.picture(p,{jpeg:false})).sig,box={x:180,y:286,w:240,h:68};
+  await draw('#a5c0f0','#fff');const a=await sig();
+  await draw('#2f6fde','#fff');assert.equal(H.recoloured(a,await sig(),box),true,'awake');
+  await draw('');assert.equal(H.recoloured(a,await sig(),box),false,'gone');
+  await draw('#2f6fde','#fff',300);assert.equal(H.recoloured(a,await sig(),box),false,'moved');
+  assert.equal(H.sameWords('Log in','LOG IN ›'),true);assert.equal(H.sameWords('Continue','Continue with Google'),true);assert.equal(H.sameWords('Log in','Get a quote'),false);assert.equal(H.sameWords('x','x'),false);
+  await c.close();
+});
 test('Chrome says what is under a point: ordinary boxes, a closed component, a frame of another website, a drawn page',opts,async()=>{
   const want={plain:['text','password','control'],shadow:['text','password','control'],frame:['text','password','control'],canvas:['drawn','drawn','drawn'],canvasinput:['drawn','drawn','drawn']};
   for(const [name,kinds] of Object.entries(want)){

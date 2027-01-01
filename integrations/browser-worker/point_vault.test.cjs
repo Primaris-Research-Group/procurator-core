@@ -96,6 +96,21 @@ test('the way in: the front page, its Log In, a list set by its words, Continue,
   o=await open('drawnlist');await measure();o=await go(o,{mark:px(o,300,200),label:'Choose an account type',choose:'Personal'});assert.equal(o.ok,true);assert.equal(await page().evaluate(()=>m.hidden),false);
   o=await go(o,{mark:px(o,300,240),label:'Personal'});assert.equal(o.ok,true);assert.equal(await page().title(),'PERSONAL');
 });
+test('the same place though it looks different: a button that wakes up, a form that moves, a box that is filled, a page behind a notice',opts,async()=>{
+  for(const name of ['wakes','pushes']){
+    const o=await open(name);await measure();const f=await fill(o,[mk(o,'user_id'),mk(o,'password'),mk(o,'press')]);
+    assert.equal(f.status,'next',name+' '+JSON.stringify({...f,shot:0,sig:0,typed_at:0}).slice(0,300));assert.equal(await page().title(),'SIGNED IN '+P.USER,name);
+  }
+  // the second screen: the filled box is grey on the picture, and marking it again is no "change"
+  let o=await open('again');await measure();let f=await fill(o,[mk(o,'user_id'),mk(o,'press')]);assert.equal(f.status,'next');
+  const m=await run({op:'pt_marks',sig:f.sig,marks:[mk(f,'user_id'),mk(f,'password'),mk(f,'press')]});assert.equal(m.ok,true,JSON.stringify(m).slice(0,300));assert.deepEqual(m.marks.map(x=>x.kind),['text','password','control']);
+  f=await fill(f,[mk(f,'user_id'),mk(f,'password'),mk(f,'press')]);assert.equal(f.status,'next');assert.equal(await page().title(),'SIGNED IN '+P.USER);
+  // before anything is typed, a control with the words the agent gave is the one it saw; with other words it is not
+  o=await open('notice');await measure();await page().evaluate(()=>{document.body.style.background='#335';si.style.color='#fff';});
+  const at={x:Math.round(740*o.w/size.w),y:Math.round(40*o.h/size.h)};
+  let r=await run({op:'pt_press',sig:o.sig,mark:at,label:'Register here'});assert.equal(r.reason,'place_changed');assert.ok(r.changed.share>0.08);
+  r=await run({op:'pt_press',sig:o.sig,mark:at,label:'Sign In (top right)'});assert.equal(r.ok,true,JSON.stringify({...r,shot:0,sig:0}));assert.match(page().url(),/plain$/);
+});
 test('a page that reads like a human check is shown, with a note; nothing on it is pressed',opts,async()=>{
   let o=await open('robot');assert.equal(o.ok,true,JSON.stringify(o).slice(0,300));assert.equal(o.wall,true);assert.ok(o.shot.length>1000);
   await measure();const m={x:Math.round(150*o.w/size.w),y:Math.round(150*o.h/size.h)};

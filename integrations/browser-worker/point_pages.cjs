@@ -120,6 +120,17 @@ v.onclick=()=>{document.title=c.value==='246810'?'SIGNED IN WITH CODE':'BAD CODE
   smallprint: () => HEAD + FORM.replace(' autocomplete="username"', '').replace('type="password"', 'type="text" style2=""').replace(/<input id="p"[^>]*>/, '') +
     `<p style="position:absolute;left:140px;top:440px;font-size:11px">We may ask you to verify that you are human.</p><script>${CHECK}b.onclick=()=>{document.title='NEXT'}</script>`,
 
+  // the button is pale and takes no click until the boxes are filled (an account page, Dec 31); here Chrome sees nothing at its place before that
+  wakes: () => HEAD + FORM.replace('border:0;border-radius:20px', 'border:0;border-radius:20px;opacity:.35;pointer-events:none') + `<script>${CHECK}
+document.addEventListener('input',()=>{if(u.value&&p.value){b.style.opacity=1;b.style.pointerEvents='auto'}});b.onclick=()=>check(u.value,p.value)</script>`,
+  // typing the user ID brings in a line of help, and everything below it moves down
+  pushes: () => HEAD + `<div id="h" style="display:none;height:34px;position:absolute;left:140px;top:224px">That looks like an e-mail address.</div>` + FORM + `<script>${CHECK}
+u.addEventListener('input',()=>{if(h.style.display==='none'){h.style.display='block';for(const e of [p,b])e.style.top=(parseInt(e.style.top)+34)+'px'}});b.onclick=()=>check(u.value,p.value)</script>`,
+  // the second screen shows the user ID again, filled, above the password
+  again: () => HEAD + FORM + `<script>${CHECK}p.style.display='none';b.onclick=()=>{if(p.style.display==='none'){p.style.display='';return}check(u.value,p.value)}</script>`,
+  // a notice comes in a moment after the page was pictured: Sign in stays where it is, the page behind it does not
+  notice: () => `<!doctype html><meta charset="utf-8"><title>Front</title><body style="margin:0;font:16px sans-serif"><a id="si" href="/plain" style="position:absolute;left:700px;top:20px;width:100px;height:40px;line-height:40px;display:block">Sign in</a><p style="position:absolute;top:300px">Welcome</p>`,
+
   // a company's front page (an insurer, Dec 31): Log In opens a small panel, a list says which product, Continue leads to that product's form
   insurer: () => `<!doctype html><meta charset="utf-8"><title>Insurer</title><body style="margin:0;font:16px sans-serif"><h1>Coverage that grows</h1><button id="lg" style="position:absolute;left:800px;top:20px;width:120px;height:40px" onclick="pn.hidden=false">Log In</button>
 <button style="position:absolute;left:140px;top:560px;width:200px;height:40px" onclick="document.title='QUOTE'">Get a quote</button>

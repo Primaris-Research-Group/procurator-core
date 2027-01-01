@@ -48,9 +48,12 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     await calmPicture(page,ms,o);
     let areas=[];
     if(typed&&typed.areas.length){const now=await H.picture(page,{...o,jpeg:false});areas=typed.areas.filter(a=>H.place(typed.sig,now.sig,a.pic)<0.5);}
+    // What a later step is compared with is the page as it is, without the grey: a box that was filled and covered is still the same place.
+    // That comparison stays on this computer; what leaves it is the covered picture.
+    const plain=typed?await H.picture(page,{jpeg:false}):null;
     if(areas.length)await shade(page,areas.map(a=>a.page));
     for(const f of user?page.frames():[])await f.evaluate(HIDE_USER,user).catch(()=>{});
-    try{const p=await H.picture(page,o);return {shot:p.jpeg.toString('base64'),sha:p.sha,sig:p.sig,w:p.w,h:p.h};}
+    try{const p=await H.picture(page,o);return {shot:p.jpeg.toString('base64'),sha:p.sha,sig:plain&&plain.w===p.w&&plain.h===p.h?plain.sig:p.sig,w:p.w,h:p.h};}
     finally{for(const f of user?page.frames():[])await f.evaluate(SHOW_USER).catch(()=>{});if(areas.length)await unshade(page);}
   }
   // Is this page one the login may be used on? The saved addresses; another address of the SAME website (named to the owner, who signs it);
@@ -65,11 +68,13 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     return {ok:false,reason:'sign_in_moved_to_other_site',origin};
   }
   // A box inside a frame of another website is typed into only when that address belongs to this login too (or he switched any address on here).
+  // how much had changed, for this computer's own log
+  const why=c=>c.now?{share:Math.round((c.share||0)*100)/100,mark:c.mark,size:[c.now.w,c.now.h],was:c.was}:undefined;
   const frameOk=(frame,origin,input)=>!frame||frame===origin||(input.origins||[]).includes(frame)||[origin,...(input.origins||[])].some(o=>siteOf(hostOf(o))===siteOf(hostOf(frame)))||input.any_address===true;
   // What Chrome says is at each mark, for the owner's page and the agent's second look: what it is, never what it holds.
   async function marks(page,input){
     const list=(Array.isArray(input.marks)?input.marks:[]).slice(0,6),origin=originOf(page.url()),c=await H.checkMarks(page,input.sig,list);
-    if(!c.ok)return {ok:false,reason:c.why==='page_changed'?'place_changed':c.why};
+    if(!c.ok)return {ok:false,reason:c.why==='page_changed'?'place_changed':c.why,changed:why(c)};
     return {ok:true,marks:c.points.map((p,i)=>({role:String(list[i].role||''),kind:p.what.kind,tag:String(p.what.tag||'').slice(0,20),label:words(p.what.label).slice(0,80),frame:p.what.frame||'',filled:p.what.filled===true,disabled:p.what.disabled===true,
       ...(frameOk(p.what.frame,origin,input)?{}:{frame_refused:true}),...(list[i].role==='press'?{problem:refusedPress(p.what,list[i].label,'after')||''}:{})}))};
   }
@@ -109,7 +114,12 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     if(input.scroll==='down'||input.scroll==='up'){const v=await page.evaluate(()=>[innerWidth,innerHeight]);await page.mouse.move(v[0]/2,v[1]/2);await page.mouse.wheel(0,(input.scroll==='up'?-1:1)*Math.round(v[1]*0.6));await sleep(300);return await look(page,input);}
     if(input.home===true)return await goHome(page,input)?await look(page,input):{ok:false,reason:'page_did_not_load',origin:originOf(page.url())};
     const m={x:Number(input.mark&&input.mark.x),y:Number(input.mark&&input.mark.y)},c=await H.checkMarks(page,input.sig,[m]);
-    if(!c.ok)return {ok:false,reason:c.why==='page_changed'?'place_changed':c.why};
+    if(!c.ok){
+      // Nothing is typed yet and nobody approved a picture: when the element there is called what the agent called it, it is the one it saw
+      const q=c.why==='page_changed'&&c.now&&H.okMark(m,c.now)?H.toPage(m,c.now,c.now.view):null,w=q&&await H.under(page,q.x,q.y);
+      if(!w||w.kind!=='control'||!H.sameWords(w.label,input.label))return {ok:false,reason:c.why==='page_changed'?'place_changed':c.why,changed:why(c)};
+      c.points=[{...q,what:w}];
+    }
     const p=c.points[0],want=typeof input.choose==='string'?input.choose:'';
     if(p.what.frame&&siteOf(hostOf(p.what.frame))!==siteOf(hostOf(a.origin)))return {ok:false,reason:'press_target_in_other_site'};
     if(p.what.tag==='select'){
@@ -118,7 +128,7 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
       at('pt_press:choose');await sleep(600);return await look(page,input);
     }
     // a list the page draws itself is opened by a press; its choices are on the next picture
-    const opens=want&&(p.what.role==='combobox'||p.what.readonly)&&p.what.kind!=='password'&&!p.what.disabled,why=opens?null:refusedPress(p.what,input.label,'before');if(why)return {ok:false,reason:why};
+    const opens=want&&(p.what.role==='combobox'||p.what.readonly)&&p.what.kind!=='password'&&!p.what.disabled,no=opens?null:refusedPress(p.what,input.label,'before');if(no)return {ok:false,reason:no};
     at('pt_press:press');await H.press(page,p);
     await page.waitForLoadState('domcontentloaded',{timeout:12000}).catch(()=>{});await sleep(700);
     return await look(page,input);
@@ -136,13 +146,13 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     if(marks.some(m=>m.role.startsWith('extra')&&!value[m.role]))return {status:'refused',reason:'extra_value_missing',typed:false};
     at('pt_fill:check');
     const c=await H.checkMarks(page,input.sig,marks);
-    if(!c.ok)return {status:'place_changed',reason:c.why,typed:false};
+    if(!c.ok)return {status:'place_changed',reason:c.why,typed:false,changed:why(c)};
     // Everything is checked before the first key.
     for(const [i,m] of marks.entries()){
       const w=c.points[i].what;
       if((w.frame||'')!==(m.frame||''))return {status:'refused',reason:'box_in_another_frame',typed:false,origin:w.frame||''};
       if(m.role!=='press'&&!frameOk(w.frame,origin,input))return {status:'refused',reason:'box_in_frame_of_other_site',typed:false,origin:w.frame};
-      if(m.role==='press'){const why=refusedPress(w,m.label,'after');if(why)return {status:'refused',reason:why,typed:false};continue;}
+      if(m.role==='press'){const no=refusedPress(w,m.label,'after');if(no)return {status:'refused',reason:no,typed:false};continue;}
       if(human.test(words(w.label)))return {status:'refused',reason:'site_wants_human_check',typed:false};
       const list=m.role.startsWith('extra')&&w.tag==='select';
       if(w.kind==='nothing')return {status:'refused',reason:'mark_is_not_a_box',typed:false};
@@ -151,11 +161,15 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
       if(m.role==='password'&&w.kind==='text'&&!(input.signed===true&&m.clear===true))return {status:'refused',reason:'password_box_shows_text',typed:false};
       if(m.role==='user_id'&&w.kind==='password')return {status:'refused',reason:'mark_is_a_password_box',typed:false};
     }
-    const first={...c,sig:c.now.sig},order=['extra','extra2','user_id','password','code'],k=c.now.w/c.now.view.width;let typed=false,begun=false;const spots=[];
+    const first={...c,sig:c.now.sig},order=['extra','extra2','user_id','password','code'],k=c.now.w/c.now.view.width;let typed=false,begun=false;const spots=[],filled=[];let last='';
+    // the places typed into so far, as they look now: covered on the next picture
+    const coverOf=async()=>{const after=await H.picture(page,{jpeg:false,secrets:EVERY_BOX}),sees=p=>{const x=p.what.box&&p.what.kind!=='drawn'&&p.what.box.w<700?{x:p.what.box.x,y:p.what.box.y,w:p.what.box.w,h:p.what.box.h}:{x:p.x-260,y:p.y-22,w:520,h:44};
+      return {page:x,pic:{x:Math.max(0,x.x*k),y:Math.max(0,x.y*k),w:x.w*k,h:x.h*k}};};
+      const at=[];for(const p of spots)at.push(sees(await H.whereNow(page,p)||p));return {sig:after.sig,areas:at,pic:after};};
     for(const role of order){
-      const i=marks.findIndex(m=>m.role===role);if(i<0)continue;const p=c.points[i];
+      const i=marks.findIndex(m=>m.role===role);if(i<0)continue;let p=c.points[i];if(last)filled.push(last);last=role;
       at('pt_fill:'+role);
-      if(begun&&!await H.stillThere(page,p,marks[i],first))return {status:'place_changed',reason:'form_changed_while_typing',typed};
+      if(begun&&!await H.stillThere(page,p,marks[i],first)){p=await H.whereNow(page,p);if(!p)return {status:'place_changed',reason:'form_changed_while_typing',typed,filled,...await afterShot(page,await coverOf(),value.user_id)};}      // moved by what was typed: the same element, where it is now
       begun=true;const before=typed;typed=typed||role==='password';
       if(p.what.tag==='select'){                    // an ordinary list: the choice with these words
         const l=await H.choose(page,p,value[role]);if(!l.chosen)return {status:'refused',reason:'no_such_choice',typed:before};
@@ -175,16 +189,17 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
       const now=await H.under(page,p.x,p.y,{expect:value[role]});
       if(now.kind==='text'&&now.holds===false)return {status:'refused',reason:'not_typed_as_expected',typed};
     }
-    const after=await H.picture(page,{jpeg:false,secrets:EVERY_BOX}),sees=(p,m)=>{const x=p.what.box&&p.what.kind!=='drawn'&&p.what.box.w<700?{x:p.what.box.x,y:p.what.box.y,w:p.what.box.w,h:p.what.box.h}:{x:p.x-260,y:p.y-22,w:520,h:44};
-      return {page:x,pic:{x:Math.max(0,x.x*k),y:Math.max(0,x.y*k),w:x.w*k,h:x.h*k}};};
-    const cover={sig:after.sig,areas:spots.map(p=>sees(p))};
+    const cover=await coverOf(),after=cover.pic;
     const i=marks.findIndex(m=>m.role==='press');
     at('pt_fill:press');
     if(i>=0){
       // the button may only just have woken up (it waits for the boxes); a drawn one is pressed where he approved it
-      let p=c.points[i],ok=await H.stillThere(page,p,marks[i],first);
-      if(!ok)return {status:'place_changed',reason:'form_changed_while_typing',typed,...await afterShot(page,cover,value.user_id)};
-      for(let n=0;n<12;n++){const w=await H.under(page,p.x,p.y);if(!w.disabled)break;if(n===11)return {status:'refused',reason:'submit_never_enabled',typed,...await afterShot(page,cover,value.user_id)};await sleep(400);}
+      let p=c.points[i];
+      if(!await H.stillThere(page,p,marks[i],first))p=await H.whereNow(page,p);
+      if(!p)return {status:'place_changed',reason:'form_changed_while_typing',typed,filled:[...filled,last].filter(Boolean),...await afterShot(page,cover,value.user_id)};
+      for(let n=0;n<12;n++){const w=await H.under(page,p.x,p.y),no=refusedPress({...w,disabled:false},marks[i].label,'after');
+        if(no)return {status:'refused',reason:no,typed,...await afterShot(page,cover,value.user_id)};      // what stands there now was not known to Chrome before
+        if(!w.disabled)break;if(n===11)return {status:'refused',reason:'submit_never_enabled',typed,...await afterShot(page,cover,value.user_id)};await sleep(400);}
       await H.press(page,p);
     }else await page.keyboard.press('Enter');
     // What follows: the picture has to change (or the address), and then to come to rest. Up to 14 s; a slow site is looked at again by the caller.
@@ -196,7 +211,7 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     const wall=await wallState(page,4000)==='stays';
     return {status:'next',typed,moved,...(wall?{wall:true}:{}),...await afterShot(page,cover,value.user_id,input)};
   }
-  async function afterShot(page,cover,user,input){try{const s=await shown(page,{ms:6000,typed:cover,user});return {origin:originOf(page.url()),...s,typed_at:cover,...(input?{address:await addressOf(page,input.origins||[],input.any_address===true)}:{})};}
+  async function afterShot(page,cover,user,input){try{const s=await shown(page,{ms:6000,typed:cover,user});return {origin:originOf(page.url()),...s,typed_at:{sig:cover.sig,areas:cover.areas},...(input?{address:await addressOf(page,input.origins||[],input.any_address===true)}:{})};}
     catch(e){note(e);return {origin:originOf(page.url())};}}
   // The same page once more, nothing done (a slow site, or a form that moved before the owner approved).
   async function again(page,input){

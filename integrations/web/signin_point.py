@@ -82,7 +82,7 @@ AFTER = '''The owner approved, and the program just did this: %(did)s. The place
 {"action":"signed_in"} when the owner is in: an account, dashboard or home page of a signed-in person.
 {"action":"marks","marks":[...],"say":"..."}
    when the next screen of the sign-in wants something the vault has: the password after the user ID (roles user_id, password, press as
-   before), or only a press that plainly leads on to the password ("Use password", "Continue"). Same rules: the centre of each place, whole
+   before; a box covered in grey is filled, leave it out), the button the program did not press, or only a press that plainly leads on to the password ("Use password", "Continue"). Same rules: the centre of each place, whole
    pixels, name as the picture shows it; never another company's sign-in, "Create account" or "Forgot password".
 {"action":"code","marks":[{"role":"code","x":0,"y":0,"name":"..."},{"role":"press","x":0,"y":0,"name":"..."}]}
    when the page has a box for a one-time code that was already sent. If the code goes into separate boxes, one for each digit, mark the first.
@@ -141,7 +141,14 @@ def prompt(label, w, h, stage, did='', origin='', history=(), feedback=(), wall=
     return text
 
 
-def did_words(marks):
+def did_words(marks, out=None):
+    """What the program did at the approved places, for the model's next look. out: the computer's answer, when it may have stopped midway."""
+    filled = (out or {}).get('filled') or []
+    if out is not None and out.get('status') != 'next' and not filled:
+        return 'nothing (the page was not as it was on the picture)'
+    button = next((m.get('label') for m in marks if m['role'] == 'press'), '')
+    if out is not None and out.get('status') != 'next':
+        return did_words([m for m in marks if m['role'] in filled]).replace(', then pressed Enter', '') + ', but did NOT press "%s": the form had moved. Mark what is left' % str(button or 'the button')[:40]
     said = [{'user_id': 'typed the user ID', 'password': 'typed the password', 'code': 'typed a one-time code', 'extra': 'filled another box', 'extra2': 'filled another box',
              'press': 'pressed "%s"' % (m.get('label') or 'the button')[:40]}[m['role']] for m in marks]
     return (', then '.join(said) or 'nothing') + ('' if any(m['role'] == 'press' for m in marks) else ', then pressed Enter')
@@ -398,6 +405,13 @@ class Point:
                 return                                     # declined, stopped or replaced meanwhile
             if out is None or not out.get('ok'):
                 return self._refuse(rid, v.no_answer(v.lanes.label({'name': v._req(rid)['machine']})) if out is None else str(out.get('error') or 'refused'), done=False)
+            if out.get('refused') == 'place_changed':
+                # the page moved on between the picture and the press (a notice slid in): the same step, on a picture of what is there now
+                feedback, out = ['the page had changed, so the last step was not made'], self._job(rid, 'point_again')
+                if history:
+                    history.pop()
+                if not out or not out.get('shot'):
+                    continue
             if out.get('refused'):
                 feedback = [self.refusal(out)]
             elif out.get('shot'):
@@ -658,7 +672,7 @@ class Point:
 
     def _do(self, rid, p, action, **kw):
         out = self._job(rid, action, marks=p['marks'], **kw)
-        p['did'] = did_words(p['marks']) if (out or {}).get('status') == 'next' else 'nothing (the page was not as it was on the picture)'
+        p['did'] = did_words(p['marks'], out or {})
         p['passwords'] = p.get('passwords', 0) + (1 if (out or {}).get('typed') else 0)
         v = self.v
         if v._req(rid)['state'] != 'filling':

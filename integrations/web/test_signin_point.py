@@ -242,6 +242,26 @@ class Point(unittest.TestCase):
         for bad in ({'action': 'ask', 'what': 'x'}, {'action': 'choose', 'x': 1, 'y': 1, 'name': 'y'}):
             self.assertTrue(SP.answer_problems(bad, 'before', 100, 100))
 
+    def test_a_page_that_moved_on_before_a_press_is_pictured_again(self):
+        # Dec 31, a power company's front page: a notice slid in after the picture, and eleven presses were measured against the old one
+        self.browser.first = [{}, {'ok': False, 'reason': 'place_changed', 'shot': None}]
+        self.model = Model({'action': 'press', 'x': 900, 'y': 20, 'name': 'Log In'}, {'action': 'press', 'x': 900, 'y': 40, 'name': 'Log In'}, {'action': 'marks', 'marks': FORM})
+        rid = self.ask()['request']
+        self.assertEqual(self.state(rid), 'waiting_owner')
+        self.assertEqual([(c[1].get('mark'), c[1].get('scroll')) for c in self.browser.ops('pt_press')], [({'x': 900, 'y': 20}, None), (None, 'none'), ({'x': 900, 'y': 40}, None)])
+        self.assertIn('the page had changed, so the last step was not made', self.model.asked[1]); self.assertNotIn('Done on the way', self.model.asked[1])
+
+    def test_a_form_that_moved_midway_says_what_was_done(self):
+        # Dec 31, an account page: the user ID was in, the button had changed, and the model waited for a page that waited for the button
+        self.model = Model({'action': 'marks', 'marks': FORM[:2]}, {'action': 'marks', 'marks': FORM[:1]}, {'action': 'signed_in'})
+        self.browser.next = [{'status': 'place_changed', 'reason': 'form_changed_while_typing', 'filled': ['user_id'], 'typed': False}]
+        rid = self.ask()['request']; res = self.face_id(rid)
+        self.assertEqual(res['state'], 'needs_ok')
+        self.assertIn('typed the user ID, but did NOT press "Log In": the form had moved. Mark what is left', self.model.asked[1])
+        self.assertEqual(self.v.point.tap(rid, self.sent(rid))['state'], 'signed_in')
+        self.assertEqual([m['role'] for m in self.browser.ops('pt_fill')[1][1]['marks']], ['press'])
+        self.assertEqual(SP.did_words([{'role': 'user_id'}], {'status': 'place_changed'}), 'nothing (the page was not as it was on the picture)')
+
     def test_a_page_that_may_be_a_human_check_is_looked_at_before_it_is_called_one(self):
         # Dec 31: two well-known sites were refused by a script's reading of the page before the model had seen it
         self.browser.first = [{'wall': True}]
