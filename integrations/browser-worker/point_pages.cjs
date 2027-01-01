@@ -120,6 +120,16 @@ v.onclick=()=>{document.title=c.value==='246810'?'SIGNED IN WITH CODE':'BAD CODE
   smallprint: () => HEAD + FORM.replace(' autocomplete="username"', '').replace('type="password"', 'type="text" style2=""').replace(/<input id="p"[^>]*>/, '') +
     `<p style="position:absolute;left:140px;top:440px;font-size:11px">We may ask you to verify that you are human.</p><script>${CHECK}b.onclick=()=>{document.title='NEXT'}</script>`,
 
+  // a company's front page (an insurer, Dec 31): Log In opens a small panel, a list says which product, Continue leads to that product's form
+  insurer: () => `<!doctype html><meta charset="utf-8"><title>Insurer</title><body style="margin:0;font:16px sans-serif"><h1>Coverage that grows</h1><button id="lg" style="position:absolute;left:800px;top:20px;width:120px;height:40px" onclick="pn.hidden=false">Log In</button>
+<button style="position:absolute;left:140px;top:560px;width:200px;height:40px" onclick="document.title='QUOTE'">Get a quote</button>
+<div id="pn" hidden style="position:absolute;left:620px;top:80px;width:320px;height:200px;background:#049;color:#fff">Access your policy<select id="pr" style="position:absolute;left:20px;top:40px;width:280px;height:40px"><option>Auto</option><option>Homeowners and renters</option><option>Umbrella</option></select>
+<button id="go" style="position:absolute;left:20px;top:110px;width:120px;height:40px" onclick="location.href='/product?p='+encodeURIComponent(pr.value)">Continue</button></div>`,
+  product: q => HEAD + `<p style="position:absolute;left:140px;top:60px">${decodeURIComponent(String(q).split('p=')[1] || '')}</p>` + FORM + `<script>${CHECK}b.onclick=()=>check(u.value,p.value)</script>`,
+  // a list the page draws itself
+  drawnlist: () => `<!doctype html><meta charset="utf-8"><title>List</title><body style="margin:0;font:16px sans-serif"><div id="c" role="combobox" tabindex="0" style="position:absolute;left:140px;top:180px;width:320px;height:40px;border:1px solid #333" onclick="m.hidden=false">Choose an account type</div>
+<div id="m" hidden role="listbox" style="position:absolute;left:140px;top:222px;width:320px"><div role="option" style="height:40px" onclick="c.textContent='Personal';document.title='PERSONAL';m.hidden=true">Personal</div><div role="option" style="height:40px">Business</div></div>`,
+
   // 8. the place marked for the password holds an ordinary text box, which shows what is typed
   cleartext: () => HEAD + `<input id="u" autocomplete="username" ${at('user')}><input id="p" type="text" placeholder="Search" ${at('pw')}>` +
     `<button id="b" ${at('go', 'background:#1a3e8c;color:#fff;border:0;border-radius:20px')}>Log In</button><script>${CHECK}b.onclick=()=>check(u.value,p.value)</script>`,
@@ -128,7 +138,7 @@ v.onclick=()=>{document.title=c.value==='246810'?'SIGNED IN WITH CODE':'BAD CODE
 function serve(port, other, host = '127.0.0.1') {
   return new Promise(res => {
     const s = http.createServer((req, rsp) => {
-      const name = new URL(req.url, 'http://x').pathname.slice(1);
+      const name = new URL(req.url, 'http://x').pathname.slice(1) || 'insurer';
       if (!PAGES[name]) { rsp.writeHead(404); return rsp.end('no'); }
       rsp.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'});
       rsp.end(PAGES[name](req.url, other()));

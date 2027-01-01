@@ -1582,6 +1582,7 @@ async function main(input){
       await focusTab(page);
       at('prepare:open');PATIENT=true;
       const started=await openStart(page,input);            // 1.9.6
+      if(!started.ok&&input.point===true&&await POINT.goHome(page,input))Object.assign(started,{ok:true,start:'front_page'});      // 1.9.9
       if(!started.ok)return {ok:false,reason:'page_did_not_load',origin:originOf(page.url())};
       if(started.refused)return {ok:false,reason:'site_refuses_this_browser',origin:originOf(page.url())};
       START_USED=started.start;

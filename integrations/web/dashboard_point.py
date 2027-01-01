@@ -22,7 +22,8 @@ NOT_DONE = {'page_changed': 'The page had changed since the picture, so nothing 
             'form_changed_while_typing': 'The page changed while I was typing, so I stopped. This is the page now.',
             'submit_never_enabled': 'The boxes were filled, but the button stayed grey. This is the page now.',
             'password_box_shows_text': 'The password was not typed: that box shows what is typed.',
-            'mark_is_a_password_box': 'Nothing was typed: the place marked for the user ID is the password box.'}
+            'mark_is_a_password_box': 'Nothing was typed: the place marked for the user ID is the password box.',
+            'no_such_choice': 'The list on the page has no choice like the one you gave. Write it as the list shows it.'}
 NOT_DONE_ELSE = 'Nothing was typed at a place that was not what it was marked as. This is the page now.'
 
 

@@ -6,7 +6,8 @@
 // This one uses what every page has: a picture, the mouse and the keyboard (hands.cjs).
 //
 //   open    the sign-in page (a fresh tab, or the page that is open), and its picture. Nothing is typed.
-//   press   one press on the way to the form (Sign in, close a notice) at a place the sign-in agent marked. Nothing is typed.
+//   press   one step on the way to the form, at a place the sign-in agent marked: a press (Sign in, close a notice), a choice in a list (which
+//           policy, which account), a scroll, or the website's front page. Nothing is typed.
 //   fill    after the owner's passkey, checked by vault_machine.py: the user ID, the password or a code at the marks he approved, then the
 //           press, then a new picture. The same step serves the next screen of the same sign-in.
 //
@@ -93,15 +94,31 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     }
     return {kind:'',frame:''};
   }
+  // The website's own front page: the way in when a saved address is old or shows no form. www first; a shared sign-in service has only its own.
+  const homesOf=u=>{const o=originOf(u),h=hostOf(u);if(TEST.has(o))return [o+'/'];const s=siteOf(h);return !s||s===h&&s.split('.').length>2?[o+'/']:['https://www.'+s+'/','https://'+s+'/'];};
+  async function goHome(page,input){
+    for(const u of homesOf(String(input.login_url||''))){at('pt_press:home');
+      const r=await page.goto(u,{waitUntil:'domcontentloaded',timeout:20000}).catch(e=>{note(e);return null;});
+      if(r&&r.status()<400){await page.waitForLoadState('load',{timeout:6000}).catch(()=>{});await sleep(600);return true;}}
+    return false;
+  }
   async function press(page,input){
     if(await anyPasswordTyped(page))return {ok:false,reason:'password_on_page'};
     const a=await addressOf(page,input.origins||[],input.any_address===true);if(!a.ok)return a;
     if(input.scroll==='none')return await look(page,input);        // the page once more, nothing pressed
     if(input.scroll==='down'||input.scroll==='up'){const v=await page.evaluate(()=>[innerWidth,innerHeight]);await page.mouse.move(v[0]/2,v[1]/2);await page.mouse.wheel(0,(input.scroll==='up'?-1:1)*Math.round(v[1]*0.6));await sleep(300);return await look(page,input);}
+    if(input.home===true)return await goHome(page,input)?await look(page,input):{ok:false,reason:'page_did_not_load',origin:originOf(page.url())};
     const m={x:Number(input.mark&&input.mark.x),y:Number(input.mark&&input.mark.y)},c=await H.checkMarks(page,input.sig,[m]);
     if(!c.ok)return {ok:false,reason:c.why==='page_changed'?'place_changed':c.why};
-    const p=c.points[0],why=refusedPress(p.what,input.label,'before');if(why)return {ok:false,reason:why};
+    const p=c.points[0],want=typeof input.choose==='string'?input.choose:'';
     if(p.what.frame&&siteOf(hostOf(p.what.frame))!==siteOf(hostOf(a.origin)))return {ok:false,reason:'press_target_in_other_site'};
+    if(p.what.tag==='select'){
+      const l=await H.choose(page,p,want);
+      if(!l.chosen)return {ok:false,reason:want?'press_no_such_choice':'press_target_is_a_list',choices:l.choices||[],now:l.now||''};
+      at('pt_press:choose');await sleep(600);return await look(page,input);
+    }
+    // a list the page draws itself is opened by a press; its choices are on the next picture
+    const opens=want&&(p.what.role==='combobox'||p.what.readonly)&&p.what.kind!=='password'&&!p.what.disabled,why=opens?null:refusedPress(p.what,input.label,'before');if(why)return {ok:false,reason:why};
     at('pt_press:press');await H.press(page,p);
     await page.waitForLoadState('domcontentloaded',{timeout:12000}).catch(()=>{});await sleep(700);
     return await look(page,input);
@@ -140,8 +157,9 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
       at('pt_fill:'+role);
       if(begun&&!await H.stillThere(page,p,marks[i],first))return {status:'place_changed',reason:'form_changed_while_typing',typed};
       begun=true;const before=typed;typed=typed||role==='password';
-      if(p.what.tag==='select'){                    // an ordinary list: the letters of the choice pick it, as at the keyboard
-        await H.press(page,p);await sleep(200);await H.type(page,value[role],{delay:KEY_DELAY});await page.keyboard.press('Enter');await sleep(150);spots.push(p);continue;
+      if(p.what.tag==='select'){                    // an ordinary list: the choice with these words
+        const l=await H.choose(page,p,value[role]);if(!l.chosen)return {status:'refused',reason:'no_such_choice',typed:before};
+        await sleep(150);spots.push(p);continue;
       }
       if(p.what.loose){
         await H.press(page,p);await sleep(300);const f=await focusKind(page),clear=marks[i].clear===true&&input.signed===true;
@@ -186,5 +204,5 @@ module.exports=({H,SM,originOf,hostOf,siteOf,secure,anyPasswordTyped,wallState,s
     const s=await shown(page,{ms:6000,typed:input.typed_at&&Array.isArray(input.typed_at.areas)?input.typed_at:null,user:String((input.secret||{}).username||'')});
     return {ok:true,origin:originOf(page.url()),...(wall?{wall:true}:{}),...s,address:await addressOf(page,input.origins||[],input.any_address===true)};
   }
-  return {look,marks,press,fill,again,refusedPress,shown};
+  return {look,marks,press,fill,again,goHome,homesOf,refusedPress,shown};
 };

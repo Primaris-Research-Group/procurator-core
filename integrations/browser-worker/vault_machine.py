@@ -58,11 +58,12 @@ CONSULT_STEPS = 3          # ...for at most three steps the sign-in agent asks f
 POINT_ROLES = ('user_id', 'password', 'code', 'extra', 'extra2', 'press')
 # nothing was done at a mark, or the form did not take it: the sign-in stays open and the owner sees a new picture
 POINT_SOFT = ('mark_is_not_a_box', 'mark_is_a_password_box', 'password_box_shows_text', 'box_in_another_frame', 'box_not_usable', 'press_target_not_a_button', 'press_target_has_no_label',
-              'press_refused_label', 'press_refused_social_sign_in', 'form_changed_while_typing', 'submit_never_enabled', 'not_typed_as_expected', 'extra_value_missing')
+              'press_refused_label', 'press_refused_social_sign_in', 'form_changed_while_typing', 'submit_never_enabled', 'not_typed_as_expected', 'extra_value_missing', 'no_such_choice')
 POINT_WAIT_S = 300         # 1.9.9: the owner looks at a picture and may move a mark: five minutes from the picture to his passkey
 POINT_S = 900              # ...and the later screens of that one sign-in end fifteen minutes after it
 POINT_STEPS = 6            # ...after at most six of them, the password typed at most twice
-POINT_PRESSES = 6          # presses and scrolls on the way to the form, before anything is typed
+POINT_PRESSES = 10         # presses, choices and scrolls on the way to the form, before anything is typed
+POINT_HOMES = 1            # ...and once the website's front page
 EXTRA_NAME = re.compile(r'^[a-z0-9_]{1,30}$')
 PREF_KINDS = ('text', 'call', 'email', 'okta_verify_code', 'authenticator_app', 'token_code', 'okta_verify_push')
 
@@ -1018,7 +1019,7 @@ class Machine:
             self.release(sid)
             raise
         p = {'entry': entry, 'session_id': sid, 'origins': list(origins), 'kind': kind, 'sealed_sha': sha(job['sealed']) if kind == 'login' else None, 'filled': False,
-             'point': True, 'presses': 0, 'steps': 0, 'passwords': 0, 'code_tries': 0, 'nonce': b64u(secrets.token_bytes(32))}
+             'point': True, 'login': login, 'here': here, 'homes': 0, 'presses': 0, 'steps': 0, 'passwords': 0, 'code_tries': 0, 'nonce': b64u(secrets.token_bytes(32))}
         self.pending[rid] = p
         return self._point_page(p, rid, out, never)
 
@@ -1028,7 +1029,8 @@ class Machine:
         if not out.get('ok'):
             reason, where = str(out.get('reason') or 'no reason')[:80], str(out.get('origin') or '')
             if reason in ('place_changed',) or reason.startswith('press_'):
-                return {'ok': True, 'refused': reason}                  # a press that was not made: the page is as it was, the agent looks again
+                said = {k: [re.sub(r'[\x00-\x1f\x7f<>"]', ' ', str(c))[:60] for c in out[k]][:20] for k in ('choices',) if isinstance(out.get(k), list)}
+                return {'ok': True, 'refused': reason, **said}          # a press that was not made: the page is as it was, the agent looks again
             self.release(sid)
             if reason in ('sign_in_on_other_address', 'sign_in_moved_to_other_site', 'open_page_on_other_address') and re.match(r'^https?://[a-z0-9.:-]{1,100}$', where, re.I):
                 reason += ' ' + where
@@ -1054,17 +1056,25 @@ class Machine:
         return p
 
     def point_press(self, job, driver, never=lambda url: False):
-        """One press or scroll toward the form, before the owner approves. Nothing is typed."""
+        """One step toward the form, before the owner approves: a press, a choice in a list, a scroll, or once the website's front page. Nothing
+        is typed."""
         p = self._point_open_job(job, False)
         if p['presses'] >= POINT_PRESSES:
             self.release(p['session_id'])
             raise VaultError('sign-in page refused: too_many_presses')
         p['presses'] += 1
-        m, scroll = job.get('mark'), job.get('scroll')
+        m, scroll, choose = job.get('mark'), job.get('scroll'), job.get('choose')
+        if job.get('home') is True:
+            if p['here'] or p['homes'] >= POINT_HOMES:              # here: he asked for the page that is open
+                return {'ok': True, 'refused': 'press_home_not_again'}
+            p['homes'] += 1
+            return self._point_page(p, job['request'], driver('pt_press', {'origins': p['origins'], 'any_address': self.any_address(), 'sig': p['sig'], 'home': True, 'login_url': p['login']}), never)
+        if choose is not None and not (isinstance(choose, str) and 0 < len(choose) <= 80):
+            raise VaultError('the step is malformed')
         if scroll not in ('up', 'down') and not (isinstance(m, dict) and all(type(m.get(k)) is int and 0 <= m[k] < 1300 for k in ('x', 'y'))):
             raise VaultError('the step is malformed')
         out = driver('pt_press', {'origins': p['origins'], 'any_address': self.any_address(), 'sig': p['sig'],
-                                  **({'scroll': scroll} if scroll in ('up', 'down') else {'mark': {'x': m['x'], 'y': m['y']}, 'label': str(job.get('label') or '')[:80]})})
+                                  **({'scroll': scroll} if scroll in ('up', 'down') else {'mark': {'x': m['x'], 'y': m['y']}, 'label': str(job.get('label') or '')[:80], **({'choose': choose} if choose else {})})})
         return self._point_page(p, job['request'], out, never)
 
     def point_marks(self, job, driver):

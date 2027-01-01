@@ -80,6 +80,22 @@ test('on the way to the form: one press at a time, never another company, a purc
   const f=await run({op:'pt_press',sig:n.sig,mark:at(740,34),label:'Sign in'});assert.equal(f.ok,true,JSON.stringify(f).slice(0,200));assert.equal(await page().evaluate(()=>location.pathname),'/plain');
   await page().fill('#p','left here');assert.equal((await run({op:'pt_press',sig:f.sig,mark:at(300,360),label:'Log In'})).reason,'password_on_page');
 });
+test('the way in: the front page, its Log In, a list set by its words, Continue, then the form',opts,async()=>{
+  const go=(o,x)=>run({op:'pt_press',sig:o.sig,login_url:base+'/plain',...x}),px=(o,x,y)=>({x:Math.round(x*o.w/size.w),y:Math.round(y*o.h/size.h)});
+  let o=await open('gone');assert.equal(o.ok,true);await measure();                                  // an old saved address (404): the driver already went to the front page, or shows the error page
+  o=await go(o,{home:true});assert.equal(o.ok,true,JSON.stringify(o).slice(0,200));assert.equal(await page().title(),'Insurer');await measure();
+  o=await go(o,{mark:px(o,860,40),label:'Log In'});assert.equal(o.ok,true);
+  const list=px(o,780,140);
+  let r=await go(o,{mark:list,label:'Access your policy'});assert.equal(r.reason,'press_target_is_a_list');assert.deepEqual(r.choices,['Auto','Homeowners and renters','Umbrella']);assert.equal(r.now,'Auto');
+  r=await go(o,{mark:list,label:'',choose:'Boat'});assert.equal(r.reason,'press_no_such_choice');assert.equal(await page().evaluate(()=>pr.value),'Auto');
+  o=await go(o,{mark:list,label:'Access your policy',choose:'homeowners'});assert.equal(o.ok,true,JSON.stringify(o).slice(0,200));assert.equal(await page().evaluate(()=>pr.value),'Homeowners and renters');
+  o=await go(o,{mark:px(o,700,210),label:'Continue'});assert.equal(o.ok,true);await measure();
+  assert.match(await page().evaluate(()=>document.body.innerText),/Homeowners and renters/);
+  const f=await fill(o,[mk(o,'user_id'),mk(o,'password'),mk(o,'press')]);assert.equal(f.status,'next');assert.equal(await page().title(),'SIGNED IN '+P.USER);
+  // a list the page draws: choose opens it, its choices are on the next picture and are pressed
+  o=await open('drawnlist');await measure();o=await go(o,{mark:px(o,300,200),label:'Choose an account type',choose:'Personal'});assert.equal(o.ok,true);assert.equal(await page().evaluate(()=>m.hidden),false);
+  o=await go(o,{mark:px(o,300,240),label:'Personal'});assert.equal(o.ok,true);assert.equal(await page().title(),'PERSONAL');
+});
 test('a page that reads like a human check is shown, with a note; nothing on it is pressed',opts,async()=>{
   let o=await open('robot');assert.equal(o.ok,true,JSON.stringify(o).slice(0,300));assert.equal(o.wall,true);assert.ok(o.shot.length>1000);
   await measure();const m={x:Math.round(150*o.w/size.w),y:Math.round(150*o.h/size.h)};

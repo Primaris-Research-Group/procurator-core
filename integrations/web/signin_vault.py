@@ -670,6 +670,8 @@ class SignInVault:
             raise ValueError('No saved vault login named "%s".' % site[:30])
         m = self.map_for(site)
         field = next((f for f in SM.extras_of(m['map'] if m else None) if f['name'] == name), None)
+        if name == signin_point.CHOICE:                    # 0.60.0: which policy or account, asked by the site before its form
+            field = {'name': name, 'label': 'The choice before the form'}
         if not field:
             names = ', '.join(f['name'] for f in SM.extras_of(m['map'] if m else None) if not f.get('secret')) or 'none'
             raise ValueError('The %s sign-in has no extra field named "%s". Plain extra fields it has: %s.' % (site, name[:30], names))
@@ -685,7 +687,7 @@ class SignInVault:
                 db.execute('DELETE FROM extras WHERE site=? AND name=?', (site, name))
         self.log('extra_saved' if value else 'extra_removed', name, site=site)
         return {'saved': bool(value), 'site': site, 'name': name,
-                'note': ('Saved. Ask for the sign-in again (web_vault_signin); the approval card shows "%s: %s" so the owner sees it before approving.' % (field.get('label') or name, value))
+                'note': 'Saved with the login; it is used from now on. Ask for the sign-in again (web_vault_signin).' if value and name == signin_point.CHOICE else ('Saved. Ask for the sign-in again (web_vault_signin); the approval card shows "%s: %s" so the owner sees it before approving.' % (field.get('label') or name, value))
                 if value else 'Removed.'}
 
     def _info(self, m, plain_missing, secret_missing, sample=None):
@@ -698,7 +700,9 @@ class SignInVault:
         parts = []
         for f in info.get('plain') or []:
             what = '"%s"' % f['label']
-            if f.get('control') in ('select', 'combobox') and f.get('options_count'):
+            if f.get('control') == 'choice':
+                what += ' (the page offers: %s)' % ', '.join(f['sample'][:8])
+            elif f.get('control') in ('select', 'combobox') and f.get('options_count'):
                 what += ' (a list of %d choices%s)' % (f['options_count'], ('; for example ' + ', '.join(f['sample'][:4])) if f.get('sample') else '')
             elif f.get('sample'):
                 what += ' (it matched several: %s)' % ', '.join(f['sample'][:6])
@@ -1753,11 +1757,12 @@ class SignInVault:
         'already_signed_in': 'The browser on your %(machine)s is already signed in to %(label)s. Nothing was typed.',
         'site_blocks_automation': '%(label)s says it does not allow automated or AI access. Nothing was typed, and the vault will not try to get around it.',
         # 0.60.0 (worker 1.9.9): the picture route. Nothing was typed at a place that did not hold up.
+        'no_such_choice': 'Nothing more was typed: the list on %(label)s\'s page has no choice like the one you gave. Ask again and give it as the list shows it.',
         'mark_is_not_a_box': 'Nothing was typed there: the place marked on %(label)s\'s page is not a box that takes typing. Ask again and move the mark.',
         'password_box_shows_text': 'The password was not typed: the box marked for it on %(label)s\'s page shows what is typed as plain text. Ask again; if that box is right, say so on the approval page.',
         'box_in_frame_of_other_site': 'Nothing was typed. The sign-in box of %(label)s belongs to another website. If you trust it, add its address to the login in Vault (Other addresses), then ask again.',
         'press_refused_social_sign_in': 'The vault never presses another company\'s sign-in button. Nothing was pressed.',
-        'too_many_presses': 'Nothing was typed. The sign-in form of %(label)s was not reached after six presses. Open it yourself or lead the assistant to it, then ask for the sign-in on the open page.',
+        'too_many_presses': 'Nothing was typed. The sign-in form of %(label)s was not reached after ten steps. Open it yourself or lead the assistant to it, then ask for the sign-in on the open page.',
         'no_picture': 'Nothing was typed. Your %(machine)s could not take a picture of the page. Ask again.',
         # 0.51.8 (worker 1.7.2; Walmart live test, Nov 25): a human check over the WHOLE page (identity.walmart.com/blocked, "Robot or
         # human? PRESS & HOLD"). Before, the vault answered "no password box" after the user ID, and could answer "signed in" after the password.

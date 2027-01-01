@@ -1173,14 +1173,35 @@ const DESCRIBE=function(o){
       out.holds=flat(v)===flat(o.expect)||words(v)===words(o.expect)||(/\d{4}/.test(d(o.expect))&&!/[a-z]/i.test(o.expect)&&d(v).endsWith(d(o.expect)));}}
   return out;
 };
-async function askNode(page,target,x,y,o){
+// An ordinary list (select) at a point: set to the one choice that has these words. Opening it would show the computer's own menu, which is in
+// no picture and, on a Mac, takes the keys. Without a match the answer carries the list's choices.
+const CHOOSE=function(want){
+  let e=this.nodeType===3?this.parentElement:this;if(e&&e.tagName==='IFRAME')return {frame:true};e=e&&e.closest?e.closest('select,option'):null;if(e&&e.tagName==='OPTION')e=e.closest('select');
+  if(!e||e.disabled)return {list:false};
+  const w=s=>String(s==null?'':s).replace(/\s+/g,' ').trim(),of=x=>w(x.label||x.text),low=x=>of(x).toLowerCase(),all=[...e.options].filter(x=>!x.disabled&&of(x)),t=w(want).toLowerCase();
+  const out={list:true,choices:all.slice(0,20).map(x=>of(x).slice(0,60)),now:e.selectedOptions[0]?of(e.selectedOptions[0]).slice(0,60):''};
+  if(!t)return out;
+  let hit=all.filter(x=>low(x)===t).slice(0,1);if(!hit.length)hit=all.filter(x=>low(x).startsWith(t));if(!hit.length)hit=all.filter(x=>low(x).includes(t)||(low(x).length>2&&t.includes(low(x))));
+  if(hit.length!==1)return out;
+  e.focus();hit[0].selected=true;for(const k of ['input','change'])e.dispatchEvent(new Event(k,{bubbles:true,composed:true}));
+  return {...out,chosen:of(hit[0]).slice(0,60)};
+};
+async function choose(page,p,want){
+  let r=await askNode(page,page,p.x,p.y,String(want||''),CHOOSE);
+  if(r&&r.frame){let found=null;
+    for(const f of page.frames()){if(f===page.mainFrame())continue;const el=await f.frameElement().catch(()=>null),b=el&&await el.boundingBox().catch(()=>null);
+      if(b&&p.x>=b.x&&p.x<b.x+b.width&&p.y>=b.y&&p.y<b.y+b.height&&(!found||b.width*b.height<found.b.width*found.b.height))found={f,b};}
+    r=found?await askNode(page,found.f,p.x-found.b.x,p.y-found.b.y,String(want||''),CHOOSE):null;}
+  return r&&r.list?r:{list:false};
+}
+async function askNode(page,target,x,y,o,fn=DESCRIBE){
   const s=await page.context().newCDPSession(target);
   try{
     await s.send('DOM.getDocument',{depth:0});
     const {result:{value:off}}=await s.send('Runtime.evaluate',{expression:'({x:scrollX,y:scrollY})',returnByValue:true});
     const hit=await s.send('DOM.getNodeForLocation',{x:Math.round(x+off.x),y:Math.round(y+off.y),includeUserAgentShadowDOM:false});
     const {object}=await s.send('DOM.resolveNode',{backendNodeId:hit.backendNodeId});
-    const {result}=await s.send('Runtime.callFunctionOn',{objectId:object.objectId,functionDeclaration:DESCRIBE.toString(),arguments:[{value:o||{}}],returnByValue:true});
+    const {result}=await s.send('Runtime.callFunctionOn',{objectId:object.objectId,functionDeclaration:fn.toString(),arguments:[{value:o===undefined?{}:o}],returnByValue:true});
     const v=result&&result.value;return v?{...v,node:hit.backendNodeId}:null;
   }catch{return null;}finally{await s.detach().catch(()=>{});}
 }
@@ -1273,7 +1294,7 @@ async function type(page,text,{delay=15}={}){
 async function typeAt(page,p,text,o={}){await press(page,p);await sleep(o.wait||150);if(o.clear)await clear(page);await type(page,text,o);await sleep(80);}
 async function clear(page){await page.keyboard.press('ControlOrMeta+A');await page.keyboard.press('Backspace');}
 
-module.exports={SIDE,CELL,MOVED,HOLD_MAX,SECRET_BOXES,decodePng,encodePng,drawMarks,signature,openSig,place,capture,picture,under,DESCRIBE,okMark,toPage,aroundMark,checkMarks,stillThere,press,hover,drag,type,typeAt,clear,sleep};
+module.exports={choose,SIDE,CELL,MOVED,HOLD_MAX,SECRET_BOXES,decodePng,encodePng,drawMarks,signature,openSig,place,capture,picture,under,DESCRIBE,okMark,toPage,aroundMark,checkMarks,stillThere,press,hover,drag,type,typeAt,clear,sleep};
 /* hands:end */
 return module.exports;})();
 const PDF_MAX=20*1024*1024,PDF_CHARS=600000,PDF_PAGES=200;

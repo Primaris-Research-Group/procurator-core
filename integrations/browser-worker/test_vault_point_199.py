@@ -211,6 +211,23 @@ class Point(unittest.TestCase):
         self.assertEqual(VM.clean_marks([{'role': 'user_id', 'x': 1, 'y': 2, 'clear': True, 'other': 1, 'label': 'a<b\n' + 'x' * 200}])[0],
                          {'role': 'user_id', 'x': 1, 'y': 2, 'frame': '', 'label': ('a b ' + 'x' * 200)[:80], 'clear': False})
 
+    def test_the_way_in_the_front_page_once_and_a_choice_in_a_list(self):
+        self.open()
+        self.assertTrue(self.m.point_press({'request': R1, 'home': True}, self.d)['ok'])
+        got = self.d.ops('pt_press')[-1][1]
+        self.assertEqual((got['home'], got['login_url'].startswith(SITE), 'mark' in got), (True, True, False))
+        self.assertEqual(self.m.point_press({'request': R1, 'home': True}, self.d), {'ok': True, 'refused': 'press_home_not_again'})
+        self.m.point_press({'request': R1, 'mark': {'x': 5, 'y': 6}, 'label': 'Policy', 'choose': 'Auto'}, self.d)
+        self.assertEqual(self.d.ops('pt_press')[-1][1]['choose'], 'Auto')
+        class Full:                                                    # the driver's answer about a list it did not set
+            def __call__(self, op, payload, secret=None):
+                return {'ok': False, 'reason': 'press_target_is_a_list', 'choices': ['Auto', 'Home <b>"x"' + 'y' * 90] + ['c'] * 40}
+        out = self.m.point_press({'request': R1, 'mark': {'x': 5, 'y': 6}, 'label': 'Policy'}, Full())
+        self.assertEqual((out['refused'], out['choices'][0], len(out['choices']), len(out['choices'][1])), ('press_target_is_a_list', 'Auto', 20, 60))
+        self.assertNotRegex(out['choices'][1], '[<>"]')
+        with self.assertRaisesRegex(VM.VaultError, 'malformed'):
+            self.m.point_press({'request': R1, 'mark': {'x': 5, 'y': 6}, 'choose': 'x' * 81}, self.d)
+
     def test_presses_on_the_way_are_few(self):
         self.open()
         for _ in range(VM.POINT_PRESSES):

@@ -28,7 +28,8 @@ from site_logins import site_domain
 WORKER_FROM = (1, 9, 9)
 ROLES = ('user_id', 'password', 'code', 'extra', 'extra2', 'press')
 ROLE_WORDS = {'user_id': 'User ID', 'password': 'Password', 'code': 'One-time code', 'extra': 'Another box', 'extra2': 'Another box', 'press': 'Button to press'}
-LOOKS = 10                 # looks at pictures before the approval, and again after each approval
+LOOKS = 14                 # looks at pictures before the approval, and again after each approval
+CHOICE = 'account_choice'  # the detail a site asks for before its form (which policy, which account): the owner's answer, kept with the login
 WAIT_S = 300               # the owner's time for one picture (vault_machine.POINT_WAIT_S)
 ORIGIN = re.compile(r'^https?://[a-z0-9.:-]{1,253}$')
 
@@ -51,19 +52,30 @@ BEFORE = '''Nothing has been typed yet. Answer one of:
    password on the next screen. name: the words beside or on it, as the picture shows them. role user_id: the box for the e-mail, user name or
    member number. role press: the form's own button that sends it (Log in, Sign in, Continue, Next), never a "Sign in with Google",
    "with Apple" or other company's button, never "Create account" or "Forgot password". role extra (then extra2): another box that must be filled
-   before the button works (a school, a company code, an account type). Leave out "remember me", search boxes and newsletter boxes.
+   before the button works (a school, a company code). A list that already shows the right choice needs no mark. Leave out "remember me", search boxes and newsletter boxes.
    human_check: true when an "I am human" box or puzzle belongs to this form. say: one plain sentence only if something is unusual.
-{"action":"press","x":0,"y":0,"name":"...","why":"..."}
-   when the form is not in the picture yet: the site's own Sign in / Log in control, the sign-in tab of a page that shows "create account"
-   first, "Sign in with password" when it offers another way first, or the button that closes or refuses a notice lying over the page
-   (reject or necessary-only for cookies, Close, Not now).
+{"action":"press","x":0,"y":0,"name":"...","why":"..."} one press on the way to the form (see THE WAY IN).
+{"action":"choose","x":0,"y":0,"name":"the words beside the list","option":"the choice"} to set a list (a drop-down).
+{"action":"home"} to open the website's front page.
+{"action":"ask","what":"what has to be chosen, in a few words","options":["...","..."]} when THE WAY IN needs a choice only the owner knows.
 {"action":"scroll","dir":"down"} when the form is cut off below ("up" when above).
 {"action":"wait"} when the page is still loading.
 {"action":"signed_in"} when the owner is already in: an account page, no sign-in form.
 {"action":"human_check"} when all the page offers is a check that a person must pass ("press and hold", a picture puzzle, "verify you are
    human") and the form is not there. A form with such a box or such small print in it is a form: mark it.
 {"action":"stop","reason":"site_blocks_automation"|"no_password_way"|"sign_up_only"|"page_error","why":"..."}
-{"action":"stuck","why":"one plain line for the owner: what the page shows"}'''
+{"action":"stuck","why":"one plain line for the owner: what the page shows"}
+
+THE WAY IN, when no sign-in form is in the picture. One step at a time; you get a new picture after each.
+1. A notice lies over the page (cookies, an offer, a chat window): refuse or close it (reject or necessary only, Close, Not now, the x).
+2. Press the site's own way in: Log in, Sign in, My account, Access your account or policy. Mostly at the top right; on some sites behind a
+   menu button. On a page that shows "create account" first, its sign-in tab or link; "Sign in with password" when it offers another way first.
+3. Some sites ask first which product, account or kind of customer it is, in a small panel or on a page of its own. Take the one this login is
+   for, then press the panel's Continue, Go or Log in. What the page has already chosen stays, unless the login's name or the owner says
+   otherwise. A person's own account, not a business, agent, provider or employee one, unless the login says so. Nothing chosen yet and
+   nothing tells you which: ask.
+4. An error page, an old address, or a page with no way in: home, once. Then from 2.
+Never on the way: a quote, an order, "create account", "forgot password", an app to download.'''
 
 AFTER = '''The owner approved, and the program just did this: %(did)s. The places it typed into are covered in grey. Answer one of:
 
@@ -83,7 +95,7 @@ AFTER = '''The owner approved, and the program just did this: %(did)s. The place
 {"action":"other","why":"..."} for any other screen: where to send a code, a security question, "trust this device?", "stay signed in?", an
    offer, terms, a choice between accounts, a new password.'''
 
-ACTIONS = {'before': ('marks', 'press', 'scroll', 'wait', 'signed_in', 'human_check', 'stop', 'stuck'),
+ACTIONS = {'before': ('marks', 'press', 'choose', 'home', 'ask', 'scroll', 'wait', 'signed_in', 'human_check', 'stop', 'stuck'),
            'after': ('signed_in', 'marks', 'code', 'wrong_password', 'locked', 'not_accepted', 'site_problem', 'wait', 'human_check', 'other')}
 STOPS = {'site_blocks_automation': 'site_blocks_automation', 'no_password_way': 'password_box_not_shown', 'sign_up_only': 'sign_up_form_only', 'page_error': 'site_had_a_problem'}
 
@@ -113,13 +125,15 @@ def point_request(request, entry, machine, origin, nonce, expires, sealed_sha, p
                   'expires': int(expires), 'sealed': sealed_sha, 'picture': picture_sha, 'marks': sha(canon(marks))})
 
 
-def prompt(label, w, h, stage, did='', origin='', history=(), feedback=(), wall=False):
+def prompt(label, w, h, stage, did='', origin='', history=(), feedback=(), wall=False, choice=''):
     """What the model is asked about one picture. The words of a page are only in the picture."""
     clean = lambda t, n: re.sub(r'[\x00-\x1f"<>]', ' ', str(t or ''))[:n]
     text = SEE % {'label': clean(label, 60), 'w': w, 'h': h, 'stage': BEFORE if stage == 'before' else AFTER % {'did': did or 'nothing'}}
     text += '\n\nThe address: %s' % re.sub(r'[^A-Za-z0-9.:/-]', '', str(origin or ''))[:120]
+    if choice:
+        text += '\nThe owner says, about this login: "%s".' % clean(choice, 120)
     if history:
-        text += '\nPressed on the way here: ' + '; '.join('"%s"' % clean(x, 60) for x in list(history)[-6:])
+        text += '\nDone on the way here: ' + '; '.join(clean(x, 90) for x in list(history)[-8:])
     if wall:
         text += '\nThe page has words or parts of a human check. Look whether that is all there is, or whether the form is there too.'
     if feedback:
@@ -140,7 +154,11 @@ def answer_problems(ans, stage, w, h):
     act = ans.get('action')
     if act not in ACTIONS[stage]:
         return ['action must be one of %s' % ', '.join(ACTIONS[stage])]
-    places = ans.get('marks') if act in ('marks', 'code') else [ans] if act == 'press' else []
+    if act == 'choose' and not (isinstance(ans.get('option'), str) and ans['option'].strip()):
+        return ['choose needs option: the words of the choice']
+    if act == 'ask' and not (isinstance(ans.get('what'), str) and ans['what'].strip() and isinstance(ans.get('options'), list)):
+        return ['ask needs what and options']
+    places = ans.get('marks') if act in ('marks', 'code') else [ans] if act in ('press', 'choose') else []
     if act in ('marks', 'code') and (not isinstance(places, list) or not places):
         return ['marks must be a list of places']
     seen = set()
@@ -149,7 +167,7 @@ def answer_problems(ans, stage, w, h):
             return ['every mark needs x and y in pixels']
         if not (0 <= m['x'] < w and 0 <= m['y'] < h):
             return ['x %s, y %s is outside the picture (%d x %d)' % (m['x'], m['y'], w, h)]
-        if act != 'press' and (m.get('role') not in ROLES or m['role'] in seen):
+        if act not in ('press', 'choose') and (m.get('role') not in ROLES or m['role'] in seen):
             return ['each role once, one of %s' % ', '.join(ROLES)]
         seen.add(m.get('role'))
     if act == 'code' and 'code' not in seen:
@@ -271,7 +289,7 @@ class Point:
     def ask(self, rid, page, stage, feedback=(), history=()):
         agent, v = self.v.agent, self.v
         r = v._req(rid)
-        text = prompt(v._label(r), page['w'], page['h'], stage, page.get('did'), page.get('origin'), history, feedback, page.get('wall') is True)
+        text = prompt(v._label(r), page['w'], page['h'], stage, page.get('did'), page.get('origin'), history, feedback, page.get('wall') is True, v.extras_for(r['site']).get(CHOICE, '') if stage == 'before' else '')
         content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': page['shot']}}, {'type': 'text', 'text': text}]
         problems, spent = [], 0.0
         for _ in range(2):
@@ -381,7 +399,7 @@ class Point:
             if out is None or not out.get('ok'):
                 return self._refuse(rid, v.no_answer(v.lanes.label({'name': v._req(rid)['machine']})) if out is None else str(out.get('error') or 'refused'), done=False)
             if out.get('refused'):
-                feedback = ['that press was refused (%s)' % str(out['refused']).replace('_', ' ')]
+                feedback = [self.refusal(out)]
             elif out.get('shot'):
                 page = self._take(rid, out, stage='first', nonce=str(out.get('nonce') or ''), expires=float(out.get('expires') or 0), off_list=out.get('off_list') is True, same_site=out.get('same_site') is True)
                 second = False
@@ -402,9 +420,20 @@ class Point:
                 return self.offer(rid, e)
             if act == 'press':
                 name = str(ans.get('name') or '')[:60]
-                history.append(name)
+                history.append("pressed '%s'" % name)
                 out = self._job(rid, 'point_press', mark={'x': int(ans['x']), 'y': int(ans['y'])}, label=name)
                 continue
+            if act == 'choose':
+                name, option = str(ans.get('name') or '')[:60], re.sub(r'\s+', ' ', ans['option']).strip()[:80]
+                history.append("chose '%s' in the list '%s'" % (option, name))
+                out = self._job(rid, 'point_press', mark={'x': int(ans['x']), 'y': int(ans['y'])}, label=name, choose=option)
+                continue
+            if act == 'home':
+                history.append("opened the website's front page")
+                out = self._job(rid, 'point_press', home=True)
+                continue
+            if act == 'ask':
+                return self._ask_owner(rid, e, ans, page)
             if act == 'scroll':
                 out = self._job(rid, 'point_press', scroll='up' if ans.get('dir') == 'up' else 'down')
                 continue
@@ -427,6 +456,31 @@ class Point:
             page.update(marks=[], seen=[], lost=True)
             return self.offer(rid, e)
         return self._refuse(rid, 'sign-in page refused: ' + ('site_shows_human_check_page' if page else 'stuck_before_sign_in'))
+
+    @staticmethod
+    def refusal(out):
+        """Why a step was not made, for the model's next look."""
+        why, list_ = str(out['refused']), ', '.join('"%s"' % re.sub(r'[\x00-\x1f"<>]', ' ', str(c))[:60] for c in (out.get('choices') or [])[:20])
+        if why == 'press_target_is_a_list':
+            return 'that is a list; its choices: %s. Use choose with one of them' % list_
+        if why == 'press_no_such_choice':
+            return 'the list has no such choice; its choices: %s' % list_
+        if why == 'press_home_not_again':
+            return 'the front page cannot be opened (again) in this sign-in'
+        return 'that press was refused (%s)' % why.replace('_', ' ')
+
+    def _ask_owner(self, rid, e, ans, page):
+        """A choice only he knows stands before the form (which policy, which account). The assistant asks him in the chat; his answer is kept with
+        the login (web_vault_extra, name account_choice) and told to the model from then on. Nothing was typed."""
+        from signin_map import SECRET_LIKE
+        plain = lambda t, n: re.sub(r'\s+', ' ', re.sub(r'[\x00-\x1f\x7f<>"]', ' ', str(t or ''))).strip()[:n]
+        what, options = plain(ans['what'], 80), [o for o in (plain(x, 50) for x in ans['options'][:8]) if o]
+        if SECRET_LIKE.search(what) or not options:
+            page.update(marks=[], seen=[], lost=True, say=what)
+            return self.offer(rid, e)
+        self._job(rid, 'point_done', timeout=20)
+        self.forget(rid)
+        return self.v._needs_info(rid, {'plain': [{'name': CHOICE, 'label': what, 'control': 'choice', 'options_count': len(options), 'sample': options}], 'secret': []})
 
     def offer(self, rid, e):
         """The first picture, for his approval: the address, the numbered places, his passkey."""

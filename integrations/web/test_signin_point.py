@@ -202,7 +202,7 @@ class Point(unittest.TestCase):
         ops = self.browser.ops('pt_press')
         self.assertEqual([(c[1].get('mark'), c[1].get('scroll')) for c in ops], [({'x': 700, 'y': 20}, None), (None, 'down'), (None, 'none')])
         self.assertEqual(ops[0][1]['label'], 'Sign in')
-        self.assertIn('Pressed on the way here: "Sign in"', self.model.asked[1])
+        self.assertIn("Done on the way here: pressed 'Sign in'", self.model.asked[1])
         self.assertEqual(self.browser.ops('pt_fill'), [])
 
     def test_a_refused_press_is_told_to_the_model_and_a_login_that_is_not_needed_ends(self):
@@ -213,6 +213,34 @@ class Point(unittest.TestCase):
         self.assertEqual((self.state(rid), self.v._req(rid)['reason']), ('refused', 'sign-in page refused: already_signed_in'))
         self.assertIn('already signed in', self.v.model_view(self.v._req(rid))['tell_owner'])
         self.assertEqual(self.m.pending, {})
+
+    def test_the_way_in_over_the_front_page_and_a_choice(self):
+        # Dec 31, the owner: "navigate to home, select login and input any information required for login, like selecting between auto or ..."
+        self.browser.first = [{}, {}, {}, {'ok': False, 'reason': 'press_target_is_a_list', 'choices': ['Auto', 'Umbrella'], 'shot': None}]
+        self.model = Model({'action': 'home'}, {'action': 'press', 'x': 900, 'y': 20, 'name': 'Log In'}, {'action': 'press', 'x': 900, 'y': 120, 'name': 'Access your policy'},
+                           {'action': 'choose', 'x': 900, 'y': 120, 'name': 'Access your policy', 'option': 'Umbrella'}, {'action': 'press', 'x': 900, 'y': 180, 'name': 'Continue'}, {'action': 'marks', 'marks': FORM})
+        rid = self.ask()['request']
+        self.assertEqual(self.state(rid), 'waiting_owner', self.v._req(rid)['reason'])
+        ops = [c[1] for c in self.browser.ops('pt_press')]
+        self.assertEqual([('home' in o, o.get('choose'), o.get('label')) for o in ops], [(True, None, None), (False, None, 'Log In'), (False, None, 'Access your policy'), (False, 'Umbrella', 'Access your policy'), (False, None, 'Continue')])
+        self.assertIn('that is a list; its choices: "Auto", "Umbrella". Use choose with one of them', self.model.asked[3])
+        self.assertIn("opened the website's front page; pressed 'Log In'", self.model.asked[5]); self.assertIn("chose 'Umbrella' in the list 'Access your policy'", self.model.asked[5])
+
+    def test_a_choice_only_he_knows_is_asked_once_and_kept_with_the_login(self):
+        self.model = Model({'action': 'ask', 'what': 'kind of <b>policy', 'options': ['Auto', 'Umbrella', '']})
+        rid = self.ask()['request']; view = self.v.model_view(self.v._req(rid))
+        self.assertEqual(view['status'], 'needs_owner_info'); self.assertIn('"kind of b policy" (the page offers: Auto, Umbrella)', view['ask_owner'])
+        self.assertIn('name=account_choice', view['ask_owner']); self.assertEqual(self.m.pending, {}); self.assertEqual(self.browser.ops('pt_fill'), [])
+        self.assertTrue(self.v.set_extra({'site': 'portal', 'name': 'account_choice', 'value': 'my umbrella policy'})['saved'])
+        self.model = Model({'action': 'marks', 'marks': FORM}, {'action': 'signed_in'})
+        rid = self.ask()['request']
+        self.assertIn('The owner says, about this login: "my umbrella policy"', self.model.asked[0]); self.assertEqual(self.face_id(rid)['state'], 'signed_in')
+        self.assertNotIn('umbrella', self.model.asked[1], 'not needed once the form was found')
+        # a private detail is never asked for in the chat: he sees the picture instead
+        self.model = Model({'action': 'ask', 'what': 'your PIN', 'options': ['a']})
+        rid = self.ask()['request']; self.assertEqual((self.state(rid), self.v.point.view(rid)['lost']), ('waiting_owner', True))
+        for bad in ({'action': 'ask', 'what': 'x'}, {'action': 'choose', 'x': 1, 'y': 1, 'name': 'y'}):
+            self.assertTrue(SP.answer_problems(bad, 'before', 100, 100))
 
     def test_a_page_that_may_be_a_human_check_is_looked_at_before_it_is_called_one(self):
         # Dec 31: two well-known sites were refused by a script's reading of the page before the model had seen it

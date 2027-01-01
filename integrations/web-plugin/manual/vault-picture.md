@@ -18,6 +18,7 @@ The vault no longer searches a website for its sign-in form. Your computer opens
 4. **Approve with Face ID.** It covers that address, that picture and those places. Your computer checks all three itself, then clicks and types.
 5. **The next screen shows by itself on the same page:** the password after the user ID, a code from the site, another box the form needs. One tap goes on. An address that is new to the sign-in asks for Face ID again.
 
+- **No form on the saved page?** The model looks for it the way you would: closes a notice, presses Log in, picks the product or account the login is for, or starts from the website's front page. If only you know which one (auto or umbrella), the assistant asks you once and keeps your answer with the login.
 - Anything else the site asks after the password (where to send a code, "trust this device") the assistant finishes with you in the chat, as before.
 - **New picture** takes the page as it is now. **Decline** types nothing.
 - `/vaultroute` says which way is used. `/vaultroute classic` goes back to the vault reading the form itself. `/vaultroute test` asks the model about ten made-up pages and says how many it marked right (about 5 cents; no website, no login).
